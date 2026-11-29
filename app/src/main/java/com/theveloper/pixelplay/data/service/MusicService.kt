@@ -77,6 +77,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import com.theveloper.pixelplay.data.preferences.ThemePreference
 import com.theveloper.pixelplay.data.service.auto.AutoMediaBrowseTree
+import com.theveloper.pixelplay.data.service.auto.AutoPlaybackUiProvider
 import com.theveloper.pixelplay.data.service.wear.buildWearThemePalette
 import com.theveloper.pixelplay.data.service.wear.WearStatePublisher
 import com.theveloper.pixelplay.presentation.viewmodel.ColorSchemePair
@@ -186,6 +187,7 @@ class MusicService : MediaLibraryService() {
     private var favoriteSongIds = emptySet<String>()
     private var mediaSession: MediaLibrarySession? = null
     private val controllerLastBrowsedParent = mutableMapOf<String, String>()
+    private val connectedAutoControllers = mutableSetOf<String>()
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var keepPlayingInBackground = true
     private var isManualShuffleEnabled = false
@@ -271,6 +273,13 @@ class MusicService : MediaLibraryService() {
         private val pendingMediaButtonForegroundStarts = AtomicInteger(0)
 
         private const val APP_PACKAGE_PREFIX = "com.theveloper.pixelplay"
+        private val ANDROID_AUTO_KNOWN_PACKAGES = listOf(
+            "com.google.android.projection.gearhead",
+            "com.google.android.gms",
+            "com.google.android.gms.car",
+            "com.android.car.media",
+            "com.android.car.carlauncher"
+        )
         private val BLOCKED_WEAR_CONTROLLER_PREFIXES = listOf(
             "com.google.android.wearable",
             "com.google.android.clockwork",
@@ -286,6 +295,9 @@ class MusicService : MediaLibraryService() {
             "node",
             "remote_device",
         )
+        private const val AUTO_CONTEXT_FOLDER = "folder"
+        private const val AUTO_CONTEXT_YOUR_MIX = "your_mix"
+        private const val AUTO_CONTEXT_DAILY_MIX = "daily_mix"
         private const val AUTO_CONTEXT_RECENT = "recent"
         private const val AUTO_CONTEXT_FAVORITES = "favorites"
         private const val AUTO_CONTEXT_ALL_SONGS = "all_songs"
@@ -348,6 +360,11 @@ class MusicService : MediaLibraryService() {
         }
 
         Timber.tag("MusicService").d(logMessage)
+        if (player.playlistMetadata.title.isNullOrBlank()) {
+            player.playlistMetadata = MediaMetadata.Builder()
+                .setTitle(getString(R.string.queue_source_fallback_label))
+                .build()
+        }
         syncLocalListeningStatsFromPlayer(player)
         widgetUpdateManager.requestFullUpdate(true)
         refreshMediaSessionUi(session)
@@ -602,11 +619,9 @@ class MusicService : MediaLibraryService() {
 
                 // Diagnostics: record external controllers (Android Auto, Wear, other apps)
                 // so the performance report can correlate lag with their artwork/queue demands.
+                val isAuto = !controllerPackage.startsWith(APP_PACKAGE_PREFIX) &&
+                    AutoPlaybackUiProvider.isAndroidAutoController(session, controller)
                 if (!controllerPackage.startsWith(APP_PACKAGE_PREFIX)) {
-                    val isAuto = controllerPackage.startsWith("com.google.android.projection.gearhead") ||
-                        controllerPackage.startsWith("com.google.android.gms.car") ||
-                        controllerPackage.startsWith("com.google.android.apps.automotive") ||
-                        controller.connectionHints.keySet().any { it.contains("automotive", ignoreCase = true) }
                     val isWear = BLOCKED_WEAR_CONTROLLER_PREFIXES.any { controllerPackage.startsWith(it) } ||
                         controller.connectionHints.keySet().any { key ->
                             WEAR_HINT_KEY_MARKERS.any { key.contains(it, ignoreCase = true) }
@@ -619,6 +634,26 @@ class MusicService : MediaLibraryService() {
                     )
                 }
 
+                if (isAuto) {
+                    markAutoControllerConnected(controller)
+                    serviceScope.launch {
+                        if (mediaSession === session) {
+                            if (session.player.playlistMetadata.title.isNullOrBlank()) {
+                                session.player.playlistMetadata = MediaMetadata.Builder()
+                                    .setTitle(getString(R.string.queue_source_fallback_label))
+                                    .build()
+                            }
+                            refreshMediaSessionUi(session, force = true)
+                        }
+                    }
+                    return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                        .setAvailableSessionCommands(sessionCommandsBuilder.build())
+                        .setAvailablePlayerCommands(defaultResult.availablePlayerCommands)
+                        .setMediaButtonPreferences(buildAutoMediaButtonsForSession(session))
+                        .setSessionExtras(AutoPlaybackUiProvider.buildAutoSessionExtras())
+                        .build()
+                }
+
                 return MediaSession.ConnectionResult.accept(
                     sessionCommandsBuilder.build(),
                     defaultResult.availablePlayerCommands
@@ -627,6 +662,13 @@ class MusicService : MediaLibraryService() {
 
             override fun onDisconnected(session: MediaSession, controller: MediaSession.ControllerInfo) {
                 clearLastBrowsedParent(controller)
+                if (markAutoControllerDisconnected(controller)) {
+                    serviceScope.launch {
+                        if (mediaSession === session) {
+                            refreshMediaSessionUi(session, force = true)
+                        }
+                    }
+                }
                 super.onDisconnected(session, controller)
             }
 
@@ -730,18 +772,26 @@ class MusicService : MediaLibraryService() {
                 browser: MediaSession.ControllerInfo,
                 params: MediaLibraryService.LibraryParams?
             ): ListenableFuture<LibraryResult<MediaItem>> {
-                val rootItem = MediaItem.Builder()
-                    .setMediaId(AutoMediaBrowseTree.ROOT_ID)
-                    .setMediaMetadata(
-                        androidx.media3.common.MediaMetadata.Builder()
-                            .setTitle("PixelPlay")
-                            .setIsBrowsable(true)
-                            .setIsPlayable(false)
-                            .setMediaType(androidx.media3.common.MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-                            .build()
-                    )
-                    .build()
-                return Futures.immediateFuture(LibraryResult.ofItem(rootItem, params))
+                return serviceScope.future {
+                    val rootExtras = autoMediaBrowseTree.buildRootLibraryExtras(params?.extras)
+                    val responseParams = MediaLibraryService.LibraryParams.Builder()
+                        .setExtras(rootExtras)
+                        .setRecent(params?.isRecent == true)
+                        .setOffline(params?.isOffline == true)
+                        .setSuggested(params?.isSuggested == true)
+                        .build()
+
+                    val rootItem = if (params?.isRecent == true) {
+                        autoMediaBrowseTree.getItem(AutoMediaBrowseTree.RECENT_ID)
+                            ?: autoMediaBrowseTree.buildRootItem()
+                    } else if (params?.isSuggested == true) {
+                        autoMediaBrowseTree.getItem(AutoMediaBrowseTree.HOME_ID)
+                            ?: autoMediaBrowseTree.buildRootItem()
+                    } else {
+                        autoMediaBrowseTree.buildRootItem()
+                    }
+                    LibraryResult.ofItem(rootItem, responseParams)
+                }
             }
 
             override fun onGetChildren(
@@ -792,8 +842,16 @@ class MusicService : MediaLibraryService() {
                 query: String,
                 params: MediaLibraryService.LibraryParams?
             ): ListenableFuture<LibraryResult<Void>> {
-                // Signal that search is supported; results delivered via onGetSearchResult
-                return Futures.immediateFuture(LibraryResult.ofVoid())
+                return serviceScope.future {
+                    try {
+                        val resultCount = autoMediaBrowseTree.search(query).size
+                        session.notifySearchResultChanged(browser, query, resultCount, params)
+                        LibraryResult.ofVoid(params)
+                    } catch (e: Exception) {
+                        Timber.tag(TAG).e(e, "onSearch failed for query=$query")
+                        LibraryResult.ofVoid(params)
+                    }
+                }
             }
 
             override fun onGetSearchResult(
@@ -832,7 +890,13 @@ class MusicService : MediaLibraryService() {
             ): ListenableFuture<MutableList<MediaItem>> {
                 return serviceScope.future {
                     if (mediaItems.size == 1 && !controller.packageName.startsWith(APP_PACKAGE_PREFIX)) {
-                        resolveContextQueueForRequestedItem(mediaItems.first(), controller)?.let { queue ->
+                        val firstItem = mediaItems.first()
+                        if (AutoPlaybackUiProvider.isVoiceOrGenericPlayRequest(firstItem)) {
+                            resolveVoiceSearchQueueItems(mediaSession, controller, firstItem)?.let { queue ->
+                                return@future queue.mediaItems
+                            }
+                        }
+                        resolveContextQueueForRequestedItem(mediaSession, firstItem, controller)?.let { queue ->
                             grantArtworkUriPermissions(controller.packageName, queue.mediaItems)
                             return@future queue.mediaItems
                         }
@@ -857,8 +921,21 @@ class MusicService : MediaLibraryService() {
                     val requestedIndex = startIndex.coerceIn(0, (mediaItems.size - 1).coerceAtLeast(0))
                     val requestedItem = mediaItems.getOrNull(requestedIndex)
 
+                    if (requestedItem != null &&
+                        !controller.packageName.startsWith(APP_PACKAGE_PREFIX) &&
+                        AutoPlaybackUiProvider.isVoiceOrGenericPlayRequest(requestedItem)
+                    ) {
+                        resolveVoiceSearchQueueItems(mediaSession, controller, requestedItem)?.let { queue ->
+                            return@future MediaSession.MediaItemsWithStartPosition(
+                                queue.mediaItems,
+                                queue.startIndex,
+                                0L
+                            )
+                        }
+                    }
+
                     val contextQueue = if (requestedItem != null && !controller.packageName.startsWith(APP_PACKAGE_PREFIX)) {
-                        resolveContextQueueForRequestedItem(requestedItem, controller)
+                        resolveContextQueueForRequestedItem(mediaSession, requestedItem, controller)
                     } else {
                         null
                     }
@@ -887,10 +964,21 @@ class MusicService : MediaLibraryService() {
                     )
                 }
             }
+
+            override fun onPlaybackResumption(
+                mediaSession: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                isForPlayback: Boolean
+            ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                return serviceScope.future {
+                    resolvePlaybackResumption(mediaSession, controller, isForPlayback)
+                }
+            }
         }
 
         mediaSession = MediaLibrarySession.Builder(this, engine.masterPlayer, callback)
             .setSessionActivity(getOpenAppPendingIntent())
+            .setSessionExtras(AutoPlaybackUiProvider.buildAutoSessionExtras())
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
 
@@ -1422,6 +1510,18 @@ class MusicService : MediaLibraryService() {
             if (nextIndex != androidx.media3.common.C.INDEX_UNSET) {
                 runCatching { replayGainProcessor.prefetch(player.getMediaItemAt(nextIndex)) }
             }
+            mediaSession?.let { session ->
+                val currentItem = mediaItem ?: session.player.currentMediaItem
+                if (currentItem != null) {
+                    val items = listOf(currentItem)
+                    session.connectedControllers.forEach { controller ->
+                        grantArtworkUriPermissions(controller.packageName, items)
+                    }
+                    for (pkg in ANDROID_AUTO_KNOWN_PACKAGES) {
+                        grantArtworkUriPermissions(pkg, items)
+                    }
+                }
+            }
             // Optimization: Don't force-update widgets on every rapid skip.
             // Let the debounced updater handle it to prevent UI freezes.
             widgetUpdateManager.requestFullUpdate(false)
@@ -1432,8 +1532,20 @@ class MusicService : MediaLibraryService() {
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             // Some devices/apps deliver title/artist/art after transition callback.
             // Force an immediate publish for real-time watch metadata.
+            mediaSession?.let { session ->
+                val currentItem = session.player.currentMediaItem
+                if (currentItem != null) {
+                    val items = listOf(currentItem)
+                    session.connectedControllers.forEach { controller ->
+                        grantArtworkUriPermissions(controller.packageName, items)
+                    }
+                    for (pkg in ANDROID_AUTO_KNOWN_PACKAGES) {
+                        grantArtworkUriPermissions(pkg, items)
+                    }
+                }
+                refreshMediaSessionUiWithFollowUp(session)
+            }
             widgetUpdateManager.requestFullUpdate(true)
-            mediaSession?.let { refreshMediaSessionUiWithFollowUp(it) }
             // Only recompute RG if the track actually changed — onMediaMetadataChanged
             // also fires on queue edits (add/remove) without a track change, which would
             // launch a redundant IO coroutine and cause a brief volume spike.
@@ -2305,12 +2417,17 @@ class MusicService : MediaLibraryService() {
 
     private fun resolveArtworkUri(metadata: MediaMetadata?): Uri? {
         metadata ?: return null
-        metadata.artworkUri?.let { return it }
-        val extrasUri = metadata.extras
-            ?.getString(MediaItemBuilder.EXTERNAL_EXTRA_ALBUM_ART)
-            ?.takeIf { it.isNotBlank() }
+        val uri = metadata.artworkUri
+            ?: metadata.extras
+                ?.getString(MediaItemBuilder.EXTERNAL_EXTRA_ALBUM_ART)
+                ?.takeIf { it.isNotBlank() }
+                ?.let { parseArtworkUriString(it) }
             ?: return null
-        return parseArtworkUriString(extrasUri)
+
+        if (com.theveloper.pixelplay.utils.LocalArtworkUri.isLocalArtworkUri(uri.toString())) {
+            return MediaItemBuilder.externalControllerArtworkUri(this, uri.toString())
+        }
+        return uri
     }
 
     private suspend fun resolveRepositoryArtworkUri(mediaId: String?): Uri? {
@@ -2651,14 +2768,41 @@ class MusicService : MediaLibraryService() {
         }
     }
 
+    private fun markAutoControllerConnected(controller: MediaSession.ControllerInfo) {
+        synchronized(connectedAutoControllers) {
+            connectedAutoControllers.add(controllerKey(controller))
+        }
+    }
+
+    private fun markAutoControllerDisconnected(controller: MediaSession.ControllerInfo): Boolean {
+        return synchronized(connectedAutoControllers) {
+            connectedAutoControllers.remove(controllerKey(controller))
+        }
+    }
+
+    private fun isAndroidAutoSessionActive(session: MediaSession): Boolean {
+        val hasTrackedAutoController = synchronized(connectedAutoControllers) {
+            connectedAutoControllers.isNotEmpty()
+        }
+        if (hasTrackedAutoController) return true
+        return session.connectedControllers.any { controller ->
+            !controller.packageName.startsWith(APP_PACKAGE_PREFIX) &&
+                AutoPlaybackUiProvider.isAndroidAutoController(session, controller)
+        }
+    }
+
     private suspend fun resolveContextQueueForRequestedItem(
+        session: MediaSession,
         requestedItem: MediaItem,
         controller: MediaSession.ControllerInfo
     ): ContextQueueResolution? {
-        var contextType = requestedItem.mediaMetadata.extras
-            ?.getString(AutoMediaBrowseTree.CONTEXT_TYPE_EXTRA)
-        var contextId = requestedItem.mediaMetadata.extras
-            ?.getString(AutoMediaBrowseTree.CONTEXT_ID_EXTRA)
+        val directContainerContext =
+            autoMediaBrowseTree.resolveContextFromContainerMediaId(requestedItem.mediaId)
+
+        var contextType = directContainerContext?.first
+            ?: requestedItem.mediaMetadata.extras?.getString(AutoMediaBrowseTree.CONTEXT_TYPE_EXTRA)
+        var contextId = directContainerContext?.second
+            ?: requestedItem.mediaMetadata.extras?.getString(AutoMediaBrowseTree.CONTEXT_ID_EXTRA)
 
         if (contextType.isNullOrBlank()) {
             val parentId = requestedItem.mediaMetadata.extras
@@ -2678,9 +2822,21 @@ class MusicService : MediaLibraryService() {
             return null
         }
 
-        val startIndex = queueSongs.indexOfFirst { it.id == requestedItem.mediaId }
+        val isShuffleAllContainer = contextType == AutoMediaBrowseTree.CONTEXT_TYPE_SHUFFLE_ALL ||
+            requestedItem.mediaId == AutoMediaBrowseTree.SHUFFLE_ALL_ID
+        val startIndex = if (directContainerContext != null) {
+            0
+        } else {
+            queueSongs.indexOfFirst { it.id == requestedItem.mediaId }
+        }
         if (startIndex < 0) {
             return null
+        }
+
+        if (isShuffleAllContainer) {
+            withContext(Dispatchers.Main) {
+                updateManualShuffleState(session, enabled = true, broadcast = true)
+            }
         }
 
         val queueMediaItems = queueSongs.map { song ->
@@ -2691,6 +2847,120 @@ class MusicService : MediaLibraryService() {
             mediaItems = queueMediaItems,
             startIndex = startIndex
         )
+    }
+
+    private suspend fun resolveVoiceSearchQueueItems(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        requestedItem: MediaItem
+    ): ContextQueueResolution? {
+        val selection = autoMediaBrowseTree.resolveVoiceSearchQueue(
+            query = requestedItem.requestMetadata.searchQuery,
+            extras = requestedItem.requestMetadata.extras
+        ) ?: return null
+
+        if (selection.songs.isEmpty()) return null
+
+        if (selection.enableShuffle) {
+            withContext(Dispatchers.Main) {
+                updateManualShuffleState(session, enabled = true, broadcast = true)
+            }
+        }
+
+        val mediaItems = selection.songs.map { song ->
+            MediaItemBuilder.buildForExternalController(this, song)
+        }.toMutableList()
+        grantArtworkUriPermissions(controller.packageName, mediaItems)
+
+        val safeStartIndex = selection.startIndex.coerceIn(0, (mediaItems.size - 1).coerceAtLeast(0))
+        return ContextQueueResolution(
+            mediaItems = mediaItems,
+            startIndex = safeStartIndex
+        )
+    }
+
+    private suspend fun resolvePlaybackResumption(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        isForPlayback: Boolean
+    ): MediaSession.MediaItemsWithStartPosition {
+        val snapshot = runCatching {
+            userPreferencesRepository.getPlaybackQueueSnapshotOnce()
+        }.getOrNull()
+
+        if (snapshot != null && snapshot.items.isNotEmpty()) {
+            val songIds = snapshot.items.mapNotNull { item ->
+                item.mediaId.takeIf { it.isNotBlank() && !it.startsWith("external:") }
+            }
+            val songsById = if (songIds.isNotEmpty()) {
+                runCatching { musicRepository.getSongsByIds(songIds).first() }
+                    .getOrDefault(emptyList())
+                    .associateBy { it.id }
+            } else {
+                emptyMap()
+            }
+
+            val restoredItems = snapshot.items.mapNotNull { snapshotItem ->
+                songsById[snapshotItem.mediaId]?.let { song ->
+                    MediaItemBuilder.buildForExternalController(this, song)
+                } ?: buildMediaItemFromSnapshot(snapshotItem)
+            }
+
+            if (restoredItems.isNotEmpty()) {
+                val resolvedIndex = when {
+                    snapshot.currentIndex in restoredItems.indices -> snapshot.currentIndex
+                    !snapshot.currentMediaId.isNullOrBlank() -> {
+                        restoredItems.indexOfFirst { it.mediaId == snapshot.currentMediaId }
+                            .takeIf { it >= 0 } ?: 0
+                    }
+                    else -> 0
+                }
+                val startPositionMs = snapshot.currentPositionMs.coerceAtLeast(0L)
+
+                if (!isForPlayback) {
+                    val previewItem = restoredItems[resolvedIndex]
+                    grantArtworkUriPermissions(controller.packageName, listOf(previewItem))
+                    return MediaSession.MediaItemsWithStartPosition(
+                        listOf(previewItem),
+                        0,
+                        startPositionMs
+                    )
+                }
+
+                val safeRepeatMode = when (snapshot.repeatMode) {
+                    Player.REPEAT_MODE_OFF,
+                    Player.REPEAT_MODE_ONE,
+                    Player.REPEAT_MODE_ALL -> snapshot.repeatMode
+                    else -> Player.REPEAT_MODE_OFF
+                }
+                withContext(Dispatchers.Main) {
+                    session.player.repeatMode = safeRepeatMode
+                    updateManualShuffleState(
+                        session = session,
+                        enabled = snapshot.shuffleEnabled,
+                        broadcast = false
+                    )
+                }
+                grantArtworkUriPermissions(controller.packageName, restoredItems)
+                return MediaSession.MediaItemsWithStartPosition(
+                    restoredItems,
+                    resolvedIndex,
+                    startPositionMs
+                )
+            }
+        }
+
+        val fallbackSongs = autoMediaBrowseTree.getDefaultPlaybackSongs()
+        if (fallbackSongs.isEmpty()) {
+            return MediaSession.MediaItemsWithStartPosition(emptyList(), 0, 0L)
+        }
+
+        val selectedSongs = if (isForPlayback) fallbackSongs else fallbackSongs.take(1)
+        val fallbackItems = selectedSongs.map { song ->
+            MediaItemBuilder.buildForExternalController(this, song)
+        }
+        grantArtworkUriPermissions(controller.packageName, fallbackItems)
+        return MediaSession.MediaItemsWithStartPosition(fallbackItems, 0, 0L)
     }
 
     private suspend fun resolveMediaItemsByIds(
@@ -2739,9 +3009,14 @@ class MusicService : MediaLibraryService() {
 
     private fun resolveAutoContextFromParentId(parentId: String): Pair<String, String?>? {
         return when {
+            parentId == AutoMediaBrowseTree.YOUR_MIX_ID -> AUTO_CONTEXT_YOUR_MIX to null
+            parentId == AutoMediaBrowseTree.DAILY_MIX_ID -> AUTO_CONTEXT_DAILY_MIX to null
             parentId == AutoMediaBrowseTree.RECENT_ID -> AUTO_CONTEXT_RECENT to null
             parentId == AutoMediaBrowseTree.FAVORITES_ID -> AUTO_CONTEXT_FAVORITES to null
             parentId == AutoMediaBrowseTree.SONGS_ID -> AUTO_CONTEXT_ALL_SONGS to null
+            parentId.startsWith(AutoMediaBrowseTree.FOLDER_PREFIX) -> {
+                AUTO_CONTEXT_FOLDER to parentId.removePrefix(AutoMediaBrowseTree.FOLDER_PREFIX)
+            }
             parentId.startsWith(AutoMediaBrowseTree.ALBUM_PREFIX) -> {
                 AUTO_CONTEXT_ALBUM to parentId.removePrefix(AutoMediaBrowseTree.ALBUM_PREFIX)
             }
@@ -2765,17 +3040,43 @@ class MusicService : MediaLibraryService() {
             append(isManualShuffleEnabled)
             append('|')
             append(player.repeatMode)
+            append('|')
+            append(isAndroidAutoSessionActive(session))
         }
     }
 
+    private fun buildAutoMediaButtonsForSession(session: MediaSession): List<CommandButton> {
+        val player = session.player
+        val isFavorite = isSongFavorite(player.currentMediaItem?.mediaId)
+        val favoriteLabel = getString(
+            if (isFavorite) {
+                R.string.song_info_cd_remove_from_favorites
+            } else {
+                R.string.song_info_cd_add_to_favorites
+            }
+        )
+        return AutoPlaybackUiProvider.buildAutoMediaButtonPreferences(
+            isFavorite = isFavorite,
+            isShuffleEnabled = isManualShuffleEnabled,
+            repeatMode = player.repeatMode,
+            favoriteLabel = favoriteLabel,
+            shuffleLabel = getString(R.string.common_shuffle),
+            repeatLabel = getString(R.string.common_repeat)
+        )
+    }
+
     private fun buildMediaButtonPreferences(session: MediaSession): List<CommandButton> {
+        if (isAndroidAutoSessionActive(session)) {
+            return buildAutoMediaButtonsForSession(session)
+        }
+
         val player = session.player
         val songId = player.currentMediaItem?.mediaId
         val isFavorite = isSongFavorite(songId)
         val likeButton = CommandButton.Builder(
             if (isFavorite) CommandButton.ICON_HEART_FILLED else CommandButton.ICON_HEART_UNFILLED
         )
-            .setDisplayName("Like")
+            .setDisplayName(getString(R.string.common_favorite))
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_LIKE, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
@@ -2789,7 +3090,7 @@ class MusicService : MediaLibraryService() {
         val shuffleButton = CommandButton.Builder(
             if (shuffleOn) CommandButton.ICON_SHUFFLE_ON else CommandButton.ICON_SHUFFLE_OFF
         )
-            .setDisplayName("Shuffle")
+            .setDisplayName(getString(R.string.common_shuffle))
             .setSessionCommand(SessionCommand(shuffleCommandAction, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()
@@ -2801,7 +3102,7 @@ class MusicService : MediaLibraryService() {
                 else -> CommandButton.ICON_REPEAT_OFF
             }
         )
-            .setDisplayName("Repeat")
+            .setDisplayName(getString(R.string.common_repeat))
             .setSessionCommand(SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_CYCLE_REPEAT_MODE, Bundle.EMPTY))
             .setSlots(CommandButton.SLOT_OVERFLOW)
             .build()

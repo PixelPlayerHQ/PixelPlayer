@@ -85,7 +85,7 @@
 
 ### 📲 Connectivity
 - **Chromecast** - Stream to your TV or smart speakers
-- **Android Auto** - Full Android Auto support for in-car playback (Soon)
+- **Android Auto** - Pixel-themed in-car playback, library browsing, voice search, and queue resumption
 - **Widgets** - Home screen control with Glance widgets
 
 ### ⚙️ Advanced Features

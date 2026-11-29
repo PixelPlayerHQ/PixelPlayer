@@ -11,6 +11,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER
 import androidx.media3.common.util.UnstableApi
+import com.theveloper.pixelplay.R
 import com.theveloper.pixelplay.data.provider.SharedArtworkContentProvider
 import com.theveloper.pixelplay.data.model.Song
 import java.io.File
@@ -98,6 +99,52 @@ object MediaItemBuilder {
     const val EXTERNAL_EXTRA_FILE_PATH = EXTERNAL_EXTRA_PREFIX + "FILE_PATH"
     const val EXTERNAL_EXTRA_NAVIDROME_ID = EXTERNAL_EXTRA_PREFIX + "NAVIDROME_ID"
 
+    // Android Auto Now Playing media extensions (stored as String so Media3 LegacyConversions
+    // preserves them when bridging MediaMetadata -> MediaMetadataCompat).
+    const val AUTO_EXTRA_SUBTITLE_LINK_MEDIA_ID =
+        "androidx.car.app.mediaextensions.KEY_SUBTITLE_LINK_MEDIA_ID"
+    const val AUTO_EXTRA_DESCRIPTION_LINK_MEDIA_ID =
+        "androidx.car.app.mediaextensions.KEY_DESCRIPTION_LINK_MEDIA_ID"
+    const val AUTO_EXTRA_CONTENT_FORMAT_LARGE_ICON_URI =
+        "androidx.car.app.mediaextensions.KEY_CONTENT_FORMAT_TINTABLE_LARGE_ICON_URI"
+    const val AUTO_EXTRA_CONTENT_FORMAT_SMALL_ICON_URI =
+        "androidx.car.app.mediaextensions.KEY_CONTENT_FORMAT_TINTABLE_SMALL_ICON_URI"
+
+    const val AUTO_EXTRA_LEGACY_SUBTITLE_LINK_MEDIA_ID =
+        "androidx.car.app.mediaextensions.extra.KEY_SUBTITLE_LINK_MEDIA_ID"
+    const val AUTO_EXTRA_LEGACY_DESCRIPTION_LINK_MEDIA_ID =
+        "androidx.car.app.mediaextensions.extra.KEY_DESCRIPTION_LINK_MEDIA_ID"
+    const val AUTO_EXTRA_LEGACY_CONTENT_FORMAT_LARGE_ICON_URI =
+        "androidx.car.app.mediaextensions.extra.KEY_CONTENT_FORMAT_TINTABLE_LARGE_ICON_URI"
+    const val AUTO_EXTRA_LEGACY_CONTENT_FORMAT_SMALL_ICON_URI =
+        "androidx.car.app.mediaextensions.extra.KEY_CONTENT_FORMAT_TINTABLE_SMALL_ICON_URI"
+
+    private const val HI_RES_MIN_SAMPLE_RATE_HZ = 48_001
+    private val LOSSLESS_MIME_TYPES = setOf(
+        "audio/flac",
+        "audio/x-flac",
+        "audio/alac",
+        "audio/x-alac",
+        "audio/wav",
+        "audio/x-wav",
+        "audio/vnd.wave",
+        "audio/aiff",
+        "audio/x-aiff",
+        "audio/dsf",
+        "audio/dff",
+        "audio/x-wavpack",
+    )
+    private val LOSSLESS_EXTENSIONS = setOf(
+        "flac",
+        "alac",
+        "wav",
+        "aif",
+        "aiff",
+        "dsf",
+        "dff",
+        "wv",
+    )
+
     fun build(song: Song): MediaItem {
         return MediaItem.Builder()
             .setMediaId(song.id)
@@ -117,14 +164,20 @@ object MediaItemBuilder {
                 .setMediaId(song.id)
                 .setUri(playbackUri(song))
                 .setMimeType(playbackMimeType(song))
-                .setMediaMetadata(
-                    buildMediaMetadataForSong(
-                        song = song,
-                        exposedArtworkUri = externalControllerArtworkUri(context, song.albumArtUriString)
-                    )
-                )
+                .setMediaMetadata(buildMediaMetadataForExternalController(context, song))
                 .build()
         }
+    }
+
+    fun buildMediaMetadataForExternalController(context: Context, song: Song): MediaMetadata {
+        val resolvedPackageName = runCatching { context.packageName }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_APP_PACKAGE
+        return buildMediaMetadataForSong(
+            song = song,
+            exposedArtworkUri = externalControllerArtworkUri(context, song.albumArtUriString),
+            packageName = resolvedPackageName
+        )
     }
 
     fun playbackUri(song: Song): Uri = playbackUri(
@@ -238,11 +291,15 @@ object MediaItemBuilder {
         return normalizeArtworkUri(rawArtworkUri, SUPPORTED_INTERNAL_ARTWORK_SCHEMES)
     }
 
-    fun externalControllerArtworkUri(context: Context, rawArtworkUri: String?): Uri? {
+    fun externalControllerArtworkUri(context: Context? = null, rawArtworkUri: String?): Uri? {
+        val resolvedPackage = runCatching { context?.packageName }.getOrNull()
+            ?.takeIf { it.isNotBlank() }
+            ?: DEFAULT_APP_PACKAGE
+
         if (LocalArtworkUri.isLocalArtworkUri(rawArtworkUri)) {
             val songId = rawArtworkUri?.let(LocalArtworkUri::parseSongId) ?: return null
             return SharedArtworkContentProvider.buildSongUri(
-                context = context.applicationContext,
+                packageName = resolvedPackage,
                 songId = songId,
                 cacheBustToken = LocalArtworkUri.extractCacheBustToken(rawArtworkUri)
             )
@@ -250,7 +307,7 @@ object MediaItemBuilder {
 
         LocalArtworkUri.parseSongIdFromVolatileArtworkUri(rawArtworkUri)?.let { songId ->
             return SharedArtworkContentProvider.buildSongUri(
-                context = context.applicationContext,
+                packageName = resolvedPackage,
                 songId = songId,
                 cacheBustToken = LocalArtworkUri.extractCacheBustToken(rawArtworkUri)
             )
@@ -262,22 +319,47 @@ object MediaItemBuilder {
             "file" -> normalizedUri.path
                 ?.takeIf { it.isNotBlank() }
                 ?.let(::File)
-                ?.let { file -> providerBackedArtworkUri(context, file) ?: normalizedUri }
+                ?.let { file ->
+                    if (context != null) providerBackedArtworkUri(context, file) ?: normalizedUri
+                    else normalizedUri
+                }
                 ?: normalizedUri
             null -> null
             else -> normalizedUri
         }
     }
 
+    private const val DEFAULT_APP_PACKAGE = "com.theveloper.pixelplay"
+
+    internal fun resolveAutoAudioFormatBadgeResId(song: Song): Int? {
+        if ((song.sampleRate ?: 0) >= HI_RES_MIN_SAMPLE_RATE_HZ) {
+            return R.drawable.ic_auto_badge_hires
+        }
+        val normalizedMime = song.mimeType?.trim()?.lowercase().orEmpty()
+        val extension = song.path.substringAfterLast('.', "").lowercase()
+        if (normalizedMime in LOSSLESS_MIME_TYPES || extension in LOSSLESS_EXTENSIONS) {
+            return R.drawable.ic_auto_badge_lossless
+        }
+        return null
+    }
+
     @OptIn(UnstableApi::class)
     private fun buildMediaMetadataForSong(
         song: Song,
-        exposedArtworkUri: Uri? = artworkUri(song.albumArtUriString)
+        exposedArtworkUri: Uri? = externalControllerArtworkUri(null, song.albumArtUriString),
+        packageName: String = DEFAULT_APP_PACKAGE
     ): MediaMetadata {
+        val displayArtist = song.displayArtist
         val metadataBuilder = MediaMetadata.Builder()
             .setTitle(song.title)
-            .setArtist(song.displayArtist)
+            .setArtist(displayArtist)
             .setAlbumTitle(song.album)
+            .setIsBrowsable(false)
+            .setIsPlayable(true)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+
+        displayArtist.takeIf { it.isNotBlank() }?.let { metadataBuilder.setSubtitle(it) }
+        song.album.takeIf { it.isNotBlank() }?.let { metadataBuilder.setDescription(it) }
 
         exposedArtworkUri?.let { artworkUri ->
             metadataBuilder.setArtworkUri(artworkUri)
@@ -300,6 +382,25 @@ object MediaItemBuilder {
             putInt(EXTERNAL_EXTRA_SAMPLE_RATE, song.sampleRate ?: 0)
             putString(EXTERNAL_EXTRA_FILE_PATH, song.path)
             song.navidromeId?.let { putString(EXTERNAL_EXTRA_NAVIDROME_ID, it) }
+
+            // Android Auto Now Playing links & audio format badge
+            if (song.artistId > 0L) {
+                val artistLink = "ARTIST_${song.artistId}"
+                putString(AUTO_EXTRA_SUBTITLE_LINK_MEDIA_ID, artistLink)
+                putString(AUTO_EXTRA_LEGACY_SUBTITLE_LINK_MEDIA_ID, artistLink)
+            }
+            if (song.albumId > 0L) {
+                val albumLink = "ALBUM_${song.albumId}"
+                putString(AUTO_EXTRA_DESCRIPTION_LINK_MEDIA_ID, albumLink)
+                putString(AUTO_EXTRA_LEGACY_DESCRIPTION_LINK_MEDIA_ID, albumLink)
+            }
+            resolveAutoAudioFormatBadgeResId(song)?.let { badgeResId ->
+                val badgeUri = "android.resource://$packageName/$badgeResId"
+                putString(AUTO_EXTRA_CONTENT_FORMAT_LARGE_ICON_URI, badgeUri)
+                putString(AUTO_EXTRA_CONTENT_FORMAT_SMALL_ICON_URI, badgeUri)
+                putString(AUTO_EXTRA_LEGACY_CONTENT_FORMAT_LARGE_ICON_URI, badgeUri)
+                putString(AUTO_EXTRA_LEGACY_CONTENT_FORMAT_SMALL_ICON_URI, badgeUri)
+            }
         }
 
         metadataBuilder.setExtras(extras)

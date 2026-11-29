@@ -174,7 +174,7 @@ object AlbumArtUtils {
                 scheduleOversizedArtworkShrink(cachedFile)
                 return cachedFile
             }
-            if (noArtFile.exists()) {
+            if (noArtFile.exists() && (System.currentTimeMillis() - noArtFile.lastModified() < 60_000L)) {
                 return null
             }
             PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_MISS)
@@ -183,18 +183,47 @@ object AlbumArtUtils {
             noArtFile.delete()
         }
 
-        val resolvedPath = filePath ?: resolveSongMediaStoreInfo(appContext, songId)?.path ?: return null
+        val songInfo = resolveSongMediaStoreInfo(appContext, songId)
+        val resolvedPath = filePath ?: songInfo?.path ?: return null
         if (!File(resolvedPath).exists()) {
             return null
         }
 
+        // 1. Try embedded album art
         extractEmbeddedAlbumArtBytes(resolvedPath)?.let { bytes ->
             cacheAlbumArtBytes(appContext, bytes, songId)
+            noArtFile.delete()
             return cachedFile.takeIf { it.exists() && it.length() > 0 }
         }
 
+        // 2. Try directory cover/folder artwork
+        findExternalAlbumArtFile(resolvedPath)?.let { artFile ->
+            runCatching { artFile.readBytes() }.getOrNull()?.let { bytes ->
+                if (bytes.isNotEmpty()) {
+                    cacheAlbumArtBytes(appContext, bytes, songId)
+                    noArtFile.delete()
+                    return cachedFile.takeIf { it.exists() && it.length() > 0 }
+                }
+            }
+        }
+
+        // 3. Try MediaStore album art
+        songInfo?.albumId?.let { albumId ->
+            getMediaStoreAlbumArtUri(appContext, albumId)?.let { mediaStoreUri ->
+                runCatching {
+                    appContext.contentResolver.openInputStream(mediaStoreUri)?.use { it.readBytes() }
+                }.getOrNull()?.let { bytes ->
+                    if (bytes.isNotEmpty()) {
+                        cacheAlbumArtBytes(appContext, bytes, songId)
+                        noArtFile.delete()
+                        return cachedFile.takeIf { it.exists() && it.length() > 0 }
+                    }
+                }
+            }
+        }
+
         cachedFile.delete()
-        noArtFile.createNewFile()
+        runCatching { noArtFile.createNewFile() }
         return null
     }
 

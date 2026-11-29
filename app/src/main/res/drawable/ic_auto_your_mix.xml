@@ -1,0 +1,27 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+    <!-- Squircle container background -->
+    <path
+        android:fillColor="#FF2B2930"
+        android:pathData="M240,80L720,80Q880,80 880,240L880,720Q880,880 720,880L240,880Q80,880 80,720L80,240Q80,80 240,80Z" />
+    <!-- Dynamic collage geometric pill / sound wave -->
+    <path
+        android:fillColor="#FFD0BCFF"
+        android:pathData="M320,220L440,220Q480,220 480,260L480,560Q480,600 440,600L320,600Q280,600 280,560L280,260Q280,220 320,220Z" />
+    <!-- Circular vinyl groove shape -->
+    <path
+        android:fillColor="#FF4F378B"
+        android:pathData="M640,320Q720,320 720,400L720,540Q720,620 640,620L560,620Q480,620 480,540L480,400Q480,320 560,320Z" />
+    <!-- Material You sparkle/star -->
+    <path
+        android:fillColor="#FFE8DEF8"
+        android:pathData="M660,200Q660,260 720,260Q660,260 660,320Q660,260 600,260Q660,260 660,200Z" />
+    <!-- Center music note and play symbol -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M420,680Q387,680 363.5,656.5Q340,633 340,600Q340,567 363.5,543.5Q387,520 420,520Q436,520 450,526Q464,532 474,544L474,380L620,340L620,420L514,448L514,600Q514,633 490.5,656.5Q467,680 430,680Z" />
+</vector>

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Top Bar -->
     <string name="topbar_beta_letter">β</string>
     <string name="topbar_beta_label">Beta</string>
@@ -274,4 +274,10 @@
     <string name="song_count_singular">%1$d Song</string>
     <string name="song_count_plural">%1$d Songs</string>
     <string name="stats_week_label">Week %1$d</string>
+
+    <!-- Android Auto Home Screen -->
+    <string name="auto_home_your_mix" tools:ignore="MissingTranslation">Your Mix</string>
+    <string name="auto_home_your_mix_desc" tools:ignore="MissingTranslation">Personalized mix based on your listening</string>
+    <string name="auto_home_daily_mix_desc" tools:ignore="MissingTranslation">Updated daily based on history</string>
+    <string name="auto_home_favorites" tools:ignore="MissingTranslation">Favorites</string>
 </resources>

@@ -6,6 +6,7 @@ import android.view.ContextThemeWrapper
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -22,7 +23,9 @@ import com.theveloper.pixelplay.ui.theme.LocalPixelPlayDarkTheme
 @Composable
 fun MaterialYouVectorDrawable(
     modifier: Modifier = Modifier,
-    @DrawableRes drawableResId: Int
+    @DrawableRes drawableResId: Int,
+    contentScale: ContentScale = ContentScale.Crop,
+    alignment: Alignment = Alignment.Center
 ) {
     val context = LocalContext.current
     val isDarkTheme = LocalPixelPlayDarkTheme.current
@@ -37,7 +40,8 @@ fun MaterialYouVectorDrawable(
         Image(
             painter = rememberDrawablePainter(it),
             contentDescription = null,
-            contentScale = ContentScale.FillBounds,
+            contentScale = contentScale,
+            alignment = alignment,
             modifier = modifier
         )
     }

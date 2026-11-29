@@ -24,4 +24,10 @@
 
     <color name="pixel_play_purple_dark">#19191B</color>
     <color name="light_background">#EDEDED</color>
+
+    <!-- Pixel Theme palette for Android Auto head-unit UI -->
+    <color name="pixel_auto_primary">#FFAB47BC</color>
+    <color name="pixel_auto_primary_dark">#FF1E1234</color>
+    <color name="pixel_auto_surface">#FF2A1F40</color>
+    <color name="pixel_auto_accent">#FFD0BCFF</color>
 </resources>

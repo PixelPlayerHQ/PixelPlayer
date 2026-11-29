@@ -17,6 +17,16 @@
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 
+    <!-- Pixel Theme for Android Auto playback & browse screens -->
+    <style name="Theme.PixelPlay.Car" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/pixel_auto_primary</item>
+        <item name="colorPrimaryDark">@color/pixel_auto_primary_dark</item>
+        <item name="colorAccent">@color/pixel_auto_accent</item>
+        <item name="android:colorPrimary">@color/pixel_auto_primary</item>
+        <item name="android:colorPrimaryDark">@color/pixel_auto_primary_dark</item>
+        <item name="android:colorAccent">@color/pixel_auto_accent</item>
+    </style>
+
     <!-- Splash screen theme can still extend Theme.SplashScreen -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
 <!--        <item name="windowSplashScreenBackground">@color/light_background</item>-->

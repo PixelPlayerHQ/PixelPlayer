@@ -33,8 +33,8 @@ body:
       label: Device Environment
       description: What is your device model and OS version?
       placeholder: |
-        Model: (e.g. Pixel 8, Galaxy Watch 4)
-        OS Version: (e.g. Android 14, Wear OS 4)
+        Model: (e.g. Pixel 8)
+        OS Version: (e.g. Android 14)
     validations:
       required: true
   - type: textarea

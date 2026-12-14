@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="device_capabilities_advanced_diagnostics_description">Disattivata per impostazione predefinita. Registra una breve cronologia dei rallentamenti per il debug beta.</string>
+    <string name="device_capabilities_advanced_diagnostics_expires">Attivo fino al %1$s</string>
+    <string name="device_capabilities_advanced_diagnostics_mark_lag">Segna rallentamento ora</string>
+    <string name="device_capabilities_advanced_diagnostics_marked">Rallentamento segnato</string>
+    <string name="device_capabilities_advanced_diagnostics_title">Diagnostica avanzata delle prestazioni</string>
+    <string name="device_capabilities_buffer_frames">%1$d frame per buffer</string>
+    <string name="device_capabilities_finding_clear_body">Le tue tracce indicizzate corrispondono ai decoder che Android riporta su questo dispositivo.</string>
+    <string name="device_capabilities_finding_clear_title">Nessuna incompatibilità maggiore</string>
+    <string name="device_capabilities_finding_resample_body">La libreria raggiunge %1$d Hz, sopra la frequenza di campionamento di uscita attuale.</string>
+    <string name="device_capabilities_finding_resample_title">%1$d tracce locali potrebbero essere ricampionate</string>
+    <string name="device_capabilities_finding_unknown_body">Una scansione completa della libreria può compilare dati MIME, bitrate e frequenza di campionamento mancanti.</string>
+    <string name="device_capabilities_finding_unknown_title">%1$d tracce hanno metadati sconosciuti</string>
+    <string name="device_capabilities_finding_unsupported_body">Formati da rivedere: %1$s.</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d tracce potrebbero non decodificarsi nativamente</string>
+    <string name="device_capabilities_findings_title">Risultati compatibilità</string>
+    <string name="device_capabilities_format_hardware">Decoder hardware</string>
+    <string name="device_capabilities_format_library_count">%1$d in libreria</string>
+    <string name="device_capabilities_format_offload">Offload</string>
+    <string name="device_capabilities_format_software">Decoder software</string>
+    <string name="device_capabilities_format_unsupported">Nessun decoder riportato</string>
+    <string name="device_capabilities_formats_supported_count">%1$d tracce supportate</string>
+    <string name="device_capabilities_formats_title">Compatibilità formati</string>
+    <string name="device_capabilities_formats_unknown_count">%1$d formato sconosciuto</string>
+    <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
+    <string name="device_capabilities_hifi_pcm_float_supporting">Percorso uscita 32-bit float</string>
+    <string name="device_capabilities_memory_available_of">disponibili di %1$s</string>
+    <string name="device_capabilities_memory_title">Memoria</string>
+    <string name="device_capabilities_metric_formats">Formati</string>
+    <string name="device_capabilities_metric_hw_decoders">Decoder HW</string>
+    <string name="device_capabilities_metric_local_music">Musica locale</string>
+    <string name="device_capabilities_more_count">+%1$d altri</string>
+    <string name="device_capabilities_offload_empty">Nessun formato compresso ha segnalato supporto hardware offload.</string>
+    <string name="device_capabilities_offload_title">Formati pronti per offload</string>
+    <string name="device_capabilities_output_bluetooth">Audio Bluetooth</string>
+    <string name="device_capabilities_output_builtin">Uscita integrata</string>
+    <string name="device_capabilities_output_digital">Uscita digitale</string>
+    <string name="device_capabilities_output_other">Altra uscita</string>
+    <string name="device_capabilities_output_usb">Audio USB</string>
+    <string name="device_capabilities_output_wired">Audio cablato</string>
+    <string name="device_capabilities_outputs_empty">Nessun percorso di uscita è stato riportato da Android.</string>
+    <string name="device_capabilities_outputs_title">Uscite rilevate</string>
+    <string name="device_capabilities_playback_path_title">Percorso riproduzione</string>
+    <string name="device_capabilities_ready_title">Pronto per la riproduzione</string>
+    <string name="device_capabilities_renderers_count">%1$s renderer</string>
+    <string name="device_capabilities_report_copied">Report copiato negli appunti</string>
+    <string name="device_capabilities_report_copy">Copia</string>
+    <string name="device_capabilities_report_description">Genera un report diagnostico condivisibile per aiutarci a classificare i rallentamenti di riproduzione o scansione. Contiene solo dati sul dispositivo, sulla libreria e sulle tempistiche — nessun percorso di file, titolo o artista.</string>
+    <string name="device_capabilities_report_generate">Genera report</string>
+    <string name="device_capabilities_report_regenerate">Rigenera</string>
+    <string name="device_capabilities_report_share">Condividi</string>
+    <string name="device_capabilities_report_share_title">Report prestazioni PixelPlayer</string>
+    <string name="device_capabilities_report_title">Report prestazioni</string>
+    <string name="device_capabilities_review_title">Riproduzione da rivedere</string>
+    <string name="device_capabilities_storage_available">Disponibile</string>
+    <string name="device_capabilities_storage_cloud_count">%1$d brani cloud</string>
+    <string name="device_capabilities_storage_device_used">Dispositivo usato</string>
+    <string name="device_capabilities_storage_less_than_one_percent">&amp;lt;1%</string>
+    <string name="device_capabilities_storage_music_count">%1$d brani locali</string>
+    <string name="device_capabilities_storage_music_footprint">Impronta musica</string>
+    <string name="device_capabilities_storage_music_size">Dimensione musica</string>
+    <string name="device_capabilities_storage_percent">%1$d%%</string>
+    <string name="device_capabilities_storage_title">Archivio musica locale</string>
+    <string name="device_capabilities_storage_total">%1$s totali</string>
+    <string name="device_capabilities_storage_unavailable_count">%1$d file non leggibili</string>
+    <string name="device_capabilities_unknown_short">--</string>
+    <string name="presentation_batch_g_album_sel_count">%1$d ALBUM</string>
+    <string name="presentation_batch_g_album_sel_limit">Limite: %1$d album per selezione.</string>
+    <string name="presentation_batch_g_album_sel_queue_hint">Coda + riproduzione rispetta l\'ordine della tua selezione.</string>
+    <string name="presentation_batch_g_album_sel_selected">selezionati</string>
+    <string name="presentation_batch_g_app_tagline">Lettore musicale</string>
+    <string name="sidebar_edit_shortcuts">Modifica scorciatoie</string>
+    <string name="sidebar_shortcuts_dialog_title">Scorciatoie della barra laterale</string>
+    <string name="sidebar_open">Apri menu</string>
+    <string name="presentation_batch_g_artist_cd_configure">Configura</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artista1/Artista2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_out">Artista1, Artista2</string>
+    <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
+    <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
+    <string name="presentation_batch_g_artist_ex_3_in">\"Marshmello x Bastille\"</string>
+    <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
+    <string name="presentation_batch_g_artist_ex_4_in">\"Brano (ft. B)\" di A</string>
+    <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escaped)</string>
+    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_examples_title">Esempi</string>
+    <string name="presentation_batch_g_artist_extract_from_title">Estrai artisti dal titolo</string>
+    <string name="presentation_batch_g_artist_extract_from_title_sub">Rileva feat., ft., with nei titoli dei brani</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist">Raggruppa per album artist</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist_sub">Raggruppa la scheda Artisti e gli album per album artist, così gli artisti ospiti e delle compilation non intasano la lista</string>
+    <string name="presentation_batch_g_artist_info_title">Informazioni parsing multi-artista</string>
+    <string name="presentation_batch_g_artist_item_char_delimiters">Delimitatori carattere</string>
+    <string name="presentation_batch_g_artist_item_char_delimiters_current">Attuali: %1$s</string>
+    <string name="presentation_batch_g_artist_item_word_delimiters">Delimitatori parola</string>
+    <string name="presentation_batch_g_artist_rescan">Riscansiona</string>
+    <string name="presentation_batch_g_artist_rescan_banner_body">Le impostazioni artista sono cambiate. Riscansiona la tua libreria per applicarle.</string>
+    <string name="presentation_batch_g_artist_rescan_banner_title">Scansione richiesta</string>
+    <string name="presentation_batch_g_artist_rescan_scanning">Scansione…</string>
+    <string name="presentation_batch_g_artist_section_library_org">Organizzazione libreria</string>
+    <string name="presentation_batch_g_artist_section_multi_parsing">Parsing multi-artista</string>
+    <string name="presentation_batch_g_artist_word_current_prefix">Attuale: %1$s</string>
+    <string name="presentation_batch_g_artist_word_none">Nessuno</string>
+    <string name="presentation_batch_g_backup_app_version">Versione app</string>
+    <string name="presentation_batch_g_backup_cd_clear_selection">Cancella selezione</string>
+    <string name="presentation_batch_g_backup_cd_select_all">Seleziona tutti</string>
+    <string name="presentation_batch_g_backup_created">Creato</string>
+    <string name="presentation_batch_g_backup_details">Dettagli backup</string>
+    <string name="presentation_batch_g_backup_device">Dispositivo</string>
+    <string name="presentation_batch_g_backup_entries_will_replace">%1$d voci · Sostituirà i dati attuali</string>
+    <string name="presentation_batch_g_backup_modules_selected">%1$d di %2$d moduli selezionati</string>
+    <string name="presentation_batch_g_backup_restore_modules">Ripristina moduli</string>
+    <string name="presentation_batch_g_backup_restore_selected">Ripristina selezionati</string>
+    <string name="presentation_batch_g_backup_restoring">Ripristino</string>
+    <string name="presentation_batch_g_backup_schema">Schema</string>
+    <string name="presentation_batch_g_backup_transfer_progress">Trasferimento in corso…</string>
+    <string name="presentation_batch_g_backup_unknown">Sconosciuto</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_1">Segnalazioni generiche come \"Non funziona\".</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_2">Molteplici problemi non correlati in una singola segnalazione.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_3">Log o screenshot non oscurati con dati personali.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_title">Si prega di evitare</string>
+    <string name="presentation_batch_g_beta_sheet_before_1">Cerca tra le segnalazioni aperte e chiuse esistenti per evitare duplicati.</string>
+    <string name="presentation_batch_g_beta_sheet_before_3">Riavvia l\'app e conferma che il problema persiste.</string>
+    <string name="presentation_batch_g_beta_sheet_before_4">Prova a riprodurlo e scrivi i passaggi esatti.</string>
+    <string name="presentation_batch_g_beta_sheet_before_title">Prima di aprire una segnalazione</string>
+    <string name="presentation_batch_g_beta_sheet_bug_actual">Comportamento attuale:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_expected">Comportamento atteso:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_frequency">Quanto spesso accade? Sempre / A volte / Raramente.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_logs">Log / stack trace: se disponibile.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_screenshot">Screenshot / video: se disponibile.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_steps">Passaggi per riprodurre: 1. 2. 3.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary">Breve riepilogo:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary_text">Copia questi campi quando qualcosa si comporta in modo errato o va in crash.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_template_title">Segnalazione Bug</string>
+    <string name="presentation_batch_g_beta_sheet_bug_title">Segnalazione bug</string>
+    <string name="presentation_batch_g_beta_sheet_env_android">Versione Android:</string>
+    <string name="presentation_batch_g_beta_sheet_env_device">Modello dispositivo:</string>
+    <string name="presentation_batch_g_beta_sheet_env_extra">Contesto aggiuntivo: uso della scheda SD, impostazioni speciali, permessi, ecc.</string>
+    <string name="presentation_batch_g_beta_sheet_env_source">Sorgente installazione: GitHub Release, build di debug, build nightly, ecc.</string>
+    <string name="presentation_batch_g_beta_sheet_env_title">Ambiente</string>
+    <string name="presentation_batch_g_beta_sheet_expect_1">Bug, crash o funzionalità incomplete possono verificarsi inaspettatamente.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_2">Alcune funzionalità potrebbero cambiare o essere rimosse senza preavviso.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_3">Le build beta potrebbero essere più instabili delle versioni ufficiali.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_4">Controlla sempre gli aggiornamenti prima di segnalare un problema noto.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_summary">Cosa possono cambiare, interrompere o migliorare le build beta durante i test.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_title">Cosa aspettarsi</string>
+    <string name="presentation_batch_g_beta_sheet_feature_alternatives">Alternative considerate: Altri approcci?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_mockup">Mockup o immagine di riferimento se disponibile.</string>
+    <string name="presentation_batch_g_beta_sheet_feature_problem">Descrizione del problema: Quale problema stai cercando di risolvere?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_scope">Ambito: Quali schermate o flussi sono interessati?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_solution">Soluzione proposta: Come dovrebbe funzionare?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_summary">Copia questi campi quando desideri una nuova funzionalità o miglioramento.</string>
+    <string name="presentation_batch_g_beta_sheet_feature_title">Richiesta funzionalità</string>
+    <string name="presentation_batch_g_beta_sheet_github_body">Cerca prima, quindi apri una segnalazione mirata per bug, crash, richieste o domande.</string>
+    <string name="presentation_batch_g_beta_sheet_github_title">Scorciatoia issue GitHub</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_bug">Segnalazione bug: Qualcosa si comporta in modo errato.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_feature">Richiesta funzionalità: Aggiungi una nuova funzionalità o miglioramento.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_question">Domanda: Usa Discussioni se abilitate, o apri una segnalazione con l\'etichetta domanda.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_title">Quale tipo di segnalazione?</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_access">Accedi ad esse dagli artefatti del workflow di GitHub Actions del repository, se disponibili.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_body">Le build nightly sono generate dall\'ultimo commit e potrebbero contenere modifiche incomplete, bug temporanei o regressioni. Sono più sperimentali delle release ufficiali.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_body">Quando segnali un problema da una build nightly, menziona sempre che si è verificato su una nightly, non sulla release ufficiale. Includi la data della build, il nome o numero di esecuzione del workflow, o il commit SHA se possibile. Controlla anche se lo stesso problema si verifica sull\'ultima release ufficiale.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_title">Segnalazione problemi delle nightly</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_summary">Come le nightly differiscono dalle release, e cosa includere quando si interrompono.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_title">Build nightly</string>
+    <string name="presentation_batch_g_beta_sheet_open_issues">Apri segnalazioni esistenti</string>
+    <string name="presentation_batch_g_beta_sheet_privacy_body">Prima di pubblicare log, screenshot o video, rimuovi le informazioni personali o private.</string>
+    <string name="presentation_batch_g_beta_sheet_privacy_title">Nota sulla privacy</string>
+    <string name="presentation_batch_g_beta_sheet_quality_summary">Rendi la segnalazione facile da valutare e sicura da condividere.</string>
+    <string name="presentation_batch_g_beta_sheet_quality_title">Titoli, privacy e ambito</string>
+    <string name="presentation_batch_g_beta_sheet_report_bug">Segnala un bug o crash</string>
+    <string name="presentation_batch_g_beta_sheet_report_summary">Una rapida lista di controllo prima di aprire una nuova segnalazione.</string>
+    <string name="presentation_batch_g_beta_sheet_report_title">Come segnalare</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_1">Equalizzatore: L\'indicatore si sposta quando si cambia scheda dei preset</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_2">Ricerca: La cronologia non appare per query vuote</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_3">Funzionalità: Aggiungi l\'opzione di ordinamento playlist \"Aggiunti di recente\"</string>
+    <string name="presentation_batch_g_beta_sheet_title_examples_title">Buoni titoli di segnalazione</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body">Stai utilizzando una build beta che potrebbe contenere bug, crash o funzionalità sperimentali. Aiutaci a migliorare segnalando i problemi.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body_stable">Stai utilizzando la build stabile. Consulta il changelog per scoprire le novità e segnala qualsiasi comportamento anomalo.</string>
+    <string name="presentation_batch_g_brick_cd_close">Chiudi</string>
+    <string name="presentation_batch_g_brick_drag_paddle">Trascina per muovere il paddle</string>
+    <string name="presentation_batch_g_brick_game_over">GAME OVER</string>
+    <string name="presentation_batch_g_brick_high">HIGH %1$d</string>
+    <string name="presentation_batch_g_brick_high_score">PUNTEGGIO MASSIMO  %1$d</string>
+    <string name="presentation_batch_g_brick_level_complete">LIVELLO COMPLETATO!</string>
+    <string name="presentation_batch_g_brick_next_level">Livello successivo</string>
+    <string name="presentation_batch_g_brick_play">Riproduci</string>
+    <string name="presentation_batch_g_brick_play_random">Riproduci musica casuale</string>
+    <string name="presentation_batch_g_brick_restart">Riavvia gioco</string>
+    <string name="presentation_batch_g_brick_score_line">Punteggio: %1$d</string>
+    <string name="presentation_batch_g_brick_stat_lives">VITE</string>
+    <string name="presentation_batch_g_brick_stat_lvl">LVL %1$d</string>
+    <string name="presentation_batch_g_brick_stat_score">PUNTEGGIO</string>
+    <string name="presentation_batch_g_brick_tap_relaunch">TOCCA PER RILANCIARE</string>
+    <string name="presentation_batch_g_brick_title">Brick Breaker</string>
+    <string name="presentation_batch_g_brick_try_again">Riprova?</string>
+    <string name="presentation_batch_g_cd_selected">Selezionato</string>
+    <string name="presentation_batch_g_cd_switch_on">Interruttore attivo</string>
+    <string name="presentation_batch_g_changelog_sec_improvements">Miglioramenti</string>
+    <string name="presentation_batch_g_changelog_sec_initial_release">Prima versione</string>
+    <string name="presentation_batch_g_changelog_sec_release_readiness">Pronti per il rilascio</string>
+    <string name="presentation_batch_g_changelog_sec_removed_for_foss">Rimosso nella versione FOSS</string>
+    <string name="presentation_batch_g_changelog_sec_security_privacy">Sicurezza e privacy</string>
+    <string name="presentation_batch_g_changelog_sec_under_the_hood">Sotto il cofano</string>
+    <string name="presentation_batch_g_changelog_sec_whats_new">Novità</string>
+    <string name="presentation_batch_g_changelog_title">Changelog</string>
+    <string name="presentation_batch_g_changelog_view_github">Vedi su GitHub</string>
+    <string name="presentation_batch_g_daily_mix_based_on_history">Basato sulla cronologia</string>
+    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
+    <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
+    <string name="presentation_batch_g_daily_mix_see_all">Vedi tutto il Daily Mix</string>
+    <string name="presentation_batch_g_device_info_title">Informazioni dispositivo</string>
+    <string name="presentation_batch_g_device_key_android_version">Versione Android</string>
+    <string name="presentation_batch_g_device_key_brand">Marca</string>
+    <string name="presentation_batch_g_device_key_device">Dispositivo</string>
+    <string name="presentation_batch_g_device_key_hardware">Hardware</string>
+    <string name="presentation_batch_g_device_key_manufacturer">Produttore</string>
+    <string name="presentation_batch_g_device_key_model">Modello</string>
+    <string name="presentation_batch_g_device_key_sdk_version">Versione SDK</string>
+    <string name="presentation_batch_g_device_label_low_latency">Supporto bassa latenza</string>
+    <string name="presentation_batch_g_device_label_pro_audio">Supporto Pro Audio</string>
+    <string name="presentation_batch_g_device_label_sample_rate">Frequenza di campionamento</string>
+    <string name="presentation_batch_g_device_section_exoplayer">Motore ExoPlayer</string>
+    <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
+    <string name="presentation_batch_g_file_explorer_cd_close">Chiudi</string>
+    <string name="presentation_batch_g_file_explorer_cd_done">Fatto</string>
+    <string name="presentation_batch_g_file_explorer_cd_go_root">Vai alla radice</string>
+    <string name="presentation_batch_g_file_explorer_cd_navigate_up">Naviga su</string>
+    <string name="presentation_batch_g_file_explorer_cd_refresh">Aggiorna</string>
+    <string name="presentation_batch_g_file_explorer_done">Fatto</string>
+    <string name="presentation_batch_g_file_explorer_empty_folders">Nessuna sottocartella qui</string>
+    <string name="presentation_batch_g_file_explorer_hint">Tutto è consentito per impostazione predefinita. Tocca una cartella per escluderla dalle scansioni.</string>
+    <string name="presentation_batch_g_file_explorer_mode_folders">Cartelle</string>
+    <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Tutte le sottocartelle</string>
+    <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Raccolta di tutte le cartelle musicali…</string>
+    <string name="presentation_batch_g_genre_sort_album">Album</string>
+    <string name="presentation_batch_g_genre_sort_artist">Artista</string>
+    <string name="presentation_batch_g_genre_sort_by">Ordina per</string>
+    <string name="presentation_batch_g_genre_sort_shuffle">Casuale</string>
+    <string name="presentation_batch_g_genre_sort_title">Ordina e riproduci</string>
+    <string name="presentation_batch_g_genre_sort_title_opt">Titolo</string>
+    <string name="presentation_batch_g_list_cd_album_art_for">Copertina album per %1$s</string>
+    <string name="presentation_batch_g_list_cd_more_for_title">Altre opzioni per %1$s</string>
+    <string name="presentation_batch_g_list_cd_playing">In riproduzione</string>
+    <string name="presentation_batch_g_list_cd_selected">Selezionato</string>
+    <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
+    <string name="presentation_batch_g_lyrics_cd_options">Opzioni testi</string>
+    <string name="presentation_batch_g_lyrics_mode_static">Statico</string>
+    <string name="presentation_batch_g_lyrics_mode_synced">Sincronizzato</string>
+    <string name="presentation_batch_g_lyrics_offset_minus_half">−.5</string>
+    <string name="presentation_batch_g_lyrics_offset_minus_point_one">−.1</string>
+    <string name="presentation_batch_g_lyrics_offset_plus_half">+.5</string>
+    <string name="presentation_batch_g_lyrics_offset_plus_point_one">+.1</string>
+    <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1fs</string>
+    <string name="presentation_batch_g_lyrics_offset_zero">0s</string>
+    <string name="presentation_batch_g_no">No</string>
+    <string name="presentation_batch_g_player_cd_cloud_stream">Streaming cloud</string>
+    <string name="presentation_batch_g_player_cd_collapse">Comprimi player</string>
+    <string name="presentation_batch_g_player_cd_lyrics">Testi</string>
+    <string name="presentation_batch_g_player_cd_queue">Coda</string>
+    <string name="presentation_batch_g_presets_cd_delete">Elimina</string>
+    <string name="presentation_batch_g_presets_cd_pin">Fissa</string>
+    <string name="presentation_batch_g_presets_cd_rename">Rinomina</string>
+    <string name="presentation_batch_g_presets_cd_unpin">Stacca</string>
+    <string name="presentation_batch_g_presets_empty">Ancora nessun preset personalizzato salvato.</string>
+    <string name="presentation_batch_g_presets_saved_title">Preset salvati</string>
+    <string name="presentation_batch_g_recently_played_title">Riprodotte di recente</string>
+    <string name="presentation_batch_g_selection_all">Tutti</string>
+    <string name="presentation_batch_g_selection_cd_like">Metti mi piace ai selezionati</string>
+    <string name="presentation_batch_g_selection_cd_more">Altre opzioni</string>
+    <string name="presentation_batch_g_selection_cd_share">Condividi selezionati</string>
+    <string name="presentation_batch_g_selection_deselect">Deseleziona</string>
+    <string name="presentation_batch_g_selection_n_songs">brani selezionati</string>
+    <string name="presentation_batch_g_selection_one_song">brano selezionato</string>
+    <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
+    <string name="presentation_batch_g_selection_play">Riproduci</string>
+    <string name="presentation_batch_g_sort_ascending">Crescente</string>
+    <string name="presentation_batch_g_sort_descending">Decrescente</string>
+    <string name="presentation_batch_g_sort_order">Ordine</string>
+    <string name="presentation_batch_g_sort_original_order">Ordine originale</string>
+    <string name="presentation_batch_g_sort_source">Sorgente</string>
+    <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
+    <string name="presentation_batch_g_stats_hero_per_day">%1$s / giorno</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">In loop</string>
+    <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Ciò che hai riascoltato di più in questo periodo.</string>
+    <string name="presentation_batch_g_stats_tab_tracks">Brani</string>
+    <string name="presentation_batch_g_stats_tab_artists">Artisti</string>
+    <string name="presentation_batch_g_stats_tab_albums">Album</string>
+    <string name="presentation_batch_g_stats_tab_genres">Generi</string>
+    <string name="presentation_batch_g_stats_top_pick">Il preferito</string>
+    <string name="presentation_batch_g_stats_section_listening_variety">Varietà di ascolto</string>
+    <string name="presentation_batch_g_stats_habit_longest_streak">Serie più lunga</string>
+    <string name="presentation_batch_g_stats_avg_plays_per_track">Media riproduzioni/brano</string>
+    <string name="presentation_batch_g_stats_cd_refresh">Aggiorna statistiche di ascolto</string>
+    <string name="presentation_batch_g_stats_em_dash">—</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Gli album che ascolti più spesso appariranno qui.</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_title">Nessun album principale</string>
+    <string name="presentation_batch_g_stats_empty_no_artists_subtitle">Continua ad ascoltare e i tuoi artisti preferiti appariranno qui.</string>
+    <string name="presentation_batch_g_stats_empty_no_artists_title">Nessun artista principale</string>
+    <string name="presentation_batch_g_stats_empty_no_category_subtitle">Premi play per mostrare i tuoi highlight di ascolto</string>
+    <string name="presentation_batch_g_stats_empty_no_category_title">Ancora nessun dato categoria</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_subtitle">Riproduci più brani per vedere quanto è focalizzato il tuo ascolto.</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_title">Ancora nessun dato di concentrazione</string>
+    <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Premi play per iniziare a costruire la tua cronologia di ascolto</string>
+    <string name="presentation_batch_g_stats_empty_no_timeline_title">Ancora nessun dato di ascolto</string>
+    <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Ascolta i tuoi preferiti per vederli evidenziati qui.</string>
+    <string name="presentation_batch_g_stats_empty_no_tracks_title">Nessun brano principale</string>
+    <string name="presentation_batch_g_stats_grouped_4h">Raggruppato in segmenti di 4 ore</string>
+    <string name="presentation_batch_g_stats_grouped_by_month">Raggruppato per mese</string>
+    <string name="presentation_batch_g_stats_grouped_by_year">Raggruppato per anno</string>
+    <string name="presentation_batch_g_stats_grouped_dow">Raggruppato per giorno della settimana</string>
+    <string name="presentation_batch_g_stats_grouped_week_of_month">Raggruppato per settimana del mese</string>
+    <string name="presentation_batch_g_stats_habit_avg_session">Media sessione</string>
+    <string name="presentation_batch_g_stats_habit_longest_session">Sessione più lunga</string>
+    <string name="presentation_batch_g_stats_habit_most_active_day">Giorno più attivo</string>
+    <string name="presentation_batch_g_stats_habit_no_playback_yet">Ancora nessuna riproduzione</string>
+    <string name="presentation_batch_g_stats_habit_sessions_per_day">Sessioni/giorno</string>
+    <string name="presentation_batch_g_stats_hero_listening">Ascolto</string>
+    <string name="presentation_batch_g_stats_hero_plays">Riproduzioni</string>
+    <string name="presentation_batch_g_stats_n_plays">%1$d riproduzioni</string>
+    <string name="presentation_batch_g_stats_overview_avg_per_day">Media al giorno</string>
+    <string name="presentation_batch_g_stats_overview_title">Statistiche di ascolto</string>
+    <string name="presentation_batch_g_stats_overview_top_track">Brano principale</string>
+    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d riproduzioni</string>
+    <string name="presentation_batch_g_stats_overview_total_plays">Riproduzioni totali</string>
+    <string name="presentation_batch_g_stats_peak_segment">Segmento di picco</string>
+    <string name="presentation_batch_g_stats_percent">%1$d%%</string>
+    <string name="presentation_batch_g_stats_range_all_time">Sempre</string>
+    <string name="presentation_batch_g_stats_range_month_to_date">Mese in corso</string>
+    <string name="presentation_batch_g_stats_range_today">Oggi</string>
+    <string name="presentation_batch_g_stats_range_week_to_date">Settimana in corso</string>
+    <string name="presentation_batch_g_stats_week_label">Settimana %1$d</string>
+    <string name="presentation_batch_g_stats_range_year_to_date">Anno in corso</string>
+    <string name="presentation_batch_g_stats_rhythm_all_time">Progressione complessiva</string>
+    <string name="presentation_batch_g_stats_rhythm_daily">Ritmo giornaliero</string>
+    <string name="presentation_batch_g_stats_rhythm_monthly">Ritmo mensile</string>
+    <string name="presentation_batch_g_stats_rhythm_weekly">Ritmo settimanale</string>
+    <string name="presentation_batch_g_stats_rhythm_year">Panoramica annuale</string>
+    <string name="presentation_batch_g_stats_section_listening_habits">Abitudini di ascolto</string>
+    <string name="presentation_batch_g_stats_section_listening_timeline">Cronologia ascolto</string>
+    <string name="presentation_batch_g_stats_slice_others">Altri</string>
+    <string name="presentation_batch_g_stats_slice_top_1">Top 1</string>
+    <string name="presentation_batch_g_stats_slice_top_2_3">Top 2-3</string>
+    <string name="presentation_batch_g_stats_timeline_metric_avg_session">Media sessione</string>
+    <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Durata media di ascolto per ogni segmento.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_listening_time">Tempo di ascolto</string>
+    <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Ascolto totale catturato nell\'intervallo selezionato.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count">Conteggio riproduzioni</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Quante sessioni hai completato per segmento.</string>
+    <string name="presentation_batch_g_stats_timeline_support_all">Le barre annuali riassumono la tua intera storia.</string>
+    <string name="presentation_batch_g_stats_timeline_support_day">Diviso in finestre di 4 ore per rivelare il tuo ritmo giornaliero.</string>
+    <string name="presentation_batch_g_stats_timeline_support_month">Le barre settimanali mostrano l\'andamento del mese.</string>
+    <string name="presentation_batch_g_stats_timeline_support_week">Le barre giornaliere rendono facile confrontare le abitudini settimana per settimana.</string>
+    <string name="presentation_batch_g_stats_timeline_support_year">Le barre mensili mostrano la stagionalità durante l\'anno.</string>
+    <string name="presentation_batch_g_stats_title">Statistiche di ascolto</string>
+    <string name="presentation_batch_g_stats_top_three_share_label">Quota top 3</string>
+    <string name="presentation_batch_g_stats_track_concentration_subtitle">Come il tuo tempo di ascolto è distribuito tra i tuoi brani principali.</string>
+    <string name="presentation_batch_g_streaming_subtitle">Riproduci in streaming la musica dai tuoi account cloud</string>
+    <string name="presentation_batch_g_streaming_title">Streaming cloud</string>
+    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
+    <string name="presentation_batch_g_topbar_build_debug">Debug</string>
+    <string name="presentation_batch_g_topbar_build_stable">Stabile</string>
+    <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
+    <string name="presentation_batch_g_yes">Sì</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide i tag degli artisti usando delimitatori di carattere (/, ;, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.
+
+"Estrai artisti dal titolo" rileva schemi come (feat. Artista) nei titoli dei brani.
+
+La barra rovesciata (\) può essere usata per l\'escape dei delimitatori di carattere.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in PixelPlayer %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di PixelPlayer e verifica che il problema si presenti ancora.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">Versione di PixelPlayer:</string>
+    <string-array name="presentation_batch_g_changelog_060_whats_new">
+        <item>Riprodotte di recente e il ripristino della coda persistente mantengono pronta la tua sessione di ascolto.</item>
+        <item>Ora sono inclusi Backup e ripristino v3 e gli strumenti di gestione degli account.</item>
+        <item>I testi sono diventati più intelligenti, con ricerca manuale di riserva e miglioramenti dell\'archiviazione.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_improvements">
+        <item>Grande ottimizzazione delle prestazioni in avvio, libreria, coda e interazioni del player.</item>
+        <item>I flussi di navigazione e ricerca sono più affidabili, con una gestione dei percorsi più sicura.</item>
+        <item>Migliorata la compatibilità della riproduzione audio con più dispositivi e formati.</item>
+        <item>Ampliati i flussi di selezione multipla su brani, album e playlist.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_fixes">
+        <item>Il comportamento di coda e riproduzione casuale ora è più stabile e prevedibile.</item>
+        <item>Risolti i problemi del timer di spegnimento, della navigazione nella scheda File e dei crash legati all\'album artist.</item>
+        <item>Migliorati il caricamento dei widget e la stabilità del servizio per ridurre i problemi di surriscaldamento e memoria.</item>
+        <item>Correzioni generali di bug e rifiniture dell\'interfaccia in tutta l\'app.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_highlights">
+        <item>Aggiornamento dell\'interfaccia Material 3 Expressive</item>
+        <item>Equalizzatore a 10 bande ed effetti</item>
+        <item>Nuovo flusso di sincronizzazione della libreria</item>
+        <item>Importazione/esportazione playlist M3U</item>
+        <item>Integrazione delle immagini artista di Deezer</item>
+        <item>Copertine personalizzate per le playlist</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_improvements">
+        <item>Refactoring dell\'architettura delle impostazioni</item>
+        <item>Animazioni di coda e player</item>
+        <item>Baseline Profiles e prestazioni</item>
+        <item>Sistema di testi migliorato con offset di sincronizzazione</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_fixes">
+        <item>Stabilità della schermata del player</item>
+        <item>Correzioni generali di bug e pulizia</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_040_highlights">
+        <item>Grande riprogettazione della navigazione</item>
+        <item>Nuovo esplora file per scegliere le cartelle di origine</item>
+        <item>Continuità fluida tra dispositivi remoti</item>
+        <item>Transizione gapless tra i brani</item>
+        <item>Controllo del crossfade</item>
+        <item>Nuova funzione Transizioni personalizzate (solo per le playlist)</item>
+        <item>Continua a riprodurre dopo aver chiuso l\'app</item>
+        <item>Ottimizzazioni dell\'interfaccia</item>
+        <item>Statistiche migliorate</item>
+        <item>Controllo della coda riprogettato con più funzioni</item>
+        <item>Migliorato il supporto di diversi tipi di file per la riproduzione e la modifica dei metadati</item>
+        <item>Gestione dei permessi migliorata</item>
+        <item>Correzioni di bug minori</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_whats_new">
+        <item>Introdotto un hub di statistiche di ascolto più ricco, con approfondimenti più dettagliati sulle tue sessioni.</item>
+        <item>Lanciato un mini player flottante per aprire e visualizzare in anteprima i file locali all\'istante.</item>
+        <item>Aggiunta una scheda Cartelle con navigatore ad albero e vista pronta per le playlist.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_improvements">
+        <item>Rifinita l\'interfaccia Material 3 per un\'esperienza più pulita e coerente.</item>
+        <item>La modifica dei metadati ora permette di cambiare la copertina.</item>
+        <item>Animazioni e transizioni più fluide in tutta l\'app per una navigazione più scorrevole.</item>
+        <item>Migliorato il layout della schermata artista con più dettagli e cura.</item>
+        <item>Potenziata la generazione di DailyMix e YourMix con selezioni più intelligenti e varie.</item>
+        <item>Migliorate pertinenza e presentazione della ricerca per scoprire la musica più velocemente.</item>
+        <item>Ampliato il supporto a una gamma più ampia di formati di file audio.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_fixes">
+        <item>Risolte alcune stranezze dei metadati, così i dettagli dei brani restano corretti ovunque.</item>
+        <item>Ripristinate le scorciatoie delle notifiche, che ora tornano alla riproduzione in modo affidabile.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_added">
+        <item>Changelog nell\'app per tenerti aggiornato sulle ultime novità.</item>
+        <item>Supporto ai file .LRC, sia incorporati sia esterni.</item>
+        <item>Supporto ai testi offline.</item>
+        <item>Testi sincronizzati (a tempo con il brano).</item>
+        <item>Nuova schermata per vedere l\'intera coda.</item>
+        <item>Riordina e rimuovi i brani dalla coda.</item>
+        <item>Gesti del mini player (scorri verso il basso per chiudere).</item>
+        <item>Aggiunte altre animazioni Material.</item>
+        <item>Nuove impostazioni per personalizzare aspetto e comportamento.</item>
+        <item>Nuove impostazioni per svuotare la cache.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_changed">
+        <item>Riprogettazione completa dell\'interfaccia utente.</item>
+        <item>Riprogettazione completa del player.</item>
+        <item>Miglioramenti delle prestazioni nella libreria.</item>
+        <item>Migliorata la velocità di avvio dell\'applicazione.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_fixed">
+        <item>Corretti vari bug dell\'editor dei tag.</item>
+        <item>Corretto un bug per cui la notifica di riproduzione non scompariva.</item>
+        <item>Corretti diversi bug che causavano l\'arresto anomalo dell\'app.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_whats_new">
+        <item>Prima release FOSS pubblica di PixelPlayer.</item>
+        <item>Include riproduzione locale, playlist, preferiti, testi, statistiche di ascolto, temi dinamici Material 3, widget e backup/ripristino.</item>
+        <item>Mantiene il supporto a Navidrome/Subsonic e Jellyfin self-hosted, oltre alla ricerca opzionale dei testi su LRCLIB e delle immagini artista su Deezer.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_improvements">
+        <item>Rimosse le dipendenze di runtime da Telegram, NetEase, QQ Music, Google Drive, Gemini, Cast, Wear OS, fatturazione Play Store, Firebase, Crashlytics e Google Play Services.</item>
+        <item>Rimosso lo scrobbling pubblico su Last.fm e ListenBrainz; l\'invio dei dati a Navidrome/Subsonic self-hosted resta limitato al server dell\'utente.</item>
+        <item>Rimosse le traduzioni incluse e il selettore della lingua dell\'app per questa prima release FOSS; per ora vengono distribuite le risorse in inglese.</item>
+        <item>Rimossi i percorsi di rilascio che dipendevano da artefatti di firma locali o privati, valori di firma fittizi o presupposti validi solo per gli app store.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_fixes">
+        <item>Aggiunti metadati F-Droid, metadati dello store Fastlane, note sulla privacy, note sulla sicurezza, documentazione di dipendenze e licenze e linee guida per i contributori.</item>
+        <item>Le build di release restano non firmate quando mancano le chiavi di firma locali.</item>
+        <item>Aggiunto pixelplayer.disableReleaseSigning=true per build di verifica non firmate e deterministiche.</item>
+        <item>Documentato il percorso delle licenze di risorse e dipendenze, inclusi gli artefatti Maven nativi/binari e le dipendenze JitPack.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_added">
+        <item>Lo streaming cloud in loopback ora richiede un token per sessione.</item>
+        <item>Il ripristino del backup ignora le chiavi delle preferenze gestite da moduli dedicati.</item>
+        <item>Il logging di release è stato rafforzato, così gli header delle richieste HTTP e i log Android grezzi non aggirano il filtro di release di Timber.</item>
+        <item>Include anche la persistenza delle playlist smart, la scansione dei brani duplicati, il controllo della velocità di riproduzione, messaggi di errore di riproduzione e sincronizzazione più chiari e un\'accessibilità migliorata.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_whats_new">
+        <item>Revisione del design Material 3 Expressive: un nuovo schema di movimento, indicatori di avanzamento ondulati e animazioni di trasformazione delle forme in tutta l\'app.</item>
+        <item>Ora i server Jellyfin tramite HTTP semplice sono consentiti per gli host VPN e di rete locale.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_improvements">
+        <item>App più leggera: regole di riduzione del codice più snelle tolgono circa 1,5 MB alle dimensioni di installazione.</item>
+        <item>Avvio più rapido e fluido: i Baseline Profiles sono stati rigenerati da zero per adattarsi alla nuova interfaccia e ai nuovi percorsi del codice.</item>
+        <item>Liste, schermate a scorrimento ed equalizzatore più reattivi grazie a un\'ampia ottimizzazione delle prestazioni di Compose.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_under_the_hood">
+        <item>Riproduzione cloud più affidabile: le richieste Navidrome/Jellyfin annullate non vengono più segnalate erroneamente come errori di rete quando si saltano rapidamente i brani.</item>
+        <item>Gli eventi di backup, ripristino e configurazione non possono più andare persi durante la rotazione dello schermo.</item>
+        <item>Pulizie di primavera: rimosso il codice inutilizzato, migrate le API deprecate e aggiornate le dipendenze.</item>
+    </string-array>
+</resources>

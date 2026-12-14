@@ -6,6 +6,8 @@ hs_err_pid*.log
 *.aab
 **.jks
 
+.idea/
+
 .gradle
 .gradle-local/
 .gradle-temp/
@@ -13,6 +15,7 @@ hs_err_pid*.log
 /local.properties
 local.properties
 keystore.properties
+/release-apks/
 
 /.idea/caches
 /.idea/libraries
@@ -40,12 +43,6 @@ CLAUDE.md
 markdown.xml
 .vscode/
 .agents/
+/AGENTS.md
 
-# Node/tooling dependencies and local env files
-**/node_modules/
-**/dist/
-**/.vite/
-**/.understand-anything/
-**/.env
-**/.env.*
-!**/.env.example
+graphify-out/

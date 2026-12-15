@@ -8,7 +8,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
@@ -162,6 +161,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.AppLanguage
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
 import com.lostf1sh.pixelplayeross.presentation.components.PermissionIconCollage
 import com.lostf1sh.pixelplayeross.presentation.components.BackupModuleSelectionDialog
+import com.lostf1sh.pixelplayeross.presentation.components.BackupPasswordPromptDialog
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.MaterialYouVectorDrawable
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SineWaveLine
 import com.lostf1sh.pixelplayeross.presentation.components.FileExplorerDialog
@@ -204,13 +204,11 @@ fun SetupScreen(
     val isExplorerPriming by setupViewModel.isExplorerPriming.collectAsStateWithLifecycle()
     val isExplorerReady by setupViewModel.isExplorerReady.collectAsStateWithLifecycle()
     val isCurrentDirectoryResolved by setupViewModel.isCurrentDirectoryResolved.collectAsStateWithLifecycle()
-    var selectedBackupUri by remember { mutableStateOf<Uri?>(null) }
     
     var showCornerRadiusOverlay by remember { mutableStateOf(false) }
     val backupPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
-        selectedBackupUri = uri
         if (uri != null) {
             setupViewModel.inspectBackupFile(uri)
         }
@@ -235,7 +233,7 @@ fun SetupScreen(
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     val currentPage = pages[pagerState.currentPage]
-    val isNextButtonEnabled = isPermissionGateSatisfied(context, currentPage, uiState)
+    val isNextButtonEnabled = !uiState.isBackupInProgress && isPermissionGateSatisfied(context, currentPage, uiState)
     var previousPageIndex by remember { mutableStateOf(0) }
     val navigateToPage: (Int) -> Unit = { targetPage ->
         scope.launch {
@@ -301,7 +299,7 @@ fun SetupScreen(
         }
     }
     BackHandler {
-        if (pagerState.currentPage > 0) {
+        if (!uiState.isBackupInProgress && pagerState.currentPage > 0) {
             navigateToPage(pagerState.currentPage - 1)
         }
     }
@@ -313,6 +311,7 @@ fun SetupScreen(
                 isNextButtonEnabled = isNextButtonEnabled,
                 isFinishButtonEnabled = uiState.allPermissionsGranted,
                 onNextClicked = {
+                    if (uiState.isBackupInProgress) return@SetupBottomBar
                     val page = pages[pagerState.currentPage]
                     if (isPermissionGateSatisfied(context, page, uiState)) {
                         navigateToPage(pagerState.currentPage + 1)
@@ -370,7 +369,6 @@ fun SetupScreen(
                         onImportClicked = { backupPickerLauncher.launch("*/*") },
                         onSkip = {
                             setupViewModel.clearRestorePlan()
-                            selectedBackupUri = null
                             navigateToPage(pagerState.currentPage + 1)
                         }
                     )
@@ -443,25 +441,23 @@ fun SetupScreen(
         }
     }
 
-    val restorePlan = uiState.restorePlan
-    if (restorePlan != null && selectedBackupUri != null) {
+    uiState.backupPasswordRequest?.let { request ->
+        BackupPasswordPromptDialog(
+            wrongPassword = request.wrongPassword,
+            isInspecting = uiState.isInspectingBackup,
+            onDismiss = setupViewModel::clearRestorePlan,
+            onConfirm = { password -> setupViewModel.inspectBackupFile(request.uri, password) }
+        )
+    }
+
+    uiState.restorePlan?.let { restorePlan ->
         BackupModuleSelectionDialog(
             plan = restorePlan,
             inProgress = uiState.isRestoringBackup,
-            onDismiss = {
-                setupViewModel.clearRestorePlan()
-                selectedBackupUri = null
-            },
-            onBack = {
-                setupViewModel.clearRestorePlan()
-                selectedBackupUri = null
-            },
+            onDismiss = setupViewModel::clearRestorePlan,
+            onBack = setupViewModel::clearRestorePlan,
             onSelectionChanged = setupViewModel::updateRestorePlanSelection,
-            onConfirm = {
-                val uri = selectedBackupUri ?: return@BackupModuleSelectionDialog
-                selectedBackupUri = null
-                setupViewModel.restoreFromPlan(uri)
-            }
+            onConfirm = setupViewModel::restoreFromPlan
         )
     }
 
@@ -1048,7 +1044,6 @@ fun BackupRestorePage(
     onImportClicked: () -> Unit,
     onSkip: () -> Unit
 ) {
-    val isBusy = uiState.isInspectingBackup || uiState.isRestoringBackup
     val progress = uiState.backupTransferProgress
 
     PermissionPageLayout(
@@ -1059,7 +1054,7 @@ fun BackupRestorePage(
             uiState.isRestoringBackup -> stringResource(R.string.setup_restoring_backup)
             else -> stringResource(R.string.setup_import_backup)
         },
-        buttonEnabled = !isBusy,
+        buttonEnabled = !uiState.isBackupInProgress,
         icons = persistentListOf(
             R.drawable.rounded_upload_file_24,
             R.drawable.rounded_playlist_play_24,
@@ -1119,7 +1114,7 @@ fun BackupRestorePage(
 
         TextButton(
             onClick = onSkip,
-            enabled = !uiState.isRestoringBackup
+            enabled = !uiState.isBackupInProgress
         ) {
             Text(stringResource(R.string.skip_not_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }

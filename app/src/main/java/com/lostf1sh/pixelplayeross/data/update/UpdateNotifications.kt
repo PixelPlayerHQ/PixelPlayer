@@ -71,10 +71,17 @@ internal object UpdateNotifications {
      * in the background (activity starts are blocked) or the process was recreated and lost it.
      */
     fun showInstallConfirmation(context: Context, confirmIntent: Intent): Boolean {
+        // PackageInstaller can supply a package-scoped intent. Pin its system activity before posting.
+        val installer = confirmIntent.resolveActivityInfo(context.packageManager, PackageManager.MATCH_SYSTEM_ONLY)
+            ?: return false
+        if (!installer.exported) return false
+
         val openPrompt = PendingIntent.getActivity(
             context,
             CONFIRM_ID,
-            Intent(confirmIntent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            Intent(confirmIntent)
+                .setClassName(installer.packageName, installer.name)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         return post(

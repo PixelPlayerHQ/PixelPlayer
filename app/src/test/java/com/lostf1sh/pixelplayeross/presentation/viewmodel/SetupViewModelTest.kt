@@ -4,7 +4,10 @@ import android.content.Context
 import android.net.Uri
 import android.os.Environment
 import android.os.storage.StorageManager
-import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.MainCoroutineExtension
@@ -27,7 +30,6 @@ import io.mockk.verify
 import java.io.File
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -42,6 +44,7 @@ class SetupViewModelTest {
     @RegisterExtension
     val main = MainCoroutineExtension(UnconfinedTestDispatcher())
 
+    private val store = ViewModelStore()
     private val backups = mockk<BackupManager>(relaxUnitFun = true)
     private val context = mockk<Context>(relaxed = true)
     private val uri = mockk<Uri>()
@@ -63,19 +66,24 @@ class SetupViewModelTest {
         val preferences = mockk<UserPreferencesRepository>(relaxed = true) {
             every { initialSetupDoneFlow } returns flowOf(false)
         }
-        viewModel = SetupViewModel(
-            userPreferencesRepository = preferences,
-            themePreferencesRepository = mockk(relaxed = true),
-            syncManager = mockk(relaxed = true),
-            backupManager = backups,
-            musicRepository = mockk(),
-            context = context
-        )
+        val factory = viewModelFactory {
+            initializer {
+                SetupViewModel(
+                    userPreferencesRepository = preferences,
+                    themePreferencesRepository = mockk(relaxed = true),
+                    syncManager = mockk(relaxed = true),
+                    backupManager = backups,
+                    musicRepository = mockk(),
+                    context = context
+                )
+            }
+        }
+        viewModel = ViewModelProvider.create(store, factory)[SetupViewModel::class]
     }
 
     @AfterEach
     fun tearDown() {
-        viewModel.viewModelScope.cancel()
+        store.clear()
         unmockkStatic(Environment::class, Uri::class)
     }
 
@@ -149,6 +157,17 @@ class SetupViewModelTest {
     }
 
     @Test
+    fun `leaving setup with an unlocked preview discards the decrypted file`() {
+        coEvery { backups.inspectBackup(uri, "correct") } returns Result.success(plan)
+        viewModel.inspectBackupFile(uri, "correct")
+
+        store.clear()
+
+        verify(exactly = 1) { backups.discardDecryptedBackup(uri) }
+        coVerify(exactly = 0) { backups.restore(any(), any(), any()) }
+    }
+
+    @Test
     fun `canceling setup while unlocking discards the decrypted file`() {
         coEvery { backups.inspectBackup(uri, "correct") } coAnswers { awaitCancellation() }
         viewModel.inspectBackupFile(uri, "correct")
@@ -156,7 +175,7 @@ class SetupViewModelTest {
         viewModel.inspectBackupFile(uri, "second submission")
         coVerify(exactly = 1) { backups.inspectBackup(any(), any()) }
 
-        viewModel.viewModelScope.cancel()
+        store.clear()
 
         verify { backups.discardDecryptedBackup(uri) }
     }

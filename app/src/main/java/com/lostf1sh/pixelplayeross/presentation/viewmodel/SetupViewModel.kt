@@ -378,7 +378,6 @@ class SetupViewModel @Inject constructor(
 
     override fun onCleared() {
         discardRestorePreview()
-        super.onCleared()
     }
 
     private fun discardRestorePreview() {

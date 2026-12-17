@@ -200,7 +200,7 @@ class MusicService : MediaSessionService() {
     @Inject
     lateinit var replayGainManager: com.lostf1sh.pixelplayeross.data.media.ReplayGainManager
     @Inject
-    lateinit var navidromeRepository: NavidromeRepository
+    lateinit var navidromeRepository: dagger.Lazy<NavidromeRepository>
     @Inject
     lateinit var listeningStatsTracker: ListeningStatsTracker
     @Inject
@@ -1037,7 +1037,7 @@ class MusicService : MediaSessionService() {
         val playbackRate = player.playbackParameters.speed
 
         appScope.launch(Dispatchers.IO) {
-            navidromeRepository.reportPlayback(
+            navidromeRepository.get().reportPlayback(
                 navidromeId = navidromeId,
                 positionMs = positionMs,
                 state = state,
@@ -1129,7 +1129,7 @@ class MusicService : MediaSessionService() {
                 val mediaItem = (mediaSession?.player ?: engine.masterPlayer).currentMediaItem
                 getNavidromeId(mediaItem)?.let { navidromeId ->
                     appScope.launch(Dispatchers.IO) {
-                        navidromeRepository.scrobble(navidromeId, submission = true)
+                        navidromeRepository.get().scrobble(navidromeId, submission = true)
                     }
                 }
 
@@ -1176,7 +1176,7 @@ class MusicService : MediaSessionService() {
                     reportNavidromePlayback("stopped", finishedItem)
                     if (prevId != null) {
                         appScope.launch(Dispatchers.IO) {
-                            navidromeRepository.scrobble(prevId, submission = true)
+                            navidromeRepository.get().scrobble(prevId, submission = true)
                         }
                     }
                 }
@@ -1526,7 +1526,9 @@ class MusicService : MediaSessionService() {
         }.getOrDefault(keepPlayingInBackground)
         val shouldRestorePlaying = snapshot.playWhenReady && allowBackgroundPlayback
 
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        val restoredItems = withContext(Dispatchers.Default) {
+            snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        }
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
             return
@@ -1591,7 +1593,6 @@ class MusicService : MediaSessionService() {
             snapshot.currentIndex,
             shouldRestorePlaying
         )
-        schedulePlaybackSnapshotPersist(immediate = true)
     }
 
     private fun buildMediaItemFromSnapshot(snapshotItem: PlaybackQueueItemSnapshot): MediaItem? {

@@ -992,7 +992,13 @@ class PlayerViewModel @Inject constructor(
                     }
 
                     val hydratedSong = currentSong.withRepositoryHydration(repositorySong)
-                    val persistedLyrics = parsePersistedLyrics(hydratedSong.lyrics)
+                    val persistedLyrics = if (currentState.lyrics == null && !hydratedSong.lyrics.isNullOrBlank()) {
+                        withContext(dispatchers.default) {
+                            parsePersistedLyrics(hydratedSong.lyrics)
+                        }
+                    } else {
+                        null
+                    }
                     val shouldApplyPersistedLyrics = currentState.lyrics == null && persistedLyrics != null
                     val shouldRefreshSong = hydratedSong != currentSong
                     val shouldReloadLyrics =
@@ -1570,7 +1576,8 @@ class PlayerViewModel @Inject constructor(
             ?.path
             ?.path
             ?: android.os.Environment.getExternalStorageDirectory().path
-        val sdPath = StorageUtils.getSdCardStorage(context)
+        val sdPath = storages
+            .firstOrNull { it.storageType == StorageType.SD_CARD }
             ?.path
             ?.path
 
@@ -1628,7 +1635,9 @@ class PlayerViewModel @Inject constructor(
 
             viewModelScope.launch {
                 userPreferencesRepository.foldersSourceFlow.collect { preferredSource ->
-                    val resolved = resolveFolderSourceState(preferredSource)
+                    val resolved = withContext(dispatchers.io) {
+                        resolveFolderSourceState(preferredSource)
+                    }
                     if (resolved.source != preferredSource) {
                         userPreferencesRepository.setFoldersSource(resolved.source)
                     }
@@ -3804,8 +3813,10 @@ class PlayerViewModel @Inject constructor(
                 }
                 if (deleteRequests.size == deletableSongs.size) {
                     val uris = deleteRequests.map { it.second }.distinctBy { it.toString() }
-                    val deleteRequest = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
-                        .createDeleteRequest(activity, uris)
+                    val deleteRequest = withContext(dispatchers.io) {
+                        com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                            .createDeleteRequest(activity, uris)
+                    }
                     if (deleteRequest != null) {
                         val acceptedUriStrings = deleteRequest.acceptedUris
                             .mapTo(mutableSetOf()) { it.toString() }
@@ -4484,8 +4495,10 @@ class PlayerViewModel @Inject constructor(
                 }
 
                 if (uris.isNotEmpty()) {
-                    val intentSender = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
-                        .createWriteRequestIntentSender(context, uris)
+                    val intentSender = withContext(dispatchers.io) {
+                        com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                            .createWriteRequestIntentSender(context, uris)
+                    }
 
                     if (intentSender != null) {
                         pendingBatchMetadataEdit = PendingBatchMetadataEdit(
@@ -4656,8 +4669,10 @@ class PlayerViewModel @Inject constructor(
 
             val songId = song.id.toLongOrNull()
             if (songId != null && songId > 0 && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                val intentSender = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
-                    .createWriteRequestForSong(context, songId)
+                val intentSender = withContext(dispatchers.io) {
+                    com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                        .createWriteRequestForSong(context, songId)
+                }
                 if (intentSender != null) {
                     pendingMetadataEdit = PendingMetadataEdit(
                         song = song,
@@ -4793,8 +4808,10 @@ class PlayerViewModel @Inject constructor(
                 if (!otherWriteRequestPending()) break
                 answeredWriteRequests.first { it != answered }
             }
-            val intentSender = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
-                .createWriteRequestIntentSender(context, uris) ?: return@collectLatest
+            val intentSender = withContext(dispatchers.io) {
+                com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                    .createWriteRequestIntentSender(context, uris)
+            } ?: return@collectLatest
             uris.mapTo(askedInterruptedSaveRestoreUris) { it.toString() }
             pendingInterruptedSaveRestore = true
             _toastEvents.emit(context.getString(R.string.metadata_restore_permission_prompt))
@@ -4827,22 +4844,31 @@ class PlayerViewModel @Inject constructor(
             return
         }
 
-        val songFile = java.io.File(song.path)
-        val lrcFile = java.io.File(songFile.parentFile, "${songFile.nameWithoutExtension}.lrc")
-
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R && lrcFile.exists() && !lrcFile.canWrite()) {
-            val uri = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper.getMediaStoreUri(context, lrcFile.absolutePath)
-            if (uri != null) {
-                val intentSender = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper.createWriteRequestIntentSender(context, listOf(uri))
+        viewModelScope.launch {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+                val intentSender = withContext(dispatchers.io) {
+                    val songFile = java.io.File(song.path)
+                    val lrcFile = java.io.File(songFile.parentFile, "${songFile.nameWithoutExtension}.lrc")
+                    if (lrcFile.exists() && !lrcFile.canWrite()) {
+                        val uri = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                            .getMediaStoreUri(context, lrcFile.absolutePath)
+                        uri?.let {
+                            com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                                .createWriteRequestIntentSender(context, listOf(it))
+                        }
+                    } else {
+                        null
+                    }
+                }
                 if (intentSender != null) {
                     pendingLyricsSave = PendingLyricsSave(song, lyrics, preferSynced)
-                    viewModelScope.launch { _writePermissionRequest.emit(intentSender) }
-                    return
+                    _writePermissionRequest.emit(intentSender)
+                    return@launch
                 }
             }
-        }
 
-        performLyricsSave(song, lyrics, preferSynced)
+            performLyricsSave(song, lyrics, preferSynced)
+        }
     }
 
     private fun performLyricsSave(song: Song, lyrics: Lyrics, preferSynced: Boolean) {
@@ -5118,19 +5144,21 @@ class PlayerViewModel @Inject constructor(
 
         viewModelScope.launch {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
-                val uris = songs.mapNotNull { song ->
-                    song.id.toLongOrNull()?.takeIf { it > 0 }?.let { id ->
-                        com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper.getMediaStoreUri(context, id)
+                val intentSender = withContext(dispatchers.io) {
+                    val songIds = songs.mapNotNull { it.id.toLongOrNull()?.takeIf { id -> id > 0 } }
+                    val uris = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                        .getMediaStoreUris(context, songIds)
+                    if (uris.isNotEmpty()) {
+                        com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
+                            .createWriteRequestIntentSender(context, uris)
+                    } else {
+                        null
                     }
                 }
-                if (uris.isNotEmpty()) {
-                    val intentSender = com.lostf1sh.pixelplayeross.utils.MediaStorePermissionHelper
-                        .createWriteRequestIntentSender(context, uris)
-                    if (intentSender != null) {
-                        pendingBatchGenreEdit = songs to newGenre
-                        _writePermissionRequest.emit(intentSender)
-                        return@launch
-                    }
+                if (intentSender != null) {
+                    pendingBatchGenreEdit = songs to newGenre
+                    _writePermissionRequest.emit(intentSender)
+                    return@launch
                 }
             }
 

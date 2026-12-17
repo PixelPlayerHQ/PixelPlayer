@@ -100,7 +100,8 @@ class MusicRepositoryImpl @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
-    private val jellyfinRepository: JellyfinRepository? = null
+    private val jellyfinRepository: JellyfinRepository? = null,
+    private val jellyfinRepositoryProvider: () -> JellyfinRepository? = { jellyfinRepository }
 ) : MusicRepository {
 
     companion object {
@@ -871,7 +872,7 @@ class MusicRepositoryImpl @Inject constructor(
 
     override suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
         val id = songId.toLongOrNull() ?: return@withContext
-        val repo = jellyfinRepository
+        val repo = if (id < 0L) jellyfinRepositoryProvider() else null
         val jellyfinId = if (id < 0L && repo != null) {
             val contentUri = musicDao.getJellyfinContentUriBySongId(id)
             contentUri?.removePrefix("jellyfin://")

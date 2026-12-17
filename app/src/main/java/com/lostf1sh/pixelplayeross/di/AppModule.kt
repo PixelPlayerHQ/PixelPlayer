@@ -319,7 +319,7 @@ object AppModule {
         favoritesDao: FavoritesDao,
         artistImageRepository: ArtistImageRepository,
         folderTreeBuilder: FolderTreeBuilder,
-        jellyfinRepository: com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
+        jellyfinRepository: dagger.Lazy<com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository>
     ): MusicRepository {
         return MusicRepositoryImpl(
             context = context,
@@ -333,7 +333,7 @@ object AppModule {
             favoritesDao = favoritesDao,
             artistImageRepository = artistImageRepository,
             folderTreeBuilder = folderTreeBuilder,
-            jellyfinRepository = jellyfinRepository
+            jellyfinRepositoryProvider = jellyfinRepository::get
         )
 
     }

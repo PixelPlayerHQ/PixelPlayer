@@ -158,8 +158,10 @@ import com.lostf1sh.pixelplayeross.utils.shouldKeepScreenAwake
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -384,9 +386,14 @@ class MainActivity : ComponentActivity() {
             }
 
             LaunchedEffect(Unit) {
-                if (!isBenchmarkMode && CrashHandler.hasCrashLog()) {
-                    crashLogData = CrashHandler.getCrashLog()
-                    showCrashReportDialog = true
+                if (!isBenchmarkMode) {
+                    val pendingCrash = withContext(Dispatchers.IO) {
+                        if (CrashHandler.hasCrashLog()) CrashHandler.getCrashLog() else null
+                    }
+                    if (pendingCrash != null) {
+                        crashLogData = pendingCrash
+                        showCrashReportDialog = true
+                    }
                 }
             }
 
@@ -452,10 +459,13 @@ class MainActivity : ComponentActivity() {
                             var showUpdate by rememberSaveable(BuildConfig.VERSION_CODE) { mutableStateOf(false) }
                             LaunchedEffect(Unit) {
                                 if (showUpdate) return@LaunchedEffect
-                                val info = packageManager.getPackageInfo(packageName, 0)
+                                val upgradedInstall = withContext(Dispatchers.IO) {
+                                    val info = packageManager.getPackageInfo(packageName, 0)
+                                    info.lastUpdateTime > info.firstInstallTime
+                                }
                                 showUpdate = userPreferencesRepository.consumeUpdateNotice(
                                     BuildConfig.VERSION_CODE,
-                                    upgradedInstall = info.lastUpdateTime > info.firstInstallTime
+                                    upgradedInstall = upgradedInstall
                                 )
                             }
                             if (showUpdate) InstalledUpdateDialog(onDismiss = { showUpdate = false })

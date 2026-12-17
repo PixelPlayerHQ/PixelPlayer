@@ -51,6 +51,7 @@ import com.lostf1sh.pixelplayeross.data.model.SyncedWord
 import kotlinx.coroutines.flow.Flow
 import timber.log.Timber
 
+import java.lang.ref.SoftReference
 import java.text.Normalizer
 import java.util.Locale
 import java.util.regex.Pattern
@@ -59,15 +60,23 @@ import kotlin.math.max
 import kotlin.math.sin
 
 object MultiLangRomanizer {
-    private val kuromojiTokenizer: Tokenizer? by lazy {
-        try {
-            Thread.currentThread().contextClassLoader = MultiLangRomanizer::class.java.classLoader
-            Tokenizer()
-        } catch (e: Throwable) {
-            Timber.e(e)
-            null
+    private val tokenizerLock = Any()
+    @Volatile
+    private var kuromojiTokenizerRef: SoftReference<Tokenizer>? = null
+
+    private val kuromojiTokenizer: Tokenizer?
+        get() {
+            kuromojiTokenizerRef?.get()?.let { return it }
+            return synchronized(tokenizerLock) {
+                kuromojiTokenizerRef?.get() ?: try {
+                    Thread.currentThread().contextClassLoader = MultiLangRomanizer::class.java.classLoader
+                    Tokenizer().also { kuromojiTokenizerRef = SoftReference(it) }
+                } catch (e: Throwable) {
+                    Timber.e(e)
+                    null
+                }
+            }
         }
-    }
 
     private val HANGUL_ROMAJA_MAP = mapOf(
         "cho" to mapOf("ᄀ" to "g", "ᄁ" to "kk", "ᄂ" to "n", "ᄃ" to "d", "ᄄ" to "tt", "ᄅ" to "r", "ᄆ" to "m", "ᄇ" to "b", "ᄈ" to "pp", "ᄉ" to "s", "ᄊ" to "ss", "ᄋ" to "", "ᄌ" to "j", "ᄍ" to "jj", "ᄎ" to "ch", "ᄏ" to "k", "ᄐ" to "t", "ᄑ" to "p", "ᄒ" to "h"),

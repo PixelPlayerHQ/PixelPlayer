@@ -84,10 +84,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -131,7 +131,7 @@ jobs:
           done
 
       - name: Upload Phone nightly split APK artifacts
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: PixelPlayer-phone-nightly-${{ needs.changes.outputs.short-sha }}
           path: |
@@ -144,7 +144,7 @@ jobs:
       # Kept as its own artifact so the APK download stays small, and longer than
       # the APKs because installed nightlies keep crashing after those expire.
       - name: Upload Phone nightly R8 mapping
-        uses: actions/upload-artifact@v7.0.1
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: PixelPlayer-phone-nightly-${{ needs.changes.outputs.short-sha }}-mapping
           path: app/build/outputs/mapping/release/mapping.txt

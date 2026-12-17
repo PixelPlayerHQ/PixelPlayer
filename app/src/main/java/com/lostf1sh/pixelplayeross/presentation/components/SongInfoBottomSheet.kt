@@ -379,7 +379,8 @@ fun SongInfoBottomSheet(
                                 contentDescription = stringResource(R.string.widget_album_art),
                                 shape = albumArtShape,
                                 modifier = Modifier.size(80.dp),
-                                contentScale = ContentScale.Crop
+                                contentScale = ContentScale.Crop,
+                                targetSize = coil.size.Size(200, 200)
                             )
                             Box(
                                 modifier = Modifier

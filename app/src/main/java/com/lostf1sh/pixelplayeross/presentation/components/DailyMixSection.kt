@@ -303,7 +303,8 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
                             model = song.albumArtUriString,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            targetSize = SmartImageListTargetSize
                         )
                     }
                 }

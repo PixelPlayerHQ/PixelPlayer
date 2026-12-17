@@ -2244,7 +2244,8 @@ private fun LyricsTrackInfo(
                     rotationZ = currentRotation.value % 360f
                 }
                 .clip(albumShape),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            targetSize = coil.size.Size(180, 180)
         )
 
         Column(

@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.service.player
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
@@ -98,10 +99,36 @@ class TransitionController @Inject constructor(
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (!isPlaying) {
+                    if (!engine.isTransitionRunning()) {
+                        transitionSchedulerJob?.cancel()
+                    }
+                    return
+                }
                 val job = transitionSchedulerJob
-                if (isPlaying && (job == null || job.isCompleted || needsDurationReschedule)) {
+                if (job == null || !job.isActive || needsDurationReschedule) {
                     needsDurationReschedule = false
                     Timber.tag("TransitionDebug").d("Playback resumed. Checking if transition needs scheduling.")
+                    engine.masterPlayer.currentMediaItem?.let { scheduleTransitionFor(it) }
+                }
+            }
+
+            override fun onPositionDiscontinuity(
+                oldPosition: Player.PositionInfo,
+                newPosition: Player.PositionInfo,
+                reason: Int
+            ) {
+                if ((reason == Player.DISCONTINUITY_REASON_SEEK ||
+                        reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) &&
+                    !engine.isTransitionRunning() &&
+                    engine.masterPlayer.isPlaying
+                ) {
+                    engine.masterPlayer.currentMediaItem?.let { scheduleTransitionFor(it) }
+                }
+            }
+
+            override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+                if (!engine.isTransitionRunning() && engine.masterPlayer.isPlaying) {
                     engine.masterPlayer.currentMediaItem?.let { scheduleTransitionFor(it) }
                 }
             }
@@ -284,9 +311,6 @@ class TransitionController @Inject constructor(
                 val outgoingBpm = if (smartApplies) trackBpmRepository.bpmFor(currentMediaItem) else null
                 val incomingBpm = if (smartApplies) trackBpmRepository.bpmFor(nextMediaItem) else null
 
-                Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
-                engine.prepareNext(transitionTarget)
-
                 var duration = player.duration
                 var durationWaitAttempts = 0
                 while ((duration == C.TIME_UNSET || duration <= 0) && isActive) {
@@ -334,6 +358,7 @@ class TransitionController @Inject constructor(
                     .coerceAtMost(maxFadeDuration)
 
                 val transitionPoint = smartPlan?.transitionPointMs ?: (duration - effectiveDuration)
+                val preparePoint = (transitionPoint - PREPARE_NEXT_LEAD_TIME_MS).coerceAtLeast(0L)
 
                 Timber.tag("TransitionDebug").d(
                     "Scheduled %s at %d ms (SongDur: %d). Fade duration: %d ms (smart=%s)",
@@ -347,6 +372,8 @@ class TransitionController @Inject constructor(
                 if (transitionPoint <= player.currentPosition) {
                     val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
                     if (remaining > 0L) {
+                        Timber.tag("TransitionDebug").d("Preparing next track for immediate overlap: %s", nextMediaItem.mediaId)
+                        engine.prepareNext(transitionTarget)
                         val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
                         Timber.tag("TransitionDebug").w("Already past transition point! Triggering immediately.")
                         engine.performTransition(effectiveSettings.copy(durationMs = adjustedDuration.toInt()))
@@ -358,20 +385,52 @@ class TransitionController @Inject constructor(
                     return@collectLatest
                 }
 
-                while (player.currentPosition < transitionPoint && isActive) {
-                    val remaining = transitionPoint - player.currentPosition
-                    val sleep = when {
-                        remaining > 5000 -> 1000L
-                        remaining > 1000 -> 250L
-                        else -> 50L
-                    }.coerceAtMost(remaining).coerceAtLeast(1L)
-                    if (remaining < 2000 && remaining % 500 < 50) {
-                        Timber.tag("TransitionDebug").v("Countdown: %d ms to transition", remaining)
-                    }
-                    delay(sleep)
+                // Wait until shortly before the transition point before spinning up the auxiliary
+                // player so audio offload can stay asleep during the track body.
+                var nextPrepared = false
+                if (player.currentPosition >= preparePoint) {
+                    Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
+                    engine.prepareNext(transitionTarget)
+                    nextPrepared = true
                 }
 
-                if (isActive) {
+                while (isActive) {
+                    if (!player.isPlaying) {
+                        // onIsPlayingChanged(true) will reschedule once playback resumes.
+                        return@collectLatest
+                    }
+                    val currentPos = player.currentPosition
+                    if (currentPos >= transitionPoint) break
+
+                    val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
+                    if (!nextPrepared) {
+                        val untilPrepare = preparePoint - currentPos
+                        if (untilPrepare <= 0L) {
+                            Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
+                            engine.prepareNext(transitionTarget)
+                            nextPrepared = true
+                            continue
+                        }
+                        val wallDelayMs = (untilPrepare / speed).toLong().coerceAtLeast(50L)
+                        delay(wallDelayMs)
+                        continue
+                    }
+
+                    val mediaRemaining = transitionPoint - currentPos
+                    val wallRemaining = (mediaRemaining / speed).toLong()
+                    val sleepMs = if (wallRemaining > FINAL_WAKE_MARGIN_MS) {
+                        wallRemaining - FINAL_WAKE_MARGIN_MS
+                    } else {
+                        wallRemaining.coerceAtLeast(16L)
+                    }
+                    delay(sleepMs)
+                }
+
+                if (isActive && player.isPlaying) {
+                    if (!nextPrepared) {
+                        Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
+                        engine.prepareNext(transitionTarget)
+                    }
                     val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
                     if (remaining > 0L) {
                         val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
@@ -382,7 +441,7 @@ class TransitionController @Inject constructor(
                         engine.cancelNext()
                         engine.setPauseAtEndOfMediaItems(shouldPause = false)
                     }
-                } else {
+                } else if (!isActive) {
                     Timber.tag("TransitionDebug").d("Job cancelled before firing.")
                     engine.setPauseAtEndOfMediaItems(shouldPause = false)
                 }
@@ -401,5 +460,10 @@ class TransitionController @Inject constructor(
         transitionListener = null
         currentObservedPlayer = null
         scope.cancel()
+    }
+
+    private companion object {
+        const val PREPARE_NEXT_LEAD_TIME_MS = 12_000L
+        const val FINAL_WAKE_MARGIN_MS = 150L
     }
 }

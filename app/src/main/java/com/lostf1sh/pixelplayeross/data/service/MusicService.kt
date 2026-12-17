@@ -1696,14 +1696,49 @@ class MusicService : MediaSessionService() {
         return drift > 3000L
     }
 
+    private data class ActiveWidgetIds(
+        val glanceIds: List<androidx.glance.GlanceId>,
+        val barGlanceIds: List<androidx.glance.GlanceId>,
+        val controlGlanceIds: List<androidx.glance.GlanceId>,
+        val gridGlanceIds: List<androidx.glance.GlanceId>,
+    ) {
+        val isEmpty: Boolean
+            get() = glanceIds.isEmpty() && barGlanceIds.isEmpty() &&
+                controlGlanceIds.isEmpty() && gridGlanceIds.isEmpty()
+
+        val firstId: androidx.glance.GlanceId?
+            get() = glanceIds.firstOrNull()
+                ?: barGlanceIds.firstOrNull()
+                ?: controlGlanceIds.firstOrNull()
+                ?: gridGlanceIds.firstOrNull()
+    }
+
+    private suspend fun fetchActiveWidgetIds(): ActiveWidgetIds = withContext(Dispatchers.IO) {
+        val glanceManager = GlanceAppWidgetManager(applicationContext)
+        ActiveWidgetIds(
+            glanceIds = glanceManager.getGlanceIds(PixelPlayerGlanceWidget::class.java),
+            barGlanceIds = glanceManager.getGlanceIds(BarWidget4x1::class.java),
+            controlGlanceIds = glanceManager.getGlanceIds(ControlWidget4x2::class.java),
+            gridGlanceIds = glanceManager.getGlanceIds(GridWidget2x2::class.java),
+        )
+    }
+
     private suspend fun processWidgetUpdateInternal() {
+        val activeWidgetIds = runCatching { fetchActiveWidgetIds() }.getOrElse { error ->
+            Timber.tag(TAG).e(error, "Error querying active Glance widgets")
+            return
+        }
+        if (activeWidgetIds.isEmpty) {
+            return
+        }
+
         val playerInfo = buildPlayerInfo()
         val oldInfo = lastWidgetPlayerInfo
 
         val shouldUpdateWidgets = oldInfo == null || shouldUpdateWidget(oldInfo, playerInfo)
         if (shouldUpdateWidgets) {
             lastWidgetPlayerInfo = playerInfo
-            updateGlanceWidgets(playerInfo)
+            updateGlanceWidgets(playerInfo, activeWidgetIds)
         }
     }
 
@@ -2123,41 +2158,40 @@ class MusicService : MediaSessionService() {
         return output.toByteArray().takeIf { it.isNotEmpty() }
     }
 
-    private suspend fun updateGlanceWidgets(playerInfo: PlayerInfo) = withContext(Dispatchers.IO) {
+    private suspend fun updateGlanceWidgets(
+        playerInfo: PlayerInfo,
+        activeWidgetIds: ActiveWidgetIds
+    ) = withContext(Dispatchers.IO) {
         try {
-            val glanceManager = GlanceAppWidgetManager(applicationContext)
+            val firstId = activeWidgetIds.firstId ?: return@withContext
             val widgetPlayerInfo = playerInfo.toWidgetTransportState()
 
-            val glanceIds = glanceManager.getGlanceIds(PixelPlayerGlanceWidget::class.java)
-            glanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                PixelPlayerGlanceWidget().update(applicationContext, id)
+            // All widget layouts share the singleton PlayerInfoStateDefinition DataStore;
+            // write once instead of serializing and fsyncing JSON per widget instance.
+            updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, firstId) {
+                widgetPlayerInfo
             }
 
-            val barGlanceIds = glanceManager.getGlanceIds(BarWidget4x1::class.java)
-            barGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                BarWidget4x1().update(applicationContext, id)
+            if (activeWidgetIds.glanceIds.isNotEmpty()) {
+                val widget = PixelPlayerGlanceWidget()
+                activeWidgetIds.glanceIds.forEach { id -> widget.update(applicationContext, id) }
+            }
+            if (activeWidgetIds.barGlanceIds.isNotEmpty()) {
+                val widget = BarWidget4x1()
+                activeWidgetIds.barGlanceIds.forEach { id -> widget.update(applicationContext, id) }
+            }
+            if (activeWidgetIds.controlGlanceIds.isNotEmpty()) {
+                val widget = ControlWidget4x2()
+                activeWidgetIds.controlGlanceIds.forEach { id -> widget.update(applicationContext, id) }
+            }
+            if (activeWidgetIds.gridGlanceIds.isNotEmpty()) {
+                val widget = GridWidget2x2()
+                activeWidgetIds.gridGlanceIds.forEach { id -> widget.update(applicationContext, id) }
             }
 
-            val controlGlanceIds = glanceManager.getGlanceIds(ControlWidget4x2::class.java)
-            controlGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                ControlWidget4x2().update(applicationContext, id)
-            }
-
-            val gridGlanceIds = glanceManager.getGlanceIds(GridWidget2x2::class.java)
-            gridGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                GridWidget2x2().update(applicationContext, id)
-            }
-            
-            if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty()) {
-                Timber.tag(TAG)
-                    .d("Widgets updated: ${playerInfo.songTitle} (Original: ${glanceIds.size}, Bar: ${barGlanceIds.size}, Control: ${controlGlanceIds.size})")
-            } else {
-                Timber.tag(TAG).w("No widgets found to update")
-            }
+            Timber.tag(TAG).d(
+                "Widgets updated: ${playerInfo.songTitle} (Original: ${activeWidgetIds.glanceIds.size}, Bar: ${activeWidgetIds.barGlanceIds.size}, Control: ${activeWidgetIds.controlGlanceIds.size}, Grid: ${activeWidgetIds.gridGlanceIds.size})"
+            )
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error updating the widget")
         }

@@ -1053,7 +1053,8 @@ fun SongListItemFavs(
                     contentDescription = stringResource(R.string.cd_album_art_for_title, title),
                     contentScale = ContentScale.Crop,
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp),
+                    targetSize = com.lostf1sh.pixelplayeross.presentation.components.SmartImageListTargetSize
                 )
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier) {

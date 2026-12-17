@@ -353,7 +353,7 @@ constructor(
                         val maxArtistId = (musicDao.getMaxArtistId() ?: 0L).coerceAtLeast(0L)
 
                         Timber.tag(TAG)
-                            .i("Processing ${songsToInsert.size} songs for upsert. Hash: ${songsToInsert.hashCode()}")
+                            .i("Processing ${songsToInsert.size} songs for upsert.")
 
                         preProcessAndDeduplicateWithMultiArtist(
                             songs = songsToInsert,
@@ -446,7 +446,7 @@ constructor(
                         val totalToScan = mediaStoreSongIds.size
                         var totalScannedCount = 0
 
-                        mediaStoreSongIds.chunked(1000).forEach { idBatch ->
+                        mediaStoreSongIds.chunked(900).forEach { idBatch ->
                             val batchEntities = musicDao.getSongsByIdsForSync(idBatch)
                             val batchSongs =
                                     batchEntities.map { entity ->
@@ -1107,7 +1107,10 @@ constructor(
                                     genreMap = genreMap,
                                     deepScan = deepScan,
                                     forceEmbeddedTagRead = embeddedTagScanRequired,
-                                    forceAlbumArtRefresh = deepScan || localSong != null
+                                    forceAlbumArtRefresh = deepScan ||
+                                        (localSong != null &&
+                                            (localSong.mediaStoreDateModified != raw.dateModified ||
+                                                localSong.filePath != raw.filePath))
                                 )
 
                             val song = if (localSong != null) {
@@ -1229,7 +1232,11 @@ constructor(
             val file = java.io.File(raw.filePath)
             if (file.exists()) {
                 try {
-                    AudioMetadataReader.read(file, readArtwork = false)?.let { meta ->
+                    AudioMetadataReader.read(
+                        file = file,
+                        readArtwork = false,
+                        readAudioProperties = false
+                    )?.let { meta ->
                         readEmbeddedTags = true
                         embeddedLyrics = meta.lyrics
                         if (!meta.title.isNullOrBlank()) title = meta.title
@@ -1440,7 +1447,7 @@ constructor(
             return PeriodicWorkRequestBuilder<SyncWorker>(24, TimeUnit.HOURS)
                 .setInputData(
                     workDataOf(
-                        INPUT_SYNC_MODE to SyncMode.FULL.name,
+                        INPUT_SYNC_MODE to SyncMode.INCREMENTAL.name,
                         INPUT_RUN_MAINTENANCE to true
                     )
                 )

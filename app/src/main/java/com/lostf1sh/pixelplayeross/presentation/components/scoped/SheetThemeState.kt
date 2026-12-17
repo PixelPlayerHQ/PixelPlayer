@@ -128,10 +128,8 @@ internal fun rememberSheetThemeState(
         )
     }
 
-    val rawMiniPlayerScheme = rawAlbumColorScheme
-
     val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
-    val miniPlayerScheme = rememberBatchAnimatedColorScheme(rawMiniPlayerScheme)
+    val miniPlayerScheme = albumColorScheme
 
     val miniAppearProgress = remember { Animatable(0f) }
     LaunchedEffect(currentSong?.id) {

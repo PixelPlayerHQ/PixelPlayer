@@ -106,12 +106,13 @@ internal fun ScreenSurface(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer {
-                compositingStrategy = if (shouldRunDepthEffects) {
+                val needsRoundedClip = shouldRunDepthEffects && cornerRadius > 0.5f
+                compositingStrategy = if (needsRoundedClip) {
                     CompositingStrategy.Offscreen
                 } else {
                     CompositingStrategy.Auto
                 }
-                if (shouldRunDepthEffects && cornerRadius > 0.5f) {
+                if (needsRoundedClip) {
                     this.shape = RoundedCornerShape(cornerRadius.dp)
                     this.clip = true
                 } else {
@@ -122,11 +123,13 @@ internal fun ScreenSurface(
     ) {
         content()
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = dimAlpha }
-                .background(Color.Black)
-        )
+        if (shouldRunDepthEffects) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = dimAlpha }
+                    .background(Color.Black)
+            )
+        }
     }
 }

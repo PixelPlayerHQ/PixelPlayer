@@ -106,7 +106,9 @@ class ThemeStateHolder @Inject constructor(
                         colorAccuracyLevel = accuracy
                     )
                     _currentAlbumArtColorSchemePair.value = refreshedScheme
-                    individualAlbumColorSchemes[uri]?.value = refreshedScheme
+                    synchronized(albumColorSchemesLock) {
+                        individualAlbumColorSchemes[uri]?.mutable
+                    }?.value = refreshedScheme
                 }
         }
 
@@ -160,9 +162,11 @@ class ThemeStateHolder @Inject constructor(
     }
 
     private suspend fun refreshObservedLocalArtworkSchemes() {
-        val localFlows = individualAlbumColorSchemes.entries
-            .filter { LocalArtworkUri.isLocalArtworkUri(it.key) }
-            .map { it.key to it.value }
+        val localFlows = synchronized(albumColorSchemesLock) {
+            individualAlbumColorSchemes.entries
+                .filter { LocalArtworkUri.isLocalArtworkUri(it.key) }
+                .map { it.key to it.value.mutable }
+        }
         localFlows.forEach { (_, flow) -> flow.value = null }
         localFlows.filter { (_, flow) -> flow.subscriptionCount.value > 0 }
             .forEach { (uri, flow) -> requestAlbumColorSchemeGeneration(uri, flow) }
@@ -176,7 +180,9 @@ class ThemeStateHolder @Inject constructor(
         )
         if (_currentAlbumArtUri.value == currentUri) {
             _currentAlbumArtColorSchemePair.value = scheme
-            individualAlbumColorSchemes[currentUri]?.value = scheme
+            synchronized(albumColorSchemesLock) {
+                individualAlbumColorSchemes[currentUri]?.mutable
+            }?.value = scheme
         }
     }
 
@@ -203,10 +209,16 @@ class ThemeStateHolder @Inject constructor(
         }
     }
 
-    private val individualAlbumColorSchemes = object : LinkedHashMap<String, MutableStateFlow<ColorSchemePair?>>(
+    private class CachedAlbumColorScheme(
+        val mutable: MutableStateFlow<ColorSchemePair?> = MutableStateFlow(null),
+        val readOnly: StateFlow<ColorSchemePair?> = mutable.asStateFlow()
+    )
+
+    private val albumColorSchemesLock = Any()
+    private val individualAlbumColorSchemes = object : LinkedHashMap<String, CachedAlbumColorScheme>(
         32, 0.75f, true
     ) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, MutableStateFlow<ColorSchemePair?>>?): Boolean {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedAlbumColorScheme>?): Boolean {
             return size > 96
         }
     }
@@ -279,29 +291,25 @@ class ThemeStateHolder @Inject constructor(
     ): StateFlow<ColorSchemePair?> {
         if (uriString.isBlank()) return emptyAlbumColorScheme
 
-        val existingFlow = individualAlbumColorSchemes[uriString]
-        if (existingFlow != null) {
-            if (eager && existingFlow.value == null) {
-                requestAlbumColorSchemeGeneration(uriString, existingFlow)
+        val entry = synchronized(albumColorSchemesLock) {
+            individualAlbumColorSchemes[uriString] ?: CachedAlbumColorScheme().also {
+                individualAlbumColorSchemes[uriString] = it
             }
-            return existingFlow.asStateFlow()
         }
-
-        val newFlow = MutableStateFlow<ColorSchemePair?>(null)
-        individualAlbumColorSchemes[uriString] = newFlow
-
-        if (eager) {
-            requestAlbumColorSchemeGeneration(uriString, newFlow)
+        if (eager && entry.mutable.value == null) {
+            requestAlbumColorSchemeGeneration(uriString, entry.mutable)
         }
-
-        return newFlow.asStateFlow()
+        return entry.readOnly
     }
 
     fun ensureAlbumColorScheme(uriString: String) {
         if (uriString.isBlank()) return
 
-        val targetFlow = individualAlbumColorSchemes[uriString]
-            ?: MutableStateFlow<ColorSchemePair?>(null).also { individualAlbumColorSchemes[uriString] = it }
+        val targetFlow = synchronized(albumColorSchemesLock) {
+            (individualAlbumColorSchemes[uriString] ?: CachedAlbumColorScheme().also {
+                individualAlbumColorSchemes[uriString] = it
+            }).mutable
+        }
 
         if (targetFlow.value != null) return
         requestAlbumColorSchemeGeneration(uriString, targetFlow)
@@ -353,7 +361,9 @@ class ThemeStateHolder @Inject constructor(
              )
          }
 
-         val activeFlow = individualAlbumColorSchemes[uriString]
+         val activeFlow = synchronized(albumColorSchemesLock) {
+             individualAlbumColorSchemes[uriString]?.mutable
+         }
          if (activeFlow != null) {
              activeFlow.value = newScheme
          }
@@ -368,21 +378,22 @@ class ThemeStateHolder @Inject constructor(
 
     @Suppress("DEPRECATION")
     fun trimMemory(level: Int) {
+        val isRunningCritical =
+            level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+        val isBackgroundPressure = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+
         colorSchemeProcessor.clearMemoryCache()
         clearExtractedColorCache()
 
-        if (
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
-            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
-            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
-        ) {
-            individualAlbumColorSchemes.clear()
+        if (isRunningCritical || isBackgroundPressure) {
+            synchronized(albumColorSchemesLock) {
+                individualAlbumColorSchemes.entries.removeIf { (_, entry) ->
+                    entry.mutable.subscriptionCount.value == 0
+                }
+            }
         }
 
-        if (
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
-            level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE
-        ) {
+        if (isRunningCritical || level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
             synchronized(pendingAlbumColorSchemeLock) {
                 pendingAlbumColorSchemeTargets.clear()
             }

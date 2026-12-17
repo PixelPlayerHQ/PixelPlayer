@@ -31,7 +31,9 @@
 
 -keep class com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry { *; }
 -keep class com.lostf1sh.pixelplayeross.data.backup.model.** { *; }
--keep class com.lostf1sh.pixelplayeross.data.backup.module.** { *; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.BackupSongMetadata { *; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PlaylistsBackupPayload { *; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PendingPlaylistRestore { *; }
 -keep class com.lostf1sh.pixelplayeross.data.database.FavoritesEntity { *; }
 -keep class com.lostf1sh.pixelplayeross.data.database.SongEngagementEntity { *; }
 -keep class com.lostf1sh.pixelplayeross.data.database.LyricsEntity { *; }
@@ -48,11 +50,9 @@
 -dontwarn reactor.blockhound.**
 
 -keep class com.atilika.kuromoji.** { *; }
--keepnames class com.atilika.kuromoji.** { *; }
 -dontwarn com.atilika.kuromoji.**
 
 -keep class net.sourceforge.pinyin4j.** { *; }
--keepclassmembers class net.sourceforge.pinyin4j.** { *; }
 -dontwarn net.sourceforge.pinyin4j.**
 
 -keep class * extends androidx.glance.appwidget.action.ActionCallback { <init>(); }

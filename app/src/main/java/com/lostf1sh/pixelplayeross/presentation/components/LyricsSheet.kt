@@ -1439,7 +1439,14 @@ fun SyncedLyricsList(
             ) {
                 itemsIndexed(
                     items = lines,
-                    key = { index, item -> "${item.time}_$index" }
+                    key = { index, item -> "${item.time}_$index" },
+                    contentType = { _, item ->
+                        if (item.line.isNotBlank() || (showBackgroundVocals && item.background?.text?.isNotBlank() == true)) {
+                            "lyric_line"
+                        } else {
+                            "bubbles"
+                        }
+                    }
                 ) { index, line ->
                     val lineEndTimeMs = lineEndTimesMs.getOrElse(index) { line.time + 1L }
                     val distanceFromCurrent = litLines.distanceTo(index)
@@ -1498,10 +1505,9 @@ fun SyncedLyricsList(
                         )
                     } else {
                         BubblesLine(
-                            positionFlow = playbackPositionFlow,
-                            time = line.time,
+                            isCurrent = distanceFromCurrent == 0,
+                            isPlaying = isPlaying,
                             color = LocalContentColor.current.copy(alpha = 0.6f),
-                            nextTime = lineEndTimeMs.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                             modifier = parallaxModifier
                                 .fillMaxWidth()
                                 .padding(vertical = 8.dp)

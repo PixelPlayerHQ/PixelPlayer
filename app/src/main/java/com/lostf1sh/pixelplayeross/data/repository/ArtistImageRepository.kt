@@ -249,6 +249,15 @@ class ArtistImageRepository @Inject constructor(
     }
 
     /**
+     * Evict in-memory caches under OS memory pressure without bumping [_folderArtworkRevision],
+     * so backgrounding or memory trimming does not trigger Room re-queries and folder rescans.
+     */
+    fun trimMemory() {
+        memoryCache.evictAll()
+        folderImageCache.evictAll()
+    }
+
+    /**
      * Folder images are kept separate from persisted third-party URLs and user overrides so
      * disabling the option (or losing image access) immediately restores the existing image.
      */

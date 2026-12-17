@@ -231,12 +231,23 @@ object AppModule {
     @Singleton
     fun provideImageLoader(
         @ApplicationContext context: Context,
-        okHttpClient: OkHttpClient
+        okHttpClient: OkHttpClient,
+        localArtworkCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.LocalArtworkCoilFetcher.Factory,
+        navidromeCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.NavidromeCoilFetcher.Factory,
+        jellyfinCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.JellyfinCoilFetcher.Factory
     ): ImageLoader {
         return ImageLoader.Builder(context)
             .okHttpClient(okHttpClient)
-            .dispatcher(Dispatchers.Default)
+            .fetcherDispatcher(Dispatchers.IO)
+            .decoderDispatcher(Dispatchers.Default)
             .allowHardware(true)
+            .components {
+                add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkStringMapper(context.packageName))
+                add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkUriMapper(context.packageName))
+                add(localArtworkCoilFetcherFactory)
+                add(navidromeCoilFetcherFactory)
+                add(jellyfinCoilFetcherFactory)
+            }
             .memoryCache {
                 MemoryCache.Builder(context)
                     .maxSizeBytes(40 * 1024 * 1024)

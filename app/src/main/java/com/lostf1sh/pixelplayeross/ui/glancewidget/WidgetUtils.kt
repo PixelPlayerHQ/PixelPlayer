@@ -31,6 +31,10 @@ object AlbumArtBitmapCache {
     fun getKey(byteArray: ByteArray): String {
         return byteArray.contentHashCode().toString()
     }
+
+    fun clear() {
+        lruCache.evictAll()
+    }
 }
 
 data class WidgetColors(

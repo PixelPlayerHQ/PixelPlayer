@@ -327,8 +327,9 @@ fun LibraryAlbumsTab(
                                     val album = albums[index]
                                     val itemShape = getSegmentedItemShape(index, albums.itemCount)
                                     if (album != null) {
-                                        val albumSpecificColorSchemeFlow =
+                                        val albumSpecificColorSchemeFlow = remember(album.albumArtUriString, playerViewModel) {
                                             playerViewModel.themeStateHolder.getAlbumColorSchemeFlow(album.albumArtUriString ?: "")
+                                        }
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }
@@ -407,8 +408,9 @@ fun LibraryAlbumsTab(
                                         )
                                     }
                                     if (album != null) {
-                                        val albumSpecificColorSchemeFlow =
+                                        val albumSpecificColorSchemeFlow = remember(album.albumArtUriString, playerViewModel) {
                                             playerViewModel.themeStateHolder.getAlbumColorSchemeFlow(album.albumArtUriString ?: "")
+                                        }
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }

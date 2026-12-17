@@ -1263,7 +1263,19 @@ fun LibraryScreen(
                                     isShuffleEnabled = isShuffleEnabled,
                                     showStorageFilterButton = visibleCurrentTabId.hasStorageFilterButton(),
                                     currentStorageFilter = playerUiState.currentStorageFilter,
-                                    onStorageFilterClick = { playerViewModel.toggleStorageFilter() }
+                                    onStorageFilterClick = { playerViewModel.toggleStorageFilter() },
+                                    showFolderPlayAllButton = visibleCurrentTabId == LibraryTabId.FOLDERS &&
+                                        (playerUiState.currentFolder?.totalSongCount ?: 0) > 0,
+                                    onFolderPlayAllClick = {
+                                        // Recursive queue: own songs first, then subfolders (DFS),
+                                        // deduplicated by id. playSongs hydrates the tree stubs.
+                                        playerUiState.currentFolder?.let { folder ->
+                                            val songs = folder.collectAllSongs().distinctBy { it.id }
+                                            songs.firstOrNull()?.let { first ->
+                                                playerViewModel.playSongs(songs, first, folder.name)
+                                            }
+                                        }
+                                    }
                                 )
                             }
                         }

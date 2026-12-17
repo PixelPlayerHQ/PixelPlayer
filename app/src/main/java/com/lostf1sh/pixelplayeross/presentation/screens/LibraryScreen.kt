@@ -110,6 +110,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -194,8 +195,10 @@ import com.lostf1sh.pixelplayeross.data.worker.SyncProgress
 import com.lostf1sh.pixelplayeross.presentation.screens.search.components.GenreTypography
 import com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults
 import com.lostf1sh.pixelplayeross.presentation.utils.clipCardCornersFallback
+import com.lostf1sh.pixelplayeross.presentation.utils.endHalfShape
 import com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape
 import com.lostf1sh.pixelplayeross.presentation.utils.seamlessSelectionScale
+import com.lostf1sh.pixelplayeross.presentation.utils.startHalfShape
 import com.lostf1sh.pixelplayeross.presentation.components.SyncProgressBar
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.LibraryViewModel
 import com.lostf1sh.pixelplayeross.presentation.selection.appendDistinctSelection
@@ -3838,6 +3841,18 @@ fun AlbumListItem(
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(16.dp) }
+    // The artwork and the title panel are full-bleed pieces meeting at a straight seam.
+    // Shape each piece to its half of the row instead of leaving both square and relying
+    // on the card's clip for every outer corner: that clip can drop the end side when the
+    // row is wrapped in another clip or layer (the list container clip, the selection
+    // scale), which squared the title panel's corners while the artwork side stayed
+    // rounded. The seam corners stay square, so no rounding appears beside the title.
+    val artworkShape = remember(cardShape) {
+        (cardShape as? RoundedCornerShape)?.startHalfShape() ?: RectangleShape
+    }
+    val titlePanelShape = remember(cardShape) {
+        (cardShape as? RoundedCornerShape)?.endHalfShape() ?: RectangleShape
+    }
     val selectionScale by animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
         animationSpec = tween(durationMillis = 200),
@@ -3863,6 +3878,7 @@ fun AlbumListItem(
                     modifier = Modifier
                         .aspectRatio(1f)
                         .fillMaxHeight()
+                        .clip(artworkShape)
                 )
                 Column(
                     modifier = Modifier
@@ -3919,7 +3935,12 @@ fun AlbumListItem(
         ) {
             Box(modifier = Modifier.fillMaxSize()) {
                 Row(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // Shaped backstop behind both pieces, as in the grid item, so the
+                        // seam and the outer corners are filled to the row shape even if
+                        // a piece above is clipped short.
+                        .background(color = gradientBaseColor, shape = cardShape)
                 ) {
                     Box(
                         modifier = Modifier
@@ -3932,25 +3953,31 @@ fun AlbumListItem(
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
                             contentScale = ContentScale.Crop,
                             targetSize = Size(512, 512),
+                            shape = artworkShape,
                             modifier = Modifier.fillMaxSize(),
                             onState = { state ->
                                 isLoadingImage = state is AsyncImagePainter.State.Loading
                             }
                         )
                         if (isLoadingImage) {
-                            ShimmerBox(modifier = Modifier.fillMaxSize())
+                            ShimmerBox(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .clip(artworkShape)
+                            )
                         }
 
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    Brush.horizontalGradient(
+                                    brush = Brush.horizontalGradient(
                                         colors = listOf(
                                             Color.Transparent,
                                             gradientBaseColor
                                         )
-                                    )
+                                    ),
+                                    shape = artworkShape
                                 )
                         )
                     }
@@ -3959,7 +3986,7 @@ fun AlbumListItem(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .background(gradientBaseColor)
+                            .background(color = gradientBaseColor, shape = titlePanelShape)
                     ) {
                         Column(
                             modifier = Modifier

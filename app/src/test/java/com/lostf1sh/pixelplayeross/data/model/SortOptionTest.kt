@@ -100,10 +100,23 @@ class SortOptionTest {
         assertEquals(SortOption.FolderSongArtistDesc, SortOption.FolderSongArtist.flipDirection())
         assertEquals(SortOption.FolderSongAlbum, SortOption.FolderSongAlbumDesc.flipDirection())
         assertEquals(SortOption.FolderSongAlbumArtistDesc, SortOption.FolderSongAlbumArtist.flipDirection())
+        assertEquals(SortOption.FolderSongTrackNumberDesc, SortOption.FolderSongTrackNumber.flipDirection())
+        assertEquals(SortOption.FolderSongTrackNumber, SortOption.FolderSongTrackNumberDesc.flipDirection())
         assertEquals(SortOption.FolderSongDateAddedAsc, SortOption.FolderSongDateAdded.flipDirection())
         assertEquals(SortOption.FolderSongDateModifiedAsc, SortOption.FolderSongDateModified.flipDirection())
         assertEquals(SortOption.FolderSongDuration, SortOption.FolderSongDurationAsc.flipDirection())
         assertEquals(SortOption.FolderSongAlbumArtist, SortOption.FolderSongAlbumArtistDesc.methodOption())
+        assertEquals(SortOption.FolderSongTrackNumber, SortOption.FolderSongTrackNumberDesc.methodOption())
+        assertEquals(
+            SortOption.FolderSongTrackNumberDesc,
+            SortOption.FolderSongTrackNumber.resolveForDirection(SortDirection.Descending)
+        )
+        assertTrue(SortOption.FolderSongTrackNumber in SortOption.FOLDER_SONGS)
+        assertTrue(SortOption.FolderSongTrackNumberDesc in SortOption.FOLDER_SONGS)
+        assertEquals(
+            SortOption.FolderSongTrackNumber.methodKey,
+            SortOption.FolderSongTrackNumberDesc.methodKey
+        )
         assertEquals(
             SortOption.FolderSongDurationAsc,
             SortOption.FolderSongDuration.resolveForDirection(SortDirection.Ascending)
@@ -117,7 +130,7 @@ class SortOptionTest {
             .distinct()
             .associate { it.methodLabelRes to it.direction }
 
-        assertEquals(8, defaultDirections.size)
+        assertEquals(9, defaultDirections.size)
         assertEquals(SortOption.FolderSongFilenameAZ, SortOption.FolderSongFilenameZA.methodOption())
         SortOption.SONGS.map { it.methodOption() }.distinct()
             .filter { it.methodLabelRes in defaultDirections }
@@ -151,6 +164,14 @@ class SortOptionTest {
             SortOption.FolderSongAlbumArtistDesc,
             SortOption.fromStorageKey(
                 rawValue = SortOption.FolderSongAlbumArtistDesc.storageKey,
+                allowed = SortOption.FOLDER_SONGS,
+                fallback = SortOption.FolderSongTitleAZ
+            )
+        )
+        assertEquals(
+            SortOption.FolderSongTrackNumberDesc,
+            SortOption.fromStorageKey(
+                rawValue = SortOption.FolderSongTrackNumberDesc.storageKey,
                 allowed = SortOption.FOLDER_SONGS,
                 fallback = SortOption.FolderSongTitleAZ
             )

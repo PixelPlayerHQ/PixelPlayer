@@ -8,6 +8,8 @@ import coil.fetch.SourceResult
 import coil.request.Options
 import com.lostf1sh.pixelplayeross.utils.AlbumArtUtils
 import com.lostf1sh.pixelplayeross.utils.LocalArtworkUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import okio.Path.Companion.toPath
 import javax.inject.Inject
 
@@ -18,10 +20,12 @@ class LocalArtworkCoilFetcher(
 
     override suspend fun fetch(): FetchResult? {
         val songId = LocalArtworkUri.parseSongId(uri.toString()) ?: return null
-        val cachedFile = AlbumArtUtils.ensureAlbumArtCachedFile(
-            appContext = options.context,
-            songId = songId
-        ) ?: return null
+        val cachedFile = withContext(Dispatchers.IO) {
+            AlbumArtUtils.ensureAlbumArtCachedFile(
+                appContext = options.context,
+                songId = songId
+            )
+        } ?: return null
 
         return SourceResult(
             source = coil.decode.ImageSource(

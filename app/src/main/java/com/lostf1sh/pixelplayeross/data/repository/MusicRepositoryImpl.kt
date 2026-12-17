@@ -24,6 +24,7 @@ import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase
 import com.lostf1sh.pixelplayeross.data.database.SearchHistoryDao
 import com.lostf1sh.pixelplayeross.data.database.SearchHistoryEntity
+import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.database.toAlbum
 import com.lostf1sh.pixelplayeross.data.database.toArtist
 import com.lostf1sh.pixelplayeross.data.database.toSearchHistoryItem
@@ -100,7 +101,8 @@ class MusicRepositoryImpl @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
-    private val jellyfinRepository: JellyfinRepository? = null
+    private val jellyfinRepository: JellyfinRepository? = null,
+    private val jellyfinRepositoryProvider: () -> JellyfinRepository? = { jellyfinRepository }
 ) : MusicRepository {
 
     companion object {
@@ -121,6 +123,7 @@ class MusicRepositoryImpl @Inject constructor(
         maxSize = 250
     )
     @Volatile private var prefetchJob: Job? = null
+    @Volatile private var activePrefetchArtistIds: Set<Long> = emptySet()
     @Volatile private var currentSongArtistPrefetchJob: Job? = null
     @Volatile private var currentSongArtistPrefetchSongId: Long? = null
 
@@ -132,7 +135,18 @@ class MusicRepositoryImpl @Inject constructor(
 
     private fun Flow<List<Artist>>.withFolderArtwork(): Flow<List<Artist>> =
         combine(this, artistImageRepository.folderArtworkRevision) { artists, _ ->
-            artists.map { it.withFolderArtwork() }
+            if (artists.isEmpty() || !artistImageRepository.isFolderArtworkEnabled()) {
+                artists
+            } else {
+                artists.map { artist ->
+                    if (!artist.customImageUri.isNullOrBlank()) {
+                        artist
+                    } else {
+                        val folderImage = artistImageRepository.getFolderArtistImageUrlAssumeEnabled(artist.id, artist.name)
+                        if (folderImage != null) artist.copy(imageUrl = folderImage) else artist
+                    }
+                }
+            }
         }
 
     private fun normalizePath(path: String): String =
@@ -475,9 +489,19 @@ class MusicRepositoryImpl @Inject constructor(
                 .map { artists ->
                     val missingImages = artists.missingImageCandidates()
                     if (missingImages.isNotEmpty()) {
-                        prefetchJob?.cancel()
-                        prefetchJob = repositoryScope.launch {
-                            artistImageRepository.prefetchArtistImages(missingImages)
+                        val missingIds = missingImages.mapTo(HashSet(missingImages.size)) { it.first }
+                        val alreadyCovering = prefetchJob?.isActive == true &&
+                            activePrefetchArtistIds.containsAll(missingIds)
+                        if (!alreadyCovering) {
+                            prefetchJob?.cancel()
+                            activePrefetchArtistIds = missingIds
+                            prefetchJob = repositoryScope.launch {
+                                try {
+                                    artistImageRepository.prefetchArtistImages(missingImages)
+                                } finally {
+                                    activePrefetchArtistIds = emptySet()
+                                }
+                            }
                         }
                     }
                     artists
@@ -751,7 +775,21 @@ class MusicRepositoryImpl @Inject constructor(
         if (songIds.isEmpty()) return flowOf(emptyList())
         val longIds = songIds.mapNotNull { it.toLongOrNull() }
         if (longIds.isEmpty()) return flowOf(emptyList())
-        return musicDao.getSongsByIds(longIds, emptyList(), false).map { entities ->
+        val uniqueLongIds = longIds.distinct()
+        val entitiesFlow: Flow<List<SongEntity>> = if (uniqueLongIds.size <= SONGS_BY_ID_BATCH_SIZE) {
+            musicDao.getSongsByIds(uniqueLongIds, emptyList(), false)
+        } else {
+            val chunkFlows = uniqueLongIds.chunked(SONGS_BY_ID_BATCH_SIZE).map { batch ->
+                musicDao.getSongsByIds(batch, emptyList(), false)
+            }
+            combine(chunkFlows) { chunks ->
+                val totalSize = chunks.sumOf { it.size }
+                ArrayList<SongEntity>(totalSize).apply {
+                    chunks.forEach { addAll(it) }
+                }
+            }
+        }
+        return entitiesFlow.map { entities ->
             val songMap = entities.associate { it.id.toString() to it.toSong() }
             songIds.mapNotNull { songMap[it] }
         }.flowOn(Dispatchers.IO)
@@ -871,7 +909,7 @@ class MusicRepositoryImpl @Inject constructor(
 
     override suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
         val id = songId.toLongOrNull() ?: return@withContext
-        val repo = jellyfinRepository
+        val repo = if (id < 0L) jellyfinRepositoryProvider() else null
         val jellyfinId = if (id < 0L && repo != null) {
             val contentUri = musicDao.getJellyfinContentUriBySongId(id)
             contentUri?.removePrefix("jellyfin://")

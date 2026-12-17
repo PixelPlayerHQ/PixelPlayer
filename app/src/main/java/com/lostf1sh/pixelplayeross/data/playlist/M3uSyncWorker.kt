@@ -22,10 +22,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import timber.log.Timber
@@ -54,13 +56,23 @@ class M3uSyncWorker @AssistedInject constructor(
 
 /** Schedules periodic, foreground and playlist-change reconciliation without leaking UI state. */
 @Singleton
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class M3uSyncCoordinator @Inject constructor(
-    private val workManager: WorkManager,
+    private val workManagerLazy: dagger.Lazy<WorkManager>,
     private val preferences: M3uSyncPreferences,
     private val playlistRepository: PlaylistPreferencesRepository,
     @AppScope private val scope: CoroutineScope,
 ) {
+    internal constructor(
+        workManager: WorkManager,
+        preferences: M3uSyncPreferences,
+        playlistRepository: PlaylistPreferencesRepository,
+        scope: CoroutineScope,
+    ) : this(dagger.Lazy { workManager }, preferences, playlistRepository, scope)
+
+    private val workManager: WorkManager
+        get() = workManagerLazy.get()
+
     private val started = AtomicBoolean(false)
     @Volatile
     private var enabled = false
@@ -85,30 +97,38 @@ class M3uSyncCoordinator @Inject constructor(
         }
 
         scope.launch {
-            combine(
-                preferences.configFlow.map { it.treeUri != null },
-                playlistRepository.userPlaylistsFlow.map { playlists ->
-                    playlists
-                        .filter {
-                            !it.isQueueGenerated && !it.isSmartPlaylist && it.source == "LOCAL"
+            preferences.configFlow
+                .map { it.treeUri != null }
+                .distinctUntilChanged()
+                .flatMapLatest { isEnabled ->
+                    if (!isEnabled) {
+                        emptyFlow()
+                    } else {
+                        playlistRepository.userPlaylistsFlow.map { playlists ->
+                            playlists
+                                .filter {
+                                    !it.isQueueGenerated && !it.isSmartPlaylist && it.source == "LOCAL"
+                                }
+                                // The songs too: some writes, such as filling in a restored playlist,
+                                // change them and keep lastModified.
+                                .map { playlist ->
+                                    Triple(playlist.id, playlist.lastModified, playlist.songIds)
+                                }
                         }
-                        // The songs too: some writes, such as filling in a restored playlist,
-                        // change them and keep lastModified.
-                        .map { playlist ->
-                            Triple(playlist.id, playlist.lastModified, playlist.songIds)
-                        }
-                },
-            ) { isEnabled, revision -> isEnabled to revision }
+                    }
+                }
                 .debounce(PLAYLIST_CHANGE_DEBOUNCE_MS)
                 .distinctUntilChanged()
-                .collect { (isEnabled, _) ->
-                    if (isEnabled) requestNow()
+                .collect {
+                    if (enabled) requestNow()
                 }
         }
     }
 
     fun onAppForeground() {
-        if (enabled) requestNow()
+        if (enabled) {
+            scope.launch { requestNow() }
+        }
     }
 
     fun requestNow() {

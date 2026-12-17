@@ -89,6 +89,7 @@ data class AudioMetadataArtwork(
 object AudioMetadataReader {
 
     private const val TAG = "AudioMetadataReader"
+    private val DB_SUFFIX_REGEX = Regex("(?i)db")
 
     /**
      * Per-file diagnostic logging (TagLib property maps, parsed fields, fallback hits) runs on
@@ -131,12 +132,17 @@ object AudioMetadataReader {
     fun read(
         file: File,
         readArtwork: Boolean = true,
-        readCustomMetadata: Boolean = false
+        readCustomMetadata: Boolean = false,
+        readAudioProperties: Boolean = true
     ): AudioMetadata? {
         val startNanos = System.nanoTime()
         return try {
             ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-                val audioProperties = TagLib.getAudioProperties(fd.dup().detachFd())
+                val audioProperties = if (readAudioProperties) {
+                    TagLib.getAudioProperties(fd.dup().detachFd())
+                } else {
+                    null
+                }
                 val durationMs = audioProperties?.length?.takeIf { it > 0 }?.let { it * 1000L }
                 val bitrate = audioProperties?.bitrate?.takeIf { it > 0 }?.let { it * 1000 }
                 val sampleRate = audioProperties?.sampleRate?.takeIf { it > 0 }
@@ -403,7 +409,7 @@ object AudioMetadataReader {
         val cleanedValue = rawValue
             ?.trim()
             ?.replace(',', '.')
-            ?.replace(Regex("(?i)[dD][bB]"), "")
+            ?.replace(DB_SUFFIX_REGEX, "")
             ?.trim()
             ?: return null
         return cleanedValue.toFloatOrNull()

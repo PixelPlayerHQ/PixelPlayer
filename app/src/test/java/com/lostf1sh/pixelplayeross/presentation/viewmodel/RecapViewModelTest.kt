@@ -55,6 +55,14 @@ class RecapViewModelTest {
     private var events: List<PlaybackEvent> = emptyList()
 
     private val playbackStatsRepository = mockk<PlaybackStatsRepository> {
+        coEvery { loadRecapSongIds(any(), any()) } coAnswers {
+            recapBuilder.recapSongIdsFromEvents(
+                year = firstArg(),
+                nowMillis = millis(now),
+                allEvents = events,
+                zoneId = zone
+            )
+        }
         coEvery { loadRecap(any(), any(), any()) } coAnswers {
             recapBuilder.buildRecapFromEvents(
                 year = firstArg(),
@@ -72,7 +80,10 @@ class RecapViewModelTest {
     )
 
     private val musicRepository = mockk<MusicRepository>(relaxed = true) {
-        coEvery { getAllSongsOnce() } returns librarySongs
+        coEvery { getSongsByIdsOnce(any()) } answers {
+            val requested = firstArg<Collection<String>>().toSet()
+            librarySongs.filter { it.id in requested }
+        }
         coEvery { getArtistIdByName(any()) } returns null
     }
 
@@ -198,7 +209,8 @@ class RecapViewModelTest {
 
     @Test
     fun `a failed load ends in NotEnoughData instead of loading forever`() = runTest {
-        coEvery { musicRepository.getAllSongsOnce() } throws IllegalStateException("library unavailable")
+        events = yearOfListening()
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } throws IllegalStateException("library unavailable")
 
         createViewModel(year = 2025).uiState.test {
             assertThat(awaitResult()).isEqualTo(RecapUiState.NotEnoughData(2025))

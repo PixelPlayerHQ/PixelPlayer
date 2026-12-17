@@ -303,7 +303,8 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
                             model = song.albumArtUriString,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
+                            modifier = Modifier.fillMaxSize(),
+                            targetSize = SmartImageListTargetSize
                         )
                     }
                 }
@@ -343,7 +344,7 @@ private fun DailyMixSongList(
     onMoreOptionsClick: (Song) -> Unit
 ) {
     val dailyMixQueueName = stringResource(R.string.presentation_batch_g_daily_mix_queue_name)
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val playbackHighlight by playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
     val itemContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
 
     Column(
@@ -354,10 +355,11 @@ private fun DailyMixSongList(
         verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         songs.forEach { song ->
+            val isCurrent = playbackHighlight.currentSongId == song.id
             EnhancedSongListItem(
                 song = song,
-                isCurrentSong = stablePlayerState.currentSong?.id == song.id,
-                isPlaying = stablePlayerState.isPlaying && stablePlayerState.currentSong?.id == song.id,
+                isCurrentSong = isCurrent,
+                isPlaying = isCurrent && playbackHighlight.isPlaying,
                 containerColorOverride = itemContainerColor,
                 onMoreOptionsClick = onMoreOptionsClick,
                 onLongPress = { onMoreOptionsClick(song) },

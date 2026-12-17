@@ -1898,6 +1898,8 @@ class DualPlayerEngine @Inject constructor(
         }
         playerB?.release()
         playerB = null
+        navidromeStreamProxy.stop()
+        jellyfinStreamProxy.stop()
         isReleased = true
     }
 }

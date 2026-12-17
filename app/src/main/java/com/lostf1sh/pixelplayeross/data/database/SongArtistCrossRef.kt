@@ -17,8 +17,7 @@ import androidx.room.Relation
     tableName = "song_artist_cross_ref",
     primaryKeys = ["song_id", "artist_id"],
     indices = [
-        Index(value = ["song_id"]),
-        Index(value = ["artist_id"]),
+        Index(value = ["artist_id", "song_id"]),
         Index(value = ["is_primary"])
     ],
     foreignKeys = [

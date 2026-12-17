@@ -49,6 +49,33 @@ class PlaylistMigrationTest {
         }
     }
 
+    @Test
+    @Throws(IOException::class)
+    fun migrationFromSixToSevenUpdatesIndexesAndPrunesOrphanedPlaylistSongs() {
+        migrationHelper.createDatabase(DATABASE_NAME_V7, 6).apply {
+            execSQL(
+                "INSERT INTO playlists (id, name, created_at, last_modified, is_queue_generated, source) " +
+                    "VALUES ('valid-playlist', 'Mix', 1, 1, 0, 'LOCAL')"
+            )
+            execSQL(
+                "INSERT INTO playlist_songs (playlist_id, song_id, sort_order) VALUES " +
+                    "('valid-playlist', 'song-1', 0), " +
+                    "('deleted-playlist', 'orphan-song', 0)"
+            )
+            close()
+        }
+
+        migrationHelper.runMigrationsAndValidate(
+            name = DATABASE_NAME_V7,
+            version = 7,
+            validateDroppedTables = true,
+            MIGRATION_6_7,
+        ).use { database ->
+            assertThat(database.playlistSongIds("valid-playlist")).containsExactly("song-1")
+            assertThat(database.playlistSongIds("deleted-playlist")).isEmpty()
+        }
+    }
+
     private fun SupportSQLiteDatabase.playlistSongIds(playlistId: String): List<String> {
         return query(
             "SELECT song_id FROM playlist_songs WHERE playlist_id = ? ORDER BY sort_order",
@@ -62,5 +89,6 @@ class PlaylistMigrationTest {
 
     private companion object {
         const val DATABASE_NAME = "playlist-migration-test"
+        const val DATABASE_NAME_V7 = "playlist-migration-v6-v7-test"
     }
 }

@@ -39,10 +39,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
@@ -164,7 +164,7 @@ fun EnhancedSongListItem(
     ) { state ->
         if (state.isSelected) 1f else 0f
     }
-    val selectionScaleProgress by transition.animateFloat(
+    val selectionScaleProgressState = transition.animateFloat(
         transitionSpec = {
             spring(
                 dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -178,7 +178,6 @@ fun EnhancedSongListItem(
 
     val animatedCornerRadius = lerpDp(24.dp, 50.dp, highlightProgress)
     val animatedAlbumCornerRadius = lerpDp(10.dp, 50.dp, highlightProgress)
-    val selectionScale = lerpFloat(1f, 0.98f, selectionScaleProgress)
     val selectionBorderWidth = lerpDp(0.dp, 2.5.dp, selectionVisualProgress)
 
     val surfaceShape = remember(animatedCornerRadius, customShape, highlightProgress) {
@@ -287,7 +286,11 @@ fun EnhancedSongListItem(
         Surface(
             modifier = rowModifier
                 .fillMaxWidth()
-                .scale(selectionScale)
+                .graphicsLayer {
+                    val s = lerpFloat(1f, 0.98f, selectionScaleProgressState.value)
+                    scaleX = s
+                    scaleY = s
+                }
                 .clip(surfaceShape)
                 .then(
                     if (showSelectionDecoration) {
@@ -395,6 +398,7 @@ fun EnhancedSongListItem(
                             text = song.title,
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
                             gradientEdgeColor = containerColor,
+                            canScroll = isPlaying
                         )
 
                     } else {

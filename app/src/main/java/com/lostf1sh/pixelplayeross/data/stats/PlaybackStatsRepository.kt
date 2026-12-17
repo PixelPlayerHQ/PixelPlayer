@@ -207,6 +207,30 @@ class PlaybackStatsRepository @Inject constructor(
         readEvents().mapTo(HashSet()) { it.songId }
     }
 
+    /** Ids of the songs with at least one recorded play overlapping calendar [year]. */
+    suspend fun loadRecapSongIds(
+        year: Int,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Set<String> = withContext(Dispatchers.IO) {
+        recapSongIdsFromEvents(
+            year = year,
+            nowMillis = nowMillis,
+            allEvents = readEvents(),
+            zoneId = ZoneId.systemDefault()
+        )
+    }
+
+    internal fun recapSongIdsFromEvents(
+        year: Int,
+        nowMillis: Long,
+        allEvents: List<PlaybackEvent>,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Set<String> {
+        val bounds = recapYearBounds(year, zoneId, nowMillis) ?: return emptySet()
+        return clipEvents(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
+            .mapTo(HashSet()) { it.songId }
+    }
+
     suspend fun loadSummary(
         range: StatsTimeRange,
         songs: List<Song>,

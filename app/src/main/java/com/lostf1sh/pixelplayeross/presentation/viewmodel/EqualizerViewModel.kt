@@ -48,16 +48,16 @@ data class EqualizerUiState(
     val customPresets: ImmutableList<EqualizerPreset> = persistentListOf(),
     val pinnedPresetsNames: ImmutableList<String> = persistentListOf(),
 ) {
-    val accessiblePresets: ImmutableList<EqualizerPreset>
-        get() {
-            return pinnedPresetsNames.mapNotNull { name ->
-                customPresets.find { it.name == name }
-                    ?: EqualizerPreset.fromName(name)
-            }.toImmutableList()
-        }
-        
-    val allAvailablePresets: ImmutableList<EqualizerPreset>
-        get() = (EqualizerPreset.ALL_PRESETS + customPresets).toImmutableList()
+    val accessiblePresets: ImmutableList<EqualizerPreset> by lazy {
+        pinnedPresetsNames.mapNotNull { name ->
+            customPresets.find { it.name == name }
+                ?: EqualizerPreset.fromName(name)
+        }.toImmutableList()
+    }
+
+    val allAvailablePresets: ImmutableList<EqualizerPreset> by lazy {
+        (EqualizerPreset.ALL_PRESETS + customPresets).toImmutableList()
+    }
 }
 
 @HiltViewModel

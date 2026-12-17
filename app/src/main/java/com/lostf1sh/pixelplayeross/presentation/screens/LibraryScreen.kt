@@ -992,13 +992,9 @@ fun LibraryScreen(
         val configuredSecondarySongSort by playerViewModel.secondarySongSortOption.collectAsStateWithLifecycle()
         val secondarySongSort = playerUiState.currentSongSortOption.resolveSecondarySongSort(configuredSecondarySongSort)
         val isLibraryContentEmpty by remember(playerViewModel) {
-            combine(
-                playerViewModel.songCountFlow,
-                playerViewModel.albumsFlow,
-                playerViewModel.artistsFlow
-            ) { songCount, albums, artists ->
-                songCount == 0 && albums.isEmpty() && artists.isEmpty()
-            }.distinctUntilChanged()
+            playerViewModel.songCountFlow
+                .map { songCount -> songCount == 0 }
+                .distinctUntilChanged()
         }.collectAsStateWithLifecycle(initialValue = true)
 
         Box(
@@ -2558,28 +2554,33 @@ private fun LibraryNavigationCompactTitle(
         }
 
         val titleColor = MaterialTheme.colorScheme.onPrimaryContainer
+        val quantizedWidthAxis = remember(animatedWidthAxis) {
+            kotlin.math.round(animatedWidthAxis.coerceAtLeast(1f))
+        }
+        val variableFontFamily = remember(targetWeight, quantizedWidthAxis) {
+            FontFamily(
+                Font(
+                    resId = R.font.gflex_variable,
+                    variationSettings = FontVariation.Settings(
+                        FontVariation.weight(targetWeight),
+                        FontVariation.width(quantizedWidthAxis),
+                        FontVariation.slant(-10f),
+                        FontVariation.Setting("ROND", rondValue),
+                        FontVariation.Setting("XTRA", 520f),
+                        FontVariation.Setting("YOPQ", 90f),
+                        FontVariation.Setting("YTLC", 505f)
+                    )
+                )
+            )
+        }
         val finalTextStyle = remember(
-            animatedWidthAxis,
+            variableFontFamily,
             targetFontSize,
             targetLetterSpacing,
-            targetWeight,
             titleColor
         ) {
             TextStyle(
-                fontFamily = FontFamily(
-                    Font(
-                        resId = R.font.gflex_variable,
-                        variationSettings = FontVariation.Settings(
-                            FontVariation.weight(targetWeight),
-                            FontVariation.width(animatedWidthAxis.coerceAtLeast(1f)),
-                            FontVariation.slant(-10f),
-                            FontVariation.Setting("ROND", rondValue),
-                            FontVariation.Setting("XTRA", 520f),
-                            FontVariation.Setting("YOPQ", 90f),
-                            FontVariation.Setting("YTLC", 505f)
-                        )
-                    )
-                ),
+                fontFamily = variableFontFamily,
                 fontSize = targetFontSize,
                 lineHeight = targetFontSize,
                 letterSpacing = targetLetterSpacing,
@@ -3147,6 +3148,7 @@ fun LibraryFoldersTab(
                 }
 
                 else -> {
+                    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
                     val foldersPullToRefreshState = rememberPullToRefreshState()
                     PullToRefreshBox(
                         isRefreshing = isRefreshing,
@@ -3203,7 +3205,7 @@ fun LibraryFoldersTab(
                                 itemsIndexed(songsToShow, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
                                     LibraryPlaybackAwareSongItem(
                                         song = song,
-                                        playerViewModel = playerViewModel,
+                                        playbackHighlightState = playbackHighlightState,
                                         customShape = getSegmentedItemShape(index, songsToShow.size),
                                         onMoreOptionsClick = onMoreOptionsClick,
                                         isSelected = selectedSongIds.contains(song.id),
@@ -3477,7 +3479,7 @@ fun AlbumGridItemRedesigned(
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(20.dp) }
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.985f else 1f,
         animationSpec = tween(durationMillis = 220),
         label = "albumGridSelectionScale"
@@ -3539,7 +3541,7 @@ fun AlbumGridItemRedesigned(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .seamlessSelectionScale(selectionScale)
+                .seamlessSelectionScale { selectionScaleState.value }
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -3573,7 +3575,6 @@ fun AlbumGridItemRedesigned(
                     )
                 ) {
                     Box(contentAlignment = Alignment.BottomStart) {
-                        var isLoadingImage by remember { mutableStateOf(true) }
                         SmartImage(
                             model = album.albumArtUriString,
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
@@ -3581,18 +3582,8 @@ fun AlbumGridItemRedesigned(
                             targetSize = Size(512, 512),
                             modifier = Modifier
                                 .aspectRatio(3f / 2f)
-                                .fillMaxSize(),
-                            onState = { state ->
-                                isLoadingImage = state is AsyncImagePainter.State.Loading
-                            }
+                                .fillMaxSize()
                         )
-                        if (isLoadingImage) {
-                            ShimmerBox(
-                                modifier = Modifier
-                                    .aspectRatio(3f / 2f)
-                                    .fillMaxSize()
-                            )
-                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -3668,7 +3659,7 @@ fun ArtistListItem(
     customShape: androidx.compose.ui.graphics.Shape? = null
 ) {
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(18.dp) }
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
         animationSpec = tween(durationMillis = 200),
         label = "artistSelectionScale"
@@ -3682,7 +3673,7 @@ fun ArtistListItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .seamlessSelectionScale(selectionScale)
+            .seamlessSelectionScale { selectionScaleState.value }
             .then(
                 if (isSelected) {
                     Modifier.border(
@@ -3749,12 +3740,18 @@ fun ArtistListItem(
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (!artist.effectiveImageUrl.isNullOrEmpty()) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data(artist.effectiveImageUrl)
+                        val artistImageUrl = artist.effectiveImageUrl
+                        if (!artistImageUrl.isNullOrEmpty()) {
+                            val context = LocalContext.current
+                            val artistImageRequest = remember(context, artistImageUrl) {
+                                ImageRequest.Builder(context)
+                                    .data(artistImageUrl)
+                                    .size(144, 144)
                                     .crossfade(true)
-                                    .build(),
+                                    .build()
+                            }
+                            AsyncImage(
+                                model = artistImageRequest,
                                 contentDescription = artist.name,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
@@ -3825,7 +3822,7 @@ fun AlbumListItem(
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(16.dp) }
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
         animationSpec = tween(durationMillis = 200),
         label = "albumListSelectionScale"
@@ -3878,7 +3875,7 @@ fun AlbumListItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(88.dp)
-                .seamlessSelectionScale(selectionScale)
+                .seamlessSelectionScale { selectionScaleState.value }
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -3913,31 +3910,26 @@ fun AlbumListItem(
                             .aspectRatio(1f)
                             .fillMaxHeight()
                     ) {
-                        var isLoadingImage by remember { mutableStateOf(true) }
                         SmartImage(
                             model = album.albumArtUriString,
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
                             contentScale = ContentScale.Crop,
                             targetSize = Size(512, 512),
-                            modifier = Modifier.fillMaxSize(),
-                            onState = { state ->
-                                isLoadingImage = state is AsyncImagePainter.State.Loading
-                            }
+                            modifier = Modifier.fillMaxSize()
                         )
-                        if (isLoadingImage) {
-                            ShimmerBox(modifier = Modifier.fillMaxSize())
-                        }
 
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    Brush.horizontalGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            gradientBaseColor
+                                    remember(gradientBaseColor) {
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                Color.Transparent,
+                                                gradientBaseColor
+                                            )
                                         )
-                                    )
+                                    }
                                 )
                         )
                     }

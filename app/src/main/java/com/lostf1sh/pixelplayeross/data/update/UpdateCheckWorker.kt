@@ -55,7 +55,7 @@ class UpdateCheckWorker @AssistedInject constructor(
 /** Keeps the periodic update check in step with the user's auto-check preference. */
 @Singleton
 class UpdateCheckScheduler @Inject constructor(
-    private val workManager: WorkManager,
+    private val workManagerLazy: dagger.Lazy<WorkManager>,
     private val updateManager: AppUpdateManager,
     @AppScope private val scope: CoroutineScope,
 ) {
@@ -65,6 +65,7 @@ class UpdateCheckScheduler @Inject constructor(
         if (!started.compareAndSet(false, true)) return
         scope.launch {
             updateManager.autoCheckEnabled.distinctUntilChanged().collect { enabled ->
+                val workManager = workManagerLazy.get()
                 if (enabled) {
                     workManager.enqueueUniquePeriodicWork(
                         WORK_NAME,

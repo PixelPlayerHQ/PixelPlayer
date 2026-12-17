@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.screens
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
@@ -16,7 +17,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.GenreDetailListItem
-import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackHighlightState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,7 +57,7 @@ class GenreSongItemWrapperSelectionTest {
                 val selecting = isSelectionMode()
                 GenreSongItemWrapper(
                     item = item,
-                    stablePlayerState = StablePlayerState(),
+                    playbackHighlightState = remember { mutableStateOf(PlaybackHighlightState()) },
                     onSongClick = { songClicks++ },
                     onMoreOptionsClick = {},
                     isSelectionMode = selecting,

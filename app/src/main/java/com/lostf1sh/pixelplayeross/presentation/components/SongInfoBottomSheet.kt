@@ -379,7 +379,8 @@ fun SongInfoBottomSheet(
                                 contentDescription = stringResource(R.string.widget_album_art),
                                 shape = albumArtShape,
                                 modifier = Modifier.size(80.dp),
-                                contentScale = ContentScale.Crop
+                                contentScale = ContentScale.Crop,
+                                targetSize = coil.size.Size(200, 200)
                             )
                             Box(
                                 modifier = Modifier
@@ -393,7 +394,14 @@ fun SongInfoBottomSheet(
                                     text = song.title
                                 )
                             }
-                            val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
+                            val isEditable by androidx.compose.runtime.produceState(
+                                initialValue = false,
+                                key1 = song
+                            ) {
+                                value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    songInfoViewModel.isSongEditable(song)
+                                }
+                            }
                             if (isEditable) {
                                 FilledTonalIconButton(
                                     modifier = Modifier

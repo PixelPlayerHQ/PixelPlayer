@@ -18,6 +18,10 @@ interface LocalPlaylistDao {
     @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
     fun observePlaylistWithSongs(playlistId: String): Flow<PlaylistWithSongsEntity?>
 
+    @Transaction
+    @Query("SELECT * FROM playlists WHERE id = :playlistId LIMIT 1")
+    suspend fun getPlaylistWithSongsById(playlistId: String): PlaylistWithSongsEntity?
+
     @Query("SELECT * FROM playlist_songs WHERE playlist_id = :playlistId ORDER BY sort_order ASC")
     fun observePlaylistSongs(playlistId: String): Flow<List<PlaylistSongEntity>>
 
@@ -35,6 +39,12 @@ interface LocalPlaylistDao {
 
     @Query("DELETE FROM playlists WHERE id = :playlistId")
     suspend fun deletePlaylist(playlistId: String)
+
+    @Transaction
+    suspend fun deletePlaylistWithSongs(playlistId: String) {
+        clearPlaylistSongs(playlistId)
+        deletePlaylist(playlistId)
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPlaylistSongs(entities: List<PlaylistSongEntity>)

@@ -21,7 +21,9 @@ import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.Build
 import androidx.core.content.ContextCompat
+import com.lostf1sh.pixelplayeross.di.DispatcherProvider
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -55,9 +57,17 @@ data class BluetoothAudioDeviceState(
  * - System callback registration and lifecycle management
  */
 @Singleton
-class ConnectivityStateHolder @Inject constructor(
-    @ApplicationContext private val context: Context
+class ConnectivityStateHolder(
+    private val context: Context,
+    ioDispatcher: CoroutineDispatcher
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        dispatchers: DispatcherProvider
+    ) : this(context, dispatchers.io)
+
+    internal constructor(context: Context) : this(context, Dispatchers.Unconfined)
     private val _isWifiEnabled = MutableStateFlow(false)
     val isWifiEnabled: StateFlow<Boolean> = _isWifiEnabled.asStateFlow()
 
@@ -105,20 +115,32 @@ class ConnectivityStateHolder @Inject constructor(
     private var isInitialized = false
     private val owners = OwnerStack<CoroutineScope> { it }
     private val discoveredBluetoothAudioDevices = ConcurrentHashMap<String, BluetoothAudioDeviceState>()
-    private val connectivityIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val connectivityIoScope = CoroutineScope(SupervisorJob() + ioDispatcher)
     private val audioDevicesRefreshGeneration = AtomicLong(0L)
     private val audioDevicesPublishLock = Any()
     private var updateAudioDevicesJob: Job? = null
 
+    private val registrationLock = Any()
+    private var initJob: Job? = null
+
     /**
      * Initialize connectivity monitoring for the PlayerViewModel that owns [owner]. Monitoring
      * starts with the first owner and keeps running until the last one is cleared.
+     * System-service Binder IPCs and receiver registrations run on [connectivityIoScope] so cold
+     * startup never stalls the main thread.
      */
     fun initialize(owner: CoroutineScope) {
         owners.push(owner)
-        if (isInitialized) return
-        isInitialized = true
+        synchronized(registrationLock) {
+            if (isInitialized) return
+            isInitialized = true
+        }
+        initJob = connectivityIoScope.launch {
+            runCatching { initializeOnIo() }
+        }
+    }
 
+    private fun initializeOnIo() {
         val activeNetwork = connectivityManager.activeNetwork
         val capabilities = connectivityManager.getNetworkCapabilities(activeNetwork)
         updateWifiRadioState()
@@ -126,13 +148,13 @@ class ConnectivityStateHolder @Inject constructor(
         if (_isWifiEnabled.value) {
             updateWifiInfo()
         }
-        
+
         _isOnline.value = capabilities?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true &&
-                capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
 
         updateBluetoothEnabledState()
 
-        networkCallback = object : ConnectivityManager.NetworkCallback() {
+        val newNetworkCallback = object : ConnectivityManager.NetworkCallback() {
             private val availableNetworks = mutableSetOf<Network>()
 
             override fun onAvailable(network: Network) {
@@ -141,15 +163,15 @@ class ConnectivityStateHolder @Inject constructor(
             override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
                 val hasInternet = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 val isValidated = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
-                
+
                 if (hasInternet && isValidated) {
                     availableNetworks.add(network)
                 } else {
                     availableNetworks.remove(network)
                 }
-                
+
                 checkConnectivity()
-                
+
                 if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
                     _isWifiEnabled.value = true
                     updateWifiInfo()
@@ -159,72 +181,63 @@ class ConnectivityStateHolder @Inject constructor(
             override fun onLost(network: Network) {
                 availableNetworks.remove(network)
                 checkConnectivity()
-                
+
                 val currentNetwork = connectivityManager.activeNetwork
                 val caps = connectivityManager.getNetworkCapabilities(currentNetwork)
                 _isWifiEnabled.value = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
                 if (!_isWifiEnabled.value) _wifiName.value = null
             }
-            
+
             private fun checkConnectivity() {
                 _isOnline.value = availableNetworks.isNotEmpty()
             }
         }
-        
-        val request = NetworkRequest.Builder()
-            .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-            .build()
-        connectivityManager.registerNetworkCallback(request, networkCallback!!)
 
-        wifiStateReceiver = object : BroadcastReceiver() {
+        val newWifiStateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 if (intent?.action == WifiManager.WIFI_STATE_CHANGED_ACTION) {
-                     updateWifiRadioState()
+                    connectivityIoScope.launch { updateWifiRadioState() }
                 }
             }
         }
-        context.registerReceiver(wifiStateReceiver, IntentFilter(WifiManager.WIFI_STATE_CHANGED_ACTION))
 
-        bluetoothStateReceiver = object : BroadcastReceiver() {
+        val newBluetoothStateReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context?, intent: Intent?) {
                 when (intent?.action) {
                     BluetoothAdapter.ACTION_STATE_CHANGED -> {
-                        updateBluetoothEnabledState()
-                        if (_isBluetoothEnabled.value) {
-                            updateAudioDevices()
-                        } else {
-                            discoveredBluetoothAudioDevices.clear()
-                            _bluetoothAudioDeviceStates.value = emptyList()
-                            _bluetoothAudioDevices.value = emptyList()
-                            updateBluetoothName(emptyList())
+                        connectivityIoScope.launch {
+                            updateBluetoothEnabledState()
+                            if (_isBluetoothEnabled.value) {
+                                updateAudioDevices()
+                            } else {
+                                discoveredBluetoothAudioDevices.clear()
+                                _bluetoothAudioDeviceStates.value = emptyList()
+                                _bluetoothAudioDevices.value = emptyList()
+                                updateBluetoothName(emptyList())
+                            }
                         }
                     }
                     BluetoothDevice.ACTION_BOND_STATE_CHANGED,
                     BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED,
                     BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED -> updateAudioDevices()
                     BluetoothDevice.ACTION_FOUND -> {
-                        extractBluetoothDevice(intent)
-                            ?.takeIf { it.isAudioOutputCandidate() }
-                            ?.toBluetoothAudioDeviceState(isConnected = false)
-                            ?.let { deviceState ->
-                                discoveredBluetoothAudioDevices[deviceState.uniqueKey()] = deviceState
-                                updateAudioDevices()
-                            }
+                        val device = extractBluetoothDevice(intent) ?: return
+                        connectivityIoScope.launch {
+                            if (!isInitialized) return@launch
+                            device
+                                .takeIf { it.isAudioOutputCandidate() }
+                                ?.toBluetoothAudioDeviceState(isConnected = false)
+                                ?.let { deviceState ->
+                                    discoveredBluetoothAudioDevices[deviceState.uniqueKey()] = deviceState
+                                    updateAudioDevices()
+                                }
+                        }
                     }
                 }
             }
         }
-        context.registerReceiver(
-            bluetoothStateReceiver,
-            IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED).apply {
-                addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
-                addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
-                addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
-                addAction(BluetoothDevice.ACTION_FOUND)
-            }
-        )
 
-        audioDeviceCallback = object : android.media.AudioDeviceCallback() {
+        val newAudioDeviceCallback = object : android.media.AudioDeviceCallback() {
             override fun onAudioDevicesAdded(addedDevices: Array<out android.media.AudioDeviceInfo>?) {
                 updateAudioDevices()
             }
@@ -233,8 +246,41 @@ class ConnectivityStateHolder @Inject constructor(
                 updateAudioDevices()
             }
         }
-        audioManager.registerAudioDeviceCallback(audioDeviceCallback, null)
-        updateAudioDevices()
+
+        val registered = synchronized(registrationLock) {
+            if (!isInitialized) {
+                false
+            } else {
+                val request = NetworkRequest.Builder()
+                    .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                    .build()
+                runCatching { connectivityManager.registerNetworkCallback(request, newNetworkCallback) }
+                    .onSuccess { networkCallback = newNetworkCallback }
+
+                runCatching {
+                    context.registerReceiver(newWifiStateReceiver, IntentFilter(WifiManager.WIFI_STATE_CHANGED_ACTION))
+                }.onSuccess { wifiStateReceiver = newWifiStateReceiver }
+
+                runCatching {
+                    context.registerReceiver(
+                        newBluetoothStateReceiver,
+                        IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED).apply {
+                            addAction(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+                            addAction(BluetoothA2dp.ACTION_CONNECTION_STATE_CHANGED)
+                            addAction(BluetoothHeadset.ACTION_CONNECTION_STATE_CHANGED)
+                            addAction(BluetoothDevice.ACTION_FOUND)
+                        }
+                    )
+                }.onSuccess { bluetoothStateReceiver = newBluetoothStateReceiver }
+
+                runCatching { audioManager.registerAudioDeviceCallback(newAudioDeviceCallback, null) }
+                    .onSuccess { audioDeviceCallback = newAudioDeviceCallback }
+                true
+            }
+        }
+        if (registered) {
+            updateAudioDevices()
+        }
     }
 
     private fun updateWifiRadioState() {
@@ -552,22 +598,27 @@ class ConnectivityStateHolder @Inject constructor(
     fun onCleared(owner: CoroutineScope) {
         owners.remove(owner) {}
         if (!owners.isEmpty) return
-        networkCallback?.let { 
-            runCatching { connectivityManager.unregisterNetworkCallback(it) }
+        val netCb: ConnectivityManager.NetworkCallback?
+        val wifiRx: BroadcastReceiver?
+        val btRx: BroadcastReceiver?
+        val audioCb: android.media.AudioDeviceCallback?
+        synchronized(registrationLock) {
+            isInitialized = false
+            initJob?.cancel()
+            initJob = null
+            netCb = networkCallback
+            networkCallback = null
+            wifiRx = wifiStateReceiver
+            wifiStateReceiver = null
+            btRx = bluetoothStateReceiver
+            bluetoothStateReceiver = null
+            audioCb = audioDeviceCallback
+            audioDeviceCallback = null
         }
-        networkCallback = null
-        wifiStateReceiver?.let { 
-            runCatching { context.unregisterReceiver(it) }
-        }
-        wifiStateReceiver = null
-        bluetoothStateReceiver?.let { 
-            runCatching { context.unregisterReceiver(it) }
-        }
-        bluetoothStateReceiver = null
-        audioDeviceCallback?.let {
-            runCatching { audioManager.unregisterAudioDeviceCallback(it) }
-        }
-        audioDeviceCallback = null
+        netCb?.let { runCatching { connectivityManager.unregisterNetworkCallback(it) } }
+        wifiRx?.let { runCatching { context.unregisterReceiver(it) } }
+        btRx?.let { runCatching { context.unregisterReceiver(it) } }
+        audioCb?.let { runCatching { audioManager.unregisterAudioDeviceCallback(it) } }
         if (hasBluetoothScanPermission()) {
             bluetoothAdapter?.takeIf { isBluetoothDiscoveryActive(it) }?.let {
                 cancelBluetoothDiscovery(it)
@@ -575,7 +626,6 @@ class ConnectivityStateHolder @Inject constructor(
         }
         synchronized(audioDevicesPublishLock) {
             audioDevicesRefreshGeneration.incrementAndGet()
-            isInitialized = false
             updateAudioDevicesJob?.cancel()
             updateAudioDevicesJob = null
             discoveredBluetoothAudioDevices.clear()

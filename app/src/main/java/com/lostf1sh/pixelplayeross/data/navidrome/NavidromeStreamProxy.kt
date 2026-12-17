@@ -18,12 +18,12 @@ import javax.inject.Singleton
  */
 @Singleton
 class NavidromeStreamProxy @Inject constructor(
-    private val repository: NavidromeRepository,
+    private val repository: dagger.Lazy<NavidromeRepository>,
     okHttpClient: OkHttpClient
 ) : CloudStreamProxy<String>(okHttpClient) {
 
     override val allowedHostSuffixes: Set<String>
-        get() = repository.serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
+        get() = repository.get().serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
 
     override val cacheExpirationMs = 30L * 60 * 1000
 
@@ -43,7 +43,7 @@ class NavidromeStreamProxy @Inject constructor(
 
     override suspend fun resolveStreamUrl(id: String): String? {
         return try {
-            repository.getStreamUrl(id)
+            repository.get().getStreamUrl(id)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Timber.w(e, "NavidromeStreamProxy: Failed to resolve stream URL for song $id")

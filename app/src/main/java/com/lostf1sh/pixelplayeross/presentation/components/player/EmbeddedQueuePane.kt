@@ -146,8 +146,7 @@ fun EmbeddedQueuePane(
         }
     }
 
-    val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val showQueueHistory = settingsState.showQueueHistory
+    val showQueueHistory by settingsViewModel.showQueueHistory.collectAsStateWithLifecycle()
     val queueIndexOffset = if (showQueueHistory || currentSongIndex < 0) 0 else currentSongIndex
 
     val displaySongs = remember(queue, queueIndexOffset) {
@@ -209,6 +208,9 @@ fun EmbeddedQueuePane(
     var lastMovedTo by remember { mutableStateOf<Int?>(null) }
     var reorderHandleInUse by remember { mutableStateOf(false) }
 
+    val keyToLocalIndexCache = remember { HashMap<Long, Int>() }
+    val keyIndexSourceRef = remember { arrayOfNulls<List<Long>>(1) }
+
     val reorderableState = rememberReorderableLazyListState(
         lazyListState = listState,
         onMove = { from, to ->
@@ -221,16 +223,18 @@ fun EmbeddedQueuePane(
                 ?: committedDisplayKeys.takeIf { it.size == displaySongCount }
                 ?: List(displaySongCount) { (queueIndexOffset + it).toLong() }
 
-            val keyToLocalIndex = HashMap<Long, Int>(displaySongCount).apply {
+            if (keyIndexSourceRef[0] !== currentKeys || keyToLocalIndexCache.size != displaySongCount) {
+                keyToLocalIndexCache.clear()
                 for (index in 0 until displaySongCount) {
                     val stableKey = currentKeys.getOrNull(index) ?: (queueIndexOffset + index).toLong()
-                    put(stableKey, index)
+                    keyToLocalIndexCache[stableKey] = index
                 }
+                keyIndexSourceRef[0] = currentKeys
             }
 
             fun resolveKeyToIndex(key: Any?): Int? {
                 val stableKey = key as? Long ?: return null
-                keyToLocalIndex[stableKey]?.let { return it }
+                keyToLocalIndexCache[stableKey]?.let { return it }
                 val defaultIndex = (stableKey - queueIndexOffset).toInt()
                 return defaultIndex.takeIf { it in 0 until displaySongCount }
             }
@@ -239,12 +243,20 @@ fun EmbeddedQueuePane(
             val toLocalIndex = resolveKeyToIndex(to.key) ?: return@rememberReorderableLazyListState
             if (fromLocalIndex == toLocalIndex) return@rememberReorderableLazyListState
 
-            reorderPreviewOrder = currentOrder.toMutableList().apply {
+            val updatedOrder = currentOrder.toMutableList().apply {
                 add(toLocalIndex, removeAt(fromLocalIndex))
             }
-            reorderPreviewKeys = currentKeys.toMutableList().apply {
+            val updatedKeys = currentKeys.toMutableList().apply {
                 add(toLocalIndex, removeAt(fromLocalIndex))
             }
+            val rangeStart = minOf(fromLocalIndex, toLocalIndex)
+            val rangeEnd = maxOf(fromLocalIndex, toLocalIndex)
+            for (index in rangeStart..rangeEnd) {
+                keyToLocalIndexCache[updatedKeys[index]] = index
+            }
+            keyIndexSourceRef[0] = updatedKeys
+            reorderPreviewOrder = updatedOrder
+            reorderPreviewKeys = updatedKeys
             if (lastMovedFrom == null) {
                 lastMovedFrom = fromLocalIndex
             }

@@ -39,7 +39,8 @@ fun PlaylistCover(
     playlist: Playlist,
     playlistSongs: ImmutableList<Song>,
     modifier: Modifier = Modifier,
-    size: Dp = 48.dp
+    size: Dp = 48.dp,
+    fillParent: Boolean = false
 ) {
     val shape = remember(playlist.coverShapeType, playlist.coverShapeDetail1, playlist.coverShapeDetail2, playlist.coverShapeDetail3, size) {
         when (playlist.coverShapeType) {
@@ -79,7 +80,7 @@ fun PlaylistCover(
 
     Box(
         modifier = modifier
-            .size(size)
+            .then(if (fillParent) Modifier else Modifier.size(size))
             .then(scaleMod)
             .then(shapeMod)
             .clip(shape)

@@ -114,6 +114,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.SHOW_LYRICS_BACKGROUND_VOCAL
 import com.lostf1sh.pixelplayeross.data.preferences.dataStore
 import com.lostf1sh.pixelplayeross.data.preferences.sanitizeLyricsFontSize
 import com.lostf1sh.pixelplayeross.presentation.components.LyricsClipboardText
+import com.lostf1sh.pixelplayeross.presentation.components.LyricsDisplayPrefs
 import com.lostf1sh.pixelplayeross.presentation.components.LyricsLoadingPlaceholder
 import com.lostf1sh.pixelplayeross.presentation.components.LyricsSyncControls
 import com.lostf1sh.pixelplayeross.presentation.components.PlainLyricsLine
@@ -122,6 +123,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.lyricsSheetColors
 import com.lostf1sh.pixelplayeross.presentation.components.resolveCurrentLineIndex
 import com.lostf1sh.pixelplayeross.presentation.components.resolveSeekPositionMs
 import com.lostf1sh.pixelplayeross.presentation.components.romanizePlainLyrics
+import com.lostf1sh.pixelplayeross.presentation.components.toLyricsDisplayPrefs
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.LyricsMoreBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.withLyricsFontSize
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
@@ -130,6 +132,7 @@ import com.lostf1sh.pixelplayeross.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -198,12 +201,14 @@ fun EmbeddedLyricsPane(
     var showMoreSheet by remember { mutableStateOf(false) }
     var showSyncControls by remember { mutableStateOf(false) }
     var showSaveLyricsDialog by remember { mutableStateOf(false) }
-    val keepScreenOnFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("keep_screen_on_lyrics")] ?: false }
-    }
-    var keepScreenOn by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        keepScreenOnFlow.collect { keepScreenOn = it }
+    val lyricsPrefs by remember(context) {
+        context.dataStore.data
+            .map { it.toLyricsDisplayPrefs() }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = LyricsDisplayPrefs())
+    var keepScreenOn by remember { mutableStateOf(lyricsPrefs.keepScreenOn) }
+    LaunchedEffect(lyricsPrefs.keepScreenOn) {
+        keepScreenOn = lyricsPrefs.keepScreenOn
     }
 
     val view = LocalView.current
@@ -253,68 +258,17 @@ fun EmbeddedLyricsPane(
         }
     }
 
-    val lyricsAlignmentFlow = remember(context) {
-        context.dataStore.data.map { it[stringPreferencesKey("lyrics_alignment")] ?: "left" }
-    }
-    val lyricsAlignment by lyricsAlignmentFlow.collectAsStateWithLifecycle(initialValue = "left")
-
-    val showLyricsTranslationFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("show_lyrics_translation")] ?: true }
-    }
-    val showLyricsTranslation by showLyricsTranslationFlow.collectAsStateWithLifecycle(initialValue = true)
-
-    val showLyricsRomanizationFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("show_lyrics_romanization")] ?: true }
-    }
-    val showLyricsRomanization by showLyricsRomanizationFlow.collectAsStateWithLifecycle(initialValue = true)
-
-    val useAnimatedLyricsFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("use_animated_lyrics")] ?: false }
-    }
-    val useAnimatedLyrics by useAnimatedLyricsFlow.collectAsStateWithLifecycle(initialValue = false)
-
-    val playbackSpeedFlow = remember(context) {
-        context.dataStore.data.map { it[floatPreferencesKey("playback_speed")] ?: 1f }
-    }
-    val playbackSpeed by playbackSpeedFlow.collectAsStateWithLifecycle(initialValue = 1f)
-
-    val animatedLyricsBlurEnabledFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: true }
-    }
-    val animatedLyricsBlurEnabled by animatedLyricsBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
-
-    val animatedLyricsBlurStrengthFlow = remember(context) {
-        context.dataStore.data.map { it[floatPreferencesKey("animated_lyrics_blur_strength")] ?: 2.5f }
-    }
-    val animatedLyricsBlurStrength by animatedLyricsBlurStrengthFlow.collectAsStateWithLifecycle(initialValue = 2.5f)
-
-    val lyricsWordHighlightStyleFlow = remember(context) {
-        context.dataStore.data.map { LyricsWordHighlightStyle.fromStorage(it[LYRICS_WORD_HIGHLIGHT_STYLE_KEY]) }
-    }
-    val lyricsWordHighlightStyle by lyricsWordHighlightStyleFlow.collectAsStateWithLifecycle(
-        initialValue = LyricsWordHighlightStyle.DEFAULT
-    )
-
-    val lyricsDuetLayoutEnabledFlow = remember(context) {
-        context.dataStore.data.map { it[LYRICS_DUET_LAYOUT_KEY] ?: DEFAULT_LYRICS_DUET_LAYOUT_ENABLED }
-    }
-    val lyricsDuetLayoutEnabled by lyricsDuetLayoutEnabledFlow.collectAsStateWithLifecycle(
-        initialValue = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
-    )
-
-    val showLyricsBackgroundVocalsFlow = remember(context) {
-        context.dataStore.data.map { it[SHOW_LYRICS_BACKGROUND_VOCALS_KEY] ?: DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS }
-    }
-    val showLyricsBackgroundVocals by showLyricsBackgroundVocalsFlow.collectAsStateWithLifecycle(
-        initialValue = DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS
-    )
-
-    val lyricsFontSizeFlow = remember(context) {
-        context.dataStore.data.map {
-            sanitizeLyricsFontSize(it[LYRICS_FONT_SIZE_SP_KEY] ?: DEFAULT_LYRICS_FONT_SIZE_SP)
-        }
-    }
-    val lyricsFontSizeSp by lyricsFontSizeFlow.collectAsStateWithLifecycle(initialValue = DEFAULT_LYRICS_FONT_SIZE_SP)
+    val lyricsAlignment = lyricsPrefs.lyricsAlignment
+    val showLyricsTranslation = lyricsPrefs.showLyricsTranslation
+    val showLyricsRomanization = lyricsPrefs.showLyricsRomanization
+    val useAnimatedLyrics = lyricsPrefs.useAnimatedLyrics
+    val playbackSpeed = lyricsPrefs.playbackSpeed
+    val animatedLyricsBlurEnabled = lyricsPrefs.animatedLyricsBlurEnabled
+    val animatedLyricsBlurStrength = lyricsPrefs.animatedLyricsBlurStrength
+    val lyricsWordHighlightStyle = lyricsPrefs.lyricsWordHighlightStyle
+    val lyricsDuetLayoutEnabled = lyricsPrefs.lyricsDuetLayoutEnabled
+    val showLyricsBackgroundVocals = lyricsPrefs.showLyricsBackgroundVocals
+    val lyricsFontSizeSp = lyricsPrefs.lyricsFontSizeSp
     val sizedLyricsTextStyle = remember(lyricsTextStyle, lyricsFontSizeSp) {
         lyricsTextStyle.withLyricsFontSize(lyricsFontSizeSp)
     }

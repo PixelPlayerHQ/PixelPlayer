@@ -229,10 +229,10 @@ private fun resolveCurrentQueueIndex(
 }
 
 private fun buildQueueOccurrenceKeys(queue: ImmutableList<Song>): List<String> {
-    val occurrencesBySongId = HashMap<String, Int>()
-    return queue.mapIndexed { index, song ->
+    val occurrencesBySongId = HashMap<String, Int>(queue.size)
+    return queue.map { song ->
         val occurrence = occurrencesBySongId.getOrDefault(song.id, 0)
         occurrencesBySongId[song.id] = occurrence + 1
-        "queue_carousel_${song.id}_${occurrence}_${song.albumArtUriString.orEmpty().hashCode()}_$index"
+        "queue_carousel_${song.id}_$occurrence"
     }
 }

@@ -46,13 +46,14 @@ class MashupViewModel @Inject constructor(
 
     private lateinit var deck1Controller: DeckController
     private lateinit var deck2Controller: DeckController
+    private var deck1Listener: Player.Listener? = null
+    private var deck2Listener: Player.Listener? = null
 
     private var progressJob: Job? = null
 
     init {
         initializeDecks()
         loadAllSongs()
-        startProgressUpdater()
     }
 
     private fun initializeDecks() {
@@ -69,15 +70,21 @@ class MashupViewModel @Inject constructor(
     }
 
     fun loadSong(deck: Int, song: Song) {
-        updateDeckState(deck) { it.copy(song = song) }
+        updateDeckState(deck) { it.copy(song = song, progress = 0f, isPlaying = false) }
         val songUri = Uri.parse(song.contentUriString)
         val controller = if (deck == 1) deck1Controller else deck2Controller
+        val previousListener = if (deck == 1) deck1Listener else deck2Listener
+        previousListener?.let { controller.player?.removeListener(it) }
         controller.loadSong(songUri)
-        controller.player?.addListener(object : Player.Listener {
+        val newListener = object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 updateDeckState(deck) { it.copy(isPlaying = isPlaying) }
+                syncProgressUpdater()
             }
-        })
+        }
+        if (deck == 1) deck1Listener = newListener else deck2Listener = newListener
+        controller.player?.addListener(newListener)
+        syncProgressUpdater()
         closeSongPicker()
     }
 
@@ -86,9 +93,19 @@ class MashupViewModel @Inject constructor(
         else _uiState.update { it.copy(deck2 = update(it.deck2)) }
     }
 
-    fun playPause(deck: Int) { if (deck == 1) deck1Controller.playPause() else deck2Controller.playPause() }
-    fun seek(deck: Int, progress: Float) { if (deck == 1) deck1Controller.seek(progress) else deck2Controller.seek(progress) }
-    fun nudge(deck: Int, amountMs: Long) { if (deck == 1) deck1Controller.nudge(amountMs) else deck2Controller.nudge(amountMs) }
+    fun playPause(deck: Int) {
+        if (deck == 1) deck1Controller.playPause() else deck2Controller.playPause()
+        syncProgressUpdater()
+    }
+    fun seek(deck: Int, progress: Float) {
+        if (deck == 1) deck1Controller.seek(progress) else deck2Controller.seek(progress)
+        updateDeckState(deck) { it.copy(progress = progress.coerceIn(0f, 1f)) }
+    }
+    fun nudge(deck: Int, amountMs: Long) {
+        if (deck == 1) deck1Controller.nudge(amountMs) else deck2Controller.nudge(amountMs)
+        val controller = if (deck == 1) deck1Controller else deck2Controller
+        updateDeckState(deck) { it.copy(progress = controller.getProgress()) }
+    }
 
     fun setVolume(deck: Int, volume: Float) {
         updateDeckState(deck) { it.copy(volume = volume.coerceIn(0f, 1f)) }
@@ -115,14 +132,30 @@ class MashupViewModel @Inject constructor(
         deck2Controller.setDeckVolume(state.deck2.volume * vol2Multiplier)
     }
 
-    private fun startProgressUpdater() {
-        progressJob?.cancel()
+    private fun syncProgressUpdater() {
+        val state = _uiState.value
+        val anyPlaying = state.deck1.isPlaying || state.deck2.isPlaying
+        if (!anyPlaying) {
+            progressJob?.cancel()
+            progressJob = null
+            return
+        }
+        if (progressJob?.isActive == true) return
         progressJob = viewModelScope.launch {
             while (isActive) {
-                updateDeckState(1) { it.copy(progress = deck1Controller.getProgress()) }
-                updateDeckState(2) { it.copy(progress = deck2Controller.getProgress()) }
+                val current = _uiState.value
+                if (!current.deck1.isPlaying && !current.deck2.isPlaying) {
+                    break
+                }
+                if (current.deck1.isPlaying) {
+                    updateDeckState(1) { it.copy(progress = deck1Controller.getProgress()) }
+                }
+                if (current.deck2.isPlaying) {
+                    updateDeckState(2) { it.copy(progress = deck2Controller.getProgress()) }
+                }
                 delay(100)
             }
+            progressJob = null
         }
     }
 
@@ -131,6 +164,10 @@ class MashupViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
+        deck1Listener?.let { deck1Controller.player?.removeListener(it) }
+        deck2Listener?.let { deck2Controller.player?.removeListener(it) }
+        deck1Listener = null
+        deck2Listener = null
         deck1Controller.release()
         deck2Controller.release()
         progressJob?.cancel()

@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -43,15 +45,6 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
     @Inject
     lateinit var imageLoader: dagger.Lazy<ImageLoader>
-
-    @Inject
-    lateinit var navidromeCoilFetcherFactory: dagger.Lazy<com.lostf1sh.pixelplayeross.data.image.NavidromeCoilFetcher.Factory>
-
-    @Inject
-    lateinit var jellyfinCoilFetcherFactory: dagger.Lazy<com.lostf1sh.pixelplayeross.data.image.JellyfinCoilFetcher.Factory>
-
-    @Inject
-    lateinit var localArtworkCoilFetcherFactory: dagger.Lazy<com.lostf1sh.pixelplayeross.data.image.LocalArtworkCoilFetcher.Factory>
 
     @Inject
     lateinit var themeStateHolder: dagger.Lazy<ThemeStateHolder>
@@ -141,13 +134,14 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)
 
-        syncManager.get().start()
-
-        m3uSyncCoordinator.get().start()
-
-        updateCheckScheduler.get().start()
-
-        advancedPerformanceDiagnosticsController.get().start(startupScope)
+        // Defer non-critical background coordinators past Application.onCreate() so cold launch
+        // reaches MainActivity first-frame rendering without instantiating their Hilt graphs up front.
+        Handler(Looper.getMainLooper()).post {
+            syncManager.get().start()
+            m3uSyncCoordinator.get().start()
+            updateCheckScheduler.get().start()
+            advancedPerformanceDiagnosticsController.get().start(startupScope)
+        }
 
         startupScope.launch {
             val savedLimit = runCatching {
@@ -168,17 +162,7 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         }
     }
 
-    override fun newImageLoader(): ImageLoader {
-        return imageLoader.get().newBuilder()
-            .components {
-                add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkStringMapper(packageName))
-                add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkUriMapper(packageName))
-                add(localArtworkCoilFetcherFactory.get())
-                add(navidromeCoilFetcherFactory.get())
-                add(jellyfinCoilFetcherFactory.get())
-            }
-            .build()
-    }
+    override fun newImageLoader(): ImageLoader = imageLoader.get()
 
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
@@ -186,29 +170,27 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
         imageLoader.get().memoryCache?.trimMemory(level)
 
-        if (
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE ||
-            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
-            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
-        ) {
+        val isRunningModerateOrHigher =
+            level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+        val isRunningLowOrCritical =
+            level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+        val isRunningCritical =
+            level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
+        val isBackgroundPressure = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
+
+        if (isRunningModerateOrHigher || isBackgroundPressure) {
             themeStateHolder.get().trimMemory(level)
         }
 
-        if (
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
-            level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
-            level == ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
-        ) {
-            artistImageRepository.get().clearCache()
+        if (isRunningLowOrCritical || isBackgroundPressure) {
+            artistImageRepository.get().trimMemory()
             MediaMetadataRetrieverPool.clear()
+            com.lostf1sh.pixelplayeross.ui.glancewidget.AlbumArtBitmapCache.clear()
         }
 
         libraryStateHolder.get().trimMemory(level)
 
-        if (
-            level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
-            level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE
-        ) {
+        if (isRunningCritical || level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
             imageLoader.get().memoryCache?.clear()
         }
     }

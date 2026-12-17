@@ -74,10 +74,14 @@ fun WavyArcSlider(
     val phaseShift = 0f
     
     var isInteracting by remember { mutableStateOf(false) }
-    val thumbScale by animateFloatAsState(
+    val thumbScaleState = animateFloatAsState(
         targetValue = if (isInteracting) 1.2f else 1f,
         label = "ThumbScale"
     )
+    val trackStroke = remember(trackThicknessPx) {
+        Stroke(width = trackThicknessPx, cap = StrokeCap.Round)
+    }
+    val wavePath = remember { Path() }
 
     var lastHapticStep by remember(valueRange) { mutableIntStateOf(wavyArcHapticStep(value, valueRange)) }
 
@@ -167,14 +171,14 @@ fun WavyArcSlider(
                     startAngle = startAngle + activeSweep,
                     sweepAngle = sweepAngle - activeSweep,
                     useCenter = false,
-                    style = Stroke(width = trackThicknessPx, cap = StrokeCap.Round),
+                    style = trackStroke,
                     topLeft = Offset(arcCenter.x - arcRadius, arcCenter.y - arcRadius),
                     size = Size(arcDiameter, arcDiameter)
                 )
             }
             
             if (activeSweep > 0) {
-                val wavePath = Path()
+                wavePath.rewind()
                 
                 val steps = (activeSweep * 2).toInt().coerceAtLeast(10)
                 val angleStep = activeSweep / steps
@@ -207,7 +211,7 @@ fun WavyArcSlider(
                 drawPath(
                     path = wavePath,
                     color = activeTrackColor,
-                    style = Stroke(width = trackThicknessPx, cap = StrokeCap.Round)
+                    style = trackStroke
                 )
             }
             
@@ -218,7 +222,7 @@ fun WavyArcSlider(
             
             drawCircle(
                 color = thumbColor,
-                radius = thumbRadius * thumbScale,
+                radius = thumbRadius * thumbScaleState.value,
                 center = Offset(thumbX.toFloat(), thumbY.toFloat())
             )
         }

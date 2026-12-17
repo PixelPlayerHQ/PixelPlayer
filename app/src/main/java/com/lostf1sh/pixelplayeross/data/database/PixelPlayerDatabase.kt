@@ -27,7 +27,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         AudioBookmarkEntity::class,
         OfflineTrackEntity::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = true
 )
 abstract class PixelPlayerDatabase : RoomDatabase() {
@@ -56,7 +56,9 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
                     CREATE TRIGGER IF NOT EXISTS trg_favorites_insert_sync_song
                     AFTER INSERT ON favorites
                     BEGIN
-                        UPDATE songs SET is_favorite = NEW.isFavorite WHERE id = NEW.songId;
+                        UPDATE songs
+                        SET is_favorite = NEW.isFavorite
+                        WHERE id = NEW.songId AND is_favorite != NEW.isFavorite;
                     END
                 """.trimIndent()
             )
@@ -65,8 +67,11 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
                 """
                     CREATE TRIGGER IF NOT EXISTS trg_favorites_update_sync_song
                     AFTER UPDATE ON favorites
+                    WHEN OLD.isFavorite IS NOT NEW.isFavorite
                     BEGIN
-                        UPDATE songs SET is_favorite = NEW.isFavorite WHERE id = NEW.songId;
+                        UPDATE songs
+                        SET is_favorite = NEW.isFavorite
+                        WHERE id = NEW.songId AND is_favorite != NEW.isFavorite;
                     END
                 """.trimIndent()
             )
@@ -76,7 +81,9 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
                     CREATE TRIGGER IF NOT EXISTS trg_favorites_delete_sync_song
                     AFTER DELETE ON favorites
                     BEGIN
-                        UPDATE songs SET is_favorite = 0 WHERE id = OLD.songId;
+                        UPDATE songs
+                        SET is_favorite = 0
+                        WHERE id = OLD.songId AND is_favorite != 0;
                     END
                 """.trimIndent()
             )
@@ -116,7 +123,8 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
             db.execSQL(
                 """
                     CREATE TRIGGER IF NOT EXISTS trg_songs_fts_update
-                    AFTER UPDATE ON songs
+                    AFTER UPDATE OF title, artist_name ON songs
+                    WHEN OLD.title IS NOT NEW.title OR OLD.artist_name IS NOT NEW.artist_name
                     BEGIN
                         DELETE FROM songs_fts WHERE rowid = OLD.id;
                         INSERT INTO songs_fts(rowid, title, artist_name)
@@ -142,6 +150,17 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
                     super.onCreate(db)
                     installFavoriteSyncTriggers(db)
                     installSongsSearchSyncTriggers(db)
+                }
+
+                override fun onOpen(db: SupportSQLiteDatabase) {
+                    super.onOpen(db)
+                    // Tune SQLite for WAL throughput and low fsync stalls. Using query() rather
+                    // than execSQL() keeps compatibility with Android SQLite wrappers that reject
+                    // row-returning PRAGMAs in execSQL().
+                    runCatching { db.query("PRAGMA synchronous = NORMAL").close() }
+                    runCatching { db.query("PRAGMA temp_store = MEMORY").close() }
+                    runCatching { db.query("PRAGMA cache_size = -8000").close() }
+                    runCatching { db.query("PRAGMA busy_timeout = 5000").close() }
                 }
             }
         }

@@ -8,7 +8,6 @@ import androidx.room.Index
     tableName = "playlist_songs",
     primaryKeys = ["playlist_id", "sort_order"],
     indices = [
-        Index(value = ["playlist_id", "sort_order"]),
         Index(value = ["song_id"])
     ]
 )

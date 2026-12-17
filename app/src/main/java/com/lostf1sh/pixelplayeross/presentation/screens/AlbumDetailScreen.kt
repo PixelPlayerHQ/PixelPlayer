@@ -145,7 +145,7 @@ fun AlbumDetailScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val completedOfflineUris by viewModel.completedOfflineUris.collectAsStateWithLifecycle()
-    val allArtists by playerViewModel.artistsFlow.collectAsStateWithLifecycle()
+    val albumArtist by viewModel.albumArtist.collectAsStateWithLifecycle()
     var showAlbumPlaylistSheet by remember { mutableStateOf(false) }
 
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
@@ -233,10 +233,6 @@ fun AlbumDetailScreen(
                     songs.groupBy { it.discNumber ?: 1 }
                 }
                 val lazyListState = rememberLazyListState()
-                val albumArtist = remember(songs, allArtists) {
-                    val artistId = songs.firstOrNull()?.artistId
-                    allArtists.firstOrNull { it.id == artistId }
-                }
                 // The genre most tracks share, split so "House; Electronic" counts as both.
                 val albumGenre = remember(songs) {
                     GenreParser.dominantGenre(songs.map { it.genre })

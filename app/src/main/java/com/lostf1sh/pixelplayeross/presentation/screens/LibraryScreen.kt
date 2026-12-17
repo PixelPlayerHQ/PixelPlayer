@@ -992,13 +992,9 @@ fun LibraryScreen(
         val configuredSecondarySongSort by playerViewModel.secondarySongSortOption.collectAsStateWithLifecycle()
         val secondarySongSort = playerUiState.currentSongSortOption.resolveSecondarySongSort(configuredSecondarySongSort)
         val isLibraryContentEmpty by remember(playerViewModel) {
-            combine(
-                playerViewModel.songCountFlow,
-                playerViewModel.albumsFlow,
-                playerViewModel.artistsFlow
-            ) { songCount, albums, artists ->
-                songCount == 0 && albums.isEmpty() && artists.isEmpty()
-            }.distinctUntilChanged()
+            playerViewModel.songCountFlow
+                .map { songCount -> songCount == 0 }
+                .distinctUntilChanged()
         }.collectAsStateWithLifecycle(initialValue = true)
 
         Box(

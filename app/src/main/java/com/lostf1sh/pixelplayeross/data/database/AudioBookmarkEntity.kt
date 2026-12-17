@@ -2,9 +2,16 @@ package com.lostf1sh.pixelplayeross.data.database
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(tableName = "audio_bookmarks")
+@Entity(
+    tableName = "audio_bookmarks",
+    indices = [
+        Index(value = ["song_id", "created_time"]),
+        Index(value = ["created_time"])
+    ]
+)
 data class AudioBookmarkEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     @ColumnInfo(name = "song_id") val songId: String,

@@ -69,7 +69,12 @@ class RecapViewModel @Inject constructor(
      * standing in for their picture, then swaps the pictures in: those can wait on the network.
      */
     private suspend fun load() {
-        val songs = withContext(dispatchers.io) { musicRepository.getAllSongsOnce() }
+        val playedSongIds = playbackStatsRepository.loadRecapSongIds(year)
+        if (playedSongIds.isEmpty()) {
+            _uiState.value = RecapUiState.NotEnoughData(year)
+            return
+        }
+        val songs = withContext(dispatchers.io) { musicRepository.getSongsByIdsOnce(playedSongIds) }
         val recap = playbackStatsRepository.loadRecap(year, songs)
         if (recap == null || recap.summary.totalDurationMs < RecapSchedule.MIN_RECAP_LISTENING_MS) {
             _uiState.value = RecapUiState.NotEnoughData(year)

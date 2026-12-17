@@ -37,8 +37,8 @@ import com.lostf1sh.pixelplayeross.data.stream.CloudMusicUtils
     tableName = "navidrome_songs",
     indices = [
         Index(value = ["navidrome_id"]),
-        Index(value = ["playlist_id"]),
-        Index(value = ["playlist_id", "date_added"])
+        Index(value = ["playlist_id", "date_added"]),
+        Index(value = ["date_added"])
     ]
 )
 data class NavidromeSongEntity(

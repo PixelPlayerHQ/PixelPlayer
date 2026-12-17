@@ -199,3 +199,92 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
         )
     }
 }
+
+/**
+ * v6 -> v7: index tuning, orphaned playlist_songs cleanup, and scoped triggers.
+ *
+ * - Drops redundant indexes that are already covered by primary keys or composite leftmost prefixes.
+ * - Adds covering/sort indexes for bookmarks, search history, ListenBrainz queue, engagements,
+ *   favorites joins, offline track queues, cloud song recency, artist cross-refs, and songs artwork/source.
+ * - Re-installs scoped FTS4 and favorite-sync triggers so unrelated updates no longer churn FTS4.
+ */
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Drop redundant / duplicate indexes
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_parent_directory_path`")
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_source_type`")
+        db.execSQL("DROP INDEX IF EXISTS `index_song_artist_cross_ref_song_id`")
+        db.execSQL("DROP INDEX IF EXISTS `index_song_artist_cross_ref_artist_id`")
+        db.execSQL("DROP INDEX IF EXISTS `index_playlist_songs_playlist_id_sort_order`")
+        db.execSQL("DROP INDEX IF EXISTS `index_offline_tracks_state`")
+        db.execSQL("DROP INDEX IF EXISTS `index_navidrome_songs_playlist_id`")
+        db.execSQL("DROP INDEX IF EXISTS `index_jellyfin_songs_playlist_id`")
+
+        // Create missing query & covering indexes
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_album_art_uri_string` " +
+                "ON `songs` (`album_art_uri_string`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_source_type_album_id` " +
+                "ON `songs` (`source_type`, `album_id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_song_artist_cross_ref_artist_id_song_id` " +
+                "ON `song_artist_cross_ref` (`artist_id`, `song_id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_favorites_isFavorite_songId` " +
+                "ON `favorites` (`isFavorite`, `songId`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_audio_bookmarks_song_id_created_time` " +
+                "ON `audio_bookmarks` (`song_id`, `created_time`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_audio_bookmarks_created_time` " +
+                "ON `audio_bookmarks` (`created_time`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_search_history_timestamp` " +
+                "ON `search_history` (`timestamp`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_search_history_query` " +
+                "ON `search_history` (`query`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_listenbrainz_pending_listens_listened_at_ms` " +
+                "ON `listenbrainz_pending_listens` (`listened_at_ms`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_song_engagements_last_played_timestamp` " +
+                "ON `song_engagements` (`last_played_timestamp`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_offline_tracks_state_updated_at` " +
+                "ON `offline_tracks` (`state`, `updated_at`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_offline_tracks_updated_at` " +
+                "ON `offline_tracks` (`updated_at`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_navidrome_songs_date_added` " +
+                "ON `navidrome_songs` (`date_added`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_jellyfin_songs_date_added` " +
+                "ON `jellyfin_songs` (`date_added`)"
+        )
+
+        // Clean up any orphaned playlist_songs left behind by earlier playlist deletions
+        db.execSQL(
+            "DELETE FROM `playlist_songs` WHERE `playlist_id` NOT IN (SELECT `id` FROM `playlists`)"
+        )
+
+        // Upgrade runtime triggers so unrelated song updates do not rebuild FTS4 entries
+        PixelPlayerDatabase.installFavoriteSyncTriggers(db)
+        PixelPlayerDatabase.installSongsSearchSyncTriggers(db)
+    }
+}

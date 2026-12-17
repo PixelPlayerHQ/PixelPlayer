@@ -6,6 +6,8 @@ import android.app.NotificationManager
 import android.content.ComponentCallbacks2
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -132,13 +134,14 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)
 
-        syncManager.get().start()
-
-        m3uSyncCoordinator.get().start()
-
-        updateCheckScheduler.get().start()
-
-        advancedPerformanceDiagnosticsController.get().start(startupScope)
+        // Defer non-critical background coordinators past Application.onCreate() so cold launch
+        // reaches MainActivity first-frame rendering without instantiating their Hilt graphs up front.
+        Handler(Looper.getMainLooper()).post {
+            syncManager.get().start()
+            m3uSyncCoordinator.get().start()
+            updateCheckScheduler.get().start()
+            advancedPerformanceDiagnosticsController.get().start(startupScope)
+        }
 
         startupScope.launch {
             val savedLimit = runCatching {

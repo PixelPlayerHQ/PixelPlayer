@@ -811,6 +811,9 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    val showQueueHistory: StateFlow<Boolean> = userPreferencesRepository.showQueueHistoryFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
+
     val playbackSpeed: StateFlow<Float> = userPreferencesRepository.playbackSpeedFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1.0f)
 

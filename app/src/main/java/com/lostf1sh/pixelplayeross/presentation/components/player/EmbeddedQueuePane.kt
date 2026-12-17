@@ -146,11 +146,7 @@ fun EmbeddedQueuePane(
         }
     }
 
-    val showQueueHistory by remember(settingsViewModel) {
-        settingsViewModel.uiState
-            .map { it.showQueueHistory }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = settingsViewModel.uiState.value.showQueueHistory)
+    val showQueueHistory by settingsViewModel.showQueueHistory.collectAsStateWithLifecycle()
     val queueIndexOffset = if (showQueueHistory || currentSongIndex < 0) 0 else currentSongIndex
 
     val displaySongs = remember(queue, queueIndexOffset) {

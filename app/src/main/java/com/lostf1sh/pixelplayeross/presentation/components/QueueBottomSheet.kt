@@ -302,11 +302,7 @@ fun QueueBottomSheet(
         }
     }
 
-    val showQueueHistory by remember(settingsViewModel) {
-        settingsViewModel.uiState
-            .map { it.showQueueHistory }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = settingsViewModel.uiState.value.showQueueHistory)
+    val showQueueHistory by settingsViewModel.showQueueHistory.collectAsStateWithLifecycle()
     // Kept as State and read only where it is shown, so a speed change does not recompose
     // the whole sheet.
     val playbackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()

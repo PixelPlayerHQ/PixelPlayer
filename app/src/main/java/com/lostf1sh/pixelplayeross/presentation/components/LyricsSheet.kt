@@ -363,17 +363,7 @@ fun LyricsSheet(
                 )
             }
             .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(
-        initialValue = stablePlayerStateFlow.value.let { state ->
-            LyricsPlayerSlice(
-                isLoadingLyrics = state.isLoadingLyrics,
-                lyrics = state.lyrics,
-                isPlaying = state.isPlaying,
-                currentSong = state.currentSong,
-                totalDuration = state.totalDuration
-            )
-        }
-    )
+    }.collectAsStateWithLifecycle(initialValue = LyricsPlayerSlice())
     val sheetColors = remember(colorScheme) { lyricsSheetColors(colorScheme) }
     val backgroundColor = sheetColors.controlContainer
     val onBackgroundColor = sheetColors.controlContent

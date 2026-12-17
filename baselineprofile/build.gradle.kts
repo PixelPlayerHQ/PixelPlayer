@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.theveloper.pixelplay.baselineprofile"
+    namespace = "com.lostf1sh.pixelplayeross.baselineprofile"
     compileSdk = 37
 
     compileOptions {
@@ -24,9 +24,6 @@ android {
 }
 
 baselineProfile {
-    // warnings {
-    //     maxAgpVersion = false
-    // }
     useConnectedDevices = true
 }
 

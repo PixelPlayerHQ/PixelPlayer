@@ -1,0 +1,238 @@
+package com.lostf1sh.pixelplayeross.presentation.components
+
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filter
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import coil.size.Size
+import com.lostf1sh.pixelplayeross.data.image.withNavidromeCoverSize
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.presentation.components.scoped.PrefetchAlbumNeighbors
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.first
+
+import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtQuality
+import kotlin.math.abs
+
+private const val SETTLED_PAGE_OFFSET_EPSILON = 0.001f
+
+@Composable
+fun AlbumCarouselSection(
+    currentSong: Song?,
+    queue: ImmutableList<Song>,
+    expansionFraction: Float,
+    currentMediaItemIndex: Int = -1,
+    requestedScrollIndex: Int? = null,
+    onSongSelected: (Song, Int) -> Unit,
+    onAlbumClick: (Song) -> Unit = {},
+    modifier: Modifier = Modifier,
+    carouselStyle: String = CarouselStyle.NO_PEEK,
+    itemSpacing: Dp = 8.dp,
+    albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM
+) {
+    if (queue.isEmpty()) return
+
+    val initialIndex = remember(currentSong?.id, currentMediaItemIndex, queue) {
+        resolveCurrentQueueIndex(
+            currentSong = currentSong,
+            currentMediaItemIndex = currentMediaItemIndex,
+            queue = queue
+        )
+    }
+
+    val pagerState = rememberPagerState(initialPage = initialIndex) { queue.size }
+
+    val targetSize = remember(albumArtQuality) {
+        if (albumArtQuality.maxSize == 0) SafeOriginalAlbumArtSize
+        else Size(albumArtQuality.maxSize, albumArtQuality.maxSize)
+    }
+
+    val currentSongIndex = remember(currentSong?.id, currentMediaItemIndex, queue) {
+        resolveCurrentQueueIndex(
+            currentSong = currentSong,
+            currentMediaItemIndex = currentMediaItemIndex,
+            queue = queue
+        )
+    }
+    val requestedTargetIndex = remember(requestedScrollIndex, queue) {
+        requestedScrollIndex?.takeIf { it in queue.indices }
+    }
+    val effectiveTargetIndex = requestedTargetIndex ?: currentSongIndex
+    val carouselItemKeys = remember(queue) {
+        buildQueueOccurrenceKeys(queue)
+    }
+
+    PrefetchAlbumNeighbors(
+        isActive = expansionFraction > 0.08f,
+        pagerState = pagerState,
+        queue = queue,
+        radius = 1,
+        targetSize = targetSize,
+        anchorIndex = effectiveTargetIndex,
+        navidromeCoverSizePx = albumArtQuality.maxSize
+    )
+    // Scrolls this section runs itself: skips, and the snap when the queue shifts around the
+    // playing song. A counter rather than a flag, because a cancelled scroll's cleanup can run
+    // after the scroll that replaced it has already started.
+    var ownScrollsInFlight by remember { mutableIntStateOf(0) }
+    var lastSettledSongId by remember { mutableStateOf(currentSong?.id) }
+
+    // A settle only picks a song after a scroll this section didn't start. User drags come
+    // through the pager's interaction source. Accessibility page actions, keyboard and mouse-wheel
+    // scrolls emit no DragInteraction, so any scroll that runs while none of ours does counts too.
+    var isUserDragging by remember { mutableStateOf(false) }
+    var userScrollSettlePending by remember { mutableStateOf(false) }
+    LaunchedEffect(pagerState) {
+        pagerState.interactionSource.interactions.collect { interaction ->
+            when (interaction) {
+                is DragInteraction.Start -> {
+                    isUserDragging = true
+                    userScrollSettlePending = true
+                }
+                is DragInteraction.Stop, is DragInteraction.Cancel -> isUserDragging = false
+            }
+        }
+    }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.isScrollInProgress && ownScrollsInFlight == 0 }
+            .filter { it }
+            .collect { userScrollSettlePending = true }
+    }
+
+    // Player -> Carousel. Each new target cancels the in-flight animation (the pager's
+    // MutatorMutex) and animates on from the current position, so a burst of skips keeps moving.
+    // Only an active user drag is waited for; waiting for our own just-cancelled scroll to go
+    // idle stalled the carousel until the taps stopped.
+    LaunchedEffect(effectiveTargetIndex, requestedTargetIndex, queue) {
+        if (isUserDragging) {
+            snapshotFlow { isUserDragging }.first { !it }
+        }
+
+        val currentPage = pagerState.currentPage
+        // A scroll cancelled past the halfway point already reports the target as its current
+        // page, so also finish it when it was left between pages.
+        val isBetweenPages =
+            abs(pagerState.currentPageOffsetFraction) > SETTLED_PAGE_OFFSET_EPSILON
+        if (currentPage != effectiveTargetIndex || isBetweenPages) {
+            val isShiftOnly = currentSong?.id != null &&
+                              currentSong.id == lastSettledSongId &&
+                              requestedTargetIndex == null
+
+            ownScrollsInFlight++
+            try {
+                if (isShiftOnly) {
+                    pagerState.scrollToPage(effectiveTargetIndex)
+                } else {
+                    pagerState.animateScrollToPage(effectiveTargetIndex, animationSpec = spring())
+                }
+            } finally {
+                ownScrollsInFlight--
+            }
+        }
+        lastSettledSongId = currentSong?.id
+    }
+
+    val hapticFeedback = LocalHapticFeedback.current
+    LaunchedEffect(pagerState, currentSongIndex, queue) {
+        snapshotFlow { pagerState.isScrollInProgress }
+            .distinctUntilChanged()
+            .filter { !it }
+            .collect {
+                // Only a settle that follows a user scroll picks a song. The player already drove
+                // this section's own scrolls, and a skip burst cancels them on intermediate pages.
+                if (!userScrollSettlePending) return@collect
+                userScrollSettlePending = false
+                val settled = pagerState.currentPage
+                if (settled != currentSongIndex) {
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                    queue.getOrNull(settled)?.let { onSongSelected(it, settled) }
+                }
+            }
+    }
+
+    val corner = 24.dp
+
+    BoxWithConstraints(modifier = modifier) {
+        val availableWidth = this.maxWidth
+
+        ParallaxAlbumPager(
+            state = pagerState,
+            modifier = Modifier.fillMaxSize(),
+            itemSpacing = itemSpacing,
+            itemCornerRadius = corner,
+            carouselStyle = if (pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,
+            carouselWidth = availableWidth,
+            itemKey = { index -> carouselItemKeys.getOrNull(index) ?: "queue_item_$index" },
+            content = { index ->
+                val song = queue[index]
+                val coverUri = remember(song.albumArtUriString, albumArtQuality) {
+                    song.albumArtUriString?.withNavidromeCoverSize(albumArtQuality.maxSize)
+                }
+                val isFocusedItem = pagerState.currentPage == index
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier
+                            .aspectRatio(1f)
+                            .clip(RoundedCornerShape(corner))
+                            .clickable(
+                                enabled = isFocusedItem && song.albumId != -1L,
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = { onAlbumClick(song) }
+                            )
+                    ) {
+                        OptimizedAlbumArt(
+                            uri = coverUri,
+                            title = song.title,
+                            modifier = Modifier.fillMaxSize(),
+                            targetSize = targetSize
+                        )
+                    }
+                }
+            }
+        )
+    }
+}
+
+private fun resolveCurrentQueueIndex(
+    currentSong: Song?,
+    currentMediaItemIndex: Int,
+    queue: ImmutableList<Song>
+): Int {
+    val songId = currentSong?.id ?: return 0
+    if (currentMediaItemIndex in queue.indices && queue[currentMediaItemIndex].id == songId) {
+        return currentMediaItemIndex
+    }
+    return queue.indexOfFirst { it.id == songId }
+        .takeIf { it >= 0 }
+        ?: queue.indexOf(currentSong)
+            .takeIf { it >= 0 }
+        ?: 0
+}
+
+private fun buildQueueOccurrenceKeys(queue: ImmutableList<Song>): List<String> {
+    val occurrencesBySongId = HashMap<String, Int>()
+    return queue.mapIndexed { index, song ->
+        val occurrence = occurrencesBySongId.getOrDefault(song.id, 0)
+        occurrencesBySongId[song.id] = occurrence + 1
+        "queue_carousel_${song.id}_${occurrence}_${song.albumArtUriString.orEmpty().hashCode()}_$index"
+    }
+}

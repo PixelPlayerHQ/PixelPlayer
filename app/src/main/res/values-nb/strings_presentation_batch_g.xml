@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="device_capabilities_advanced_diagnostics_description">Av som standard. Logger en kort tidslinje over hakking for feilsøking i beta.</string>
+    <string name="device_capabilities_advanced_diagnostics_expires">Aktiv til %1$s</string>
+    <string name="device_capabilities_advanced_diagnostics_mark_lag">Marker hakking nå</string>
+    <string name="device_capabilities_advanced_diagnostics_marked">Hakkeøyeblikk markert</string>
+    <string name="device_capabilities_advanced_diagnostics_title">Avansert ytelsesdiagnostikk</string>
+    <string name="device_capabilities_buffer_frames">%1$d rammer per buffer</string>
+    <string name="device_capabilities_finding_clear_body">De indekserte sporene dine samsvarer med dekoderne Android rapporterer på denne enheten.</string>
+    <string name="device_capabilities_finding_clear_title">Ingen store inkompatibiliteter</string>
+    <string name="device_capabilities_finding_resample_body">Biblioteket når %1$d Hz, over gjeldende utgangssamplingsfrekvens.</string>
+    <string name="device_capabilities_finding_resample_title">%1$d lokale spor kan bli resamplert</string>
+    <string name="device_capabilities_finding_unknown_body">En fullstendig biblioteksskanning kan fylle inn manglende MIME-, bitrate- og samplingsfrekvensdata.</string>
+    <string name="device_capabilities_finding_unknown_title">%1$d spor har ukjent metadata</string>
+    <string name="device_capabilities_finding_unsupported_body">Formater som bør gjennomgås: %1$s.</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d spor kan ikke dekodes naturlig</string>
+    <string name="device_capabilities_findings_title">Kompatibilitetsfunn</string>
+    <string name="device_capabilities_format_hardware">Maskinvaredekoder</string>
+    <string name="device_capabilities_format_library_count">%1$d i bibliotek</string>
+    <string name="device_capabilities_format_offload">Offload</string>
+    <string name="device_capabilities_format_software">Programvaredekoder</string>
+    <string name="device_capabilities_format_unsupported">Ingen dekoder rapportert</string>
+    <string name="device_capabilities_formats_supported_count">%1$d støttede spor</string>
+    <string name="device_capabilities_formats_title">Formatkompatibilitet</string>
+    <string name="device_capabilities_formats_unknown_count">%1$d ukjent format</string>
+    <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
+    <string name="device_capabilities_hifi_pcm_float_supporting">32-bit float lydutgang</string>
+    <string name="device_capabilities_memory_available_of">tilgjengelig av %1$s</string>
+    <string name="device_capabilities_memory_title">Minne</string>
+    <string name="device_capabilities_metric_formats">Formater</string>
+    <string name="device_capabilities_metric_hw_decoders">HW-dekodere</string>
+    <string name="device_capabilities_metric_local_music">Lokale sanger</string>
+    <string name="device_capabilities_more_count">+%1$d flere</string>
+    <string name="device_capabilities_offload_empty">Ingen komprimert format rapporterte maskinvare-offload-støtte.</string>
+    <string name="device_capabilities_offload_title">Offload-klare formater</string>
+    <string name="device_capabilities_output_bluetooth">Bluetooth-lyd</string>
+    <string name="device_capabilities_output_builtin">Innebygd utgang</string>
+    <string name="device_capabilities_output_digital">Digital utgang</string>
+    <string name="device_capabilities_output_other">Annen utgang</string>
+    <string name="device_capabilities_output_usb">USB-lyd</string>
+    <string name="device_capabilities_output_wired">Kablet lyd</string>
+    <string name="device_capabilities_outputs_empty">Ingen utgangsruter ble rapportert av Android.</string>
+    <string name="device_capabilities_outputs_title">Oppdagede utganger</string>
+    <string name="device_capabilities_playback_path_title">Avspillingsbane</string>
+    <string name="device_capabilities_ready_title">Klar for avspilling</string>
+    <string name="device_capabilities_renderers_count">%1$s renderere</string>
+    <string name="device_capabilities_report_copied">Rapport kopiert til utklippstavle</string>
+    <string name="device_capabilities_report_copy">Kopier</string>
+    <string name="device_capabilities_report_description">Generer en delbar diagnose-rapport for å hjelpe oss å klassifisere avspillings- eller skannelag. Den inneholder kun enhets-, biblioteks- og tidsdata — ingen filbaner, titler eller artister.</string>
+    <string name="device_capabilities_report_generate">Generer rapport</string>
+    <string name="device_capabilities_report_regenerate">Regenerer</string>
+    <string name="device_capabilities_report_share">Del</string>
+    <string name="device_capabilities_report_share_title">PixelPlayer ytelsesrapport</string>
+    <string name="device_capabilities_report_title">Ytelsesrapport</string>
+    <string name="device_capabilities_review_title">Avspilling krever gjennomgang</string>
+    <string name="device_capabilities_storage_available">Tilgjengelig</string>
+    <string name="device_capabilities_storage_cloud_count">%1$d skysanger</string>
+    <string name="device_capabilities_storage_device_used">Enhet brukt</string>
+    <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
+    <string name="device_capabilities_storage_music_count">%1$d lokale sanger</string>
+    <string name="device_capabilities_storage_music_footprint">Musikkfotavtrykk</string>
+    <string name="device_capabilities_storage_music_size">Musikk-størrelse</string>
+    <string name="device_capabilities_storage_percent">%1$d%%</string>
+    <string name="device_capabilities_storage_title">Lokal musikklagring</string>
+    <string name="device_capabilities_storage_total">%1$s totalt</string>
+    <string name="device_capabilities_storage_unavailable_count">%1$d filer ikke lesbare</string>
+    <string name="device_capabilities_unknown_short">--</string>
+    <string name="presentation_batch_g_album_sel_count">%1$d ALBUM</string>
+    <string name="presentation_batch_g_album_sel_limit">Grense: %1$d album per valg.</string>
+    <string name="presentation_batch_g_album_sel_queue_hint">Kø og avspilling følger valgrekkefølgen din.</string>
+    <string name="presentation_batch_g_album_sel_selected">valgt</string>
+    <string name="presentation_batch_g_app_tagline">Musikkspiller</string>
+    <string name="sidebar_edit_shortcuts">Rediger snarveier</string>
+    <string name="sidebar_shortcuts_dialog_title">Snarveier i sidepanelet</string>
+    <string name="sidebar_open">Åpne meny</string>
+    <string name="presentation_batch_g_artist_cd_configure">Konfigurer</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1/Artist2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
+    <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
+    <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
+    <string name="presentation_batch_g_artist_ex_3_in">\"Marshmello x Bastille\"</string>
+    <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
+    <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" by A</string>
+    <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escaped)</string>
+    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_examples_title">Eksempler</string>
+    <string name="presentation_batch_g_artist_extract_from_title">Hent artister fra tittel</string>
+    <string name="presentation_batch_g_artist_extract_from_title_sub">Gjenkjenn feat., ft., with i sangtitler</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist">Grupper etter albumartist</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist_sub">Grupper Artister-fanen og albumene etter albumartist, slik at gjesteartister og samleartister ikke fyller opp listen</string>
+    <string name="presentation_batch_g_artist_info_title">Om tolkning av flere artister</string>
+    <string name="presentation_batch_g_artist_item_char_delimiters">Tegndelimitere</string>
+    <string name="presentation_batch_g_artist_item_char_delimiters_current">Gjeldende: %1$s</string>
+    <string name="presentation_batch_g_artist_item_word_delimiters">Orddelimitere</string>
+    <string name="presentation_batch_g_artist_rescan">Skann på nytt</string>
+    <string name="presentation_batch_g_artist_rescan_banner_body">Artistinnstillinger har endret seg. Skann biblioteket på nytt for å bruke endringene.</string>
+    <string name="presentation_batch_g_artist_rescan_banner_title">Reskanning kreves</string>
+    <string name="presentation_batch_g_artist_rescan_scanning">Skanner…</string>
+    <string name="presentation_batch_g_artist_section_library_org">Bibliotekorganisering</string>
+    <string name="presentation_batch_g_artist_section_multi_parsing">Tolkning av flere artister</string>
+    <string name="presentation_batch_g_artist_word_current_prefix">Gjeldende: %1$s</string>
+    <string name="presentation_batch_g_artist_word_none">Ingen</string>
+    <string name="presentation_batch_g_backup_app_version">App-versjon</string>
+    <string name="presentation_batch_g_backup_cd_clear_selection">Tøm valg</string>
+    <string name="presentation_batch_g_backup_cd_select_all">Velg alle</string>
+    <string name="presentation_batch_g_backup_created">Opprettet</string>
+    <string name="presentation_batch_g_backup_details">Detaljer om sikkerhetskopi</string>
+    <string name="presentation_batch_g_backup_device">Enhet</string>
+    <string name="presentation_batch_g_backup_entries_will_replace">%1$d oppføringer · Vil erstatte gjeldende data</string>
+    <string name="presentation_batch_g_backup_modules_selected">%1$d av %2$d moduler valgt</string>
+    <string name="presentation_batch_g_backup_restore_modules">Gjenopprett moduler</string>
+    <string name="presentation_batch_g_backup_restore_selected">Gjenopprett valgte</string>
+    <string name="presentation_batch_g_backup_restoring">Gjenoppretter</string>
+    <string name="presentation_batch_g_backup_schema">Skjema</string>
+    <string name="presentation_batch_g_backup_transfer_progress">Overføring pågår…</string>
+    <string name="presentation_batch_g_backup_unknown">Ukjent</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_1">Generelle rapporter som \"Det fungerer ikke\".</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_2">Flere urelaterte problemer i én issue.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_3">Uredigerte logger eller skjermbilder med private data.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_title">Vennligst unngå</string>
+    <string name="presentation_batch_g_beta_sheet_before_1">Søk i eksisterende åpne og lukkede issues for å unngå duplikater.</string>
+    <string name="presentation_batch_g_beta_sheet_before_3">Start appen på nytt og bekreft at problemet vedvarer.</string>
+    <string name="presentation_batch_g_beta_sheet_before_4">Prøv å reprodusere det og skriv ned de nøyaktige trinnene.</string>
+    <string name="presentation_batch_g_beta_sheet_before_title">Før du åpner en issue</string>
+    <string name="presentation_batch_g_beta_sheet_bug_actual">Nåværende oppførsel:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_expected">Forventet oppførsel:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_frequency">Hvor ofte skjer det? Alltid / Noen ganger / Sjelden.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_logs">Logger / stacktrace: hvis tilgjengelig.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_screenshot">Skjermbilde / video: hvis tilgjengelig.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_steps">Trinn for å spille av/reprodusere: 1. 2. 3.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary">Kort sammendrag:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary_text">Kopier disse feltene når noe fungerer feil eller krasjer.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_template_title">Feilrapport</string>
+    <string name="presentation_batch_g_beta_sheet_bug_title">Feilrapport</string>
+    <string name="presentation_batch_g_beta_sheet_env_android">Android-versjon:</string>
+    <string name="presentation_batch_g_beta_sheet_env_device">Enhetsmodell:</string>
+    <string name="presentation_batch_g_beta_sheet_env_extra">Ekstra kontekst: SD-kortbruk, spesielle innstillinger, tillatelser, osv.</string>
+    <string name="presentation_batch_g_beta_sheet_env_source">Installasjonskilde: GitHub Release, debug-bygg, nightly-bygg, osv.</string>
+    <string name="presentation_batch_g_beta_sheet_env_title">Miljø</string>
+    <string name="presentation_batch_g_beta_sheet_expect_1">Feil, krasj eller uferdige funksjoner kan oppstå uventet.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_2">Noen funksjoner kan endres eller fjernes uten varsel.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_3">Betaversjoner kan være mer ustabile enn offisielle versjoner.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_4">Sjekk alltid for oppdateringer før du rapporterer et kjent problem.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_summary">Hva betaversjoner kan endre, bryte eller forbedre under testing.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_title">Hva du kan forvente</string>
+    <string name="presentation_batch_g_beta_sheet_feature_alternatives">Alternativer vurdert: Andre tilnærminger?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_mockup">Mockup eller referansebilde hvis tilgjengelig.</string>
+    <string name="presentation_batch_g_beta_sheet_feature_problem">Problemstilling: Hvilket problem prøver du å løse?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_scope">Omfang: Hvilke skjermer eller flyter er berørt?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_solution">Foreslått løsning: Hvordan skal det fungere?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_summary">Kopier disse feltene når du ønsker en ny funksjon eller forbedring.</string>
+    <string name="presentation_batch_g_beta_sheet_feature_title">Funksjonsforespørsel</string>
+    <string name="presentation_batch_g_beta_sheet_github_body">Søk først, deretter åpne en fokusert rapport for feil, krasj, forespørsler eller spørsmål.</string>
+    <string name="presentation_batch_g_beta_sheet_github_title">GitHub issue-snarvei</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_bug">Feilrapport: Noe fungerer feil.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_feature">Funksjonsforespørsel: Legg til en ny funksjon eller forbedring.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_question">Spørsmål: Bruk Diskusjoner hvis aktivert, eller åpne en issue med spørsmålsetikett.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_title">Hvilken type issue?</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_access">Få tilgang til dem fra repositoriets GitHub Actions workflow-artefakter hvis tilgjengelig.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_body">Nightly-bygg genereres fra siste commit og kan inneholde uferdige endringer, midlertidige feil eller regresjoner. De er mer eksperimentelle enn offisielle utgivelser.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_body">Når du rapporterer et problem fra en nightly-bygg, nevn alltid at det skjedde på en nightly-bygg, ikke på den offisielle utgivelsen. Inkluder byggdato, workflow-kjøringsnavn eller -nummer, eller commit-SHA hvis mulig. Sjekk også om samme problem oppstår på den siste offisielle utgivelsen.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_title">Rapportering av nightly-problemer</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_summary">Hvordan nightlies skiller seg fra utgivelser, og hva du bør inkludere når de feiler.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_title">Nightly-bygg</string>
+    <string name="presentation_batch_g_beta_sheet_open_issues">Vis GitHub-issues</string>
+    <string name="presentation_batch_g_beta_sheet_privacy_body">Fjern personlig eller privat informasjon før du legger ut logger, skjermbilder eller videoer.</string>
+    <string name="presentation_batch_g_beta_sheet_privacy_title">Personvernmerknad</string>
+    <string name="presentation_batch_g_beta_sheet_quality_summary">Gjør rapporten enkel å sortere og trygg å dele.</string>
+    <string name="presentation_batch_g_beta_sheet_quality_title">Titler, personvern og omfang</string>
+    <string name="presentation_batch_g_beta_sheet_report_bug">Rapporter problem eller krasj</string>
+    <string name="presentation_batch_g_beta_sheet_report_summary">En rask sjekkliste før du åpner en ny issue.</string>
+    <string name="presentation_batch_g_beta_sheet_report_title">Hvordan rapportere</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_1">Equalizer: Indikatoren forskyves ved bytte av forhåndsinnstillingsfaner</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_2">Søk: Historikklisten vises ikke ved tomt søk</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_3">Funksjon: Legg til \"Nylig lagt til\"-sortering for spillelister</string>
+    <string name="presentation_batch_g_beta_sheet_title_examples_title">Gode issue-titler</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body">Du bruker en betaversjon som kan inneholde feil, krasj eller eksperimentelle funksjoner. Hjelp oss å forbedre ved å rapportere problemer.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body_stable">Du bruker den stabile utgivelsen. Se endringsloggen for hva som er nytt, og rapporter alt som ikke oppfører seg som det skal.</string>
+    <string name="presentation_batch_g_brick_cd_close">Lukk</string>
+    <string name="presentation_batch_g_brick_drag_paddle">Dra for å bevege paddelen</string>
+    <string name="presentation_batch_g_brick_game_over">GAME OVER</string>
+    <string name="presentation_batch_g_brick_high">REKORD %1$d</string>
+    <string name="presentation_batch_g_brick_high_score">REKORD  %1$d</string>
+    <string name="presentation_batch_g_brick_level_complete">NIVÅ FULLFØRT!</string>
+    <string name="presentation_batch_g_brick_next_level">Neste nivå</string>
+    <string name="presentation_batch_g_brick_play">Spill av</string>
+    <string name="presentation_batch_g_brick_play_random">Spill tilfeldig musikk</string>
+    <string name="presentation_batch_g_brick_restart">Start på nytt</string>
+    <string name="presentation_batch_g_brick_score_line">Poeng: %1$d</string>
+    <string name="presentation_batch_g_brick_stat_lives">LIV</string>
+    <string name="presentation_batch_g_brick_stat_lvl">NIVÅ %1$d</string>
+    <string name="presentation_batch_g_brick_stat_score">POENG</string>
+    <string name="presentation_batch_g_brick_tap_relaunch">TRYKK FOR Å STARTE PÅ NYTT</string>
+    <string name="presentation_batch_g_brick_title">Brick Breaker</string>
+    <string name="presentation_batch_g_brick_try_again">Prøv igjen?</string>
+    <string name="presentation_batch_g_cd_selected">Valgt</string>
+    <string name="presentation_batch_g_cd_switch_on">Bryter er på</string>
+    <string name="presentation_batch_g_changelog_sec_improvements">Forbedringer</string>
+    <string name="presentation_batch_g_changelog_sec_initial_release">Første utgivelse</string>
+    <string name="presentation_batch_g_changelog_sec_release_readiness">Klar for utgivelse</string>
+    <string name="presentation_batch_g_changelog_sec_removed_for_foss">Fjernet for FOSS</string>
+    <string name="presentation_batch_g_changelog_sec_security_privacy">Sikkerhet og personvern</string>
+    <string name="presentation_batch_g_changelog_sec_under_the_hood">Under panseret</string>
+    <string name="presentation_batch_g_changelog_sec_whats_new">Nytt i denne versjonen</string>
+    <string name="presentation_batch_g_changelog_title">Endringslogg</string>
+    <string name="presentation_batch_g_changelog_view_github">Vis på GitHub</string>
+    <string name="presentation_batch_g_daily_mix_based_on_history">Basert på historikk</string>
+    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
+    <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
+    <string name="presentation_batch_g_daily_mix_see_all">Se hele Daily Mix</string>
+    <string name="presentation_batch_g_device_info_title">Enhetsinformasjon</string>
+    <string name="presentation_batch_g_device_key_android_version">Android-versjon</string>
+    <string name="presentation_batch_g_device_key_brand">Merke</string>
+    <string name="presentation_batch_g_device_key_device">Enhet</string>
+    <string name="presentation_batch_g_device_key_hardware">Maskinvare</string>
+    <string name="presentation_batch_g_device_key_manufacturer">Produsent</string>
+    <string name="presentation_batch_g_device_key_model">Modell</string>
+    <string name="presentation_batch_g_device_key_sdk_version">SDK-versjon</string>
+    <string name="presentation_batch_g_device_label_low_latency">Støtte for lav latens</string>
+    <string name="presentation_batch_g_device_label_pro_audio">Pro Audio-støtte</string>
+    <string name="presentation_batch_g_device_label_sample_rate">Samplingsfrekvens</string>
+    <string name="presentation_batch_g_device_section_exoplayer">ExoPlayer-motor</string>
+    <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
+    <string name="presentation_batch_g_file_explorer_cd_close">Lukk</string>
+    <string name="presentation_batch_g_file_explorer_cd_done">Ferdig</string>
+    <string name="presentation_batch_g_file_explorer_cd_go_root">Gå til rot</string>
+    <string name="presentation_batch_g_file_explorer_cd_navigate_up">Naviger opp</string>
+    <string name="presentation_batch_g_file_explorer_cd_refresh">Oppdater</string>
+    <string name="presentation_batch_g_file_explorer_done">Ferdig</string>
+    <string name="presentation_batch_g_file_explorer_empty_folders">Ingen undermapper her</string>
+    <string name="presentation_batch_g_file_explorer_hint">Alt er tillatt som standard. Trykk på en mappe for å ekskludere den fra skanninger.</string>
+    <string name="presentation_batch_g_file_explorer_mode_folders">Mapper</string>
+    <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Alle undermapper</string>
+    <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Samler alle musikkmapper…</string>
+    <string name="presentation_batch_g_genre_sort_album">Album</string>
+    <string name="presentation_batch_g_genre_sort_artist">Artist</string>
+    <string name="presentation_batch_g_genre_sort_by">Sorter etter</string>
+    <string name="presentation_batch_g_genre_sort_shuffle">Bland</string>
+    <string name="presentation_batch_g_genre_sort_title">Sorter og spill</string>
+    <string name="presentation_batch_g_genre_sort_title_opt">Tittel</string>
+    <string name="presentation_batch_g_list_cd_album_art_for">Albumkunst for %1$s</string>
+    <string name="presentation_batch_g_list_cd_more_for_title">Flere alternativer for %1$s</string>
+    <string name="presentation_batch_g_list_cd_playing">Spiller av</string>
+    <string name="presentation_batch_g_list_cd_selected">Valgt</string>
+    <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
+    <string name="presentation_batch_g_lyrics_cd_options">Alternativer for tekst</string>
+    <string name="presentation_batch_g_lyrics_mode_static">Statisk</string>
+    <string name="presentation_batch_g_lyrics_mode_synced">Synkronisert</string>
+    <string name="presentation_batch_g_lyrics_offset_minus_half">−.5</string>
+    <string name="presentation_batch_g_lyrics_offset_minus_point_one">−.1</string>
+    <string name="presentation_batch_g_lyrics_offset_plus_half">+.5</string>
+    <string name="presentation_batch_g_lyrics_offset_plus_point_one">+.1</string>
+    <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1fs</string>
+    <string name="presentation_batch_g_lyrics_offset_zero">0s</string>
+    <string name="presentation_batch_g_no">Nei</string>
+    <string name="presentation_batch_g_player_cd_cloud_stream">Skystrøm</string>
+    <string name="presentation_batch_g_player_cd_collapse">Minimer spiller</string>
+    <string name="presentation_batch_g_player_cd_lyrics">Sangtekster</string>
+    <string name="presentation_batch_g_player_cd_queue">Kø</string>
+    <string name="presentation_batch_g_presets_cd_delete">Slett</string>
+    <string name="presentation_batch_g_presets_cd_pin">Fest</string>
+    <string name="presentation_batch_g_presets_cd_rename">Gi nytt navn</string>
+    <string name="presentation_batch_g_presets_cd_unpin">Løsne</string>
+    <string name="presentation_batch_g_presets_empty">Ingen egendefinerte forhåndsinnstillinger ennå.</string>
+    <string name="presentation_batch_g_presets_saved_title">Lagrede forhåndsinnstillinger</string>
+    <string name="presentation_batch_g_recently_played_title">Nylig spilt</string>
+    <string name="presentation_batch_g_selection_all">Alle</string>
+    <string name="presentation_batch_g_selection_cd_like">Lik valgte</string>
+    <string name="presentation_batch_g_selection_cd_more">Flere alternativer</string>
+    <string name="presentation_batch_g_selection_cd_share">Del valgte</string>
+    <string name="presentation_batch_g_selection_deselect">Fjern valg</string>
+    <string name="presentation_batch_g_selection_n_songs">sanger valgt</string>
+    <string name="presentation_batch_g_selection_one_song">sang valgt</string>
+    <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
+    <string name="presentation_batch_g_selection_play">Spill av</string>
+    <string name="presentation_batch_g_sort_ascending">Stigende</string>
+    <string name="presentation_batch_g_sort_descending">Synkende</string>
+    <string name="presentation_batch_g_sort_order">Rekkefølge</string>
+    <string name="presentation_batch_g_sort_original_order">Opprinnelig rekkefølge</string>
+    <string name="presentation_batch_g_sort_source">Kilde</string>
+    <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
+    <string name="presentation_batch_g_stats_hero_per_day">%1$s / dag</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">På repeat</string>
+    <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Det du stadig vendte tilbake til i denne perioden.</string>
+    <string name="presentation_batch_g_stats_tab_tracks">Spor</string>
+    <string name="presentation_batch_g_stats_tab_artists">Artister</string>
+    <string name="presentation_batch_g_stats_tab_albums">Album</string>
+    <string name="presentation_batch_g_stats_tab_genres">Sjangre</string>
+    <string name="presentation_batch_g_stats_top_pick">Toppvalg</string>
+    <string name="presentation_batch_g_stats_section_listening_variety">Lyttevariasjon</string>
+    <string name="presentation_batch_g_stats_habit_longest_streak">Lengste rekke</string>
+    <string name="presentation_batch_g_stats_avg_plays_per_track">Snittspillinger/spor</string>
+    <string name="presentation_batch_g_stats_cd_refresh">Oppdater statistikk</string>
+    <string name="presentation_batch_g_stats_em_dash">—</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Album du ofte hører på vil vises her.</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_title">Ingen toppalbum</string>
+    <string name="presentation_batch_g_stats_empty_no_artists_subtitle">Fortsett å lytte, så vil favorittartistene dine vises her.</string>
+    <string name="presentation_batch_g_stats_empty_no_artists_title">Ingen toppartister</string>
+    <string name="presentation_batch_g_stats_empty_no_category_subtitle">Trykk på spill for å vise lyttedataene dine</string>
+    <string name="presentation_batch_g_stats_empty_no_category_title">Ingen kategoridata ennå</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_subtitle">Spill flere spor for å se lyttedataene dine.</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_title">Ingen data om konsentrasjon</string>
+    <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Trykk på spill for å begynne å bygge lyttetidslinjen din</string>
+    <string name="presentation_batch_g_stats_empty_no_timeline_title">Ingen lyttedata ennå</string>
+    <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Lytt til favorittene dine for å se dem her.</string>
+    <string name="presentation_batch_g_stats_empty_no_tracks_title">Ingen toppspor</string>
+    <string name="presentation_batch_g_stats_grouped_4h">Gruppert i 4-timers segmenter</string>
+    <string name="presentation_batch_g_stats_grouped_by_month">Gruppert etter måned</string>
+    <string name="presentation_batch_g_stats_grouped_by_year">Gruppert etter år</string>
+    <string name="presentation_batch_g_stats_grouped_dow">Gruppert etter ukedag</string>
+    <string name="presentation_batch_g_stats_grouped_week_of_month">Gruppert etter uke i måneden</string>
+    <string name="presentation_batch_g_stats_habit_avg_session">Gjennomsnittlig sesjon</string>
+    <string name="presentation_batch_g_stats_habit_longest_session">Lengste sesjon</string>
+    <string name="presentation_batch_g_stats_habit_most_active_day">Mest aktive dag</string>
+    <string name="presentation_batch_g_stats_habit_no_playback_yet">Ingen avspilling ennå</string>
+    <string name="presentation_batch_g_stats_habit_sessions_per_day">Sesjoner/dag</string>
+    <string name="presentation_batch_g_stats_hero_listening">Lytting</string>
+    <string name="presentation_batch_g_stats_hero_plays">Avspillinger</string>
+    <string name="presentation_batch_g_stats_n_plays">%1$d avspillinger</string>
+    <string name="presentation_batch_g_stats_overview_avg_per_day">Snitt per dag</string>
+    <string name="presentation_batch_g_stats_overview_title">Lyttestatistikk</string>
+    <string name="presentation_batch_g_stats_overview_top_track">Mest spilt</string>
+    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d avspillinger</string>
+    <string name="presentation_batch_g_stats_overview_total_plays">Totalt antall avspillinger</string>
+    <string name="presentation_batch_g_stats_peak_segment">Toppsegment</string>
+    <string name="presentation_batch_g_stats_percent">%1$d%%</string>
+    <string name="presentation_batch_g_stats_range_all_time">All tid</string>
+    <string name="presentation_batch_g_stats_range_month_to_date">Denne måneden</string>
+    <string name="presentation_batch_g_stats_range_today">I dag</string>
+    <string name="presentation_batch_g_stats_range_week_to_date">Denne uken</string>
+    <string name="presentation_batch_g_stats_week_label">Uke %1$d</string>
+    <string name="presentation_batch_g_stats_range_year_to_date">I år</string>
+    <string name="presentation_batch_g_stats_rhythm_all_time">Progresjon over tid</string>
+    <string name="presentation_batch_g_stats_rhythm_daily">Dagsrytme</string>
+    <string name="presentation_batch_g_stats_rhythm_monthly">Månedsrytme</string>
+    <string name="presentation_batch_g_stats_rhythm_weekly">Ukerytme</string>
+    <string name="presentation_batch_g_stats_rhythm_year">Året i et øyekast</string>
+    <string name="presentation_batch_g_stats_section_listening_habits">Lyttevaner</string>
+    <string name="presentation_batch_g_stats_section_listening_timeline">Lyttetidslinje</string>
+    <string name="presentation_batch_g_stats_slice_others">Andre</string>
+    <string name="presentation_batch_g_stats_slice_top_1">Topp 1</string>
+    <string name="presentation_batch_g_stats_slice_top_2_3">Topp 2-3</string>
+    <string name="presentation_batch_g_stats_timeline_metric_avg_session">Snittsesjon</string>
+    <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Gjennomsnittlig lyttelengde for hvert segment.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_listening_time">Lyttetid</string>
+    <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Total lyttetid i det valgte tidsrommet.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count">Antall avspillinger</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Hvor mange sesjoner du har fullført per segment.</string>
+    <string name="presentation_batch_g_stats_timeline_support_all">Årlige søyler oppsummerer hele historikken din.</string>
+    <string name="presentation_batch_g_stats_timeline_support_day">Delt inn i 4-timers vinduer for å vise dagsrytmen din.</string>
+    <string name="presentation_batch_g_stats_timeline_support_month">Ukentlige søyler viser månedens trend.</string>
+    <string name="presentation_batch_g_stats_timeline_support_week">Daglige søyler gjør det enkelt å sammenligne uker.</string>
+    <string name="presentation_batch_g_stats_timeline_support_year">Månedlige søyler viser sesongvariasjoner gjennom året.</string>
+    <string name="presentation_batch_g_stats_title">Lyttestatistikk</string>
+    <string name="presentation_batch_g_stats_top_three_share_label">Andel topp 3</string>
+    <string name="presentation_batch_g_stats_track_concentration_subtitle">Hvordan lyttetiden din er fordelt på toppsporene dine.</string>
+    <string name="presentation_batch_g_streaming_subtitle">Strøm musikk fra dine skykontoer</string>
+    <string name="presentation_batch_g_streaming_title">Skystrømming</string>
+    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
+    <string name="presentation_batch_g_topbar_build_debug">Debug</string>
+    <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
+    <string name="presentation_batch_g_topbar_cd_changelog">Endringslogg</string>
+    <string name="presentation_batch_g_yes">Ja</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer deler artisttagger ved hjelp av tegndelimitere (/, ;, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere samsvares uten hensyn til store og små bokstaver.
+
+«Hent artister fra tittel» gjenkjenner mønstre som (feat. Artist) i sangtitler.
+
+Skråstrek bakover (\) kan brukes til å escape tegndelimitere.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Velkommen til PixelPlayer %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Oppdater til den nyeste PixelPlayer-versjonen og bekreft at problemet fortsatt oppstår.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer-versjon:</string>
+    <string-array name="presentation_batch_g_changelog_060_whats_new">
+        <item>Nylig spilt og gjenoppretting av vedvarende kø holder lyttingen din klar.</item>
+        <item>Sikkerhetskopiering og gjenoppretting v3 og verktøy for kontoadministrasjon er nå inkludert.</item>
+        <item>Sangtekster ble smartere, med manuelt søk som reserve og forbedret lagring.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_improvements">
+        <item>Stor ytelsesgjennomgang av oppstart, bibliotek, kø og avspillerinteraksjoner.</item>
+        <item>Navigasjon og søk er mer pålitelige, med tryggere rutehåndtering.</item>
+        <item>Bedre kompatibilitet for lydavspilling på flere enheter og formater.</item>
+        <item>Flervalg er utvidet på tvers av sanger, album og spillelister.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_fixes">
+        <item>Oppførselen til kø og blanding er nå mer stabil og forutsigbar.</item>
+        <item>Problemer med Sleep timer, navigasjon i Filer-fanen og krasj med albumartister er rettet.</item>
+        <item>Lasting av widgeter og tjenestestabilitet er forbedret for å redusere overoppheting og minneproblemer.</item>
+        <item>Generelle feilrettinger og UI-polering i hele appen.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_highlights">
+        <item>Oppdatert brukergrensesnitt med Material 3 Expressive</item>
+        <item>10-bånds equalizer og effekter</item>
+        <item>Ny flyt for bibliotekssynkronisering</item>
+        <item>Import og eksport av M3U-spillelister</item>
+        <item>Integrasjon av Deezer-artistbilder</item>
+        <item>Egendefinerte spillelisteomslag</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_improvements">
+        <item>Omstrukturering av innstillingsarkitekturen</item>
+        <item>Animasjoner for kø og avspiller</item>
+        <item>Baseline Profiles og ytelse</item>
+        <item>Bedre sangtekstsystem med synkroniseringsforskyvning</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_fixes">
+        <item>Stabilitet i avspillerpanelet</item>
+        <item>Generelle feilrettinger og opprydding</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_040_highlights">
+        <item>Stor redesign av navigasjonen</item>
+        <item>Ny filutforsker for valg av kildemapper</item>
+        <item>Sømløs overgang mellom eksterne enheter</item>
+        <item>Gapless-overgang mellom sanger</item>
+        <item>Crossfade-kontroll</item>
+        <item>Ny funksjon for egendefinerte overganger (kun for spillelister)</item>
+        <item>Fortsett å spille etter at appen er lukket</item>
+        <item>UI-optimaliseringer</item>
+        <item>Forbedret statistikkfunksjon</item>
+        <item>Redesignet kø-kontroll med flere funksjoner</item>
+        <item>Bedre støtte for ulike filtyper ved avspilling og redigering av metadata</item>
+        <item>Forbedret tillatelseshåndtering</item>
+        <item>Mindre feilrettinger</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_whats_new">
+        <item>Innførte et rikere statistikksenter for lytting med dypere innsikt i øktene dine.</item>
+        <item>Lanserte en flytende hurtigspiller for å åpne og forhåndslytte til lokale filer umiddelbart.</item>
+        <item>La til en mappefane med trestrukturert navigasjon og en visning som er klar for spillelister.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_improvements">
+        <item>Finpusset det overordnede Material 3-grensesnittet for en renere og mer helhetlig opplevelse.</item>
+        <item>Redigering av metadata støtter nå bytte av albumkunst.</item>
+        <item>Jevnet ut animasjoner og overganger i hele appen for mer flytende navigasjon.</item>
+        <item>Forbedret oppsettet på artistskjermen med rikere detaljer og finpuss.</item>
+        <item>Oppgraderte DailyMix- og YourMix-generering med smartere og mer varierte utvalg.</item>
+        <item>Bedre søkerelevans og presentasjon for raskere oppdagelse.</item>
+        <item>Utvidet støtte for et bredere utvalg lydfilformater.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_fixes">
+        <item>Rettet metadatafeil slik at sangdetaljer forblir riktige overalt.</item>
+        <item>Gjenopprettet varselsnarveier slik at de pålitelig hopper tilbake til avspillingen.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_added">
+        <item>Endringslogg i appen som holder deg oppdatert på de nyeste funksjonene.</item>
+        <item>Støtte for .LRC-filer, både innebygde og eksterne.</item>
+        <item>Støtte for sangtekster offline.</item>
+        <item>Synkroniserte sangtekster (synkronisert med sangen).</item>
+        <item>Ny skjerm for å se hele køen.</item>
+        <item>Endre rekkefølge på og fjern sanger fra køen.</item>
+        <item>Gester for minispilleren (sveip ned for å lukke).</item>
+        <item>La til flere Material-animasjoner.</item>
+        <item>Nye innstillinger for å tilpasse utseende og følelse.</item>
+        <item>Nye innstillinger for å tømme cachen.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_changed">
+        <item>Fullstendig redesign av brukergrensesnittet.</item>
+        <item>Fullstendig redesign av avspilleren.</item>
+        <item>Ytelsesforbedringer i biblioteket.</item>
+        <item>Raskere oppstart av appen.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_fixed">
+        <item>Rettet flere feil i tagg-editoren.</item>
+        <item>Rettet en feil der avspillingsvarselet ikke ble fjernet.</item>
+        <item>Rettet flere feil som fikk appen til å krasje.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_whats_new">
+        <item>Første offentlige FOSS-utgivelse av PixelPlayer.</item>
+        <item>Inkluderer lokal avspilling, spillelister, favoritter, sangtekster, lyttestatistikk, dynamisk Material 3-tema, widgeter og sikkerhetskopiering/gjenoppretting.</item>
+        <item>Beholder støtte for selvhostet Navidrome/Subsonic og Jellyfin, pluss valgfritt oppslag av sangtekster via LRCLIB og av artistbilder fra Deezer.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_improvements">
+        <item>Fjernet kjøretidsavhengighetene til Telegram, NetEase, QQ Music, Google Drive, Gemini, Cast, Wear OS, Play Store-fakturering, Firebase, Crashlytics og Google Play Services.</item>
+        <item>Fjernet offentlig scrobbling til Last.fm og ListenBrainz; rapportering til selvhostet Navidrome/Subsonic er fortsatt begrenset til brukerens egen server.</item>
+        <item>Fjernet medfølgende oversettelser og språkvelgeren i appen for denne første FOSS-utgivelsen; engelske ressurser leveres først.</item>
+        <item>Fjernet utgivelsesløp som var avhengige av lokale/private signeringsartefakter, dummy-signeringsverdier eller antakelser som bare gjaldt app-butikker.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_fixes">
+        <item>La til F-Droid-metadata, Fastlane-butikkmetadata, personvernnotater, sikkerhetsnotater, dokumentasjon av avhengigheter/lisenser og veiledning for bidragsytere.</item>
+        <item>Utgivelsesbygg forblir usignerte når lokale signeringsnøkler mangler.</item>
+        <item>La til pixelplayer.disableReleaseSigning=true for deterministiske, usignerte verifiseringsbygg.</item>
+        <item>Dokumenterte lisensspor for ressurser og avhengigheter, inkludert native/binære Maven-artefakter og JitPack-avhengigheter.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_added">
+        <item>Loopback-skystrømming krever nå et token per økt.</item>
+        <item>Gjenoppretting av sikkerhetskopi ignorerer innstillingsnøkler som eies av dedikerte modulbehandlere.</item>
+        <item>Logging i utgivelsesbygg er strammet inn, slik at HTTP-forespørselshoder og rå Android-logger ikke omgår Timber-utgivelsesfilteret.</item>
+        <item>Inkluderer også vedvarende smarte spillelister, skanning etter duplikate spor, kontroll av avspillingshastighet, tydeligere feilmeldinger ved avspilling og synkronisering, og bedre tilgjengelighet.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_whats_new">
+        <item>Designoppgradering med Material 3 Expressive: et nytt bevegelsesskjema, bølgete fremdriftsindikatorer og formtransformerende animasjoner i hele appen.</item>
+        <item>Jellyfin-servere over vanlig HTTP er nå tillatt for VPN- og lokalnettverksverter.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_improvements">
+        <item>Mindre app: slankere regler for kodekomprimering sparer rundt 1,5 MB installasjonsstørrelse.</item>
+        <item>Raskere og jevnere oppstart: Baseline Profiles ble generert på nytt fra bunnen av for å passe til det nye brukergrensesnittet og de nye kodeveiene.</item>
+        <item>Kjappere lister, paneler og equalizer takket være en omfattende ytelsesgjennomgang av Compose.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_under_the_hood">
+        <item>Mer pålitelig skyavspilling: avbrutte Navidrome/Jellyfin-forespørsler rapporteres ikke lenger feilaktig som nettverksfeil når du hopper raskt mellom spor.</item>
+        <item>Hendelser for sikkerhetskopiering, gjenoppretting og oppsett kan ikke lenger gå tapt ved skjermrotasjon.</item>
+        <item>Vårrengjøring: ubrukt kode fjernet, utdaterte API-er migrert og avhengigheter oppdatert.</item>
+    </string-array>
+</resources>

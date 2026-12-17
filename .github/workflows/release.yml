@@ -1,0 +1,111 @@
+name: PixelPlayer release
+
+on:
+  push:
+    branches: [master]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "assets/**"
+      - "LICENSE"
+      - ".github/**"
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Publish to GitHub Releases
+        required: true
+        type: choice
+        default: alpha
+        options: [alpha, stable]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pixelplayer-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: >-
+      github.repository == 'PixelPlayerHQ/PixelPlayer' && github.ref == 'refs/heads/master' &&
+      (github.event_name == 'workflow_dispatch' || vars.PUBLISH_ALPHAS == 'true')
+    runs-on: ubuntu-latest
+    environment: release
+    env:
+      CHANNEL: ${{ inputs.channel || 'alpha' }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Select release version
+        id: version
+        run: |
+          version=$(grep '^APP_VERSION_NAME=' gradle.properties | cut -d= -f2)
+          code=$(grep '^APP_VERSION_CODE=' gradle.properties | cut -d= -f2)
+          if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ || ! "$code" =~ ^[1-9][0-9]*$ ]] ||
+            (( code < 100000 || code > 2100000000 || code % 100000 != 0 )); then
+            echo "::error::Expected a stable X.Y.Z version and a valid multiple of 100000."
+            exit 1
+          fi
+          if git show-ref --quiet --verify "refs/tags/v$version"; then
+            echo "v$version already exists. Open the next version in gradle.properties."
+            [[ "$GITHUB_EVENT_NAME" == push ]] && exit 0
+            exit 1
+          fi
+          if [[ "$CHANNEL" == alpha ]]; then
+            if (( GITHUB_RUN_NUMBER < 1 || GITHUB_RUN_NUMBER >= 100000 )); then
+              echo "::error::Alpha run number is outside the reserved version range."
+              exit 1
+            fi
+            version="$version-alpha.$GITHUB_RUN_NUMBER"
+            code=$((code - 100000 + GITHUB_RUN_NUMBER))
+          fi
+          echo "name=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-java@v5
+        if: steps.version.outputs.name != ''
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@v6.2.0
+        if: steps.version.outputs.name != ''
+
+      - name: Build unsigned release APKs
+        if: steps.version.outputs.name != ''
+        run: >
+          ./gradlew :app:assembleRelease
+          -Ppixelplayer.enableAbiSplits=true
+          -Ppixelplayer.disableReleaseSigning=true
+          -PAPP_VERSION_NAME=${{ steps.version.outputs.name }}
+          -PAPP_VERSION_CODE=${{ steps.version.outputs.code }}
+
+      - name: Sign and verify both APKs
+        if: steps.version.outputs.name != ''
+        env:
+          RELEASE_KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_CERT_SHA256: ${{ vars.RELEASE_CERT_SHA256 }}
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
+          bash .github/scripts/package-release.sh "$tools" "${{ steps.version.outputs.name }}" "${{ steps.version.outputs.code }}"
+
+      - name: Publish verified artifacts
+        if: steps.version.outputs.name != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.name }}
+        run: |
+          flags=(--latest)
+          if [[ "$CHANNEL" == alpha ]]; then flags=(--prerelease); fi
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "PixelPlayer $VERSION" \
+            --generate-notes "${flags[@]}" release-apks/*.apk release-apks/*.txt.gz

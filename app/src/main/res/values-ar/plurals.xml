@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <plurals name="sharing_playlists_message">
-        <item quantity="zero">لا يتم مشاركة أي قوائم تشغيل</item>
-        <item quantity="one">جاري مشاركة قائمة تشغيل واحدة</item>
-        <item quantity="two">جاري مشاركة قائمتي تشغيل</item>
-        <item quantity="few">جاري مشاركة %d قوائم تشغيل</item>
-        <item quantity="many">جاري مشاركة %d قائمة تشغيل</item>
-        <item quantity="other">جاري مشاركة %d قائمة تشغيل</item>
+    <plurals name="delete_songs_confirmation_title">
+        <item quantity="zero">هل تريد حذف الملفات؟</item>
+        <item quantity="one">هل تريد حذف أغنية واحدة؟</item>
+        <item quantity="two">هل تريد حذف أغنيتين؟</item>
+        <item quantity="few">هل تريد حذف %d أغانٍ؟</item>
+        <item quantity="many">هل تريد حذف %d أغنية؟</item>
+        <item quantity="other">هل تريد حذف %d أغنية؟</item>
     </plurals>
     <plurals name="exported_playlists_message">
         <item quantity="zero">لم يتم تصدير أي قوائم تشغيل إلى %2$s</item>
@@ -16,21 +16,13 @@
         <item quantity="many">تم تصدير %1$d قائمة تشغيل إلى %2$s</item>
         <item quantity="other">تم تصدير %1$d قائمة تشغيل إلى %2$s</item>
     </plurals>
-    <plurals name="n_songs_added_to_queue">
-        <item quantity="zero">لم يتم إضافة أي أغنية إلى قائمة الانتظار</item>
-        <item quantity="one">تمت إضافة أغنية واحدة إلى قائمة الانتظار</item>
-        <item quantity="two">تمت إضافة أغنيتين إلى قائمة الانتظار</item>
-        <item quantity="few">تمت إضافة %d أغانٍ إلى قائمة الانتظار</item>
-        <item quantity="many">تمت إضافة %d أغنية إلى قائمة الانتظار</item>
-        <item quantity="other">تمت إضافة %d أغنية إلى قائمة الانتظار</item>
-    </plurals>
-    <plurals name="n_songs_will_play_next">
-        <item quantity="zero">لن يتم تشغيل أي أغنية تالياً</item>
-        <item quantity="one">سيتم تشغيل أغنية واحدة تالياً</item>
-        <item quantity="two">سيتم تشغيل أغنيتين تالياً</item>
-        <item quantity="few">سيتم تشغيل %d أغانٍ تالياً</item>
-        <item quantity="many">سيتم تشغيل %d أغنية تالياً</item>
-        <item quantity="other">سيتم تشغيل %d أغنية تالياً</item>
+    <plurals name="n_files_deleted">
+        <item quantity="zero">لم يتم حذف أي ملف</item>
+        <item quantity="one">تم حذف ملف واحد</item>
+        <item quantity="two">تم حذف ملفين</item>
+        <item quantity="few">تم حذف %d ملفات</item>
+        <item quantity="many">تم حذف %d ملفاً</item>
+        <item quantity="other">تم حذف %d ملفاً</item>
     </plurals>
     <plurals name="n_songs_added_to_favorites">
         <item quantity="zero">لم يتم إضافة أي أغنية إلى المفضلة</item>
@@ -40,6 +32,14 @@
         <item quantity="many">تمت إضافة %d أغنية إلى المفضلة</item>
         <item quantity="other">تمت إضافة %d أغنية إلى المفضلة</item>
     </plurals>
+    <plurals name="n_songs_added_to_queue">
+        <item quantity="zero">لم يتم إضافة أي أغنية إلى قائمة الانتظار</item>
+        <item quantity="one">تمت إضافة أغنية واحدة إلى قائمة الانتظار</item>
+        <item quantity="two">تمت إضافة أغنيتين إلى قائمة الانتظار</item>
+        <item quantity="few">تمت إضافة %d أغانٍ إلى قائمة الانتظار</item>
+        <item quantity="many">تمت إضافة %d أغنية إلى قائمة الانتظار</item>
+        <item quantity="other">تمت إضافة %d أغنية إلى قائمة الانتظار</item>
+    </plurals>
     <plurals name="n_songs_removed_from_favorites">
         <item quantity="zero">لم يتم إزالة أي أغنية من المفضلة</item>
         <item quantity="one">تمت إزالة أغنية واحدة من المفضلة</item>
@@ -48,28 +48,124 @@
         <item quantity="many">تمت إزالة %d أغنية من المفضلة</item>
         <item quantity="other">تمت إزالة %d أغنية من المفضلة</item>
     </plurals>
-    <plurals name="n_files_deleted">
-        <item quantity="zero">لم يتم حذف أي ملف</item>
-        <item quantity="one">تم حذف ملف واحد</item>
-        <item quantity="two">تم حذف ملفين</item>
-        <item quantity="few">تم حذف %d ملفات</item>
-        <item quantity="many">تم حذف %d ملفاً</item>
-        <item quantity="other">تم حذف %d ملفاً</item>
+    <plurals name="n_songs_will_play_next">
+        <item quantity="zero">لن يتم تشغيل أي أغنية تالياً</item>
+        <item quantity="one">سيتم تشغيل أغنية واحدة تالياً</item>
+        <item quantity="two">سيتم تشغيل أغنيتين تالياً</item>
+        <item quantity="few">سيتم تشغيل %d أغانٍ تالياً</item>
+        <item quantity="many">سيتم تشغيل %d أغنية تالياً</item>
+        <item quantity="other">سيتم تشغيل %d أغنية تالياً</item>
     </plurals>
-    <plurals name="delete_songs_confirmation_title">
-        <item quantity="zero">هل تريد حذف الملفات؟</item>
-        <item quantity="one">هل تريد حذف أغنية واحدة؟</item>
-        <item quantity="two">هل تريد حذف أغنيتين؟</item>
-        <item quantity="few">هل تريد حذف %d أغانٍ؟</item>
-        <item quantity="many">هل تريد حذف %d أغنية؟</item>
-        <item quantity="other">هل تريد حذف %d أغنية؟</item>
+    <plurals name="sharing_playlists_message">
+        <item quantity="zero">لا يتم مشاركة أي قوائم تشغيل</item>
+        <item quantity="one">جاري مشاركة قائمة تشغيل واحدة</item>
+        <item quantity="two">جاري مشاركة قائمتي تشغيل</item>
+        <item quantity="few">جاري مشاركة %d قوائم تشغيل</item>
+        <item quantity="many">جاري مشاركة %d قائمة تشغيل</item>
+        <item quantity="other">جاري مشاركة %d قائمة تشغيل</item>
     </plurals>
-    <plurals name="n_tracks_selected">
-        <item quantity="zero">لم يتم تحديد أي مسار</item>
-        <item quantity="one">تم تحديد مسار واحد</item>
-        <item quantity="two">تم تحديد مسارين</item>
-        <item quantity="few">تم تحديد %d مسارات</item>
-        <item quantity="many">تم تحديد %d مساراً</item>
-        <item quantity="other">تم تحديد %d مساراً</item>
+    <plurals name="sleep_timer_play_count_times">
+        <item quantity="zero">بدون تكرار</item>
+        <item quantity="one">مرة واحدة</item>
+        <item quantity="two">مرتان</item>
+        <item quantity="few">%d مرات</item>
+        <item quantity="many">%d مرة</item>
+        <item quantity="other">%d مرة</item>
+    </plurals>
+    <plurals name="stats_active_days_count">
+        <item quantity="zero">%d يوم نشط</item>
+        <item quantity="one">%d يوم نشط</item>
+        <item quantity="two">%d يوم نشط</item>
+        <item quantity="few">%d أيام نشطة</item>
+        <item quantity="many">%d يوماً نشطاً</item>
+        <item quantity="other">%d يوم نشط</item>
+    </plurals>
+    <plurals name="stats_artists_count">
+        <item quantity="zero">%d فنان</item>
+        <item quantity="one">%d فنان</item>
+        <item quantity="two">%d فنان</item>
+        <item quantity="few">%d فنانين</item>
+        <item quantity="many">%d فناناً</item>
+        <item quantity="other">%d فنان</item>
+    </plurals>
+    <plurals name="stats_days_count">
+        <item quantity="zero">%d يوم</item>
+        <item quantity="one">%d يوم</item>
+        <item quantity="two">%d يوم</item>
+        <item quantity="few">%d أيام</item>
+        <item quantity="many">%d يوماً</item>
+        <item quantity="other">%d يوم</item>
+    </plurals>
+    <plurals name="stats_plays_count">
+        <item quantity="zero">%d مرة تشغيل</item>
+        <item quantity="one">%d مرة تشغيل</item>
+        <item quantity="two">%d مرة تشغيل</item>
+        <item quantity="few">%d مرات تشغيل</item>
+        <item quantity="many">%d مرة تشغيل</item>
+        <item quantity="other">%d مرة تشغيل</item>
+    </plurals>
+    <plurals name="stats_sessions_count">
+        <item quantity="zero">%d جلسة</item>
+        <item quantity="one">%d جلسة</item>
+        <item quantity="two">%d جلسة</item>
+        <item quantity="few">%d جلسات</item>
+        <item quantity="many">%d جلسة</item>
+        <item quantity="other">%d جلسة</item>
+    </plurals>
+    <plurals name="stats_tracks_count">
+        <item quantity="zero">%d مسار</item>
+        <item quantity="one">%d مسار</item>
+        <item quantity="two">%d مسار</item>
+        <item quantity="few">%d مسارات</item>
+        <item quantity="many">%d مساراً</item>
+        <item quantity="other">%d مسار</item>
+    </plurals>
+    <plurals name="delete_playlists_confirmation_title">
+        <item quantity="zero">هل تريد حذف قوائم التشغيل؟</item>
+        <item quantity="one">هل تريد حذف قائمة تشغيل واحدة؟</item>
+        <item quantity="two">هل تريد حذف قائمتي تشغيل؟</item>
+        <item quantity="few">هل تريد حذف %d قوائم تشغيل؟</item>
+        <item quantity="many">هل تريد حذف %d قائمة تشغيل؟</item>
+        <item quantity="other">هل تريد حذف %d قائمة تشغيل؟</item>
+    </plurals>
+    <plurals name="delete_playlists_confirmation_body">
+        <item quantity="zero">هل أنت متأكد من أنك تريد حذف قوائم التشغيل؟</item>
+        <item quantity="one">هل أنت متأكد من أنك تريد حذف قائمة تشغيل واحدة؟</item>
+        <item quantity="two">هل أنت متأكد من أنك تريد حذف قائمتي التشغيل هاتين؟</item>
+        <item quantity="few">هل أنت متأكد من أنك تريد حذف %d قوائم تشغيل؟</item>
+        <item quantity="many">هل أنت متأكد من أنك تريد حذف %d قائمة تشغيل؟</item>
+        <item quantity="other">هل أنت متأكد من أنك تريد حذف %d قائمة تشغيل؟</item>
+    </plurals>
+    <plurals name="song_count">
+        <item quantity="zero">%d أغنية</item>
+        <item quantity="one">%d أغنية</item>
+        <item quantity="two">%d أغنيتان</item>
+        <item quantity="few">%d أغانٍ</item>
+        <item quantity="many">%d أغنية</item>
+        <item quantity="other">%d أغنية</item>
+    </plurals>
+    <plurals name="time_ago_minutes">
+        <item quantity="zero">منذ %d دقيقة</item>
+        <item quantity="one">منذ %d دقيقة</item>
+        <item quantity="two">منذ %d دقيقتين</item>
+        <item quantity="few">منذ %d دقائق</item>
+        <item quantity="many">منذ %d دقيقة</item>
+        <item quantity="other">منذ %d دقيقة</item>
+    </plurals>
+    <plurals name="time_ago_hours">
+        <item quantity="zero">منذ %d ساعة</item>
+        <item quantity="one">منذ %d ساعة</item>
+        <item quantity="two">منذ %d ساعتين</item>
+        <item quantity="few">منذ %d ساعات</item>
+        <item quantity="many">منذ %d ساعة</item>
+        <item quantity="other">منذ %d ساعة</item>
+    </plurals>
+    <plurals name="time_ago_days">
+        <item quantity="zero">منذ %d يوم</item>
+        <item quantity="one">منذ %d يوم</item>
+        <item quantity="two">منذ %d يومين</item>
+        <item quantity="few">منذ %d أيام</item>
+        <item quantity="many">منذ %d يوماً</item>
+        <item quantity="other">منذ %d يوم</item>
     </plurals>
 </resources>

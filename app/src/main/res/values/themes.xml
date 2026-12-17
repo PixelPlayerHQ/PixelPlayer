@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Base app theme -->
-    <style name="Theme.PixelPlay" parent="Theme.Material3.DynamicColors.DayNight">
+    <style name="Theme.PixelPlayer" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
 
-    <style name="Theme.PixelPlay.ExternalPlayer" parent="Theme.Material3.DynamicColors.DayNight">
+    <style name="Theme.PixelPlayer.ExternalPlayer" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowNoTitle">true</item>
         <item name="android:windowBackground">@android:color/transparent</item>
@@ -17,10 +16,13 @@
         <item name="android:enforceNavigationBarContrast">false</item>
     </style>
 
-    <!-- Splash screen theme can still extend Theme.SplashScreen -->
+    <!--
+      Launch theme for MainActivity: the system splash shows the monochrome mark on a flat
+      background, then PixelPlayerSplash takes over from the same frame and animates it.
+    -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
-<!--        <item name="windowSplashScreenBackground">@color/light_background</item>-->
-<!--        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>-->
-<!--        <item name="postSplashScreenTheme">@style/Theme.PixelPlay</item>-->
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.PixelPlayer</item>
     </style>
 </resources>

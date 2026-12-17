@@ -1,0 +1,502 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="device_capabilities_advanced_diagnostics_description">Varsayılan olarak kapalıdır. Beta sorun giderme için kısa bir takılma zaman çizelgesi kaydeder.</string>
+    <string name="device_capabilities_advanced_diagnostics_expires">%1$s tarihine kadar aktif</string>
+    <string name="device_capabilities_advanced_diagnostics_mark_lag">Takılmayı şimdi işaretle</string>
+    <string name="device_capabilities_advanced_diagnostics_marked">Takılma anı işaretlendi</string>
+    <string name="device_capabilities_advanced_diagnostics_title">Gelişmiş performans tanılama</string>
+    <string name="device_capabilities_buffer_frames">Tampon başına %1$d kare</string>
+    <string name="device_capabilities_finding_clear_body">Dizinlenmiş parçalarınız, Android\'in bu cihazda bildirdiği çözücülerle eşleşiyor.</string>
+    <string name="device_capabilities_finding_clear_title">Önemli bir uyumsuzluk yok</string>
+    <string name="device_capabilities_finding_resample_body">Kitaplık, mevcut çıkış örnekleme hızının üzerinde olan %1$d Hz değerine ulaşıyor.</string>
+    <string name="device_capabilities_finding_resample_title">%1$d yerel parça yeniden örneklenebilir</string>
+    <string name="device_capabilities_finding_unknown_body">Tam bir kitaplık yeniden taraması; eksik MIME, bit hızı (bitrate) ve örnekleme hızı verilerini doldurabilir.</string>
+    <string name="device_capabilities_finding_unknown_title">%1$d parçanın meta verisi bilinmiyor</string>
+    <string name="device_capabilities_finding_unsupported_body">Gözden geçirilecek formatlar: %1$s.</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d parça yerel olarak çözülemeyebilir</string>
+    <string name="device_capabilities_findings_title">Uyumluluk Bulguları</string>
+    <string name="device_capabilities_format_hardware">Donanım çözücü</string>
+    <string name="device_capabilities_format_library_count">Kitaplıkta %1$d</string>
+    <string name="device_capabilities_format_offload">Boşaltma (Offload)</string>
+    <string name="device_capabilities_format_software">Yazılım çözücü</string>
+    <string name="device_capabilities_format_unsupported">Çözücü bildirilmedi</string>
+    <string name="device_capabilities_formats_supported_count">%1$d desteklenen parça</string>
+    <string name="device_capabilities_formats_title">Format Uyumluluğu</string>
+    <string name="device_capabilities_formats_unknown_count">%1$d bilinmeyen format</string>
+    <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
+    <string name="device_capabilities_hifi_pcm_float_supporting">32-bit float çıkış yolu</string>
+    <string name="device_capabilities_memory_available_of">%1$s üzerinden kullanılabilir</string>
+    <string name="device_capabilities_memory_title">Bellek</string>
+    <string name="device_capabilities_metric_formats">Formatlar</string>
+    <string name="device_capabilities_metric_hw_decoders">Donanım çözücüler</string>
+    <string name="device_capabilities_metric_local_music">Yerel şarkılar</string>
+    <string name="device_capabilities_more_count">+%1$d daha</string>
+    <string name="device_capabilities_offload_empty">Hiçbir sıkıştırılmış format donanım boşaltma (offload) desteği bildirmedi.</string>
+    <string name="device_capabilities_offload_title">Boşaltmaya (offload) hazır formatlar</string>
+    <string name="device_capabilities_output_bluetooth">Bluetooth ses</string>
+    <string name="device_capabilities_output_builtin">Yerleşik çıkış</string>
+    <string name="device_capabilities_output_digital">Dijital çıkış</string>
+    <string name="device_capabilities_output_other">Diğer çıkış</string>
+    <string name="device_capabilities_output_usb">USB ses</string>
+    <string name="device_capabilities_output_wired">Kablolu ses</string>
+    <string name="device_capabilities_outputs_empty">Android tarafından hiçbir çıkış rotası bildirilmedi.</string>
+    <string name="device_capabilities_outputs_title">Algılanan çıkışlar</string>
+    <string name="device_capabilities_playback_path_title">Oynatma Yolu</string>
+    <string name="device_capabilities_ready_title">Oynatmaya hazır</string>
+    <string name="device_capabilities_renderers_count">%1$s oluşturucu (renderer)</string>
+    <string name="device_capabilities_report_copied">Rapor panoya kopyalandı</string>
+    <string name="device_capabilities_report_copy">Kopyala</string>
+    <string name="device_capabilities_report_description">Oynatma veya tarama gecikmelerini sınıflandırmamıza yardımcı olacak paylaşılabilir bir tanılama raporu oluşturun. Rapor yalnızca cihaz, kitaplık ve zamanlama verilerini içerir; dosya yolları, başlıklar veya sanatçılar yer almaz.</string>
+    <string name="device_capabilities_report_generate">Rapor oluştur</string>
+    <string name="device_capabilities_report_regenerate">Yeniden Oluştur</string>
+    <string name="device_capabilities_report_share">Paylaş</string>
+    <string name="device_capabilities_report_share_title">PixelPlayer performans raporu</string>
+    <string name="device_capabilities_report_title">Performans raporu</string>
+    <string name="device_capabilities_review_title">Oynatmanın gözden geçirilmesi gerekiyor</string>
+    <string name="device_capabilities_storage_available">Kullanılabilir</string>
+    <string name="device_capabilities_storage_cloud_count">%1$d bulut şarkısı</string>
+    <string name="device_capabilities_storage_device_used">Kullanılan cihaz</string>
+    <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
+    <string name="device_capabilities_storage_music_count">%1$d yerel şarkı</string>
+    <string name="device_capabilities_storage_music_footprint">Müzik ayak izi</string>
+    <string name="device_capabilities_storage_music_size">Müzik boyutu</string>
+    <string name="device_capabilities_storage_percent">%1$d%%</string>
+    <string name="device_capabilities_storage_title">Yerel Müzik Depolama Alanı</string>
+    <string name="device_capabilities_storage_total">Toplam %1$s</string>
+    <string name="device_capabilities_storage_unavailable_count">%1$d dosya okunamaz durumda</string>
+    <string name="device_capabilities_unknown_short">--</string>
+    <string name="presentation_batch_g_album_sel_count">%1$d ALBÜM</string>
+    <string name="presentation_batch_g_album_sel_limit">Sınır: seçim başına %1$d albüm.</string>
+    <string name="presentation_batch_g_album_sel_queue_hint">Kuyruğa ekle ve oynat, seçim sıranıza göre davranır.</string>
+    <string name="presentation_batch_g_album_sel_selected">seçildi</string>
+    <string name="presentation_batch_g_app_tagline">Müzik Çalar</string>
+    <string name="sidebar_edit_shortcuts">Kısayolları düzenle</string>
+    <string name="sidebar_shortcuts_dialog_title">Kenar çubuğu kısayolları</string>
+    <string name="sidebar_open">Menüyü aç</string>
+    <string name="presentation_batch_g_artist_cd_configure">Yapılandır</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Sanatçı1/Sanatçı2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_out">Sanatçı1, Sanatçı2</string>
+    <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
+    <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
+    <string name="presentation_batch_g_artist_ex_3_in">\"Marshmello x Bastille\"</string>
+    <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
+    <string name="presentation_batch_g_artist_ex_4_in">A\'dan \"Şarkı (ft. B)\"</string>
+    <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (kaçışlı)</string>
+    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_examples_title">Örnekler</string>
+    <string name="presentation_batch_g_artist_extract_from_title">Başlıktan Sanatçıları Çıkar</string>
+    <string name="presentation_batch_g_artist_extract_from_title_sub">Şarkı başlıklarında feat., ft., with tespit et</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist">Albüm Sanatçısına Göre Grupla</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist_sub">Sanatçılar sekmesini ve albümleri albüm sanatçısına göre gruplar; böylece konuk ve derleme sanatçıları listeyi kalabalıklaştırmaz</string>
+    <string name="presentation_batch_g_artist_info_title">Çoklu Sanatçı Ayrıştırma Hakkında</string>
+    <string name="presentation_batch_g_artist_item_char_delimiters">Karakter Sınırlayıcıları</string>
+    <string name="presentation_batch_g_artist_item_char_delimiters_current">Mevcut: %1$s</string>
+    <string name="presentation_batch_g_artist_item_word_delimiters">Kelime Sınırlayıcıları</string>
+    <string name="presentation_batch_g_artist_rescan">Yeniden tara</string>
+    <string name="presentation_batch_g_artist_rescan_banner_body">Sanatçı ayarları değişti. Uygulamak için kitaplığınızı yeniden tarayın.</string>
+    <string name="presentation_batch_g_artist_rescan_banner_title">Yeniden Tarama Gerekli</string>
+    <string name="presentation_batch_g_artist_rescan_scanning">Taranıyor…</string>
+    <string name="presentation_batch_g_artist_section_library_org">Kitaplık Organizasyonu</string>
+    <string name="presentation_batch_g_artist_section_multi_parsing">Çoklu Sanatçı Ayrıştırma</string>
+    <string name="presentation_batch_g_artist_word_current_prefix">Mevcut: %1$s</string>
+    <string name="presentation_batch_g_artist_word_none">Yok</string>
+    <string name="presentation_batch_g_backup_app_version">Uygulama Sürümü</string>
+    <string name="presentation_batch_g_backup_cd_clear_selection">Seçimi temizle</string>
+    <string name="presentation_batch_g_backup_cd_select_all">Tümünü seç</string>
+    <string name="presentation_batch_g_backup_created">Oluşturulma</string>
+    <string name="presentation_batch_g_backup_details">Yedek Ayrıntıları</string>
+    <string name="presentation_batch_g_backup_device">Cihaz</string>
+    <string name="presentation_batch_g_backup_entries_will_replace">%1$d öge · Mevcut verilerin yerine geçecek</string>
+    <string name="presentation_batch_g_backup_modules_selected">%2$d modülden %1$d tanesi seçildi</string>
+    <string name="presentation_batch_g_backup_restore_modules">Modülleri Geri Yükle</string>
+    <string name="presentation_batch_g_backup_restore_selected">Seçilenleri Geri Yükle</string>
+    <string name="presentation_batch_g_backup_restoring">Geri yükleniyor</string>
+    <string name="presentation_batch_g_backup_schema">Şema</string>
+    <string name="presentation_batch_g_backup_transfer_progress">Aktarım devam ediyor…</string>
+    <string name="presentation_batch_g_backup_unknown">Bilinmeyen</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_1">\"Çalışmıyor\" gibi genel raporlar.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_2">Tek bir sorun içinde birden fazla ilgisiz problem.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_3">Kişisel veri içeren düzenlenmemiş günlükler veya ekran görüntüleri.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_title">Lütfen kaçının</string>
+    <string name="presentation_batch_g_beta_sheet_before_1">Tekrarlamamak için mevcut açık ve kapalı sorunları arayın.</string>
+    <string name="presentation_batch_g_beta_sheet_before_3">Uygulamayı yeniden başlatın ve sorunun devam ettiğini onaylayın.</string>
+    <string name="presentation_batch_g_beta_sheet_before_4">Yeniden oluşturmaya çalışın ve tam adımları not alın.</string>
+    <string name="presentation_batch_g_beta_sheet_before_title">Sorun açmadan önce</string>
+    <string name="presentation_batch_g_beta_sheet_bug_actual">Mevcut davranış:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_expected">Beklenen davranış:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_frequency">Ne sıklıkla oluyor? Her zaman / Bazen / Nadiren.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_logs">Günlükler / yığın izi: varsa.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_screenshot">Ekran görüntüsü / video: varsa.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_steps">Oynatma/yeniden oluşturma adımları: 1. 2. 3.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary">Kısa özet:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary_text">Bir şey yanlış davrandığında veya çöktüğünde bu alanları kopyalayın.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_template_title">Hata Raporu</string>
+    <string name="presentation_batch_g_beta_sheet_bug_title">Hata raporu</string>
+    <string name="presentation_batch_g_beta_sheet_env_android">Android sürümü:</string>
+    <string name="presentation_batch_g_beta_sheet_env_device">Cihaz modeli:</string>
+    <string name="presentation_batch_g_beta_sheet_env_extra">Ek bağlam: SD kart kullanımı, özel ayarlar, izinler vb.</string>
+    <string name="presentation_batch_g_beta_sheet_env_source">Kurulum kaynağı: GitHub sürümü, hata ayıklama yapısı, gecelik yapı vb.</string>
+    <string name="presentation_batch_g_beta_sheet_env_title">Ortam</string>
+    <string name="presentation_batch_g_beta_sheet_expect_1">Beklenmedik hatalar, çökmeler veya tamamlanmamış özellikler olabilir.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_2">Bazı özellikler önceden haber verilmeksizin değişebilir veya kaldırılabilir.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_3">Beta yapıları resmi sürümlerden daha kararsız olabilir.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_4">Bilinen bir sorunu bildirmeden önce her zaman güncellemeleri kontrol edin.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_summary">Beta yapılarının test sırasında neleri değiştirebileceği, bozabileceği veya iyileştirebileceği.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_title">Ne beklemeli</string>
+    <string name="presentation_batch_g_beta_sheet_feature_alternatives">Değerlendirilen alternatifler: Başka yaklaşımlar?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_mockup">Varsa taslak veya referans görsel.</string>
+    <string name="presentation_batch_g_beta_sheet_feature_problem">Problem tanımı: Hangi sorunu çözmeye çalışıyorsunuz?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_scope">Kapsam: Hangi ekranlar veya akışlar etkileniyor?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_solution">Önerilen çözüm: Nasıl çalışmalı?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_summary">Yeni bir özellik veya iyileştirme istediğinizde bu alanları kopyalayın.</string>
+    <string name="presentation_batch_g_beta_sheet_feature_title">Özellik isteği</string>
+    <string name="presentation_batch_g_beta_sheet_github_body">Önce arayın, ardından hatalar, çökmeler, istekler veya sorular için odaklanmış bir rapor açın.</string>
+    <string name="presentation_batch_g_beta_sheet_github_title">GitHub sorun kısayolu</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_bug">Hata raporu: Bir şey yanlış davranıyor.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_feature">Özellik isteği: Yeni bir özellik veya iyileştirme ekle.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_question">Soru: Etkinse Tartışmalar\'ı kullanın veya soru etiketiyle bir sorun açın.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_title">Hangi sorun türü?</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_access">Mevcutsa deponun GitHub Actions iş akışı artifacts bölümünden erişin.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_body">Gecelik yapılar en son commit\'ten oluşturulur ve tamamlanmamış değişiklikler, geçici hatalar veya gerilimler içerebilir. Resmi sürümlerden daha deneyseldir.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_body">Gecelik bir yapıdan sorun bildirirken, bunun resmi sürümde değil gecelik bir yapıda gerçekleştiğini her zaman belirtin. Mümkünse yapı tarihi, iş akışı çalıştırma adı veya numarası ya da commit SHA ekleyin. Aynı sorunun en son resmi sürümde de oluşup oluşmadığını da kontrol edin.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_title">Gecelik sorunları bildirme</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_summary">Geceliklerin sürümlerden farkı ve bozulduğunda ne eklenmeli.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_title">Gecelik yapılar</string>
+    <string name="presentation_batch_g_beta_sheet_open_issues">Mevcut sorunları aç</string>
+    <string name="presentation_batch_g_beta_sheet_privacy_body">Günlük, ekran görüntüsü veya video paylaşmadan önce kişisel veya özel bilgileri kaldırın.</string>
+    <string name="presentation_batch_g_beta_sheet_privacy_title">Gizlilik notu</string>
+    <string name="presentation_batch_g_beta_sheet_quality_summary">Raporu önceliklendirmesi kolay ve paylaşmaya güvenli yapın.</string>
+    <string name="presentation_batch_g_beta_sheet_quality_title">Başlıklar, gizlilik ve kapsam</string>
+    <string name="presentation_batch_g_beta_sheet_report_bug">Sorun veya çökme bildir</string>
+    <string name="presentation_batch_g_beta_sheet_report_summary">Yeni bir sorun açmadan önce hızlı kontrol listesi.</string>
+    <string name="presentation_batch_g_beta_sheet_report_title">Nasıl bildirilir</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_1">Ekolayzer: Ön ayar sekmeleri değiştirilirken gösterge kayıyor</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_2">Arama: Boş sorgu için geçmiş listesi görünmüyor</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_3">Özellik: \"Son Eklenenler\" çalma listesi sıralama seçeneği ekle</string>
+    <string name="presentation_batch_g_beta_sheet_title_examples_title">İyi sorun başlıkları</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body">Hata, çökme veya deneysel özellikler içerebilecek bir beta yapısı kullanıyorsunuz. Sorunları bildirerek geliştirmemize yardımcı olun.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body_stable">Kararlı sürüm yapısını kullanıyorsunuz. Nelerin yeni olduğunu görmek için değişiklik günlüğüne bakın ve düzgün çalışmayan her şeyi bildirin.</string>
+    <string name="presentation_batch_g_brick_cd_close">Kapat</string>
+    <string name="presentation_batch_g_brick_drag_paddle">Raketi hareket ettirmek için sürükleyin</string>
+    <string name="presentation_batch_g_brick_game_over">OYUN BİTTİ</string>
+    <string name="presentation_batch_g_brick_high">EN YÜKSEK %1$d</string>
+    <string name="presentation_batch_g_brick_high_score">EN YÜKSEK PUAN  %1$d</string>
+    <string name="presentation_batch_g_brick_level_complete">SEVİYE TAMAMLANDI!</string>
+    <string name="presentation_batch_g_brick_next_level">Sonraki Seviye</string>
+    <string name="presentation_batch_g_brick_play">Oynat</string>
+    <string name="presentation_batch_g_brick_play_random">Rastgele Müzik Çal</string>
+    <string name="presentation_batch_g_brick_restart">Oyunu Yeniden Başlat</string>
+    <string name="presentation_batch_g_brick_score_line">Puan: %1$d</string>
+    <string name="presentation_batch_g_brick_stat_lives">CAN</string>
+    <string name="presentation_batch_g_brick_stat_lvl">SEVİYE %1$d</string>
+    <string name="presentation_batch_g_brick_stat_score">PUAN</string>
+    <string name="presentation_batch_g_brick_tap_relaunch">YENİDEN BAŞLATMAK İÇİN DOKUN</string>
+    <string name="presentation_batch_g_brick_title">Tuğla Kırıcı</string>
+    <string name="presentation_batch_g_brick_try_again">Tekrar Dene?</string>
+    <string name="presentation_batch_g_cd_selected">Seçildi</string>
+    <string name="presentation_batch_g_cd_switch_on">Anahtar açık</string>
+    <string name="presentation_batch_g_changelog_sec_improvements">İyileştirmeler</string>
+    <string name="presentation_batch_g_changelog_sec_initial_release">İlk sürüm</string>
+    <string name="presentation_batch_g_changelog_sec_release_readiness">Sürüme hazırlık</string>
+    <string name="presentation_batch_g_changelog_sec_removed_for_foss">FOSS için kaldırılanlar</string>
+    <string name="presentation_batch_g_changelog_sec_security_privacy">Güvenlik ve gizlilik</string>
+    <string name="presentation_batch_g_changelog_sec_under_the_hood">Perde arkası</string>
+    <string name="presentation_batch_g_changelog_sec_whats_new">Yenilikler</string>
+    <string name="presentation_batch_g_changelog_title">Değişiklik Günlüğü</string>
+    <string name="presentation_batch_g_changelog_view_github">GitHub\'da görüntüle</string>
+    <string name="presentation_batch_g_daily_mix_based_on_history">Geçmişe Dayalı</string>
+    <string name="presentation_batch_g_daily_mix_heading">GÜNLÜK MİKS</string>
+    <string name="presentation_batch_g_daily_mix_queue_name">Günlük Miks</string>
+    <string name="presentation_batch_g_daily_mix_see_all">Tüm Günlük Mix\'i Gör</string>
+    <string name="presentation_batch_g_device_info_title">Cihaz Bilgisi</string>
+    <string name="presentation_batch_g_device_key_android_version">Android Sürümü</string>
+    <string name="presentation_batch_g_device_key_brand">Marka</string>
+    <string name="presentation_batch_g_device_key_device">Cihaz</string>
+    <string name="presentation_batch_g_device_key_hardware">Donanım</string>
+    <string name="presentation_batch_g_device_key_manufacturer">Üretici</string>
+    <string name="presentation_batch_g_device_key_model">Model</string>
+    <string name="presentation_batch_g_device_key_sdk_version">SDK Sürümü</string>
+    <string name="presentation_batch_g_device_label_low_latency">Düşük Gecikme Desteği</string>
+    <string name="presentation_batch_g_device_label_pro_audio">Profesyonel Ses Desteği</string>
+    <string name="presentation_batch_g_device_label_sample_rate">Örnekleme Hızı</string>
+    <string name="presentation_batch_g_device_section_exoplayer">ExoPlayer Motoru</string>
+    <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
+    <string name="presentation_batch_g_file_explorer_cd_close">Kapat</string>
+    <string name="presentation_batch_g_file_explorer_cd_done">Bitti</string>
+    <string name="presentation_batch_g_file_explorer_cd_go_root">Kök dizine git</string>
+    <string name="presentation_batch_g_file_explorer_cd_navigate_up">Yukarı git</string>
+    <string name="presentation_batch_g_file_explorer_cd_refresh">Yenile</string>
+    <string name="presentation_batch_g_file_explorer_done">Bitti</string>
+    <string name="presentation_batch_g_file_explorer_empty_folders">Burada alt klasör yok</string>
+    <string name="presentation_batch_g_file_explorer_hint">Varsayılan olarak her şey dahildir. Bir klasörü atlamak için hariç tutun ya da hariç tutulan bir klasörü açıp alt klasörünü geçersiz kılma olarak dahil edin.</string>
+    <string name="presentation_batch_g_file_explorer_mode_folders">Klasörler</string>
+    <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Tüm alt klasörler</string>
+    <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Tüm müzik klasörleri toplanıyor…</string>
+    <string name="presentation_batch_g_genre_sort_album">Albüm</string>
+    <string name="presentation_batch_g_genre_sort_artist">Sanatçı</string>
+    <string name="presentation_batch_g_genre_sort_by">Sıralama Kriteri</string>
+    <string name="presentation_batch_g_genre_sort_shuffle">Karıştır</string>
+    <string name="presentation_batch_g_genre_sort_title">Sırala &amp; Oynat</string>
+    <string name="presentation_batch_g_genre_sort_title_opt">Başlık</string>
+    <string name="presentation_batch_g_list_cd_album_art_for">%1$s için albüm kapağı</string>
+    <string name="presentation_batch_g_list_cd_more_for_title">%1$s için daha fazla seçenek</string>
+    <string name="presentation_batch_g_list_cd_playing">Playing</string>
+    <string name="presentation_batch_g_list_cd_selected">Seçildi</string>
+    <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
+    <string name="presentation_batch_g_lyrics_cd_options">Şarkı sözü seçenekleri</string>
+    <string name="presentation_batch_g_lyrics_mode_static">Statik</string>
+    <string name="presentation_batch_g_lyrics_mode_synced">Senkronize</string>
+    <string name="presentation_batch_g_lyrics_offset_minus_half">−.5</string>
+    <string name="presentation_batch_g_lyrics_offset_minus_point_one">−.1</string>
+    <string name="presentation_batch_g_lyrics_offset_plus_half">+.5</string>
+    <string name="presentation_batch_g_lyrics_offset_plus_point_one">+.1</string>
+    <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1fs</string>
+    <string name="presentation_batch_g_lyrics_offset_zero">0s</string>
+    <string name="presentation_batch_g_no">Hayır</string>
+    <string name="presentation_batch_g_player_cd_cloud_stream">Bulut akışı</string>
+    <string name="presentation_batch_g_player_cd_collapse">Oynatıcıyı daralt</string>
+    <string name="presentation_batch_g_player_cd_lyrics">Şarkı Sözleri</string>
+    <string name="presentation_batch_g_player_cd_queue">Kuyruk</string>
+    <string name="presentation_batch_g_presets_cd_delete">Sil</string>
+    <string name="presentation_batch_g_presets_cd_pin">Sabitle</string>
+    <string name="presentation_batch_g_presets_cd_rename">Yeniden adlandır</string>
+    <string name="presentation_batch_g_presets_cd_unpin">Sabitlemeyi kaldır</string>
+    <string name="presentation_batch_g_presets_empty">Henüz özel ön ayar kaydedilmedi.</string>
+    <string name="presentation_batch_g_presets_saved_title">Kaydedilen Ön Ayarlar</string>
+    <string name="presentation_batch_g_recently_played_title">Son Çalınanlar</string>
+    <string name="presentation_batch_g_selection_all">Tümü</string>
+    <string name="presentation_batch_g_selection_cd_like">Seçilenleri beğen</string>
+    <string name="presentation_batch_g_selection_cd_more">Daha fazla seçenek</string>
+    <string name="presentation_batch_g_selection_cd_share">Seçilenleri paylaş</string>
+    <string name="presentation_batch_g_selection_deselect">Seçimi kaldır</string>
+    <string name="presentation_batch_g_selection_n_songs">şarkı seçildi</string>
+    <string name="presentation_batch_g_selection_one_song">şarkı seçildi</string>
+    <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
+    <string name="presentation_batch_g_selection_play">Oynat</string>
+    <string name="presentation_batch_g_sort_ascending">Artan</string>
+    <string name="presentation_batch_g_sort_descending">Azalan</string>
+    <string name="presentation_batch_g_sort_order">Sıralama</string>
+    <string name="presentation_batch_g_sort_original_order">Orijinal Sıra</string>
+    <string name="presentation_batch_g_sort_source">Kaynak</string>
+    <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
+    <string name="presentation_batch_g_stats_hero_per_day">%1$s / gün</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">Sürekli çalınanlar</string>
+    <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Bu dönemde tekrar tekrar döndüğün müzikler.</string>
+    <string name="presentation_batch_g_stats_tab_tracks">Parçalar</string>
+    <string name="presentation_batch_g_stats_tab_artists">Sanatçılar</string>
+    <string name="presentation_batch_g_stats_tab_albums">Albümler</string>
+    <string name="presentation_batch_g_stats_tab_genres">Türler</string>
+    <string name="presentation_batch_g_stats_top_pick">Bir numara</string>
+    <string name="presentation_batch_g_stats_section_listening_variety">Dinleme çeşitliliği</string>
+    <string name="presentation_batch_g_stats_habit_longest_streak">En uzun seri</string>
+    <string name="presentation_batch_g_stats_avg_plays_per_track">Ort. çalma/parça</string>
+    <string name="presentation_batch_g_stats_cd_refresh">Dinleme istatistiklerini yenile</string>
+    <string name="presentation_batch_g_stats_em_dash">—</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Sık tekrar dinlediğiniz albümler burada görünecek.</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_title">En iyi albüm yok</string>
+    <string name="presentation_batch_g_stats_empty_no_artists_subtitle">Dinlemeye devam edin; en sevdiğiniz sanatçılar burada görünecek.</string>
+    <string name="presentation_batch_g_stats_empty_no_artists_title">En iyi sanatçı yok</string>
+    <string name="presentation_batch_g_stats_empty_no_category_subtitle">Dinleme öne çıkanlarınızı görmek için oynat\'a basın</string>
+    <string name="presentation_batch_g_stats_empty_no_category_title">Henüz kategori verisi yok</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_subtitle">Dinlemenizin ne kadar odaklı olduğunu görmek için daha fazla parça çalın.</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_title">Henüz konsantrasyon verisi yok</string>
+    <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Dinleme zaman çizelgenizi oluşturmaya başlamak için oynat\'a basın</string>
+    <string name="presentation_batch_g_stats_empty_no_timeline_title">Henüz dinleme verisi yok</string>
+    <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Favorilerinizi dinleyin, burada öne çıksınlar.</string>
+    <string name="presentation_batch_g_stats_empty_no_tracks_title">En iyi parça yok</string>
+    <string name="presentation_batch_g_stats_grouped_4h">4 saatlik segmentlere göre gruplandırıldı</string>
+    <string name="presentation_batch_g_stats_grouped_by_month">Aya göre gruplandırıldı</string>
+    <string name="presentation_batch_g_stats_grouped_by_year">Yıla göre gruplandırıldı</string>
+    <string name="presentation_batch_g_stats_grouped_dow">Haftanın gününe göre gruplandırıldı</string>
+    <string name="presentation_batch_g_stats_grouped_week_of_month">Ayın haftasına göre gruplandırıldı</string>
+    <string name="presentation_batch_g_stats_habit_avg_session">Ort. oturum</string>
+    <string name="presentation_batch_g_stats_habit_longest_session">En uzun oturum</string>
+    <string name="presentation_batch_g_stats_habit_most_active_day">En aktif gün</string>
+    <string name="presentation_batch_g_stats_habit_no_playback_yet">Henüz oynatma yok</string>
+    <string name="presentation_batch_g_stats_habit_sessions_per_day">Oturum/gün</string>
+    <string name="presentation_batch_g_stats_hero_listening">Dinleme</string>
+    <string name="presentation_batch_g_stats_hero_plays">Çalma</string>
+    <string name="presentation_batch_g_stats_n_plays">%1$d çalma</string>
+    <string name="presentation_batch_g_stats_overview_avg_per_day">Günlük ort.</string>
+    <string name="presentation_batch_g_stats_overview_title">Dinleme istatistikleri</string>
+    <string name="presentation_batch_g_stats_overview_top_track">En iyi parça</string>
+    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d çalma</string>
+    <string name="presentation_batch_g_stats_overview_total_plays">Toplam çalma</string>
+    <string name="presentation_batch_g_stats_peak_segment">Zirve segment</string>
+    <string name="presentation_batch_g_stats_percent">%1$d%%</string>
+    <string name="presentation_batch_g_stats_range_all_time">Tüm Zamanlar</string>
+    <string name="presentation_batch_g_stats_range_month_to_date">Bu Ay</string>
+    <string name="presentation_batch_g_stats_range_today">Bugün</string>
+    <string name="presentation_batch_g_stats_range_week_to_date">Bu Hafta</string>
+    <string name="presentation_batch_g_stats_week_label">%1$d. Hafta</string>
+    <string name="presentation_batch_g_stats_range_year_to_date">Bu Yıl</string>
+    <string name="presentation_batch_g_stats_rhythm_all_time">Tüm zamanlar ilerleme</string>
+    <string name="presentation_batch_g_stats_rhythm_daily">Günlük ritim</string>
+    <string name="presentation_batch_g_stats_rhythm_monthly">Aylık ritim</string>
+    <string name="presentation_batch_g_stats_rhythm_weekly">Haftalık ritim</string>
+    <string name="presentation_batch_g_stats_rhythm_year">Yıla genel bakış</string>
+    <string name="presentation_batch_g_stats_section_listening_habits">Dinleme alışkanlıkları</string>
+    <string name="presentation_batch_g_stats_section_listening_timeline">Dinleme zaman çizelgesi</string>
+    <string name="presentation_batch_g_stats_slice_others">Diğerleri</string>
+    <string name="presentation_batch_g_stats_slice_top_1">İlk 1</string>
+    <string name="presentation_batch_g_stats_slice_top_2_3">İlk 2-3</string>
+    <string name="presentation_batch_g_stats_timeline_metric_avg_session">Ort. oturum</string>
+    <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Her segment için ortalama dinleme süresi.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_listening_time">Dinleme süresi</string>
+    <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Seçilen aralıkta toplam dinleme süresi.</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count">Çalma sayısı</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Her segmentte tamamladığınız oturum sayısı.</string>
+    <string name="presentation_batch_g_stats_timeline_support_all">Yıllık çubuklar tüm geçmişinizi özetler.</string>
+    <string name="presentation_batch_g_stats_timeline_support_day">Günlük ritminizi ortaya çıkarmak için 4 saatlik pencerelere bölündü.</string>
+    <string name="presentation_batch_g_stats_timeline_support_month">Haftalık çubuklar ayın eğilimini gösterir.</string>
+    <string name="presentation_batch_g_stats_timeline_support_week">Günlük çubuklar haftalık alışkanlıkları karşılaştırmayı kolaylaştırır.</string>
+    <string name="presentation_batch_g_stats_timeline_support_year">Aylık çubuklar yıl boyunca mevsimselliği gösterir.</string>
+    <string name="presentation_batch_g_stats_title">Dinleme İstatistikleri</string>
+    <string name="presentation_batch_g_stats_top_three_share_label">İlk 3 payı</string>
+    <string name="presentation_batch_g_stats_track_concentration_subtitle">Dinleme sürenizin en iyi parçalarınıza nasıl dağıldığı.</string>
+    <string name="presentation_batch_g_streaming_subtitle">Bulut hesaplarınızdan müzik akışı yapın</string>
+    <string name="presentation_batch_g_streaming_title">Bulut Akışı</string>
+    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
+    <string name="presentation_batch_g_topbar_build_debug">Hata Ayıklama</string>
+    <string name="presentation_batch_g_topbar_build_stable">Kararlı</string>
+    <string name="presentation_batch_g_topbar_cd_changelog">Değişiklik Günlüğü</string>
+    <string name="presentation_batch_g_yes">Evet</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer, sanatçı etiketlerini karakter sınırlayıcılar (/, ;, &amp;) ve kelime sınırlayıcılar (feat., ft., vs., x) kullanarak böler. Kelime sınırlayıcılar büyük/küçük harf duyarsız olarak eşleştirilir.
+
+"Başlıktan Sanatçıları Çıkar" seçeneği, şarkı başlıklarındaki (feat. Artist) gibi kalıpları algılar.
+
+Karakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\) kullanılabilir.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">Hoş geldiniz: PixelPlayer %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">En son PixelPlayer sürümüne güncelleyin ve sorunun hâlâ devam ettiğini doğrulayın.</string>
+    <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer sürümü:</string>
+    <string-array name="presentation_batch_g_changelog_060_whats_new">
+        <item>Son Çalınanlar ve kalıcı kuyruk geri yükleme, dinleme oturumunuzu hazır tutar.</item>
+        <item>Yedekleme ve Geri Yükleme v3 ile hesap yönetimi araçları artık dahil.</item>
+        <item>Şarkı sözleri; manuel arama yedeği ve depolama iyileştirmeleriyle daha akıllı hale geldi.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_improvements">
+        <item>Açılış, kitaplık, kuyruk ve oynatıcı etkileşimlerinde büyük bir performans iyileştirmesi.</item>
+        <item>Gezinme ve arama akışları, daha güvenli rota yönetimiyle daha güvenilir.</item>
+        <item>Daha fazla cihaz ve biçim için ses oynatma uyumluluğu iyileştirildi.</item>
+        <item>Çoklu seçim iş akışları şarkıları, albümleri ve çalma listelerini kapsayacak şekilde genişletildi.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_fixes">
+        <item>Kuyruk ve karıştırma davranışı artık daha kararlı ve öngörülebilir.</item>
+        <item>Uyku zamanlayıcısı, Dosyalar sekmesi gezinmesi ve albüm sanatçısı çökme sorunları giderildi.</item>
+        <item>Aşırı ısınma ve bellek sorunlarını azaltmak için widget yükleme ve servis kararlılığı iyileştirildi.</item>
+        <item>Uygulama genelinde hata düzeltmeleri ve arayüz cilası.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_highlights">
+        <item>Material 3 Expressive arayüz güncellemesi</item>
+        <item>10 bantlı ekolayzer ve efektler</item>
+        <item>Yeni kitaplık senkronizasyon akışı</item>
+        <item>M3U çalma listesi içe/dışa aktarma</item>
+        <item>Deezer sanatçı görseli entegrasyonu</item>
+        <item>Özel çalma listesi kapakları</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_improvements">
+        <item>Ayarlar mimarisinin yeniden düzenlenmesi</item>
+        <item>Kuyruk ve oynatıcı animasyonları</item>
+        <item>Baseline Profiles ve performans</item>
+        <item>Eşitleme ofsetli daha iyi şarkı sözü sistemi</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_fixes">
+        <item>Oynatıcı sayfası kararlılığı</item>
+        <item>Genel hata düzeltmeleri ve temizlik</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_040_highlights">
+        <item>Kapsamlı gezinme yeniden tasarımı</item>
+        <item>Kaynak dizinlerini seçmek için yeni dosya gezgini</item>
+        <item>Uzak cihazlar arasında kesintisiz süreklilik</item>
+        <item>Şarkılar arasında aralıksız geçiş</item>
+        <item>Çapraz geçiş (Crossfade) kontrolü</item>
+        <item>Yeni Özel Geçişler özelliği (yalnızca çalma listeleri için)</item>
+        <item>Uygulama kapatıldıktan sonra da çalmaya devam etme</item>
+        <item>Arayüz optimizasyonları</item>
+        <item>Geliştirilmiş istatistik özelliği</item>
+        <item>Daha fazla özellik sunan, yeniden tasarlanmış kuyruk kontrolü</item>
+        <item>Çalma ve meta veri düzenleme için farklı dosya türlerinde iyileştirilmiş destek</item>
+        <item>Geliştirilmiş izin denetleyicisi</item>
+        <item>Küçük hata düzeltmeleri</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_whats_new">
+        <item>Dinleme oturumlarınıza daha derin içgörüler sunan, daha zengin bir dinleme istatistikleri merkezi sunuldu.</item>
+        <item>Yerel dosyaları anında açıp önizlemek için yüzen bir hızlı oynatıcı kullanıma sunuldu.</item>
+        <item>Ağaç tarzı gezgin ve çalma listesine hazır görünüm içeren bir klasörler sekmesi eklendi.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_improvements">
+        <item>Daha temiz ve tutarlı bir deneyim için Material 3 arayüzü genel olarak iyileştirildi.</item>
+        <item>Meta veri düzenleme artık kapak resmi değiştirmeyi destekliyor.</item>
+        <item>Daha akıcı gezinme için uygulama genelinde animasyonlar ve geçişler yumuşatıldı.</item>
+        <item>Sanatçı ekranı düzeni, daha zengin ayrıntılar ve cilayla geliştirildi.</item>
+        <item>DailyMix ve YourMix oluşturma, daha akıllı ve çeşitli seçimlerle yükseltildi.</item>
+        <item>Daha hızlı keşif için arama alaka düzeyi ve sunumu iyileştirildi.</item>
+        <item>Daha geniş bir ses dosyası biçimi yelpazesi için destek genişletildi.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_fixes">
+        <item>Şarkı ayrıntılarının her yerde doğru kalması için meta veri sorunları çözüldü.</item>
+        <item>Bildirim kısayolları, oynatmaya güvenilir biçimde geri dönecek şekilde onarıldı.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_added">
+        <item>En yeni özelliklerden haberdar olmanız için uygulama içi değişiklik günlüğü.</item>
+        <item>Gömülü ve harici .LRC dosyaları desteği.</item>
+        <item>Çevrimdışı şarkı sözü desteği.</item>
+        <item>Senkronize şarkı sözleri (şarkıyla eşzamanlı).</item>
+        <item>Tüm kuyruğu görüntülemek için yeni ekran.</item>
+        <item>Kuyruktaki şarkıları yeniden sıralama ve kaldırma.</item>
+        <item>Mini oynatıcı hareketleri (kapatmak için aşağı kaydırın).</item>
+        <item>Daha fazla Material animasyonu eklendi.</item>
+        <item>Görünümü ve hissi özelleştirmek için yeni ayarlar.</item>
+        <item>Önbelleği temizlemek için yeni ayarlar.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_changed">
+        <item>Kullanıcı arayüzü baştan tasarlandı.</item>
+        <item>Oynatıcı baştan tasarlandı.</item>
+        <item>Kitaplıkta performans iyileştirmeleri.</item>
+        <item>Uygulama açılış hızı iyileştirildi.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_fixed">
+        <item>Etiket düzenleyicideki çeşitli hatalar giderildi.</item>
+        <item>Oynatma bildiriminin temizlenmemesine yol açan bir hata giderildi.</item>
+        <item>Uygulamanın çökmesine neden olan birkaç hata giderildi.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_whats_new">
+        <item>PixelPlayer\'in ilk herkese açık FOSS sürümü.</item>
+        <item>Yerel oynatma, çalma listeleri, favoriler, şarkı sözleri, dinleme istatistikleri, dinamik Material 3 temalandırma, widget\'lar ve yedekleme/geri yükleme içerir.</item>
+        <item>Kendi barındırdığınız Navidrome/Subsonic ve Jellyfin desteğini korur; ayrıca isteğe bağlı LRCLIB şarkı sözleri ve Deezer sanatçı görseli aramasını sunar.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_improvements">
+        <item>Telegram, NetEase, QQ Music, Google Drive, Gemini, Cast, Wear OS, Play Store faturalandırması, Firebase, Crashlytics ve Google Play Services çalışma zamanı bağımlılıkları kaldırıldı.</item>
+        <item>Herkese açık Last.fm ve ListenBrainz dinleme bildirimi (scrobbling) kaldırıldı; kendi barındırdığınız Navidrome/Subsonic raporlaması kullanıcının kendi sunucusuyla sınırlı kalır.</item>
+        <item>Bu ilk FOSS sürümü için paketlenmiş çeviriler ve uygulama içi dil seçici kaldırıldı; önce İngilizce kaynaklar sunuluyor.</item>
+        <item>Yerel/özel imzalama dosyalarına, sahte imzalama değerlerine veya yalnızca uygulama mağazalarına özgü varsayımlara dayanan yayın yolları kaldırıldı.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_fixes">
+        <item>F-Droid meta verileri, Fastlane mağaza meta verileri, gizlilik notları, güvenlik notları, bağımlılık/lisans belgeleri ve katkıda bulunanlar için rehber eklendi.</item>
+        <item>Yerel imzalama anahtarları yoksa sürüm derlemeleri imzasız kalır.</item>
+        <item>Tekrarlanabilir imzasız doğrulama derlemeleri için pixelplayer.disableReleaseSigning=true eklendi.</item>
+        <item>Yerel/ikili Maven yapıtları ve JitPack bağımlılıkları dahil olmak üzere varlık ve bağımlılık lisans izleri belgelendi.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_added">
+        <item>Loopback bulut akışı artık oturum başına bir jeton gerektiriyor.</item>
+        <item>Yedek geri yükleme, özel modül işleyicilerine ait tercih anahtarlarını yok sayar.</item>
+        <item>HTTP istek başlıkları ve ham Android günlükleri Timber sürüm filtresini atlamasın diye sürüm günlüğü sıkılaştırıldı.</item>
+        <item>Ayrıca akıllı çalma listesi kalıcılığı, yinelenen parça taraması, oynatma hızı kontrolü, daha net oynatma/senkronizasyon hata mesajları ve geliştirilmiş erişilebilirlik de içerir.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_whats_new">
+        <item>Material 3 Expressive tasarım turu: uygulama genelinde yeni bir hareket şeması, dalgalı ilerleme göstergeleri ve şekil dönüştüren animasyonlar.</item>
+        <item>VPN ve yerel ağ ana makineleri için düz HTTP üzerinden Jellyfin sunucularına artık izin veriliyor.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_improvements">
+        <item>Daha küçük uygulama: daha yalın kod küçültme kuralları kurulum boyutundan yaklaşık 1,5 MB azaltıyor.</item>
+        <item>Daha hızlı, akıcı açılış: Baseline Profiles, yeni arayüz ve kod yollarına uyması için baştan oluşturuldu.</item>
+        <item>Kapsamlı bir Compose performans çalışması sayesinde listeler, sayfalar ve ekolayzer daha seri.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_under_the_hood">
+        <item>Daha güvenilir bulut oynatma: şarkılar hızlıca atlanırken iptal edilen Navidrome/Jellyfin istekleri artık yanlışlıkla ağ hatası olarak bildirilmiyor.</item>
+        <item>Yedekleme, geri yükleme ve kurulum olayları artık ekran döndürme sırasında kaybolamıyor.</item>
+        <item>Bahar temizliği: ölü kod kaldırıldı, kullanımdan kaldırılmış API\'ler taşındı ve bağımlılıklar güncellendi.</item>
+    </string-array>
+</resources>

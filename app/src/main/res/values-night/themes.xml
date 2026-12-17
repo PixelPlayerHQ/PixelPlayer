@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.PixelPlay" parent="Theme.Material3.DynamicColors.DayNight">
+    <style name="Theme.PixelPlayer" parent="Theme.Material3.DynamicColors.DayNight">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
     </style>
 
-    <!-- Splash screen theme can still extend Theme.SplashScreen, but ensure it transitions to the correct base theme -->
-    <!-- For dark mode, postSplashScreenTheme should ideally point to a dark version of Theme.PixelPlay if specific overrides are needed -->
-    <!-- However, since Theme.PixelPlay itself will be resolved from values-night, this setup should work. -->
+    <!--
+      Launch theme for MainActivity: the system splash shows the monochrome mark on a flat
+      background, then PixelPlayerSplash takes over from the same frame and animates it.
+    -->
     <style name="Theme.App.Starting" parent="Theme.SplashScreen">
-<!--        <item name="windowSplashScreenBackground">@color/pixel_play_purple_dark</item>-->
-<!--        &lt;!&ndash; icon and animation can be the same or specific for dark theme &ndash;&gt;-->
-<!--        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>-->
-<!--        <item name="postSplashScreenTheme">@style/Theme.PixelPlay</item>-->
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon</item>
+        <item name="postSplashScreenTheme">@style/Theme.PixelPlayer</item>
     </style>
 </resources>

@@ -1,0 +1,19 @@
+<resources>
+    <string name="updates_title">Atualizações</string>
+    <string name="updates_installed_title">PixelPlayer atualizado</string>
+    <string name="updates_installed_version">Versão instalada: %1$s</string>
+    <string name="updates_channel_stable">Estável</string>
+    <string name="updates_channel_alpha">Alfa</string>
+    <string name="updates_channel_stable_source">Estável · GitHub</string>
+    <string name="updates_channel_alpha_source">Alfa · GitHub</string>
+    <string name="updates_channel_stable_description">Versões testadas e publicadas no GitHub.</string>
+    <string name="updates_channel_alpha_description">Versões de teste publicadas no GitHub. Podem conter erros.</string>
+    <string name="updates_action_release_notes">Notas da versão</string>
+    <string name="updates_switch_dialog_title">É preciso reinstalar</string>
+    <string name="updates_switch_dialog_body">Este APK não pode atualizar o aplicativo instalado. Faça e verifique um backup antes de desinstalar.</string>
+    <string name="updates_switch_step_backup">1. Salve um backup fora do aplicativo.</string>
+    <string name="updates_switch_step_download">2. Baixe o APK da versão %1$s.</string>
+    <string name="updates_switch_action_backup">Fazer backup</string>
+    <string name="updates_switch_action_download">Baixar APK</string>
+    <string name="updates_switch_action_close">Fechar</string>
+</resources>

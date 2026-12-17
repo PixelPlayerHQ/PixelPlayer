@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
@@ -267,7 +268,7 @@ fun SearchScreen(
     }.collectAsStateWithLifecycle(initialValue = SearchUiSlice())
     val currentFilter = searchUiState.selectedSearchFilter
     val genres by playerViewModel.genres.collectAsStateWithLifecycle()
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val playbackHighlight by playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
@@ -464,7 +465,7 @@ fun SearchScreen(
                 }
             }
 
-            val showGenreBrowse by remember(searchQuery) { derivedStateOf { searchQuery.isBlank() } }
+            val showGenreBrowse = searchQuery.isBlank()
             AnimatedContent(
                 targetState = showGenreBrowse,
                 transitionSpec = {
@@ -623,8 +624,8 @@ fun SearchScreen(
                                                 playerViewModel.onSearchQuerySubmitted(searchQuery)
                                             }
                                         },
-                                        currentPlayingSongId = stablePlayerState.currentSong?.id,
-                                        isPlaying = stablePlayerState.isPlaying,
+                                        currentPlayingSongId = playbackHighlight.currentSongId,
+                                        isPlaying = playbackHighlight.isPlaying,
                                         onSongMoreOptionsClick = handleSongMoreOptionsClick,
                                         navController = navController,
                                         isSongSelectionMode = isSongSelectionMode,
@@ -1161,7 +1162,7 @@ fun SearchResultsList(
     onPlaylistSelectionToggle: (Playlist) -> Unit = {}
 ) {
     val localDensity = LocalDensity.current
-    val playerStableState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
 
     if (results.isEmpty()) {
         Box(
@@ -1249,7 +1250,6 @@ fun SearchResultsList(
     val dragSelectSongAt: (Int) -> Song? = remember(dragSelectRows) {
         { index -> dragSelectRows.getOrNull(index) }
     }
-    val hasCurrentSong = playerStableState.currentSong.let { it != null && it != Song.emptySong() }
     // The keyboard, when open, covers the navigation bar and the mini player.
     val dragSelectBottomInset = maxOf(
         with(localDensity) { WindowInsets.ime.getBottom(this).toDp() },
@@ -1390,8 +1390,11 @@ fun SearchResultsList(
                             }
 
                             is SearchResultItem.PlaylistItem -> {
-                                val playlistSongs by remember(item.playlist.songIds, playerViewModel) {
-                                    playerViewModel.observeSongs(item.playlist.songIds)
+                                val previewSongIds = remember(item.playlist.songIds) {
+                                    item.playlist.songIds.take(4)
+                                }
+                                val playlistSongs by remember(previewSongIds, playerViewModel) {
+                                    playerViewModel.observeSongs(previewSongIds)
                                         .map { it.toImmutableList() }
                                 }.collectAsStateWithLifecycle(initialValue = persistentListOf())
                                 val coroutineScope = rememberCoroutineScope()
@@ -1404,7 +1407,7 @@ fun SearchResultsList(
                                                 songs.first(),
                                                 item.playlist.name
                                             )
-                                            if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
+                                            if (playerViewModel.stablePlayerState.value.isShuffleEnabled) playerViewModel.toggleShuffle()
                                         } else {
                                             playerViewModel.sendToast("Empty playlist")
                                         }
@@ -1751,7 +1754,10 @@ private fun Modifier.searchResultSelection(
     onLongPress: () -> Unit,
     onSelectionToggle: () -> Unit
 ): Modifier = this
-    .scale(scale)
+    .graphicsLayer {
+        scaleX = scale
+        scaleY = scale
+    }
     .then(if (isSelected) Modifier.border(borderWidth, borderColor, shape) else Modifier)
     .clip(shape)
     .combinedClickable(

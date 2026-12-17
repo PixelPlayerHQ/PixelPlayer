@@ -148,7 +148,8 @@ fun ArtistDetailScreen(
     // Kept as State and read only by the album list and the expand-all button, so a header tap
     // does not recompose the whole screen.
     val albumExpansionOverrides = viewModel.albumExpansionOverrides.collectAsStateWithLifecycle()
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
+    val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val selection = remember(artistId) { DetailSongSelection<String>() }
     val isSelectionMode = selection.isActive
     val haptic = LocalHapticFeedback.current
@@ -175,7 +176,7 @@ fun ArtistDetailScreen(
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val listBottomPadding = MiniPlayerHeight + systemNavBarInset + 8.dp
-    val selectionBottomPadding = if (stablePlayerState.currentSong != null) {
+    val selectionBottomPadding = if (hasCurrentSong) {
         listBottomPadding
     } else {
         systemNavBarInset + 8.dp
@@ -368,11 +369,16 @@ fun ArtistDetailScreen(
                         onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) }
                     )
                     val songIdsInScope = remember(songs) { songs.mapTo(HashSet()) { it.id } }
-                    val currentSongId = stablePlayerState.currentSong?.id
-                    val heroPlayState = when {
-                        currentSongId == null || currentSongId !in songIdsInScope -> HeroPlayState.Idle
-                        stablePlayerState.isPlaying -> HeroPlayState.Playing
-                        else -> HeroPlayState.Paused
+                    val heroPlayState by remember(songIdsInScope, playbackHighlightState) {
+                        derivedStateOf {
+                            val highlight = playbackHighlightState.value
+                            val currentSongId = highlight.currentSongId
+                            when {
+                                currentSongId == null || currentSongId !in songIdsInScope -> HeroPlayState.Idle
+                                highlight.isPlaying -> HeroPlayState.Playing
+                                else -> HeroPlayState.Paused
+                            }
+                        }
                     }
                     val onHeroShuffle: () -> Unit = {
                         if (songs.isNotEmpty()) {
@@ -582,6 +588,15 @@ fun ArtistDetailScreen(
                                     key = { songIndex, song -> "${sectionKey}_song_${song.id}_$songIndex" },
                                     contentType = { _, _ -> "artist_section_song" }
                                 ) { songIndex, song ->
+                                    val isCurrentSong by remember(song.id, playbackHighlightState) {
+                                        derivedStateOf { playbackHighlightState.value.currentSongId == song.id }
+                                    }
+                                    val isSongPlaying by remember(song.id, playbackHighlightState) {
+                                        derivedStateOf {
+                                            val h = playbackHighlightState.value
+                                            h.currentSongId == song.id && h.isPlaying
+                                        }
+                                    }
                                     ArtistAlbumSectionSongItem(
                                         modifier = Modifier
                                             .animateItem(
@@ -594,8 +609,8 @@ fun ArtistDetailScreen(
                                         songIndex = songIndex,
                                         songCount = section.songs.size,
                                         isLastSection = isLastSection,
-                                        isCurrentSong = stablePlayerState.currentSong?.id == song.id,
-                                        isPlaying = stablePlayerState.isPlaying,
+                                        isCurrentSong = isCurrentSong,
+                                        isPlaying = isSongPlaying,
                                         isSelected = song.id in selection.keys,
                                         isSelectionMode = isSelectionMode,
                                         onSelectSong = {

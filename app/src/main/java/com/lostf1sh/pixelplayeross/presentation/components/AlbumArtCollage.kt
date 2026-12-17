@@ -62,7 +62,6 @@ fun AlbumArtCollage(
             song?.albumArtUriString?.let {
                 ImageRequest.Builder(context)
                     .data(it)
-                    .dispatcher(Dispatchers.IO)
                     .crossfade(true)
                     .error(R.drawable.ic_music_placeholder)
                     .build()
@@ -70,20 +69,18 @@ fun AlbumArtCollage(
         }.toImmutableList()
     }
 
-    BoxWithConstraints(
+    val boxMaxHeight = (height - padding * 2).coerceAtLeast(0.dp)
+    val shapeConfigs = remember(height, boxMaxHeight, pattern) {
+        val min = minOf(300.dp, height)
+        buildCollageConfigs(pattern, min, boxMaxHeight)
+    }
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(height)
             .padding(padding)
     ) {
-        val boxMaxHeight = maxHeight
-        val shapeConfigs by produceState<List<Config>>(initialValue = emptyList(), songsToShow, boxMaxHeight, pattern) {
-            value = withContext(Dispatchers.Default) {
-                val min = minOf(300.dp, height)
-                buildCollageConfigs(pattern, min, boxMaxHeight)
-            }
-        }
-
         if (shapeConfigs.isNotEmpty()) {
             val (topConfigs, bottomConfigs) = shapeConfigs.take(3) to shapeConfigs.drop(3)
 

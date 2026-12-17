@@ -188,6 +188,12 @@ private data class QueueTimelineSignature(
     val lastMediaId: String?
 )
 
+@androidx.compose.runtime.Immutable
+data class PlaybackHighlightState(
+    val currentSongId: String? = null,
+    val isPlaying: Boolean = false
+)
+
 data class PlaybackAudioMetadata(
     val mediaId: String? = null,
     val mimeType: String? = null,
@@ -317,6 +323,40 @@ class PlayerViewModel @Inject constructor(
         )
 
     val stablePlayerState: StateFlow<StablePlayerState> = playbackStateHolder.stablePlayerState
+    val playbackHighlightState: StateFlow<PlaybackHighlightState> = playbackStateHolder.stablePlayerState
+        .map { state ->
+            PlaybackHighlightState(
+                currentSongId = state.currentSong?.id,
+                isPlaying = state.isPlaying
+            )
+        }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = PlaybackHighlightState(
+                currentSongId = playbackStateHolder.stablePlayerState.value.currentSong?.id,
+                isPlaying = playbackStateHolder.stablePlayerState.value.isPlaying
+            )
+        )
+    val hasCurrentSongState: StateFlow<Boolean> = playbackStateHolder.stablePlayerState
+        .map { it.currentSong != null && it.currentSong != Song.emptySong() }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = playbackStateHolder.stablePlayerState.value.let {
+                it.currentSong != null && it.currentSong != Song.emptySong()
+            }
+        )
+    val isBufferingState: StateFlow<Boolean> = playbackStateHolder.stablePlayerState
+        .map { it.isBuffering }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = playbackStateHolder.stablePlayerState.value.isBuffering
+        )
     val albumArtPaletteStyle: StateFlow<AlbumArtPaletteStyle> = themePreferencesRepository
         .albumArtPaletteStyleFlow
         .stateIn(

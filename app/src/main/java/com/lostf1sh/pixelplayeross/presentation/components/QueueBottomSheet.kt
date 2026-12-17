@@ -125,6 +125,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
@@ -301,8 +302,11 @@ fun QueueBottomSheet(
         }
     }
 
-    val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val showQueueHistory = settingsState.showQueueHistory
+    val showQueueHistory by remember(settingsViewModel) {
+        settingsViewModel.uiState
+            .map { it.showQueueHistory }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = settingsViewModel.uiState.value.showQueueHistory)
     // Kept as State and read only where it is shown, so a speed change does not recompose
     // the whole sheet.
     val playbackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
@@ -330,20 +334,25 @@ fun QueueBottomSheet(
     var reorderPreviewOrder by remember { mutableStateOf<List<Int>?>(null) }
     var reorderPreviewKeys by remember { mutableStateOf<List<Long>?>(null) }
     var reorderPreviewBaseQueue by remember { mutableStateOf<List<Song>?>(null) }
-    var pendingReorderExpectedIds by remember { mutableStateOf<List<String>?>(null) }
-    var pendingReorderGraceUpdates by remember { mutableIntStateOf(0) }
 
-    var committedDisplaySongIds by remember { mutableStateOf<List<String>>(emptyList()) }
-    var committedDisplayKeys by remember { mutableStateOf<List<Long>>(emptyList()) }
-    var nextStableQueueItemKey by remember { mutableLongStateOf(0L) }
+    class QueueKeySyncHolder {
+        var committedDisplaySongIds: List<String> = emptyList()
+        var committedDisplayKeys: List<Long> = emptyList()
+        var nextStableQueueItemKey: Long = 0L
+        var lastProcessedSignature: Int? = null
+        var pendingReorderExpectedIds: List<String>? = null
+        var pendingReorderGraceUpdates: Int = 0
+        var lastMovedFrom: Int? = null
+        var lastMovedTo: Int? = null
+        val keyToLocalIndex: HashMap<Long, Int> = HashMap()
+        var keyIndexSourceKeys: List<Long>? = null
+    }
+    val keySyncHolder = remember { QueueKeySyncHolder() }
 
-    var reorderPreviewQueueSignature by remember { mutableStateOf<Int?>(null) }
     val displaySongsSignature = remember(displaySongs, queueIndexOffset) {
         (queueIndexOffset * 31) + System.identityHashCode(displaySongs)
     }
 
-    var lastMovedFrom by remember { mutableStateOf<Int?>(null) }
-    var lastMovedTo by remember { mutableStateOf<Int?>(null) }
     var reorderHandleInUse by remember { mutableStateOf(false) }
     val updatedReorderHandleInUse by rememberUpdatedState(reorderHandleInUse)
 
@@ -356,14 +365,17 @@ fun QueueBottomSheet(
             val currentOrder = reorderPreviewOrder
                 ?: List(displaySongCount) { queueIndexOffset + it }
             val currentKeys = reorderPreviewKeys
-                ?: committedDisplayKeys.takeIf { it.size == displaySongCount }
+                ?: keySyncHolder.committedDisplayKeys.takeIf { it.size == displaySongCount }
                 ?: List(displaySongCount) { (queueIndexOffset + it).toLong() }
 
-            val keyToLocalIndex = HashMap<Long, Int>(displaySongCount).apply {
+            val keyToLocalIndex = keySyncHolder.keyToLocalIndex
+            if (keySyncHolder.keyIndexSourceKeys !== currentKeys || keyToLocalIndex.size != displaySongCount) {
+                keyToLocalIndex.clear()
                 for (index in 0 until displaySongCount) {
                     val stableKey = currentKeys.getOrNull(index) ?: (queueIndexOffset + index).toLong()
-                    put(stableKey, index)
+                    keyToLocalIndex[stableKey] = index
                 }
+                keySyncHolder.keyIndexSourceKeys = currentKeys
             }
 
             fun resolveKeyToIndex(key: Any?): Int? {
@@ -377,16 +389,25 @@ fun QueueBottomSheet(
             val toLocalIndex = resolveKeyToIndex(to.key) ?: return@rememberReorderableLazyListState
             if (fromLocalIndex == toLocalIndex) return@rememberReorderableLazyListState
 
-            reorderPreviewOrder = currentOrder.toMutableList().apply {
+            val updatedOrder = currentOrder.toMutableList().apply {
                 add(toLocalIndex, removeAt(fromLocalIndex))
             }
-            reorderPreviewKeys = currentKeys.toMutableList().apply {
+            val updatedKeys = currentKeys.toMutableList().apply {
                 add(toLocalIndex, removeAt(fromLocalIndex))
             }
-            if (lastMovedFrom == null) {
-                lastMovedFrom = fromLocalIndex
+            // Incrementally update only indices in the affected slice instead of rebuilding the whole map.
+            val rangeStart = minOf(fromLocalIndex, toLocalIndex)
+            val rangeEnd = maxOf(fromLocalIndex, toLocalIndex)
+            for (index in rangeStart..rangeEnd) {
+                keyToLocalIndex[updatedKeys[index]] = index
             }
-            lastMovedTo = toLocalIndex
+            keySyncHolder.keyIndexSourceKeys = updatedKeys
+            reorderPreviewOrder = updatedOrder
+            reorderPreviewKeys = updatedKeys
+            if (keySyncHolder.lastMovedFrom == null) {
+                keySyncHolder.lastMovedFrom = fromLocalIndex
+            }
+            keySyncHolder.lastMovedTo = toLocalIndex
         },
     )
     val isReordering by remember {
@@ -395,33 +416,35 @@ fun QueueBottomSheet(
     val updatedIsReordering by rememberUpdatedState(isReordering)
 
     fun remapCommittedKeysForDisplay(newSongs: List<Song>) {
-        if (committedDisplaySongIds.isNotEmpty() && newSongs.isNotEmpty()) {
+        if (keySyncHolder.committedDisplaySongIds.isNotEmpty() && newSongs.isNotEmpty()) {
             val firstNewId = newSongs.first().id
-            val startIndex = committedDisplaySongIds.indexOf(firstNewId)
-            if (startIndex >= 0 && startIndex + newSongs.size <= committedDisplaySongIds.size) {
+            val startIndex = keySyncHolder.committedDisplaySongIds.indexOf(firstNewId)
+            if (startIndex >= 0 && startIndex + newSongs.size <= keySyncHolder.committedDisplaySongIds.size) {
                 var suffixMatches = true
                 for (i in newSongs.indices) {
-                    if (committedDisplaySongIds[startIndex + i] != newSongs[i].id) {
+                    if (keySyncHolder.committedDisplaySongIds[startIndex + i] != newSongs[i].id) {
                         suffixMatches = false
                         break
                     }
                 }
                 if (suffixMatches) {
-                    committedDisplaySongIds = committedDisplaySongIds.subList(startIndex, startIndex + newSongs.size).toList()
-                    committedDisplayKeys = committedDisplayKeys.subList(startIndex, startIndex + newSongs.size).toList()
+                    keySyncHolder.committedDisplaySongIds =
+                        keySyncHolder.committedDisplaySongIds.subList(startIndex, startIndex + newSongs.size).toList()
+                    keySyncHolder.committedDisplayKeys =
+                        keySyncHolder.committedDisplayKeys.subList(startIndex, startIndex + newSongs.size).toList()
                     return
                 }
             }
         }
 
         val reusableKeysBySongId = mutableMapOf<String, ArrayDeque<Long>>()
-        committedDisplaySongIds.forEachIndexed { index, songId ->
-            val key = committedDisplayKeys.getOrNull(index) ?: return@forEachIndexed
+        keySyncHolder.committedDisplaySongIds.forEachIndexed { index, songId ->
+            val key = keySyncHolder.committedDisplayKeys.getOrNull(index) ?: return@forEachIndexed
             reusableKeysBySongId.getOrPut(songId) { ArrayDeque() }.addLast(key)
         }
 
-        var nextKey = nextStableQueueItemKey
-        if (committedDisplaySongIds.isEmpty() && committedDisplayKeys.isEmpty()) {
+        var nextKey = keySyncHolder.nextStableQueueItemKey
+        if (keySyncHolder.committedDisplaySongIds.isEmpty() && keySyncHolder.committedDisplayKeys.isEmpty()) {
             nextKey = queueIndexOffset.toLong()
         }
         val newKeys = ArrayList<Long>(newSongs.size)
@@ -436,56 +459,63 @@ fun QueueBottomSheet(
             }
         }
 
-        committedDisplaySongIds = newSongs.map { it.id }
-        committedDisplayKeys = newKeys
-        nextStableQueueItemKey = nextKey
+        keySyncHolder.committedDisplaySongIds = newSongs.map { it.id }
+        keySyncHolder.committedDisplayKeys = newKeys
+        keySyncHolder.nextStableQueueItemKey = nextKey
     }
 
-    // Reset the local reorder preview only when the queue truly changes. This runs during
-    // composition (not in a LaunchedEffect) so the new queue never renders for a frame with
-    // stale preview keys, which made items flicker or snap back after a reorder.
-    if (reorderPreviewQueueSignature != displaySongsSignature) {
-        val expectedIds = pendingReorderExpectedIds
-        var isProcessed = false
+    // Compute stable key remapping synchronously via non-snapshot holder so no MutableState
+    // is written during composition (avoids backwards-write recompositions) while keeping keys
+    // flicker-free on the exact frame a queue update lands.
+    val shouldClearPreviewAfterQueueSync = remember(displaySongsSignature) {
+        var clearPreview = false
+        if (keySyncHolder.lastProcessedSignature != displaySongsSignature) {
+            val expectedIds = keySyncHolder.pendingReorderExpectedIds
+            var isProcessed = false
 
-        if (expectedIds != null) {
-            val currentDisplayIds = displaySongs.map { it.id }
-            if (currentDisplayIds == expectedIds) {
-                reorderPreviewKeys
-                    ?.takeIf { it.size == displaySongs.size }
-                    ?.let { previewKeys ->
-                        committedDisplaySongIds = currentDisplayIds
-                        committedDisplayKeys = previewKeys
-                    }
-                reorderPreviewOrder = null
-                reorderPreviewKeys = null
-                reorderPreviewBaseQueue = null
-                pendingReorderExpectedIds = null
-                pendingReorderGraceUpdates = 0
+            if (expectedIds != null) {
+                val currentDisplayIds = displaySongs.map { it.id }
+                if (currentDisplayIds == expectedIds) {
+                    reorderPreviewKeys
+                        ?.takeIf { it.size == displaySongs.size }
+                        ?.let { previewKeys ->
+                            keySyncHolder.committedDisplaySongIds = currentDisplayIds
+                            keySyncHolder.committedDisplayKeys = previewKeys
+                        }
+                    keySyncHolder.pendingReorderExpectedIds = null
+                    keySyncHolder.pendingReorderGraceUpdates = 0
+                    remapCommittedKeysForDisplay(displaySongs)
+                    keySyncHolder.lastProcessedSignature = displaySongsSignature
+                    clearPreview = true
+                    isProcessed = true
+                } else if (reorderPreviewOrder != null && keySyncHolder.pendingReorderGraceUpdates > 0) {
+                    keySyncHolder.pendingReorderGraceUpdates -= 1
+                    keySyncHolder.lastProcessedSignature = displaySongsSignature
+                    isProcessed = true
+                } else {
+                    keySyncHolder.pendingReorderExpectedIds = null
+                    keySyncHolder.pendingReorderGraceUpdates = 0
+                    clearPreview = true
+                }
+            }
+
+            if (!isProcessed) {
+                if (keySyncHolder.lastProcessedSignature != null) {
+                    clearPreview = true
+                }
                 remapCommittedKeysForDisplay(displaySongs)
-                reorderPreviewQueueSignature = displaySongsSignature
-                isProcessed = true
-            } else if (reorderPreviewOrder != null && pendingReorderGraceUpdates > 0) {
-                pendingReorderGraceUpdates -= 1
-                reorderPreviewQueueSignature = displaySongsSignature
-                isProcessed = true
-            } else {
-                pendingReorderExpectedIds = null
-                pendingReorderGraceUpdates = 0
-                reorderPreviewOrder = null
-                reorderPreviewKeys = null
-                reorderPreviewBaseQueue = null
+                keySyncHolder.lastProcessedSignature = displaySongsSignature
             }
         }
+        clearPreview
+    }
 
-        if (!isProcessed) {
-            if (reorderPreviewQueueSignature != null) {
-                reorderPreviewOrder = null
-                reorderPreviewKeys = null
-                reorderPreviewBaseQueue = null
-            }
-            remapCommittedKeysForDisplay(displaySongs)
-            reorderPreviewQueueSignature = displaySongsSignature
+    LaunchedEffect(displaySongsSignature, shouldClearPreviewAfterQueueSync) {
+        if (shouldClearPreviewAfterQueueSync) {
+            reorderPreviewOrder = null
+            reorderPreviewKeys = null
+            reorderPreviewBaseQueue = null
+            keySyncHolder.keyIndexSourceKeys = null
         }
     }
 
@@ -522,51 +552,53 @@ fun QueueBottomSheet(
     val updatedOnQueueDrag by rememberUpdatedState(onQueueDrag)
     val updatedOnQueueRelease by rememberUpdatedState(onQueueRelease)
     val updatedQueueSheetOffset by rememberUpdatedState(queueSheetOffset)
+    val updatedOnReorder by rememberUpdatedState(onReorder)
+    val updatedQueue by rememberUpdatedState(queue)
+    val updatedQueueIndexOffset by rememberUpdatedState(queueIndexOffset)
 
-    val isAnyItemDragging = reorderableState.isAnyItemDragging
-    var wasDragging by remember { mutableStateOf(false) }
+    // Commit reorder outside Composition when the drag ends; reorderPreviewOrder stays live
+    // until the queue emission confirms the new order so the dropped item never snaps back.
+    LaunchedEffect(isReordering) {
+        if (isReordering) return@LaunchedEffect
+        val fromIndex = keySyncHolder.lastMovedFrom
+        val toIndex = keySyncHolder.lastMovedTo
+        keySyncHolder.lastMovedFrom = null
+        keySyncHolder.lastMovedTo = null
+        if (fromIndex == null || toIndex == null) return@LaunchedEffect
 
-    // Commit the reorder in the same composition the drag ends, instead of one frame later
-    // from a LaunchedEffect, so the dropped item never renders at its old position.
-    if (wasDragging && !isAnyItemDragging) {
-        wasDragging = false
-        val fromIndex = lastMovedFrom
-        val toIndex = lastMovedTo
-
-        lastMovedFrom = null
-        lastMovedTo = null
-
-        val fromQueueIndex = fromIndex?.plus(queueIndexOffset)
-        val toQueueIndex = toIndex?.plus(queueIndexOffset)
-        if (fromQueueIndex != null && toQueueIndex != null &&
-            fromQueueIndex in queue.indices && toQueueIndex in queue.indices &&
+        val currentQueue = updatedQueue
+        val offset = updatedQueueIndexOffset
+        val fromQueueIndex = fromIndex + offset
+        val toQueueIndex = toIndex + offset
+        if (fromQueueIndex in currentQueue.indices && toQueueIndex in currentQueue.indices &&
             fromQueueIndex != toQueueIndex
         ) {
-            val previewBase = reorderPreviewBaseQueue ?: queue
+            val previewBase = reorderPreviewBaseQueue ?: currentQueue
             val expectedIds = reorderPreviewOrder
                 ?.mapNotNull { previewBase.getOrNull(it)?.id }
-                ?.takeIf { it.size == displaySongCount }
-            pendingReorderExpectedIds = expectedIds
-            pendingReorderGraceUpdates = if (expectedIds != null) 6 else 0
-            // Keep reorderPreviewOrder alive so items don't snap back
-            // while we wait for the new queue data to propagate.
-            onReorder(fromQueueIndex, toQueueIndex)
+                ?.takeIf { it.size == (currentQueue.size - offset).coerceAtLeast(0) }
+            keySyncHolder.pendingReorderExpectedIds = expectedIds
+            keySyncHolder.pendingReorderGraceUpdates = if (expectedIds != null) 6 else 0
+            updatedOnReorder(fromQueueIndex, toQueueIndex)
         } else {
             reorderPreviewOrder = null
             reorderPreviewKeys = null
             reorderPreviewBaseQueue = null
-            pendingReorderExpectedIds = null
-            pendingReorderGraceUpdates = 0
+            keySyncHolder.pendingReorderExpectedIds = null
+            keySyncHolder.pendingReorderGraceUpdates = 0
+            keySyncHolder.keyIndexSourceKeys = null
         }
-    } else if (isAnyItemDragging) {
-        wasDragging = true
     }
 
-    val activeKeys = reorderPreviewKeys
-        ?: committedDisplayKeys.takeIf { it.size == displaySongCount }
-    val activeSongSource = reorderPreviewBaseQueue ?: queue
+    val effectivePreviewOrder = if (shouldClearPreviewAfterQueueSync) null else reorderPreviewOrder
+    val effectivePreviewKeys = if (shouldClearPreviewAfterQueueSync) null else reorderPreviewKeys
+    val effectivePreviewBaseQueue = if (shouldClearPreviewAfterQueueSync) null else reorderPreviewBaseQueue
+
+    val activeKeys = effectivePreviewKeys
+        ?: keySyncHolder.committedDisplayKeys.takeIf { it.size == displaySongCount }
+    val activeSongSource = effectivePreviewBaseQueue ?: queue
     fun activeQueueIndexAt(index: Int): Int =
-        reorderPreviewOrder?.getOrNull(index) ?: (queueIndexOffset + index)
+        effectivePreviewOrder?.getOrNull(index) ?: (queueIndexOffset + index)
 
     fun activeKeyAt(index: Int): Long =
         activeKeys?.getOrNull(index) ?: (queueIndexOffset + index).toLong()
@@ -1939,18 +1971,16 @@ fun QueuePlaylistSongItem(
         targetValue = if (isCurrentSong) 60.dp else 22.dp,
         label = "cornerRadiusAnimation"
     )
-
-    val itemShape = RoundedCornerShape(cornerRadius)
+    val itemShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
 
     val albumCornerRadius by animateDpAsState(
         targetValue = if (isCurrentSong) 60.dp else 8.dp,
-        label = "cornerRadiusAnimation"
+        label = "albumCornerRadiusAnimation"
     )
-
-    val albumShape = RoundedCornerShape(albumCornerRadius)
+    val albumShape = remember(albumCornerRadius) { RoundedCornerShape(albumCornerRadius) }
 
     val elevation by animateDpAsState(
-        targetValue = if (isDragging) 4.dp else 1.dp,
+        targetValue = if (isDragging) 4.dp else 0.dp,
         label = "elevationAnimation"
     )
 
@@ -1964,92 +1994,92 @@ fun QueuePlaylistSongItem(
     val density = LocalDensity.current
 
     val dismissOffsetAnimatable = remember(swipeStateIdentity) { Animatable(0f) }
-    var itemWidthPx by remember { mutableStateOf(0f) }
+    // Plain holder updated in onSizeChanged so measuring the row never triggers recomposition.
+    val itemWidthPxHolder = remember { floatArrayOf(0f) }
 
-    val dismissHandler = remember(swipeStateIdentity, dismissEnabled, itemWidthPx) {
-        if (dismissEnabled && itemWidthPx > 0f) {
+    val dismissHandler = remember(swipeStateIdentity, dismissEnabled) {
+        if (dismissEnabled) {
             QueueItemDismissGestureHandler(
                 scope = dismissScope,
                 density = density,
                 hapticView = hapticView,
                 appHapticsConfig = appHapticsConfig,
                 offsetAnimatable = dismissOffsetAnimatable,
-                itemWidthPx = itemWidthPx,
+                itemWidthPxProvider = { itemWidthPxHolder[0] },
                 onDismiss = onDismissSong
             )
         } else null
     }
 
-    val isSwipeTargeted = dismissHandler?.isInDismissZone == true
-    val currentOffsetPx = dismissOffsetAnimatable.value
-    val revealWidthPx = (-currentOffsetPx).coerceAtLeast(0f)
-    val revealProgress = if (density.density > 0f) {
-        (revealWidthPx / (56.dp.value * density.density)).coerceIn(0f, 1f)
-    } else 0f
-
-    val dismissBackgroundColor by animateColorAsState(
-        targetValue = if (isSwipeTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = 0.82f),
-        animationSpec = tween(durationMillis = 150),
-        label = "dismissBackgroundColor"
-    )
-    val dismissIconAlpha by animateFloatAsState(
-        targetValue = revealProgress * if (isSwipeTargeted) 1f else 0.88f,
-        animationSpec = tween(durationMillis = 120),
-        label = "dismissIconAlpha"
-    )
-    val dismissIconScale by animateFloatAsState(
-        targetValue = if (isSwipeTargeted) 1.08f else 0.95f,
-        animationSpec = tween(durationMillis = 120),
-        label = "dismissIconScale"
-    )
-
-    var surfaceHeightPx by remember { mutableStateOf(0f) }
+    val isSwiping by remember(dismissOffsetAnimatable) {
+        derivedStateOf { dismissOffsetAnimatable.value < -0.5f }
+    }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .onGloballyPositioned { coordinates ->
-                val measuredWidth = coordinates.size.width.toFloat()
-                if (measuredWidth != itemWidthPx) itemWidthPx = measuredWidth
+            .onSizeChanged { size ->
+                itemWidthPxHolder[0] = size.width.toFloat()
             }
     ) {
-        if (revealWidthPx > 0f && surfaceHeightPx > 0f) {
+        if (isSwiping) {
+            val isSwipeTargeted = dismissHandler?.isInDismissZone == true
+            val currentOffsetPx = dismissOffsetAnimatable.value
+            val revealWidthPx = (-currentOffsetPx).coerceAtLeast(0f)
+            val revealProgress = if (density.density > 0f) {
+                (revealWidthPx / (56.dp.value * density.density)).coerceIn(0f, 1f)
+            } else 0f
+            val dismissBackgroundColor by animateColorAsState(
+                targetValue = if (isSwipeTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = 0.82f),
+                animationSpec = tween(durationMillis = 150),
+                label = "dismissBackgroundColor"
+            )
+            val dismissIconAlphaState = animateFloatAsState(
+                targetValue = revealProgress * if (isSwipeTargeted) 1f else 0.88f,
+                animationSpec = tween(durationMillis = 120),
+                label = "dismissIconAlpha"
+            )
+            val dismissIconScaleState = animateFloatAsState(
+                targetValue = if (isSwipeTargeted) 1.08f else 0.95f,
+                animationSpec = tween(durationMillis = 120),
+                label = "dismissIconScale"
+            )
             val revealWidthDp = with(density) { revealWidthPx.toDp() }
-            val surfaceHeightDp = with(density) { surfaceHeightPx.toDp() }
             Box(
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp)
-                    .height(surfaceHeightDp)
-                    .width(revealWidthDp)
-                    .clip(CircleShape)
-                    .background(dismissBackgroundColor),
+                    .matchParentSize()
+                    .padding(end = 12.dp),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.rounded_close_24),
-                    contentDescription = stringResource(R.string.presentation_batch_e_cd_dismiss_song),
+                Box(
                     modifier = Modifier
-                        .padding(end = 16.dp)
-                        .graphicsLayer {
-                            alpha = dismissIconAlpha
-                            scaleX = dismissIconScale
-                            scaleY = dismissIconScale
-                        },
-                    tint = colors.onErrorContainer
-                )
+                        .fillMaxHeight()
+                        .width(revealWidthDp)
+                        .clip(CircleShape)
+                        .background(dismissBackgroundColor),
+                    contentAlignment = Alignment.CenterEnd
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.rounded_close_24),
+                        contentDescription = stringResource(R.string.presentation_batch_e_cd_dismiss_song),
+                        modifier = Modifier
+                            .padding(end = 16.dp)
+                            .graphicsLayer {
+                                alpha = dismissIconAlphaState.value
+                                val iconScale = dismissIconScaleState.value
+                                scaleX = iconScale
+                                scaleY = iconScale
+                            },
+                        tint = colors.onErrorContainer
+                    )
+                }
             }
         }
 
         Surface(
             modifier = Modifier
-                .graphicsLayer { translationX = currentOffsetPx }
-                .onGloballyPositioned { coordinates ->
-                    val h = coordinates.size.height.toFloat()
-                    if (h != surfaceHeightPx) surfaceHeightPx = h
-                }
+                .graphicsLayer { translationX = dismissOffsetAnimatable.value }
                 .padding(horizontal = 12.dp)
-                .clip(itemShape)
                 .then(
                     if (selectionChecked != null) {
                         Modifier.semantics { selected = selectionChecked }
@@ -2058,14 +2088,12 @@ fun QueuePlaylistSongItem(
                 .then(
                     if (onLongClick != null) {
                         Modifier.combinedClickable(
-                            enabled = currentOffsetPx == 0f,
-                            onClick = onClick,
-                            onLongClick = onLongClick
+                            onClick = { if (dismissOffsetAnimatable.value == 0f) onClick() },
+                            onLongClick = { if (dismissOffsetAnimatable.value == 0f) onLongClick() }
                         )
                     } else {
                         Modifier.clickable(
-                            enabled = currentOffsetPx == 0f,
-                            onClick = onClick
+                            onClick = { if (dismissOffsetAnimatable.value == 0f) onClick() }
                         )
                     }
                 ),
@@ -2078,7 +2106,7 @@ fun QueuePlaylistSongItem(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                AnimatedVisibility(visible = isDragHandleVisible) {
+                if (isDragHandleVisible) {
                     dragHandle()
                 }
 
@@ -2112,9 +2140,7 @@ fun QueuePlaylistSongItem(
                         model = song.albumArtUriString,
                         shape = albumShape,
                         contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
-                        modifier = Modifier
-                            .size(42.dp)
-                            .clip(albumShape),
+                        modifier = Modifier.size(42.dp),
                         contentScale = ContentScale.Crop,
                         targetSize = SmartImageCompactListTargetSize
                     )
@@ -2188,7 +2214,7 @@ fun QueuePlaylistSongItem(
                         }
                     }
 
-                    AnimatedVisibility(visible = isRemoveButtonVisible && !enableSwipeToDismiss) {
+                    if (isRemoveButtonVisible && !enableSwipeToDismiss) {
                         FilledIconButton(
                             onClick = onRemoveClick,
                             colors = IconButtonDefaults.filledIconButtonColors(

@@ -5,12 +5,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalDensity
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -43,11 +43,9 @@ fun SineWaveLine(
     samples: Int = 400,
     cap: StrokeCap = StrokeCap.Round
 ) {
-    val density = LocalDensity.current
-
-    val currentPhase = if (animate == true) {
+    val animatedPhaseState: State<Float>? = if (animate == true) {
         val infiniteTransition = rememberInfiniteTransition(label = "SineWaveAnimation")
-        val animatedPhase by infiniteTransition.animateFloat(
+        infiniteTransition.animateFloat(
             initialValue = 0f,
             targetValue = 2f * PI.toFloat(),
             animationSpec = infiniteRepeatable(
@@ -56,43 +54,50 @@ fun SineWaveLine(
             ),
             label = "phaseAnimation"
         )
-        animatedPhase
     } else {
-        phase
+        null
     }
 
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-        val centerY = h / 2f
+    Spacer(
+        modifier = modifier.drawWithCache {
+            val strokePx = strokeWidth.toPx()
+            val ampPx = amplitude.toPx()
+            val stroke = Stroke(width = strokePx, cap = cap, join = StrokeJoin.Round)
+            val path = Path()
+            val twoPiWaves = 2f * PI.toFloat() * waves
 
-        val strokePx = with(density) { strokeWidth.toPx() }
-        val ampPx = with(density) { amplitude.toPx() }
+            fun fillWavePath(currentPhase: Float) {
+                val w = size.width
+                val centerY = size.height / 2f
+                path.rewind()
+                if (w <= 0f || samples < 2) return
+                val step = w / (samples - 1)
+                path.moveTo(0f, centerY + (ampPx * sin(currentPhase)))
+                for (i in 1 until samples) {
+                    val x = i * step
+                    val theta = (x / w) * twoPiWaves + currentPhase
+                    path.lineTo(x, centerY + ampPx * sin(theta))
+                }
+            }
 
-        if (w <= 0f || samples < 2) return@Canvas
+            if (animatedPhaseState == null) {
+                fillWavePath(phase)
+            }
 
-        val path = Path().apply {
-            val step = w / (samples - 1)
-            moveTo(0f, centerY + (ampPx * sin(currentPhase)))
-            for (i in 1 until samples) {
-                val x = i * step
-                val theta = (x / w) * (2f * PI.toFloat() * waves) + currentPhase
-                val y = centerY + ampPx * sin(theta)
-                lineTo(x, y)
+            onDrawBehind {
+                if (size.width <= 0f || samples < 2) return@onDrawBehind
+                if (animatedPhaseState != null) {
+                    fillWavePath(animatedPhaseState.value)
+                }
+                drawPath(
+                    path = path,
+                    color = color,
+                    style = stroke,
+                    alpha = alpha
+                )
             }
         }
-
-        drawPath(
-            path = path,
-            color = color,
-            style = Stroke(
-                width = strokePx,
-                cap = cap,
-                join = StrokeJoin.Round
-            ),
-            alpha = alpha
-        )
-    }
+    )
 }
 
 /**

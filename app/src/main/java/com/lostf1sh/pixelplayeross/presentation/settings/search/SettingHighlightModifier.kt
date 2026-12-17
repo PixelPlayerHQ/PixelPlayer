@@ -19,7 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
@@ -86,71 +86,83 @@ fun Modifier.settingHighlight(
     highlightKey: String?,
     shape: Shape = DefaultSettingHighlightShape,
     onHighlightFinished: (() -> Unit)? = null
-): Modifier = composed {
-    val target = LocalSettingsHighlightTarget.current
-    if (target == null || highlightKey != itemKey || target.itemKey != itemKey) {
-        return@composed this
+): Modifier {
+    if (highlightKey == null || highlightKey != itemKey) {
+        return this
     }
-    // A row composed again after it was brought into view, such as a lazy item scrolled back
-    // in, stays plain. Read once, so consuming does not cancel the pulse that is playing.
-    val alreadyConsumed = remember(target) { target.isConsumed }
-    if (alreadyConsumed) {
-        return@composed this
-    }
-
-    val highlightAlpha = remember { Animatable(0f) }
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val bringIntoViewRequester = remember { BringIntoViewRequester() }
-    // Only the effect reads the size, so writing it never recomposes the row.
-    var size by remember { mutableStateOf(IntSize.Zero) }
-    val density = LocalDensity.current
-    val currentOnFinished by rememberUpdatedState(onHighlightFinished)
-
-    LaunchedEffect(target) {
-        // Let the destination finish its enter transition and first layout pass.
-        delay(250)
-        // Ask for room above and below the row so it lands clear of the collapsing top
-        // bar and the mini player instead of flush against the viewport edges.
-        val topRoom = with(density) { 200.dp.toPx() }
-        val bottomRoom = with(density) { 140.dp.toPx() }
-        try {
-            bringIntoViewRequester.bringIntoView(
-                Rect(0f, -topRoom, size.width.toFloat(), size.height + bottomRoom)
-            )
-        } catch (e: CancellationException) {
-            // A user scroll cancels the request but not this effect, so still pulse then;
-            // rethrow only when the effect itself was cancelled.
-            currentCoroutineContext().ensureActive()
+    return composed {
+        val target = LocalSettingsHighlightTarget.current
+        if (target == null || target.itemKey != itemKey) {
+            return@composed this
         }
-        // The user has seen the row now. Record it before the pulse, so leaving mid-pulse
-        // (opening the row, rotating) does not replay it when the destination comes back.
-        target.consume()
-        delay(150)
+        // A row composed again after it was brought into view, such as a lazy item scrolled back
+        // in, stays plain. Read once, so consuming does not cancel the pulse that is playing.
+        val alreadyConsumed = remember(target) { target.isConsumed }
+        if (alreadyConsumed) {
+            return@composed this
+        }
 
-        // Pulse 1: initial bright glow burst
-        highlightAlpha.animateTo(0.60f, animationSpec = tween(250, easing = FastOutSlowInEasing))
-        highlightAlpha.animateTo(0.20f, animationSpec = tween(250, easing = FastOutSlowInEasing))
-        // Pulse 2: sustained glow holding focus, then fading out gracefully
-        highlightAlpha.animateTo(0.50f, animationSpec = tween(250, easing = FastOutSlowInEasing))
-        highlightAlpha.animateTo(0f, animationSpec = tween(2000, easing = FastOutSlowInEasing))
+        val highlightAlpha = remember { Animatable(0f) }
+        val primaryColor = MaterialTheme.colorScheme.primary
+        val bringIntoViewRequester = remember { BringIntoViewRequester() }
+        // Only the effect reads the size, so writing it never recomposes the row.
+        var size by remember { mutableStateOf(IntSize.Zero) }
+        val density = LocalDensity.current
+        val currentOnFinished by rememberUpdatedState(onHighlightFinished)
 
-        currentOnFinished?.invoke()
-    }
-
-    this
-        .bringIntoViewRequester(bringIntoViewRequester)
-        .onSizeChanged { size = it }
-        .drawWithContent {
-            drawContent()
-            // Read in the draw phase so the pulse redraws without recomposing the row.
-            val alpha = highlightAlpha.value
-            if (alpha > 0f && !this.size.isEmpty()) {
-                drawOutline(
-                    outline = shape.createOutline(this.size, layoutDirection, this),
-                    color = primaryColor.copy(alpha = alpha)
+        LaunchedEffect(target) {
+            // Let the destination finish its enter transition and first layout pass.
+            delay(250)
+            // Ask for room above and below the row so it lands clear of the collapsing top
+            // bar and the mini player instead of flush against the viewport edges.
+            val topRoom = with(density) { 200.dp.toPx() }
+            val bottomRoom = with(density) { 140.dp.toPx() }
+            try {
+                bringIntoViewRequester.bringIntoView(
+                    Rect(0f, -topRoom, size.width.toFloat(), size.height + bottomRoom)
                 )
+            } catch (e: CancellationException) {
+                // A user scroll cancels the request but not this effect, so still pulse then;
+                // rethrow only when the effect itself was cancelled.
+                currentCoroutineContext().ensureActive()
             }
+            // The user has seen the row now. Record it before the pulse, so leaving mid-pulse
+            // (opening the row, rotating) does not replay it when the destination comes back.
+            target.consume()
+            delay(150)
+
+            // Pulse 1: initial bright glow burst
+            highlightAlpha.animateTo(0.60f, animationSpec = tween(250, easing = FastOutSlowInEasing))
+            highlightAlpha.animateTo(0.20f, animationSpec = tween(250, easing = FastOutSlowInEasing))
+            // Pulse 2: sustained glow holding focus, then fading out gracefully
+            highlightAlpha.animateTo(0.50f, animationSpec = tween(250, easing = FastOutSlowInEasing))
+            highlightAlpha.animateTo(0f, animationSpec = tween(2000, easing = FastOutSlowInEasing))
+
+            currentOnFinished?.invoke()
         }
+
+        this
+            .bringIntoViewRequester(bringIntoViewRequester)
+            .onSizeChanged { size = it }
+            .drawWithCache {
+                val cachedOutline = if (!this.size.isEmpty()) {
+                    shape.createOutline(this.size, layoutDirection, this)
+                } else {
+                    null
+                }
+                onDrawWithContent {
+                    drawContent()
+                    // Read in the draw phase so the pulse redraws without recomposing the row.
+                    val alpha = highlightAlpha.value
+                    if (alpha > 0f && cachedOutline != null) {
+                        drawOutline(
+                            outline = cachedOutline,
+                            color = primaryColor.copy(alpha = alpha)
+                        )
+                    }
+                }
+            }
+    }
 }
 
 /** Overload for positional argument compatibility when passing callback without shape. */

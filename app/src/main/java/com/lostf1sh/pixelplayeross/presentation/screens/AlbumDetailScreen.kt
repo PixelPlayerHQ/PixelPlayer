@@ -139,10 +139,8 @@ fun AlbumDetailScreen(
     playlistViewModel: PlaylistViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    val isMiniPlayerVisible by remember {
-        derivedStateOf { stablePlayerState.currentSong != null }
-    }
+    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
+    val isMiniPlayerVisible by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val favoriteIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
@@ -245,11 +243,16 @@ fun AlbumDetailScreen(
                 }
                 val albumDurationMs = remember(songs) { songs.sumOf { it.duration } }
                 val songIdsInScope = remember(songs) { songs.mapTo(HashSet()) { it.id } }
-                val currentSongId = stablePlayerState.currentSong?.id
-                val heroPlayState = when {
-                    currentSongId == null || currentSongId !in songIdsInScope -> HeroPlayState.Idle
-                    stablePlayerState.isPlaying -> HeroPlayState.Playing
-                    else -> HeroPlayState.Paused
+                val heroPlayState by remember(songIdsInScope, playbackHighlightState) {
+                    derivedStateOf {
+                        val highlight = playbackHighlightState.value
+                        val currentSongId = highlight.currentSongId
+                        when {
+                            currentSongId == null || currentSongId !in songIdsInScope -> HeroPlayState.Idle
+                            highlight.isPlaying -> HeroPlayState.Playing
+                            else -> HeroPlayState.Paused
+                        }
+                    }
                 }
                 // The bar only needs a background once content actually slides under it.
                 val barScrimFadePx = with(density) { 24.dp.toPx() }
@@ -528,7 +531,7 @@ fun AlbumDetailScreen(
                                 LibraryPlaybackAwareSongItem(
                                     modifier = Modifier.padding(end = scrollbarInset),
                                     song = song,
-                                    playerViewModel = playerViewModel,
+                                    playbackHighlightState = playbackHighlightState,
                                     customShape = getSegmentedItemShape(index, discSongs.size),
                                     showAlbumArt = false,
                                     onSwipeToQueue = swipeToQueue?.let { { it(song) } },

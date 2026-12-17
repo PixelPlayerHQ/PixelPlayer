@@ -231,10 +231,14 @@ fun LibraryFavoritesTab(
                 }
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
+                    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
+                    val showScrollbar by remember(listState) {
+                        androidx.compose.runtime.derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
+                    }
                     LazyColumn(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
+                            .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
                             .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                             .dragToSelect(
                                 state = dragSelectState,
@@ -259,7 +263,7 @@ fun LibraryFavoritesTab(
                             if (song != null) {
                                 LibraryPlaybackAwareSongItem(
                                     song = song,
-                                    playerViewModel = playerViewModel,
+                                    playbackHighlightState = playbackHighlightState,
                                     customShape = itemShape,
                                     onMoreOptionsClick = { onMoreOptionsClick(song) },
                                     isSelected = selectedSongIds.contains(song.id),

@@ -118,6 +118,46 @@ internal fun shouldDisableAudioOffloadByDefaultForDevice(
     return sdkInt >= 35 && (isReportedLxxFamily || isMtkLavaVariant)
 }
 
+/**
+ * Hardware audio offload is disabled by default (matching Media3/ExoPlayer's own default).
+ *
+ * Across many Android Audio HALs, DSPs, and Bluetooth A2DP offload stacks, continuous
+ * screen-off playback triggers gapless offload reuse (`setOffloadEndOfStream`) or async
+ * offloaded `AudioTrack` recreation on track boundaries that can silently produce zero audio
+ * while ExoPlayer remains in `STATE_READY` / `isPlaying == true` and advances its position
+ * via wall-clock estimation. Using the standard PCM `AudioTrack` path avoids these silent
+ * lock-screen track transitions across all devices while keeping local decode CPU overhead minimal.
+ */
+internal const val DEFAULT_AUDIO_OFFLOAD_ENABLED = false
+
+internal fun shouldEnableAudioOffloadByDefaultForDevice(
+    manufacturer: String,
+    brand: String,
+    model: String,
+    hardware: String,
+    sdkInt: Int
+): Boolean {
+    return DEFAULT_AUDIO_OFFLOAD_ENABLED && !shouldDisableAudioOffloadByDefaultForDevice(
+        manufacturer = manufacturer,
+        brand = brand,
+        model = model,
+        hardware = hardware,
+        sdkInt = sdkInt
+    )
+}
+
+internal fun shouldRecoverFromAudioSinkError(
+    playWhenReady: Boolean,
+    transitionRunning: Boolean,
+    mediaItemCount: Int,
+    nowMs: Long,
+    lastRecoveryAtMs: Long,
+    cooldownMs: Long = 10_000L
+): Boolean {
+    if (!playWhenReady || transitionRunning || mediaItemCount <= 0) return false
+    return lastRecoveryAtMs <= 0L || (nowMs - lastRecoveryAtMs) >= cooldownMs
+}
+
 internal fun shouldTriggerAudioOffloadStallFallback(
     audioOffloadEnabled: Boolean,
     transitionRunning: Boolean,
@@ -249,7 +289,7 @@ class DualPlayerEngine @Inject constructor(
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     var hiFiModeEnabled: Boolean = false
         private set
-    private var audioOffloadEnabled = !shouldDisableAudioOffloadByDefault()
+    private var audioOffloadEnabled = shouldEnableAudioOffloadByDefault()
     private var transitionJob: Job? = null
     private var bufferingFallbackJob: Job? = null
     private var transitionRunning = false
@@ -286,6 +326,7 @@ class DualPlayerEngine @Inject constructor(
     private var isFocusLossPause = false
     private var lastPlayWhenReadyAtMs: Long = 0L
     private var lastPlayingAtMs: Long = 0L
+    private var lastAudioSinkRecoveryAtMs: Long = 0L
     // Used to distinguish a STATE_BUFFERING caused by a user seek from a real HAL offload
     // reset (where audio underflows mid-playback). Without this, seeking shortly after
     // playback starts re-enters BUFFERING within the HAL-reset window and triggers a full
@@ -405,42 +446,46 @@ class DualPlayerEngine @Inject constructor(
         }
 
         /**
-         * Fires when ExoPlayer believes the audio HAL is producing output via
-         * offload and the renderer thread can stop polling — at that point the
-         * CPU genuinely doesn't need a wake lock to keep playing audio. When
-         * [sleepingForOffload] flips back to false (track change, format
-         * mismatch, fallback path), restore [C.WAKE_MODE_LOCAL] so the
-         * non-offload PCM path keeps the CPU awake correctly.
-         *
-         * Battery: this is what actually lets the SoC race-to-sleep during
-         * music playback. The static [C.WAKE_MODE_LOCAL] we set at build time
-         * is the safe default; this callback is the dynamic optimisation.
+         * Media3's `ExoPlayerImpl.updateWakeAndWifiLock()` already releases and re-acquires its
+         * `PARTIAL_WAKE_LOCK` based on `isSleepingForOffload()`. Do NOT call
+         * `setWakeMode(C.WAKE_MODE_NONE)` here: doing so disables Media3's `WakeLockManager`
+         * completely, preventing automatic wake-lock re-acquisition when ExoPlayer wakes up
+         * for track-to-track transitions while the screen is locked.
          */
         @Suppress("UnsafeOptInUsageError")
         override fun onSleepingForOffloadChanged(sleepingForOffload: Boolean) {
-            if (!::playerA.isInitialized) return
-            // Only override the wake mode for local media. Remote schemes need
-            // C.WAKE_MODE_NETWORK to keep the wifi lock; we never want to drop
-            // that to NONE.
-            val baseMode = wakeModeFor(playerA.currentMediaItem)
-            val desiredMode = if (sleepingForOffload && baseMode == C.WAKE_MODE_LOCAL) {
-                C.WAKE_MODE_NONE
-            } else {
-                baseMode
-            }
-            if (currentWakeMode == desiredMode) return
+            Timber.tag("DualPlayerEngine").d(
+                "onSleepingForOffloadChanged(sleepingForOffload=%b, wakeMode=%d)",
+                sleepingForOffload,
+                currentWakeMode
+            )
+        }
 
-            try {
-                playerA.setWakeMode(desiredMode)
-                playerB?.setWakeMode(desiredMode)
-                currentWakeMode = desiredMode
-                Timber.tag("DualPlayerEngine").d(
-                    "Wake mode -> %d (sleepingForOffload=%b)",
-                    desiredMode,
-                    sleepingForOffload
+        override fun onAudioSinkError(
+            eventTime: AnalyticsListener.EventTime,
+            audioSinkError: Exception
+        ) {
+            Timber.tag("DualPlayerEngine").e(audioSinkError, "AudioSink error during playback")
+            if (audioOffloadEnabled) {
+                disableAudioOffloadForSession(
+                    reason = "AudioSink error: ${audioSinkError.javaClass.simpleName}: ${audioSinkError.message}"
                 )
-            } catch (e: Exception) {
-                Timber.tag("DualPlayerEngine").w(e, "Failed to apply offload-aware wake mode")
+                return
+            }
+
+            val now = SystemClock.elapsedRealtime()
+            if (::playerA.isInitialized && shouldRecoverFromAudioSinkError(
+                    playWhenReady = playerA.playWhenReady,
+                    transitionRunning = transitionRunning,
+                    mediaItemCount = playerA.mediaItemCount,
+                    nowMs = now,
+                    lastRecoveryAtMs = lastAudioSinkRecoveryAtMs
+                )
+            ) {
+                lastAudioSinkRecoveryAtMs = now
+                rebuildPlayersPreservingMasterState(
+                    logMessage = "Recovered player after AudioSink error: ${audioSinkError.javaClass.simpleName}"
+                )
             }
         }
 
@@ -785,6 +830,7 @@ class DualPlayerEngine @Inject constructor(
         playerA = buildPlayer()
 
         addMasterPlayerListeners(playerA)
+        applyWakeModeForCurrentItem(force = true)
 
         _activeAudioSessionId.value = playerA.audioSessionId
         isReleased = false
@@ -888,23 +934,23 @@ class DualPlayerEngine @Inject constructor(
 
     private var currentWakeMode: Int = C.WAKE_MODE_LOCAL
 
-    private fun applyWakeModeForCurrentItem() {
+    private fun applyWakeModeForCurrentItem(force: Boolean = false) {
         if (!::playerA.isInitialized) return
         val mode = wakeModeFor(playerA.currentMediaItem)
-        if (currentWakeMode == mode) return
-        
+        if (!force && currentWakeMode == mode) return
+
         try {
             playerA.setWakeMode(mode)
             playerB?.setWakeMode(mode)
             currentWakeMode = mode
-            Timber.tag("DualPlayerEngine").d("Wake mode updated to %d", mode)
+            Timber.tag("DualPlayerEngine").d("Wake mode updated to %d (force=%b)", mode, force)
         } catch (e: Exception) {
             Timber.tag("DualPlayerEngine").w(e, "Failed to update wake mode")
         }
     }
 
-    private fun shouldDisableAudioOffloadByDefault(): Boolean {
-        return shouldDisableAudioOffloadByDefaultForDevice(
+    private fun shouldEnableAudioOffloadByDefault(): Boolean {
+        return shouldEnableAudioOffloadByDefaultForDevice(
             manufacturer = Build.MANUFACTURER,
             brand = Build.BRAND,
             model = Build.MODEL,
@@ -971,8 +1017,8 @@ class DualPlayerEngine @Inject constructor(
             playerA.shuffleModeEnabled = shuffleMode
             playerA.prepare()
             playerA.playWhenReady = desiredPlayWhenReady
-            applyWakeModeForCurrentItem()
         }
+        applyWakeModeForCurrentItem(force = true)
 
         _activeAudioSessionId.value = playerA.audioSessionId
         onPlayerSwappedListeners.forEach { it(playerA) }
@@ -1028,7 +1074,7 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
-    private fun buildPlayer(): ExoPlayer {
+    private fun buildPlayer(allowAudioOffload: Boolean = true): ExoPlayer {
         val mediaCodecSelector = MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
             val decoderInfos = MediaCodecSelector.DEFAULT.getDecoderInfos(
                 mimeType,
@@ -1125,6 +1171,7 @@ class DualPlayerEngine @Inject constructor(
             .setFlacExtractorFlags(FlacExtractor.FLAG_DISABLE_ID3_METADATA)
 
         val loadControl = buildAdaptiveLoadControl()
+        val useAudioOffload = allowAudioOffload && audioOffloadEnabled
 
         return ExoPlayer.Builder(context, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(resolvingFactory, extractorsFactory))
@@ -1133,7 +1180,7 @@ class DualPlayerEngine @Inject constructor(
             setAudioAttributes(audioAttributes, false)
             val offloadPreferences = TrackSelectionParameters.AudioOffloadPreferences.Builder()
                 .setAudioOffloadMode(
-                    if (audioOffloadEnabled) {
+                    if (useAudioOffload) {
                         TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_ENABLED
                     } else {
                         TrackSelectionParameters.AudioOffloadPreferences.AUDIO_OFFLOAD_MODE_DISABLED
@@ -1151,7 +1198,7 @@ class DualPlayerEngine @Inject constructor(
 
     private fun getOrCreateAuxiliaryPlayer(): ExoPlayer {
         playerB?.let { return it }
-        return buildPlayer().also { player ->
+        return buildPlayer(allowAudioOffload = false).also { player ->
             player.setWakeMode(currentWakeMode)
             playerB = player
         }
@@ -1448,6 +1495,7 @@ class DualPlayerEngine @Inject constructor(
         playerA.pauseAtEndOfMediaItems = false
         playerB?.pauseAtEndOfMediaItems = false
         addMasterPlayerListeners(playerA)
+        applyWakeModeForCurrentItem(force = true)
         if (playerA.playWhenReady) requestAudioFocus()
 
         onPlayerSwappedListeners.forEach { it(playerA) }

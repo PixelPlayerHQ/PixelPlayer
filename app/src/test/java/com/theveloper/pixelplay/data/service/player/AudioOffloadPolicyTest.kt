@@ -195,4 +195,80 @@ class AudioOffloadPolicyTest {
 
         assertThat(shouldDisable).isFalse()
     }
+
+    @Test
+    fun defaultEnablePolicy_disablesOffloadByDefaultForLockScreenReliability() {
+        val enabled = shouldEnableAudioOffloadByDefaultForDevice(
+            manufacturer = "Google",
+            brand = "google",
+            model = "Pixel 9",
+            hardware = "tokay",
+            sdkInt = 35
+        )
+
+        assertThat(DEFAULT_AUDIO_OFFLOAD_ENABLED).isFalse()
+        assertThat(enabled).isFalse()
+    }
+
+    @Test
+    fun audioSinkRecovery_triggersOnceAndRespectsCooldown() {
+        val firstAttempt = shouldRecoverFromAudioSinkError(
+            playWhenReady = true,
+            transitionRunning = false,
+            mediaItemCount = 5,
+            nowMs = 20_000L,
+            lastRecoveryAtMs = 0L
+        )
+        val withinCooldown = shouldRecoverFromAudioSinkError(
+            playWhenReady = true,
+            transitionRunning = false,
+            mediaItemCount = 5,
+            nowMs = 25_000L,
+            lastRecoveryAtMs = 20_000L
+        )
+        val afterCooldown = shouldRecoverFromAudioSinkError(
+            playWhenReady = true,
+            transitionRunning = false,
+            mediaItemCount = 5,
+            nowMs = 31_000L,
+            lastRecoveryAtMs = 20_000L
+        )
+
+        assertThat(firstAttempt).isTrue()
+        assertThat(withinCooldown).isFalse()
+        assertThat(afterCooldown).isTrue()
+    }
+
+    @Test
+    fun audioSinkRecovery_skipsWhenPausedTransitioningOrEmptyQueue() {
+        assertThat(
+            shouldRecoverFromAudioSinkError(
+                playWhenReady = false,
+                transitionRunning = false,
+                mediaItemCount = 5,
+                nowMs = 20_000L,
+                lastRecoveryAtMs = 0L
+            )
+        ).isFalse()
+
+        assertThat(
+            shouldRecoverFromAudioSinkError(
+                playWhenReady = true,
+                transitionRunning = true,
+                mediaItemCount = 5,
+                nowMs = 20_000L,
+                lastRecoveryAtMs = 0L
+            )
+        ).isFalse()
+
+        assertThat(
+            shouldRecoverFromAudioSinkError(
+                playWhenReady = true,
+                transitionRunning = false,
+                mediaItemCount = 0,
+                nowMs = 20_000L,
+                lastRecoveryAtMs = 0L
+            )
+        ).isFalse()
+    }
 }

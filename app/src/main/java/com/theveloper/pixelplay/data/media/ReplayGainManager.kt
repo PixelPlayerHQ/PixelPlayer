@@ -43,6 +43,16 @@ class ReplayGainManager @Inject constructor() {
             "R128_ALBUM_GAIN"
         )
 
+        private val R128_GAIN_KEYS = setOf(
+            "R128_TRACK_GAIN",
+            "R128_ALBUM_GAIN"
+        )
+
+        // Opus RFC 7845 R128_*_GAIN tags use Q7.8 fixed-point dB relative to -23 LUFS,
+        // whereas ReplayGain targets -18 LUFS (+5 dB offset).
+        private const val R128_FIXED_POINT_SCALE = 256f
+        private const val R128_TO_REPLAYGAIN_OFFSET_DB = 5.0f
+
         // Pre-amp to apply when no ReplayGain tag is found (dB)
         // 0.0 means no change
         const val DEFAULT_PRE_AMP_DB = 0.0f
@@ -111,6 +121,7 @@ class ReplayGainManager @Inject constructor() {
      * Positive gain values would increase volume but we cap at 1.0 to prevent clipping.
      */
     fun gainDbToVolume(gainDb: Float, preAmpDb: Float = DEFAULT_PRE_AMP_DB): Float {
+        if (!gainDb.isFinite() || !preAmpDb.isFinite()) return 1f
         val totalGainDb = gainDb + preAmpDb
         val linear = 10f.pow(totalGainDb / 20f)
         return linear.coerceIn(0f, 2f)  // allow up to +6 dB boost for quiet tracks
@@ -143,9 +154,33 @@ class ReplayGainManager @Inject constructor() {
     private fun extractGainValue(propertyMap: Map<String, Array<String>>, keys: List<String>): Float? {
         for (key in keys) {
             val rawValue = propertyMap[key]?.firstOrNull() ?: continue
-            return parseGainString(rawValue)
+            val parsed = parseGainTagValue(key, rawValue)
+            if (parsed != null) return parsed
         }
         return null
+    }
+
+    /**
+     * Parses a ReplayGain or Opus R128 tag value into a ReplayGain dB value.
+     *
+     * Standard ReplayGain tags look like `"-6.54 dB"` or `"+3.21 dB"`.
+     * Opus RFC 7845 `R128_TRACK_GAIN` / `R128_ALBUM_GAIN` tags store signed integers
+     * in Q7.8 fixed-point dB (1/256 dB units) relative to -23 LUFS, so parsing them
+     * as raw dB (e.g. `"-1536"` -> `-1536 dB`) would compute a `0.0f` volume multiplier
+     * and silence playback completely.
+     */
+    internal fun parseGainTagValue(key: String, raw: String): Float? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+
+        if (key in R128_GAIN_KEYS && !trimmed.contains("db", ignoreCase = true)) {
+            val q78Value = trimmed.toIntOrNull()
+            if (q78Value != null) {
+                return (q78Value / R128_FIXED_POINT_SCALE) + R128_TO_REPLAYGAIN_OFFSET_DB
+            }
+        }
+
+        return parseGainString(trimmed)
     }
 
     /**
@@ -156,6 +191,6 @@ class ReplayGainManager @Inject constructor() {
         val cleaned = raw.trim()
             .replace(Regex("[dD][bB]"), "")  // Remove "dB" suffix
             .trim()
-        return cleaned.toFloatOrNull()
+        return cleaned.toFloatOrNull()?.takeIf { it.isFinite() }
     }
 }

@@ -10,6 +10,8 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -61,6 +63,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -77,6 +80,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.window.core.layout.WindowSizeClass
@@ -95,6 +99,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWi
 import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWideWeight
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageHeight
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollagePadding
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageSideBySide
 import com.lostf1sh.pixelplayeross.presentation.components.BetaInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DailyMixSection
 import com.lostf1sh.pixelplayeross.presentation.components.HomeGradientTopBar
@@ -335,6 +340,7 @@ fun HomeScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val yourMixSideBySide = homeCollageSideBySide(LocalConfiguration.current.screenWidthDp.dp, useNavigationRail)
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
 
     var showOptionsBottomSheet by remember { mutableStateOf(false) }
@@ -479,7 +485,7 @@ fun HomeScreen(
                             )
                         }
                     }
-                } else if (useNavigationRail) {
+                } else if (yourMixSideBySide) {
                     item(
                         key = "your_mix_hero_wide",
                         contentType = "your_mix_hero_wide"
@@ -519,8 +525,8 @@ fun HomeScreen(
                                 AlbumArtCollage(
                                     modifier = Modifier.fillMaxWidth(),
                                     songs = yourMixSongs,
-                                    padding = homeCollagePadding(useNavigationRail = true),
-                                    height = homeCollageHeight(useNavigationRail = true),
+                                    padding = homeCollagePadding(sideBySide = true),
+                                    height = homeCollageHeight(sideBySide = true),
                                     pattern = activePattern,
                                     motion = settingsUiState.collageMotion,
                                     spacing = settingsUiState.collageSpacing,
@@ -576,8 +582,8 @@ fun HomeScreen(
                         AlbumArtCollage(
                             modifier = Modifier.fillMaxWidth(),
                             songs = yourMixSongs,
-                            padding = homeCollagePadding(useNavigationRail = false),
-                            height = homeCollageHeight(useNavigationRail = false),
+                            padding = homeCollagePadding(sideBySide = false),
+                            height = homeCollageHeight(sideBySide = false),
                             pattern = activePattern,
                             motion = settingsUiState.collageMotion,
                             spacing = settingsUiState.collageSpacing,
@@ -1101,34 +1107,48 @@ fun YourMixHeader(
 
     val titleStyle = rememberYourMixTitleStyle()
 
-    Box(
+    // Title and shuffle button share the row instead of overlapping, and the title shrinks
+    // to the width it gets (split screen, the rail layout's header column) rather than
+    // breaking mid-word.
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(256.dp)
-            .padding(16.dp)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(
             modifier = Modifier
-                .align(Alignment.TopStart)
+                .weight(1f)
+                .align(Alignment.Top)
                 .padding(top = 48.dp, start = 12.dp)
         ) {
-            Text(
+            BasicText(
                 text = stringResource(R.string.home_your_mix_title),
-                style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
+                style = titleStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                // A word broken across lines needs a third line, which counts as overflow,
+                // so the size steps down until every word fits whole.
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 28.sp,
+                    maxFontSize = titleStyle.fontSize,
+                    stepSize = 2.sp
+                )
             )
 
             Text(
                 text = song,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 8.dp)
             )
         }
         LargeExtendedFloatingActionButton(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(Alignment.Bottom)
                 .padding(end = 12.dp),
             onClick = onPlayShuffled,
             containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
@@ -1274,7 +1294,8 @@ private fun rememberYourMixTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(760),
             fontSize = 64.sp,
-            lineHeight = 62.sp
+            // Relative so it follows the auto-sized font size.
+            lineHeight = 0.97.em
         )
     }.withInterfaceFont()
 }

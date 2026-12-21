@@ -16,20 +16,33 @@ internal val HomeCollageWideRowPadding: Dp = 8.dp
 private val HomeNavigationRailWidth: Dp = 80.dp
 
 /**
+ * Narrowest window that shows the Your Mix header beside the collage. Narrower windows with a
+ * rail (split screen, small tablets) stack them as phones do, so the header keeps room for its
+ * title and shuffle button.
+ */
+private val HomeCollageSideBySideMinWindowWidth: Dp = 760.dp
+
+/** Whether Home puts the Your Mix header beside the collage in a window [windowWidth] wide. */
+internal fun homeCollageSideBySide(windowWidth: Dp, useNavigationRail: Boolean): Boolean =
+    useNavigationRail && windowWidth >= HomeCollageSideBySideMinWindowWidth
+
+/**
  * The height Home gives the collage. Shared with the settings preview so the preview is the
  * collage at Home's real proportions, not a lookalike.
  */
-internal fun homeCollageHeight(useNavigationRail: Boolean): Dp =
-    if (useNavigationRail) 290.dp else 400.dp
+internal fun homeCollageHeight(sideBySide: Boolean): Dp =
+    if (sideBySide) 290.dp else 400.dp
 
 /** The padding Home puts around the collage. */
-internal fun homeCollagePadding(useNavigationRail: Boolean): Dp =
-    if (useNavigationRail) 12.dp else 14.dp
+internal fun homeCollagePadding(sideBySide: Boolean): Dp =
+    if (sideBySide) 12.dp else 14.dp
 
 /** The width Home gives the collage in a window [windowWidth] wide. */
-internal fun homeCollageWidth(windowWidth: Dp, useNavigationRail: Boolean): Dp =
-    if (useNavigationRail) {
-        (windowWidth - HomeNavigationRailWidth - HomeCollageWideRowPadding * 2) * HomeCollageWideWeight
+internal fun homeCollageWidth(windowWidth: Dp, useNavigationRail: Boolean): Dp {
+    val contentWidth = if (useNavigationRail) windowWidth - HomeNavigationRailWidth else windowWidth
+    return if (homeCollageSideBySide(windowWidth, useNavigationRail)) {
+        (contentWidth - HomeCollageWideRowPadding * 2) * HomeCollageWideWeight
     } else {
-        windowWidth
+        contentWidth
     }
+}

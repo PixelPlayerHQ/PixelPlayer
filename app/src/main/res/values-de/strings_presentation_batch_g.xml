@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">Seitenleisten-Shortcuts</string>
     <string name="sidebar_open">Menü öffnen</string>
     <string name="presentation_batch_g_artist_cd_configure">Konfigurieren</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1/Artist2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
@@ -363,7 +363,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Ja</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer teilt Künstler-Tags anhand von Zeichen-Trennzeichen (/, ;, &amp;) und Wort-Trennzeichen (feat., ft., vs., x). Bei Wort-Trennzeichen wird die Groß-/Kleinschreibung nicht beachtet.
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer teilt Künstler-Tags anhand von Zeichen-Trennzeichen (;, ,, &amp;) und Wort-Trennzeichen (feat., ft., vs., x). Bei Wort-Trennzeichen wird die Groß-/Kleinschreibung nicht beachtet.
 
 „Künstler aus Titel extrahieren“ erkennt Muster wie (feat. Künstler) in Songtiteln.
 

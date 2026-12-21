@@ -154,8 +154,8 @@ private const val LIBRARY_ARTISTS_FILTER_AND_ORDER = """
     ORDER BY
         CASE WHEN :sortOrder = 'artist_name_az' THEN artists.name END COLLATE NOCASE ASC,
         CASE WHEN :sortOrder = 'artist_name_za' THEN artists.name END COLLATE NOCASE DESC,
-        CASE WHEN :sortOrder = 'artist_num_songs_desc' THEN track_count END DESC,
-        CASE WHEN :sortOrder = 'artist_num_songs_asc' THEN track_count END ASC,
+        CASE WHEN :sortOrder = 'artist_num_songs_desc' THEN COUNT(DISTINCT songs.id) END DESC,
+        CASE WHEN :sortOrder = 'artist_num_songs_asc' THEN COUNT(DISTINCT songs.id) END ASC,
         artists.name COLLATE NOCASE ASC,
         artists.id ASC
 """
@@ -685,9 +685,12 @@ interface MusicDao {
     // A whole-library read spans several CursorWindows. Outside a transaction every window
     // refill re-runs the query on a fresh snapshot, so a sync deleting songs in between
     // leaves the cursor short and crashes with "Couldn't read row N" (#272).
+    // Lyrics are left out: a single long lyric can outgrow a CursorWindow, and the whole
+    // library would hold every lyric in memory. Callers that need them load the song by id.
     @Transaction
     @Query("""
-        SELECT * FROM songs
+        SELECT """ + SONG_LIST_PROJECTION + """
+        FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
     """)
     fun getAllSongs(
@@ -1198,8 +1201,8 @@ interface MusicDao {
             CASE WHEN :sortOrder = 'album_release_year' THEN albums.year END DESC,
             CASE WHEN :sortOrder = 'album_release_year_asc' THEN albums.year END ASC,
             CASE WHEN :sortOrder = 'album_date_added' THEN albums.date_added END DESC,
-            CASE WHEN :sortOrder = 'album_size_asc' THEN song_count END ASC,
-            CASE WHEN :sortOrder = 'album_size_desc' THEN song_count END DESC,
+            CASE WHEN :sortOrder = 'album_size_asc' THEN COUNT(songs.id) END ASC,
+            CASE WHEN :sortOrder = 'album_size_desc' THEN COUNT(songs.id) END DESC,
             albums.title COLLATE NOCASE ASC,
             albums.artist_name COLLATE NOCASE ASC,
             albums.id ASC
@@ -1255,8 +1258,8 @@ interface MusicDao {
             CASE WHEN :sortOrder = 'album_release_year' THEN albums.year END DESC,
             CASE WHEN :sortOrder = 'album_release_year_asc' THEN albums.year END ASC,
             CASE WHEN :sortOrder = 'album_date_added' THEN albums.date_added END DESC,
-            CASE WHEN :sortOrder = 'album_size_asc' THEN song_count END ASC,
-            CASE WHEN :sortOrder = 'album_size_desc' THEN song_count END DESC,
+            CASE WHEN :sortOrder = 'album_size_asc' THEN COUNT(songs.id) END ASC,
+            CASE WHEN :sortOrder = 'album_size_desc' THEN COUNT(songs.id) END DESC,
             albums.title COLLATE NOCASE ASC,
             albums.artist_name COLLATE NOCASE ASC,
             albums.id ASC

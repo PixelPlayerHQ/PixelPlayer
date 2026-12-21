@@ -40,12 +40,16 @@ class EqualizerManager @Inject constructor(
     private val restoreLock = Mutex()
     private var restored = false
 
+    // Guarded by [lock].
+    private var comparingOriginal = false
+
     /**
      * Loads the stored settings once per process. Later calls are no-ops so a screen opening
      * cannot roll back changes that are still waiting to be persisted.
      */
     suspend fun restoreFromPreferences() = restoreLock.withLock {
         if (restored) return@withLock
+        preferences.migratePresetIdentifiers()
         val presetName = preferences.equalizerPresetFlow.first()
         val bands = when (presetName) {
             "custom" -> preferences.equalizerCustomBandsFlow.first()
@@ -114,6 +118,18 @@ class EqualizerManager @Inject constructor(
         }
     }
 
+    /**
+     * While [comparing], playback hears the music with every effect at neutral. The effects stay
+     * switched on, so playback keeps its processing path and switching back is seamless.
+     */
+    fun setComparingOriginal(comparing: Boolean) {
+        synchronized(lock) {
+            if (comparingOriginal == comparing) return
+            comparingOriginal = comparing
+            publish()
+        }
+    }
+
     /** Switches between the playlist preset and the user's own settings without forgetting either. */
     fun setPlaylistPresetSuspended(suspended: Boolean) {
         synchronized(lock) {
@@ -134,10 +150,20 @@ class EqualizerManager @Inject constructor(
     private fun publish() {
         val personal = _personalSettings.value
         val override = _playlistPreset.value?.takeUnless { it.suspended }
-        _settings.value = if (override == null) {
+        val effective = if (override == null) {
             personal
         } else {
             personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toBands())
+        }
+        _settings.value = if (comparingOriginal) {
+            effective.copy(
+                bandLevelsDb = List(EqualizerDsp.BAND_COUNT) { 0 },
+                bassBoostStrength = 0,
+                virtualizerStrength = 0,
+                loudnessGainMb = 0,
+            )
+        } else {
+            effective
         }
     }
 

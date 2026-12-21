@@ -137,6 +137,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.AppSidebarDrawer
 import com.lostf1sh.pixelplayeross.presentation.components.CrashReportDialog
 import com.lostf1sh.pixelplayeross.presentation.components.DismissUndoBar
 import com.lostf1sh.pixelplayeross.presentation.components.DrawerDestination
+import com.lostf1sh.pixelplayeross.presentation.components.EmbeddedLyricsIssueDialog
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerBottomSpacer
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.PlayerInternalNavigationBar
@@ -1143,6 +1144,16 @@ class MainActivity : ComponentActivity() {
                                 onUndo = onUndoDismissPlaylist,
                                 onClose = onCloseDismissUndoBar,
                                 durationMillis = dismissUndoBarSlice.durationMillis
+                            )
+                        }
+
+                        val embeddedLyricsIssue by playerViewModel.embeddedLyricsIssue.collectAsStateWithLifecycle()
+                        embeddedLyricsIssue?.let { issue ->
+                            EmbeddedLyricsIssueDialog(
+                                issue = issue,
+                                onUseOnline = playerViewModel::useOnlineLyricsForUnreadableEmbedded,
+                                onKeepEmbedded = playerViewModel::keepEmbeddedLyricsOnly,
+                                onDismiss = playerViewModel::dismissEmbeddedLyricsIssue
                             )
                         }
 

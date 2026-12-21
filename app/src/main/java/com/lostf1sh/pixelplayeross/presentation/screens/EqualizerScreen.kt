@@ -92,6 +92,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.rounded.Undo
+import androidx.compose.material.icons.rounded.Compare
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -174,6 +186,7 @@ fun EqualizerScreen(
     
     if (showSaveDialog) {
         SavePresetDialog(
+            isNameTaken = { EqualizerPreset.isLabelTaken(uiState.customPresets, it) },
             onDismiss = { showSaveDialog = false },
             onSave = { name -> equalizerViewModel.saveCurrentAsCustomPreset(name) }
         )
@@ -182,6 +195,7 @@ fun EqualizerScreen(
     renameTarget?.let { preset ->
         RenamePresetDialog(
             currentName = preset.displayName,
+            isNameTaken = { EqualizerPreset.isLabelTaken(uiState.customPresets, it, exceptId = preset.name) },
             onDismiss = { renameTarget = null },
             onRename = { newName ->
                 equalizerViewModel.renameCustomPreset(preset.name, newName)
@@ -333,15 +347,26 @@ fun EqualizerScreen(
                     bandLevels = uiState.bandLevels,
                     isEnabled = uiState.isEnabled,
                     currentPreset = uiState.currentPreset,
-                    editingPresetName = uiState.editingPresetName,
+                    editingPresetLabel = uiState.editingPresetLabel,
+                    canUndo = uiState.canUndo,
+                    isComparingOriginal = uiState.isComparingOriginal,
+                    anyEffectEnabled = uiState.isEnabled ||
+                        uiState.bassBoostEnabled ||
+                        uiState.virtualizerEnabled ||
+                        uiState.loudnessEnhancerEnabled,
                     onEnableEqualizer = { equalizerViewModel.setEnabled(true) },
                     onBandLevelChanged = { bandId, level ->
                         equalizerViewModel.setBandLevel(bandId, level)
                     },
+                    onBandEditFinished = equalizerViewModel::finishBandEdit,
+                    onResetBand = equalizerViewModel::resetBand,
+                    onResetCurve = equalizerViewModel::resetCurve,
+                    onUndo = equalizerViewModel::undo,
+                    onCompareOriginal = equalizerViewModel::setComparingOriginal,
                     viewMode = uiState.viewMode,
                     onSaveClick = { showSaveDialog = true },
                     onUpdateClick = {
-                        uiState.editingPresetName?.let { equalizerViewModel.updateCustomPresetBands(it) }
+                        uiState.editingPresetId?.let { equalizerViewModel.updateCustomPresetBands(it) }
                     },
                     onPresetsListClick = { showCustomPresetsSheet = true },
                     onUnpinClick = { }
@@ -581,9 +606,17 @@ private fun BandSlidersSection(
     bandLevels: ImmutableList<Int>,
     isEnabled: Boolean,
     currentPreset: EqualizerPreset,
-    editingPresetName: String?,
+    editingPresetLabel: String?,
+    canUndo: Boolean,
+    isComparingOriginal: Boolean,
+    anyEffectEnabled: Boolean,
     onEnableEqualizer: () -> Unit,
     onBandLevelChanged: (Int, Int) -> Unit,
+    onBandEditFinished: () -> Unit,
+    onResetBand: (Int) -> Unit,
+    onResetCurve: () -> Unit,
+    onUndo: () -> Unit,
+    onCompareOriginal: (Boolean) -> Unit,
     viewMode: EqualizerViewMode,
     onSaveClick: () -> Unit,
     onUpdateClick: () -> Unit,
@@ -612,8 +645,8 @@ private fun BandSlidersSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
-                 val isCustomOrSaved = editingPresetName != null || currentPreset.name == "custom" || currentPreset.isCustom
-                 val displayLabel = editingPresetName ?: currentPreset.displayName
+                 val isCustomOrSaved = editingPresetLabel != null || currentPreset.name == "custom" || currentPreset.isCustom
+                 val displayLabel = editingPresetLabel ?: currentPreset.displayName
                  
                  Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,
@@ -643,7 +676,7 @@ private fun BandSlidersSection(
                     }
                 }
                 
-                if (currentPreset.name == "custom" && editingPresetName == null) {
+                if (currentPreset.name == "custom" && editingPresetLabel == null) {
                      Surface(
                         color = MaterialTheme.colorScheme.tertiaryContainer,
                         shape = CircleShape,
@@ -669,7 +702,7 @@ private fun BandSlidersSection(
                      }
                 }
                 
-                if (editingPresetName != null) {
+                if (editingPresetLabel != null) {
                     Surface(
                         color = MaterialTheme.colorScheme.primaryContainer,
                         shape = CircleShape,
@@ -722,6 +755,18 @@ private fun BandSlidersSection(
             
             Spacer(modifier = Modifier.height(10.dp))
 
+            EditorToolsRow(
+                isEnabled = isEnabled,
+                anyEffectEnabled = anyEffectEnabled,
+                canUndo = canUndo,
+                isComparingOriginal = isComparingOriginal,
+                onUndo = onUndo,
+                onResetCurve = onResetCurve,
+                onCompareOriginal = onCompareOriginal
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
             if (!isEnabled) {
                 TextButton(onClick = onEnableEqualizer) {
                     Text(stringResource(R.string.presentation_batch_d_eq_enable_cd))
@@ -734,7 +779,9 @@ private fun BandSlidersSection(
                         bandLevels = bandLevels,
                         isEnabled = isEnabled,
                         frequencies = frequencies,
-                        onBandLevelChanged = onBandLevelChanged
+                        onBandLevelChanged = onBandLevelChanged,
+                        onBandEditFinished = onBandEditFinished,
+                        onResetBand = onResetBand
                     )
                 }
                 EqualizerViewMode.HYBRID -> {
@@ -742,7 +789,9 @@ private fun BandSlidersSection(
                         bandLevels = bandLevels,
                         isEnabled = isEnabled,
                         frequencies = frequencies,
-                        onBandLevelChanged = onBandLevelChanged
+                        onBandLevelChanged = onBandLevelChanged,
+                        onBandEditFinished = onBandEditFinished,
+                        onResetBand = onResetBand
                     )
                 }
                 EqualizerViewMode.SLIDERS -> {
@@ -767,7 +816,9 @@ private fun BandSlidersSection(
                                     frequency = frequencies.getOrElse(index) { "${index * 1000}Hz" },
                                     level = level,
                                     isEnabled = isEnabled,
-                                    onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) }
+                                    onLevelChanged = { newLevel -> onBandLevelChanged(index, newLevel) },
+                                    onEditFinished = onBandEditFinished,
+                                    onReset = { onResetBand(index) }
                                 )
                             }
                         }
@@ -798,13 +849,107 @@ private fun BandSlidersSection(
     }
 }
 
+/** Undo, reset curve and hold-to-compare for the curve being edited. */
+@Composable
+private fun EditorToolsRow(
+    isEnabled: Boolean,
+    anyEffectEnabled: Boolean,
+    canUndo: Boolean,
+    isComparingOriginal: Boolean,
+    onUndo: () -> Unit,
+    onResetCurve: () -> Unit,
+    onCompareOriginal: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier.padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        FilledTonalIconButton(onClick = onUndo, enabled = isEnabled && canUndo) {
+            Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.eq_editor_undo))
+        }
+        FilledTonalIconButton(onClick = onResetCurve, enabled = isEnabled) {
+            Icon(Icons.Rounded.RestartAlt, contentDescription = stringResource(R.string.eq_editor_reset_curve))
+        }
+
+        val compareLabel = stringResource(R.string.eq_editor_compare)
+        val compareState = stringResource(
+            if (isComparingOriginal) R.string.eq_editor_compare_state_original else R.string.eq_editor_compare_state_adjusted
+        )
+        val latestOnCompare by rememberUpdatedState(onCompareOriginal)
+        val latestAnyEffectEnabled by rememberUpdatedState(anyEffectEnabled)
+        val compareContainerColor = when {
+            isComparingOriginal -> MaterialTheme.colorScheme.primary
+            anyEffectEnabled -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surfaceContainerHighest
+        }
+        val compareContentColor = when {
+            isComparingOriginal -> MaterialTheme.colorScheme.onPrimary
+            anyEffectEnabled -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+        }
+        Surface(
+            color = compareContainerColor,
+            contentColor = compareContentColor,
+            shape = CircleShape,
+            modifier = Modifier
+                .heightIn(min = 40.dp)
+                .pointerInput(anyEffectEnabled) {
+                    if (!anyEffectEnabled) return@pointerInput
+                    detectTapGestures(
+                        onPress = {
+                            if (!latestAnyEffectEnabled) return@detectTapGestures
+                            latestOnCompare(true)
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                latestOnCompare(false)
+                            }
+                        }
+                    )
+                }
+                // Holding is not available to screen readers, so for them a click switches.
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    stateDescription = compareState
+                    if (anyEffectEnabled) {
+                        onClick(label = compareLabel) {
+                            latestOnCompare(!isComparingOriginal)
+                            true
+                        }
+                    }
+                }
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.Compare, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = if (isComparingOriginal) stringResource(R.string.eq_editor_comparing) else compareLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
+    }
+}
+
+/** A band's gain label; tapping it resets the band to 0 dB. */
+private fun Modifier.resetBandOnClick(enabled: Boolean, label: String, onReset: () -> Unit): Modifier =
+    clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled, onClickLabel = label, onClick = onReset)
+
 @Composable
 private fun GraphBandSliders(
     bandLevels: ImmutableList<Int>,
     isEnabled: Boolean,
     frequencies: ImmutableList<String>,
-    onBandLevelChanged: (Int, Int) -> Unit
+    onBandLevelChanged: (Int, Int) -> Unit,
+    onBandEditFinished: () -> Unit,
+    onResetBand: (Int) -> Unit
 ) {
+    val resetLabel = stringResource(R.string.eq_editor_reset_band)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -831,13 +976,18 @@ private fun GraphBandSliders(
                         style = MaterialTheme.typography.labelSmall,
                         fontSize = 10.sp,
                         color = if (isEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.height(20.dp)
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .height(20.dp)
+                            .fillMaxWidth()
+                            .resetBandOnClick(isEnabled, resetLabel) { onResetBand(index) }
                     )
                     
 
                     CustomVerticalSlider(
                         value = level.toFloat(),
                         onValueChange = { onBandLevelChanged(index, it.roundToInt()) },
+                        onValueChangeFinished = onBandEditFinished,
                         valueRange = -15f..15f,
                         enabled = isEnabled,
                         modifier = Modifier
@@ -940,7 +1090,9 @@ private fun VerticalBandSlider(
     frequency: String,
     level: Int,
     isEnabled: Boolean,
-    onLevelChanged: (Int) -> Unit
+    onLevelChanged: (Int) -> Unit,
+    onEditFinished: () -> Unit,
+    onReset: () -> Unit
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -955,7 +1107,8 @@ private fun VerticalBandSlider(
                 .background(
                     if (isEnabled) MaterialTheme.colorScheme.primaryContainer
                     else MaterialTheme.colorScheme.surfaceContainerHighest
-                ),
+                )
+                .resetBandOnClick(isEnabled, stringResource(R.string.eq_editor_reset_band), onReset),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -972,6 +1125,7 @@ private fun VerticalBandSlider(
         CustomVerticalSlider(
             value = level.toFloat(),
             onValueChange = { onLevelChanged(it.roundToInt()) },
+            onValueChangeFinished = onEditFinished,
             valueRange = -15f..15f,
             enabled = isEnabled,
             modifier = Modifier
@@ -1019,6 +1173,7 @@ internal fun resolveVerticalSliderFillColor(
 private fun CustomVerticalSlider(
     value: Float,
     onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
     enabled: Boolean,
     modifier: Modifier = Modifier,
@@ -1043,6 +1198,7 @@ private fun CustomVerticalSlider(
     var lastHapticValue by remember { mutableIntStateOf(value.roundToInt()) }
     var isInteracting by remember { mutableStateOf(false) }
     var dragNormalizedValue by remember { mutableFloatStateOf(normalizedValue) }
+    val latestOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
 
     LaunchedEffect(normalizedValue, isInteracting) {
         if (!isInteracting) {
@@ -1130,6 +1286,7 @@ private fun CustomVerticalSlider(
 
                         isInteracting = false
                         view.parent?.requestDisallowInterceptTouchEvent(false)
+                        latestOnValueChangeFinished()
                     }
                 }
         ) {
@@ -1609,7 +1766,9 @@ private fun HybridBandSliders(
     bandLevels: ImmutableList<Int>,
     isEnabled: Boolean,
     frequencies: ImmutableList<String>,
-    onBandLevelChanged: (Int, Int) -> Unit
+    onBandLevelChanged: (Int, Int) -> Unit,
+    onBandEditFinished: () -> Unit,
+    onResetBand: (Int) -> Unit
 ) {
     val context = LocalContext.current
     val bandBass = stringResource(R.string.presentation_batch_d_eq_band_bass)
@@ -1738,7 +1897,9 @@ private fun HybridBandSliders(
                                 frequency = frequencies.getOrElse(index) { "" },
                                 level = bandLevels[index],
                                 isEnabled = isEnabled,
-                                onLevelChanged = { onBandLevelChanged(index, it) }
+                                onLevelChanged = { onBandLevelChanged(index, it) },
+                                onEditFinished = onBandEditFinished,
+                                onReset = { onResetBand(index) }
                             )
                          }
                      }
@@ -1754,7 +1915,9 @@ private fun HybridHorizontalSlider(
     frequency: String,
     level: Int,
     isEnabled: Boolean,
-    onLevelChanged: (Int) -> Unit
+    onLevelChanged: (Int) -> Unit,
+    onEditFinished: () -> Unit,
+    onReset: () -> Unit
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     var lastHapticValue by remember { mutableIntStateOf(level) }
@@ -1793,6 +1956,7 @@ private fun HybridHorizontalSlider(
                     }
                     onLevelChanged(intVal) 
                 },
+                onValueChangeFinished = onEditFinished,
                 enabled = isEnabled,
                 modifier = Modifier.fillMaxWidth(),
                 track = { sliderState ->
@@ -1809,7 +1973,9 @@ private fun HybridHorizontalSlider(
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = if (level != 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.width(48.dp),
+            modifier = Modifier
+                .width(48.dp)
+                .resetBandOnClick(isEnabled, stringResource(R.string.eq_editor_reset_band), onReset),
             textAlign = TextAlign.End
         )
     }

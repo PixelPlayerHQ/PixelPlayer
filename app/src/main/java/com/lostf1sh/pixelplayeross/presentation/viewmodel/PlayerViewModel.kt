@@ -577,6 +577,26 @@ class PlayerViewModel @Inject constructor(
 
     val lyricsSearchUiState: StateFlow<LyricsSearchUiState> = lyricsStateHolder.searchUiState
 
+    /** Non-null while the user is being asked what to do about a song's unreadable embedded lyrics. */
+    val embeddedLyricsIssue: StateFlow<com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsIssue?> =
+        lyricsStateHolder.embeddedLyricsIssue
+
+    fun useOnlineLyricsForUnreadableEmbedded() {
+        lyricsStateHolder.answerEmbeddedLyricsIssue(
+            com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy.GO_ONLINE
+        )
+    }
+
+    fun keepEmbeddedLyricsOnly() {
+        lyricsStateHolder.answerEmbeddedLyricsIssue(
+            com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED
+        )
+    }
+
+    fun dismissEmbeddedLyricsIssue() {
+        lyricsStateHolder.dismissEmbeddedLyricsIssue()
+    }
+
     private var bufferingDebounceJob: Job? = null
 
 
@@ -2404,6 +2424,11 @@ class PlayerViewModel @Inject constructor(
         lastQueueUpdateJob?.cancel()
         lastQueueUpdateJob = viewModelScope.launch {
             delay(100)
+
+            // Playback publishes the full queue before attaching the rest of it to the player
+            // in batches. Reading the timeline before that finishes would truncate the queue.
+            pendingQueueSegmentsJob?.join()
+            if (requestId != lastQueueUpdateRequestId) return@launch
 
             val isWindowed = dualPlayerEngine.isUsingWindowedQueue()
             val mediaItems = if (isWindowed) {
@@ -4741,8 +4766,17 @@ class PlayerViewModel @Inject constructor(
         var failureCount = 0
         val previousAlbumArts = mutableSetOf<String?>()
 
-        songs.forEach { song ->
-            previousAlbumArts.add(song.albumArtUriString)
+        songs.forEach { listSong ->
+            previousAlbumArts.add(listSong.albumArtUriString)
+            // Library lists load songs without lyrics; an unchanged lyrics field must keep the
+            // stored lyrics instead of clearing the tag.
+            val song = if (lyrics != null || listSong.lyrics != null) {
+                listSong
+            } else {
+                withContext(dispatchers.io) {
+                    musicRepository.getSong(listSong.id).first()
+                } ?: listSong
+            }
 
             val result = metadataEditStateHolder.saveMetadata(
                 song = song,

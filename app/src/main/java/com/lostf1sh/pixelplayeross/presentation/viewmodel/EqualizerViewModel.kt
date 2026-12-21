@@ -23,7 +23,6 @@ import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
 import kotlin.math.roundToInt
-import kotlinx.serialization.json.Json
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -32,7 +31,8 @@ data class EqualizerUiState(
     val isEnabled: Boolean = false,
     val currentPreset: EqualizerPreset = EqualizerPreset.FLAT,
     val bandLevels: ImmutableList<Int> = List(10) { 0 }.toImmutableList(),
-    val editingPresetName: String? = null,
+    /** Id of the saved preset whose curve is being modified, until it is updated or saved anew. */
+    val editingPresetId: String? = null,
     val bassBoostEnabled: Boolean = false,
     val bassBoostStrength: Float = 0f,
     val virtualizerEnabled: Boolean = false,
@@ -48,7 +48,12 @@ data class EqualizerUiState(
     val isLoudnessDismissed: Boolean = false,
     val customPresets: ImmutableList<EqualizerPreset> = persistentListOf(),
     val pinnedPresetsNames: ImmutableList<String> = persistentListOf(),
+    val canUndo: Boolean = false,
+    /** Playback hears the music without effects while the compare button is held. */
+    val isComparingOriginal: Boolean = false,
 ) {
+    val editingPresetLabel: String?
+        get() = editingPresetId?.let { id -> customPresets.find { it.name == id }?.displayName }
     val accessiblePresets: ImmutableList<EqualizerPreset>
         get() {
             return pinnedPresetsNames.mapNotNull { name ->
@@ -72,7 +77,8 @@ class EqualizerViewModel @Inject constructor(
     companion object {
         private const val TAG = "EqualizerViewModel"
         private const val SLIDER_PERSIST_DEBOUNCE_MS = 150L
-        private val json = Json { ignoreUnknownKeys = true }
+        private const val UNDO_LIMIT = 30
+        private const val CUSTOM_PRESET_ID = "custom"
     }
 
     private val audioManager = context.getSystemService(android.content.Context.AUDIO_SERVICE) as android.media.AudioManager
@@ -92,6 +98,17 @@ class EqualizerViewModel @Inject constructor(
     private var persistLoudnessJob: Job? = null
     @Volatile
     private var hasLoadedPreferences = false
+
+    /** What the editor plays: the active preset id with the curve and the saved preset it came from. */
+    private data class EditState(val presetId: String, val bands: List<Int>, val editingPresetId: String?)
+
+    /**
+     * The user's Custom curve. Loaded once from preferences, then owned here: picking another
+     * preset plays that preset without overwriting it.
+     */
+    private var customDraft: List<Int>? = null
+    private val undoHistory = ArrayDeque<EditState>()
+    private var editStart: EditState? = null
     
     init {
         initializeEqualizer()
@@ -145,7 +162,7 @@ class EqualizerViewModel @Inject constructor(
                 equalizerPreferencesRepository.equalizerViewModeFlow,
                 equalizerPreferencesRepository.customPresetsFlow,
                 equalizerPreferencesRepository.pinnedPresetsFlow
-            ) { values ->
+            ) { it }.collect { values ->
                  val enabled = values[0] as Boolean
                  val presetName = values[1] as String
                  val customBands = (values[2] as? List<*>)
@@ -166,30 +183,27 @@ class EqualizerViewModel @Inject constructor(
 
                 val currentPreset = EqualizerPreset.resolve(presetName, customBands, customPresets)
 
-                EqualizerUiState(
-                    isEnabled = enabled,
-                    currentPreset = currentPreset,
-                    bandLevels = (if (currentPreset.name == "custom") customBands else currentPreset.bandLevels).toImmutableList(),
-                    editingPresetName = _uiState.value.editingPresetName,
-                    bassBoostEnabled = bbEnabled,
-                    bassBoostStrength = bbStrength.toFloat(),
-                    virtualizerEnabled = vEnabled,
-                    virtualizerStrength = vStrength.toFloat(),
-                    loudnessEnhancerEnabled = lEnabled,
-                    loudnessEnhancerStrength = lStrength.toFloat(),
-                    isBassBoostDismissed = bbDismissed,
-                    isVirtualizerDismissed = vDismissed,
-                    isLoudnessDismissed = lDismissed,
-                    viewMode = viewMode,
-                    customPresets = customPresets.toImmutableList(),
-                    pinnedPresetsNames = pinnedPresets.toImmutableList(),
-                    isBassBoostSupported = _uiState.value.isBassBoostSupported,
-                    isVirtualizerSupported = _uiState.value.isVirtualizerSupported,
-                    isLoudnessEnhancerSupported = _uiState.value.isLoudnessEnhancerSupported
-                )
-            }.collect { newState ->
+                if (customDraft == null) customDraft = customBands
                 hasLoadedPreferences = true
-                _uiState.value = newState
+                _uiState.update { current ->
+                    current.copy(
+                        isEnabled = enabled,
+                        currentPreset = currentPreset,
+                        bandLevels = (if (currentPreset.name == CUSTOM_PRESET_ID) customBands else currentPreset.bandLevels).toImmutableList(),
+                        bassBoostEnabled = bbEnabled,
+                        bassBoostStrength = bbStrength.toFloat(),
+                        virtualizerEnabled = vEnabled,
+                        virtualizerStrength = vStrength.toFloat(),
+                        loudnessEnhancerEnabled = lEnabled,
+                        loudnessEnhancerStrength = lStrength.toFloat(),
+                        isBassBoostDismissed = bbDismissed,
+                        isVirtualizerDismissed = vDismissed,
+                        isLoudnessDismissed = lDismissed,
+                        viewMode = viewMode,
+                        customPresets = customPresets.toImmutableList(),
+                        pinnedPresetsNames = pinnedPresets.toImmutableList(),
+                    )
+                }
             }
         }
     }
@@ -227,83 +241,201 @@ class EqualizerViewModel @Inject constructor(
         setEnabled(!_uiState.value.isEnabled)
     }
     
+    /** Plays [preset]; picking Custom plays the user's own curve, which no other preset overwrites. */
     fun selectPreset(preset: EqualizerPreset) {
-        persistBandLevelsJob?.cancel()
-        usePersonalSettings()
-        equalizerManager.applyPreset(preset)
-        _uiState.update { current ->
-            current.copy(
-                currentPreset = preset,
-                bandLevels = preset.bandLevels.toImmutableList(),
-                editingPresetName = null
-            )
-        }
-        viewModelScope.launch {
-            equalizerPreferencesRepository.setEqualizerPreset(preset.name)
-            if (!preset.isCustom) {
-                equalizerPreferencesRepository.setEqualizerCustomBands(preset.bandLevels)
-            }
-        }
+        selectPresetInternal(preset, persistToStore = true)
     }
-    
-    fun setBandLevel(bandIndex: Int, level: Int) {
-        if (bandIndex !in _uiState.value.bandLevels.indices) return
-        val clampedLevel = level.coerceIn(-15, 15)
 
+    private fun selectPresetInternal(preset: EqualizerPreset, persistToStore: Boolean) {
+        val draft = customDraft ?: return
+        finishBandEdit()
+        usePersonalSettings()
+        val bands = if (preset.name == CUSTOM_PRESET_ID) draft else preset.bandLevels
+        val before = currentEditState()
+        val after = EditState(preset.name, bands, editingPresetId = null)
+        if (after != before) rememberUndo(before)
+        val resolved = if (preset.name == CUSTOM_PRESET_ID) null else preset
+        applyEditState(after, resolvedPreset = resolved, persistToStore = persistToStore)
+    }
+
+    fun setBandLevel(bandIndex: Int, level: Int) {
+        val bands = equalizerManager.personalSettings.value.bandLevelsDb
+        if (bandIndex !in bands.indices || customDraft == null) return
+        val clampedLevel = level.coerceIn(-15, 15)
+        if (bands[bandIndex] == clampedLevel) return
+
+        beginBandEdit()
         usePersonalSettings()
         equalizerManager.setBandLevel(bandIndex, clampedLevel)
         val updatedBands = equalizerManager.personalSettings.value.bandLevelsDb
+        customDraft = updatedBands
         _uiState.update { current ->
-            val editingName = current.editingPresetName
-                ?: current.currentPreset.name.takeIf { current.currentPreset.isCustom && it != "custom" }
+            val editingId = current.editingPresetId
+                ?: current.currentPreset.name.takeIf { current.currentPreset.isCustom && it != CUSTOM_PRESET_ID }
             current.copy(
                 currentPreset = EqualizerPreset.custom(updatedBands),
                 bandLevels = updatedBands.toImmutableList(),
-                editingPresetName = editingName
+                editingPresetId = editingId
             )
         }
 
         persistBandLevelsJob?.cancel()
         persistBandLevelsJob = viewModelScope.launch {
             delay(SLIDER_PERSIST_DEBOUNCE_MS)
-            equalizerPreferencesRepository.setEqualizerCustomBands(updatedBands)
-            equalizerPreferencesRepository.setEqualizerPreset("custom")
+            persistCustomDraft(updatedBands)
         }
     }
-    
-    fun saveCurrentAsCustomPreset(name: String) {
-        viewModelScope.launch {
+
+    /** Groups the band changes until [finishBandEdit] into one undo step; called by [setBandLevel]. */
+    private fun beginBandEdit() {
+        if (editStart == null) editStart = currentEditState()
+    }
+
+    /** Ends a slider gesture: it becomes one undo step and the curve is stored right away. */
+    fun finishBandEdit() {
+        val start = editStart ?: return
+        editStart = null
+        if (start != currentEditState()) rememberUndo(start)
+        if (persistBandLevelsJob?.isActive == true) {
+            persistBandLevelsJob?.cancel()
             val bands = equalizerManager.personalSettings.value.bandLevelsDb
-            val preset = EqualizerPreset(name, name, bands, true)
-            equalizerPreferencesRepository.saveCustomPreset(preset)
-            
-            togglePinPreset(name)
-            
-            selectPreset(preset)
+            persistBandLevelsJob = viewModelScope.launch { persistCustomDraft(bands) }
         }
     }
-    
+
+    fun resetBand(bandIndex: Int) {
+        setBandLevel(bandIndex, 0)
+        finishBandEdit()
+    }
+
+    fun resetCurve() {
+        equalizerManager.personalSettings.value.bandLevelsDb.indices.forEach { setBandLevel(it, 0) }
+        finishBandEdit()
+    }
+
+    fun undo() {
+        finishBandEdit()
+        val previous = undoHistory.removeLastOrNull() ?: return
+        usePersonalSettings()
+        applyEditState(previous)
+    }
+
+    /** While [comparing], playback hears the music without any effect. */
+    fun setComparingOriginal(comparing: Boolean) {
+        equalizerManager.setComparingOriginal(comparing)
+        _uiState.update { it.copy(isComparingOriginal = comparing) }
+    }
+
+    private fun currentEditState(): EditState {
+        val state = _uiState.value
+        return EditState(state.currentPreset.name, equalizerManager.personalSettings.value.bandLevelsDb, state.editingPresetId)
+    }
+
+    private fun rememberUndo(state: EditState) {
+        if (undoHistory.lastOrNull() != state) undoHistory.addLast(state)
+        if (undoHistory.size > UNDO_LIMIT) undoHistory.removeFirst()
+        _uiState.update { it.copy(canUndo = true) }
+    }
+
+    private fun applyEditState(
+        state: EditState,
+        resolvedPreset: EqualizerPreset? = null,
+        persistToStore: Boolean = true
+    ) {
+        persistBandLevelsJob?.cancel()
+        equalizerManager.applyPreset(EqualizerPreset.custom(state.bands))
+        val bands = equalizerManager.personalSettings.value.bandLevelsDb
+        if (state.presetId == CUSTOM_PRESET_ID) customDraft = bands
+        val draft = customDraft
+        _uiState.update { current ->
+            val knownPresets = if (
+                resolvedPreset != null &&
+                resolvedPreset.name.startsWith(EqualizerPreset.SAVED_ID_PREFIX) &&
+                current.customPresets.none { it.name == resolvedPreset.name }
+            ) {
+                (current.customPresets + resolvedPreset).toImmutableList()
+            } else {
+                current.customPresets
+            }
+            val currentPreset = resolvedPreset?.copy(bandLevels = bands)
+                ?: EqualizerPreset.resolve(state.presetId, bands, knownPresets)
+            current.copy(
+                currentPreset = currentPreset,
+                bandLevels = bands.toImmutableList(),
+                customPresets = knownPresets,
+                editingPresetId = state.editingPresetId,
+                canUndo = undoHistory.isNotEmpty()
+            )
+        }
+        if (persistToStore) {
+            persistBandLevelsJob = viewModelScope.launch {
+                // Stores the draft too, so a pending slider change to it is not lost.
+                draft?.let { equalizerPreferencesRepository.setEqualizerCustomBands(it) }
+                equalizerPreferencesRepository.setEqualizerPreset(state.presetId)
+            }
+        }
+    }
+
+    private suspend fun persistCustomDraft(bands: List<Int>) {
+        equalizerPreferencesRepository.setEqualizerCustomBands(bands)
+        equalizerPreferencesRepository.setEqualizerPreset(CUSTOM_PRESET_ID)
+    }
+
+    fun saveCurrentAsCustomPreset(name: String) {
+        finishBandEdit()
+        val preset = EqualizerPreset.saved(name, equalizerManager.personalSettings.value.bandLevelsDb)
+        val draft = customDraft
+        viewModelScope.launch {
+            try {
+                equalizerPreferencesRepository.savePinAndActivateCustomPreset(
+                    preset = preset,
+                    customDraft = draft
+                )
+            } catch (e: IllegalArgumentException) {
+                Timber.tag(TAG).w(e, "Preset not saved")
+                return@launch
+            }
+            selectPresetInternal(preset, persistToStore = false)
+        }
+    }
+
     fun deleteCustomPreset(preset: EqualizerPreset) {
         viewModelScope.launch {
             equalizerPreferencesRepository.deleteCustomPreset(preset.name)
             if (_uiState.value.currentPreset.name == preset.name) {
-                selectPreset(EqualizerPreset.FLAT)
+                finishBandEdit()
+                applyEditState(EditState(EqualizerPreset.FLAT.name, EqualizerPreset.FLAT.bandLevels, editingPresetId = null))
+            }
+            // Undo never brings back a preset that no longer exists.
+            undoHistory.removeAll { it.presetId == preset.name }
+            undoHistory.replaceAll { if (it.editingPresetId == preset.name) it.copy(editingPresetId = null) else it }
+            _uiState.update { current ->
+                current.copy(
+                    editingPresetId = current.editingPresetId.takeIf { it != preset.name },
+                    canUndo = undoHistory.isNotEmpty()
+                )
             }
         }
     }
-    
-    fun renameCustomPreset(oldName: String, newName: String) {
-        if (newName.isBlank() || oldName == newName) return
+
+    fun renameCustomPreset(presetId: String, newLabel: String) {
         viewModelScope.launch {
-            equalizerPreferencesRepository.renameCustomPreset(oldName, newName)
+            try {
+                equalizerPreferencesRepository.renameCustomPreset(presetId, newLabel)
+            } catch (e: IllegalArgumentException) {
+                Timber.tag(TAG).w(e, "Preset not renamed")
+            }
         }
     }
-    
-    fun updateCustomPresetBands(presetName: String) {
+
+    /** Stores the curve being edited into the saved preset [presetId] and plays that preset. */
+    fun updateCustomPresetBands(presetId: String) {
+        finishBandEdit()
+        val bands = equalizerManager.personalSettings.value.bandLevelsDb
+        val preset = _uiState.value.customPresets.find { it.name == presetId } ?: return
         viewModelScope.launch {
-            val bands = equalizerManager.personalSettings.value.bandLevelsDb
-            equalizerPreferencesRepository.updateCustomPresetBands(presetName, bands)
-            selectPreset(EqualizerPreset(presetName, presetName, bands, true))
+            equalizerPreferencesRepository.updateCustomPresetBands(presetId, bands)
+            selectPreset(preset.copy(bandLevels = bands))
         }
     }
 
@@ -425,11 +557,12 @@ class EqualizerViewModel @Inject constructor(
     private fun persistLatestStateAsync() {
         if (!hasLoadedPreferences) return
         val latest = _uiState.value
+        val draft = customDraft
         appScope.launch {
             runCatching {
                 equalizerPreferencesRepository.setEqualizerEnabled(latest.isEnabled)
                 equalizerPreferencesRepository.setEqualizerPreset(latest.currentPreset.name)
-                equalizerPreferencesRepository.setEqualizerCustomBands(equalizerManager.personalSettings.value.bandLevelsDb)
+                draft?.let { equalizerPreferencesRepository.setEqualizerCustomBands(it) }
                 equalizerPreferencesRepository.setBassBoostEnabled(latest.bassBoostEnabled)
                 equalizerPreferencesRepository.setBassBoostStrength(latest.bassBoostStrength.toInt().coerceIn(0, 1000))
                 equalizerPreferencesRepository.setVirtualizerEnabled(latest.virtualizerEnabled)
@@ -443,6 +576,7 @@ class EqualizerViewModel @Inject constructor(
     }
     
     override fun onCleared() {
+        equalizerManager.setComparingOriginal(false)
         persistBandLevelsJob?.cancel()
         persistBassBoostJob?.cancel()
         persistVirtualizerJob?.cancel()

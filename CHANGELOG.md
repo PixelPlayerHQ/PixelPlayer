@@ -18,13 +18,30 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - A Smart Mix card on Home opens the mix composer.
 - Song info can clean up a song's title, artist and album (extra spaces, all-caps or all-lowercase names); you review the changes in the editor before saving.
 - Album and artist pages use a side-by-side layout on tablets and unfolded foldables in landscape, and a centred column in portrait. The Shuffle and Play buttons no longer stretch across tablet screens.
+- Search inside a playlist: a search button by the mini player filters songs by title, artist or album. Turn it off from the playlist options.
+- When a song's embedded lyrics can't be read, PixelPlayer asks once whether to look online or stay offline and remembers the answer (Lyrics settings › "When embedded lyrics can't be read"). Lyrics settings show a live preview of the font size.
+- The equalizer editor has Undo, Reset curve, tap a band's value to reset it, and hold-to-compare to hear the music without effects.
+- Settings search remembers your last six searches and suggests settings before you type.
+- "Circular queue playback": when the queue ends, or you press Next on the last song, playback continues from the first song, with crossfade if it's on.
+- Predictive back follows your finger: the screen shrinks toward the edge you swipe from while the screen behind zooms in under a tint. With system animations off, screens fade in place.
 
 ### Changed
+- New default artist separators are `;`, `,` and `&`; word separators drop "with" and "prod" and add "x". Unchanged old defaults are upgraded and custom lists are kept. "Group by album artist" is on unless you turned it off.
+- Opening a screen is quicker and going back settles more smoothly.
 - PixelPlayer continues as one free, open-source Android app (`com.pixel.player`). Install it alongside PixelPlayerOSS, export a `.pxpl` backup and restore it before removing the old app.
 - Both Stable and Alpha now come from PixelPlayer on GitHub. Automatic update checks are opt-in. A channel switch waits for a newer compatible build and never requires uninstalling a signed release.
 - On the first launch after an upgrade, PixelPlayer shows the installed version and a link to its release notes.
 
 ### Fixed
+- Playback no longer stops or skips when the audio output fails briefly (Bluetooth disconnect, audio route change, offload error); the track continues where it was. The 32-bit float output switches to standard output if it fails, and while speed or pitch is changed, so speed changes work in that mode.
+- Starting a long queue no longer briefly shortens the queue shown in the player.
+- Player colours no longer show the previous song's palette after quick skips, the first song after launch uses your chosen palette style, and changing the style restyles album cards, lists and genres too.
+- Band names with punctuation (AC/DC; Earth, Wind & Fire; Tyler, The Creator; Simon & Garfunkel …) are no longer split into several artists. "/", "&" and "+" only separate artists when spaced, "prod." is no longer a featured artist, and "feat. X" at the end of a title is recognised. Existing libraries are re-read once on the next sync. Song subtitles keep the original credit ("A & B").
+- With "Group by album artist" on, album artist tags such as "1tbsp feat. Beaks" or "A x B" no longer appear as separate artists in the Artists tab; the album groups under its first credited artist (local, Navidrome/Subsonic and Jellyfin). Albums still show the full credit.
+- Sorting albums and artists by number of songs matches the counts shown. Batch-editing songs no longer risks clearing their embedded lyrics.
+- Picking a built-in equalizer preset no longer overwrites your Custom curve. Saved presets keep their pins and playlist assignments when renamed, and two presets can't share a name.
+- Grabbing the queue sheet while it is closing keeps it open.
+- Listening history, Daily Mix stats and cached lyrics saved by earlier releases keep loading after updates.
 - Turning shuffle off on a long queue no longer restarts the current song.
 - Word-by-word TTML lyrics no longer run words together when the file puts spaces or line breaks between words.
 - Embedded lyrics saved under tags such as `LYRICS:ENG` or `LYRICS-ENG` are found. Embedded lyrics stored as JSON, other XML or damaged data are no longer shown as raw text; the app looks for lyrics elsewhere instead.

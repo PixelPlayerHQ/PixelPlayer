@@ -15,6 +15,7 @@ import javax.inject.Singleton
 @Singleton
 class EqualizerModuleHandler @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val equalizerPreferencesRepository: EqualizerPreferencesRepository,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
 
@@ -39,6 +40,8 @@ class EqualizerModuleHandler @Inject constructor(
         userPreferencesRepository.clearPreferencesByKeys(EQUALIZER_KEYS)
         if (entries.isNotEmpty()) {
             userPreferencesRepository.importPreferencesFromBackup(entries, clearExisting = false)
+            // Backups from older versions refer to saved presets by label.
+            equalizerPreferencesRepository.migratePresetIdentifiers()
         }
     }
 

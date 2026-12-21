@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">Kenar çubuğu kısayolları</string>
     <string name="sidebar_open">Menüyü aç</string>
     <string name="presentation_batch_g_artist_cd_configure">Yapılandır</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Sanatçı1/Sanatçı2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Sanatçı1; Sanatçı2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Sanatçı1, Sanatçı2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
@@ -363,7 +363,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Kararlı</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Değişiklik Günlüğü</string>
     <string name="presentation_batch_g_yes">Evet</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer, sanatçı etiketlerini karakter sınırlayıcılar (/, ;, &amp;) ve kelime sınırlayıcılar (feat., ft., vs., x) kullanarak böler. Kelime sınırlayıcılar büyük/küçük harf duyarsız olarak eşleştirilir.
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer, sanatçı etiketlerini karakter sınırlayıcılar (;, ,, &amp;) ve kelime sınırlayıcılar (feat., ft., vs., x) kullanarak böler. Kelime sınırlayıcılar büyük/küçük harf duyarsız olarak eşleştirilir.
 
 "Başlıktan Sanatçıları Çıkar" seçeneği, şarkı başlıklarındaki (feat. Artist) gibi kalıpları algılar.
 

@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.navidrome
 
 import com.google.common.truth.Truth.assertThat
+import com.lostf1sh.pixelplayeross.data.database.ArtistEntity
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
@@ -23,12 +24,13 @@ class NavidromeRepositoryUnifiedSyncTest {
     private val musicDao: MusicDao = mockk()
     private val userPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
     private val syncedSongs = slot<List<SongEntity>>()
+    private val syncedArtists = slot<List<ArtistEntity>>()
 
     private fun repository(): NavidromeRepository {
         every { userPreferencesRepository.groupByAlbumArtistFlow } returns flowOf(true)
         coEvery { musicDao.getAllNavidromeSongIds() } returns emptyList()
         coEvery {
-            musicDao.incrementalSyncMusicData(capture(syncedSongs), any(), any(), any(), any())
+            musicDao.incrementalSyncMusicData(capture(syncedSongs), any(), capture(syncedArtists), any(), any())
         } just Runs
         return NavidromeRepository(
             api = mockk(relaxed = true),
@@ -97,5 +99,31 @@ class NavidromeRepositoryUnifiedSyncTest {
         repository().syncUnifiedLibrarySongsFromNavidrome()
 
         assertThat(syncedSongs.captured.single().discNumber).isNull()
+    }
+
+    @Test
+    fun `unified library sync groups word-delimited album artists and protects band names`() = runTest {
+        coEvery { navidromeDao.getAllNavidromeSongsList() } returns listOf(
+            cachedSong("s1", "Collab", track = 1, disc = 1).copy(
+                artist = "1tbsp feat. Beaks",
+                albumArtist = "1tbsp feat. Beaks"
+            ),
+            cachedSong("s2", "Thunderstruck", track = 2, disc = 1).copy(
+                artist = "AC/DC",
+                albumArtist = "AC/DC"
+            ),
+            cachedSong("s3", "See You Again", track = 3, disc = 1).copy(
+                artist = "Tyler, The Creator",
+                albumArtist = "Tyler, The Creator"
+            )
+        )
+
+        repository().syncUnifiedLibrarySongsFromNavidrome()
+
+        val artistNames = syncedArtists.captured.map { it.name }
+        assertThat(artistNames).containsAtLeast("1tbsp", "Beaks", "AC/DC", "Tyler, The Creator")
+        assertThat(artistNames).doesNotContain("1tbsp feat. Beaks")
+        assertThat(artistNames).doesNotContain("AC")
+        assertThat(artistNames).doesNotContain("Tyler")
     }
 }

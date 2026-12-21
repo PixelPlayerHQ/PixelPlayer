@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">사이드바 바로가기</string>
     <string name="sidebar_open">메뉴 열기</string>
     <string name="presentation_batch_g_artist_cd_configure">구성</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1/Artist2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
@@ -362,7 +362,7 @@
     <string name="presentation_batch_g_topbar_build_stable">정식</string>
     <string name="presentation_batch_g_topbar_cd_changelog">변경 로그</string>
     <string name="presentation_batch_g_yes">예</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer는 문자 구분 기호(/, ;, &amp;)와 단어 구분 기호(feat., ft., vs., x)를 사용하여 아티스트 태그를 분리합니다. 단어 구분 기호는 대소문자를 구분하지 않고 일치시킵니다.
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer는 문자 구분 기호(;, ,, &amp;)와 단어 구분 기호(feat., ft., vs., x)를 사용하여 아티스트 태그를 분리합니다. 단어 구분 기호는 대소문자를 구분하지 않고 일치시킵니다.
 
 "제목에서 아티스트 추출"은 곡 제목에서 (feat. Artist)와 같은 패턴을 감지합니다.
 

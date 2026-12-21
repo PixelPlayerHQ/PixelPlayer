@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">Pintasan bilah sisi</string>
     <string name="sidebar_open">Buka menu</string>
     <string name="presentation_batch_g_artist_cd_configure">Konfigurasikan</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artis1/Artis2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artis1; Artis2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artis1, Artis2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
@@ -363,7 +363,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Log Perubahan</string>
     <string name="presentation_batch_g_yes">Ya</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer memisahkan tag artis menggunakan pemisah karakter (/, ;, &amp;) dan pemisah kata (feat., ft., vs., x). Pemisah kata dicocokkan tanpa peka huruf besar-kecil.
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer memisahkan tag artis menggunakan pemisah karakter (;, ,, &amp;) dan pemisah kata (feat., ft., vs., x). Pemisah kata dicocokkan tanpa peka huruf besar-kecil.
 
 \"Ekstrak Artis dari Judul\" mendeteksi pola seperti (feat. Artis) pada judul lagu.
 

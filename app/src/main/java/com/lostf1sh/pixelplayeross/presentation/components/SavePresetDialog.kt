@@ -23,11 +23,13 @@ import androidx.compose.ui.text.style.TextOverflow
 
 @Composable
 fun SavePresetDialog(
+    isNameTaken: (String) -> Boolean,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
     var name by remember { mutableStateOf("") }
     var isError by remember { mutableStateOf(false) }
+    val isTaken = name.isNotBlank() && isNameTaken(name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -49,26 +51,20 @@ fun SavePresetDialog(
                     },
                     label = { Text(stringResource(R.string.equalizer_preset_name_label)) },
                     singleLine = true,
-                    isError = isError,
+                    isError = isError || isTaken,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (isError) {
-                    Text(
-                        text = stringResource(R.string.error_name_empty),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
+                PresetNameError(isBlank = isError, isTaken = isTaken)
             }
         },
         confirmButton = {
             Button(
+                enabled = !isTaken,
                 onClick = {
                     if (name.isBlank()) {
                         isError = true
                     } else {
-                        onSave(name)
+                        onSave(name.trim())
                         onDismiss()
                     }
                 }
@@ -87,11 +83,13 @@ fun SavePresetDialog(
 @Composable
 fun RenamePresetDialog(
     currentName: String,
+    isNameTaken: (String) -> Boolean,
     onDismiss: () -> Unit,
     onRename: (String) -> Unit
 ) {
     var name by remember { mutableStateOf(currentName) }
     var isError by remember { mutableStateOf(false) }
+    val isTaken = name.isNotBlank() && isNameTaken(name)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -108,21 +106,15 @@ fun RenamePresetDialog(
                     },
                     label = { Text(stringResource(R.string.equalizer_preset_name_label)) },
                     singleLine = true,
-                    isError = isError,
+                    isError = isError || isTaken,
                     modifier = Modifier.fillMaxWidth()
                 )
-                if (isError) {
-                    Text(
-                        text = stringResource(R.string.error_name_empty),
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.labelSmall,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
+                PresetNameError(isBlank = isError, isTaken = isTaken)
             }
         },
         confirmButton = {
             Button(
+                enabled = !isTaken,
                 onClick = {
                     if (name.isBlank()) {
                         isError = true
@@ -140,5 +132,20 @@ fun RenamePresetDialog(
                 Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+    )
+}
+
+@Composable
+private fun PresetNameError(isBlank: Boolean, isTaken: Boolean) {
+    val message = when {
+        isBlank -> R.string.error_name_empty
+        isTaken -> R.string.eq_preset_name_taken
+        else -> return
+    }
+    Text(
+        text = stringResource(message),
+        color = MaterialTheme.colorScheme.error,
+        style = MaterialTheme.typography.labelSmall,
+        modifier = Modifier.padding(top = 4.dp)
     )
 }

@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ClearAll
@@ -53,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -60,12 +62,15 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.preferences.LyricsWordHighlightStyle
 import com.lostf1sh.pixelplayeross.data.preferences.MAX_LYRICS_FONT_SIZE_SP
@@ -73,6 +78,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.MIN_LYRICS_FONT_SIZE_SP
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSyncedSliderState
+import com.lostf1sh.pixelplayeross.presentation.components.withLyricsFontSize
 import com.lostf1sh.pixelplayeross.presentation.settings.search.LocalSettingsHighlightTarget
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
@@ -92,6 +98,7 @@ fun LyricsSettingsScreen(
     highlightKey: String? = null
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val embeddedLyricsFallbackPolicy by settingsViewModel.embeddedLyricsFallbackPolicy.collectAsStateWithLifecycle()
     var fontSizeDraft by remember(uiState.lyricsFontSizeSp) { mutableFloatStateOf(uiState.lyricsFontSizeSp) }
     var blurStrengthDraft by remember(uiState.animatedLyricsBlurStrength) {
         mutableFloatStateOf(uiState.animatedLyricsBlurStrength)
@@ -158,8 +165,10 @@ fun LyricsSettingsScreen(
         if (highlightPending && !highlightKey.isNullOrBlank()) {
             delay(200)
             val targetIndex = when (highlightKey) {
-                "item_lyrics_source_priority", "item_lyrics_reset_imported" -> 1
-                else -> 0
+                "item_lyrics_source_priority",
+                "item_lyrics_embedded_fallback",
+                "item_lyrics_reset_imported" -> 2
+                else -> 1
             }
             lazyListState.animateScrollToItem(targetIndex)
         }
@@ -178,6 +187,12 @@ fun LyricsSettingsScreen(
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
             )
         ) {
+            item(key = "lyrics_preview") {
+                LyricsSettingsSubsection(title = stringResource(R.string.settings_lyrics_preview_section)) {
+                    LyricsSettingsPreview(fontSizeSp = fontSizeDraft)
+                }
+            }
+
             item(key = "lyrics_readability") {
                 LyricsSettingsSubsection(title = stringResource(R.string.setcat_lyrics_readability_section)) {
                     LyricsSliderItem(
@@ -312,6 +327,30 @@ fun LyricsSettingsScreen(
                         },
                         modifier = Modifier.settingHighlight("item_lyrics_source_priority", highlightKey)
                     )
+                    ThemeSelectorItem(
+                        label = stringResource(R.string.settings_lyrics_embedded_fallback_title),
+                        description = stringResource(R.string.settings_lyrics_embedded_fallback_subtitle),
+                        options = mapOf(
+                            EmbeddedLyricsFallbackPolicy.ASK.name to
+                                stringResource(R.string.settings_lyrics_embedded_fallback_ask),
+                            EmbeddedLyricsFallbackPolicy.GO_ONLINE.name to
+                                stringResource(R.string.settings_lyrics_embedded_fallback_online),
+                            EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED.name to
+                                stringResource(R.string.settings_lyrics_embedded_fallback_keep)
+                        ),
+                        selectedKey = embeddedLyricsFallbackPolicy.name,
+                        onSelectionChanged = { key ->
+                            settingsViewModel.setEmbeddedLyricsFallbackPolicy(EmbeddedLyricsFallbackPolicy.fromName(key))
+                        },
+                        leadingIcon = {
+                            Icon(
+                                painterResource(R.drawable.rounded_lyrics_24),
+                                null,
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        },
+                        modifier = Modifier.settingHighlight("item_lyrics_embedded_fallback", highlightKey)
+                    )
                     SettingsItem(
                         title = stringResource(R.string.setcat_reset_imported_lyrics_title),
                         subtitle = stringResource(R.string.setcat_reset_imported_lyrics_subtitle),
@@ -380,6 +419,111 @@ private fun LyricsSettingsSubsection(
     }
     if (addBottomSpace) {
         Spacer(modifier = Modifier.height(10.dp))
+    }
+}
+
+/**
+ * Two sample lines drawn the way the lyrics view draws them, sized by [fontSizeSp] so the font
+ * size slider can be judged while it is being dragged.
+ */
+@Composable
+private fun LyricsSettingsPreview(fontSizeSp: Float) {
+    val baseStyle = MaterialTheme.typography.titleLarge
+    val lineStyle = remember(baseStyle, fontSizeSp) { baseStyle.withLyricsFontSize(fontSizeSp) }
+    val onSurface = MaterialTheme.colorScheme.onSurface
+
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        contentColor = onSurface,
+        shape = RoundedCornerShape(10.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.rounded_lyrics_24),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.secondary
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.settings_lyrics_preview_title),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_lyrics_preview_subtitle),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+            LyricsPreviewLine(
+                label = stringResource(R.string.settings_lyrics_preview_ambient_label),
+                text = stringResource(R.string.settings_lyrics_preview_ambient),
+                style = lineStyle,
+                fontWeight = FontWeight.Normal,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                textColor = onSurface.copy(alpha = 0.45f)
+            )
+            LyricsPreviewLine(
+                label = stringResource(R.string.settings_lyrics_preview_focused_label),
+                text = stringResource(R.string.settings_lyrics_preview_focused),
+                style = lineStyle,
+                fontWeight = FontWeight.Bold,
+                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                textColor = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun LyricsPreviewLine(
+    label: String,
+    text: String,
+    style: TextStyle,
+    fontWeight: FontWeight,
+    containerColor: Color,
+    labelColor: Color,
+    textColor: Color
+) {
+    Surface(
+        color = containerColor,
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Surface(
+                color = labelColor.copy(alpha = 0.10f),
+                contentColor = labelColor,
+                shape = CircleShape
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
+            }
+            Text(
+                text = text,
+                style = style,
+                fontWeight = fontWeight,
+                color = textColor
+            )
+        }
     }
 }
 

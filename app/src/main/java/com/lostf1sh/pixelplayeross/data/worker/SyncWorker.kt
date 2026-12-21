@@ -107,6 +107,17 @@ internal fun SongEntity.withMusicBrainzIdsFallback(stored: SongEntity): SongEnti
         )
     }
 
+/**
+ * Clears the artist-rescan flag and stamps the current artist parser version whenever a sync
+ * already processed the full library (including a fresh install), so a brand-new install does
+ * not immediately trip the parser-upgrade flag right after recording `LAST_SYNC_TIMESTAMP`.
+ */
+internal fun shouldClearArtistSettingsRescan(
+    rescanRequired: Boolean,
+    forceProcessAll: Boolean,
+    isFreshInstall: Boolean
+): Boolean = rescanRequired || forceProcessAll || isFreshInstall
+
 private fun isDefaultMetadata(value: String): Boolean {
     val lower = value.trim().lowercase(Locale.ROOT)
     return lower.isEmpty() ||
@@ -382,7 +393,7 @@ constructor(
                         return@withContext Result.retry()
                     }
 
-                    if (rescanRequired) {
+                    if (shouldClearArtistSettingsRescan(rescanRequired, syncPlan.forceProcessAll, isFreshInstall)) {
                         userPreferencesRepository.clearArtistSettingsRescanRequired()
                     }
 
@@ -649,10 +660,13 @@ constructor(
                             ?: songArtistNameTrimmed
             val primaryArtistId = artistNameToId[primaryArtistName] ?: song.artistId
 
-            val effectiveAlbumArtistName = song.albumArtist
-                    ?.trim()
-                    ?.takeIf { it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true) }
-                    ?: primaryArtistName
+            val effectiveAlbumArtistName =
+                    primaryAlbumArtistName(song.albumArtist, artistDelimiters, wordDelimiters)
+                            ?.let { name ->
+                                // Reuse a track artist's spelling so both land on one artist row.
+                                allArtistsForSong.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+                            }
+                            ?: primaryArtistName
             if (effectiveAlbumArtistName.isNotEmpty() && !artistNameToId.containsKey(effectiveAlbumArtistName)) {
                 artistNameToId[effectiveAlbumArtistName] = nextArtistId.getAndIncrement()
             }

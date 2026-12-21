@@ -4,10 +4,11 @@ import androidx.compose.runtime.Immutable
 
 /**
  * Equalizer presets attached to playlists, read from one preferences revision together with the
- * saved presets they can point at. Presets are referenced by [EqualizerPreset.name], so editing a
- * saved preset's bands is picked up without touching the assignment.
+ * saved presets they can point at. Presets are referenced by their stable id
+ * ([EqualizerPreset.name]), so editing or renaming a saved preset is picked up without touching
+ * the assignment.
  *
- * @param presetNames playlist id to preset name.
+ * @param presetNames playlist id to preset id.
  */
 @Immutable
 data class PlaylistEqAssignments(

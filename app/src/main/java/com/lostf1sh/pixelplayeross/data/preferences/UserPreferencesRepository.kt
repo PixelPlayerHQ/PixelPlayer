@@ -17,6 +17,7 @@ import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueSnapshot
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.FolderSource
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.AudioOutputMode
 import com.lostf1sh.pixelplayeross.data.model.TransitionSettings
@@ -82,6 +83,11 @@ data class AdvancedPerformanceDiagnosticsSettings(
         enabled && expiresAtEpochMs?.let { nowEpochMs < it } == true
 }
 
+const val SETTINGS_SEARCH_HISTORY_LIMIT = 6
+
+/** The search field is single-line, so a line break can never occur inside an entry. */
+private const val SEARCH_HISTORY_SEPARATOR = '\n'
+
 internal data class LocalAlbumGroupingSettings(
     val byTitle: Boolean = false,
     val indexVersion: String = "false:0",
@@ -114,7 +120,9 @@ constructor(
         PreferencesKeys.UPDATE_CHANNEL.name,
         PreferencesKeys.UPDATE_AUTO_CHECK.name,
         PreferencesKeys.UPDATE_LAST_NOTIFIED_VERSION.name,
-        PreferencesKeys.LAST_OPENED_VERSION_CODE.name
+        PreferencesKeys.LAST_OPENED_VERSION_CODE.name,
+        // What was typed into this device's settings search; personal to the device.
+        PreferencesKeys.SETTINGS_SEARCH_HISTORY.name
     )
 
     private object PreferencesKeys {
@@ -161,6 +169,7 @@ constructor(
         val LIBRARY_TABS_GENRES_MIGRATED = booleanPreferencesKey("library_tabs_genres_migrated")
         val IS_FOLDER_FILTER_ACTIVE = booleanPreferencesKey("is_folder_filter_active")
         val IS_FOLDERS_PLAYLIST_VIEW = booleanPreferencesKey("is_folders_playlist_view")
+        val PLAYLIST_SEARCH_ENABLED = booleanPreferencesKey("playlist_search_enabled")
         val HIDE_LOCAL_MEDIA = booleanPreferencesKey("hide_local_media")
         val FOLDERS_SOURCE = stringPreferencesKey("folders_source")
         val NAVIDROME_SELECTED_MUSIC_FOLDER_IDS =
@@ -215,6 +224,7 @@ constructor(
                 booleanPreferencesKey("artist_albums_collapsed_by_default")
         val ARTIST_SETTINGS_RESCAN_REQUIRED =
                 booleanPreferencesKey("artist_settings_rescan_required")
+        val ARTIST_PARSING_VERSION = intPreferencesKey("artist_parsing_version")
 
         val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
         val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
@@ -246,6 +256,7 @@ constructor(
         val LYRICS_SYNC_OFFSETS = stringPreferencesKey("lyrics_sync_offsets_json")
 
         val LYRICS_SOURCE_PREFERENCE = stringPreferencesKey("lyrics_source_preference")
+        val EMBEDDED_LYRICS_FALLBACK_POLICY = stringPreferencesKey("embedded_lyrics_fallback_policy")
         val AUTO_SCAN_LRC_FILES = booleanPreferencesKey("auto_scan_lrc_files")
         val EXTERNAL_LYRICS_ENABLED = booleanPreferencesKey("external_lyrics_enabled")
         val EXTERNAL_ARTIST_IMAGES_ENABLED = booleanPreferencesKey("external_artist_images_enabled")
@@ -257,6 +268,8 @@ constructor(
         val TAP_BACKGROUND_CLOSES_PLAYER = booleanPreferencesKey("tap_background_closes_player")
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
+        val CIRCULAR_QUEUE_PLAYBACK = booleanPreferencesKey("circular_queue_playback")
+        val SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val PREVIOUS_BUTTON_BEHAVIOR = stringPreferencesKey("previous_button_behavior")
         val SWIPE_TO_QUEUE_ACTION = stringPreferencesKey("swipe_to_queue_action")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
@@ -534,16 +547,11 @@ constructor(
 
     val artistDelimitersFlow: Flow<List<String>> =
             dataStore.data.map { preferences ->
-                val stored = preferences[PreferencesKeys.ARTIST_DELIMITERS]
-                if (stored != null) {
-                    try {
-                        json.decodeFromString<List<String>>(stored)
-                    } catch (e: Exception) {
-                        DEFAULT_ARTIST_DELIMITERS
-                    }
-                } else {
-                    DEFAULT_ARTIST_DELIMITERS
-                }
+                decodeArtistDelimiters(
+                    preferences[PreferencesKeys.ARTIST_DELIMITERS],
+                    DEFAULT_ARTIST_DELIMITERS,
+                    LEGACY_ARTIST_DELIMITERS
+                )
             }
 
     suspend fun setArtistDelimiters(delimiters: List<String>) {
@@ -563,17 +571,28 @@ constructor(
 
     val artistWordDelimitersFlow: Flow<List<String>> =
         dataStore.data.map { preferences ->
-            val stored = preferences[PreferencesKeys.ARTIST_WORD_DELIMITERS]
-            if (stored != null) {
-                try {
-                    json.decodeFromString<List<String>>(stored)
-                } catch (e: Exception) {
-                    DEFAULT_ARTIST_WORD_DELIMITERS
-                }
-            } else {
-                DEFAULT_ARTIST_WORD_DELIMITERS
-            }
+            decodeArtistDelimiters(
+                preferences[PreferencesKeys.ARTIST_WORD_DELIMITERS],
+                DEFAULT_ARTIST_WORD_DELIMITERS,
+                LEGACY_ARTIST_WORD_DELIMITERS
+            )
         }
+
+    /** A saved copy of an earlier default list follows the current default; custom lists are kept. */
+    private fun decodeArtistDelimiters(
+        stored: String?,
+        default: List<String>,
+        legacyDefault: List<String>
+    ): List<String> {
+        val saved = stored?.let {
+            try {
+                json.decodeFromString<List<String>>(it)
+            } catch (e: Exception) {
+                null
+            }
+        } ?: return default
+        return if (saved.toSet() == legacyDefault.toSet()) default else saved
+    }
 
     suspend fun setArtistWordDelimiters(delimiters: List<String>) {
         dataStore.edit { preferences ->
@@ -600,7 +619,7 @@ constructor(
 
     val groupByAlbumArtistFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.GROUP_BY_ALBUM_ARTIST] ?: false
+                preferences[PreferencesKeys.GROUP_BY_ALBUM_ARTIST] ?: true
             }
 
     suspend fun setGroupByAlbumArtist(enabled: Boolean) {
@@ -622,14 +641,21 @@ constructor(
         }
     }
 
+    /**
+     * True after an artist setting changed, and once for a library indexed by an older artist
+     * parser, so the next sync re-reads the tags with the current rules.
+     */
     val artistSettingsRescanRequiredFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.ARTIST_SETTINGS_RESCAN_REQUIRED] ?: false
-            }
+                (preferences[PreferencesKeys.ARTIST_SETTINGS_RESCAN_REQUIRED] ?: false) ||
+                    ((preferences[PreferencesKeys.ARTIST_PARSING_VERSION] ?: 0) < ARTIST_PARSING_VERSION &&
+                        (preferences[PreferencesKeys.LAST_SYNC_TIMESTAMP] ?: 0L) > 0L)
+            }.distinctUntilChanged()
 
     suspend fun clearArtistSettingsRescanRequired() {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.ARTIST_SETTINGS_RESCAN_REQUIRED] = false
+            preferences[PreferencesKeys.ARTIST_PARSING_VERSION] = ARTIST_PARSING_VERSION
         }
     }
 
@@ -744,6 +770,21 @@ constructor(
     suspend fun setLyricsSourcePreference(preference: LyricsSourcePreference) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.LYRICS_SOURCE_PREFERENCE] = preference.name
+        }
+    }
+
+    /** What to do when a song's embedded lyrics exist but cannot be read. Asked once, then kept. */
+    val embeddedLyricsFallbackPolicyFlow: Flow<EmbeddedLyricsFallbackPolicy> =
+            dataStore.data.map { preferences ->
+                EmbeddedLyricsFallbackPolicy.fromName(preferences[PreferencesKeys.EMBEDDED_LYRICS_FALLBACK_POLICY])
+            }.distinctUntilChanged()
+
+    suspend fun getEmbeddedLyricsFallbackPolicy(): EmbeddedLyricsFallbackPolicy =
+        embeddedLyricsFallbackPolicyFlow.first()
+
+    suspend fun setEmbeddedLyricsFallbackPolicy(policy: EmbeddedLyricsFallbackPolicy) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.EMBEDDED_LYRICS_FALLBACK_POLICY] = policy.name
         }
     }
 
@@ -1397,6 +1438,18 @@ constructor(
         }
     }
 
+    val playlistSearchEnabledFlow: Flow<Boolean> = dataStore.data
+        .map { preferences ->
+            preferences[PreferencesKeys.PLAYLIST_SEARCH_ENABLED] ?: true
+        }
+        .distinctUntilChanged()
+
+    suspend fun setPlaylistSearchEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAYLIST_SEARCH_ENABLED] = enabled
+        }
+    }
+
     suspend fun setFoldersSortOption(optionKey: String) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.FOLDERS_SORT_OPTION] = optionKey
@@ -1542,9 +1595,13 @@ constructor(
 
     companion object {
         /** Default character delimiters for splitting multi-artist tags */
-        val DEFAULT_ARTIST_DELIMITERS = listOf("/", ";", ",", "+", "&")
+        val DEFAULT_ARTIST_DELIMITERS = listOf(";", ",", "&")
+        private val LEGACY_ARTIST_DELIMITERS = listOf("/", ";", ",", "+", "&")
         /** Default word-based delimiters (matched case-insensitively with whitespace boundaries) */
-        val DEFAULT_ARTIST_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "with", "prod.", "prod")
+        val DEFAULT_ARTIST_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "x")
+        private val LEGACY_ARTIST_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "with", "prod.", "prod")
+        /** Bumped when artist splitting changes, so existing libraries are re-parsed once. */
+        private const val ARTIST_PARSING_VERSION = 2
         const val DEFAULT_ALBUM_ART_CACHE_LIMIT_MB = 200
 
         /**
@@ -1593,6 +1650,41 @@ constructor(
             preferences[PreferencesKeys.NAV_BAR_COMPACT_MODE] = enabled
         }
     }
+
+    /** Most recent first; at most [SETTINGS_SEARCH_HISTORY_LIMIT] queries. */
+    val settingsSearchHistoryFlow: Flow<List<String>> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY].toSearchHistory()
+        }.distinctUntilChanged()
+
+    /** Moves [query] to the front, dropping an earlier copy of it (case-insensitively) and the overflow. */
+    suspend fun addSettingsSearchHistory(query: String) {
+        val entry = query.trim().replace(SEARCH_HISTORY_SEPARATOR, ' ')
+        if (entry.isEmpty()) return
+        dataStore.edit { preferences ->
+            val kept = preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY].toSearchHistory()
+                .filterNot { it.equals(entry, ignoreCase = true) }
+            preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY] = (listOf(entry) + kept)
+                .take(SETTINGS_SEARCH_HISTORY_LIMIT)
+                .joinToString(SEARCH_HISTORY_SEPARATOR.toString())
+        }
+    }
+
+    suspend fun removeSettingsSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY] =
+                preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY].toSearchHistory()
+                    .filterNot { it.equals(query, ignoreCase = true) }
+                    .joinToString(SEARCH_HISTORY_SEPARATOR.toString())
+        }
+    }
+
+    suspend fun clearSettingsSearchHistory() {
+        dataStore.edit { preferences -> preferences.remove(PreferencesKeys.SETTINGS_SEARCH_HISTORY) }
+    }
+
+    private fun String?.toSearchHistory(): List<String> =
+        this?.split(SEARCH_HISTORY_SEPARATOR)?.filter { it.isNotBlank() }.orEmpty()
 
     val libraryNavigationModeFlow: Flow<String> =
             dataStore.data.map { preferences ->
@@ -2105,6 +2197,21 @@ constructor(
     suspend fun setAutoplayOnSkip(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.AUTOPLAY_ON_SKIP] = enabled
+        }
+    }
+
+    /**
+     * Whether the queue loops: Next on the last song and the end of the last song go back to
+     * the first one, as with repeat all. Off by default.
+     */
+    val circularQueuePlaybackFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.CIRCULAR_QUEUE_PLAYBACK] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setCircularQueuePlayback(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CIRCULAR_QUEUE_PLAYBACK] = enabled
         }
     }
 

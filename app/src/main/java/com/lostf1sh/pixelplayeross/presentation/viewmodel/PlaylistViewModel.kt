@@ -59,7 +59,7 @@ data class PlaylistUiState(
     val currentPlaylistSongsSortOption: SortOption = SortOption.SongTitleAZ,
     val playlistSongsOrderMode: PlaylistSongsOrderMode = PlaylistSongsOrderMode.Sorted(SortOption.SongTitleAZ),
     val playlistOrderModes: Map<String, PlaylistSongsOrderMode> = emptyMap(),
-
+    val isPlaylistSearchEnabled: Boolean = true,
 )
 
 sealed class PlaylistSongsOrderMode {
@@ -107,6 +107,23 @@ class PlaylistViewModel @Inject constructor(
     init {
         loadPlaylistsAndInitialSortOption()
         observePlaylistOrderModes()
+        observePlaylistSearchEnabled()
+    }
+
+    private fun observePlaylistSearchEnabled() {
+        viewModelScope.launch {
+            playlistPreferencesRepository.playlistSearchEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(isPlaylistSearchEnabled = enabled) }
+            }
+        }
+    }
+
+    fun setPlaylistSearchEnabled(enabled: Boolean) {
+        if (_uiState.value.isPlaylistSearchEnabled == enabled) return
+        _uiState.update { it.copy(isPlaylistSearchEnabled = enabled) }
+        viewModelScope.launch {
+            playlistPreferencesRepository.setPlaylistSearchEnabled(enabled)
+        }
     }
 
     private fun observePlaylistOrderModes() {

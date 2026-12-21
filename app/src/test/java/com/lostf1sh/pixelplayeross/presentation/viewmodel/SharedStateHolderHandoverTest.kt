@@ -8,6 +8,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkRequest
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Lyrics
+import com.lostf1sh.pixelplayeross.data.model.LyricsResolution
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.SearchResultItem
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -208,7 +209,9 @@ class SharedStateHolderHandoverTest {
         fun `current owner clearing restarts a lyrics load it interrupted`() = runTest {
             val fetchedLyrics = CompletableDeferred<Lyrics?>()
             val musicRepository = mockk<MusicRepository>(relaxed = true) {
-                coEvery { getLyrics(any(), any(), any()) } coAnswers { fetchedLyrics.await() }
+                coEvery { resolveLyrics(any(), any(), any(), any()) } coAnswers {
+                    fetchedLyrics.await()?.let(LyricsResolution::Found) ?: LyricsResolution.NotFound
+                }
             }
             val holder = LyricsStateHolder(
                 musicRepository = musicRepository,

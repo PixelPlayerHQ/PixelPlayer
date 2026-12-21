@@ -32,6 +32,7 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
@@ -248,6 +249,192 @@ internal fun shouldDisableAudioOffloadOnEarlyBuffering(
 }
 
 /**
+ * Queue index a crossfade prepares after [currentIndex]: the same song under repeat one, else
+ * the next one. Past the last song the queue starts over when it loops (repeat all, or
+ * "Circular queue playback"); otherwise there is nothing to crossfade into.
+ */
+internal fun nextTransitionIndex(
+    currentIndex: Int,
+    queueSize: Int,
+    repeatMode: Int,
+    circularQueuePlayback: Boolean
+): Int? {
+    if (repeatMode == Player.REPEAT_MODE_ONE) return currentIndex
+    val nextIndex = currentIndex + 1
+    return when {
+        nextIndex < queueSize -> nextIndex
+        queueSize > 0 && (circularQueuePlayback || repeatMode == Player.REPEAT_MODE_ALL) -> 0
+        else -> null
+    }
+}
+
+/**
+ * Whether a queue that just played to its end starts over, as repeat all would: only with
+ * "Circular queue playback" on and repeat off (repeat one and all never reach the end), while
+ * still meant to play. A sleep-timer hold that stops at the end of the song, a running
+ * crossfade or a crossfade window standing in for the full queue keep the end as it is.
+ */
+internal fun shouldRestartEndedQueue(
+    circularQueuePlayback: Boolean,
+    repeatMode: Int,
+    playWhenReady: Boolean,
+    mediaItemCount: Int,
+    sleepTimerPausesAtEnd: Boolean,
+    transitionRunning: Boolean,
+    usesWindowedQueue: Boolean
+): Boolean = circularQueuePlayback &&
+    repeatMode == Player.REPEAT_MODE_OFF &&
+    playWhenReady &&
+    mediaItemCount > 0 &&
+    !sleepTimerPausesAtEnd &&
+    !transitionRunning &&
+    !usesWindowedQueue
+
+/**
+ * Errors the float output path can cause and the standard path may not: a float AudioTrack the
+ * route refuses, a decoder that mishandles a float output request, or a format check that only
+ * fails at hi-res rates. Source and IO errors are excluded: another sink would not fix them.
+ */
+internal fun isFloatOutputRecoverableError(errorCode: Int): Boolean = when (errorCode) {
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
+    PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+    PlaybackException.ERROR_CODE_DECODING_FAILED,
+    PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED,
+    PlaybackException.ERROR_CODE_FAILED_RUNTIME_CHECK -> true
+    else -> false
+}
+
+/**
+ * Errors an offload HAL or compressed offload sink can cause, which standard non-offloaded
+ * playback avoids.
+ */
+internal fun isOffloadRecoverableError(errorCode: Int): Boolean = when (errorCode) {
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_INIT_FAILED,
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_WRITE_FAILED,
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+    PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED -> true
+    else -> false
+}
+
+/**
+ * Transient AudioTrack errors (for example `ERROR_DEAD_OBJECT` after a route change, a Bluetooth
+ * disconnect or an audioserver restart) that rebuilding the player at the same position can
+ * recover from.
+ */
+@OptIn(UnstableApi::class)
+internal fun isTransientAudioTrackRecoverableError(error: PlaybackException): Boolean {
+    val cause = error.cause
+    if (cause is AudioSink.WriteException && cause.isRecoverable) return true
+    if (cause is AudioSink.InitializationException && cause.isRecoverable) return true
+    return error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED ||
+        error.errorCode == PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED
+}
+
+/** Speed or pitch other than 1x, which DefaultAudioSink ignores while it writes float PCM. */
+internal fun isTimeStretched(parameters: PlaybackParameters): Boolean =
+    parameters.speed != 1f || parameters.pitch != 1f
+
+/**
+ * The output mode the players are built with for the [requested] one. Float output falls back
+ * to the standard path for the session once it failed, and [AudioOutputMode.PCM_FLOAT] also
+ * while speed or pitch is changed: DefaultAudioSink skips time-stretching for float output, so
+ * the change would otherwise be silently ignored.
+ */
+internal fun effectiveAudioOutputModeFor(
+    requested: AudioOutputMode,
+    floatOutputFailed: Boolean,
+    timeStretched: Boolean
+): AudioOutputMode = when {
+    !requested.usesFloatOutput -> requested
+    floatOutputFailed -> AudioOutputMode.SYSTEM_DEFAULT
+    requested == AudioOutputMode.PCM_FLOAT && timeStretched -> AudioOutputMode.SYSTEM_DEFAULT
+    else -> requested
+}
+
+internal enum class PlaybackRecoveryAction {
+    NONE,
+    FLOAT_FALLBACK,
+    FFMPEG_FALLBACK,
+    OFFLOAD_FALLBACK,
+    TRANSIENT_AUDIO_TRACK
+}
+
+/**
+ * Coordinates float-output fallback, decoder fallback, offload fallback, and transient AudioTrack
+ * retry state so a 16-bit fallback never immediately rebounds into failed float output, and
+ * transient retries reset once playback recovers or advances to a different track.
+ */
+internal class PlaybackErrorRecoveryState {
+    var floatOutputFailed: Boolean = false
+        private set
+    var floatFailureMediaId: String? = null
+        private set
+    var transientRecoveryMediaId: String? = null
+        private set
+
+    fun decideRecovery(
+        mediaId: String?,
+        builtOutputMode: AudioOutputMode,
+        error: PlaybackException,
+        audioOffloadActive: Boolean,
+        transitionRunning: Boolean,
+        tryFallbackToFfmpeg: () -> Boolean
+    ): PlaybackRecoveryAction {
+        if (builtOutputMode.usesFloatOutput && isFloatOutputRecoverableError(error.errorCode)) {
+            floatOutputFailed = true
+            floatFailureMediaId = mediaId
+            return PlaybackRecoveryAction.FLOAT_FALLBACK
+        }
+
+        val shouldClearFloatBlame =
+            floatOutputFailed && mediaId != null && mediaId == floatFailureMediaId
+
+        if (tryFallbackToFfmpeg()) {
+            return PlaybackRecoveryAction.FFMPEG_FALLBACK
+        }
+
+        if (audioOffloadActive && !transitionRunning && isOffloadRecoverableError(error.errorCode)) {
+            return PlaybackRecoveryAction.OFFLOAD_FALLBACK
+        }
+
+        if (mediaId != null && mediaId != transientRecoveryMediaId &&
+            isTransientAudioTrackRecoverableError(error)
+        ) {
+            transientRecoveryMediaId = mediaId
+            return PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK
+        }
+
+        if (shouldClearFloatBlame) {
+            // The standard path failed too and no recovery rebuild is running right now;
+            // clear float of blame so the next rebuild restores float instead of replaying now.
+            floatOutputFailed = false
+            floatFailureMediaId = null
+        }
+        return PlaybackRecoveryAction.NONE
+    }
+
+    fun onPlaybackStarted() {
+        transientRecoveryMediaId = null
+    }
+
+    fun onTrackChanged(newMediaId: String?) {
+        if (transientRecoveryMediaId != null && newMediaId != transientRecoveryMediaId) {
+            transientRecoveryMediaId = null
+        }
+    }
+
+    fun onOutputModeSelected() {
+        floatOutputFailed = false
+        floatFailureMediaId = null
+    }
+
+    fun resetTransient() {
+        transientRecoveryMediaId = null
+    }
+}
+
+/**
  * Manages two ExoPlayer instances (A and B) to enable seamless transitions.
  *
  * Player A is the designated "master" player. During a crossfade the MediaSession can
@@ -272,6 +459,8 @@ class DualPlayerEngine @Inject constructor(
         private const val OFFLOAD_HEALTH_PREFS = "audio_offload_health"
         private const val KEY_OFFLOAD_STALLED_BUILD = "offload_stalled_build_fingerprint"
         private const val POST_TRANSITION_OFFLOAD_GUARD_MS = 2_000L
+        // A speed slider dragged across 1.0x must not flap between float and 16-bit players.
+        private const val OUTPUT_MODE_REBUILD_DEBOUNCE_MS = 400L
         private const val MAX_AUXILIARY_TIMELINE_ITEMS = QueueWindowPolicy.MAX_AUXILIARY_TIMELINE_ITEMS
         private val LOCAL_MEDIA_SCHEMES = setOf("content", "file", "android.resource")
         private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "navidrome", "jellyfin")
@@ -287,6 +476,10 @@ class DualPlayerEngine @Inject constructor(
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     var audioOutputMode: AudioOutputMode = AudioOutputMode.SYSTEM_DEFAULT
         private set
+
+    /** Mirrors "Circular queue playback": the end of the queue leads back to its first song. */
+    @Volatile
+    var circularQueuePlayback: Boolean = false
     private val offloadHealthPrefs by lazy {
         context.getSharedPreferences(OFFLOAD_HEALTH_PREFS, Context.MODE_PRIVATE)
     }
@@ -359,35 +552,94 @@ class DualPlayerEngine @Inject constructor(
         decoderFallbackCoordinator.isRecoveringFrom(error)
 
     /**
-     * Attempts runtime MediaCodec -> FFmpeg recovery for [error] on an active player.
+     * Attempts runtime recovery (float fallback, MediaCodec -> FFmpeg, offload fallback, or
+     * transient AudioTrack retry) for [error] on an active player.
      * Attached directly in [buildPlayer] so it always runs ahead of MusicService/MediaSession
-     * listeners on both [playerA] and crossfade-promoted [playerB].
+     * listeners on both [playerA] and crossfade-promoted/presented [playerB].
      */
-    private fun handleDecoderFallbackError(player: ExoPlayer, error: PlaybackException) {
+    private fun handleActivePlayerError(player: ExoPlayer, error: PlaybackException) {
         if (isReleased) return
         val isActivePlayer = (::playerA.isInitialized && player === playerA) ||
             (player === playerB && auxiliaryPlayerPresented)
         if (!isActivePlayer) return
-        val mimeType = decoderFallbackCoordinator.tryRecover(error) ?: return
-
-        // The platform codec started and then failed, which Media3's decoder fallback does
-        // not cover. Rebuild at the same position so FFmpeg decodes this format from now on.
-        Timber.tag("DualPlayerEngine").w(
-            error,
-            "Platform decoder (%s) failed for %s (code=%d); falling back to FFmpeg",
-            (error as? ExoPlaybackException)?.rendererName,
-            mimeType,
-            error.errorCode
-        )
-        scope.launch {
-            if (!isReleased) {
-                rebuildPlayersPreservingMasterState(
-                    logMessage = "Platform decoder fallback to FFmpeg for $mimeType",
-                    preserveExactPosition = true
-                )
+        val mediaId = player.currentMediaItem?.mediaId
+        val playerOutputMode = if (player === playerB) auxiliaryOutputMode else builtOutputMode
+        var fallbackRendererName: String? = null
+        var fallbackMimeType: String? = null
+        val action = errorRecoveryState.decideRecovery(
+            mediaId = mediaId,
+            builtOutputMode = playerOutputMode,
+            error = error,
+            audioOffloadActive = audioOffloadEnabledForCurrentMode,
+            transitionRunning = transitionRunning,
+            tryFallbackToFfmpeg = {
+                val mimeType = decoderFallbackCoordinator.tryRecover(error)
+                if (mimeType != null) {
+                    fallbackRendererName = (error as? ExoPlaybackException)?.rendererName
+                    fallbackMimeType = mimeType
+                    true
+                } else {
+                    false
+                }
             }
+        )
+        when (action) {
+            PlaybackRecoveryAction.FLOAT_FALLBACK -> {
+                // Float output must never be the reason a track does not play.
+                Timber.tag("DualPlayerEngine").w(
+                    error,
+                    "Float output failed (%s); using the standard output for this session",
+                    error.errorCodeName
+                )
+                recoverByRebuilding(error, "Float output fallback (${error.errorCodeName})")
+            }
+            PlaybackRecoveryAction.FFMPEG_FALLBACK -> {
+                // The platform codec started and then failed, which Media3's decoder fallback
+                // does not cover. Rebuild at the same position so FFmpeg decodes this format
+                // from now on.
+                Timber.tag("DualPlayerEngine").w(
+                    error,
+                    "Platform decoder (%s) failed for %s (code=%d); falling back to FFmpeg",
+                    fallbackRendererName,
+                    fallbackMimeType,
+                    error.errorCode
+                )
+                recoverByRebuilding(error, "Platform decoder fallback to FFmpeg for $fallbackMimeType")
+            }
+            PlaybackRecoveryAction.OFFLOAD_FALLBACK -> {
+                Timber.tag("DualPlayerEngine").w(error, "Audio offload failed (%s); falling back", error.errorCodeName)
+                decoderFallbackCoordinator.markRecovering(error)
+                scope.launch {
+                    if (!isReleased) {
+                        disableAudioOffloadForSession(
+                            reason = "Playback error (${error.errorCodeName})",
+                            preserveExactPosition = true
+                        )
+                    }
+                }
+            }
+            PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK -> {
+                Timber.tag("DualPlayerEngine").w(error, "Transient AudioTrack error (%s); retrying", error.errorCodeName)
+                recoverByRebuilding(error, "Transient AudioTrack recovery (${error.errorCodeName})")
+            }
+            PlaybackRecoveryAction.NONE -> Unit
         }
     }
+
+    /** Output mode the master player was built with; see [effectiveAudioOutputModeFor]. */
+    private var builtOutputMode = AudioOutputMode.SYSTEM_DEFAULT
+    private var auxiliaryOutputMode = AudioOutputMode.SYSTEM_DEFAULT
+    private val errorRecoveryState = PlaybackErrorRecoveryState()
+    private var timeStretchRequested = false
+    /** Speed/pitch a float player was asked for and could not play; its replacement starts with it. */
+    private var pendingTimeStretch: PlaybackParameters? = null
+    private var outputModeJob: Job? = null
+    private val effectiveAudioOutputMode: AudioOutputMode
+        get() = effectiveAudioOutputModeFor(
+            audioOutputMode,
+            errorRecoveryState.floatOutputFailed,
+            timeStretchRequested
+        )
 
     private data class PlayerRebuildState(
         val mediaItems: List<MediaItem>,
@@ -526,9 +778,19 @@ class DualPlayerEngine @Inject constructor(
             if (isPlaying) {
                 lastPlayingAtMs = SystemClock.elapsedRealtime()
                 cancelAudioOffloadFallback()
+                errorRecoveryState.onPlaybackStarted()
             }
         }
 
+        override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+            // Float players bounce speed requests back to 1x; they report through
+            // onFloatTimeStretchRequested instead.
+            if (builtOutputMode.usesFloatOutput) return
+            val stretched = isTimeStretched(playbackParameters)
+            if (timeStretchRequested == stretched) return
+            timeStretchRequested = stretched
+            scheduleOutputModeRebuild()
+        }
         /**
          * Fires when ExoPlayer believes the audio HAL is producing output via
          * offload and the renderer thread can stop polling — at that point the
@@ -568,6 +830,7 @@ class DualPlayerEngine @Inject constructor(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             lastMediaItemTransitionAtMs = SystemClock.elapsedRealtime()
             cancelAudioOffloadFallback()
+            errorRecoveryState.onTrackChanged(mediaItem?.mediaId)
             
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 cancelNext()
@@ -641,7 +904,13 @@ class DualPlayerEngine @Inject constructor(
                     }
                 }
                 Player.STATE_READY -> scheduleAudioOffloadFallbackIfNeeded(playerA)
-                Player.STATE_IDLE, Player.STATE_ENDED -> cancelAudioOffloadFallback()
+                Player.STATE_IDLE -> cancelAudioOffloadFallback()
+                Player.STATE_ENDED -> {
+                    cancelAudioOffloadFallback()
+                    // Posted, so every listener still sees the song that ended (listening
+                    // stats, scrobbles) before the queue moves back to its start.
+                    if (endedQueueShouldRestart()) scope.launch { restartEndedQueue() }
+                }
             }
         }
 
@@ -786,7 +1055,12 @@ class DualPlayerEngine @Inject constructor(
         }
         playerB?.let { try { it.release() } catch (e: Exception) { } }
         playerB = null
+        outputModeJob?.cancel()
+        timeStretchRequested = false
+        pendingTimeStretch = null
+        errorRecoveryState.resetTransient()
 
+        builtOutputMode = effectiveAudioOutputMode
         playerA = buildPlayer()
 
         addMasterPlayerListeners(playerA)
@@ -953,7 +1227,7 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
-    private fun disableAudioOffloadForSession(reason: String) {
+    private fun disableAudioOffloadForSession(reason: String, preserveExactPosition: Boolean = false) {
         if (!audioOffloadEnabledForCurrentMode) return
         if (transitionRunning) {
             Timber.tag("DualPlayerEngine").w("Skipping offload fallback during active transition. %s", reason)
@@ -962,8 +1236,50 @@ class DualPlayerEngine @Inject constructor(
 
         audioOffloadEnabled = false
         rebuildPlayersPreservingMasterState(
-            logMessage = "Audio offload disabled for current session. $reason"
+            logMessage = "Audio offload disabled for current session. $reason",
+            preserveExactPosition = preserveExactPosition
         )
+    }
+
+    /**
+     * Retries the failed item at the same position on rebuilt players. [error] is reported as
+     * recovering, so the service neither skips the item nor shows it.
+     */
+    private fun recoverByRebuilding(error: PlaybackException, logMessage: String) {
+        decoderFallbackCoordinator.markRecovering(error)
+        scope.launch {
+            if (!isReleased) {
+                rebuildPlayersPreservingMasterState(logMessage, preserveExactPosition = true)
+            }
+        }
+    }
+
+    /** A float player was asked for [parameters]. Called on its playback thread. */
+    private fun onFloatTimeStretchRequested(parameters: PlaybackParameters) {
+        scope.launch {
+            if (isReleased || !builtOutputMode.usesFloatOutput) return@launch
+            val stretched = isTimeStretched(parameters)
+            pendingTimeStretch = parameters.takeIf { stretched }
+            if (timeStretchRequested == stretched) return@launch
+            timeStretchRequested = stretched
+            scheduleOutputModeRebuild()
+        }
+    }
+
+    /** Rebuilds the players once the mode they were built with is no longer the effective one. */
+    private fun scheduleOutputModeRebuild() {
+        outputModeJob?.cancel()
+        if (!::playerA.isInitialized || isReleased) return
+        if (builtOutputMode == effectiveAudioOutputMode) return
+        outputModeJob = scope.launch {
+            delay(OUTPUT_MODE_REBUILD_DEBOUNCE_MS)
+            while (transitionRunning) delay(50)
+            if (isReleased || builtOutputMode == effectiveAudioOutputMode) return@launch
+            rebuildPlayersPreservingMasterState(
+                "Output mode ${effectiveAudioOutputMode.storageKey} for requested ${audioOutputMode.storageKey}",
+                preserveExactPosition = true
+            )
+        }
     }
 
     private fun rebuildPlayersPreservingMasterState(
@@ -971,6 +1287,10 @@ class DualPlayerEngine @Inject constructor(
         preserveExactPosition: Boolean = false
     ) {
         val state = capturePlayerRebuildState(preserveExactPosition)
+        // A float player reports 1x after refusing a speed change; the replacement plays it.
+        val playbackParameters = pendingTimeStretch ?: state.playbackParameters
+        pendingTimeStretch = null
+        outputModeJob?.cancel()
         cancelTransitionForPlayerRebuild()
         cancelAudioOffloadFallback()
 
@@ -980,13 +1300,14 @@ class DualPlayerEngine @Inject constructor(
         playerB?.release()
         playerB = null
 
+        builtOutputMode = effectiveAudioOutputMode
         playerA = buildPlayer()
 
         addMasterPlayerListeners(playerA)
         playerA.volume = state.volume
         playerA.pauseAtEndOfMediaItems =
             state.pauseAtEndOfMediaItems || _sleepTimerHold.value.pauseAtEndOfCurrentItem
-        playerA.playbackParameters = state.playbackParameters
+        playerA.playbackParameters = playbackParameters
 
         if (state.mediaItems.isNotEmpty()) {
             activeWindowStartIndex = state.queueWindow.startIndex
@@ -1144,7 +1465,7 @@ class DualPlayerEngine @Inject constructor(
     private fun buildPlayer(): ExoPlayer {
         // Decoder selection happens on the playback thread. Keep it tied to this player's sink
         // even while a mode change is rebuilding the players.
-        val outputMode = audioOutputMode
+        val outputMode = effectiveAudioOutputMode
         val mediaCodecSelector = MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
             val decoderInfos = MediaCodecSelector.DEFAULT.getDecoderInfos(
                 mimeType,
@@ -1183,7 +1504,7 @@ class DualPlayerEngine @Inject constructor(
                         .setAudioOutputProvider(BitPerfectUsbAudioOutputProvider(context))
                         .build()
                 } else {
-                    DefaultAudioSink.Builder(context)
+                    val defaultSink = DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(outputMode.usesFloatOutput)
                         .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
                         .setAudioProcessorChain(
@@ -1193,6 +1514,18 @@ class DualPlayerEngine @Inject constructor(
                             )
                         )
                         .build()
+                    if (outputMode == AudioOutputMode.PCM_FLOAT) {
+                        // Float output skips the time-stretching processors, so speed and pitch
+                        // changes are handed to the engine to play on a 16-bit player instead.
+                        object : ForwardingAudioSink(defaultSink) {
+                            override fun setPlaybackParameters(playbackParameters: PlaybackParameters) {
+                                onFloatTimeStretchRequested(playbackParameters)
+                                super.setPlaybackParameters(playbackParameters)
+                            }
+                        }
+                    } else {
+                        defaultSink
+                    }
                 }
                 // Effects pass PCM through untouched while off, so DIRECT stays unmodified then.
                 return EqualizerAudioSink(sink, equalizerManager.settings)
@@ -1303,7 +1636,7 @@ class DualPlayerEngine @Inject constructor(
             // listeners, even after crossfade promotion of playerB.
             addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
-                    handleDecoderFallbackError(this@apply, error)
+                    handleActivePlayerError(this@apply, error)
                 }
             })
             setAudioAttributes(audioAttributes, false)
@@ -1353,6 +1686,7 @@ class DualPlayerEngine @Inject constructor(
 
     private fun getOrCreateAuxiliaryPlayer(): ExoPlayer {
         playerB?.let { return it }
+        auxiliaryOutputMode = effectiveAudioOutputMode
         return buildPlayer().also { player ->
             player.setWakeMode(currentWakeMode)
             playerB = player
@@ -1486,6 +1820,27 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
+    private fun endedQueueShouldRestart(): Boolean = shouldRestartEndedQueue(
+        circularQueuePlayback = circularQueuePlayback,
+        repeatMode = playerA.repeatMode,
+        playWhenReady = playerA.playWhenReady,
+        mediaItemCount = playerA.mediaItemCount,
+        sleepTimerPausesAtEnd = _sleepTimerHold.value.pauseAtEndOfCurrentItem,
+        transitionRunning = transitionRunning,
+        usesWindowedQueue = activePlayerUsesWindowedQueue
+    )
+
+    /** Starts the queue over from its first song, the way repeat all continues past the end. */
+    private fun restartEndedQueue() {
+        val player = playerA
+        // Anything since the end (a new queue, a seek, a stop) has already moved playback on.
+        if (player.playbackState != Player.STATE_ENDED || !endedQueueShouldRestart()) return
+        val firstIndex = player.currentTimeline.getFirstWindowIndex(player.shuffleModeEnabled)
+        if (firstIndex == C.INDEX_UNSET) return
+        Timber.tag("DualPlayerEngine").d("Queue ended with circular playback on; starting over")
+        player.seekTo(firstIndex, 0L)
+    }
+
     fun getNextTransitionTarget(currentMediaItem: MediaItem, repeatMode: Int): TransitionTarget? {
         val snapshot = ensureQueueSnapshot()
         if (snapshot.isEmpty()) return null
@@ -1493,10 +1848,12 @@ class DualPlayerEngine @Inject constructor(
         val currentAbsoluteIndex = resolveCurrentAbsoluteIndex(currentMediaItem, snapshot)
         if (currentAbsoluteIndex == C.INDEX_UNSET) return null
 
-        val targetIndex = when (repeatMode) {
-            Player.REPEAT_MODE_ONE -> currentAbsoluteIndex
-            else -> currentAbsoluteIndex + 1
-        }
+        val targetIndex = nextTransitionIndex(
+            currentIndex = currentAbsoluteIndex,
+            queueSize = snapshot.size,
+            repeatMode = repeatMode,
+            circularQueuePlayback = circularQueuePlayback
+        ) ?: return null
 
         val targetItem = snapshot.getOrNull(targetIndex) ?: return null
         return TransitionTarget(
@@ -1524,6 +1881,8 @@ class DualPlayerEngine @Inject constructor(
         }
         if (audioOutputMode == resolvedMode) return
         audioOutputMode = resolvedMode
+        // Choosing a mode again is how the user retries float output after it failed.
+        errorRecoveryState.onOutputModeSelected()
         rebuildPlayersPreservingMasterState("Audio output mode set to ${resolvedMode.storageKey}")
     }
 
@@ -1757,6 +2116,7 @@ class DualPlayerEngine @Inject constructor(
 
         playerA = incomingPlayer
         playerB = outgoingPlayer
+        auxiliaryOutputMode = builtOutputMode.also { builtOutputMode = auxiliaryOutputMode }
         activeWindowStartIndex = preparedWindowStartIndex
         activePlayerUsesWindowedQueue = preparedPlayerUsesWindowedQueue
         auxiliaryPlayerPresented = false
@@ -1765,6 +2125,8 @@ class DualPlayerEngine @Inject constructor(
         playerA.pauseAtEndOfMediaItems = false
         playerB?.pauseAtEndOfMediaItems = false
         addMasterPlayerListeners(playerA)
+        // The promoted player may predate a float/16-bit switch that happened meanwhile.
+        scheduleOutputModeRebuild()
 
         // Splice the rest of the queue back in *before* the new master is published, so
         // the MediaSession, the queue sheet and the persisted snapshot never observe the
@@ -1970,6 +2332,10 @@ internal class DecoderFallbackCoordinator(
     fun isRecoveringFrom(error: PlaybackException): Boolean {
         val recovered = recoveredError ?: return false
         return recovered.errorCode == error.errorCode && recovered.timestampMs == error.timestampMs
+    }
+
+    fun markRecovering(error: PlaybackException) {
+        recoveredError = error
     }
 
     /**

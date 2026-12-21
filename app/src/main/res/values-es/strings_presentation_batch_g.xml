@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">Accesos directos de la barra lateral</string>
     <string name="sidebar_open">Abrir menú</string>
     <string name="presentation_batch_g_artist_cd_configure">Configurar</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artista1/Artista2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artista1; Artista2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artista1, Artista2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
@@ -363,7 +363,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Estable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Registro de cambios</string>
     <string name="presentation_batch_g_yes">Sí</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide las etiquetas de artista usando delimitadores de caracteres (/, ;, &amp;) y delimitadores de palabras (feat., ft., vs., x). Los delimitadores de palabras no distinguen entre mayúsculas y minúsculas.
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide las etiquetas de artista usando delimitadores de caracteres (;, ,, &amp;) y delimitadores de palabras (feat., ft., vs., x). Los delimitadores de palabras no distinguen entre mayúsculas y minúsculas.
 
 "Extraer artistas del título" detecta patrones como (feat. Artista) en los títulos de las canciones.
 

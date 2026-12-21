@@ -1,5 +1,8 @@
 package com.lostf1sh.pixelplayeross.data.stream
 
+import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.worker.primaryAlbumArtistName
+import com.lostf1sh.pixelplayeross.utils.splitArtistsByDelimiters
 
 /**
  * Shared data class for bulk sync operations across cloud music repositories.
@@ -15,14 +18,50 @@ data class BulkSyncResult(
  */
 object CloudMusicUtils {
 
-    /** Split a raw artist string like "A, B & C" into individual names. */
-    fun parseArtistNames(rawArtist: String): List<String> {
+    private const val CJK_COMMA = "、"
+
+    /**
+     * Split a raw artist string like "A, B & C" or "1tbsp feat. Beaks" into individual names,
+     * preserving protected band names (e.g. AC/DC, Tyler, The Creator, Earth, Wind & Fire).
+     */
+    fun parseArtistNames(
+        rawArtist: String,
+        artistDelimiters: List<String> = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS,
+        wordDelimiters: List<String> = UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS
+    ): List<String> {
         if (rawArtist.isBlank()) return listOf("Unknown Artist")
-        val parsed = rawArtist.split(Regex("\\s*[,/&;+、]\\s*"))
-            .map { it.trim() }
+        val effectiveDelimiters = if (CJK_COMMA in artistDelimiters) {
+            artistDelimiters
+        } else {
+            artistDelimiters + CJK_COMMA
+        }
+        val parsed = rawArtist.splitArtistsByDelimiters(effectiveDelimiters, wordDelimiters)
             .filter { it.isNotBlank() }
-            .distinct()
         return if (parsed.isEmpty()) listOf("Unknown Artist") else parsed
+    }
+
+    /**
+     * Primary artist a cloud album groups under in the Artists tab: splits [rawAlbumArtist]
+     * using the same delimiter and band-protection rules as local sync, falling back to
+     * [primaryArtistName] when missing or unknown.
+     */
+    fun resolveAlbumArtistGroupName(
+        rawAlbumArtist: String?,
+        trackArtists: List<String>,
+        primaryArtistName: String,
+        artistDelimiters: List<String> = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS,
+        wordDelimiters: List<String> = UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS
+    ): String {
+        val effectiveDelimiters = if (CJK_COMMA in artistDelimiters) {
+            artistDelimiters
+        } else {
+            artistDelimiters + CJK_COMMA
+        }
+        return primaryAlbumArtistName(rawAlbumArtist, effectiveDelimiters, wordDelimiters)
+            ?.let { name ->
+                trackArtists.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+            }
+            ?: primaryArtistName
     }
 
     /**

@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">Raccourcis de la barre latérale</string>
     <string name="sidebar_open">Ouvrir le menu</string>
     <string name="presentation_batch_g_artist_cd_configure">Configurer</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artiste1/Artiste2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artiste1; Artiste2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artiste1, Artiste2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
@@ -363,7 +363,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Stable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Journal des modifications</string>
     <string name="presentation_batch_g_yes">Oui</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (/, ;, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.
 
 « Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.
 

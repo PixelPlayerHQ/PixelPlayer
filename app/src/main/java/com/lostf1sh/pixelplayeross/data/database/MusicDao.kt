@@ -707,6 +707,19 @@ interface MusicDao {
         applyDirectoryFilter: Boolean = false
     ): Flow<List<SongEntity>>
 
+    // Existence check with the same directory filter as getAllSongs, without
+    // materializing the whole library (cloud songs with negative ids pass).
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM songs
+            WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
+        )
+    """)
+    fun hasAnySong(
+        allowedParentDirs: List<String> = emptyList(),
+        applyDirectoryFilter: Boolean = false
+    ): Flow<Boolean>
+
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs

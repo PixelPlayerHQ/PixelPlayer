@@ -20,6 +20,9 @@ interface MusicRepository {
      */
     fun getAudioFiles(): Flow<List<Song>>
 
+    /** True when the filtered library has no songs; does not load the library. */
+    fun isLibraryEmpty(): Flow<Boolean>
+
     /**
      * Returns paginated songs for efficient display of large libraries.
      * @return Flow of PagingData<Song> for use with LazyPagingItems.

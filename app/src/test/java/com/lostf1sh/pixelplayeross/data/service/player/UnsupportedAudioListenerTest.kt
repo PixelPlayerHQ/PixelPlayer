@@ -49,6 +49,16 @@ class UnsupportedAudioListenerTest {
     }
 
     @Test
+    fun trackExceedingAdvertisedCapabilitiesKeepsPlaybackRunning() {
+        // PixelPlayerOSS#293: the track has a decoder and Media3 plays it, so no pause or warning.
+        listener.onTracksChanged(audioTracks(C.FORMAT_EXCEEDS_CAPABILITIES))
+        listener.onPlayWhenReadyChanged(true, Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST)
+
+        verify(exactly = 0) { player.pause() }
+        assertThat(warnings).isEmpty()
+    }
+
+    @Test
     fun emptyTracksDuringPreparationDoNotPausePlayback() {
         listener.onTracksChanged(Tracks.EMPTY)
         verify(exactly = 0) { player.pause() }

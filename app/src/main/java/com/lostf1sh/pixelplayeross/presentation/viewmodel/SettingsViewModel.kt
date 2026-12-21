@@ -23,6 +23,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.SwipeToQueueAction
+import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
 import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
 import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_LYRICS_FONT_SIZE_SP
 import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS
@@ -98,6 +99,7 @@ data class SettingsUiState(
     val pcmFloatOutputSupported: Boolean = true,
     val bitPerfectUsbOutputSupported: Boolean = false,
     val crossfadeDuration: Int = 2000,
+    val playPauseFadeDurationMs: Int = DEFAULT_PLAY_PAUSE_FADE_DURATION_MS,
     val persistentShuffleEnabled: Boolean = false,
     val shuffleMode: ShuffleMode = ShuffleMode.CURRENT_QUEUE,
     val searchContinuousPlayback: Boolean = false,
@@ -463,6 +465,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.smartCrossfadeEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(smartCrossfadeEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.playPauseFadeDurationMsFlow.collect { durationMs ->
+                _uiState.update { it.copy(playPauseFadeDurationMs = durationMs) }
             }
         }
 
@@ -899,6 +907,12 @@ class SettingsViewModel @Inject constructor(
     fun setCrossfadeDuration(duration: Int) {
         viewModelScope.launch {
             userPreferencesRepository.setCrossfadeDuration(duration)
+        }
+    }
+
+    fun setPlayPauseFadeDurationMs(durationMs: Int) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayPauseFadeDurationMs(durationMs)
         }
     }
 

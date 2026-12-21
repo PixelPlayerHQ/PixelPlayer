@@ -54,6 +54,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromePlaybackRepo
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueItemSnapshot
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueSnapshot
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
@@ -265,6 +266,7 @@ class MusicService : MediaLibraryService() {
     private var isManualShuffleEnabled = false
     private var persistentShuffleEnabled = false
     private var previousButtonBehavior = PreviousButtonBehavior.DEFAULT
+    private var playPauseFadeDurationMs = DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
     private var previousMainThreadExceptionHandler: Thread.UncaughtExceptionHandler? = null
     private val sleepTimerController by lazy {
         SleepTimerController(
@@ -380,7 +382,11 @@ class MusicService : MediaLibraryService() {
     private fun wrapSessionPlayer(player: Player): Player {
         val fadingPlayer = FadingPlayer(
             innerPlayer = player,
-            scope = appScope
+            scope = appScope,
+            fadeDurationMsProvider = { playPauseFadeDurationMs },
+            // The session presents only one of the engine's players during a crossfade;
+            // a pause/stop must cancel the transition so the other one stops too.
+            onPauseOrStopRequested = { engine.cancelTransitionOnPauseOrStop() }
         )
         val mappingPlayer = MappingPlayer(
             innerPlayer = fadingPlayer,
@@ -542,6 +548,12 @@ class MusicService : MediaLibraryService() {
         serviceScope.launch {
             userPreferencesRepository.previousButtonBehaviorFlow.collect { behavior ->
                 previousButtonBehavior = behavior
+            }
+        }
+
+        serviceScope.launch {
+            userPreferencesRepository.playPauseFadeDurationMsFlow.collect { durationMs ->
+                playPauseFadeDurationMs = durationMs
             }
         }
 
@@ -2565,6 +2577,12 @@ class MusicService : MediaLibraryService() {
         mediaSessionButtonRefreshJob?.cancel()
         debouncedWidgetUpdateJob?.cancel()
         playbackSnapshotPersistJob?.cancel()
+
+        // Closing during a crossfade must silence both engine players, not just the one
+        // the session presents. Cancel before reading the session player: when the incoming
+        // player was presented, cancelling republishes the master, which is the player the
+        // stop and clear below must reach. The raw-master fallback has no wrapper to do it.
+        engine.cancelTransitionOnPauseOrStop()
 
         val sessionToRelease = mediaSession
         val player = sessionToRelease?.player ?: engine.masterPlayer

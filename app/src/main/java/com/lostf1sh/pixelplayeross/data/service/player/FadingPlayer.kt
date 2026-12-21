@@ -4,6 +4,7 @@ import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -25,11 +26,26 @@ import kotlinx.coroutines.launch
  * end of it. Controllers show a pause optimistically; a session that went on reporting
  * "playing" for the length of the fade overwrote that, so the pause button answered half a
  * second late and a second tap inside the fade paused again instead of resuming.
+ *
+ * [fadeDurationMsProvider] supplies the fade length from the user's preference; it is read
+ * on every play/pause so a change applies without rebuilding the session player. A duration
+ * of 0 disables the fade: play and pause go straight to the engine player at the settled
+ * volume, with no ramp and no synthetic state reporting. [stop] never fades, whatever the
+ * duration: callers clear the media items right after it, so it has to take effect at once,
+ * and it cuts short any play/pause fade still running.
+ *
+ * [onPauseOrStopRequested] runs before a pause/stop reaches the inner player. During a
+ * crossfade the session presents only one of the engine's two players, so the engine
+ * needs the heads-up to cancel the transition and silence the other player; otherwise
+ * the track the session does not present keeps sounding after the pause. It runs first
+ * so a volume the cancellation restores is the one the pause fade then ramps down from.
  */
 @OptIn(UnstableApi::class)
 class FadingPlayer(
     val innerPlayer: Player,
     private val scope: CoroutineScope,
+    private val fadeDurationMsProvider: () -> Int = { DEFAULT_PLAY_PAUSE_FADE_DURATION_MS },
+    private val onPauseOrStopRequested: () -> Unit = {},
 ) : ForwardingPlayer(innerPlayer) {
 
     private var fadeJob: Job? = null
@@ -54,6 +70,7 @@ class FadingPlayer(
     override fun isPlaying(): Boolean = !isFadingToPause && super.isPlaying()
 
     override fun setPlayWhenReady(playWhenReady: Boolean) {
+        if (!playWhenReady) onPauseOrStopRequested()
         if (playWhenReady && isFadingToPause) {
             // The engine player is still playing, so it would ignore this and the fade
             // would go on to pause it.
@@ -109,11 +126,13 @@ class FadingPlayer(
         if (fadeJob?.isActive == true) logicalVolume else innerPlayer.volume
 
     override fun play() {
+        val fadeDurationMs = fadeDurationMsProvider().coerceAtLeast(0)
         val targetVolume = settledVolume()
         fadeJob?.cancel()
         logicalVolume = targetVolume
-        if (innerPlayer.isPlaying) {
-            // A pause fade cut short here has left the volume partway down.
+        if (innerPlayer.isPlaying || fadeDurationMs == 0) {
+            // A pause fade cut short here has left the volume partway down, and with the
+            // fade disabled there is no ramp to bring it back up.
             super.setVolume(targetVolume)
             setFadingToPause(false)
             super.play()
@@ -125,7 +144,7 @@ class FadingPlayer(
         super.play()
 
         fadeJob = scope.launch(Dispatchers.Main) {
-            val stepTime = FADE_DURATION_MS / FADE_STEPS
+            val stepTime = fadeDurationMs.toLong() / FADE_STEPS
             for (i in 1..FADE_STEPS) {
                 if (!isActive) break
                 val volume = (i.toFloat() / FADE_STEPS) * logicalVolume
@@ -137,12 +156,15 @@ class FadingPlayer(
     }
 
     override fun pause() {
+        onPauseOrStopRequested()
+        val fadeDurationMs = fadeDurationMsProvider().coerceAtLeast(0)
         val settledVolume = settledVolume()
         fadeJob?.cancel()
         logicalVolume = settledVolume
-        if (!innerPlayer.isPlaying) {
+        if (!innerPlayer.isPlaying || fadeDurationMs == 0) {
             super.pause()
-            // A play fade cut short while buffering has left the volume partway up.
+            // A play fade cut short while buffering has left the volume partway up, and
+            // with the fade disabled the engine player stops at whatever volume it holds.
             super.setVolume(settledVolume)
             setFadingToPause(false)
             return
@@ -154,7 +176,7 @@ class FadingPlayer(
         // this cuts a play fade short.
         val startVolume = innerPlayer.volume
         fadeJob = scope.launch(Dispatchers.Main) {
-            val stepTime = FADE_DURATION_MS / FADE_STEPS
+            val stepTime = fadeDurationMs.toLong() / FADE_STEPS
             for (i in 1..FADE_STEPS) {
                 if (!isActive) break
                 val volume = ((FADE_STEPS - i).toFloat() / FADE_STEPS) * startVolume
@@ -169,8 +191,23 @@ class FadingPlayer(
         }
     }
 
+    override fun stop() {
+        onPauseOrStopRequested()
+        // No fade here at any duration; see the class doc.
+        // Capture the settled volume before cancelling, as pause() does: outside a fade
+        // the engine player's own volume is current (ReplayGain writes it directly), and
+        // restoring the cached logicalVolume would overwrite it with a stale level.
+        val settledVolume = settledVolume()
+        fadeJob?.cancel()
+        logicalVolume = settledVolume
+        super.stop()
+        // A fade cut short by the stop would have restored this at its end; leaving the
+        // mid-ramp volume behind would make the next play fade end near silence.
+        super.setVolume(settledVolume)
+        setFadingToPause(false)
+    }
+
     private companion object {
-        const val FADE_DURATION_MS = 500L
         const val FADE_STEPS = 25
     }
 }

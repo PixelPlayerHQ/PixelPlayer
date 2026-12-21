@@ -36,11 +36,19 @@ internal object AudioDecoderPolicy {
     /**
      * True when the item exposes audio but no audio track can be decoded by any renderer
      * (FFmpeg included), so ExoPlayer would advance a silent clock.
+     *
+     * A track reported as [C.FORMAT_EXCEEDS_CAPABILITIES] does have a decoder: its sample
+     * rate, channel count or codec profile merely exceeds what that decoder advertises.
+     * Media3's track selector still selects such a track when nothing better exists
+     * (`exceedRendererCapabilitiesIfNecessary` defaults to true) and it commonly plays, so
+     * it must not trigger the "no decoder" warning or pause playback (PixelPlayerOSS#293).
+     * [Tracks.Group.isTrackSupported] without the flag only accepts
+     * [C.FORMAT_HANDLED], which misreports those playable tracks as undecodable.
      */
     fun hasUnsupportedAudio(tracks: Tracks): Boolean {
         val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         return audio.isNotEmpty() && audio.none { group ->
-            (0 until group.length).any(group::isTrackSupported)
+            (0 until group.length).any { group.isTrackSupported(it, true) }
         }
     }
 

@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringArrayResource
@@ -100,6 +101,8 @@ fun ChangelogVersionItem(version: ChangelogVersion) {
     }
 }
 
+private val MENTION_REGEX = Regex("@(\\w+)")
+
 @Composable
 fun ChangelogCategory(section: ChangelogSection) {
     val items = stringArrayResource(section.itemsRes).toList()
@@ -133,26 +136,27 @@ fun ChangelogCategory(section: ChangelogSection) {
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     )
                     val linkColor = MaterialTheme.colorScheme.primary
-                    val annotatedText = buildAnnotatedString {
-                        val mentionRegex = Regex("@(\\w+)")
-                        var lastIndex = 0
-                        mentionRegex.findAll(item).forEach { match ->
-                            append(item.substring(lastIndex, match.range.first))
-                            val username = match.groupValues[1]
-                            withLink(
-                                LinkAnnotation.Url(
-                                    url = "https://github.com/$username",
-                                    styles = TextLinkStyles(
-                                        style = SpanStyle(color = linkColor)
+                    val annotatedText = remember(item, linkColor) {
+                        buildAnnotatedString {
+                            var lastIndex = 0
+                            MENTION_REGEX.findAll(item).forEach { match ->
+                                append(item.substring(lastIndex, match.range.first))
+                                val username = match.groupValues[1]
+                                withLink(
+                                    LinkAnnotation.Url(
+                                        url = "https://github.com/$username",
+                                        styles = TextLinkStyles(
+                                            style = SpanStyle(color = linkColor)
+                                        )
                                     )
-                                )
-                            ) {
-                                append(match.value)
+                                ) {
+                                    append(match.value)
+                                }
+                                lastIndex = match.range.last + 1
                             }
-                            lastIndex = match.range.last + 1
-                        }
-                        if (lastIndex < item.length) {
-                            append(item.substring(lastIndex))
+                            if (lastIndex < item.length) {
+                                append(item.substring(lastIndex))
+                            }
                         }
                     }
                     Text(

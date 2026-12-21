@@ -679,12 +679,21 @@ class PlaybackStateHolderTest {
 
     @Test
     fun `whole library shuffle puts the library after the playing song and shuffle off restores library order`() = runTest {
-        val album = playlistOf(3)
-        val library = playlistOf(120)
+        val album = List(3) { index -> song("${index + 1}") }
+        val library = List(120) { index -> song("${index + 1}") }
         val queue = TaggedQueue(album, album.map { "album-playlist" }, currentIndex = 1)
         val playing = queue.playing
         val musicRepository = mockk<MusicRepository>()
-        coEvery { musicRepository.getAllSongsOnce() } returns library
+        coEvery {
+            musicRepository.getSongIdsSorted(
+                com.lostf1sh.pixelplayeross.data.model.SortOption.SongDefaultOrder,
+                com.lostf1sh.pixelplayeross.data.model.StorageFilter.ALL
+            )
+        } returns library.map { it.id.toLong() }
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } answers {
+            val requested = firstArg<Collection<String>>().toSet()
+            library.filter { it.id in requested }
+        }
         val queueStateHolder = QueueStateHolder(musicRepository)
         every { appContext.getString(any()) } returns "All songs"
 

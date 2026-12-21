@@ -131,7 +131,8 @@ internal fun ScreenSurface(
         modifier = modifier
             .fillMaxSize()
             .graphicsLayer {
-                compositingStrategy = if (shouldRunDepthEffects) {
+                val isTransitioning = cornerRadius > 0.5f || dimAlpha > 0.001f || blurRadius > 0.dp
+                compositingStrategy = if (shouldRunDepthEffects && isTransitioning) {
                     CompositingStrategy.Offscreen
                 } else {
                     CompositingStrategy.Auto

@@ -37,6 +37,15 @@ class AutoMediaIdsTest {
     }
 
     @Test
+    fun `song ids containing hash stay intact after the folder separator`() {
+        val trackInRecent = AutoNode.Track("ext#track#42", AutoNode.Category(AutoCategory.RECENT))
+        val trackInPlaylist = AutoNode.Track("song#7", AutoNode.Playlist("p#1"))
+
+        assertThat(AutoMediaIds.parse(AutoMediaIds.idOf(trackInRecent))).isEqualTo(trackInRecent)
+        assertThat(AutoMediaIds.parse(AutoMediaIds.idOf(trackInPlaylist))).isEqualTo(trackInPlaylist)
+    }
+
+    @Test
     fun `a library song id stays a plain song with no folder`() {
         assertThat(AutoMediaIds.idOf(AutoNode.Track("55", parent = null))).isEqualTo("55")
         assertThat(AutoMediaIds.parse("55")).isEqualTo(AutoNode.Track("55", parent = null))

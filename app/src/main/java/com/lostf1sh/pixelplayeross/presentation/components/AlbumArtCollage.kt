@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -95,19 +96,24 @@ fun AlbumArtCollage(
     pattern: CollagePattern = CollagePattern.default,
     motion: CollageMotion = CollageMotion.default,
     spacing: CollageSpacing = CollageSpacing.default,
+    animate: Boolean = true,
     onSongLongClick: ((Song) -> Unit)? = null,
     onSongClick: (Song) -> Unit,
 ) {
     val context = LocalContext.current
+    val targetArtSizePx = with(LocalDensity.current) {
+        (height * 0.65f).roundToPx().coerceIn(256, 768)
+    }
     val songsToShow = remember(songs) {
         (songs.take(6) + List(6 - songs.size.coerceAtMost(6)) { null }).toImmutableList()
     }
 
-    val requests = remember(songsToShow) {
+    val requests = remember(songsToShow, targetArtSizePx) {
         songsToShow.map { song ->
             song?.albumArtUriString?.let {
                 ImageRequest.Builder(context)
                     .data(it)
+                    .size(targetArtSizePx)
                     .dispatcher(Dispatchers.IO)
                     .crossfade(true)
                     .error(R.drawable.ic_music_placeholder)
@@ -124,6 +130,7 @@ fun AlbumArtCollage(
             spacing = spacing,
             height = height,
             padding = padding,
+            animate = animate,
             onSlotClick = { index -> songsToShow.getOrNull(index)?.let(onSongClick) },
             onSlotLongClick = onSongLongClick?.let { longClick ->
                 { index -> songsToShow.getOrNull(index)?.let(longClick) }
@@ -169,6 +176,7 @@ internal fun CollageContent(
     height: Dp,
     padding: Dp,
     modifier: Modifier = Modifier,
+    animate: Boolean = true,
     onSlotClick: ((Int) -> Unit)? = null,
     onSlotLongClick: ((Int) -> Unit)? = null,
     longClickLabel: String? = null,
@@ -183,7 +191,7 @@ internal fun CollageContent(
     ) {
         val animationsEnabled = rememberSystemAnimationsEnabled()
         val rate = if (animationsEnabled) motion.rate() else 0f
-        val clock = rememberCollageClock(running = rate > 0f)
+        val clock = rememberCollageClock(running = animate && rate > 0f)
         if (pattern.isShapePattern) {
             val layout = remember(pattern) { CollageLayouts.layoutFor(pattern) }
             CollageStage(

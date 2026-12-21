@@ -12,7 +12,6 @@ on:
 jobs:
   analyze:
     name: Analyze
-    if: github.actor != 'dependabot[bot]'
     runs-on: ubuntu-latest
     permissions:
       actions: read

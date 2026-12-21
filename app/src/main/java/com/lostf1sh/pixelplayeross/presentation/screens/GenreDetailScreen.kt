@@ -367,11 +367,16 @@ fun GenreDetailScreen(
             }
             val genreSongs = uiState.sortedSongs
             val genreSongIds = remember(genreSongs) { genreSongs.mapTo(HashSet()) { it.id } }
-            val playingSongId = stablePlayerState.currentSong?.id
-            val genrePlayState = when {
-                playingSongId == null || playingSongId !in genreSongIds -> HeroPlayState.Idle
-                stablePlayerState.isPlaying -> HeroPlayState.Playing
-                else -> HeroPlayState.Paused
+            val genrePlayState by remember(genreSongIds, playbackHighlightState) {
+                derivedStateOf {
+                    val highlight = playbackHighlightState.value
+                    val playingSongId = highlight.currentSongId
+                    when {
+                        playingSongId == null || playingSongId !in genreSongIds -> HeroPlayState.Idle
+                        highlight.isPlaying -> HeroPlayState.Playing
+                        else -> HeroPlayState.Paused
+                    }
+                }
             }
             val genreMenuActions = rememberCollectionPlayMenuActions(
                 onPlayNext = { if (genreSongs.isNotEmpty()) playerViewModel.addSelectedAsNext(genreSongs) },
@@ -609,13 +614,16 @@ fun GenreDetailScreen(
                 }
             }
 
-            val playingItemIndex = remember(displayItems, playingSongId) {
-                if (playingSongId == null) {
-                    -1
-                } else {
-                    displayItems.indexOfFirst {
-                        it is GenreDetailListItem.SongItem && it.song.id == playingSongId
-                    }.let { if (it < 0) -1 else it + GenrePlayActionsItemCount }
+            val playingItemIndex by remember(displayItems, playbackHighlightState) {
+                derivedStateOf {
+                    val playingSongId = playbackHighlightState.value.currentSongId
+                    if (playingSongId == null) {
+                        -1
+                    } else {
+                        displayItems.indexOfFirst {
+                            it is GenreDetailListItem.SongItem && it.song.id == playingSongId
+                        }.let { if (it < 0) -1 else it + GenrePlayActionsItemCount }
+                    }
                 }
             }
             LocateCurrentSongButton(

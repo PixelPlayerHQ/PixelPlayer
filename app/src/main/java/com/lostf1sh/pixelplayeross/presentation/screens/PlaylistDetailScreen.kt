@@ -1110,8 +1110,11 @@ fun PlaylistDetailScreen(
                                 clearContentDescription = stringResource(R.string.cd_clear_search),
                             )
                         }
-                        val playingEntryIndex = remember(displayedEntries, playingSongId) {
-                            if (playingSongId == null) -1 else displayedEntries.indexOfFirst { it.value.id == playingSongId }
+                        val playingEntryIndex by remember(displayedEntries, playbackHighlightState) {
+                            derivedStateOf {
+                                val playingSongId = playbackHighlightState.value.currentSongId
+                                if (playingSongId == null) -1 else displayedEntries.indexOfFirst { it.value.id == playingSongId }
+                            }
                         }
                         LocateCurrentSongButton(
                             listState = listState,

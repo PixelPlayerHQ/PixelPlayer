@@ -67,7 +67,7 @@ class RecapViewModelTest {
     private val playbackStatsRepository = mockk<PlaybackStatsRepository> {
         coEvery { loadRecapSongIds(any(), any()) } coAnswers {
             recapBuilder.recapSongIdsFromEvents(
-                year = firstArg(),
+                period = firstArg(),
                 nowMillis = millis(now),
                 allEvents = events,
                 zoneId = zone

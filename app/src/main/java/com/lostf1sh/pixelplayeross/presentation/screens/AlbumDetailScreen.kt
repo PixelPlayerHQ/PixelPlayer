@@ -503,7 +503,7 @@ fun AlbumDetailScreen(
                             LibraryPlaybackAwareSongItem(
                                 modifier = Modifier.padding(end = scrollbarInset),
                                 song = song,
-                                playerViewModel = playerViewModel,
+                                playbackHighlightState = playbackHighlightState,
                                 customShape = getSegmentedItemShape(index, discSongs.size),
                                 showAlbumArt = false,
                                 onSwipeToQueue = swipeToQueue?.let { { it(song) } },

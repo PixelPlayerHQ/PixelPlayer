@@ -3989,18 +3989,8 @@ fun AlbumListItem(
                             contentScale = ContentScale.Crop,
                             targetSize = Size(512, 512),
                             shape = artworkShape,
-                            modifier = Modifier.fillMaxSize(),
-                            onState = { state ->
-                                isLoadingImage = state is AsyncImagePainter.State.Loading
-                            }
+                            modifier = Modifier.fillMaxSize()
                         )
-                        if (isLoadingImage) {
-                            ShimmerBox(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(artworkShape)
-                            )
-                        }
 
                         Box(
                             modifier = Modifier

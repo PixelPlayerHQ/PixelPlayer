@@ -240,7 +240,7 @@ abstract class CloudStreamProxy<K : Any>(
     protected suspend fun cachedStreamUrl(cacheKey: Any, resolve: suspend () -> String?): String? {
         urlCache[cacheKey]?.let { cached ->
             if (!cached.isExpired()) return cached.url
-            urlCache.remove(id, cached)
+            urlCache.remove(cacheKey, cached)
         }
         return resolve()?.also { url ->
             if (urlCache.size >= MAX_URL_CACHE_ENTRIES) {

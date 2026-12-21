@@ -33,7 +33,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
             lyricsDao = mockk<LyricsDao>(relaxed = true),
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = Song(
             id = "12",
@@ -68,7 +69,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = mockk<LyricsDao>(relaxed = true),
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = Song(
             id = "45",
@@ -111,7 +113,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = Song(
             id = "77",
@@ -151,7 +154,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false)
+            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "105",
@@ -187,7 +191,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "101",
@@ -220,7 +225,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "102",
@@ -253,7 +259,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "103",
@@ -287,7 +294,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "107",
@@ -334,6 +342,7 @@ class LyricsRepositoryImplTest {
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
             userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "106",
@@ -372,7 +381,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "104",
@@ -404,7 +414,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false)
+            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(id = "131", title = "Mùa Thu", artist = "Sài Gòn Echo", duration = 180_000L)
             .copy(lyrics = "[00:01.00]Anh v\uFFFDn nh? th\uFFFDn em")
@@ -426,7 +437,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "132",
@@ -458,7 +470,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = true)
+            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = true),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(id = "133", title = "Mùa Thu", artist = "Sài Gòn Echo", duration = 180_000L)
 
@@ -518,7 +531,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false)
+            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
+            cloudSongLyrics = mockk(relaxed = true)
         )
         val song = testSong(
             id = "134",
@@ -554,7 +568,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         ).fetchFromRemote(song).getOrThrow()
 
         // A fresh repository has no memory cache, so this reads the JSON written above.
@@ -563,7 +578,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
             lyricsDao = mockk<LyricsDao>(relaxed = true),
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false)
+            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
+            cloudSongLyrics = mockk(relaxed = true)
         ).getLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST)
 
         val lines = cached!!.synced!!
@@ -599,7 +615,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = apiService,
             lyricsDao = lyricsDao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository()
+            userPreferencesRepository = userPreferencesRepository(),
+            cloudSongLyrics = mockk(relaxed = true)
         ).fetchFromRemote(song).getOrThrow()
 
         // A fresh repository has no memory cache, so this reads the JSON written above.
@@ -608,7 +625,8 @@ class LyricsRepositoryImplTest {
             lrcLibApiService = mockk<LrcLibApiService>(relaxed = true),
             lyricsDao = mockk<LyricsDao>(relaxed = true),
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false)
+            userPreferencesRepository = userPreferencesRepository(externalLyricsEnabled = false),
+            cloudSongLyrics = mockk(relaxed = true)
         ).getLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST)
 
         val lines = cached!!.synced!!

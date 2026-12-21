@@ -27,7 +27,6 @@ import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicAlbumListType
-import com.lostf1sh.pixelplayeross.data.network.navidrome.preferredLyrics
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.stream.BulkSyncResult
@@ -738,30 +737,6 @@ class NavidromeRepository @Inject constructor(
     fun getCoverArtUrl(coverArtId: String?, size: Int = 500): String? {
         if (coverArtId.isNullOrBlank()) return null
         return api.getCoverArtUrl(coverArtId, size)
-    }
-
-    /**
-     * Get lyrics for a song.
-     */
-    suspend fun getLyrics(songId: String): Result<String> {
-        return withContext(Dispatchers.IO) {
-            try {
-                val songEntity = dao.getSongByNavidromeId(songId)
-                val text = api.getSongLyrics(songId, songEntity?.artist, songEntity?.title)
-                    .getOrElse { return@withContext Result.failure(it) }
-                    .preferredLyrics()
-                    ?.text
-                if (!text.isNullOrBlank()) {
-                    return@withContext Result.success(text)
-                }
-
-                Result.failure(Exception("No lyrics found"))
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Timber.e(e, "$TAG: Failed to get lyrics for song $songId")
-                Result.failure(e)
-            }
-        }
     }
 
     /**

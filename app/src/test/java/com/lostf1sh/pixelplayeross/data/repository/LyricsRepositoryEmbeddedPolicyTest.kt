@@ -57,7 +57,8 @@ class LyricsRepositoryEmbeddedPolicyTest {
             lrcLibApiService = api,
             lyricsDao = dao,
             okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = preferences
+            userPreferencesRepository = preferences,
+            cloudSongLyrics = mockk(relaxed = true)
         )
         repository.lyricFieldsReader = { embeddedFields }
         return Fixture(repository, api, dao)

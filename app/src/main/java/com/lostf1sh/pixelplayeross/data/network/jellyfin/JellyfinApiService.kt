@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.network.jellyfin
 
 import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinCredentials
+import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinLyrics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -136,7 +137,7 @@ class JellyfinApiService @Inject constructor(
 
                     if (!response.isSuccessful) {
                         Timber.w("$TAG: <<< HTTP $code for $path")
-                        return@withContext Result.failure(Exception("HTTP $code: ${response.message}"))
+                        return@withContext Result.failure(JellyfinHttpException(code, response.message))
                     }
 
                     Timber.d("$TAG: <<< HTTP $code for $path, body length: ${body.length}")
@@ -412,21 +413,19 @@ class JellyfinApiService @Inject constructor(
         return if (maxWidth > 0) "$baseUrl?maxWidth=$maxWidth&quality=90" else baseUrl
     }
 
-    suspend fun getLyrics(itemId: String): Result<String> {
-        val cred = credentials ?: return Result.failure(Exception("No credentials"))
-        return requestJson("/Audio/$itemId/Lyrics").map { response ->
-            val lyrics = response.optJSONArray("Lyrics")
-            if (lyrics != null && lyrics.length() > 0) {
-                val sb = StringBuilder()
-                for (i in 0 until lyrics.length()) {
-                    val line = lyrics.optJSONObject(i)
-                    val text = line?.optString("Text", "") ?: ""
-                    if (text.isNotBlank()) sb.appendLine(text)
-                }
-                sb.toString().trim()
-            } else {
-                ""
-            }
+    /**
+     * The item's lyrics (Jellyfin 10.9+), or null when it has none. Jellyfin answers 404 both for
+     * an item without lyrics and, before 10.9, for the endpoint itself.
+     */
+    suspend fun getLyrics(itemId: String): Result<JellyfinLyrics?> {
+        if (credentials == null) return Result.failure(Exception("No credentials"))
+        val lyrics: Result<JellyfinLyrics?> =
+            requestJson("/Audio/$itemId/Lyrics").map(JellyfinResponseParser::parseLyrics)
+        return lyrics.recoverCatching { error ->
+            if (error is JellyfinHttpException && error.statusCode == 404) null else throw error
         }
     }
 }
+
+/** A non-2xx Jellyfin response; the message keeps the `HTTP <code>: <reason>` form. */
+class JellyfinHttpException(val statusCode: Int, reason: String) : Exception("HTTP $statusCode: $reason")

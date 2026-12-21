@@ -945,22 +945,6 @@ class JellyfinRepository @Inject constructor(
             .takeIf { it != albumArtUri && it.isNotBlank() }
     }
 
-    suspend fun getLyrics(songId: String): Result<String> {
-        return withContext(Dispatchers.IO) {
-            try {
-                val result = api.getLyrics(songId)
-                if (result.isSuccess && !result.getOrNull().isNullOrBlank()) {
-                    return@withContext result
-                }
-                Result.failure(Exception("No lyrics found"))
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Timber.e(e, "$TAG: Failed to get lyrics for song $songId")
-                Result.failure(e)
-            }
-        }
-    }
-
     /**
      * [syncUnifiedLibrarySongsFromJellyfin], skipped while nothing it reads has changed since the
      * last rebuild. Every sync worker run calls this, including the one queued on each cold

@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -1220,25 +1221,35 @@ private fun SongsSlide(
 
 @Composable
 private fun VinylDisc(palette: RecapPalette, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier.clearAndSetSemantics { }) {
-        val radius = size.minDimension / 2f
-        drawCircle(color = lerp(Color(0xFF121212), palette.accent, 0.14f), radius = radius)
-        // Grooves, then the label with an off-centre mark so the spin is visible.
-        for (step in 1..5) {
-            drawCircle(
-                color = Color.White.copy(alpha = 0.1f),
-                radius = radius * (0.48f + step * 0.09f),
-                style = Stroke(width = 1.dp.toPx())
-            )
-        }
-        drawCircle(color = palette.accent, radius = radius * 0.34f)
-        drawCircle(
-            color = palette.onAccent.copy(alpha = 0.7f),
-            radius = radius * 0.07f,
-            center = center + Offset(radius * 0.18f, -radius * 0.12f)
-        )
-        drawCircle(color = palette.background, radius = radius * 0.05f)
-    }
+    val discColor = lerp(Color(0xFF121212), palette.accent, 0.14f)
+    val grooveColor = Color.White.copy(alpha = 0.1f)
+    val markColor = palette.onAccent.copy(alpha = 0.7f)
+    Box(
+        modifier = modifier
+            .clearAndSetSemantics { }
+            .drawWithCache {
+                val grooveStroke = Stroke(width = 1.dp.toPx())
+                onDrawBehind {
+                    val radius = size.minDimension / 2f
+                    drawCircle(color = discColor, radius = radius)
+                    // Grooves, then the label with an off-centre mark so the spin is visible.
+                    for (step in 1..5) {
+                        drawCircle(
+                            color = grooveColor,
+                            radius = radius * (0.48f + step * 0.09f),
+                            style = grooveStroke
+                        )
+                    }
+                    drawCircle(color = palette.accent, radius = radius * 0.34f)
+                    drawCircle(
+                        color = markColor,
+                        radius = radius * 0.07f,
+                        center = center + Offset(radius * 0.18f, -radius * 0.12f)
+                    )
+                    drawCircle(color = palette.background, radius = radius * 0.05f)
+                }
+            }
+    )
 }
 
 @Immutable

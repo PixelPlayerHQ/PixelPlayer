@@ -581,6 +581,7 @@ fun DirectorySelectionPage(
     )
 }
 
+@androidx.compose.runtime.Immutable
 sealed class SetupPage {
     object Welcome : SetupPage()
     object MediaPermission : SetupPage()

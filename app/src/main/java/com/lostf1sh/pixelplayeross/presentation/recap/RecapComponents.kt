@@ -540,6 +540,7 @@ internal fun RecapMorphBlob(
 ) {
     val morphs = remember(shapes) { (shapes + shapes.first()).zipWithNext { a, b -> Morph(a, b) } }
     val scratch = remember { android.graphics.Path() }
+    val composeScratch = remember(scratch) { scratch.asComposePath() }
     val spin = rememberSpin(active = active, periodMillis = periodMillis)
     Canvas(modifier = modifier.clearAndSetSemantics { }) {
         // One full turn walks through every morph once and returns to the first shape.
@@ -555,7 +556,7 @@ internal fun RecapMorphBlob(
             scale(diameter, diameter, pivot = Offset.Zero)
             translate(-0.5f, -0.5f)
         }) {
-            drawPath(scratch.asComposePath(), color)
+            drawPath(composeScratch, color)
         }
     }
 }

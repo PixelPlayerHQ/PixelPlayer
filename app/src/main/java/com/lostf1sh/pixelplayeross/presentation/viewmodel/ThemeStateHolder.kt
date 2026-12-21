@@ -454,6 +454,8 @@ class ThemeStateHolder @Inject constructor(
 
     @Suppress("DEPRECATION")
     fun trimMemory(level: Int) {
+        val isRunningLowOrCritical =
+            level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         val isRunningCritical =
             level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         val isBackgroundPressure = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
@@ -461,7 +463,7 @@ class ThemeStateHolder @Inject constructor(
         colorSchemeProcessor.clearMemoryCache()
         clearExtractedColorCache()
 
-        if (isRunningCritical || isBackgroundPressure) {
+        if (isRunningLowOrCritical || isBackgroundPressure) {
             synchronized(albumColorSchemesLock) {
                 individualAlbumColorSchemes.entries.removeIf { (_, entry) ->
                     entry.mutable.subscriptionCount.value == 0

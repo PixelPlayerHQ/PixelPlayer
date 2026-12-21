@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.components.collage
 
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialShapes
+import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.RoundRect
@@ -26,6 +27,7 @@ import androidx.graphics.shapes.toPath
  * of the shape at every angle, which is what the layouts are checked against. A fixed mask is
  * stretched over its slot's box.
  */
+@Immutable
 internal class CollageMask(polygon: RoundedPolygon, private val spins: Boolean) {
     private val base: Path = polygon.toPath().asComposePath()
 
@@ -95,6 +97,7 @@ private class MaskShape(
 }
 
 /** A morph between two shapes, stretched over a slot's box; [progress] 0 is the first shape, 1 the second. */
+@Immutable
 internal class MorphMask(from: RoundedPolygon, to: RoundedPolygon) {
     private val morph = Morph(from.normalized(), to.normalized())
 

@@ -8,10 +8,28 @@ import com.lostf1sh.pixelplayeross.data.shuffle.RuleBasedShuffle
 import com.lostf1sh.pixelplayeross.data.shuffle.ShuffleRules
 import com.lostf1sh.pixelplayeross.data.shuffle.ShuffleRulesSource
 import com.lostf1sh.pixelplayeross.utils.QueueUtils
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/**
+ * O(1)-memory immutable list for queues whose entries all share the same playlist id (including null),
+ * avoiding N-element array allocations on large (up to 10,000-track) shuffles.
+ */
+private class UniformPlaylistIdList(
+    override val size: Int,
+    private val value: String?
+) : AbstractList<String?>(), RandomAccess {
+    override fun get(index: Int): String? {
+        if (index !in 0 until size) {
+            throw IndexOutOfBoundsException("Index: $index, Size: $size")
+        }
+        return value
+    }
+}
 
 /**
  * Manages queue shuffle state.
@@ -53,8 +71,31 @@ class QueueStateHolder @Inject constructor(
      * when known. [playlistIds] that do not line up with [queue] are dropped.
      */
     fun setOriginalQueueOrder(queue: List<Song>, playlistIds: List<String?>? = null) {
-        _originalQueueOrder = queue.toList()
-        _originalQueuePlaylistIds = playlistIds?.takeIf { it.size == queue.size }?.toList()
+        _originalQueueOrder = if (queue is ImmutableList<Song>) {
+            queue
+        } else {
+            queue.toPersistentList()
+        }
+        _originalQueuePlaylistIds = playlistIds
+            ?.takeIf { it.size == queue.size }
+            ?.let { ids ->
+                when (ids) {
+                    is UniformPlaylistIdList,
+                    is ImmutableList<*> -> ids
+                    else -> {
+                        if (ids.isEmpty()) {
+                            emptyList()
+                        } else {
+                            val first = ids[0]
+                            if (ids.all { it == first }) {
+                                UniformPlaylistIdList(ids.size, first)
+                            } else {
+                                ids.toPersistentList()
+                            }
+                        }
+                    }
+                }
+            }
     }
 
     /**
@@ -121,7 +162,7 @@ class QueueStateHolder @Inject constructor(
         val requestedIndex = startSong
             ?.let { start -> songs.indexOfFirst { it.id == start.id } }
             ?.takeIf { it >= 0 }
-        setOriginalQueueOrder(songs, List(songs.size) { playlistId })
+        setOriginalQueueOrder(songs, UniformPlaylistIdList(songs.size, playlistId))
 
         if (requestedIndex == null && rules.isActive) {
             val ordered = withContext(Dispatchers.Default) { RuleBasedShuffle.songs(songs, rules) }

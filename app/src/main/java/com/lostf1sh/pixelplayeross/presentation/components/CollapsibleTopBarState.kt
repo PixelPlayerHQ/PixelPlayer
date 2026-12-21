@@ -6,6 +6,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ internal fun collapsibleTopBarSnapTarget(
     return if (shouldExpand && canExpand) effectiveMax else minHeightPx
 }
 
+@Stable
 class CollapsibleTopBarState internal constructor(
     private val heightAnimatable: Animatable<Float, *>,
     val minHeightPx: Float,

@@ -32,11 +32,13 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
 
+@androidx.compose.runtime.Immutable
 data class ChangelogSection(
     @StringRes val titleRes: Int,
     @ArrayRes val itemsRes: Int
 )
 
+@androidx.compose.runtime.Immutable
 data class ChangelogVersion(
     val version: String,
     val date: String,

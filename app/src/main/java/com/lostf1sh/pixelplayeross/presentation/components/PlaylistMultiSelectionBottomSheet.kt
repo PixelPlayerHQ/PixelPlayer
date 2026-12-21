@@ -319,6 +319,10 @@ private fun StackedPlaylistCovers(
     val overlap = 33.dp
     val borderWidth = 3.dp
     val borderColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val imageSizePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+        imageSize.roundToPx().coerceIn(64, 256)
+    }
 
     Box(
         modifier = modifier,
@@ -342,8 +346,14 @@ private fun StackedPlaylistCovers(
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                 ) {
                     if (playlist.coverImageUri != null) {
+                        val coverRequest = remember(context, playlist.coverImageUri, imageSizePx) {
+                            coil.request.ImageRequest.Builder(context)
+                                .data(playlist.coverImageUri)
+                                .size(imageSizePx)
+                                .build()
+                        }
                         AsyncImage(
-                            model = playlist.coverImageUri,
+                            model = coverRequest,
                             contentDescription = playlist.name,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.matchParentSize()

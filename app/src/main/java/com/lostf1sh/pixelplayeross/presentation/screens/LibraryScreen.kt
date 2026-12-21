@@ -14,6 +14,7 @@ import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
@@ -3558,16 +3559,18 @@ fun AlbumGridItemRedesigned(
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
     val cardShape = customShape ?: AlbumGridFallbackShape
-    val selectionScaleState = animateFloatAsState(
-        targetValue = if (isSelected) 0.985f else 1f,
-        animationSpec = tween(durationMillis = 220),
+    val selectionTransition = androidx.compose.animation.core.updateTransition(
+        targetState = isSelected,
+        label = "albumGridSelection"
+    )
+    val selectionScaleState = selectionTransition.animateFloat(
+        transitionSpec = { tween(durationMillis = 220) },
         label = "albumGridSelectionScale"
-    )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = tween(durationMillis = 220),
+    ) { selected -> if (selected) 0.985f else 1f }
+    val selectionBorderWidth by selectionTransition.animateDp(
+        transitionSpec = { tween(durationMillis = 220) },
         label = "albumGridSelectionBorder"
-    )
+    ) { selected -> if (selected) 2.dp else 0.dp }
 
     if (isLoading) {
         Card(
@@ -3744,16 +3747,18 @@ fun ArtistListItem(
     customShape: androidx.compose.ui.graphics.Shape? = null
 ) {
     val cardShape = customShape ?: ArtistListFallbackShape
-    val selectionScaleState = animateFloatAsState(
-        targetValue = if (isSelected) 0.99f else 1f,
-        animationSpec = tween(durationMillis = 200),
+    val selectionTransition = androidx.compose.animation.core.updateTransition(
+        targetState = isSelected,
+        label = "artistSelection"
+    )
+    val selectionScaleState = selectionTransition.animateFloat(
+        transitionSpec = { tween(durationMillis = 200) },
         label = "artistSelectionScale"
-    )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = tween(durationMillis = 200),
+    ) { selected -> if (selected) 0.99f else 1f }
+    val selectionBorderWidth by selectionTransition.animateDp(
+        transitionSpec = { tween(durationMillis = 200) },
         label = "artistSelectionBorder"
-    )
+    ) { selected -> if (selected) 2.dp else 0.dp }
 
     Card(
         modifier = Modifier
@@ -3925,16 +3930,18 @@ fun AlbumListItem(
     val titlePanelShape = remember(cardShape) {
         (cardShape as? RoundedCornerShape)?.endHalfShape() ?: RectangleShape
     }
-    val selectionScaleState = animateFloatAsState(
-        targetValue = if (isSelected) 0.99f else 1f,
-        animationSpec = tween(durationMillis = 200),
+    val selectionTransition = androidx.compose.animation.core.updateTransition(
+        targetState = isSelected,
+        label = "albumListSelection"
+    )
+    val selectionScaleState = selectionTransition.animateFloat(
+        transitionSpec = { tween(durationMillis = 200) },
         label = "albumListSelectionScale"
-    )
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected) 2.dp else 0.dp,
-        animationSpec = tween(durationMillis = 200),
+    ) { selected -> if (selected) 0.99f else 1f }
+    val selectionBorderWidth by selectionTransition.animateDp(
+        transitionSpec = { tween(durationMillis = 200) },
         label = "albumListSelectionBorder"
-    )
+    ) { selected -> if (selected) 2.dp else 0.dp }
 
     if (isLoading) {
         Card(

@@ -72,6 +72,7 @@ import kotlinx.coroutines.launch
 /** How far the sheet slides toward its screen edge at full predictive-back progress. */
 private val PredictiveBackMaxOffset = 16.dp
 
+@androidx.compose.runtime.Immutable
 sealed class DrawerDestination(val route: String) {
     object Home : DrawerDestination("home")
     object Radio : DrawerDestination("radio")

@@ -175,7 +175,7 @@ private const val LIBRARY_SONG_ORDER = """
 
 private const val LIBRARY_ARTISTS_SELECT = """
     SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-           COUNT(DISTINCT songs.id) AS track_count
+           COUNT(songs.id) AS track_count
     FROM songs
 """
 
@@ -202,12 +202,12 @@ private const val LIBRARY_ARTISTS_FILTER_AND_ORDER = """
         )
     )
     GROUP BY artists.id
-    HAVING COUNT(DISTINCT songs.id) >= :minTracks
+    HAVING COUNT(songs.id) >= :minTracks
     ORDER BY
         CASE WHEN :sortOrder = 'artist_name_az' THEN artists.name END COLLATE NOCASE ASC,
         CASE WHEN :sortOrder = 'artist_name_za' THEN artists.name END COLLATE NOCASE DESC,
-        CASE WHEN :sortOrder = 'artist_num_songs_desc' THEN COUNT(DISTINCT songs.id) END DESC,
-        CASE WHEN :sortOrder = 'artist_num_songs_asc' THEN COUNT(DISTINCT songs.id) END ASC,
+        CASE WHEN :sortOrder = 'artist_num_songs_desc' THEN COUNT(songs.id) END DESC,
+        CASE WHEN :sortOrder = 'artist_num_songs_asc' THEN COUNT(songs.id) END ASC,
         artists.name COLLATE NOCASE ASC,
         artists.id ASC
 """
@@ -401,7 +401,7 @@ interface MusicDao {
     @Query("""
         UPDATE artists
         SET track_count = (
-            SELECT COUNT(DISTINCT song_artist_cross_ref.song_id)
+            SELECT COUNT(*)
             FROM song_artist_cross_ref
             WHERE song_artist_cross_ref.artist_id = artists.id
         )
@@ -411,7 +411,7 @@ interface MusicDao {
     @Query("""
         UPDATE artists
         SET track_count = (
-            SELECT COUNT(DISTINCT song_artist_cross_ref.song_id)
+            SELECT COUNT(*)
             FROM song_artist_cross_ref
             WHERE song_artist_cross_ref.artist_id = artists.id
         )
@@ -478,18 +478,6 @@ interface MusicDao {
         WHERE source_type = 5 AND substr(content_uri_string, 1, length(:uriPrefix)) = :uriPrefix
     """)
     suspend fun getNavidromeSongUriMappingsWithUriPrefix(uriPrefix: String): List<SongIdUriMapping>
-
-    @Query("SELECT id, content_uri_string AS contentUriString, album_art_uri_string AS albumArtUriString FROM songs WHERE source_type = 5")
-    suspend fun getAllNavidromeSongUris(): List<NavidromeSongUris>
-
-    @Query("SELECT id, album_art_uri_string AS albumArtUriString FROM albums WHERE album_art_uri_string LIKE 'navidrome_cover://%'")
-    suspend fun getNavidromeAlbumArtUris(): List<AlbumArtUri>
-
-    @Query("UPDATE songs SET content_uri_string = :contentUri, album_art_uri_string = :albumArtUri WHERE id = :songId")
-    suspend fun updateSongUris(songId: Long, contentUri: String, albumArtUri: String?)
-
-    @Query("UPDATE albums SET album_art_uri_string = :albumArtUri WHERE id = :albumId")
-    suspend fun updateAlbumArtUri(albumId: Long, albumArtUri: String)
 
     /** Deletes the Navidrome songs with [uriPrefix] together with their likes and lyrics. */
     @Transaction
@@ -1601,7 +1589,7 @@ interface MusicDao {
 
     @Query("""
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT songs.id) AS track_count
+               COUNT(songs.id) AS track_count
         FROM songs
         INNER JOIN song_artist_cross_ref ON song_artist_cross_ref.song_id = songs.id
         INNER JOIN artists ON artists.id = song_artist_cross_ref.artist_id
@@ -1984,7 +1972,7 @@ interface MusicDao {
      */
     @Query("""
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT song_artist_cross_ref.song_id) AS track_count
+               COUNT(song_artist_cross_ref.song_id) AS track_count
         FROM artists
         LEFT JOIN song_artist_cross_ref ON artists.id = song_artist_cross_ref.artist_id
         GROUP BY artists.id
@@ -1997,7 +1985,7 @@ interface MusicDao {
      */
     @Query("""
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT songs.id) AS track_count
+               COUNT(songs.id) AS track_count
         FROM songs
         INNER JOIN song_artist_cross_ref ON song_artist_cross_ref.song_id = songs.id
         INNER JOIN artists ON artists.id = song_artist_cross_ref.artist_id
@@ -2046,7 +2034,9 @@ interface MusicDao {
     ) {
         insertArtists(artists)
         insertAlbums(albums)
-        insertSongs(songs)
+        songs.chunked(SONG_BATCH_SIZE).forEach { chunk ->
+            insertSongs(chunk)
+        }
         crossRefs.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
             insertSongArtistCrossRefs(chunk)
         }
@@ -2068,7 +2058,9 @@ interface MusicDao {
 
         insertArtists(artists)
         insertAlbums(albums)
-        insertSongs(songs)
+        songs.chunked(SONG_BATCH_SIZE).forEach { chunk ->
+            insertSongs(chunk)
+        }
         crossRefs.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
             insertSongArtistCrossRefs(chunk)
         }
@@ -2108,15 +2100,4 @@ interface MusicDao {
 data class SongIdUriMapping(
     val id: Long,
     val contentUriString: String
-)
-
-data class NavidromeSongUris(
-    val id: Long,
-    val contentUriString: String,
-    val albumArtUriString: String?
-)
-
-data class AlbumArtUri(
-    val id: Long,
-    val albumArtUriString: String
 )

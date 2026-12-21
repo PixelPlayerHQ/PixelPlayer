@@ -101,30 +101,40 @@ fun ExpressiveTopBarContent(
         val compressionTargetWidthPx = thresholdWidthPx
             ?.coerceAtMost(availableTitleWidthPx)
             ?: availableTitleWidthPx
-        val baseTitleStyle = titleStyle.copy(
-            fontSize = titleFontSize,
-            lineHeight = titleFontSize * 1.1f,
-            fontWeight = titleFontWeight,
-            fontFamily = rememberRoundedFlexFontFamily(
+        val referenceFontSize = titleStyle.fontSize
+        val referenceTitleStyle = remember(titleStyle, titleFontWeight) {
+            titleStyle.copy(
+                fontSize = referenceFontSize,
+                lineHeight = referenceFontSize * 1.1f,
                 fontWeight = titleFontWeight,
-                widthAxis = DefaultTopBarTitleWidthAxis
+                fontFamily = null
             )
-        )
-        val canCompressTitle = currentMinWidthAxis < DefaultTopBarTitleWidthAxis && availableTitleWidthPx > 0
-        val naturalTitleWidthPx = if (canCompressTitle) {
-            remember(title, baseTitleStyle) {
-                textMeasurer.measure(
-                    text = AnnotatedString(title),
-                    style = baseTitleStyle,
-                    overflow = TextOverflow.Clip,
-                    softWrap = false,
-                    maxLines = 1
-                ).size.width
-            }
-        } else {
-            0
         }
-        val shouldCompressTitle = canCompressTitle && naturalTitleWidthPx > compressionTargetWidthPx
+        val defaultFlexFontFamily = rememberRoundedFlexFontFamily(
+            fontWeight = titleFontWeight,
+            widthAxis = DefaultTopBarTitleWidthAxis
+        )
+        val referenceMeasureStyle = remember(referenceTitleStyle, defaultFlexFontFamily) {
+            referenceTitleStyle.copy(fontFamily = defaultFlexFontFamily)
+        }
+        val referenceNaturalTitleWidthPx = remember(title, referenceMeasureStyle) {
+            textMeasurer.measure(
+                text = AnnotatedString(title),
+                style = referenceMeasureStyle,
+                overflow = TextOverflow.Clip,
+                softWrap = false,
+                maxLines = 1
+            ).size.width
+        }
+        val fontSizeRatio = if (referenceFontSize.value > 0f) {
+            titleFontSize.value / referenceFontSize.value
+        } else {
+            1f
+        }
+        val naturalTitleWidthPx = (referenceNaturalTitleWidthPx * fontSizeRatio).roundToInt()
+        val shouldCompressTitle = currentMinWidthAxis < DefaultTopBarTitleWidthAxis &&
+                availableTitleWidthPx > 0 &&
+                naturalTitleWidthPx > compressionTargetWidthPx
         val resolvedWidthAxis = if (shouldCompressTitle && naturalTitleWidthPx > 0) {
             (DefaultTopBarTitleWidthAxis * compressionTargetWidthPx.toFloat() / naturalTitleWidthPx.toFloat())
                 .coerceIn(currentMinWidthAxis, DefaultTopBarTitleWidthAxis)
@@ -133,11 +143,19 @@ fun ExpressiveTopBarContent(
         } else {
             DefaultTopBarTitleWidthAxis
         }
-        val resolvedTitleStyle = baseTitleStyle.copy(
-            fontFamily = rememberRoundedFlexFontFamily(
+        val resolvedFontFamily = if (resolvedWidthAxis == DefaultTopBarTitleWidthAxis) {
+            defaultFlexFontFamily
+        } else {
+            rememberRoundedFlexFontFamily(
                 fontWeight = titleFontWeight,
                 widthAxis = resolvedWidthAxis
             )
+        }
+        val resolvedTitleStyle = titleStyle.copy(
+            fontSize = titleFontSize,
+            lineHeight = titleFontSize * 1.1f,
+            fontWeight = titleFontWeight,
+            fontFamily = resolvedFontFamily
         )
 
         Box(

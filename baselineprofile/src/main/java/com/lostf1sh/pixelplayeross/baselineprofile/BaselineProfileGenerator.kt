@@ -520,34 +520,36 @@ class BaselineProfileGenerator {
 
     private fun MacrobenchmarkScope.findByTextOrDescription(pattern: Pattern, timeoutMs: Long): UiObject2? {
         assertAppForeground("Before finding UI object '$pattern'")
-        val target = device.wait(Until.findObject(By.desc(pattern)), timeoutMs)
-            ?: device.wait(Until.findObject(By.text(pattern)), timeoutMs)
+        val pkg = benchmarkTargetPackageName()
+        val target = device.wait(Until.findObject(By.pkg(pkg).desc(pattern)), timeoutMs)
+            ?: device.wait(Until.findObject(By.pkg(pkg).text(pattern)), timeoutMs)
         assertAppForeground("After finding UI object '$pattern'")
         return target
     }
 
     private fun MacrobenchmarkScope.findByDescription(pattern: Pattern, timeoutMs: Long): UiObject2? {
         assertAppForeground("Before finding description '$pattern'")
-        val target = device.wait(Until.findObject(By.desc(pattern)), timeoutMs)
+        val target = device.wait(Until.findObject(By.pkg(benchmarkTargetPackageName()).desc(pattern)), timeoutMs)
         assertAppForeground("After finding description '$pattern'")
         return target
     }
 
     private fun MacrobenchmarkScope.hasTextOrDescription(pattern: Pattern): Boolean {
         assertAppForeground("Before checking UI object '$pattern'")
-        return device.hasObject(By.desc(pattern)) || device.hasObject(By.text(pattern))
+        val pkg = benchmarkTargetPackageName()
+        return device.hasObject(By.pkg(pkg).desc(pattern)) || device.hasObject(By.pkg(pkg).text(pattern))
     }
 
     private fun MacrobenchmarkScope.findByResourceId(resourceId: String, timeoutMs: Long): UiObject2? {
         assertAppForeground("Before finding resource id '$resourceId'")
-        val target = device.wait(Until.findObject(By.res(resourceId)), timeoutMs)
+        val target = device.wait(Until.findObject(By.pkg(benchmarkTargetPackageName()).res(resourceId)), timeoutMs)
         assertAppForeground("After finding resource id '$resourceId'")
         return target
     }
 
     private fun MacrobenchmarkScope.hasResourceId(resourceId: String): Boolean {
         assertAppForeground("Before checking resource id '$resourceId'")
-        return device.hasObject(By.res(resourceId))
+        return device.hasObject(By.pkg(benchmarkTargetPackageName()).res(resourceId))
     }
 
     private fun MacrobenchmarkScope.click(target: UiObject2) {

@@ -47,6 +47,8 @@ class SearchResultsListScrollTest {
 
     private val playerViewModel = mockk<PlayerViewModel>(relaxed = true) {
         every { stablePlayerState } returns MutableStateFlow(StablePlayerState())
+        every { searchContinuousPlayback } returns MutableStateFlow(false)
+        every { hasCurrentSongState } returns MutableStateFlow(false)
     }
 
     private val songItems: List<SearchResultItem> = (1..SONG_COUNT).map { index ->

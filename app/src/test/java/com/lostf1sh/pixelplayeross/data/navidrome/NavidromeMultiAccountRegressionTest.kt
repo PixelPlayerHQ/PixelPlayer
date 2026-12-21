@@ -40,7 +40,6 @@ import io.mockk.mockk
 import io.mockk.mockkStatic
 import io.mockk.unmockkStatic
 import io.mockk.verify
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +57,6 @@ import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 import java.io.File
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -84,52 +82,13 @@ class NavidromeMultiAccountRegressionTest {
     )
 
     @Test
-    fun `NavidromeAccounts triggers pending legacy data migration eagerly on init`() = runTest {
-        val prefs = mapBackedPrefs(
-            mutableMapOf(
-                NavidromeAccountStore.LEGACY_SERVER_URL to "https://music.example",
-                NavidromeAccountStore.LEGACY_USERNAME to "alice",
-                NavidromeAccountStore.LEGACY_PASSWORD to "secret"
-            )
-        )
-        val store = NavidromeAccountStore(prefs)
-        assertThat(store.pendingLegacyDataMigration).isEqualTo(store.legacyAccountId)
-        val migrated = CompletableDeferred<Unit>()
-
-        NavidromeAccounts(
-            store = store,
-            apiFactory = { mockk(relaxed = true) },
-            repositoryFactory = { record, _ ->
-                mockk(relaxed = true) {
-                    every { accountId } returns record.id
-                    every { isLoggedInFlow } returns MutableStateFlow(record.enabled)
-                }
-            },
-            legacyDataMigration = { migrated.complete(Unit) },
-            appScope = backgroundScope
-        )
-
-        migrated.await()
-        assertThat(migrated.isCompleted).isTrue()
-    }
-
-    @Test
-    fun `CloudOfflineRepository awaits legacy migration and falls back to legacy URI`() = runTest {
+    fun `CloudOfflineRepository resolves legacy navidrome URI through canonical and raw lookup`() = runTest {
         val downloadedFile = File(tempDir, "track.flac").apply { writeBytes(byteArrayOf(1, 2, 3, 4)) }
-        val prefs = mapBackedPrefs(
-            mutableMapOf(
-                NavidromeAccountStore.LEGACY_SERVER_URL to "https://music.example",
-                NavidromeAccountStore.LEGACY_USERNAME to "alice",
-                NavidromeAccountStore.LEGACY_PASSWORD to "secret"
-            )
-        )
+        val prefs = mapBackedPrefs(mutableMapOf())
         val store = NavidromeAccountStore(prefs)
-        val legacyAccountId = store.legacyAccountId!!
-        val canonicalUri = NavidromeSongUri.build(legacyAccountId, "song-1")
+        val account = store.upsert(accountRecord())
+        val canonicalUri = NavidromeSongUri.build(account.id, "song-1")
         val legacyUri = "navidrome://song-1"
-        val migration = mockk<NavidromeLegacyDataMigration> {
-            coEvery { ensureDone() } returns Unit
-        }
         val dao = mockk<OfflineTrackDao>()
         val entity = OfflineTrackEntity(
             downloadId = "dl-1",
@@ -144,7 +103,7 @@ class NavidromeMultiAccountRegressionTest {
             createdAt = 1L,
             updatedAt = 1L
         )
-        // Simulate canonical lookup missing while unmigrated row still exists under legacyUri.
+        // Simulate canonical lookup missing while a legacy URI row exists.
         coEvery { dao.getBySourceUri(canonicalUri) } returns null
         coEvery { dao.getBySourceUri(legacyUri) } returns entity
 
@@ -156,23 +115,20 @@ class NavidromeMultiAccountRegressionTest {
                 context = mockk(relaxed = true),
                 dao = dao,
                 workManager = mockk(relaxed = true),
-                navidromeAccountStore = { store },
-                navidromeLegacyDataMigration = { migration }
+                navidromeAccountStore = { store }
             )
 
             val resolved = repo.resolveLocalUri(legacyUri)
 
             assertThat(resolved).isSameInstanceAs(expectedUri)
-            coVerify(exactly = 1) { migration.ensureDone() }
         } finally {
             unmockkStatic(Uri::class)
         }
     }
 
     @Test
-    fun `NavidromeRepository awaits data migration before reading playlists, cached songs and favorite preview`() = runTest {
-        val record = accountRecord(legacyIds = true)
-        val dataReady = AtomicBoolean(false)
+    fun `NavidromeRepository reads playlists, cached songs and favorite preview directly`() = runTest {
+        val record = accountRecord()
         val playlist = NavidromePlaylistEntity(
             accountId = record.id,
             id = "pl1",
@@ -208,25 +164,13 @@ class NavidromeMultiAccountRegressionTest {
             dateAdded = 1L
         )
         val dao = mockk<NavidromeDao> {
-            every { getAllPlaylists(record.id) } answers {
-                assertThat(dataReady.get()).isTrue()
-                flowOf(listOf(playlist))
-            }
+            every { getAllPlaylists(record.id) } returns flowOf(listOf(playlist))
             every { getLibrarySongCount(record.id) } returns flowOf(1)
-            every { getSongsByPlaylist(record.id, "pl1") } answers {
-                assertThat(dataReady.get()).isTrue()
-                flowOf(listOf(song))
-            }
-            coEvery { getSongByNavidromeId(record.id, "s1") } coAnswers {
-                assertThat(dataReady.get()).isTrue()
-                song
-            }
+            every { getSongsByPlaylist(record.id, "pl1") } returns flowOf(listOf(song))
+            coEvery { getSongByNavidromeId(record.id, "s1") } returns song
         }
         val musicDao = mockk<MusicDao> {
-            coEvery { getNavidromeSongUriMappingsWithUriPrefix(any()) } coAnswers {
-                assertThat(dataReady.get()).isTrue()
-                emptyList()
-            }
+            coEvery { getNavidromeSongUriMappingsWithUriPrefix(any()) } returns emptyList()
         }
         val repository = NavidromeRepository(
             account = record,
@@ -239,8 +183,7 @@ class NavidromeMultiAccountRegressionTest {
             userPreferencesRepository = mockk(relaxed = true),
             playlistWriteBack = mockk(relaxed = true),
             context = mockk(relaxed = true),
-            syncStateStore = NavidromeSyncStateStore(File(tempDir, "sync")),
-            awaitDataReady = { dataReady.set(true) }
+            syncStateStore = NavidromeSyncStateStore(File(tempDir, "sync"))
         )
 
         assertThat(repository.getPlaylists().first()).containsExactly(playlist)
@@ -417,9 +360,8 @@ class NavidromeMultiAccountRegressionTest {
     }
 
     @Test
-    fun `disabling an account while a rebuild waits on awaitDataReady does not re-insert songs`() = runTest {
+    fun `disabled account does not rebuild or re-insert songs`() = runTest {
         val record = accountRecord()
-        val releaseMigration = CompletableDeferred<Unit>()
         val musicDao = mockk<MusicDao>(relaxed = true)
         val navidromeDao = mockk<NavidromeDao> {
             coEvery { getDistinctNavidromeSongs(any(), any()) } returns emptyList()
@@ -441,15 +383,11 @@ class NavidromeMultiAccountRegressionTest {
             userPreferencesRepository = prefs,
             playlistWriteBack = mockk(relaxed = true),
             context = mockk(relaxed = true),
-            syncStateStore = NavidromeSyncStateStore(File(tempDir, "sync")),
-            awaitDataReady = { releaseMigration.await() }
+            syncStateStore = NavidromeSyncStateStore(File(tempDir, "sync"))
         )
 
-        val rebuildJob = launch { repository.syncUnifiedLibrarySongsFromNavidrome() }
-        // Account is switched off before awaitDataReady completes.
         repository.onRecordChanged(record.copy(enabled = false))
-        releaseMigration.complete(Unit)
-        rebuildJob.join()
+        repository.syncUnifiedLibrarySongsFromNavidrome()
 
         coVerify(exactly = 0) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { navidromeDao.getDistinctNavidromeSongs(any(), any()) }
@@ -494,21 +432,25 @@ class NavidromeMultiAccountRegressionTest {
             every { accountKey } returns record.key
             every { isLoggedInFlow } returns MutableStateFlow(true)
         }
-        val accounts = NavidromeAccounts(
-            store = store,
-            apiFactory = { mockk(relaxed = true) },
-            repositoryFactory = { _, _ -> repo },
-            legacyDataMigration = {},
-            appScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
-            onAccountInvalidated = { invalidated += it },
-            cancelAccountSyncs = { cancelled += it }
-        )
+        val previousPartition = RemoteArtworkCache.legacyNavidromePartition
+        try {
+            val accounts = NavidromeAccounts(
+                store = store,
+                apiFactory = { mockk(relaxed = true) },
+                repositoryFactory = { _, _ -> repo },
+                appScope = CoroutineScope(UnconfinedTestDispatcher(testScheduler)),
+                onAccountInvalidated = { invalidated += it },
+                cancelAccountSyncs = { cancelled += it }
+            )
 
-        accounts.remove(record.id)
+            accounts.remove(record.id)
 
-        assertThat(invalidated).containsExactly(record.id)
-        assertThat(cancelled).containsExactly(record.id)
-        coVerify(exactly = 1) { repo.removeAccountData() }
-        assertThat(store.get(record.id)).isNull()
+            assertThat(invalidated).containsExactly(record.id)
+            assertThat(cancelled).containsExactly(record.id)
+            coVerify(exactly = 1) { repo.removeAccountData() }
+            assertThat(store.get(record.id)).isNull()
+        } finally {
+            RemoteArtworkCache.legacyNavidromePartition = previousPartition
+        }
     }
 }

@@ -23,9 +23,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.PlaylistShapeType
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -71,12 +74,21 @@ fun PlaylistCover(
         }
     }
 
-    val shapeMod = if (playlist.coverShapeType == PlaylistShapeType.RotatedPill.name) Modifier.graphicsLayer(rotationZ = 45f) else Modifier
-    val iconMod = if (playlist.coverShapeType == PlaylistShapeType.RotatedPill.name) Modifier.graphicsLayer(rotationZ = -45f) else Modifier
+    val shapeMod = if (playlist.coverShapeType == PlaylistShapeType.RotatedPill.name) Modifier.graphicsLayer { rotationZ = 45f } else Modifier
+    val iconMod = if (playlist.coverShapeType == PlaylistShapeType.RotatedPill.name) Modifier.graphicsLayer { rotationZ = -45f } else Modifier
     val scaleMod = if (playlist.coverShapeType == PlaylistShapeType.Star.name) {
         val s = playlist.coverShapeDetail3 ?: 1f
-        Modifier.graphicsLayer(scaleX = s, scaleY = s)
+        Modifier.graphicsLayer {
+            scaleX = s
+            scaleY = s
+        }
     } else Modifier
+
+    val context = LocalContext.current
+    val coverTargetSizePx = with(LocalDensity.current) {
+        val effectiveDp = if (fillParent) size * 1.5f else size
+        effectiveDp.roundToPx().coerceIn(64, 512)
+    }
 
     Box(
         modifier = modifier
@@ -86,8 +98,15 @@ fun PlaylistCover(
             .clip(shape)
     ) {
         if (playlist.coverImageUri != null) {
+            val coverRequest = remember(context, playlist.coverImageUri, coverTargetSizePx) {
+                ImageRequest.Builder(context)
+                    .data(playlist.coverImageUri)
+                    .size(coverTargetSizePx)
+                    .crossfade(true)
+                    .build()
+            }
             AsyncImage(
-                model = playlist.coverImageUri,
+                model = coverRequest,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop

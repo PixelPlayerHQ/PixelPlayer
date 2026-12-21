@@ -1,6 +1,6 @@
 # PixelPlayer Performance Architecture & Audit Notes
 
-This document summarizes the performance architecture of PixelPlayer (unified FOSS edition, `com.pixel.player`, Room Schema v9, AGP `9.3.1`, Kotlin `2.4.10`, Compose BOM `2026.09.00`, Media3 `1.10.1`, NDK `27.2.12479018` ARM64 NEON DSP) across the full 12-wave optimization cycle and serves as a reference before modifying Compose rendering, animations, audio DSP, state collection, image pipelines, playback services, R8 rules, or Room schemas.
+This document summarizes the performance architecture of PixelPlayer (unified FOSS edition, `com.pixel.player`, Room Schema v1, AGP `9.3.1`, Kotlin `2.4.10`, Compose BOM `2026.09.00`, Media3 `1.10.1`, NDK `27.2.12479018` ARM64 NEON DSP) across the full 12-wave optimization cycle and serves as a reference before modifying Compose rendering, animations, audio DSP, state collection, image pipelines, playback services, R8 rules, or Room schemas.
 
 ---
 
@@ -119,16 +119,16 @@ This document summarizes the performance architecture of PixelPlayer (unified FO
 
 ---
 
-## 5. Room Database & Queries (Schema v9)
+## 5. Room Database & Queries (Schema v1)
 
-- **WAL, memory-mapped I/O & connection tuning (`PixelPlayerDatabase.onOpen`):** Configures `synchronous = NORMAL`, `temp_store = MEMORY`, `cache_size = -8000`, `mmap_size = 33554432` (32 MB memory-mapped reads), and `busy_timeout = 5000` via `db.query(...).close()`; `SyncWorker` runs `PRAGMA optimize` after library scans.
-- **Schema v7, v8 & v9 migrations (`MIGRATION_6_7`, `MIGRATION_7_8`, `MIGRATION_8_9`):**
-  - Schema v7 dropped 8 redundant indexes, added 14 targeted indexes across core tables, and pruned orphaned `playlist_songs` rows.
-  - Schema v8 added multi-account Navidrome/Subsonic partitioning with composite primary keys `(account_id, id)` and `navidrome_legacy_song_ids`.
-  - **Schema v9 (`MIGRATION_8_9`, verified on Android 17 via `SchemaV9MigrationTest`):**
-    - Normalizes out-of-scale `songs.date_added` timestamps once to epoch ms so `ORDER BY date_added` uses an index directly instead of runtime `CASE` division.
-    - Replaces legacy `BINARY` single-column sort indexes with `COLLATE NOCASE` composite indexes (`index_songs_title_id`, `index_songs_artist_name_title_id`, `index_songs_album_name_disc_number_track_number_id`, `index_songs_date_added_id`, `index_songs_duration_id`, `index_albums_title_id`, `index_albums_artist_name_id`, `index_albums_album_artist_id`, `index_artists_name_id`, `index_favorites_isFavorite_timestamp_songId`) and drops duplicate `index_songs_parent_directory_path_source_type_id`.
-    - Adds indexed SQLite WAL table `playback_events` (`PlaybackEventEntity` / `PlaybackEventDao`) with one-time lazy `playback_history.json` migration, replacing full-file Gson rewrites on every track completion with single-row WAL inserts.
+- **WAL, memory-mapped I/O & connection tuning (`PixelPlayerDatabase.onOpen`):** Configures `synchronous = NORMAL`, `temp_store = MEMORY`, `cache_size = -8000`, `mmap_size = 33554432` (32 MB memory-mapped reads), and `busy_timeout = 5000` via `db.query(...).use { it.moveToFirst() }`; `SyncWorker` runs `PRAGMA optimize` after library scans.
+- **Schema v1 baseline (`LibraryQueryPlanTest`, `PlaylistSchemaTest`, `NavidromeAccountsSchemaTest`):** `com.pixel.player` starts from one consolidated schema without migrations; data from PixelPlayerOSS arrives through backup restore.
+  - Navidrome/Subsonic tables are partitioned by account with composite primary keys `(account_id, id)`.
+  - Album, artist, album-artist, genre, folder, and source/URI lookups use composite covering indexes, e.g. `songs(album_id, source_type, parent_directory_path)`, plus `offline_tracks(state, created_at)`.
+  - Sorting and listening history:
+    - `SyncWorker` stores `songs.date_added` in epoch ms, so `ORDER BY date_added` uses an index directly instead of runtime `CASE` division.
+    - Text columns are `COLLATE NOCASE`, with composite sort indexes (`index_songs_title_id`, `index_songs_artist_name_title_id`, `index_songs_album_name_disc_number_track_number_id`, `index_songs_date_added_id`, `index_songs_duration_id`, `index_albums_title_id`, `index_albums_artist_name_id`, `index_albums_album_artist_id`, `index_artists_name_id`, `index_favorites_isFavorite_timestamp_songId`).
+    - Listening history lives in the indexed SQLite WAL table `playback_events` (`PlaybackEventEntity` / `PlaybackEventDao`) with one-time lazy `playback_history.json` migration, replacing full-file Gson rewrites on every track completion with single-row WAL inserts.
 - **Static `@RawQuery` SQL & O(log N) Keyset Pagination (`LibraryQueryBuilder`, `SongKeysetPagingSource`):**
   - `LibraryQueryBuilder` emits exact whitelisted SQL per active sort/filter (eliminating `ORDER BY CASE WHEN` and unused `(:applyDirectoryFilter = 0 OR ...)` predicates); real Android SQLite `EXPLAIN QUERY PLAN` verifies **0 `TEMP B-TREE FOR ORDER BY`** across title, artist, date added, duration, and favorites sorts.
   - `SongKeysetPagingSource` uses SQLite row-value B-tree seeks `(col, id) > (?, ?)` / `< (?, ?)` for sequential forward/backward scrolling with exact placeholder counts (`itemsBefore`/`itemsAfter`) and Room `InvalidationTracker` invalidation.
@@ -169,7 +169,7 @@ Verified after regenerating fresh Wave 1–12 Baseline & Startup Profiles (`star
 | **Cold Startup TTFD** (`StartupBenchmarks`, 7 iters, median) | 429.71 ms (No AOT) | **311.58 ms** (min `290.05 ms`) | **-118.13 ms (-27.5%)** |
 | **Player Sheet Open/Close CPU** (`PlayerSheetAnimationBenchmarks`, 6×2,815 frames @ 120 Hz) | — | **P50 `9.94 ms` · P90 `15.27 ms` · P95 `19.04 ms` · P99 `28.88 ms`** | Smooth 60–120fps drag & tap |
 | **ARM64 NEON C++ DSP** (`EqualizerNativeDspTest`, 400×2048 stereo 48 kHz frames, 13-band + PEQ + Virtualizer + Limiter) | 498.28 ms (Wave 9 Kotlin) | **40.05 ms** (`0.23%` 1-core CPU) | **12.44× faster · 0 LSB diff** |
-| **Room v9 & Keyset `EXPLAIN QUERY PLAN`** (`SchemaV9MigrationTest`) | Temp B-tree sorts | `COLLATE NOCASE` + Keyset B-tree seeks | **0 `TEMP B-TREE FOR ORDER BY`** |
+| **Room v1 & Keyset `EXPLAIN QUERY PLAN`** (`LibraryQueryPlanTest`) | Temp B-tree sorts | `COLLATE NOCASE` + Keyset B-tree seeks | **0 `TEMP B-TREE FOR ORDER BY`** |
 
 ---
 

@@ -2050,6 +2050,7 @@ internal fun sanitizeSyncedWords(words: List<SyncedWord>): List<SyncedWord> =
         }
     }
 
+@androidx.compose.runtime.Immutable
 internal data class SyncedWordCluster(
     val startIndex: Int,
     val words: List<SyncedWord>

@@ -63,7 +63,6 @@ class NavidromeRepositoryUnifiedSyncTest {
         every { userPreferencesRepository.extractArtistsFromTitleFlow } returns flowOf(false)
         coEvery { musicDao.getNavidromeSongIdsWithUriPrefix(any()) } returns emptyList()
         coEvery { musicDao.getNavidromeSongCountWithUriPrefix(any()) } returns 0
-        coEvery { navidromeDao.getLegacySongIds(any()) } returns emptyList()
         coEvery {
             musicDao.incrementalSyncMusicData(
                 capture(syncedSongs), capture(syncedAlbums), capture(syncedArtists), capture(crossRefs),
@@ -246,20 +245,17 @@ class NavidromeRepositoryUnifiedSyncTest {
     }
 
     @Test
-    fun `the migrated account keeps the ids its songs already had`() = runTest {
+    fun `every song derives a stable 64-bit id without legacy song id table`() = runTest {
         coEvery { navidromeDao.getDistinctNavidromeSongs(any(), NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns
             listOf(cachedSong("old", "Old", track = 1, disc = 1), cachedSong("new", "New", track = 2, disc = 1))
-        val repository = repository(account.copy(legacyIds = true))
-        coEvery { navidromeDao.getLegacySongIds(accountId) } returns
-            listOf(com.lostf1sh.pixelplayeross.data.database.NavidromeLegacySongIdRow("old", -9_000_000_000_123L))
+        val repository = repository(account)
 
         repository.syncUnifiedLibrarySongsFromNavidrome()
 
         val idsByTitle = syncedSongs.captured.associate { it.title to it.id }
-        assertThat(idsByTitle["Old"]).isEqualTo(-9_000_000_000_123L)
-        // Songs it gains later get derived ids; albums keep the old formula.
+        assertThat(idsByTitle["Old"]).isEqualTo(NavidromeUnifiedIds.songId(accountId, "old"))
         assertThat(idsByTitle["New"]).isEqualTo(NavidromeUnifiedIds.songId(accountId, "new"))
-        assertThat(syncedAlbums.captured.single().id).isEqualTo(NavidromeUnifiedIds.legacyAlbumId("album-1", "Double Album"))
+        assertThat(syncedAlbums.captured.single().id).isEqualTo(NavidromeUnifiedIds.albumId(accountId, "album-1", "Double Album"))
     }
 
     @Test

@@ -7,6 +7,7 @@ import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
@@ -74,5 +75,22 @@ class QueueStateHolderTest {
         assertEquals(listOf("1", "2", "3"), result.map { it.id })
         assertSame(playing, result[1])
         coVerify(exactly = 0) { repository.getAllSongsOnce() }
+    }
+
+    @Test
+    fun `setOriginalQueueOrder reuses ImmutableList without copying and isolates mutable lists`() {
+        val holder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
+        val immutableQueue = persistentListOf(song("a"), song("b"))
+
+        holder.setOriginalQueueOrder(immutableQueue, listOf("p", "p"))
+
+        assertSame(immutableQueue, holder.originalQueueOrder)
+        assertEquals(listOf("p", "p"), holder.originalQueuePlaylistIds)
+
+        val mutableQueue = mutableListOf(song("x"), song("y"))
+        holder.setOriginalQueueOrder(mutableQueue, null)
+        mutableQueue.add(song("z"))
+
+        assertEquals(listOf("x", "y"), holder.originalQueueOrder.map { it.id })
     }
 }

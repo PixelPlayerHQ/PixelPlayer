@@ -1043,10 +1043,12 @@ fun GenreArtistHeader(
     }
 
     val context = LocalContext.current
-    val imageRequest = remember(artistImageUrl) {
+    val avatarSizePx = with(LocalDensity.current) { 48.dp.roundToPx().coerceAtLeast(1) }
+    val imageRequest = remember(context, artistImageUrl, avatarSizePx) {
         if (!artistImageUrl.isNullOrEmpty()) {
             ImageRequest.Builder(context)
                 .data(artistImageUrl)
+                .size(avatarSizePx)
                 .crossfade(true)
                 .build()
         } else null

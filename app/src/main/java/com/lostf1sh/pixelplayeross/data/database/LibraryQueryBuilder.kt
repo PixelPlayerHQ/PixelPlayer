@@ -59,7 +59,7 @@ internal object LibraryQueryBuilder {
 
     private const val ARTIST_AGGREGATE_SELECT = """
         SELECT artists.id, artists.name, artists.image_url, artists.custom_image_uri,
-               COUNT(DISTINCT songs.id) AS track_count
+               COUNT(songs.id) AS track_count
         FROM songs
     """
 
@@ -193,7 +193,7 @@ internal object LibraryQueryBuilder {
         )
         sql.append(" GROUP BY artists.id")
         if (minTracks > 1) {
-            sql.append(" HAVING COUNT(DISTINCT songs.id) >= ?")
+            sql.append(" HAVING COUNT(songs.id) >= ?")
             args.add(minTracks)
         }
         sql.append(" ORDER BY ").append(artistOrderByClause(sortOrder))
@@ -446,8 +446,8 @@ internal object LibraryQueryBuilder {
     internal fun artistOrderByClause(sortOrder: String): String = when (sortOrder) {
         "artist_name_az" -> "artists.name COLLATE NOCASE ASC, artists.id ASC"
         "artist_name_za" -> "artists.name COLLATE NOCASE DESC, artists.id ASC"
-        "artist_num_songs_desc" -> "COUNT(DISTINCT songs.id) DESC, artists.name COLLATE NOCASE ASC, artists.id ASC"
-        "artist_num_songs_asc" -> "COUNT(DISTINCT songs.id) ASC, artists.name COLLATE NOCASE ASC, artists.id ASC"
+        "artist_num_songs_desc" -> "COUNT(songs.id) DESC, artists.name COLLATE NOCASE ASC, artists.id ASC"
+        "artist_num_songs_asc" -> "COUNT(songs.id) ASC, artists.name COLLATE NOCASE ASC, artists.id ASC"
         else -> "artists.name COLLATE NOCASE ASC, artists.id ASC"
     }
 }

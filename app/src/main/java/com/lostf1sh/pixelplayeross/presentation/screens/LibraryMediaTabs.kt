@@ -193,7 +193,7 @@ fun LibraryAlbumsTab(
                                 album?.albumArtUriString?.let { uri ->
                                     val request = ImageRequest.Builder(context)
                                         .data(uri)
-                                        .size(Size(256, 256))
+                                        .size(Size(384, 384))
                                         .build()
                                     imageLoader.enqueue(request)
                                 }

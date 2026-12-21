@@ -10,7 +10,11 @@ import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplaci
 import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroArtistChip
 import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroFloatingLayer
 import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroPinnedActionsHeight
+import com.lostf1sh.pixelplayeross.presentation.components.DetailLayoutMode
 import com.lostf1sh.pixelplayeross.presentation.components.DetailSongsSummary
+import com.lostf1sh.pixelplayeross.presentation.components.TwoPaneDetailLayout
+import com.lostf1sh.pixelplayeross.presentation.components.detailColumnSidePadding
+import com.lostf1sh.pixelplayeross.presentation.components.rememberDetailLayoutMode
 import com.lostf1sh.pixelplayeross.presentation.components.HeroPlayState
 import com.lostf1sh.pixelplayeross.presentation.components.MediaDetailHero
 import com.lostf1sh.pixelplayeross.presentation.components.rememberDetailHeroDock
@@ -38,8 +42,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.Shuffle
@@ -68,6 +74,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -179,6 +186,8 @@ fun AlbumDetailScreen(
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
+    val layoutMode = rememberDetailLayoutMode()
+    val columnSidePadding = detailColumnSidePadding(layoutMode, configuration.screenWidthDp.dp)
 
     MaterialTheme(
         colorScheme = albumColorScheme,
@@ -357,7 +366,7 @@ fun AlbumDetailScreen(
                     // Docking starts once the header is collapsed and the list itself scrolls, so a
                     // list too short to scroll never leaves the title half-way.
                     dockStartHeroTopPx = listTopPaddingPx,
-                    heroStartPadding = 16.dp,
+                    heroStartPadding = columnSidePadding,
                     collapsedBarBottom = minTopBarHeight,
                     hasBarSubtitle = true,
                     // The bar keeps the download action on the right when the album has cloud songs.
@@ -430,7 +439,99 @@ fun AlbumDetailScreen(
                     }
                 }
 
-                Box(
+                val onDownloadClick: () -> Unit = {
+                    if (allCloudSongsDownloaded) viewModel.removeAlbumDownloads(cloudSongs)
+                    else viewModel.downloadAlbum(cloudSongs)
+                }
+                val songItems: LazyListScope.(Dp) -> Unit = { scrollbarInset ->
+                    if (songs.isNotEmpty()) {
+                        item(key = "album_songs_summary", contentType = "detail_songs_summary") {
+                            DetailSongsSummary(
+                                songCount = songs.size,
+                                durationMs = albumDurationMs,
+                                modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 8.dp)
+                            )
+                        }
+                    }
+                    songsByDisc.forEach { (discNumber, discSongs) ->
+                        if (songsByDisc.size > 1) {
+                            item(key = "disc_header_$discNumber") {
+                                Text(
+                                    text = stringResource(R.string.disc_number_header, discNumber),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
+                                )
+                            }
+                        }
+                        itemsIndexed(
+                            items = discSongs,
+                            key = { _, song -> "album_song_${song.id}" },
+                            contentType = { _, _ -> "album_song" }
+                        ) { index, song ->
+                            LibraryPlaybackAwareSongItem(
+                                modifier = Modifier.padding(end = scrollbarInset),
+                                song = song,
+                                playerViewModel = playerViewModel,
+                                customShape = getSegmentedItemShape(index, discSongs.size),
+                                showAlbumArt = false,
+                                onSwipeToQueue = swipeToQueue?.let { { it(song) } },
+                                onMoreOptionsClick = {
+                                    playerViewModel.selectSongForInfo(song)
+                                    showSongInfoBottomSheet = true
+                                },
+                                onClick = { playerViewModel.showAndPlaySong(song, songs) }
+                            )
+                        }
+                    }
+                }
+
+                if (layoutMode == DetailLayoutMode.TwoPane) {
+                    TwoPaneDetailLayout(
+                        onBack = { navController.popBackStack() },
+                        artwork = { artworkModifier ->
+                            SmartImage(
+                                model = album.albumArtUriString,
+                                contentDescription = stringResource(R.string.album_cover_for, album.title),
+                                contentScale = ContentScale.Crop,
+                                targetSize = Size(1024, 1024),
+                                onState = { state ->
+                                    if (state is AsyncImagePainter.State.Success) {
+                                        headerArtworkLoaded = true
+                                    }
+                                },
+                                modifier = artworkModifier.clip(RoundedCornerShape(28.dp))
+                            )
+                        },
+                        hero = {
+                            MediaDetailHero(
+                                title = album.title,
+                                metaLine = heroMetaLine,
+                                chip = heroChip,
+                                onShuffle = onHeroShuffle,
+                                onPlay = onHeroPlay,
+                                playState = heroPlayState,
+                                menuActions = albumMenuActions,
+                                enabled = songs.isNotEmpty(),
+                                titleStyle = heroTitleStyle
+                            )
+                        },
+                        topEndAction = if (showDownloadAction) {
+                            {
+                                AlbumDownloadButton(
+                                    allDownloaded = allCloudSongsDownloaded,
+                                    onClick = onDownloadClick
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        itemSpacing = 4.dp,
+                        listContent = songItems
+                    )
+                } else Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
@@ -447,10 +548,6 @@ fun AlbumDetailScreen(
                         targetValue = if (showScrollBar) 8.dp else 0.dp,
                         label = "albumScrollbarInset"
                     )
-                    val onDownloadClick: () -> Unit = {
-                        if (allCloudSongsDownloaded) viewModel.removeAlbumDownloads(cloudSongs)
-                        else viewModel.downloadAlbum(cloudSongs)
-                    }
 
                     // Artwork + gradient sit behind the list so the hero can ride up over the
                     // lower part of the image; only the bar (back button, collapsed title,
@@ -476,10 +573,10 @@ fun AlbumDetailScreen(
                             .offset { IntOffset(0, listOffsetPx()) },
                         contentPadding = PaddingValues(
                             top = listTopPadding,
-                            start = 16.dp,
+                            start = columnSidePadding,
                             // Fixed, so the hero never shifts; only song rows make room for
                             // the scrollbar (scrollbarInset).
-                            end = 16.dp,
+                            end = columnSidePadding,
                             bottom = fabBottomPadding + 80.dp
                         ),
                         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -498,48 +595,7 @@ fun AlbumDetailScreen(
                                 titleStyle = heroTitleStyle
                             )
                         }
-                        if (songs.isNotEmpty()) {
-                            item(key = "album_songs_summary", contentType = "detail_songs_summary") {
-                                DetailSongsSummary(
-                                    songCount = songs.size,
-                                    durationMs = albumDurationMs,
-                                    modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 8.dp)
-                                )
-                            }
-                        }
-                        songsByDisc.forEach { (discNumber, discSongs) ->
-                            if (songsByDisc.size > 1) {
-                                item(key = "disc_header_$discNumber") {
-                                    Text(
-                                        text = stringResource(R.string.disc_number_header, discNumber),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier
-                                            .padding(top = 16.dp, bottom = 8.dp, start = 8.dp)
-                                    )
-                                }
-                            }
-                            itemsIndexed(
-                                items = discSongs,
-                                key = { _, song -> "album_song_${song.id}" },
-                                contentType = { _, _ -> "album_song" }
-                            ) { index, song ->
-                                LibraryPlaybackAwareSongItem(
-                                    modifier = Modifier.padding(end = scrollbarInset),
-                                    song = song,
-                                    playerViewModel = playerViewModel,
-                                    customShape = getSegmentedItemShape(index, discSongs.size),
-                                    showAlbumArt = false,
-                                    onSwipeToQueue = swipeToQueue?.let { { it(song) } },
-                                    onMoreOptionsClick = {
-                                        playerViewModel.selectSongForInfo(song)
-                                        showSongInfoBottomSheet = true
-                                    },
-                                    onClick = { playerViewModel.showAndPlaySong(song, songs) }
-                                )
-                            }
-                        }
+                        songItems(scrollbarInset)
                     }
 
                     if (showScrollBar) {
@@ -848,23 +904,35 @@ private fun SharedAlbumTopBarProbe(
             marqueeCollapsedTitle = true,
             actions = {
                 if (showDownloadAction) {
-                    Box(modifier = Modifier.padding(end = 12.dp, top = 4.dp)) {
-                        FilledIconButton(
-                            onClick = onDownloadClick,
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            )
-                        ) {
-                            Icon(
-                                imageVector = if (allDownloaded) Icons.Rounded.CloudDone else Icons.Rounded.CloudDownload,
-                                contentDescription = stringResource(
-                                    if (allDownloaded) R.string.cloud_album_remove_downloads else R.string.cloud_album_download
-                                )
-                            )
-                        }
-                    }
+                    AlbumDownloadButton(
+                        allDownloaded = allDownloaded,
+                        onClick = onDownloadClick,
+                        modifier = Modifier.padding(end = 12.dp, top = 4.dp)
+                    )
                 }
             }
+        )
+    }
+}
+
+@Composable
+private fun AlbumDownloadButton(
+    allDownloaded: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        colors = IconButtonDefaults.filledIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+        )
+    ) {
+        Icon(
+            imageVector = if (allDownloaded) Icons.Rounded.CloudDone else Icons.Rounded.CloudDownload,
+            contentDescription = stringResource(
+                if (allDownloaded) R.string.cloud_album_remove_downloads else R.string.cloud_album_download
+            )
         )
     }
 }
@@ -985,22 +1053,13 @@ private fun CollapsingAlbumTopBar(
                 }
 
                 if (showDownloadAction) {
-                    FilledIconButton(
+                    AlbumDownloadButton(
+                        allDownloaded = allDownloaded,
+                        onClick = onDownloadClick,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(end = 12.dp, top = 4.dp),
-                        onClick = onDownloadClick,
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (allDownloaded) Icons.Rounded.CloudDone else Icons.Rounded.CloudDownload,
-                            contentDescription = stringResource(
-                                if (allDownloaded) R.string.cloud_album_remove_downloads else R.string.cloud_album_download
-                            )
-                        )
-                    }
+                            .padding(end = 12.dp, top = 4.dp)
+                    )
                 }
 
                 Box(

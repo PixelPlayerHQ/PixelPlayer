@@ -764,6 +764,16 @@ private fun BandSlidersSection(
                 TextButton(onClick = onEnableEqualizer) {
                     Text(stringResource(R.string.presentation_batch_d_eq_enable_cd))
                 }
+            } else if (bandLevels.all { it == 0 }) {
+                // On but flat: the audio is untouched by design, which otherwise reads
+                // as "the equalizer does not work".
+                Text(
+                    text = stringResource(R.string.equalizer_flat_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                )
+                Spacer(modifier = Modifier.height(10.dp))
             }
 
             when (viewMode) {

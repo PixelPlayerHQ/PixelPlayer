@@ -175,6 +175,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
 import com.lostf1sh.pixelplayeross.data.preferences.LaunchTab
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
+import com.lostf1sh.pixelplayeross.data.preferences.SongTapAction
 import com.lostf1sh.pixelplayeross.data.preferences.SwipeToQueueAction
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreset
 import com.lostf1sh.pixelplayeross.data.preferences.InterfaceAppearance
@@ -1183,6 +1184,38 @@ fun SettingsCategoryScreen(
                                     },
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_behavior_swipe_to_queue", highlightKey)
+                                )
+                                ThemeSelectorItem(
+                                    label = stringResource(R.string.setcat_song_tap_action_title),
+                                    description = stringResource(R.string.setcat_song_tap_action_description),
+                                    options = linkedMapOf(
+                                        SongTapAction.PLAY_NOW.storageKey to
+                                            stringResource(R.string.setcat_song_tap_action_play_now),
+                                        SongTapAction.PLAY_NEXT.storageKey to
+                                            stringResource(R.string.setcat_swipe_to_queue_next),
+                                        SongTapAction.ADD_TO_QUEUE.storageKey to
+                                            stringResource(R.string.setcat_swipe_to_queue_add),
+                                        SongTapAction.ASK.storageKey to
+                                            stringResource(R.string.setcat_song_tap_action_ask)
+                                    ),
+                                    optionDescriptions = mapOf(
+                                        SongTapAction.PLAY_NOW.storageKey to
+                                            stringResource(R.string.setcat_song_tap_action_play_now_description),
+                                        SongTapAction.PLAY_NEXT.storageKey to
+                                            stringResource(R.string.setcat_swipe_to_queue_next_description),
+                                        SongTapAction.ADD_TO_QUEUE.storageKey to
+                                            stringResource(R.string.setcat_swipe_to_queue_add_description),
+                                        SongTapAction.ASK.storageKey to
+                                            stringResource(R.string.setcat_song_tap_action_ask_description)
+                                    ),
+                                    selectedKey = uiState.songTapAction.storageKey,
+                                    onSelectionChanged = { key ->
+                                        settingsViewModel.setSongTapAction(
+                                            SongTapAction.fromStorageKey(key)
+                                        )
+                                    },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_touch_app_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_behavior_song_tap_action", highlightKey)
                                 )
                             }
                             SettingsSubsection(

@@ -1060,6 +1060,19 @@ object SettingsRegistry {
                 )
             ),
             SettingSpec(
+                id = "behavior_song_tap_action",
+                itemKey = "item_behavior_song_tap_action",
+                titleRes = R.string.setcat_song_tap_action_title,
+                subtitleRes = R.string.setcat_song_tap_action_description,
+                category = SettingsCategory.BEHAVIOR,
+                subscreenRoute = Screen.SettingsCategory.createRoute("behavior"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "tap", "song tap", "play now", "play next", "add to queue", "ask",
+                    "queue", "song list", "playlist"
+                )
+            ),
+            SettingSpec(
                 id = "behavior_haptics",
                 itemKey = "item_behavior_haptics",
                 titleRes = R.string.setcat_haptic_feedback_title,

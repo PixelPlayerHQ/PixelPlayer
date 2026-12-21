@@ -364,7 +364,7 @@ private fun DailyMixSongList(
                 customShape = RoundedCornerShape(10.dp),
                 showAlbumArt = false,
                 onClick = {
-                    playerViewModel.showAndPlaySong(
+                    playerViewModel.onSongListTap(
                         song = song,
                         contextSongs = playbackQueue,
                         queueName = dailyMixQueueName,

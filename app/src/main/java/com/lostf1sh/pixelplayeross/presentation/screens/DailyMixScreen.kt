@@ -323,7 +323,7 @@ fun DailyMixScreen(
                         customShape = getSegmentedItemShape(index, dailyMixSongs.size),
                         isCurrentSong = currentSongId == song.id,
                         isPlaying = currentSongId == song.id && isPlaying,
-                        onClick = { playerViewModel.showAndPlaySong(song, dailyMixSongs, dailyMixTitle, isVoluntaryPlay = false) },
+                        onClick = { playerViewModel.onSongListTap(song, dailyMixSongs, dailyMixTitle, isVoluntaryPlay = false) },
                         onSwipeToQueue = swipeToQueue?.let { { it(song) } },
                         onMoreOptionsClick = {
                             playerViewModel.selectSongForInfo(song)

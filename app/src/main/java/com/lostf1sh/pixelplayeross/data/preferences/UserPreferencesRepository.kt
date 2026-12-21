@@ -274,6 +274,7 @@ constructor(
         val SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val PREVIOUS_BUTTON_BEHAVIOR = stringPreferencesKey("previous_button_behavior")
         val SWIPE_TO_QUEUE_ACTION = stringPreferencesKey("swipe_to_queue_action")
+        val SONG_TAP_ACTION = stringPreferencesKey("song_tap_action")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val ADVANCED_PERFORMANCE_DIAGNOSTICS_ENABLED =
             booleanPreferencesKey("advanced_performance_diagnostics_enabled")
@@ -2267,6 +2268,17 @@ constructor(
     suspend fun setSwipeToQueueAction(action: SwipeToQueueAction) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.SWIPE_TO_QUEUE_ACTION] = action.storageKey
+        }
+    }
+
+    val songTapActionFlow: Flow<SongTapAction> =
+        dataStore.data.map { preferences ->
+            SongTapAction.fromStorageKey(preferences[PreferencesKeys.SONG_TAP_ACTION])
+        }.distinctUntilChanged()
+
+    suspend fun setSongTapAction(action: SongTapAction) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SONG_TAP_ACTION] = action.storageKey
         }
     }
 

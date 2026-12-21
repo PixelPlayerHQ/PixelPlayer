@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Song tap action -->
+    <string name="setcat_song_tap_action_title">Tap a song</string>
+    <string name="setcat_song_tap_action_description">What tapping a song in a list does while another song is playing or paused.</string>
+    <string name="setcat_song_tap_action_play_now">Play now</string>
+    <string name="setcat_song_tap_action_play_now_description">Replaces the queue and plays the song right away.</string>
+    <string name="setcat_song_tap_action_ask">Ask me</string>
+    <string name="setcat_song_tap_action_ask_description">Shows the three choices every time you tap a song.</string>
+</resources>

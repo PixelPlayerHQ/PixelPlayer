@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
@@ -219,7 +220,7 @@ private fun GenreCard(
     val onBackgroundColor = themeColor.onContainer
 
     val shape = RoundedCornerShape(20.dp)
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
         animationSpec = tween(durationMillis = 200),
         label = "genreCardSelectionScale"
@@ -238,7 +239,11 @@ private fun GenreCard(
 
     Card(
         modifier = cardModifier
-            .scale(selectionScale)
+            .graphicsLayer {
+                val s = selectionScaleState.value
+                scaleX = s
+                scaleY = s
+            }
             .then(
                 if (isSelected) {
                     Modifier.border(

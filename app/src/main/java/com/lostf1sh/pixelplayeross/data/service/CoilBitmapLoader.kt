@@ -15,7 +15,9 @@ import coil.size.Size
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(UnstableApi::class)
 class CoilBitmapLoader(private val context: Context, private val scope: CoroutineScope) : BitmapLoader {
@@ -37,21 +39,21 @@ class CoilBitmapLoader(private val context: Context, private val scope: Coroutin
     private fun loadBitmapInternal(data: Any): ListenableFuture<Bitmap> {
         val future = SettableFuture.create<Bitmap>()
 
-        scope.launch {
+        scope.launch(Dispatchers.Default) {
             try {
                 val request = ImageRequest.Builder(context)
                     .data(data)
                     .size(MAX_NOTIFICATION_ARTWORK_SIZE_PX, MAX_NOTIFICATION_ARTWORK_SIZE_PX)
                     .precision(Precision.INEXACT)
                     .allowHardware(false)
-                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .memoryCachePolicy(CachePolicy.READ_ONLY)
                     .build()
                 
                 val result = context.imageLoader.execute(request)
                 val drawable = result.drawable
                 
                 if (drawable != null) {
-                    val bitmap = drawable.toBitmap()
+                    val bitmap = withContext(Dispatchers.Default) { drawable.toBitmap() }
                     future.set(bitmap)
                 } else {
                     future.setException(IllegalStateException("Coil returned null drawable for data: $data"))

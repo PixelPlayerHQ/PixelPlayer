@@ -52,26 +52,29 @@ object AudioMetaUtils {
             }
         }
 
-        try {
-            MediaExtractor().apply {
-                setDataSource(filePath)
-                for (i in 0 until trackCount) {
-                    val format: MediaFormat = getTrackFormat(i)
+        if (mimeType == null || sampleRate == null || bitrate == null) {
+            val extractor = MediaExtractor()
+            try {
+                extractor.setDataSource(filePath)
+                for (i in 0 until extractor.trackCount) {
+                    val format: MediaFormat = extractor.getTrackFormat(i)
                     val trackMime = format.getString(MediaFormat.KEY_MIME)
                     if (trackMime?.startsWith("audio/") == true) {
                         mimeType = mimeType ?: trackMime
-                        sampleRate =
-                            sampleRate ?: format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        sampleRate = sampleRate ?: if (format.containsKey(MediaFormat.KEY_SAMPLE_RATE)) {
+                            format.getInteger(MediaFormat.KEY_SAMPLE_RATE)
+                        } else null
                         bitrate = bitrate ?: if (format.containsKey(MediaFormat.KEY_BIT_RATE)) {
                             format.getInteger(MediaFormat.KEY_BIT_RATE)
                         } else null
                         break
                     }
                 }
-                release()
+            } catch (e: Exception) {
+                Timber.tag("AudioMetaUtils").w("Extractor failed for $filePath: ${e.message}")
+            } finally {
+                extractor.release()
             }
-        } catch (e: Exception) {
-            Timber.tag("AudioMetaUtils").w("Extractor failed for $filePath: ${e.message}")
         }
 
         return AudioMeta(mimeType, bitrate, sampleRate)

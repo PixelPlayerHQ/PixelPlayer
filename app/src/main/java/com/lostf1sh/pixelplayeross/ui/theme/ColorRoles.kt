@@ -3,7 +3,6 @@
 package com.lostf1sh.pixelplayeross.ui.theme
 
 import android.graphics.Bitmap
-import android.util.LruCache
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -58,7 +57,6 @@ private data class RepresentativeArtworkColor(
     val hct: Hct
 )
 
-private val extractedColorCache = LruCache<Int, Color>(32)
 private const val GRAYSCALE_CHROMA_THRESHOLD = 12.0
 private const val NEUTRAL_PIXEL_CHROMA_THRESHOLD = 8.0
 private const val HIGH_CHROMA_THRESHOLD = 18.0
@@ -99,17 +97,12 @@ private const val ACCURATE_CUTOFF_CHROMA = 3.5
 private const val ACCURATE_MAX_HUE_DIFFERENCE = 64
 private const val ACCURATE_MIN_HUE_DIFFERENCE = 10
 
-fun clearExtractedColorCache() {
-    extractedColorCache.evictAll()
-}
+fun clearExtractedColorCache() = Unit
 
 fun extractSeedColor(
     bitmap: Bitmap,
     config: ColorExtractionConfig = ColorExtractionConfig()
 ): Color {
-    val cacheKey = 31 * bitmap.hashCode() + config.hashCode()
-    extractedColorCache.get(cacheKey)?.let { return it }
-
     val workingBitmap = resizeForExtraction(bitmap, config.downscaleMaxDimension)
 
     val seedColor = runCatching {
@@ -127,7 +120,6 @@ fun extractSeedColor(
         Color(selectSeedColorArgbFromPixels(pixels, config))
     }.getOrElse { DarkColorScheme.primary }
 
-    extractedColorCache.put(cacheKey, seedColor)
     if (workingBitmap !== bitmap) {
         workingBitmap.recycle()
     }

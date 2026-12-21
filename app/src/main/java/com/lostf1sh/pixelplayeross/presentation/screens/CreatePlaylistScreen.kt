@@ -326,9 +326,11 @@ private fun CreatePlaylistContent(
 
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
-             val loader = ImageLoader(context)
+             val loader = coil.Coil.imageLoader(context)
              val request = ImageRequest.Builder(context)
                  .data(selectedImageUri)
+                 .size(1024, 1024)
+                 .precision(coil.size.Precision.INEXACT)
                  .allowHardware(false)
                  .build()
              
@@ -757,9 +759,11 @@ fun EditPlaylistContent(
 
     LaunchedEffect(selectedImageUri) {
          if (selectedImageUri != null) {
-             val loader = ImageLoader(context)
+             val loader = coil.Coil.imageLoader(context)
              val request = ImageRequest.Builder(context)
                  .data(selectedImageUri)
+                 .size(1024, 1024)
+                 .precision(coil.size.Precision.INEXACT)
                  .allowHardware(false)
                  .build()
              val result = loader.execute(request)

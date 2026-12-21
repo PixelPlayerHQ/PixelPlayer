@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.scoped
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -33,8 +34,7 @@ internal data class SheetThemeState(
     val albumColorScheme: ColorScheme,
     val miniPlayerScheme: ColorScheme,
     val isPreparingPlayback: Boolean,
-    val miniReadyAlpha: Float,
-    val miniAppearScale: Float,
+    val miniAppearProgress: Animatable<Float, AnimationVector1D>,
     val playerAreaBackground: Color
 )
 
@@ -128,10 +128,8 @@ internal fun rememberSheetThemeState(
         )
     }
 
-    val rawMiniPlayerScheme = rawAlbumColorScheme
-
     val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
-    val miniPlayerScheme = rememberBatchAnimatedColorScheme(rawMiniPlayerScheme)
+    val miniPlayerScheme = albumColorScheme
 
     val miniAppearProgress = remember { Animatable(0f) }
     LaunchedEffect(currentSong?.id) {
@@ -145,16 +143,13 @@ internal fun rememberSheetThemeState(
         }
     }
 
-    val miniReadyAlpha = miniAppearProgress.value
-    val miniAppearScale = lerp(0.985f, 1f, miniAppearProgress.value)
     val playerAreaBackground = miniPlayerScheme.primaryContainer
 
     return SheetThemeState(
         albumColorScheme = albumColorScheme,
         miniPlayerScheme = miniPlayerScheme,
         isPreparingPlayback = isPreparingPlayback,
-        miniReadyAlpha = miniReadyAlpha,
-        miniAppearScale = miniAppearScale,
+        miniAppearProgress = miniAppearProgress,
         playerAreaBackground = playerAreaBackground
     )
 }

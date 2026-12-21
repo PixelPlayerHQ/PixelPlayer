@@ -20,6 +20,7 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resumeWithException
 
 /**
@@ -39,14 +40,20 @@ import kotlin.coroutines.resumeWithException
 internal object RemoteArtworkCache {
 
     private const val SIGNATURE_BYTES = 12
+    private const val STREAM_BUFFER_SIZE = 8 * 1024
+    private const val MAX_COVER_BYTES = 20L * 1024L * 1024L
+    private const val MAX_DISK_CACHE_BYTES = 100L * 1024L * 1024L
+    private const val EVICTION_CHECK_INTERVAL = 20
 
     /** Cover size the fetchers request when the cover URI carries no `size` parameter. */
     const val DEFAULT_COVER_SIZE_PX = 500
 
     private const val NAVIDROME_SCHEME = "navidrome_cover"
     private val COVER_SCHEMES = setOf(NAVIDROME_SCHEME, "jellyfin_cover")
+    private val COVER_FILE_PREFIXES = COVER_SCHEMES.map { "${it}_" }
 
     private val downloadLocks = HashMap<String, DownloadLock>()
+    private val writesSinceEviction = AtomicInteger(0)
 
     /**
      * Digest of the signed-in Navidrome / Subsonic server, set by the repository. Navidrome covers
@@ -172,17 +179,48 @@ internal object RemoteArtworkCache {
 
     private fun cacheResponse(response: Response, file: File): SourceResult {
         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-        val bytes = response.body.bytes()
-        if (!hasImageSignature(bytes)) {
+        val contentLength = response.body.contentLength()
+        if (contentLength > MAX_COVER_BYTES) {
+            throw IOException("Artwork response exceeds max size ($contentLength bytes)")
+        }
+
+        val input = response.body.byteStream()
+        val header = ByteArray(SIGNATURE_BYTES)
+        var headerRead = 0
+        while (headerRead < SIGNATURE_BYTES) {
+            val count = input.read(header, headerRead, SIGNATURE_BYTES - headerRead)
+            if (count < 0) break
+            headerRead += count
+        }
+        val signature = if (headerRead == SIGNATURE_BYTES) header else header.copyOf(headerRead)
+        if (!hasImageSignature(signature)) {
             throw IOException("Response is not an image (Content-Type: ${response.header("Content-Type")})")
         }
 
         val tempFile = File.createTempFile(file.name, ".tmp", file.parentFile)
         try {
-            tempFile.writeBytes(bytes)
+            tempFile.outputStream().use { output ->
+                output.write(signature, 0, headerRead)
+                var totalBytes = headerRead.toLong()
+                val buffer = ByteArray(STREAM_BUFFER_SIZE)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    totalBytes += count
+                    if (totalBytes > MAX_COVER_BYTES) {
+                        throw IOException("Artwork response exceeded $MAX_COVER_BYTES bytes while streaming")
+                    }
+                    output.write(buffer, 0, count)
+                }
+            }
             if (!tempFile.renameTo(file)) throw IOException("Could not move artwork into $file")
         } finally {
             tempFile.delete()
+        }
+
+        if (writesSinceEviction.incrementAndGet() >= EVICTION_CHECK_INTERVAL) {
+            writesSinceEviction.set(0)
+            file.parentFile?.let { evictOldEntriesIfNeeded(it, preserve = file) }
         }
 
         return SourceResult(
@@ -190,6 +228,31 @@ internal object RemoteArtworkCache {
             mimeType = response.header("Content-Type") ?: "image/jpeg",
             dataSource = DataSource.NETWORK
         )
+    }
+
+    /** Deletes all cached remote cover files in [cacheDir]. */
+    fun clearCache(cacheDir: File) {
+        val files = cacheDir.listFiles { candidate ->
+            candidate.isFile && COVER_FILE_PREFIXES.any { candidate.name.startsWith(it) }
+        } ?: return
+        files.forEach { it.delete() }
+    }
+
+    private fun evictOldEntriesIfNeeded(cacheDir: File, preserve: File) {
+        val files = cacheDir.listFiles { candidate ->
+            candidate.isFile && COVER_FILE_PREFIXES.any { candidate.name.startsWith(it) }
+        } ?: return
+        var totalSize = files.sumOf { it.length() }
+        if (totalSize <= MAX_DISK_CACHE_BYTES) return
+        val targetSize = (MAX_DISK_CACHE_BYTES * 3L) / 4L
+        files.sortedBy { it.lastModified() }.forEach { candidate ->
+            if (totalSize <= targetSize) return
+            if (candidate.path == preserve.path) return@forEach
+            val size = candidate.length()
+            if (candidate.delete()) {
+                totalSize -= size
+            }
+        }
     }
 
     internal fun hasImageSignature(header: ByteArray): Boolean = imageMimeType(header) != null

@@ -95,6 +95,7 @@ abstract class CloudStreamProxy<K : Any>(
     private companion object {
         const val STREAM_READ_TIMEOUT_SECONDS = 60L
         const val COPY_BUFFER_BYTES = 64 * 1024
+        const val MAX_URL_CACHE_ENTRIES = 256
     }
 
     /**
@@ -185,13 +186,20 @@ abstract class CloudStreamProxy<K : Any>(
     fun stop() {
         startJob?.cancel()
         startJob = null
-        proxyScope.coroutineContext.cancelChildren()
-        server?.stop(1000, 2000)
+        val serverToStop = server
         server = null
         actualPort = 0
         sessionToken = ""
         urlCache.clear()
-        Timber.d("$proxyTag stopped")
+        proxyScope.coroutineContext.cancelChildren()
+        if (serverToStop != null) {
+            proxyScope.launch {
+                runCatching { serverToStop.stop(1000, 2000) }
+                Timber.d("$proxyTag stopped")
+            }
+        } else {
+            Timber.d("$proxyTag stopped")
+        }
     }
 
     /** Extract the raw ID string from a parsed URI. Override for custom URI layouts. */
@@ -232,8 +240,12 @@ abstract class CloudStreamProxy<K : Any>(
     protected suspend fun cachedStreamUrl(cacheKey: Any, resolve: suspend () -> String?): String? {
         urlCache[cacheKey]?.let { cached ->
             if (!cached.isExpired()) return cached.url
+            urlCache.remove(id, cached)
         }
         return resolve()?.also { url ->
+            if (urlCache.size >= MAX_URL_CACHE_ENTRIES) {
+                pruneUrlCache()
+            }
             urlCache[cacheKey] = CachedUrl(url, System.currentTimeMillis(), cacheExpirationMs)
         }
     }
@@ -249,6 +261,24 @@ abstract class CloudStreamProxy<K : Any>(
 
     /** Called once the response for [plan] is finished, failed or abandoned. */
     protected open fun onStreamFinished(id: K, plan: StreamPlan) {}
+
+    private fun pruneUrlCache() {
+        val now = System.currentTimeMillis()
+        val iterator = urlCache.entries.iterator()
+        while (iterator.hasNext()) {
+            val entry = iterator.next()
+            if (now - entry.value.timestamp > entry.value.expirationMs) {
+                iterator.remove()
+            }
+        }
+        if (urlCache.size >= MAX_URL_CACHE_ENTRIES) {
+            val oldestKeys = urlCache.entries
+                .sortedBy { it.value.timestamp }
+                .take(urlCache.size - MAX_URL_CACHE_ENTRIES / 2)
+                .map { it.key }
+            oldestKeys.forEach { urlCache.remove(it) }
+        }
+    }
 
     private fun createServer(port: Int): EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration> {
         return embeddedServer(CIO, port = port, host = "127.0.0.1") {

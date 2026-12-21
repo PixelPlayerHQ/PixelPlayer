@@ -32,15 +32,13 @@ class PlaylistPreferencesRepositoryTest {
         val rows = storedIds.mapIndexed { index, songId ->
             PlaylistSongEntity(playlistId = PLAYLIST_ID, songId = songId, sortOrder = index)
         }
-        coEvery { playlistDao.getPlaylistCount() } returns 1
-        every { playlistDao.observePlaylistsWithSongs() } returns flowOf(
-            listOf(
-                PlaylistWithSongsEntity(
-                    playlist = PlaylistEntity(id = PLAYLIST_ID, name = "Mix", source = source),
-                    songs = rows,
-                )
-            )
+        val playlistWithSongs = PlaylistWithSongsEntity(
+            playlist = PlaylistEntity(id = PLAYLIST_ID, name = "Mix", source = source),
+            songs = rows,
         )
+        coEvery { playlistDao.getPlaylistCount() } returns 1
+        every { playlistDao.observePlaylistsWithSongs() } returns flowOf(listOf(playlistWithSongs))
+        coEvery { playlistDao.getPlaylistWithSongsById(PLAYLIST_ID) } returns playlistWithSongs
         every { playlistDao.observePlaylistSongs(PLAYLIST_ID) } returns flowOf(rows)
         return PlaylistPreferencesRepository(playlistDao, userPreferences, transitionDao, equalizerPreferences)
     }
@@ -121,7 +119,7 @@ class PlaylistPreferencesRepositoryTest {
 
         repository.deletePlaylist(PLAYLIST_ID)
 
-        coVerify(exactly = 1) { playlistDao.deletePlaylist(PLAYLIST_ID) }
+        coVerify(exactly = 1) { playlistDao.deletePlaylistWithSongs(PLAYLIST_ID) }
         coVerify(exactly = 1) { transitionDao.deleteRulesForPlaylist(PLAYLIST_ID) }
     }
 

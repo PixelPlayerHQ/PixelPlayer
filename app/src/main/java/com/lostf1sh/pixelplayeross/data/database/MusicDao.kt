@@ -9,8 +9,12 @@ import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.lostf1sh.pixelplayeross.utils.AudioMeta
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 private val SONG_SEARCH_QUERY_TOKEN_REGEX = Regex("""[\p{L}\p{N}]+""")
 private const val EMPTY_SONG_SEARCH_MATCH_QUERY = "pixelplayeremptyquery*"
@@ -110,6 +114,24 @@ private const val SONG_DATE_ADDED_MS = """
         WHEN date_added >= 100000000000000 THEN date_added / 1000
         ELSE date_added
     END)
+"""
+
+private const val SONG_LIST_PROJECTION_QUALIFIED = """
+    songs.id AS id, songs.title AS title, songs.artist_name AS artist_name, songs.artist_id AS artist_id,
+    songs.album_artist AS album_artist, songs.album_artist_id AS album_artist_id, songs.album_name AS album_name,
+    songs.album_id AS album_id, songs.content_uri_string AS content_uri_string,
+    songs.album_art_uri_string AS album_art_uri_string, songs.duration AS duration, songs.genre AS genre,
+    songs.file_path AS file_path, songs.parent_directory_path AS parent_directory_path,
+    songs.is_favorite AS is_favorite, NULL AS lyrics, songs.track_number AS track_number,
+    songs.disc_number AS disc_number, songs.year AS year, songs.date_added AS date_added,
+    songs.mime_type AS mime_type, songs.bitrate AS bitrate, songs.sample_rate AS sample_rate,
+    songs.artists_json AS artists_json, songs.source_type AS source_type,
+    songs.media_store_date_added AS media_store_date_added,
+    songs.media_store_date_modified AS media_store_date_modified,
+    songs.title_user_edited AS title_user_edited, songs.artist_user_edited AS artist_user_edited,
+    songs.album_user_edited AS album_user_edited, songs.genre_user_edited AS genre_user_edited,
+    songs.mb_recording_id AS mb_recording_id, songs.mb_release_id AS mb_release_id,
+    songs.mb_artist_id AS mb_artist_id
 """
 
 private const val LIBRARY_SONG_ORDER = """
@@ -299,7 +321,11 @@ interface MusicDao {
             if (rowId == -1L) artistsToUpdate.add(artists[index])
         }
         if (artistsToUpdate.isNotEmpty()) {
-            val existingById = getArtistsByIds(artistsToUpdate.map { it.id }).associateBy { it.id }
+            val existingById = artistsToUpdate
+                .map { it.id }
+                .chunked(ARTIST_ID_BATCH_SIZE)
+                .flatMap { chunk -> getArtistsByIds(chunk) }
+                .associateBy { it.id }
             val mergedArtists = artistsToUpdate.map { incoming ->
                 val existing = existingById[incoming.id]
                 if (existing == null) {
@@ -580,8 +606,8 @@ interface MusicDao {
     ): Flow<List<SongEntity>>
 
     @Transaction
-    @Query("""
-        SELECT * FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION + """
+        FROM songs
         WHERE album_id = :albumId
         ORDER BY
             CASE WHEN COALESCE(disc_number, 0) <= 0 THEN 1 ELSE disc_number END ASC,
@@ -593,12 +619,12 @@ interface MusicDao {
     fun getSongsByAlbumId(albumId: Long): Flow<List<SongEntity>>
 
     @Transaction
-    @Query("SELECT * FROM songs WHERE artist_id = :artistId ORDER BY title ASC")
+    @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs WHERE artist_id = :artistId ORDER BY title ASC")
     fun getSongsByArtistId(artistId: Long): Flow<List<SongEntity>>
 
     @Transaction
-    @Query("""
-        SELECT songs.* FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION_QUALIFIED + """
+        FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
         WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
         AND songs_fts MATCH :matchQuery
@@ -881,8 +907,8 @@ interface MusicDao {
      * Returns a PagingSource for songs, enabling efficient pagination for large libraries.
      * Room auto-generates the PagingSource implementation.
      */
-    @Query("""
-        SELECT * FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION + """
+        FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
         AND (
             :filterMode = 0
@@ -938,8 +964,8 @@ interface MusicDao {
      * Returns a PagingSource for favorite songs, enabling efficient pagination.
      * Joins songs with favorites table and supports multi-sort.
      */
-    @Query("""
-        SELECT songs.* FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION_QUALIFIED + """
+        FROM songs
         INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
         WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
         AND (
@@ -982,8 +1008,8 @@ interface MusicDao {
      * Returns all favorite songs as a list (for playback queue when shuffling).
      */
     @Transaction
-    @Query("""
-        SELECT songs.* FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION_QUALIFIED + """
+        FROM songs
         INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
         WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
         AND (
@@ -1078,8 +1104,8 @@ interface MusicDao {
     /**
      * Returns a PagingSource for search results, enabling efficient pagination for large result sets.
      */
-    @Query("""
-        SELECT songs.* FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION_QUALIFIED + """
+        FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
         WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
         AND songs_fts MATCH :matchQuery
@@ -1105,8 +1131,8 @@ interface MusicDao {
      * Search songs with a result limit for non-paginated contexts (FTS).
      */
     @Transaction
-    @Query("""
-        SELECT songs.* FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION_QUALIFIED + """
+        FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
         WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
         AND songs_fts MATCH :matchQuery
@@ -1137,6 +1163,7 @@ interface MusicDao {
         limit: Int
     ): Flow<List<SongEntity>>
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     fun searchSongsLimited(
         query: String,
         allowedParentDirs: List<String>,
@@ -1149,17 +1176,25 @@ interface MusicDao {
             applyDirectoryFilter = applyDirectoryFilter,
             limit = limit
         )
-        val likeFlow = searchSongsLimitedLike(
-            query = query.trim(),
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            limit = limit
-        )
-        return ftsFlow.combine(likeFlow) { ftsResults, likeResults ->
-            val seen = LinkedHashMap<Long, SongEntity>(ftsResults.size + likeResults.size)
-            ftsResults.forEach { seen.putIfAbsent(it.id, it) }
-            likeResults.forEach { seen.putIfAbsent(it.id, it) }
-            seen.values.toList().take(limit)
+        val trimmedQuery = query.trim()
+        // Only run the full-table LIKE fallback when FTS did not fill the limit; if FTS already
+        // returned `limit` items, LIKE rows would be discarded anyway by `take(limit)`.
+        return ftsFlow.flatMapLatest { ftsResults ->
+            if (ftsResults.size >= limit) {
+                flowOf(ftsResults.take(limit))
+            } else {
+                searchSongsLimitedLike(
+                    query = trimmedQuery,
+                    allowedParentDirs = allowedParentDirs,
+                    applyDirectoryFilter = applyDirectoryFilter,
+                    limit = limit
+                ).map { likeResults ->
+                    val seen = LinkedHashMap<Long, SongEntity>(ftsResults.size + likeResults.size)
+                    ftsResults.forEach { seen.putIfAbsent(it.id, it) }
+                    likeResults.forEach { seen.putIfAbsent(it.id, it) }
+                    seen.values.toList().take(limit)
+                }
+            }
         }
     }
 
@@ -1627,8 +1662,8 @@ interface MusicDao {
      * LIKE stops reading at the first NUL, so "%Pop%" alone would miss that song.
      */
     @Transaction
-    @Query("""
-        SELECT * FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION + """
+        FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
         AND (genre LIKE :pattern OR instr(genre, char(0)) > 0)
         ORDER BY title ASC
@@ -1646,8 +1681,8 @@ interface MusicDao {
      * the rows whose value splits into no genre at all.
      */
     @Transaction
-    @Query("""
-        SELECT * FROM songs
+    @Query("SELECT " + SONG_LIST_PROJECTION + """
+        FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
         AND (
             genre IS NULL
@@ -2035,6 +2070,14 @@ interface MusicDao {
         refreshArtistTrackCounts()
     }
 
+    @Transaction
+    suspend fun updateArtistImageUrls(updates: Map<Long, String>) {
+        if (updates.isEmpty()) return
+        updates.forEach { (artistId, imageUrl) ->
+            updateArtistImageUrl(artistId, imageUrl)
+        }
+    }
+
     companion object {
         /**
          * SQLite has a limit on the number of variables per statement (default 999, higher in newer versions).
@@ -2044,6 +2087,9 @@ interface MusicDao {
         private const val SQLITE_MAX_VARIABLE_NUMBER = 999
         private const val CROSS_REF_FIELDS_PER_OBJECT = 3
         val CROSS_REF_BATCH_SIZE: Int = SQLITE_MAX_VARIABLE_NUMBER / CROSS_REF_FIELDS_PER_OBJECT
+
+        /** Safe bind-variable chunk size for single-column IN (...) clauses on API 30+. */
+        const val ARTIST_ID_BATCH_SIZE = 900
 
         /**
          * Batch size for song inserts during incremental sync.

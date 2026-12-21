@@ -158,7 +158,7 @@ class NavidromeCoilFetcher(
      * Registered with Coil's ImageLoader to handle navidrome_cover:// URIs.
      */
     class Factory @Inject constructor(
-        private val repository: NavidromeRepository,
+        private val repository: dagger.Lazy<NavidromeRepository>,
         private val okHttpClient: OkHttpClient
     ) : Fetcher.Factory<Uri> {
 
@@ -167,7 +167,7 @@ class NavidromeCoilFetcher(
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             return if (data.scheme == "navidrome_cover") {
                 val cache = cacheDir ?: options.context.cacheDir.also { cacheDir = it }
-                NavidromeCoilFetcher(data, repository, okHttpClient, cache, options.size)
+                NavidromeCoilFetcher(data, repository.get(), okHttpClient, cache, options.size)
             } else {
                 null
             }

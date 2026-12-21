@@ -937,7 +937,8 @@ private fun SongCard(
                         contentDescription = song.title,
                         contentScale = ContentScale.Crop,
                         shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        targetSize = com.lostf1sh.pixelplayeross.presentation.components.SmartImageListTargetSize
                     )
                 } else {
                     Icon(
@@ -1011,7 +1012,8 @@ private fun PlaylistCard(
                         contentDescription = playlist.name,
                         contentScale = ContentScale.Crop,
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier.fillMaxSize(),
+                        targetSize = com.lostf1sh.pixelplayeross.presentation.components.SmartImageListTargetSize
                     )
                 } else {
                     Icon(

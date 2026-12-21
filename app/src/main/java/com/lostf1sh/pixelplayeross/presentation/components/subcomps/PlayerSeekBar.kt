@@ -51,29 +51,69 @@ fun PlayerSeekBar(
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val currentPositionState = androidx.compose.runtime.rememberUpdatedState(currentPosition)
+    PlayerSeekBar(
+        backgroundColor = backgroundColor,
+        onBackgroundColor = onBackgroundColor,
+        primaryColor = primaryColor,
+        currentPositionProvider = { currentPositionState.value },
+        totalDuration = totalDuration,
+        onSeek = onSeek,
+        onSeekPreview = onSeekPreview,
+        isPlaying = isPlaying,
+        modifier = modifier
+    )
+}
+
+@Composable
+fun PlayerSeekBar(
+    backgroundColor: Color,
+    onBackgroundColor: Color,
+    primaryColor: Color,
+    currentPositionProvider: () -> Long,
+    totalDuration: Long,
+    onSeek: (Long) -> Unit,
+    onSeekPreview: ((Long?) -> Unit)? = null,
+    isPlaying: Boolean,
+    modifier: Modifier = Modifier
+) {
     val hapticFeedback = LocalHapticFeedback.current
-    val progressFraction = remember(currentPosition, totalDuration) {
-        if (totalDuration > 0) {
-            (currentPosition.toFloat() / totalDuration.toFloat()).coerceIn(0f, 1f)
-        } else {
-            0f
+    val latestPositionProvider = androidx.compose.runtime.rememberUpdatedState(currentPositionProvider)
+    val progressFractionState = remember(totalDuration) {
+        androidx.compose.runtime.derivedStateOf {
+            if (totalDuration > 0L) {
+                (latestPositionProvider.value().toFloat() / totalDuration.toFloat()).coerceIn(0f, 1f)
+            } else {
+                0f
+            }
         }
     }
 
     var isUserSeeking by remember { mutableStateOf(false) }
-    var lastSeekFinishedTime by remember { mutableStateOf(0L) }
-    var targetSeekFraction by remember { mutableFloatStateOf(-1f) }
-    var seekFraction by remember { mutableFloatStateOf(progressFraction) }
+    val lastSeekFinishedTime = remember { longArrayOf(0L) }
+    val targetSeekFraction = remember { floatArrayOf(-1f) }
+    var seekFraction by remember { mutableFloatStateOf(progressFractionState.value) }
     val lastHapticStep = remember { intArrayOf(-1) }
 
-    LaunchedEffect(progressFraction, isUserSeeking) {
-        if (!isUserSeeking) {
-            val now = System.currentTimeMillis()
-            val timeSinceSeek = now - lastSeekFinishedTime
-            val diffFraction = kotlin.math.abs(progressFraction - targetSeekFraction)
-            if (targetSeekFraction < 0f || timeSinceSeek > 5000L || diffFraction < 0.04f) {
-                seekFraction = progressFraction
-                targetSeekFraction = -1f
+    val displayFractionProvider = remember {
+        {
+            if (isUserSeeking) {
+                seekFraction
+            } else {
+                val live = progressFractionState.value
+                val target = targetSeekFraction[0]
+                if (target < 0f) {
+                    live
+                } else {
+                    val timeSinceSeek = System.currentTimeMillis() - lastSeekFinishedTime[0]
+                    val diffFraction = kotlin.math.abs(live - target)
+                    if (timeSinceSeek > 5000L || diffFraction < 0.04f) {
+                        targetSeekFraction[0] = -1f
+                        live
+                    } else {
+                        seekFraction
+                    }
+                }
             }
         }
     }
@@ -96,7 +136,7 @@ fun PlayerSeekBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 0.dp),
-            value = { seekFraction },
+            value = displayFractionProvider,
             onValueChange = { newFraction ->
                 isUserSeeking = true
                 seekFraction = newFraction
@@ -111,8 +151,8 @@ fun PlayerSeekBar(
                 seekFraction = finalFraction
                 onSeek((finalFraction * totalDuration).roundToLong())
                 onSeekPreview?.invoke(null)
-                targetSeekFraction = finalFraction
-                lastSeekFinishedTime = System.currentTimeMillis()
+                targetSeekFraction[0] = finalFraction
+                lastSeekFinishedTime[0] = System.currentTimeMillis()
                 isUserSeeking = false
             },
             strokeWidth = 5.dp,

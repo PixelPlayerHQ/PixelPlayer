@@ -121,7 +121,8 @@ fun GenreDetailScreen(
     cloudDownloadsViewModel: CloudDownloadsViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
+    val isMiniPlayerVisible by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
@@ -330,7 +331,6 @@ fun GenreDetailScreen(
     val genrePaletteStyle by playerViewModel.albumArtPaletteStyle.collectAsStateWithLifecycle(
         initialValue = AlbumArtPaletteStyle.default
     )
-    val isMiniPlayerVisible = stablePlayerState.currentSong != null
     val fabBottomPadding by animateDpAsState(
         targetValue = if (isMiniPlayerVisible) MiniPlayerHeight + systemNavBarInset + 16.dp else systemNavBarInset + 16.dp,
         label = "fabPadding"
@@ -354,7 +354,6 @@ fun GenreDetailScreen(
                 .nestedScroll(nestedScrollConnection)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
             val displayItems = if (isTransitionFinished || uiState.flattenedItems.size < 20) {
                 uiState.flattenedItems
             } else {
@@ -483,7 +482,7 @@ fun GenreDetailScreen(
                         is GenreDetailListItem.SongItem -> {
                             GenreSongItemWrapper(
                                 item = item,
-                                stablePlayerState = stablePlayerState,
+                                playbackHighlightState = playbackHighlightState,
                                 onSongClick = { song ->
                                     playerViewModel.onSongListTap(
                                         song,
@@ -541,10 +540,11 @@ fun GenreDetailScreen(
                 )
             }
 
-            GenreCollapsibleTopBar(
+            GenreCollapsibleTopBarHost(
                 title = genreDisplayName,
-                collapseFraction = collapseFraction,
-                headerHeight = currentTopBarHeightDp,
+                topBarHeight = topBarHeight,
+                minTopBarHeightPx = minTopBarHeightPx,
+                maxTopBarHeightPx = maxTopBarHeightPx,
                 onBackPressed = { navController.popBackStack() },
                 startColor = startColor,
                 contentColor = contentColor,
@@ -1172,9 +1172,40 @@ fun GenreAlbumHeader(
 }
 
 @Composable
+private fun GenreCollapsibleTopBarHost(
+    title: String,
+    topBarHeight: Animatable<Float, AnimationVector1D>,
+    minTopBarHeightPx: Float,
+    maxTopBarHeightPx: Float,
+    onBackPressed: () -> Unit,
+    startColor: Color,
+    contentColor: Color,
+    containerColor: Color,
+    collapsedContentColor: Color
+) {
+    val density = LocalDensity.current
+    val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+    val collapseFraction = remember(minTopBarHeightPx, maxTopBarHeightPx) {
+        derivedStateOf {
+            1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
+        }
+    }.value
+    GenreCollapsibleTopBar(
+        title = title,
+        collapseFraction = collapseFraction,
+        headerHeight = currentTopBarHeightDp,
+        onBackPressed = onBackPressed,
+        startColor = startColor,
+        contentColor = contentColor,
+        containerColor = containerColor,
+        collapsedContentColor = collapsedContentColor
+    )
+}
+
+@Composable
 fun GenreSongItemWrapper(
     item: com.lostf1sh.pixelplayeross.presentation.viewmodel.GenreDetailListItem.SongItem,
-    stablePlayerState: StablePlayerState,
+    playbackHighlightState: State<com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackHighlightState>,
     onSongClick: (Song) -> Unit,
     onMoreOptionsClick: (Song) -> Unit,
     onSwipeToQueue: ((Song) -> Unit)? = null,
@@ -1221,8 +1252,15 @@ fun GenreSongItemWrapper(
         Column {
             if (!isFirstInAlbum) Spacer(Modifier.height(2.dp))
             
-            val isCurrent = stablePlayerState.currentSong?.id == song.id
-            val isPlaying = stablePlayerState.isPlaying
+            val isCurrent by remember(song.id, playbackHighlightState) {
+                derivedStateOf { playbackHighlightState.value.currentSongId == song.id }
+            }
+            val isPlaying by remember(song.id, playbackHighlightState) {
+                derivedStateOf {
+                    val h = playbackHighlightState.value
+                    h.currentSongId == song.id && h.isPlaying
+                }
+            }
 
             EnhancedSongListItem(
                  song = song,

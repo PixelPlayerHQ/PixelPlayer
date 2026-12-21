@@ -16,7 +16,7 @@ class WidgetUpdateReceiver : BroadcastReceiver() {
         if (intent.action != "com.pixel.player.ACTION_WIDGET_UPDATE_PLAYBACK_STATE") return
 
         val pendingResult = goAsync()
-        val scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         scope.launch {
             try {
                 PlayerInfoWidgets.updateAll(context)

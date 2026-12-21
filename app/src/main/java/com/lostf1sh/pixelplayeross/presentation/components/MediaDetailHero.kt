@@ -581,7 +581,8 @@ fun DetailHeroArtistChip(
                     SmartImage(
                         model = imageUrl,
                         contentDescription = null,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(30.dp),
+                        targetSize = SmartImageCompactListTargetSize
                     )
                 } else {
                     Text(

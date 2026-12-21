@@ -2127,7 +2127,7 @@ class MusicService : MediaLibraryService() {
         }.getOrDefault(keepPlayingInBackground)
         val shouldRestorePlaying = snapshot.playWhenReady && allowBackgroundPlayback
 
-        val restoredItems = restorableSnapshotItems(snapshot)
+        val restoredItems = withContext(Dispatchers.Default) { restorableSnapshotItems(snapshot) }
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
             return
@@ -2195,7 +2195,6 @@ class MusicService : MediaLibraryService() {
             snapshot.currentIndex,
             shouldRestorePlaying
         )
-        schedulePlaybackSnapshotPersist(immediate = true)
     }
 
     private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int {
@@ -2364,13 +2363,23 @@ class MusicService : MediaLibraryService() {
     }
 
     private suspend fun processWidgetUpdateInternal() {
+        val activeWidgets = runCatching {
+            withContext(Dispatchers.IO) { PlayerInfoWidgets.activeWidgets(applicationContext) }
+        }.getOrElse { error ->
+            Timber.tag(TAG).e(error, "Error querying active Glance widgets")
+            return
+        }
+        if (activeWidgets.isEmpty) {
+            return
+        }
+
         val playerInfo = buildPlayerInfo()
         val oldInfo = lastWidgetPlayerInfo
 
         val shouldUpdateWidgets = oldInfo == null || shouldUpdateWidget(oldInfo, playerInfo)
         if (shouldUpdateWidgets) {
             lastWidgetPlayerInfo = playerInfo
-            updateGlanceWidgets(playerInfo)
+            updateGlanceWidgets(playerInfo, activeWidgets)
         }
     }
 
@@ -2790,9 +2799,16 @@ class MusicService : MediaLibraryService() {
         return output.toByteArray().takeIf { it.isNotEmpty() }
     }
 
-    private suspend fun updateGlanceWidgets(playerInfo: PlayerInfo) = withContext(Dispatchers.IO) {
+    private suspend fun updateGlanceWidgets(
+        playerInfo: PlayerInfo,
+        activeWidgets: PlayerInfoWidgets.ActiveWidgets
+    ) = withContext(Dispatchers.IO) {
         try {
-            val updated = PlayerInfoWidgets.updateAll(applicationContext, playerInfo.toWidgetTransportState())
+            val updated = PlayerInfoWidgets.updateAll(
+                applicationContext,
+                playerInfo.toWidgetTransportState(),
+                activeWidgets
+            )
             if (updated > 0) {
                 Timber.tag(TAG).d("Widgets updated: %s (%d widgets)", playerInfo.songTitle, updated)
             }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -63,6 +64,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -239,12 +241,20 @@ fun PlaylistItems(
     onPlaylistLongPress: (Playlist) -> Unit = {},
     onPlaylistSelectionToggle: (Playlist) -> Unit = {}
 ) {
-    val hasCurrentSong by remember(playerViewModel) {
-        playerViewModel.stablePlayerState
-            .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = false)
+    val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
+    val selectionIndexById = remember(isSelectionMode, selectedPlaylistIds) {
+        if (!isSelectionMode || selectedPlaylistIds.isEmpty()) {
+            emptyMap()
+        } else {
+            val map = HashMap<String, Int>(selectedPlaylistIds.size)
+            selectedPlaylistIds.forEachIndexed { idx, id -> map[id] = idx }
+            map
+        }
+    }
+    val canScrollList by remember(listState) {
+        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
+    }
     val playlistFastScrollLabelProvider = remember(filteredPlaylists, currentSortOption) {
         { index: Int ->
             playlistFastScrollLabel(
@@ -273,21 +283,19 @@ fun PlaylistItems(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
-                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
+                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && canScrollList, 22.dp, 12.dp), bottom = 6.dp)
                 .fillMaxSize()
                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(4.dp),
             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
         ) {
-            itemsIndexed(filteredPlaylists, key = { _, playlist -> playlist.id }) { index, playlist ->
-                val selectionIndex = remember(playlist.id, isSelectionMode, selectedPlaylistIds) {
-                    if (isSelectionMode && playlist.id in selectedPlaylistIds) {
-                        selectedPlaylistIds.toList().indexOf(playlist.id)
-                    } else {
-                        -1
-                    }
-                }
+            itemsIndexed(
+                filteredPlaylists,
+                key = { _, playlist -> playlist.id },
+                contentType = { _, _ -> "playlist_item" }
+            ) { index, playlist ->
+                val selectionIndex = selectionIndexById[playlist.id] ?: -1
                 PlaylistItem(
                     playlist = playlist,
                     playerViewModel = playerViewModel,
@@ -338,12 +346,17 @@ private fun PlaylistGridItems(
     onPlaylistLongPress: (Playlist) -> Unit,
     onPlaylistSelectionToggle: (Playlist) -> Unit
 ) {
-    val hasCurrentSong by remember(playerViewModel) {
-        playerViewModel.stablePlayerState
-            .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = false)
+    val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val gridState = rememberLazyGridState()
+    val selectionIndexById = remember(isSelectionMode, selectedPlaylistIds) {
+        if (!isSelectionMode || selectedPlaylistIds.isEmpty()) {
+            emptyMap()
+        } else {
+            val map = HashMap<String, Int>(selectedPlaylistIds.size)
+            selectedPlaylistIds.forEachIndexed { idx, id -> map[id] = idx }
+            map
+        }
+    }
     var lastHandledPlaylistSortKey by remember { mutableStateOf(currentSortOption?.storageKey) }
 
     LaunchedEffect(currentSortOption, filteredPlaylists) {
@@ -354,8 +367,10 @@ private fun PlaylistGridItems(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val showScrollbar = LocalShowScrollbar.current &&
-            (gridState.canScrollForward || gridState.canScrollBackward)
+        val canScrollGrid by remember(gridState) {
+            derivedStateOf { gridState.canScrollForward || gridState.canScrollBackward }
+        }
+        val showScrollbar = LocalShowScrollbar.current && canScrollGrid
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = if (isAddingToPlaylist) 130.dp else 150.dp),
             state = gridState,
@@ -367,15 +382,13 @@ private fun PlaylistGridItems(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
         ) {
-            items(filteredPlaylists.size, key = { filteredPlaylists[it].id }) { index ->
+            items(
+                filteredPlaylists.size,
+                key = { filteredPlaylists[it].id },
+                contentType = { "playlist_grid_item" }
+            ) { index ->
                 val playlist = filteredPlaylists[index]
-                val selectionIndex = remember(playlist.id, isSelectionMode, selectedPlaylistIds) {
-                    if (isSelectionMode && playlist.id in selectedPlaylistIds) {
-                        selectedPlaylistIds.toList().indexOf(playlist.id)
-                    } else {
-                        -1
-                    }
-                }
+                val selectionIndex = selectionIndexById[playlist.id] ?: -1
                 PlaylistGridItem(
                     playlist = playlist,
                     playerViewModel = playerViewModel,
@@ -426,7 +439,7 @@ private fun PlaylistGridItem(
         playerViewModel.observeSongs(playlistPreviewSongIds)
     }.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.97f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -448,7 +461,7 @@ private fun PlaylistGridItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .seamlessSelectionScale(selectionScale)
+            .seamlessSelectionScale { selectionScaleState.value }
             .then(
                 if (isSelected) {
                     Modifier.border(2.5.dp, MaterialTheme.colorScheme.primary, cardShape)
@@ -469,13 +482,15 @@ private fun PlaylistGridItem(
     ) {
         Box {
             Column(modifier = Modifier.padding(10.dp)) {
-                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                    PlaylistCover(
-                        playlist = playlist,
-                        playlistSongs = remember(playlistSongs) { playlistSongs.toImmutableList() },
-                        size = maxWidth
-                    )
-                }
+                PlaylistCover(
+                    playlist = playlist,
+                    playlistSongs = remember(playlistSongs) { playlistSongs.toImmutableList() },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(1f),
+                    size = 160.dp,
+                    fillParent = true
+                )
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = playlist.name,
@@ -548,7 +563,7 @@ fun PlaylistItem(
             .map<List<Song>, List<Song>?> { it }
     }.collectAsStateWithLifecycle(initialValue = playlistSongsInitialValue)
 
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected && !isAddingToPlaylist) 0.98f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioMediumBouncy,
@@ -584,7 +599,7 @@ fun PlaylistItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .scale(selectionScale)
+            .seamlessSelectionScale { selectionScaleState.value }
             .then(
                 if (isSelected && !isAddingToPlaylist) {
                     Modifier.border(

@@ -223,10 +223,8 @@ fun PlaylistDetailScreen(
     navController: NavController
 ) {
     val uiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    val playerStableState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    val hasCurrentSong by remember {
-        derivedStateOf { playerStableState.currentSong != null }
-    }
+    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
+    val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
     val selection = remember(playlistId) { DetailSongSelection<Pair<Int, String>>() }
     val isSelectionMode = selection.isActive
     PlayerSheetAwareBackHandler(
@@ -355,7 +353,7 @@ fun PlaylistDetailScreen(
     }
 
     val visibleSongs = remember(displayedEntries) {
-        derivedStateOf { displayedEntries.associate { (it.index to it.value.id) to it.value } }
+        displayedEntries.associate { (it.index to it.value.id) to it.value }
     }
     LaunchedEffect(localReorderableEntries.isEmpty()) {
         if (localReorderableEntries.isEmpty()) selection.clear()
@@ -592,11 +590,16 @@ fun PlaylistDetailScreen(
                 val playlistSongIds = remember(localReorderableSongs) {
                     localReorderableSongs.mapTo(HashSet()) { it.id }
                 }
-                val playingSongId = playerStableState.currentSong?.id
-                val playlistPlayState = when {
-                    playingSongId == null || playingSongId !in playlistSongIds -> HeroPlayState.Idle
-                    playerStableState.isPlaying -> HeroPlayState.Playing
-                    else -> HeroPlayState.Paused
+                val playlistPlayState by remember(playlistSongIds, playbackHighlightState) {
+                    derivedStateOf {
+                        val highlight = playbackHighlightState.value
+                        val playingSongId = highlight.currentSongId
+                        when {
+                            playingSongId == null || playingSongId !in playlistSongIds -> HeroPlayState.Idle
+                            highlight.isPlaying -> HeroPlayState.Playing
+                            else -> HeroPlayState.Paused
+                        }
+                    }
                 }
                 val playlistMenuActions = rememberCollectionPlayMenuActions(
                     onPlayNext = {
@@ -646,7 +649,7 @@ fun PlaylistDetailScreen(
                                     currentPlaylist.name,
                                     currentPlaylist.id,
                                 )
-                                if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
+                                if (playerViewModel.stablePlayerState.value.isShuffleEnabled) playerViewModel.toggleShuffle()
                             }
                         },
                         menuActions = playlistMenuActions,
@@ -949,24 +952,23 @@ fun PlaylistDetailScreen(
                                 contentType = { "playlist_song" }) { entry ->
                                 val song = entry.value
                                 val selectionKey = entry.index to song.id
-                                val playbackUiState by remember(song.id, playerViewModel) {
-                                    playerViewModel.stablePlayerState
-                                        .map { state ->
-                                            val isCurrent = state.currentSong?.id == song.id
-                                            LibrarySongPlaybackUiState(
-                                                isCurrentSong = isCurrent,
-                                                isPlaying = isCurrent && state.isPlaying
-                                            )
-                                        }
-                                        .distinctUntilChanged()
-                                }.collectAsStateWithLifecycle(initialValue = LibrarySongPlaybackUiState())
+                                val playbackUiState by remember(song.id, playbackHighlightState) {
+                                    derivedStateOf {
+                                        val state = playbackHighlightState.value
+                                        val isCurrent = state.currentSongId == song.id
+                                        LibrarySongPlaybackUiState(
+                                            isCurrentSong = isCurrent,
+                                            isPlaying = isCurrent && state.isPlaying
+                                        )
+                                    }
+                                }
                                 ReorderableItem(
                                     state = reorderableState,
                                     key = entry.index,
                                     // Drag indices refer to the full list, never to search results.
                                     enabled = !isFiltering,
                                 ) { isDragging ->
-                                    val scale by animateFloatAsState(
+                                    val scaleState = animateFloatAsState(
                                         if (isDragging) 1.05f else 1f,
                                         label = "scale"
                                     )
@@ -983,8 +985,9 @@ fun PlaylistDetailScreen(
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 0.dp)
                                                 .graphicsLayer {
-                                                    scaleX = scale
-                                                    scaleY = scale
+                                                    val s = scaleState.value
+                                                    scaleX = s
+                                                    scaleY = s
                                                 },
                                             onClick = {
                                                 if (isSelectionMode) {
@@ -1069,7 +1072,7 @@ fun PlaylistDetailScreen(
                         )
                         DetailSongSelectionControls(
                             selection = selection,
-                            visibleSongs = { visibleSongs.value },
+                            visibleSongs = { visibleSongs },
                             favoriteSongIds = favoriteIds,
                             playerViewModel = playerViewModel,
                             playlistViewModel = playlistViewModel,

@@ -278,7 +278,9 @@ class LyricsStateHolder @Inject constructor(
                 val result = withContext(Dispatchers.IO) { sourceCheck() }
                 if (result != null) {
                     val (rawLyrics, messageResId) = result
-                    val parsed = LyricsUtils.parseLyrics(rawLyrics)
+                    val parsed = withContext(Dispatchers.Default) {
+                        LyricsUtils.parseLyrics(rawLyrics)
+                    }
                     if (hasValidLyrics(parsed)) {
                         val lyrics = parsed.copy(areFromRemote = false)
                         _searchUiState.value = LyricsSearchUiState.Success(lyrics)

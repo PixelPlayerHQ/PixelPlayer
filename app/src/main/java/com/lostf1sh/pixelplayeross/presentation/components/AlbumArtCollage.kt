@@ -108,7 +108,6 @@ fun AlbumArtCollage(
             song?.albumArtUriString?.let {
                 ImageRequest.Builder(context)
                     .data(it)
-                    .dispatcher(Dispatchers.IO)
                     .crossfade(true)
                     .error(R.drawable.ic_music_placeholder)
                     .build()

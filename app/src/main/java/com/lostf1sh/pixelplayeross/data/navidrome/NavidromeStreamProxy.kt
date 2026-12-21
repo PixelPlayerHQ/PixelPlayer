@@ -36,7 +36,7 @@ import javax.inject.Singleton
  */
 @Singleton
 class NavidromeStreamProxy @Inject constructor(
-    private val repository: NavidromeRepository,
+    private val repository: dagger.Lazy<NavidromeRepository>,
     private val api: NavidromeApiService,
     private val navidromeDao: NavidromeDao,
     private val profileSelector: NavidromeStreamProfileSelector,
@@ -44,7 +44,7 @@ class NavidromeStreamProxy @Inject constructor(
 ) : CloudStreamProxy<String>(okHttpClient) {
 
     override val allowedHostSuffixes: Set<String>
-        get() = repository.serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
+        get() = repository.get().serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
 
     override val cacheExpirationMs = 30L * 60 * 1000
 
@@ -96,7 +96,7 @@ class NavidromeStreamProxy @Inject constructor(
 
     private suspend fun streamUrl(id: String, profile: NavidromeTranscodeProfile): String? = try {
         cachedStreamUrl(StreamUrlKey(id, profile.cacheKey)) {
-            repository.getStreamUrl(id, profile.streamParams())
+            repository.get().getStreamUrl(id, profile.streamParams())
         }
     } catch (e: Exception) {
         if (e is CancellationException) throw e
@@ -138,7 +138,7 @@ class NavidromeStreamProxy @Inject constructor(
             val url = if (offsetSeconds == null) {
                 streamUrl(id, session.profile)
             } else {
-                repository.getStreamUrl(id, session.profile.streamParams(timeOffsetSeconds = offsetSeconds))
+                repository.get().getStreamUrl(id, session.profile.streamParams(timeOffsetSeconds = offsetSeconds))
             } ?: return null
             return NavidromeStreamPlan(url, null, null, session, start, range.endInclusive, offsetSeconds)
         }

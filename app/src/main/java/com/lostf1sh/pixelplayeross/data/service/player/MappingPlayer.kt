@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.service.player
 
 import android.content.Context
 import android.net.Uri
+import android.util.LruCache
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
@@ -23,17 +24,29 @@ class MappingPlayer(
     private val context: Context
 ) : ForwardingPlayer(innerPlayer) {
 
+    private val mappedItemCache = LruCache<MediaItem, MediaItem>(64)
+    private val exposedArtworkUriCache = LruCache<String, Uri>(128)
+    private var cachedSourceTimeline: Timeline? = null
+    private var cachedMappedTimeline: Timeline? = null
+
+    private fun resolveExposedArtworkUri(rawArtworkUri: String): Uri? {
+        exposedArtworkUriCache.get(rawArtworkUri)?.let { return it }
+        return MediaItemBuilder.externalControllerArtworkUri(
+            context = context,
+            rawArtworkUri = rawArtworkUri
+        )?.also { exposedArtworkUriCache.put(rawArtworkUri, it) }
+    }
+
     private fun mapMediaItem(mediaItem: MediaItem?, publishesToSession: Boolean = false): MediaItem? {
         if (mediaItem == null) return null
         val metadata = mediaItem.mediaMetadata
         val artworkUri = metadata.artworkUri ?: return mediaItem
-        val exposedArtworkUri = MediaItemBuilder.externalControllerArtworkUri(
-            context = context,
-            rawArtworkUri = artworkUri.toString()
-        ) ?: return mediaItem
+        val exposedArtworkUri = resolveExposedArtworkUri(artworkUri.toString()) ?: return mediaItem
         if (publishesToSession) publish(exposedArtworkUri)
         val hasRawArtworkBytes = metadata.artworkData != null
         if (exposedArtworkUri == artworkUri && !hasRawArtworkBytes) return mediaItem
+
+        mappedItemCache.get(mediaItem)?.let { return it }
 
         // Clear any embedded artworkData bytes once a shareable artworkUri is published so
         // oversized raw ID3/MP4/Vorbis pictures are never pushed over Binder/Bluetooth AVRCP.
@@ -44,6 +57,7 @@ class MappingPlayer(
         return mediaItem.buildUpon()
             .setMediaMetadata(mappedMetadata)
             .build()
+            .also { mappedItemCache.put(mediaItem, it) }
     }
 
     /** The current item's artwork reaches System UI through the platform session metadata. */
@@ -62,10 +76,7 @@ class MappingPlayer(
     override fun getMediaMetadata(): MediaMetadata {
         val metadata = super.getMediaMetadata()
         val artworkUri = metadata.artworkUri ?: return metadata
-        val exposedArtworkUri = MediaItemBuilder.externalControllerArtworkUri(
-            context = context,
-            rawArtworkUri = artworkUri.toString()
-        ) ?: return metadata
+        val exposedArtworkUri = resolveExposedArtworkUri(artworkUri.toString()) ?: return metadata
         publish(exposedArtworkUri)
         val hasRawArtworkBytes = metadata.artworkData != null
         if (exposedArtworkUri == artworkUri && !hasRawArtworkBytes) return metadata
@@ -79,7 +90,10 @@ class MappingPlayer(
     override fun getCurrentTimeline(): Timeline {
         val timeline = super.getCurrentTimeline()
         if (timeline.isEmpty) return timeline
-        return object : Timeline() {
+        if (cachedSourceTimeline === timeline) {
+            cachedMappedTimeline?.let { return it }
+        }
+        val mapped = object : Timeline() {
             override fun getWindowCount(): Int = timeline.windowCount
             override fun getWindow(windowIndex: Int, window: Window, defaultPositionProjectionUs: Long): Window {
                 val w = timeline.getWindow(windowIndex, window, defaultPositionProjectionUs)
@@ -93,5 +107,8 @@ class MappingPlayer(
             override fun getIndexOfPeriod(periodUid: Any): Int = timeline.getIndexOfPeriod(periodUid)
             override fun getUidOfPeriod(periodIndex: Int): Any = timeline.getUidOfPeriod(periodIndex)
         }
+        cachedSourceTimeline = timeline
+        cachedMappedTimeline = mapped
+        return mapped
     }
 }

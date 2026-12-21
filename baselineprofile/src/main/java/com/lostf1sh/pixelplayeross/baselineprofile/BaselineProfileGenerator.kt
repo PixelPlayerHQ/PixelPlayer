@@ -62,9 +62,9 @@ class BaselineProfileGenerator {
                 runStep("Library Refresh") { primeLibraryForPlayback() }
                 runStep("Home, Daily Mix, Stats") { runHomeFlow() }
                 runStep("Settings Surfaces") { runSettingsSurfacesFlow() }
-                runStep("Library, Tabs, Playback") { runLibraryPlaybackFlow() }
+                runStep("Library, Tabs, Bookmarks, Playback") { runLibraryPlaybackFlow() }
                 runStep("Search, Results, Genres") { runSearchFlow() }
-                runStep("Player Sheet, Queue, Controls") { runPlayerSheetFlow() }
+                runStep("Player Sheet, Queue, Lyrics, Controls") { runPlayerSheetFlow() }
 
                 Log.d(TAG, "--- FLOW FINISHED ---")
             } catch (e: Exception) {
@@ -154,7 +154,6 @@ class BaselineProfileGenerator {
             "Appearance|Apariencia",
             "Playback|Reproducci[oó]n",
             "Behavior|Comportamiento",
-            "AI Integration|Integraci[oó]n",
             "Backup|Restore|Copia|Restaurar",
             "Developer Options|Opciones de desarrollador",
             "Device Capabilities|Capacidades",
@@ -193,6 +192,10 @@ class BaselineProfileGenerator {
             waitForUi()
             scrollBottomSheetContent()
             pressBackAndWait()
+        }
+
+        openOptionalSurface("Audio bookmarks|Bookmarks|Marcadores") {
+            scrollDownAndUp()
         }
 
         clickFirstContentRow()
@@ -251,7 +254,11 @@ class BaselineProfileGenerator {
         clickTab("Home|Inicio")
         waitForUi()
 
-        if (!hasTextOrDescription(pattern("Player|Reproductor|Mini|Car[aá]tula|Cover|Album Art|Play|Pause|Reproducir|Pausar"))) {
+        if (
+            !hasResourceId(SHEET_COLLAPSED_RESOURCE_ID) &&
+            !hasResourceId(SHEET_EXPANDED_RESOURCE_ID) &&
+            !hasTextOrDescription(pattern("Player|Reproductor|Mini|Car[aá]tula|Cover|Album Art|Play|Pause|Reproducir|Pausar"))
+        ) {
             clickTab("Library|Biblioteca")
             waitForLibraryContent()
             clickFirstContentRow()
@@ -261,19 +268,23 @@ class BaselineProfileGenerator {
         }
 
         val playerPattern = pattern("Player|Reproductor|Mini|Car[aá]tula|Cover|Album Art")
-        val miniPlayer = findByTextOrDescription(playerPattern, SHORT_WAIT_MS)
-        if (miniPlayer != null) {
-            click(miniPlayer)
-        } else {
-            Log.w(TAG, "Mini player not found by semantics; tapping the collapsed-player area.")
-            tap(device.displayWidth / 2, (device.displayHeight * 0.86).toInt(), "open mini player fallback")
+        if (!hasResourceId(SHEET_EXPANDED_RESOURCE_ID)) {
+            val miniPlayer = findByResourceId(SHEET_COLLAPSED_RESOURCE_ID, SHORT_WAIT_MS)
+                ?: findByTextOrDescription(playerPattern, SHORT_WAIT_MS)
+            if (miniPlayer != null) {
+                click(miniPlayer)
+            } else {
+                Log.w(TAG, "Mini player not found by resource id or semantics; tapping the collapsed-player area.")
+                tap(device.displayWidth / 2, (device.displayHeight * 0.86).toInt(), "open mini player fallback")
+            }
+            waitForUi(EXTRA_UI_WAIT_MS)
         }
-        waitForUi(EXTRA_UI_WAIT_MS)
 
         val playPausePattern = pattern("Play|Pause|Reproducir|Pausar")
         val nextPattern = pattern("Next|Siguiente")
         val prevPattern = pattern("Previous|Anterior")
-        val playerOpened = hasTextOrDescription(playPausePattern) ||
+        val playerOpened = hasResourceId(SHEET_EXPANDED_RESOURCE_ID) ||
+            hasTextOrDescription(playPausePattern) ||
             hasTextOrDescription(nextPattern) ||
             hasTextOrDescription(prevPattern)
 
@@ -320,6 +331,12 @@ class BaselineProfileGenerator {
                 scrollBottomSheetContent()
                 waitForUi(TINY_WAIT_MS)
             }
+            pressBackAndWait()
+        }
+
+        if (clickOptional(pattern("Lyrics|Letras"), timeoutMs = SHORT_WAIT_MS)) {
+            waitForUi(EXTRA_UI_WAIT_MS)
+            scrollDownAndUp()
             pressBackAndWait()
         }
 
@@ -521,6 +538,18 @@ class BaselineProfileGenerator {
         return device.hasObject(By.desc(pattern)) || device.hasObject(By.text(pattern))
     }
 
+    private fun MacrobenchmarkScope.findByResourceId(resourceId: String, timeoutMs: Long): UiObject2? {
+        assertAppForeground("Before finding resource id '$resourceId'")
+        val target = device.wait(Until.findObject(By.res(resourceId)), timeoutMs)
+        assertAppForeground("After finding resource id '$resourceId'")
+        return target
+    }
+
+    private fun MacrobenchmarkScope.hasResourceId(resourceId: String): Boolean {
+        assertAppForeground("Before checking resource id '$resourceId'")
+        return device.hasObject(By.res(resourceId))
+    }
+
     private fun MacrobenchmarkScope.click(target: UiObject2) {
         assertAppForeground("Before clicking '${target.text ?: target.contentDescription ?: target.resourceName.orEmpty()}'")
         val objectPackage = target.applicationPackage.orEmpty()
@@ -610,6 +639,8 @@ class BaselineProfileGenerator {
 
     private companion object {
         private const val TAG = "BaselineProfileGenerator"
+        private const val SHEET_COLLAPSED_RESOURCE_ID = "player_sheet_collapsed"
+        private const val SHEET_EXPANDED_RESOURCE_ID = "player_sheet_expanded"
         private const val BACK_NAV_ALTERNATIVES = "Back|Navigate up|Atr[aá]s|Volver"
         private const val APP_START_TIMEOUT_MS = 15_000L
         private const val IDLE_WAIT_MS = 3_000L

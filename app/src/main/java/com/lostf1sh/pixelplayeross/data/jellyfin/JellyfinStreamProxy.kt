@@ -12,12 +12,12 @@ import javax.inject.Singleton
 
 @Singleton
 class JellyfinStreamProxy @Inject constructor(
-    private val repository: JellyfinRepository,
+    private val repository: dagger.Lazy<JellyfinRepository>,
     okHttpClient: OkHttpClient
 ) : CloudStreamProxy<String>(okHttpClient) {
 
     override val allowedHostSuffixes: Set<String>
-        get() = repository.serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
+        get() = repository.get().serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
 
     override val cacheExpirationMs = 30L * 60 * 1000
 
@@ -37,7 +37,7 @@ class JellyfinStreamProxy @Inject constructor(
 
     override suspend fun resolveStreamUrl(id: String): String? {
         return try {
-            repository.getStreamUrl(id)
+            repository.get().getStreamUrl(id)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
             Timber.w(e, "JellyfinStreamProxy: Failed to resolve stream URL for item $id")
@@ -49,7 +49,7 @@ class JellyfinStreamProxy @Inject constructor(
         uri.host ?: uri.path?.removePrefix("/")
 
     override fun upstreamHeaders(): Map<String, String> =
-        repository.getAuthorizationHeader()?.let { mapOf("Authorization" to it) } ?: emptyMap()
+        repository.get().getAuthorizationHeader()?.let { mapOf("Authorization" to it) } ?: emptyMap()
 
     fun resolveJellyfinUri(uriString: String): String? = resolveUri(uriString)
 

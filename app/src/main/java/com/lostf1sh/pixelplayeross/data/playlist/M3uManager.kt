@@ -6,6 +6,8 @@ import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.io.Reader
 import javax.inject.Inject
@@ -44,7 +46,7 @@ class M3uManager @Inject constructor(
     private val musicRepository: MusicRepository
 ) {
 
-    suspend fun parseM3u(uri: Uri): Pair<String, List<String>> {
+    suspend fun parseM3u(uri: Uri): Pair<String, List<String>> = withContext(Dispatchers.IO) {
         var playlistName = "Imported Playlist"
         val allSongs = musicRepository.getAllSongsOnce()
         val content = context.contentResolver.openInputStream(uri)
@@ -60,7 +62,7 @@ class M3uManager @Inject constructor(
             }
         }
 
-        return Pair(playlistName, parsed.songIds)
+        Pair(playlistName, parsed.songIds)
     }
 
     fun generateM3u(playlist: Playlist, songs: List<Song>): String {

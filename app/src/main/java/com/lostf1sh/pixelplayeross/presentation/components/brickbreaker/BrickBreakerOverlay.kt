@@ -124,9 +124,7 @@ fun BrickBreakerOverlay(
     val density = LocalDensity.current
     val view = androidx.compose.ui.platform.LocalView.current
     val appHapticsConfig = LocalAppHapticsConfig.current
-    val preferences = remember(context) {
-        context.getSharedPreferences(EasterEggPrefsName, Context.MODE_PRIVATE)
-    }
+    var preferences by remember(context) { mutableStateOf<android.content.SharedPreferences?>(null) }
 
     val baseBallVelocity = 800f
 
@@ -146,8 +144,17 @@ fun BrickBreakerOverlay(
     var ballLaunched by remember { mutableStateOf(false) }
     var lives by remember { mutableIntStateOf(3) }
     var score by remember { mutableIntStateOf(0) }
-    var highScore by remember {
-        mutableIntStateOf(preferences.getInt(EasterEggHighScoreKey, 0))
+    var highScore by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(context) {
+        val loaded = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val prefs = context.getSharedPreferences(EasterEggPrefsName, Context.MODE_PRIVATE)
+            prefs to prefs.getInt(EasterEggHighScoreKey, 0)
+        }
+        preferences = loaded.first
+        if (loaded.second > highScore) {
+            highScore = loaded.second
+        }
     }
     var hasGameStarted by remember { mutableStateOf(false) }
     var hasWon by remember { mutableStateOf(false) }
@@ -204,7 +211,7 @@ fun BrickBreakerOverlay(
     fun updateHighScoreIfNeeded(value: Int = score) {
         if (value <= highScore) return
         highScore = value
-        preferences.edit().putInt(EasterEggHighScoreKey, value).apply()
+        preferences?.edit()?.putInt(EasterEggHighScoreKey, value)?.apply()
     }
 
     fun generateLevel(lvl: Int) {

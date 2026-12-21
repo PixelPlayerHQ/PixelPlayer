@@ -12,6 +12,7 @@ import com.google.gson.annotations.SerializedName
 import com.kyant.taglib.TagLib
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
+import com.lostf1sh.pixelplayeross.data.media.AudioMetadataReader
 import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
 import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsIssue
 import com.lostf1sh.pixelplayeross.data.model.Lyrics
@@ -21,6 +22,7 @@ import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.network.lyrics.LrcLibApiService
 import com.lostf1sh.pixelplayeross.data.network.lyrics.LrcLibResponse
+import com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.utils.EmbeddedLyricsInspector
 import com.lostf1sh.pixelplayeross.utils.LyricsImportSecurity
@@ -127,7 +129,8 @@ class LyricsRepositoryImpl @Inject constructor(
     private val lrcLibApiService: LrcLibApiService,
     private val lyricsDao: com.lostf1sh.pixelplayeross.data.database.LyricsDao,
     private val okHttpClient: OkHttpClient,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val cloudSongLyrics: CloudSongLyricsSource
 ) : LyricsRepository {
 
 
@@ -212,6 +215,9 @@ class LyricsRepositoryImpl @Inject constructor(
      * tests; production reads the file through [readEmbeddedLyricFields].
      */
     internal var lyricFieldsReader: (Song) -> Map<String, Array<String>>? = { readEmbeddedLyricFields(it) }
+
+    /** The lyrics tag fields of a streamed song's downloaded copy; a seam for tests like [lyricFieldsReader]. */
+    internal var offlineCopyFieldsReader: (File) -> Map<String, Array<String>>? = AudioMetadataReader::readLyricsFields
 
     private suspend fun isExternalLyricsEnabled(): Boolean =
         userPreferencesRepository.externalLyricsEnabledFlow.first()
@@ -405,6 +411,7 @@ class LyricsRepositoryImpl @Inject constructor(
         }.filter { it != LyricsSource.API || remoteLyricsEnabled }
 
         var allowOnline = true
+        var fromServer = false
         // The .lrc lookup can run early for an unreadable tag; it is not repeated in its own turn.
         var localChecked = false
         suspend fun localLyricsOnce(): Lyrics? {
@@ -423,7 +430,8 @@ class LyricsRepositoryImpl @Inject constructor(
                             Timber.tag(TAG).d("===== FOUND EMBEDDED LYRICS (${inspected.tagKey}) =====")
                             inspected.lyrics
                         }
-                        EmbeddedLyricsInspector.Result.Absent -> null
+                        EmbeddedLyricsInspector.Result.Absent ->
+                            serverLyrics(song)?.also { fromServer = true }
                         is EmbeddedLyricsInspector.Result.Unusable -> {
                             logUnreadableEmbeddedLyrics(inspected)
                             val onlineIsNext = LyricsSource.API in order.subList(index + 1, order.size)
@@ -455,7 +463,7 @@ class LyricsRepositoryImpl @Inject constructor(
 
                     lyricsCache.put(cacheKey, lyrics)
 
-                    if (source == LyricsSource.API) {
+                    if (source == LyricsSource.API || fromServer) {
                         saveLocalLyricsJson(song, lyrics)
                     }
 
@@ -470,6 +478,17 @@ class LyricsRepositoryImpl @Inject constructor(
 
         Timber.tag(TAG).d("No lyrics found from any source for: ${song.displayArtist} - ${song.title}")
         return@withContext LyricsResolution.NotFound
+    }
+
+    /**
+     * A streamed song's lyrics from its media server, standing in for the tags the app cannot
+     * read from a stream. They never raise the unreadable-tag question: the server parsed them.
+     */
+    private suspend fun serverLyrics(song: Song): Lyrics? {
+        if (!CloudOfflineRepository.isCloudSong(song)) return null
+        return cloudSongLyrics.serverLyrics(song)?.also {
+            Timber.tag(TAG).d("===== FOUND SERVER LYRICS =====")
+        }
     }
 
     private fun embeddedLyricsIssue(
@@ -1091,7 +1110,12 @@ class LyricsRepositoryImpl @Inject constructor(
     private suspend fun inspectEmbeddedLyrics(song: Song): EmbeddedLyricsInspector.Result =
         withContext(Dispatchers.IO) {
             val fields = try {
-                lyricFieldsReader(song)
+                if (CloudOfflineRepository.isCloudSong(song)) {
+                    // A streamed song's own tags are only readable from a finished download.
+                    cloudSongLyrics.offlineCopy(song)?.let(offlineCopyFieldsReader)
+                } else {
+                    lyricFieldsReader(song)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

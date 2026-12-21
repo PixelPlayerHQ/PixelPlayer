@@ -43,6 +43,7 @@ import com.lostf1sh.pixelplayeross.data.network.lyrics.LrcLibApiService
 import com.lostf1sh.pixelplayeross.data.repository.ArtistImageRepository
 import com.lostf1sh.pixelplayeross.data.repository.AudioBookmarkRepository
 import com.lostf1sh.pixelplayeross.data.repository.AudioBookmarkRepositoryImpl
+import com.lostf1sh.pixelplayeross.data.repository.CloudSongLyricsSource
 import com.lostf1sh.pixelplayeross.data.repository.LyricsRepository
 import com.lostf1sh.pixelplayeross.data.repository.LyricsRepositoryImpl
 import com.lostf1sh.pixelplayeross.data.repository.MediaStoreSongRepository
@@ -259,14 +260,16 @@ object AppModule {
         lrcLibApiService: LrcLibApiService,
         lyricsDao: LyricsDao,
         okHttpClient: OkHttpClient,
-        userPreferencesRepository: UserPreferencesRepository
+        userPreferencesRepository: UserPreferencesRepository,
+        cloudSongLyrics: CloudSongLyricsSource
     ): LyricsRepository {
         return LyricsRepositoryImpl(
             context = context,
             lrcLibApiService = lrcLibApiService,
             lyricsDao = lyricsDao,
             okHttpClient = okHttpClient,
-            userPreferencesRepository = userPreferencesRepository
+            userPreferencesRepository = userPreferencesRepository,
+            cloudSongLyrics = cloudSongLyrics
         )
     }
 

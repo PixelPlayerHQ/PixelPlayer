@@ -834,6 +834,51 @@ object SettingsRegistry {
                 keywordsStatic = listOf("gain mode", "replaygain", "album gain", "track gain", "normalization")
             ),
             SettingSpec(
+                id = "playback_loudness_analysis",
+                itemKey = "item_playback_loudness_analysis",
+                titleRes = R.string.engine_loudness_analysis_title,
+                subtitleRes = R.string.engine_loudness_analysis_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("loudness", "ebu r128", "lufs", "scan", "analyze", "replaygain", "normalization", "untagged"),
+                getValue = { it.loudnessAnalysisEnabled },
+                onToggle = { viewModel, checked -> viewModel.setLoudnessAnalysisEnabled(checked) }
+            ),
+            // Shown only while loudness analysis is on.
+            SettingSpec(
+                id = "playback_loudness_scan_now",
+                itemKey = "item_playback_loudness_scan_now",
+                titleRes = R.string.engine_loudness_scan_now_title,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("loudness scan", "analyze now", "measure loudness", "lufs")
+            ),
+            SettingSpec(
+                id = "playback_skip_silence",
+                itemKey = "item_playback_skip_silence",
+                titleRes = R.string.engine_skip_silence_title,
+                subtitleRes = R.string.engine_skip_silence_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("silence", "skip", "gaps", "quiet", "trim"),
+                getValue = { it.skipSilenceEnabled },
+                onToggle = { viewModel, checked -> viewModel.setSkipSilenceEnabled(checked) }
+            ),
+            SettingSpec(
+                id = "playback_rhythm_haptics",
+                itemKey = "item_playback_rhythm_haptics",
+                titleRes = R.string.engine_rhythm_haptics_title,
+                subtitleRes = R.string.engine_rhythm_haptics_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                // A card: the switch is disabled on devices without haptic audio support.
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("haptics", "vibration", "vibrate", "rhythm", "beat")
+            ),
+            SettingSpec(
                 id = "playback_headset_resume",
                 itemKey = "item_playback_headset_resume",
                 titleRes = R.string.setcat_headphones_resume_title,

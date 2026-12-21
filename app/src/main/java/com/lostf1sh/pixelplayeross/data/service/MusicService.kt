@@ -239,6 +239,10 @@ class MusicService : MediaLibraryService() {
     @Inject
     lateinit var keepPlayingController: com.lostf1sh.pixelplayeross.data.keepplaying.KeepPlayingController
     @Inject
+    lateinit var abLoopController: com.lostf1sh.pixelplayeross.data.abloop.AbLoopController
+    @Inject
+    lateinit var rhythmHapticsController: com.lostf1sh.pixelplayeross.data.haptics.RhythmHapticsController
+    @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
 
@@ -517,6 +521,8 @@ class MusicService : MediaLibraryService() {
         controller.initialize()
         sleepTimerController.attach()
         keepPlayingController.attach(engine, serviceScope)
+        abLoopController.attach()
+        rhythmHapticsController.attach(serviceScope)
         registerHeadsetReconnectMonitor()
 
         serviceScope.launch { equalizerManager.restoreFromPreferences() }
@@ -583,6 +589,18 @@ class MusicService : MediaLibraryService() {
             userPreferencesRepository.replayGainUseAlbumGainFlow.collect { useAlbum ->
                 replayGainProcessor.setUseAlbumGain(useAlbum)
                 replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
+            }
+        }
+        serviceScope.launch {
+            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+                replayGainManager.useMeasuredLoudness = enabled
+                replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
+            }
+        }
+
+        serviceScope.launch {
+            userPreferencesRepository.skipSilenceEnabledFlow.collect { enabled ->
+                engine.setSkipSilenceEnabled(enabled)
             }
         }
 
@@ -1305,6 +1323,8 @@ class MusicService : MediaLibraryService() {
 
             runDestroyStep("release sleep timer") { sleepTimerController.release() }
             runDestroyStep("detach Keep playing") { keepPlayingController.detach() }
+            runDestroyStep("detach A-B loop") { abLoopController.detach() }
+            runDestroyStep("release rhythm haptics") { rhythmHapticsController.detach() }
             engine.removePlayerSwapListener(playerSwapListener)
             engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
             engine.removeTransitionFinishedListener(transitionFinishedListener)

@@ -324,6 +324,9 @@ constructor(
 
         val REPLAYGAIN_ENABLED = booleanPreferencesKey("replaygain_enabled")
         val REPLAYGAIN_USE_ALBUM_GAIN = booleanPreferencesKey("replaygain_use_album_gain")
+        val LOUDNESS_ANALYSIS_ENABLED = booleanPreferencesKey("loudness_analysis_enabled")
+        val SKIP_SILENCE_ENABLED = booleanPreferencesKey("skip_silence_enabled")
+        val RHYTHM_HAPTICS_ENABLED = booleanPreferencesKey("rhythm_haptics_enabled")
 
         val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val UPDATE_AUTO_CHECK = booleanPreferencesKey("update_auto_check")
@@ -1111,6 +1114,41 @@ constructor(
     suspend fun setReplayGainUseAlbumGain(useAlbumGain: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.REPLAYGAIN_USE_ALBUM_GAIN] = useAlbumGain
+        }
+    }
+
+    /** Measure the loudness of songs without ReplayGain tags in the background and use it as their gain. */
+    val loudnessAnalysisEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.LOUDNESS_ANALYSIS_ENABLED] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setLoudnessAnalysisEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOUDNESS_ANALYSIS_ENABLED] = enabled
+        }
+    }
+
+    val skipSilenceEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setSkipSilenceEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = enabled
+        }
+    }
+
+    /** Vibrate along with the music (Android 12+ devices with haptic-coupled audio). */
+    val rhythmHapticsEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.RHYTHM_HAPTICS_ENABLED] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setRhythmHapticsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.RHYTHM_HAPTICS_ENABLED] = enabled
         }
     }
 

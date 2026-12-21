@@ -3,9 +3,11 @@ package com.lostf1sh.pixelplayeross.data.service.auto
 import android.content.Context
 import android.os.Bundle
 import android.provider.MediaStore
+import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaConstants
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.EngagementDao
@@ -105,6 +107,7 @@ internal data class AutoVoiceRequest(
  * Liked songs, Playlists, Albums, Artists and Songs. Local and Navidrome/Jellyfin songs are
  * listed alike; cloud songs play through the engine's usual stream resolution.
  */
+@OptIn(UnstableApi::class)
 @Singleton
 class AutoMediaBrowseTree @Inject constructor(
     @ApplicationContext private val context: Context,

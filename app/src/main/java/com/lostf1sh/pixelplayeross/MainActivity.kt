@@ -10,6 +10,8 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import com.lostf1sh.pixelplayeross.utils.traceSection
+import android.app.SearchManager
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
@@ -126,6 +128,8 @@ import com.lostf1sh.pixelplayeross.data.preferences.ThemePreset
 import com.lostf1sh.pixelplayeross.data.preferences.InterfaceAppearance
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.service.MusicService
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoMediaBrowseTree
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoVoiceRequest
 import com.lostf1sh.pixelplayeross.data.worker.SyncManager
 import com.lostf1sh.pixelplayeross.data.worker.SyncProgress
 import com.lostf1sh.pixelplayeross.presentation.components.AllFilesAccessDialog
@@ -217,6 +221,8 @@ class MainActivity : ComponentActivity() {
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var syncManager: SyncManager
+    @Inject
+    lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val _pendingUpdatesNavigation = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -516,6 +522,11 @@ class MainActivity : ComponentActivity() {
                 intent.action = null
             }
 
+            intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                playFromVoiceSearch(intent)
+                intent.action = null
+            }
+
             intent.getBooleanExtra("ACTION_SHOW_PLAYER", false) -> {
                 playerViewModel.showPlayer()
             }
@@ -552,6 +563,30 @@ class MainActivity : ComponentActivity() {
         }
     }
     
+    /**
+     * "Play … on PixelPlayer" from a voice assistant, resolved like an Android Auto voice
+     * request. An empty query plays recently played songs, or the library.
+     */
+    private fun playFromVoiceSearch(intent: Intent) {
+        val query = intent.getStringExtra(SearchManager.QUERY).orEmpty().trim()
+        val request = AutoVoiceRequest.from(query, intent.extras)
+        lifecycleScope.launch {
+            val queue = autoMediaBrowseTree.voiceQueue(request)
+            if (queue == null) {
+                playerViewModel.sendToast(
+                    if (query.isEmpty()) getString(R.string.no_valid_songs)
+                    else getString(R.string.search_no_results_for_query, query)
+                )
+                return@launch
+            }
+            playerViewModel.playSongs(
+                songsToPlay = queue.songs,
+                startSong = queue.songs[queue.startIndex],
+                queueName = query.ifEmpty { getString(R.string.app_name) }
+            )
+        }
+    }
+
     private fun resolveStreamUri(intent: Intent): android.net.Uri? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)?.let { return it }

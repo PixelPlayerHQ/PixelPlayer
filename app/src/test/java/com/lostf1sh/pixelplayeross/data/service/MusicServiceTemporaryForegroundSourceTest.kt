@@ -95,6 +95,15 @@ class MusicServiceTemporaryForegroundSourceTest {
         assertThat(source.substring(startIndex, unmarkIndex)).contains("catch (")
     }
 
+    @Test
+    fun `already foreground check requires active foreground service state`() {
+        val source = sourceFile("data/service/MusicService.kt").readText()
+        val helperBody = kotlinFunction(source, "private fun isServiceAlreadyForeground(): Boolean")
+
+        assertThat(helperBody).contains("isPlaybackOngoing()")
+        assertThat(helperBody).contains("hasForegroundPlaybackIntent()")
+    }
+
     private fun sourceFile(relativePath: String): File {
         val workingDirectory = File(System.getProperty("user.dir") ?: ".")
         return sequenceOf(

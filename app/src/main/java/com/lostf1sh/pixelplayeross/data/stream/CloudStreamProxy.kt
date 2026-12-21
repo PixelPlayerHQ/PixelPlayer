@@ -80,6 +80,7 @@ abstract class CloudStreamProxy<K : Any>(
             .readTimeout(STREAM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .followRedirects(false)
             .followSslRedirects(false)
+            .dns(CloudStreamSecurity.createSafeStreamDns(okHttpClient.dns))
             .build()
     }
 
@@ -95,6 +96,7 @@ abstract class CloudStreamProxy<K : Any>(
     private companion object {
         const val STREAM_READ_TIMEOUT_SECONDS = 60L
         const val COPY_BUFFER_BYTES = 64 * 1024
+        const val MAX_URL_CACHE_ENTRIES = 256
     }
 
     /**
@@ -235,15 +237,36 @@ abstract class CloudStreamProxy<K : Any>(
         )
     }
 
+    protected fun clearUrlCache() {
+        urlCache.clear()
+    }
+
+    internal fun urlCacheSize(): Int = urlCache.size
+
     protected suspend fun getOrFetchStreamUrl(id: K): String? = cachedStreamUrl(id) { resolveStreamUrl(id) }
 
     /** A stream URL cached under [cacheKey] (which must name everything the URL depends on). */
     protected suspend fun cachedStreamUrl(cacheKey: Any, resolve: suspend () -> String?): String? {
         urlCache[cacheKey]?.let { cached ->
             if (!cached.isExpired()) return cached.url
+            urlCache.remove(cacheKey, cached)
         }
         return resolve()?.also { url ->
+            pruneUrlCacheIfNeeded()
             urlCache[cacheKey] = CachedUrl(url, System.currentTimeMillis(), cacheExpirationMs)
+        }
+    }
+
+    private fun pruneUrlCacheIfNeeded() {
+        if (urlCache.size < MAX_URL_CACHE_ENTRIES) return
+        val now = System.currentTimeMillis()
+        urlCache.entries.removeIf { now - it.value.timestamp > it.value.expirationMs }
+        val excess = urlCache.size - MAX_URL_CACHE_ENTRIES + 1
+        if (excess > 0) {
+            urlCache.entries
+                .sortedBy { it.value.timestamp }
+                .take(excess)
+                .forEach { (key, value) -> urlCache.remove(key, value) }
         }
     }
 
@@ -305,6 +328,11 @@ abstract class CloudStreamProxy<K : Any>(
                         ) {
                         } else {
                             Timber.w(e, "$proxyTag stream failed")
+                            if (!call.response.isCommitted) {
+                                runCatching {
+                                    call.respond(HttpStatusCode.BadGateway, "Upstream stream request failed")
+                                }
+                            }
                         }
                     }
                 }

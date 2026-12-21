@@ -8,6 +8,7 @@ import com.lostf1sh.pixelplayeross.data.database.JellyfinPlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinLibrary
+import com.lostf1sh.pixelplayeross.data.jellyfin.playlist.JellyfinPlaylistWriteBack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,8 +27,14 @@ import kotlinx.coroutines.flow.map
 @HiltViewModel
 class JellyfinDashboardViewModel @Inject constructor(
     private val repository: JellyfinRepository,
+    private val playlistWriteBack: JellyfinPlaylistWriteBack,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+
+    /** Server ids of the playlists this account can't edit or delete. */
+    val readOnlyPlaylistIds: StateFlow<Set<String>> = playlistWriteBack.readOnlyPlaylistIds
+        .map { appIds -> appIds.mapTo(HashSet()) { it.removePrefix(JellyfinPlaylistWriteBack.APP_PLAYLIST_PREFIX) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val playlists: StateFlow<ImmutableList<JellyfinPlaylistEntity>> = repository.getPlaylists()
         .map { it.toImmutableList() }

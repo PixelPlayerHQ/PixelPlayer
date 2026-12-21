@@ -71,7 +71,7 @@ internal class NavidromeLibrarySync(
             }
             catalog
         } catch (e: Exception) {
-            if (e !is CancellationException) {
+            if (e !is CancellationException && songCacheLock.isCurrentAccount(serverKey)) {
                 stateStore.update(serverKey) { it.copy(catalogComplete = false) }
             }
             throw e
@@ -92,10 +92,12 @@ internal class NavidromeLibrarySync(
             // Under the same revision bump as the rows they describe.
             stateStore.writeArtistCredits(serverKey, artistCredits)
         }
-        stateStore.update(serverKey) {
-            it.copy(libraryFingerprint = fingerprint, catalogComplete = true, librarySongCount = entities.size)
+        if (songCacheLock.isCurrentAccount(serverKey)) {
+            stateStore.update(serverKey) {
+                it.copy(libraryFingerprint = fingerprint, catalogComplete = true, librarySongCount = entities.size)
+            }
+            catalog.albumCoverArt?.let { stateStore.writeAlbumCoverArt(serverKey, it) }
         }
-        catalog.albumCoverArt?.let { stateStore.writeAlbumCoverArt(serverKey, it) }
         Timber.i("$TAG: Committed ${entities.size} library songs")
         return Outcome.Committed(entities.size)
     }

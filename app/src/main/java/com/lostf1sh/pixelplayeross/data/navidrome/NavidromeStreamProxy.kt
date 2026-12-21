@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.navidrome
 import android.net.Uri
 import android.os.SystemClock
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
+import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeStreamProfileSelector
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeTranscodeProfile
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.TranscodedStreamMode
@@ -57,7 +58,8 @@ class NavidromeStreamProxy @Inject constructor(
     /** A song's pinned profile and, once the first response was seen, how it is served. */
     private class StreamSession(
         val profile: NavidromeTranscodeProfile,
-        val offsetSupported: Boolean
+        val offsetSupported: Boolean,
+        val credentialEpoch: Long
     ) {
         @Volatile var mode: TranscodedStreamMode? = null
         @Volatile var songDurationMs: Long? = null
@@ -80,9 +82,35 @@ class NavidromeStreamProxy @Inject constructor(
         val offsetSeconds: Int?
     ) : StreamPlan(url, rangeHeader, unsatisfiableLength)
 
-    private data class StreamUrlKey(val songId: String, val profileKey: String)
+    private data class StreamUrlKey(
+        val songId: String,
+        val profileKey: String,
+        val credentialEpoch: Long,
+        val authMethod: NavidromeAuthMethod
+    )
 
     private val sessions = ConcurrentHashMap<String, StreamSession>()
+
+    @Volatile
+    private var cachedCredentialEpoch: Long = repository.credentialEpoch
+
+    private fun currentCredentialEpoch(): Long {
+        val epoch = repository.credentialEpoch
+        if (epoch != cachedCredentialEpoch) {
+            synchronized(sessions) {
+                if (epoch != cachedCredentialEpoch) {
+                    clearUrlCache()
+                    sessions.clear()
+                    cachedCredentialEpoch = epoch
+                }
+            }
+        }
+        return epoch
+    }
+
+    internal fun sessionCount(): Int = sessions.size
+
+    internal suspend fun resolveStreamUrlForTest(id: String): String? = resolveStreamUrl(id)
 
     override fun parseRouteParam(value: String): String? =
         value.takeIf { it.isNotBlank() }
@@ -95,8 +123,9 @@ class NavidromeStreamProxy @Inject constructor(
     override suspend fun resolveStreamUrl(id: String): String? = streamUrl(id, profileSelector.streamProfile())
 
     private suspend fun streamUrl(id: String, profile: NavidromeTranscodeProfile): String? = try {
-        cachedStreamUrl(StreamUrlKey(id, profile.cacheKey)) {
-            repository.getStreamUrl(id, profile.streamParams())
+        val epoch = currentCredentialEpoch()
+        cachedStreamUrl(StreamUrlKey(id, profile.cacheKey, epoch, api.activeAuthMethod)) {
+            repository.getStreamUrl(id, profile.streamParams()).takeIf { it.isNotBlank() }
         }
     } catch (e: Exception) {
         if (e is CancellationException) throw e
@@ -125,7 +154,7 @@ class NavidromeStreamProxy @Inject constructor(
         if (mode is TranscodedStreamMode.Seekable && start >= 0) {
             if (start >= mode.totalLength) {
                 return NavidromeStreamPlan(
-                    url = streamUrl(id, session.profile) ?: return null,
+                    url = streamUrl(id, session.profile)?.takeIf { it.isNotBlank() } ?: return null,
                     rangeHeader = null,
                     unsatisfiableLength = mode.totalLength,
                     session = session,
@@ -139,7 +168,7 @@ class NavidromeStreamProxy @Inject constructor(
                 streamUrl(id, session.profile)
             } else {
                 repository.getStreamUrl(id, session.profile.streamParams(timeOffsetSeconds = offsetSeconds))
-            } ?: return null
+            }?.takeIf { it.isNotBlank() } ?: return null
             return NavidromeStreamPlan(url, null, null, session, start, range.endInclusive, offsetSeconds)
         }
         if (mode == null && !session.profile.isOriginal && session.offsetSupported && session.songDurationMs == null) {
@@ -147,7 +176,7 @@ class NavidromeStreamProxy @Inject constructor(
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull()
         }
-        val url = streamUrl(id, session.profile) ?: return null
+        val url = streamUrl(id, session.profile)?.takeIf { it.isNotBlank() } ?: return null
         return NavidromeStreamPlan(url, range.normalizedHeader, null, session, start, range.endInclusive, null)
     }
 
@@ -194,8 +223,9 @@ class NavidromeStreamProxy @Inject constructor(
      * played later follows the network of that moment.
      */
     private suspend fun sessionFor(id: String, freshOpen: Boolean): StreamSession {
+        val epoch = currentCredentialEpoch()
         val now = SystemClock.elapsedRealtime()
-        val existing = sessions[id]
+        val existing = sessions[id]?.takeIf { it.credentialEpoch == epoch }
         if (existing != null && (!freshOpen || synchronized(existing) { existing.isBusy(now) })) {
             existing.lastUsedRealtimeMs = now
             return existing
@@ -205,7 +235,7 @@ class NavidromeStreamProxy @Inject constructor(
             existing.lastUsedRealtimeMs = now
             return existing
         }
-        val created = StreamSession(profile, api.supports(OpenSubsonicExtension.TRANSCODE_OFFSET))
+        val created = StreamSession(profile, api.supports(OpenSubsonicExtension.TRANSCODE_OFFSET), epoch)
         created.lastUsedRealtimeMs = now
         sessions[id] = created
         trimSessions()

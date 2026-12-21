@@ -108,4 +108,26 @@ class TemporaryForegroundPolicyTest {
 
         assertThat(required).isFalse()
     }
+
+    @Test
+    fun boundOnlyPlaybackWithoutForegroundService_isNotAlreadyForeground() {
+        assertThat(
+            isServiceAlreadyForeground(
+                isForegroundServiceActive = false,
+                hasForegroundPlaybackIntent = true
+            )
+        ).isFalse()
+        assertThat(
+            isServiceAlreadyForeground(
+                isForegroundServiceActive = true,
+                hasForegroundPlaybackIntent = false
+            )
+        ).isFalse()
+        assertThat(
+            isServiceAlreadyForeground(
+                isForegroundServiceActive = true,
+                hasForegroundPlaybackIntent = true
+            )
+        ).isTrue()
+    }
 }

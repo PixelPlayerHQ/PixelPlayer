@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.preferences
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.lostf1sh.pixelplayeross.data.worker.shouldClearArtistSettingsRescan
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -60,6 +61,21 @@ class ArtistSeparationPreferencesTest {
             assertFalse(repository.artistSettingsRescanRequiredFlow.first())
             repository.setExtractArtistsFromTitle(false)
             assertTrue(repository.artistSettingsRescanRequiredFlow.first())
+        }
+    }
+
+    @Test
+    fun `fresh install sync stamps parser version so next sync does not rescan`() = runTest {
+        assertTrue(shouldClearArtistSettingsRescan(rescanRequired = false, forceProcessAll = false, isFreshInstall = true))
+        assertTrue(shouldClearArtistSettingsRescan(rescanRequired = false, forceProcessAll = true, isFreshInstall = false))
+        assertFalse(shouldClearArtistSettingsRescan(rescanRequired = false, forceProcessAll = false, isFreshInstall = false))
+
+        withRepository { repository ->
+            assertFalse(repository.artistSettingsRescanRequiredFlow.first())
+            // Fresh install completes sync and stamps parser version before recording timestamp.
+            repository.clearArtistSettingsRescanRequired()
+            repository.setLastSyncTimestamp(123L)
+            assertFalse(repository.artistSettingsRescanRequiredFlow.first())
         }
     }
 }

@@ -47,8 +47,12 @@ internal class CollageMask(polygon: RoundedPolygon, private val spins: Boolean) 
     }
 
     /** The mask's outline inside a [size] box, turned [angleDegrees] about its centre. */
-    fun path(size: Size, angleDegrees: Float = 0f): Path {
-        val matrix = Matrix()
+    fun path(size: Size, angleDegrees: Float = 0f): Path =
+        writePath(Path(), Matrix(), size, angleDegrees)
+
+    /** Writes the transformed outline into [outPath] using [matrix], avoiding per-frame allocations. */
+    fun writePath(outPath: Path, matrix: Matrix, size: Size, angleDegrees: Float = 0f): Path {
+        matrix.reset()
         if (spins) {
             val scale = minOf(size.width, size.height) / (2f * reach)
             matrix.translate(size.width / 2f, size.height / 2f)
@@ -59,37 +63,84 @@ internal class CollageMask(polygon: RoundedPolygon, private val spins: Boolean) 
             matrix.scale(size.width / boundsWidth, size.height / boundsHeight)
             matrix.translate(-left, -top)
         }
-        return Path().apply {
-            addPath(base)
-            transform(matrix)
-        }
+        outPath.rewind()
+        outPath.addPath(base)
+        outPath.transform(matrix)
+        return outPath
     }
 
-    /** A [Shape] for [angleDegrees]; cheap enough to build per frame for a handful of slots. */
-    fun shapeAt(angleDegrees: Float = 0f): Shape = MaskShape(this, angleDegrees)
+    /** A [Shape] for [angleDegrees]; pass per-slot [scratchPath] and [scratchMatrix] in hot draw loops. */
+    fun shapeAt(
+        angleDegrees: Float = 0f,
+        scratchPath: Path? = null,
+        scratchMatrix: Matrix? = null,
+    ): Shape = MaskShape(this, angleDegrees, scratchPath, scratchMatrix)
 }
 
-private class MaskShape(private val mask: CollageMask, private val angle: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Generic(mask.path(size, angle))
+private class MaskShape(
+    private val mask: CollageMask,
+    private val angle: Float,
+    private val scratchPath: Path?,
+    private val scratchMatrix: Matrix?,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val path = if (scratchPath != null && scratchMatrix != null) {
+            mask.writePath(scratchPath, scratchMatrix, size, angle)
+        } else {
+            mask.path(size, angle)
+        }
+        return Outline.Generic(path)
+    }
 }
 
 /** A morph between two shapes, stretched over a slot's box; [progress] 0 is the first shape, 1 the second. */
 internal class MorphMask(from: RoundedPolygon, to: RoundedPolygon) {
     private val morph = Morph(from.normalized(), to.normalized())
 
-    fun path(size: Size, progress: Float): Path {
-        val path = morph.toPath(progress.coerceIn(0f, 1f)).asComposePath()
-        path.transform(Matrix().apply { scale(size.width, size.height) })
-        return path
+    fun path(size: Size, progress: Float): Path =
+        writePath(android.graphics.Path(), Path(), Matrix(), size, progress)
+
+    /** Writes the morphed outline into [outPath] using reusable [androidPath] and [matrix]. */
+    fun writePath(
+        androidPath: android.graphics.Path,
+        outPath: Path,
+        matrix: Matrix,
+        size: Size,
+        progress: Float,
+    ): Path {
+        androidPath.rewind()
+        morph.toPath(progress.coerceIn(0f, 1f), androidPath)
+        outPath.rewind()
+        outPath.addPath(androidPath.asComposePath())
+        matrix.reset()
+        matrix.scale(size.width, size.height)
+        outPath.transform(matrix)
+        return outPath
     }
 
-    fun shapeAt(progress: Float): Shape = MorphMaskShape(this, progress)
+    fun shapeAt(
+        progress: Float,
+        scratchAndroidPath: android.graphics.Path? = null,
+        scratchPath: Path? = null,
+        scratchMatrix: Matrix? = null,
+    ): Shape = MorphMaskShape(this, progress, scratchAndroidPath, scratchPath, scratchMatrix)
 }
 
-private class MorphMaskShape(private val mask: MorphMask, private val progress: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
-        Outline.Generic(mask.path(size, progress))
+private class MorphMaskShape(
+    private val mask: MorphMask,
+    private val progress: Float,
+    private val scratchAndroidPath: android.graphics.Path?,
+    private val scratchPath: Path?,
+    private val scratchMatrix: Matrix?,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val path = if (scratchAndroidPath != null && scratchPath != null && scratchMatrix != null) {
+            mask.writePath(scratchAndroidPath, scratchPath, scratchMatrix, size, progress)
+        } else {
+            mask.path(size, progress)
+        }
+        return Outline.Generic(path)
+    }
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)

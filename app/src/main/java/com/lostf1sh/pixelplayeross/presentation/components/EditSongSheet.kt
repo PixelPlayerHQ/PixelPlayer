@@ -67,6 +67,7 @@ import timber.log.Timber
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.AlbumArtUtils
+import com.lostf1sh.pixelplayeross.utils.deleteDocumentQuietly
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -93,6 +94,7 @@ import dev.shreyaspatil.capturable.controller.rememberCaptureController
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
+import java.util.UUID
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -130,22 +132,33 @@ fun EditSongSheet(
     val context = LocalContext.current
     val exportScope = rememberCoroutineScope()
     var pendingCoverExportPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var isExportingCoverArt by remember { mutableStateOf(false) }
     val exportCoverArtLauncher = rememberLauncherForActivityResult(CreateImageDocument()) { uri ->
-        val stagedPath = pendingCoverExportPath ?: return@rememberLauncherForActivityResult
+        val stagedPath = pendingCoverExportPath ?: run {
+            isExportingCoverArt = false
+            return@rememberLauncherForActivityResult
+        }
         pendingCoverExportPath = null
         exportScope.launch {
             val saved = withContext(Dispatchers.IO) {
                 val staged = File(stagedPath)
                 try {
-                    uri != null && runCatching {
-                        context.contentResolver.openOutputStream(uri)?.use { output ->
-                            staged.inputStream().use { input -> input.copyTo(output) }
-                        } ?: error("No output stream for $uri")
-                    }.onFailure { Timber.w(it, "Cover art export failed") }.isSuccess
+                    if (uri == null) {
+                        false
+                    } else {
+                        val wrote = runCatching {
+                            context.contentResolver.openOutputStream(uri)?.use { output ->
+                                staged.inputStream().use { input -> input.copyTo(output) }
+                            } ?: error("No output stream for $uri")
+                        }.onFailure { Timber.w(it, "Cover art export failed") }.isSuccess
+                        if (!wrote) deleteDocumentQuietly(context, uri)
+                        wrote
+                    }
                 } finally {
                     staged.delete()
                 }
             }
+            isExportingCoverArt = false
             if (uri != null) {
                 Toast.makeText(
                     context,
@@ -156,13 +169,17 @@ fun EditSongSheet(
         }
     }
     fun startCoverExport(artwork: AudioMetadataArtwork, baseName: String) {
+        if (isExportingCoverArt) return
+        isExportingCoverArt = true
         exportScope.launch {
             val staged = withContext(Dispatchers.IO) {
                 runCatching {
-                    File(context.cacheDir, PENDING_COVER_EXPORT_FILE).apply { writeBytes(artwork.bytes) }
+                    File(context.cacheDir, "$PENDING_COVER_EXPORT_PREFIX${UUID.randomUUID()}")
+                        .apply { writeBytes(artwork.bytes) }
                 }.onFailure { Timber.w(it, "Could not stage cover art for export") }.getOrNull()
             }
             if (staged == null) {
+                isExportingCoverArt = false
                 Toast.makeText(context, R.string.edit_song_cover_art_export_failed, Toast.LENGTH_SHORT).show()
                 return@launch
             }
@@ -170,7 +187,15 @@ fun EditSongSheet(
             val mimeType = artwork.mimeType ?: "image/*"
             val extension = artwork.mimeType?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
             val fileName = if (extension != null) "$baseName.$extension" else baseName
-            exportCoverArtLauncher.launch(ImageDocumentRequest(fileName, mimeType))
+            try {
+                exportCoverArtLauncher.launch(ImageDocumentRequest(fileName, mimeType))
+            } catch (t: Throwable) {
+                Timber.w(t, "Could not launch cover art export picker")
+                pendingCoverExportPath = null
+                withContext(Dispatchers.IO) { staged.delete() }
+                isExportingCoverArt = false
+                Toast.makeText(context, R.string.edit_song_cover_art_export_failed, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -185,7 +210,7 @@ fun EditSongSheet(
     }
 }
 
-private const val PENDING_COVER_EXPORT_FILE = "pending-cover-export"
+private const val PENDING_COVER_EXPORT_PREFIX = "pending-cover-export-"
 private val INVALID_FILE_NAME_CHARS = Regex("[\\\\/:*?\"<>|]")
 
 private data class ImageDocumentRequest(val fileName: String, val mimeType: String)

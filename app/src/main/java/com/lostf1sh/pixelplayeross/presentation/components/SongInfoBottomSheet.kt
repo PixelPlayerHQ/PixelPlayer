@@ -987,7 +987,10 @@ fun SongInfoBottomSheet(
     EditSongSheet(
         visible = showEditSheet,
         song = song,
-        onDismiss = { showEditSheet = false },
+        onDismiss = {
+            showEditSheet = false
+            editSuggestion = null
+        },
         onSave = { title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArt, customMetadataChanges ->
             onEditSong(
                 title,
@@ -1005,6 +1008,7 @@ fun SongInfoBottomSheet(
                 customMetadataChanges
             )
             showEditSheet = false
+            editSuggestion = null
         },
         suggestion = editSuggestion,
     )

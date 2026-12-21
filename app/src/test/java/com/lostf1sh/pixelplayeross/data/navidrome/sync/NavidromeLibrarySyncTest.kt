@@ -201,6 +201,32 @@ class NavidromeLibrarySyncTest {
         assertThat(store.read(serverKey).catalogComplete).isTrue()
     }
 
+    @Test
+    fun `a failed catalog pass after logout does not recreate deleted sync state files`() = runTest {
+        var activeKey: String? = serverKey
+        val guardedSync = NavidromeLibrarySync(
+            api = api,
+            dao = dao,
+            stateStore = store,
+            songCacheLock = NavidromeSongCacheLock(store) { activeKey }
+        )
+        coEvery { api.serverCapabilities(any()) } returns Result.success(navidrome)
+        coEvery { api.getScanStatus() } returns Result.success(SubsonicScanStatus(scanning = false, count = 1, lastScan = 1_000L))
+        coEvery { api.getIndexes(any(), any()) } returns Result.success(SubsonicArtistIndex(lastModified = 1_000L))
+        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        coEvery { api.search3Songs(any(), any(), any(), any()) } answers {
+            // Simulate logout clearing all state mid-sync right before the request fails.
+            activeKey = null
+            store.clearAll()
+            Result.failure(IOException("cancelled"))
+        }
+
+        val error = runCatching { guardedSync.sync(serverKey, listOf(null), force = true) }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(IOException::class.java)
+        assertThat(stateDir.listFiles().orEmpty()).isEmpty()
+    }
+
     private companion object {
         val navidrome = ServerCapabilities(openSubsonic = true, type = "navidrome", serverVersion = "0.55.0")
     }

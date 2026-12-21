@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.service.player
 import androidx.annotation.VisibleForTesting
 import androidx.media3.common.C
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.decoder.ffmpeg.FfmpegLibrary
@@ -32,6 +33,17 @@ internal object AudioDecoderPolicy {
      * stops playback instead, so players built afterwards hand these formats to FFmpeg.
      */
     private val runtimeExtensionFallbackMimeTypes = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Error codes that point to a broken platform decoder rather than a transient AudioTrack,
+     * offload-sink, or codec-resource preemption failure.
+     */
+    private val RECOVERABLE_DECODER_ERROR_CODES = setOf(
+        PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+        PlaybackException.ERROR_CODE_DECODING_FAILED,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_EXCEEDS_CAPABILITIES,
+        PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED
+    )
 
     /**
      * True when the item exposes audio but no audio track can be decoded by any renderer
@@ -97,8 +109,10 @@ internal object AudioDecoderPolicy {
     fun fallbackToExtensionRenderer(
         rendererName: String?,
         mimeType: String?,
+        errorCode: Int = PlaybackException.ERROR_CODE_DECODING_FAILED,
         extensionSupportsFormat: (String) -> Boolean = FfmpegLibrary::supportsFormat
     ): Boolean {
+        if (errorCode !in RECOVERABLE_DECODER_ERROR_CODES) return false
         if (mimeType == null || !MimeTypes.isAudio(mimeType)) return false
         if (rendererName?.contains("MediaCodec", ignoreCase = true) != true) return false
         if (!extensionSupportsFormat(mimeType)) return false

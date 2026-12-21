@@ -71,7 +71,8 @@ internal object AutoMediaIds {
         if (mediaId.isBlank()) return null
         if (!isTreeId(mediaId)) return AutoNode.Track(songId = mediaId, parent = null)
 
-        val separator = mediaId.lastIndexOf(TRACK_SEPARATOR)
+        // Folder ids URL-encode playlist ids so '#' can never appear in a folder prefix.
+        val separator = mediaId.indexOf(TRACK_SEPARATOR)
         if (separator < 0) return parseFolder(mediaId)
 
         val songId = mediaId.substring(separator + 1).takeIf { it.isNotBlank() } ?: return null

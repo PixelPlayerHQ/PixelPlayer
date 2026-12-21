@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.components.scoped
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.util.lerp
 
@@ -14,6 +15,7 @@ import androidx.compose.ui.util.lerp
  * happen during the draw phase and trigger **re-draw only** — not recomposition.
  * This eliminates per-frame recomposition of the parent composable during gestures.
  */
+@Stable
 internal class FullPlayerVisualState(
     private val expansionFraction: Animatable<Float, AnimationVector1D>,
     private val initialOffsetY: Float

@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.components.scoped
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
 import kotlinx.coroutines.CoroutineScope
 
+@Stable
 internal data class QueueSheetState(
     val showQueueSheet: Boolean,
     val allowQueueSheetInteraction: Boolean,

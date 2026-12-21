@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.collage
 
+import androidx.compose.runtime.Immutable
+
 import com.lostf1sh.pixelplayeross.data.preferences.CollagePattern
 import kotlin.math.PI
 import kotlin.math.abs
@@ -65,6 +67,7 @@ enum class SlotMotion {
  *
  * @param dir 1 turns clockwise, -1 counter-clockwise (spinning pieces only).
  */
+@Immutable
 data class CollageSlot(
     val shape: CollageShapeId,
     val cx: Float,
@@ -77,6 +80,7 @@ data class CollageSlot(
 )
 
 /** Where a piece sits at one moment, in stage units. */
+@Immutable
 data class SlotRect(val cx: Float, val cy: Float, val w: Float, val h: Float)
 
 /**
@@ -85,6 +89,7 @@ data class SlotRect(val cx: Float, val cy: Float, val w: Float, val h: Float)
  * @param rectsAt rectangles of every piece after [Float] cycles of the motion (1 cycle = one full
  *   breathing of the grid); null for patterns whose pieces keep their place.
  */
+@Immutable
 class CollageLayout(
     val slots: List<CollageSlot>,
     val rectsAt: ((cycle: Float) -> List<SlotRect>)? = null,
@@ -96,6 +101,7 @@ class CollageLayout(
 }
 
 /** The space a piece can occupy at any moment of its motion; a circle or a box. */
+@Immutable
 data class Footprint(val cx: Float, val cy: Float, val hw: Float, val hh: Float, val circle: Boolean)
 
 /** Authored layouts. Six pieces each, one per song. */

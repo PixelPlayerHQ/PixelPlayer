@@ -375,6 +375,7 @@ fun GenreValidatorContent(
                         SmartImage(
                             model = GenreIconProvider.getGenreImageResource(genre, customGenreIcons),
                             contentDescription = null,
+                            targetSize = coil.size.Size(96, 96),
                             modifier = Modifier.fillMaxSize().padding(6.dp),
                             colorFilter = ColorFilter.tint(if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
                         )

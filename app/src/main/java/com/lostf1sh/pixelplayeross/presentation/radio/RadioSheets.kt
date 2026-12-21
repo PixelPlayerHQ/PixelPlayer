@@ -253,7 +253,7 @@ fun RadioCountrySheet(
                         contentPadding = PaddingValues(bottom = 24.dp),
                         modifier = Modifier.navigationBarsPadding(),
                     ) {
-                        items(visible, key = { it.code }) { country ->
+                        items(visible, key = { it.code }, contentType = { "radio_country" }) { country ->
                             ListItem(
                                 headlineContent = { Text(country.name) },
                                 supportingContent = {

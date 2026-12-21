@@ -2,12 +2,13 @@ package com.lostf1sh.pixelplayeross.presentation.components
 
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.animateColor
+import androidx.compose.animation.core.animateDp
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -439,23 +440,29 @@ private fun PlaylistGridItem(
         playerViewModel.observeSongs(playlistPreviewSongIds)
     }.collectAsStateWithLifecycle(initialValue = emptyList())
 
-    val selectionScaleState = animateFloatAsState(
-        targetValue = if (isSelected) 0.97f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "playlistGridSelectionScale"
+    val selectionTransition = updateTransition(
+        targetState = isSelected,
+        label = "playlistGridSelection"
     )
-    val containerColor by animateColorAsState(
-        targetValue = if (isSelected) {
+    val selectionScaleState = selectionTransition.animateFloat(
+        transitionSpec = {
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessLow
+            )
+        },
+        label = "playlistGridSelectionScale"
+    ) { selected -> if (selected) 0.97f else 1f }
+    val containerColor by selectionTransition.animateColor(
+        transitionSpec = { tween(durationMillis = 300) },
+        label = "playlistGridContainerColor"
+    ) { selected ->
+        if (selected) {
             MaterialTheme.colorScheme.secondaryContainer
         } else {
             MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = tween(durationMillis = 300),
-        label = "playlistGridContainerColor"
-    )
+        }
+    }
     val cardShape = SegmentedItemShapeDefaults.LibraryContainerShape
 
     Card(
@@ -563,36 +570,44 @@ fun PlaylistItem(
             .map<List<Song>, List<Song>?> { it }
     }.collectAsStateWithLifecycle(initialValue = playlistSongsInitialValue)
 
-    val selectionScaleState = animateFloatAsState(
-        targetValue = if (isSelected && !isAddingToPlaylist) 0.98f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessLow
-        ),
-        label = "playlistSelectionScaleAnimation"
+    val showRowSelection = isSelected && !isAddingToPlaylist
+    val selectionTransition = updateTransition(
+        targetState = showRowSelection,
+        label = "playlistItemSelection"
     )
 
-    val selectionBorderWidth by animateDpAsState(
-        targetValue = if (isSelected && !isAddingToPlaylist) 2.5.dp else 0.dp,
-        animationSpec = tween(durationMillis = 250),
-        label = "playlistSelectionBorderAnimation"
-    )
-
-    val containerColor by animateColorAsState(
-        targetValue = when {
-            isAddingToPlaylist -> MaterialTheme.colorScheme.surfaceContainerHigh
-            isSelected -> MaterialTheme.colorScheme.secondaryContainer
-            else -> MaterialTheme.colorScheme.surfaceContainerLow
+    val selectionScaleState = selectionTransition.animateFloat(
+        transitionSpec = {
+            spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessLow
+            )
         },
-        animationSpec = tween(durationMillis = 300),
-        label = "playlistContainerColorAnimation"
-    )
+        label = "playlistSelectionScaleAnimation"
+    ) { selected -> if (selected) 0.98f else 1f }
 
-    val selectionBorderColor by animateColorAsState(
-        targetValue = if (isSelected && !isAddingToPlaylist) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f),
-        animationSpec = tween(durationMillis = 250),
+    val selectionBorderWidth by selectionTransition.animateDp(
+        transitionSpec = { tween(durationMillis = 250) },
+        label = "playlistSelectionBorderAnimation"
+    ) { selected -> if (selected) 2.5.dp else 0.dp }
+
+    val containerColor by selectionTransition.animateColor(
+        transitionSpec = { tween(durationMillis = 300) },
+        label = "playlistContainerColorAnimation"
+    ) { selected ->
+        when {
+            isAddingToPlaylist -> MaterialTheme.colorScheme.surfaceContainerHigh
+            selected -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surfaceContainerLow
+        }
+    }
+
+    val selectionBorderColor by selectionTransition.animateColor(
+        transitionSpec = { tween(durationMillis = 250) },
         label = "playlistBorderColorAnimation"
-    )
+    ) { selected ->
+        if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0f)
+    }
 
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(12.dp) }
 

@@ -159,9 +159,9 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Zoskupiť podľa interpreta albumu</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Kartu Interpreti aj albumy zoskupiť podľa interpreta albumu, aby v zozname nepribúdali hosťujúci interpreti a interpreti z kompilácií.</string>
     <string name="presentation_batch_g_artist_info_title">Ako sa rozpoznávajú viacerí interpreti</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozdeľuje mená interpretov v metadátach podľa znakových (/, ;, &amp;) a slovných oddeľovačov (feat., ft., vs., x). Pri slovných oddeľovačoch nezáleží na veľkosti písmen.\n\nMožnosť „Získať mená interpretov z názvu“ hľadá v názvoch skladieb výrazy ako (feat. Interpret).\n\nSpätnou lomkou (\\) možno označiť, že nasledujúci znak sa nemá použiť ako oddeľovač.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozdeľuje mená interpretov v metadátach podľa znakových (;, ,, &amp;) a slovných oddeľovačov (feat., ft., vs., x). Pri slovných oddeľovačoch nezáleží na veľkosti písmen.\n\nMožnosť „Získať mená interpretov z názvu“ hľadá v názvoch skladieb výrazy ako (feat. Interpret).\n\nSpätnou lomkou (\\) možno označiť, že nasledujúci znak sa nemá použiť ako oddeľovač.</string>
     <string name="presentation_batch_g_artist_examples_title">Príklady</string>
-    <string name="presentation_batch_g_artist_ex_1_in">„Interpret1/Interpret2“</string>
+    <string name="presentation_batch_g_artist_ex_1_in">„Interpret1; Interpret2“</string>
     <string name="presentation_batch_g_artist_ex_1_out">Interpret1, Interpret2</string>
     <string name="presentation_batch_g_artist_ex_2_in">„Drake feat. Rihanna“</string>
     <string name="presentation_batch_g_artist_ex_3_in">„Marshmello x Bastille“</string>

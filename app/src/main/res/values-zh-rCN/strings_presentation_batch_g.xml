@@ -171,7 +171,7 @@
 反斜杠(\)可用来转义字符分隔符。</string>
     <string name="presentation_batch_g_artist_example_arrow"> → </string>
     <string name="presentation_batch_g_artist_examples_title">示例</string>
-    <string name="presentation_batch_g_artist_ex_1_in">"Artist1/Artist2"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">"Artist1; Artist2"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1，Artist2</string>
     <string name="presentation_batch_g_artist_ex_2_in">"Drake feat. Rihanna"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake，Rihanna</string>

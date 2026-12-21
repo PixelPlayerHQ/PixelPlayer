@@ -158,9 +158,9 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Seskupit podle interpreta alba</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Karta Interpreti i alba se seskupí podle interpreta alba, takže se v seznamu nebudou míchat hosté ani interpreti z kompilací</string>
     <string name="presentation_batch_g_artist_info_title">Jak funguje rozpoznávání více interpretů</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozděluje metadata interpretů pomocí znaků (/, ;, &amp;) a slovních oddělovačů (feat., ft., vs., x). U slovních oddělovačů nezáleží na velikosti písmen.\n\nVolba „Získat interprety z názvu skladby“ rozpozná v názvu vzory jako (feat. Interpret).\n\nZpětné lomítko (\\) zajistí, že se následující znak nebude brát jako oddělovač.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozděluje metadata interpretů pomocí znaků (;, ,, &amp;) a slovních oddělovačů (feat., ft., vs., x). U slovních oddělovačů nezáleží na velikosti písmen.\n\nVolba „Získat interprety z názvu skladby“ rozpozná v názvu vzory jako (feat. Interpret).\n\nZpětné lomítko (\\) zajistí, že se následující znak nebude brát jako oddělovač.</string>
     <string name="presentation_batch_g_artist_examples_title">Příklady</string>
-    <string name="presentation_batch_g_artist_ex_1_in">„Interpret1/Interpret2“</string>
+    <string name="presentation_batch_g_artist_ex_1_in">„Interpret1; Interpret2“</string>
     <string name="presentation_batch_g_artist_ex_1_out">Interpret1, Interpret2</string>
     <string name="presentation_batch_g_artist_ex_4_in">„Skladba (ft. B)“ od A</string>
     <string name="presentation_batch_g_artist_ex_5_out">AC/DC (oddělovač ignorován)</string>

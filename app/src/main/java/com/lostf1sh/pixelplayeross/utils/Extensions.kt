@@ -83,14 +83,30 @@ private const val ESCAPE_PLACEHOLDER = "\u0000ESCAPED\u0000"
  * Default word-based delimiters for splitting multi-artist strings.
  * These are matched case-insensitively with word boundaries.
  */
-val DEFAULT_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "with", "prod.", "prod")
+val DEFAULT_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "x")
+
+// Punctuation alone cannot distinguish a collaboration from a band's name. Protect
+// common ambiguous credits before applying the user's separators, including in titles.
+private val intactArtistPattern = Regex(
+    "(?<![\\p{L}\\p{N}])(?:" + listOf(
+        "AC/DC", "Earth, Wind & Fire", "Earth Wind & Fire", "Tyler, The Creator",
+        "Simon & Garfunkel", "Florence + The Machine", "Florence and the Machine",
+        "Of Mice & Men", "Belle & Sebastian", "Years & Years", "Crosby, Stills & Nash",
+        "Crosby, Stills, Nash & Young", "Daryl Hall & John Oates"
+    ).sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")(?![\\p{L}\\p{N}])",
+    RegexOption.IGNORE_CASE
+)
+
+/** Slashes, ampersands and plus signs are part of names such as AC/DC, R&B and +44 unless spaced. */
+private val SPACED_ONLY_DELIMITERS = setOf("/", "&", "+")
 
 /**
  * Splits an artist string by the given character delimiters and word delimiters,
- * respecting escaped delimiters.
+ * respecting escaped delimiters and well-known band names that contain separators.
+ * Blank delimiters are ignored and repeated names are merged case-insensitively.
  *
- * @param delimiters List of character delimiter strings to split by (e.g., ["/", ";", ","]).
- *        A plus sign only splits when surrounded by whitespace.
+ * @param delimiters List of character delimiter strings to split by (e.g., [";", ",", "&"]).
+ *        A slash, ampersand or plus sign only splits when surrounded by whitespace.
  * @param wordDelimiters List of word-based delimiters to split by (e.g., ["feat.", "ft.", "vs."])
  *        These are matched case-insensitively with surrounding whitespace.
  *        The single-letter "x" is handled specially — only matched when surrounded by spaces.
@@ -98,7 +114,7 @@ val DEFAULT_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", 
  *         Returns a single-element list with the original string if no splitting occurs.
  *
  * Examples:
- * - "Artist1/Artist2".splitArtistsByDelimiters(listOf("/")) -> ["Artist1", "Artist2"]
+ * - "Artist1 / Artist2".splitArtistsByDelimiters(listOf("/")) -> ["Artist1", "Artist2"]
  * - "AC\\DC".splitArtistsByDelimiters(listOf("/")) -> ["AC/DC"] (escaped)
  * - "Drake feat. Rihanna".splitArtistsByDelimiters(listOf(), listOf("feat.")) -> ["Drake", "Rihanna"]
  * - "Marshmello x Bastille".splitArtistsByDelimiters(listOf(), listOf("x")) -> ["Marshmello", "Bastille"]
@@ -111,11 +127,16 @@ fun String.splitArtistsByDelimiters(
         return listOf(this.trim()).filter { it.isNotEmpty() }
     }
 
-    val sortedDelimiters = delimiters.sortedByDescending { it.length }
+    val sortedDelimiters = delimiters.filter { it.isNotBlank() }.sortedByDescending { it.length }
 
     var working = this
 
     val escapedMappings = mutableMapOf<String, String>()
+    working = intactArtistPattern.replace(working) { match ->
+        val placeholder = "${ESCAPE_PLACEHOLDER}name${escapedMappings.size}${ESCAPE_PLACEHOLDER}"
+        escapedMappings[placeholder] = match.value
+        placeholder
+    }
     sortedDelimiters.forEachIndexed { index, delimiter ->
         val escapedDelimiter = ESCAPE_SEQUENCE + delimiter
         val placeholder = "${ESCAPE_PLACEHOLDER}${index}${ESCAPE_PLACEHOLDER}"
@@ -125,7 +146,7 @@ fun String.splitArtistsByDelimiters(
 
     val patternParts = mutableListOf<String>()
 
-    val sortedWordDelimiters = wordDelimiters.sortedByDescending { it.length }
+    val sortedWordDelimiters = wordDelimiters.filter { it.isNotBlank() }.sortedByDescending { it.length }
     for (wd in sortedWordDelimiters) {
         val escaped = Regex.escape(wd)
         if (wd.length == 1) {
@@ -137,7 +158,7 @@ fun String.splitArtistsByDelimiters(
 
     if (sortedDelimiters.isNotEmpty()) {
         val charPattern = sortedDelimiters.joinToString("|") {
-            if (it == "+") """(?<=\s)\+(?=\s)""" else Regex.escape(it)
+            if (it in SPACED_ONLY_DELIMITERS) "(?<=\\s)${Regex.escape(it)}(?=\\s)" else Regex.escape(it)
         }
         patternParts.add(charPattern)
     }
@@ -160,8 +181,37 @@ fun String.splitArtistsByDelimiters(
             restored.trim()
         }
         .filter { it.isNotEmpty() }
-        .distinct()
+        .distinctBy { it.lowercase(Locale.ROOT) }
         .ifEmpty { if (this.trim().isNotEmpty()) listOf(this.trim()) else emptyList() }
+}
+
+/**
+ * Song subtitle text: the original [rawCredit] with its own punctuation and escapes removed,
+ * followed by any of [artistNames] it does not already mention (such as guests found only in
+ * the title). A missing or unknown credit gives way to the parsed names.
+ */
+fun formatArtistCredit(rawCredit: String, artistNames: List<String>): String {
+    val names = artistNames.filter { it.isNotBlank() }.distinctBy { it.lowercase(Locale.ROOT) }
+    val raw = rawCredit.trim().replace(ESCAPE_SEQUENCE, "")
+    if (names.isEmpty()) return raw
+    if (raw.isBlank() || raw.equals("Unknown Artist", ignoreCase = true) || raw == "<unknown>") {
+        return names.joinToString(", ")
+    }
+    val missing = names.filterNot { raw.containsArtistCredit(it) }
+    return if (missing.isEmpty()) raw else (listOf(raw) + missing).joinToString(", ")
+}
+
+/** Whole-word, case-insensitive match, so a credit for "Anna" does not hide a guest "Ann". */
+private fun String.containsArtistCredit(name: String): Boolean {
+    var start = indexOf(name, ignoreCase = true)
+    while (start >= 0) {
+        val end = start + name.length
+        if ((start == 0 || !this[start - 1].isLetterOrDigit()) &&
+            (end == length || !this[end].isLetterOrDigit())
+        ) return true
+        start = indexOf(name, startIndex = start + 1, ignoreCase = true)
+    }
+    return false
 }
 
 /**
@@ -181,7 +231,7 @@ fun String.extractArtistsFromTitle(
 ): Pair<String, List<String>> {
     if (this.isBlank()) return this to emptyList()
 
-    val featureKeywords = listOf("featuring", "feat\\.", "feat", "ft\\.", "ft", "with", "prod\\.", "prod")
+    val featureKeywords = listOf("featuring", "feat\\.", "feat", "ft\\.", "ft", "with")
     val keywordPattern = featureKeywords.joinToString("|")
     val bracketPattern = Regex(
         """[\(\[]\\?\s*(?:$keywordPattern)\s+(.+?)\s*[\)\]]""",
@@ -198,5 +248,16 @@ fun String.extractArtistsFromTitle(
         cleanedTitle = cleanedTitle.replace(match.value, "")
     }
 
-    return cleanedTitle.trim() to extractedArtists.distinct()
+    // Unbracketed trailing feature credits are also common in embedded tags.
+    TRAILING_FEATURE_PATTERN.find(cleanedTitle)?.let { trailingFeature ->
+        extractedArtists.addAll(trailingFeature.groupValues[1].splitArtistsByDelimiters(delimiters, wordDelimiters))
+        cleanedTitle = cleanedTitle.removeRange(trailingFeature.range)
+    }
+
+    return cleanedTitle.trim() to extractedArtists.distinctBy { it.lowercase(Locale.ROOT) }
 }
+
+private val TRAILING_FEATURE_PATTERN = Regex(
+    """\s+(?:featuring|feat\.?|ft\.?)\s+([^()\[\]]+)$""",
+    RegexOption.IGNORE_CASE
+)

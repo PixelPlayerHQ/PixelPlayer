@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">Snarveier i sidepanelet</string>
     <string name="sidebar_open">Åpne meny</string>
     <string name="presentation_batch_g_artist_cd_configure">Konfigurer</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1/Artist2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
@@ -363,7 +363,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Endringslogg</string>
     <string name="presentation_batch_g_yes">Ja</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer deler artisttagger ved hjelp av tegndelimitere (/, ;, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere samsvares uten hensyn til store og små bokstaver.
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer deler artisttagger ved hjelp av tegndelimitere (;, ,, &amp;) og orddelimitere (feat., ft., vs., x). Orddelimitere samsvares uten hensyn til store og små bokstaver.
 
 «Hent artister fra tittel» gjenkjenner mønstre som (feat. Artist) i sangtitler.
 

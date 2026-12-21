@@ -18,7 +18,7 @@ data class ArtistSettingsUiState(
     val artistDelimiters: List<String> = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS,
     val wordDelimiters: List<String> = UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS,
     val extractArtistsFromTitle: Boolean = true,
-    val groupByAlbumArtist: Boolean = false,
+    val groupByAlbumArtist: Boolean = true,
     val albumsCollapsedByDefault: Boolean = false,
     val rescanRequired: Boolean = false,
     val isResyncing: Boolean = false

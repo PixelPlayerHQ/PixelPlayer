@@ -1,0 +1,76 @@
+package com.lostf1sh.pixelplayeross.data.database
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The whole-library read leaves lyrics out so one long lyric cannot outgrow a CursorWindow. */
+@RunWith(AndroidJUnit4::class)
+class LibrarySongListReadTest {
+    private lateinit var database: PixelPlayerDatabase
+    private val dao get() = database.musicDao()
+
+    @Before
+    fun setUp() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        database = Room.inMemoryDatabaseBuilder(context, PixelPlayerDatabase::class.java)
+            .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
+            .allowMainThreadQueries()
+            .build()
+        dao.insertArtists(listOf(ArtistEntity(101, "Artist", 3)))
+        dao.insertAlbums(listOf(AlbumEntity(201, "Album", "Artist", 101, null, 3, 0, 2026)))
+    }
+
+    @After
+    fun tearDown() = database.close()
+
+    @Test
+    fun libraryReadExcludesLargeLyricsAndKeepsDirectoryAndCloudRules() = runBlocking {
+        val lyrics = "lyric line\n".repeat(300_000) // Larger than a default CursorWindow.
+        dao.insertSongs(
+            listOf(
+                song(1).copy(lyrics = lyrics),
+                song(2).copy(parentDirectoryPath = "/blocked"),
+                song(-3).copy(parentDirectoryPath = "", sourceType = 1)
+            )
+        )
+
+        val result = dao.getAllSongs(listOf("/music"), true).first()
+
+        assertEquals(setOf(1L, -3L), result.map { it.id }.toSet())
+        assertTrue(result.all { it.lyrics == null })
+        // The list projection must not erase the persisted lyrics.
+        database.openHelper.readableDatabase.query("SELECT length(lyrics) FROM songs WHERE id = 1").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(lyrics.length, it.getInt(0))
+        }
+        dao.updateLyrics(1, "short lyrics")
+        assertEquals("short lyrics", dao.getSongByIdOnce(1)?.lyrics)
+        assertNull(dao.getSongByIdOnce(2)?.lyrics)
+    }
+
+    private fun song(id: Long) = SongEntity(
+        id = id,
+        title = "Song $id",
+        artistName = "Artist",
+        artistId = 101,
+        albumName = "Album",
+        albumId = 201,
+        contentUriString = "content://media/external/audio/media/$id",
+        albumArtUriString = null,
+        duration = 180_000,
+        genre = "Pop",
+        filePath = "/music/$id.mp3",
+        parentDirectoryPath = "/music"
+    )
+}

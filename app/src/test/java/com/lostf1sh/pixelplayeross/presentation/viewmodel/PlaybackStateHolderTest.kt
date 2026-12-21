@@ -874,4 +874,27 @@ class PlaybackStateHolderTest {
             verify(exactly = 0) { queue.controller.setMediaItems(any(), any(), any()) }
         }
     }
+
+    @Test
+    fun `cold start initialization and preference updates do not eagerly instantiate DualPlayerEngine`() = runTest {
+        var engineCreatedCount = 0
+        val lazyEngine = dagger.Lazy<DualPlayerEngine> {
+            engineCreatedCount++
+            dualPlayerEngine
+        }
+        val holder = PlaybackStateHolder(
+            dualPlayerEngineLazy = lazyEngine,
+            userPreferencesRepository = userPreferencesRepository,
+            queueStateHolder = queueStateHolder,
+            appContext = appContext
+        )
+
+        val owner = CoroutineScope(coroutineContext + Job())
+        holder.initialize(owner)
+        holder.updateStablePlayerState { it.copy(repeatMode = Player.REPEAT_MODE_ALL, isShuffleEnabled = true) }
+        runCurrent()
+
+        assertEquals(0, engineCreatedCount)
+        owner.cancel()
+    }
 }

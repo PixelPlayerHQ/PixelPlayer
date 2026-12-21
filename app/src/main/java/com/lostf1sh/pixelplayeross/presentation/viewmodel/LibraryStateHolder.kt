@@ -17,12 +17,19 @@ import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.PersistentMap
+import kotlinx.collections.immutable.mutate
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
+import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -30,6 +37,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.util.EnumSet
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -77,11 +85,11 @@ class LibraryStateHolder @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository
 ) {
 
-    private val _allSongs = MutableStateFlow<ImmutableList<Song>>(persistentListOf())
-    val allSongs = _allSongs.asStateFlow()
+    private val _allSongs = MutableStateFlow<PersistentList<Song>>(persistentListOf())
+    val allSongs: StateFlow<ImmutableList<Song>> = _allSongs.asStateFlow()
 
-    private val _allSongsById = MutableStateFlow<Map<String, Song>>(emptyMap())
-    val allSongsById = _allSongsById.asStateFlow()
+    private val _allSongsById = MutableStateFlow<PersistentMap<String, Song>>(persistentMapOf())
+    val allSongsById: StateFlow<Map<String, Song>> = _allSongsById.asStateFlow()
 
     private val _albums = MutableStateFlow<ImmutableList<Album>>(persistentListOf())
     val albums = _albums.asStateFlow()
@@ -230,16 +238,26 @@ class LibraryStateHolder @Inject constructor(
         }
     }
 
+    private enum class LibraryCategory {
+        SONGS,
+        ALBUMS,
+        ARTISTS,
+        FOLDERS
+    }
+
     fun onCleared(owner: CoroutineScope) {
         // A stale PlayerViewModel clearing leaves the newer binding alone; the current one
         // clearing hands the holder back to the previous live PlayerViewModel. Going scope-less
         // instead would make sorting and library loading silently no-op until process restart.
         owners.remove(owner) { next -> scope = next }
         // The library collectors die with the scope they were launched in, whichever binding
-        // that was, so move them to the scope that is current now.
+        // that was, so move only the active ones to the scope that is current now.
         if (observerScope === owner) {
+            val activeCategories = registeredObserverCategories()
             cancelLibraryObservers()
-            if (scope != null) startObservingLibraryData()
+            if (scope != null && activeCategories.isNotEmpty()) {
+                startObservingCategories(activeCategories)
+            }
         }
     }
 
@@ -249,38 +267,71 @@ class LibraryStateHolder @Inject constructor(
     private var foldersJob: Job? = null
     /** The scope the library collectors were launched in, or null while they are stopped. */
     private var observerScope: CoroutineScope? = null
-    @Volatile
-    private var needsReloadAfterTrim: Boolean = false
+    private val categoriesToRestoreLock = Any()
+    private val categoriesToRestoreAfterTrim: EnumSet<LibraryCategory> =
+        EnumSet.noneOf(LibraryCategory::class.java)
 
     fun startObservingLibraryData() {
-        if (
-            songsJob?.isActive == true &&
-            albumsJob?.isActive == true &&
-            artistsJob?.isActive == true &&
-            foldersJob?.isActive == true
-        ) {
-            return
+        startObservingCategories(EnumSet.allOf(LibraryCategory::class.java))
+    }
+
+    private fun registeredObserverCategories(): EnumSet<LibraryCategory> {
+        val registered = EnumSet.noneOf(LibraryCategory::class.java)
+        if (songsJob != null) registered.add(LibraryCategory.SONGS)
+        if (albumsJob != null) registered.add(LibraryCategory.ALBUMS)
+        if (artistsJob != null) registered.add(LibraryCategory.ARTISTS)
+        if (foldersJob != null) registered.add(LibraryCategory.FOLDERS)
+        return registered
+    }
+
+    private fun startObservingCategories(categories: Set<LibraryCategory>) {
+        if (LibraryCategory.SONGS in categories) startObservingSongs()
+        if (LibraryCategory.ALBUMS in categories) startObservingAlbums()
+        if (LibraryCategory.ARTISTS in categories) startObservingArtists()
+        if (LibraryCategory.FOLDERS in categories) startObservingFolders()
+    }
+
+    private fun clearTrimRestoreFlag(category: LibraryCategory) {
+        synchronized(categoriesToRestoreLock) {
+            categoriesToRestoreAfterTrim.remove(category)
         }
+    }
 
-        Timber.tag("LibraryStateHolder").d("startObservingLibraryData called.")
-        needsReloadAfterTrim = false
-        observerScope = scope
+    private fun startObservingSongs() {
+        if (songsJob?.isActive == true) return
+        val currentScope = scope ?: return
+        clearTrimRestoreFlag(LibraryCategory.SONGS)
+        observerScope = currentScope
+        Timber.tag("LibraryStateHolder").d("startObservingSongs called.")
 
-        songsJob = scope?.launch {
+        songsJob = currentScope.launch {
             _isLoadingLibrary.value = true
             musicRepository.getAudioFiles().conflate().collect { songs ->
-                val immutableSongs = withContext(Dispatchers.Default) { songs.toImmutableList() }
-                val songsMap = withContext(Dispatchers.Default) { songs.associateBy { it.id } }
+                val (immutableSongs, songsMap) = withContext(Dispatchers.Default) {
+                    val persistentSongs = songs.toPersistentList()
+                    val persistentMap = persistentMapOf<String, Song>().mutate { map ->
+                        for (song in songs) {
+                            map[song.id] = song
+                        }
+                    }
+                    persistentSongs to persistentMap
+                }
 
                 _allSongs.value = immutableSongs
                 _allSongsById.value = songsMap
-
-                sortSongs(_currentSongSortOption.value, persist = false)
                 _isLoadingLibrary.value = false
             }
         }
+    }
 
-        albumsJob = scope?.launch {
+    private fun startObservingAlbums() {
+        if (albumsJob?.isActive == true) return
+        val currentScope = scope ?: return
+        clearTrimRestoreFlag(LibraryCategory.ALBUMS)
+        observerScope = currentScope
+        Timber.tag("LibraryStateHolder").d("startObservingAlbums called.")
+
+        albumsJob = currentScope.launch {
             _isLoadingCategories.value = true
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             kotlinx.coroutines.flow.combine(
@@ -298,8 +349,16 @@ class LibraryStateHolder @Inject constructor(
                 _isLoadingCategories.value = false
             }
         }
+    }
 
-        artistsJob = scope?.launch {
+    private fun startObservingArtists() {
+        if (artistsJob?.isActive == true) return
+        val currentScope = scope ?: return
+        clearTrimRestoreFlag(LibraryCategory.ARTISTS)
+        observerScope = currentScope
+        Timber.tag("LibraryStateHolder").d("startObservingArtists called.")
+
+        artistsJob = currentScope.launch {
             _isLoadingCategories.value = true
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             effectiveStorageFilter.flatMapLatest { filter ->
@@ -312,8 +371,19 @@ class LibraryStateHolder @Inject constructor(
                 _isLoadingCategories.value = false
             }
         }
+    }
 
-        foldersJob = scope?.launch {
+    private fun startObservingFolders() {
+        if (foldersJob?.isActive == true) return
+        val currentScope = scope ?: return
+        clearTrimRestoreFlag(LibraryCategory.FOLDERS)
+        observerScope = currentScope
+        Timber.tag("LibraryStateHolder").d("startObservingFolders called.")
+
+        foldersJob = currentScope.launch {
+            if (_musicFolders.value.isEmpty()) {
+                _isLoadingCategories.value = true
+            }
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             effectiveStorageFilter.flatMapLatest { filter ->
                 musicRepository.getMusicFolders(effectiveFoldersStorageFilter(filter))
@@ -322,36 +392,37 @@ class LibraryStateHolder @Inject constructor(
                     sortFoldersList(folders, _currentFolderSortOption.value).toImmutableList()
                 }
                 _musicFolders.value = sortedFolders
+                _isLoadingCategories.value = false
             }
         }
     }
 
     fun loadSongsFromRepository() {
-        startObservingLibraryData()
+        startObservingSongs()
     }
 
     fun loadAlbumsFromRepository() {
-        startObservingLibraryData()
+        startObservingAlbums()
     }
 
     fun loadArtistsFromRepository() {
-        startObservingLibraryData()
+        startObservingArtists()
     }
 
     fun loadFoldersFromRepository() {
-        startObservingLibraryData()
+        startObservingFolders()
     }
 
     fun loadSongsIfNeeded() {
-        startObservingLibraryData()
+        startObservingSongs()
     }
 
     fun loadAlbumsIfNeeded() {
-        startObservingLibraryData()
+        startObservingAlbums()
     }
 
     fun loadArtistsIfNeeded() {
-        startObservingLibraryData()
+        startObservingArtists()
     }
 
     fun sortSongs(sortOption: SortOption, persist: Boolean = true) {
@@ -376,10 +447,13 @@ class LibraryStateHolder @Inject constructor(
             }
             _currentAlbumSortOption.value = sortOption
 
-            val sorted = withContext(Dispatchers.Default) {
-                sortAlbumsList(_albums.value, sortOption).toImmutableList()
+            val currentAlbums = _albums.value
+            if (currentAlbums.isNotEmpty()) {
+                val sorted = withContext(Dispatchers.Default) {
+                    sortAlbumsList(currentAlbums, sortOption).toImmutableList()
+                }
+                _albums.value = sorted
             }
-            _albums.value = sorted
         }
     }
 
@@ -393,10 +467,13 @@ class LibraryStateHolder @Inject constructor(
             }
             _currentArtistSortOption.value = sortOption
 
-            val sorted = withContext(Dispatchers.Default) {
-                sortArtistsList(_artists.value, sortOption).toImmutableList()
+            val currentArtists = _artists.value
+            if (currentArtists.isNotEmpty()) {
+                val sorted = withContext(Dispatchers.Default) {
+                    sortArtistsList(currentArtists, sortOption).toImmutableList()
+                }
+                _artists.value = sorted
             }
-            _artists.value = sorted
         }
     }
 
@@ -410,10 +487,13 @@ class LibraryStateHolder @Inject constructor(
             }
             _currentFolderSortOption.value = sortOption
 
-            val sorted = withContext(Dispatchers.Default) {
-                sortFoldersList(_musicFolders.value, sortOption).toImmutableList()
+            val currentFolders = _musicFolders.value
+            if (currentFolders.isNotEmpty()) {
+                val sorted = withContext(Dispatchers.Default) {
+                    sortFoldersList(currentFolders, sortOption).toImmutableList()
+                }
+                _musicFolders.value = sorted
             }
-            _musicFolders.value = sorted
         }
     }
 
@@ -565,16 +645,17 @@ class LibraryStateHolder @Inject constructor(
     }
 
     /**
-     * Updates a single song in the in-memory list.
-     * Used effectively after metadata edits to reflect changes immediately.
+     * Updates a single song in the in-memory list using O(log32 n) structural sharing
+     * instead of O(n) full-library list/map rebuilds.
      */
     fun updateSong(updatedSong: Song) {
         _allSongs.update { currentList ->
-            currentList.map { if (it.id == updatedSong.id) updatedSong else it }.toImmutableList()
+            val index = currentList.indexOfFirst { it.id == updatedSong.id }
+            if (index == -1) currentList else currentList.replacingAt(index, updatedSong)
         }
         _allSongsById.update { currentMap ->
             if (updatedSong.id in currentMap) {
-                HashMap(currentMap).apply { put(updatedSong.id, updatedSong) }
+                currentMap.putting(updatedSong.id, updatedSong)
             } else {
                 currentMap
             }
@@ -583,11 +664,12 @@ class LibraryStateHolder @Inject constructor(
 
     fun removeSong(songId: String) {
         _allSongs.update { currentList ->
-            currentList.filter { it.id != songId }.toImmutableList()
+            val index = currentList.indexOfFirst { it.id == songId }
+            if (index == -1) currentList else currentList.removingAt(index)
         }
         _allSongsById.update { currentMap ->
             if (songId in currentMap) {
-                HashMap(currentMap).apply { remove(songId) }
+                currentMap.removing(songId)
             } else {
                 currentMap
             }
@@ -608,33 +690,44 @@ class LibraryStateHolder @Inject constructor(
                 level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE
         if (!shouldReleaseLibraryState) return
 
-        val hasLoadedData =
-            _allSongs.value.isNotEmpty() ||
-                _albums.value.isNotEmpty() ||
-                _artists.value.isNotEmpty() ||
-                _musicFolders.value.isNotEmpty()
-        val hasActiveCollectors =
-            songsJob?.isActive == true ||
-                albumsJob?.isActive == true ||
-                artistsJob?.isActive == true ||
-                foldersJob?.isActive == true
-        if (!hasLoadedData && !hasActiveCollectors) return
+        val toRestore = EnumSet.noneOf(LibraryCategory::class.java)
+        if (_allSongs.value.isNotEmpty() || songsJob?.isActive == true) {
+            toRestore.add(LibraryCategory.SONGS)
+        }
+        if (_albums.value.isNotEmpty() || albumsJob?.isActive == true) {
+            toRestore.add(LibraryCategory.ALBUMS)
+        }
+        if (_artists.value.isNotEmpty() || artistsJob?.isActive == true) {
+            toRestore.add(LibraryCategory.ARTISTS)
+        }
+        if (_musicFolders.value.isNotEmpty() || foldersJob?.isActive == true) {
+            toRestore.add(LibraryCategory.FOLDERS)
+        }
+        if (toRestore.isEmpty()) return
 
         cancelLibraryObservers()
 
         _allSongs.value = persistentListOf()
-        _allSongsById.value = emptyMap()
+        _allSongsById.value = persistentMapOf()
         _albums.value = persistentListOf()
         _artists.value = persistentListOf()
         _musicFolders.value = persistentListOf()
         _isLoadingLibrary.value = false
         _isLoadingCategories.value = false
-        needsReloadAfterTrim = true
+        synchronized(categoriesToRestoreLock) {
+            categoriesToRestoreAfterTrim.addAll(toRestore)
+        }
     }
 
     fun restoreAfterTrimIfNeeded() {
-        if (!needsReloadAfterTrim || scope == null) return
-        startObservingLibraryData()
+        if (scope == null) return
+        val toRestore = synchronized(categoriesToRestoreLock) {
+            if (categoriesToRestoreAfterTrim.isEmpty()) return
+            EnumSet.copyOf(categoriesToRestoreAfterTrim).also {
+                categoriesToRestoreAfterTrim.clear()
+            }
+        }
+        startObservingCategories(toRestore)
     }
 
     private fun cancelLibraryObservers() {

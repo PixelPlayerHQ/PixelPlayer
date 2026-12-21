@@ -14,6 +14,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.shouldRestartCurrentTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.Collections
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -39,11 +40,25 @@ import kotlin.math.abs
 
 @Singleton
 class PlaybackStateHolder @Inject constructor(
-    private val dualPlayerEngine: DualPlayerEngine,
+    private val dualPlayerEngineLazy: dagger.Lazy<DualPlayerEngine>,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val queueStateHolder: QueueStateHolder,
     @param:ApplicationContext private val appContext: Context
 ) {
+    internal constructor(
+        dualPlayerEngine: DualPlayerEngine,
+        userPreferencesRepository: UserPreferencesRepository,
+        queueStateHolder: QueueStateHolder,
+        appContext: Context
+    ) : this(
+        dualPlayerEngineLazy = dagger.Lazy { dualPlayerEngine },
+        userPreferencesRepository = userPreferencesRepository,
+        queueStateHolder = queueStateHolder,
+        appContext = appContext
+    )
+
+    private val dualPlayerEngine: DualPlayerEngine
+        get() = dualPlayerEngineLazy.get()
     companion object {
         private const val TAG = "PlaybackStateHolder"
         private const val DURATION_MISMATCH_TOLERANCE_MS = 1500L
@@ -221,7 +236,7 @@ class PlaybackStateHolder @Inject constructor(
     fun updateStablePlayerState(update: (StablePlayerState) -> StablePlayerState) {
         _stablePlayerState.update { current ->
             val updated = update(current)
-            if (updated.currentMediaItemIndex == -1) {
+            if (updated.currentMediaItemIndex == -1 && (mediaController != null || updated.currentSong != null)) {
                 if (dualPlayerEngine.isUsingWindowedQueue()) {
                     updated.copy(currentMediaItemIndex = dualPlayerEngine.getCurrentAbsoluteIndex())
                 } else {
@@ -1094,7 +1109,7 @@ class PlaybackStateHolder @Inject constructor(
                 rules = rules
             )
         }
-        val untagged = List<String?>(shuffled.size) { null }
+        val untagged = Collections.nCopies<String?>(shuffled.size, null)
         val wasPlaying = player.isPlaying
         val applied = applyQueueAroundCurrent(
             player = player,
@@ -1110,7 +1125,7 @@ class PlaybackStateHolder @Inject constructor(
             return
         }
 
-        queueStateHolder.setOriginalQueueOrder(source, List(source.size) { null })
+        queueStateHolder.setOriginalQueueOrder(source, Collections.nCopies<String?>(source.size, null))
         updateQueueNameCallback(appContext.getString(R.string.shuffle_mode_library_queue_name))
         updateQueueCallback(shuffled)
         _stablePlayerState.update { it.copy(isShuffleEnabled = true) }

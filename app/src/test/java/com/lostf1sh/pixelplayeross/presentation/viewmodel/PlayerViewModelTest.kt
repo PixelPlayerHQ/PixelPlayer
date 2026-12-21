@@ -214,7 +214,6 @@ class PlayerViewModelTest {
         coEvery { mockMusicRepository.getFavoriteSongIdsSorted(any(), any()) } returns emptyList()
         every { mockLyricsStateHolder.songUpdates } returns MutableSharedFlow()
 
-        val sessionToken = mockk<SessionToken>(relaxed = true)
         mockMediaControllerFactory = mockk(relaxed = true)
         
         mockController = mockk(relaxed = true)
@@ -230,8 +229,13 @@ class PlayerViewModelTest {
             runnable.run()
         }
         every { mockMediaControllerFactory.create(any(), any(), any()) } returns mockFuture
-        
-        playerViewModel = PlayerViewModel(
+
+        playerViewModel = createViewModel(testDispatchers)
+    }
+
+    private fun createViewModel(dispatchers: DispatcherProvider): PlayerViewModel {
+        val sessionToken = mockk<SessionToken>(relaxed = true)
+        return PlayerViewModel(
             mockContext,
             mockMusicRepository,
             mockUserPreferencesRepository,
@@ -261,8 +265,98 @@ class PlayerViewModelTest {
             mockPlaylistSelectionStateHolder,
             sessionToken,
             mockMediaControllerFactory,
-            testDispatchers
+            dispatchers
         )
+    }
+
+    /** Runs work on [delegate] unless held, so a test can keep background work from finishing. */
+    private class HoldableDispatcher(private val delegate: CoroutineDispatcher) : CoroutineDispatcher() {
+        private val held = ArrayDeque<Pair<kotlin.coroutines.CoroutineContext, Runnable>>()
+        var holding = false
+
+        override fun dispatch(context: kotlin.coroutines.CoroutineContext, block: Runnable) {
+            if (holding) held.addLast(context to block) else delegate.dispatch(context, block)
+        }
+
+        fun release() {
+            holding = false
+            while (held.isNotEmpty()) {
+                val (context, block) = held.removeFirst()
+                delegate.dispatch(context, block)
+            }
+        }
+    }
+
+    @Test
+    fun `controller queue sync keeps the published queue until the rest of it is attached`() = runTest {
+        val songs = List(3) { index ->
+            Song(
+                id = "$index", title = "Song $index", artist = "Artist", artistId = 1L,
+                album = "Album", albumId = 1L, path = "/storage/emulated/0/Music/$index.mp3",
+                contentUriString = "content://media/external/audio/media/$index",
+                albumArtUriString = null, duration = 180_000L, mimeType = "audio/mpeg",
+                bitrate = 320_000, sampleRate = 44_100
+            )
+        }
+        mockkStatic(Uri::class)
+        val playbackUri = mockk<Uri>(relaxed = true)
+        every { Uri.parse(any()) } returns playbackUri
+        every { playbackUri.scheme } returns "content"
+        coEvery { mockDualPlayerEngine.resolveMediaItem(any()) } answers { firstArg() }
+        every { mockController.currentMediaItem } returns null
+        every { mockLibraryStateHolder.allSongsById } returns MutableStateFlow(songs.associateBy { it.id })
+
+        val player = mockk<Player>(relaxed = true)
+        val playerItems = mutableListOf<MediaItem>()
+        every { mockDualPlayerEngine.masterPlayer } returns player
+        every { mockDualPlayerEngine.isUsingWindowedQueue() } returns true
+        var fullQueueReads = 0
+        every { mockDualPlayerEngine.getFullQueue() } answers {
+            fullQueueReads++
+            playerItems.toList()
+        }
+        every { player.currentMediaItem } answers { playerItems.firstOrNull() }
+        every { player.mediaItemCount } answers { playerItems.size }
+        every { player.getMediaItemAt(any()) } answers { playerItems[firstArg<Int>()] }
+        every { player.addMediaItems(any(), any()) } answers { playerItems.addAll(firstArg(), secondArg()) }
+
+        val defaultDispatcher = HoldableDispatcher(testDispatcher)
+        val viewModel = createViewModel(object : DispatcherProvider {
+            override val main: CoroutineDispatcher = testDispatcher
+            override val io: CoroutineDispatcher = testDispatcher
+            override val default: CoroutineDispatcher = defaultDispatcher
+        })
+        advanceUntilIdle()
+        val listeners = mutableListOf<Player.Listener>()
+        verify { mockController.addListener(capture(listeners)) }
+        val controllerListener = listeners.last()
+
+        every { player.setMediaItem(any(), 0L) } answers {
+            playerItems.clear()
+            playerItems.add(firstArg())
+            // Preparing the rest of the queue takes a while, and the one-item timeline reaches
+            // the controller meanwhile.
+            defaultDispatcher.holding = true
+            controllerListener.onTimelineChanged(
+                androidx.media3.common.Timeline.EMPTY,
+                Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED
+            )
+        }
+        fullQueueReads = 0
+
+        viewModel.playSongs(songsToPlay = songs, startSong = songs.first(), queueName = "Album")
+        advanceTimeBy(500)
+        runCurrent()
+
+        assertEquals(songs.map { it.id }, viewModel.playerUiState.value.currentPlaybackQueue.map { it.id })
+        assertEquals(0, fullQueueReads)
+
+        defaultDispatcher.release()
+        advanceUntilIdle()
+
+        assertEquals(songs.map { it.id }, playerItems.map { it.mediaId })
+        assertEquals(songs.map { it.id }, viewModel.playerUiState.value.currentPlaybackQueue.map { it.id })
+        assertTrue(fullQueueReads > 0)
     }
 
     @AfterEach

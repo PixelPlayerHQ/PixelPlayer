@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.service
 import android.app.BackgroundServiceStartNotAllowedException
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.PendingIntent
+import android.content.ComponentCallbacks2
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -111,7 +112,9 @@ import kotlin.math.abs
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -294,6 +297,16 @@ class MusicService : MediaLibraryService() {
         private const val DEFERRED_SERVICE_STARTUP_WORK_DELAY_MS = 1_000L
         private const val PAUSED_RESTORE_PREPARE_QUEUE_LIMIT = 50
         private val pendingTemporaryForegroundStarts = AtomicInteger(0)
+
+        /** Session of the live service instance; a new instance must not collide with a stale one. */
+        private val activeMediaSession = AtomicReference<MediaLibrarySession?>(null)
+
+        private fun releaseLingeringMediaSession() {
+            val lingering = activeMediaSession.getAndSet(null) ?: return
+            Timber.tag(TAG).w("Releasing lingering MediaLibrarySession before creating a new session")
+            runCatching { lingering.release() }
+                .onFailure { Timber.tag(TAG).w(it, "Failed to release lingering MediaLibrarySession") }
+        }
 
         private const val DEFAULT_STREAM_BUFFER_SIZE = 8 * 1024
         private const val WIDGET_ART_FAILURE_RETRY_MS = 30_000L
@@ -926,10 +939,7 @@ class MusicService : MediaLibraryService() {
         val initialSessionPlayer = wrapSessionPlayer(engine.masterPlayer).also {
             it.addListener(playerListener)
         }
-        mediaSession = MediaLibrarySession.Builder(this, initialSessionPlayer, callback)
-            .setSessionActivity(getOpenAppPendingIntent())
-            .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
-            .build()
+        mediaSession = buildMediaLibrarySession(initialSessionPlayer, callback)
 
         val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
             it.setSmallIcon(R.drawable.monochrome_player)
@@ -1170,40 +1180,100 @@ class MusicService : MediaLibraryService() {
         stopPlaybackAndUnload(reason = "task_removed")
     }
 
-    override fun onDestroy() {
-        PlaybackActivityTracker.setPlaybackActive(false)
-        com.lostf1sh.pixelplayeross.data.provider.SharedArtworkContentProvider.clearPublishedSessionArtwork()
-        listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
-        reportNavidromePlayback("stopped")
-        stopNavidromePlaybackReporting()
-        flushPendingPlaybackSnapshotOnDestroy()
-        playbackSnapshotPersistJob?.cancel()
-        mediaSessionButtonRefreshJob?.cancel()
-        followUpMediaSessionUiRefreshJob?.cancel()
-        debouncedWidgetUpdateJob?.cancel()
-        unregisterHeadsetReconnectMonitor()
-        replayGainProcessor.cancel()
+    /**
+     * Builds the session, releasing one a previous service instance left behind. If Media3 still
+     * holds the default session id, retries with a unique one instead of crashing the service.
+     */
+    private fun buildMediaLibrarySession(
+        player: Player,
+        callback: MediaLibrarySession.Callback
+    ): MediaLibrarySession {
+        releaseLingeringMediaSession()
+        val sessionActivity = getOpenAppPendingIntent()
+        val bitmapLoader = CoilBitmapLoader(this, serviceScope)
 
-        sleepTimerController.release()
-        engine.removePlayerSwapListener(playerSwapListener)
-        engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
-        engine.removeTransitionFinishedListener(transitionFinishedListener)
-        engine.setOnPlayerAboutToBeReleasedListener {}
-        mediaSession?.player?.removeListener(playerListener)
-        engine.masterPlayer.removeListener(playerListener)
-
-        mediaSession?.run {
-            release()
-            mediaSession = null
+        fun createSession(sessionId: String? = null): MediaLibrarySession {
+            val builder = MediaLibrarySession.Builder(this, player, callback)
+                .setSessionActivity(sessionActivity)
+                .setBitmapLoader(bitmapLoader)
+            if (sessionId != null) builder.setId(sessionId)
+            return builder.build()
         }
-        externalAudioEffectSession.close()
-        playlistEqController.release()
-        engine.release()
-        controller.release()
-        serviceScope.cancel()
-        Thread.currentThread().setUncaughtExceptionHandler(previousMainThreadExceptionHandler)
-        previousMainThreadExceptionHandler = null
-        super.onDestroy()
+
+        val session = try {
+            createSession()
+        } catch (e: IllegalStateException) {
+            if (e.message?.contains("Session ID must be unique") != true) throw e
+            val fallbackId = "pixelplayer-${UUID.randomUUID()}"
+            Timber.tag(TAG).w(e, "Default MediaLibrarySession id in use; retrying with id=%s", fallbackId)
+            createSession(fallbackId)
+        }
+        activeMediaSession.set(session)
+        return session
+    }
+
+    /** Runs one teardown step so a failure cannot keep the later ones from running. */
+    private inline fun runDestroyStep(name: String, step: () -> Unit) {
+        runCatching(step).onFailure { Timber.tag(TAG).w(it, "onDestroy: %s failed", name) }
+    }
+
+    override fun onDestroy() {
+        try {
+            PlaybackActivityTracker.setPlaybackActive(false)
+            runDestroyStep("clear published artwork") {
+                com.lostf1sh.pixelplayeross.data.provider.SharedArtworkContentProvider.clearPublishedSessionArtwork()
+            }
+            runDestroyStep("finalize listening session") {
+                listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
+            }
+            runDestroyStep("report Navidrome stop") { reportNavidromePlayback("stopped") }
+            stopNavidromePlaybackReporting()
+            runDestroyStep("flush playback snapshot") { flushPendingPlaybackSnapshotOnDestroy() }
+            playbackSnapshotPersistJob?.cancel()
+            mediaSessionButtonRefreshJob?.cancel()
+            followUpMediaSessionUiRefreshJob?.cancel()
+            debouncedWidgetUpdateJob?.cancel()
+            runDestroyStep("unregister headset monitor") { unregisterHeadsetReconnectMonitor() }
+            replayGainProcessor.cancel()
+
+            runDestroyStep("release sleep timer") { sleepTimerController.release() }
+            engine.removePlayerSwapListener(playerSwapListener)
+            engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
+            engine.removeTransitionFinishedListener(transitionFinishedListener)
+            engine.setOnPlayerAboutToBeReleasedListener {}
+            runDestroyStep("remove session player listener") { mediaSession?.player?.removeListener(playerListener) }
+            runDestroyStep("remove engine player listener") { engine.masterPlayer.removeListener(playerListener) }
+        } finally {
+            // Whatever failed above, the session is released: a leaked one blocks the next
+            // service instance from creating its own.
+            mediaSession?.let { session ->
+                mediaSession = null
+                activeMediaSession.compareAndSet(session, null)
+                runDestroyStep("release media session") { session.release() }
+            }
+            runDestroyStep("close audio effect session") { externalAudioEffectSession.close() }
+            runDestroyStep("release playlist EQ") { playlistEqController.release() }
+            runDestroyStep("release engine") { engine.release() }
+            runDestroyStep("release controller") { controller.release() }
+            serviceScope.cancel()
+            Thread.currentThread().setUncaughtExceptionHandler(previousMainThreadExceptionHandler)
+            previousMainThreadExceptionHandler = null
+            super.onDestroy()
+        }
+    }
+
+    @Suppress("DEPRECATION") // TRIM_MEMORY_RUNNING_LOW: the threshold also covers every higher level.
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // The widget artwork is held twice (the bytes cache and the last PlayerInfo); both are
+        // rebuilt by the next widget update.
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            Timber.tag(TAG).d("onTrimMemory(level=%d): releasing widget artwork caches", level)
+            cachedWidgetArtSourceKey = null
+            cachedWidgetArtResolvedUri = null
+            cachedWidgetArtBytes = null
+            lastWidgetPlayerInfo = null
+        }
     }
 
     private fun getNavidromeId(mediaItem: MediaItem?): String? {

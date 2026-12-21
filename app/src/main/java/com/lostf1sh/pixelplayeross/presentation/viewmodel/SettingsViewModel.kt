@@ -98,6 +98,9 @@ data class SettingsUiState(
     val bluetoothAutoPlay: Boolean = false,
     val bluetoothAutoPlaySource: AutoPlaySource = AutoPlaySource.DEFAULT,
     val qsTilePlaySource: AutoPlaySource = AutoPlaySource.DEFAULT,
+    val allowAutomationApps: Boolean = false,
+    val shuffleFavorLiked: Boolean = false,
+    val shuffleSpreadArtists: Boolean = false,
     val showQueueHistory: Boolean = true,
     val isCrossfadeEnabled: Boolean = false,
     val smartCrossfadeEnabled: Boolean = false,
@@ -641,6 +644,23 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            combine(
+                userPreferencesRepository.allowAutomationAppsFlow,
+                userPreferencesRepository.shuffleFavorLikedFlow,
+                userPreferencesRepository.shuffleSpreadArtistsFlow,
+                ::Triple
+            ).collect { (automation, favorLiked, spreadArtists) ->
+                _uiState.update {
+                    it.copy(
+                        allowAutomationApps = automation,
+                        shuffleFavorLiked = favorLiked,
+                        shuffleSpreadArtists = spreadArtists
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.minSongDurationFlow.collect { duration ->
                 _uiState.update { it.copy(minSongDuration = duration) }
             }
@@ -989,6 +1009,24 @@ class SettingsViewModel @Inject constructor(
     fun setPlaybackSpeed(speed: Float) {
         viewModelScope.launch {
             userPreferencesRepository.setPlaybackSpeed(speed)
+        }
+    }
+
+    fun setAllowAutomationApps(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAllowAutomationApps(enabled)
+        }
+    }
+
+    fun setShuffleFavorLiked(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShuffleFavorLiked(enabled)
+        }
+    }
+
+    fun setShuffleSpreadArtists(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShuffleSpreadArtists(enabled)
         }
     }
 

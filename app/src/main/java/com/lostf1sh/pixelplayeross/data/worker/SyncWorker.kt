@@ -772,6 +772,7 @@ constructor(
         
         val allCrossRefs = mutableListOf<SongArtistCrossRef>()
         val artistTrackCounts = mutableMapOf<Long, Int>()
+        val touchedArtistIds = HashSet<Long>()
         val fallbackSources = if (groupAlbumsByTitle && songs.any { buildTitleOnlyAlbumKey(it.entity.albumName) == null }) {
             existingAlbums.filter { buildTitleOnlyAlbumKey(it.title) == null }.map { it.id }.chunked(500)
                 .flatMap { musicDao.getLocalAlbumGroupingSources(it) }
@@ -824,12 +825,15 @@ constructor(
                 artistNameToId[effectiveAlbumArtistName] = nextArtistId.getAndIncrement()
             }
             val albumArtistId = artistNameToId[effectiveAlbumArtistName] ?: primaryArtistId
+            touchedArtistIds.add(primaryArtistId)
+            touchedArtistIds.add(albumArtistId)
 
             allArtistsForSong.forEachIndexed { index, artistName ->
                 val normalizedName = artistName.trim()
                 val artistId = artistNameToId[normalizedName]
                 if (artistId != null) {
                     val isPrimary = (index == 0)
+                    touchedArtistIds.add(artistId)
                     allCrossRefs.add(
                             SongArtistCrossRef(
                                     songId = song.id,
@@ -860,18 +864,6 @@ constructor(
             )
         }
 
-        val artistEntities = artistNameToId.map { (name, id) ->
-            val count = artistTrackCounts[id] ?: 0
-            val metadata = existingArtistMetadata[id]
-            ArtistEntity(
-                id = id,
-                name = name,
-                trackCount = count,
-                imageUrl = metadata?.first,
-                customImageUri = metadata?.second
-            )
-        }
-        
         val storedAlbumTracks = if (includeUnchangedAlbumTracks) {
             val affectedAlbumIds = songs.mapNotNullTo(correctedSongs.mapTo(hashSetOf(), SongEntity::albumId)) {
                 it.previousAlbumId
@@ -899,6 +891,7 @@ constructor(
                  artistDelimiters = artistDelimiters,
                  wordDelimiters = wordDelimiters
              )
+             touchedArtistIds.add(determinedAlbumArtistId)
              val metadataAlbumArtist = songsInAlbum
                  .mapNotNull { song ->
                      song.albumArtist?.takeIf { it.isNotBlank() }
@@ -919,6 +912,19 @@ constructor(
                  year = firstSong.year,
                  albumArtist = metadataAlbumArtist
              )
+        }
+
+        val artistEntities = artistNameToId.mapNotNull { (name, id) ->
+            if (id !in touchedArtistIds && id <= initialMaxArtistId) return@mapNotNull null
+            val count = artistTrackCounts[id] ?: 0
+            val metadata = existingArtistMetadata[id]
+            ArtistEntity(
+                id = id,
+                name = name,
+                trackCount = count,
+                imageUrl = metadata?.first,
+                customImageUri = metadata?.second
+            )
         }
 
         return MultiArtistProcessResult(
@@ -1371,7 +1377,12 @@ constructor(
             forceEmbeddedTagRead: Boolean,
             forceAlbumArtRefresh: Boolean
     ): ScannedSong {
-        val parentDir = java.io.File(raw.filePath).parent ?: ""
+        val lastSlash = raw.filePath.lastIndexOf('/')
+        val parentDir = when {
+            lastSlash > 0 -> raw.filePath.substring(0, lastSlash)
+            lastSlash == 0 -> "/"
+            else -> ""
+        }
         val contentUriString =
                 ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, raw.id)
                         .toString()
@@ -1553,8 +1564,13 @@ constructor(
                     null
                 }
                 if (data != null) {
-                    val parentPath = File(data).parent
-                    if (parentPath != null && directoryResolver.isBlocked(File(parentPath).absolutePath)) {
+                    val lastSlash = data.lastIndexOf('/')
+                    val parentPath = when {
+                        lastSlash > 0 && data.startsWith('/') -> data.substring(0, lastSlash)
+                        lastSlash >= 0 -> File(data).parent?.let { File(it).absolutePath }
+                        else -> null
+                    }
+                    if (parentPath != null && directoryResolver.isBlocked(parentPath)) {
                         continue
                     }
                 }

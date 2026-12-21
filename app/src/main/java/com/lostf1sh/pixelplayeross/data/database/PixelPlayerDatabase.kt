@@ -21,14 +21,13 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PlaylistSongEntity::class,
         NavidromeSongEntity::class,
         NavidromePlaylistEntity::class,
-        NavidromeLegacySongIdEntity::class,
         JellyfinSongEntity::class,
         JellyfinPlaylistEntity::class,
         ListenBrainzPendingListenEntity::class,
         AudioBookmarkEntity::class,
         OfflineTrackEntity::class
     ],
-    version = 8,
+    version = 1,
     exportSchema = true
 )
 abstract class PixelPlayerDatabase : RoomDatabase() {
@@ -155,13 +154,14 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
 
                 override fun onOpen(db: SupportSQLiteDatabase) {
                     super.onOpen(db)
-                    // Tune SQLite for WAL throughput and low fsync stalls. Using query() rather
-                    // than execSQL() keeps compatibility with Android SQLite wrappers that reject
-                    // row-returning PRAGMAs in execSQL().
-                    runCatching { db.query("PRAGMA synchronous = NORMAL").close() }
-                    runCatching { db.query("PRAGMA temp_store = MEMORY").close() }
-                    runCatching { db.query("PRAGMA cache_size = -8000").close() }
-                    runCatching { db.query("PRAGMA busy_timeout = 5000").close() }
+                    // Tune SQLite for WAL throughput and low fsync stalls. Using query() with
+                    // moveToFirst() ensures row-returning PRAGMAs (such as mmap_size and
+                    // busy_timeout) execute reliably across Android SQLite wrappers (API 30+).
+                    runCatching { db.query("PRAGMA synchronous = NORMAL").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA temp_store = MEMORY").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA cache_size = -16000").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA mmap_size = 67108864").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA busy_timeout = 5000").use { it.moveToFirst() } }
                 }
             }
         }

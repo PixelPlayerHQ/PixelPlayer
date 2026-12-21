@@ -34,19 +34,20 @@ object SourceType {
     tableName = "songs",
     indices = [
         Index(value = ["title"], unique = false),
-        Index(value = ["album_id"], unique = false),
-        Index(value = ["artist_id"], unique = false),
+        Index(value = ["album_id", "source_type", "parent_directory_path"], unique = false),
+        Index(value = ["artist_id", "parent_directory_path"], unique = false),
         Index(value = ["artist_name"], unique = false),
-        Index(value = ["genre"], unique = false),
+        Index(value = ["genre", "parent_directory_path"], unique = false),
         Index(value = ["file_path"], unique = false),
         Index(value = ["content_uri_string"], unique = false),
         Index(value = ["album_art_uri_string"], unique = false),
         Index(value = ["date_added"], unique = false),
         Index(value = ["duration"], unique = false),
         Index(value = ["source_type", "album_id"], unique = false),
-        Index(value = ["album_artist_id"], unique = false),
+        Index(value = ["source_type", "content_uri_string"], unique = false),
+        Index(value = ["album_artist_id", "source_type", "parent_directory_path"], unique = false),
         Index(value = ["parent_directory_path", "source_type", "album_id"], unique = false),
-        Index(value = ["parent_directory_path", "source_type", "id"], unique = false)
+        Index(value = ["parent_directory_path", "title", "source_type", "album_art_uri_string"], unique = false)
     ],
     foreignKeys = [
         ForeignKey(

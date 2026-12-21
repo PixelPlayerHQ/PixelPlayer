@@ -20,10 +20,6 @@ import javax.inject.Singleton
  * Android backups and from the app's settings backup, so secrets never leave the device).
  *
  * The same file holds per-account favourite sync state under account-key-prefixed keys ([prefs]).
- *
- * On first use it migrates the single account of the previous version (fixed `server_url`,
- * `username`, … keys) into the list, marked [NavidromeAccountRecord.legacyIds], and records that
- * the database half of that migration ([NavidromeLegacyDataMigration]) is still due.
  */
 @Singleton
 class NavidromeAccountStore internal constructor(
@@ -40,20 +36,10 @@ class NavidromeAccountStore internal constructor(
     /** Every saved account, enabled or not, in the order they were added. */
     val accounts: StateFlow<List<NavidromeAccountRecord>> = _accounts.asStateFlow()
 
-    /** The account migrated from the single-server version, which legacy `navidrome://<id>` URIs belong to. */
+    /** The account legacy `navidrome://<id>` URIs (e.g. from restored OSS backups) resolve to. */
     val legacyAccountId: String?
         get() = _accounts.value.firstOrNull { it.legacyIds }?.id
-
-    /**
-     * Whether the database half of the single-server migration is still due, and for which
-     * account: null when done, `""` when no account was saved (leftover rows are dropped).
-     */
-    val pendingLegacyDataMigration: String?
-        get() = prefs.getString(KEY_PENDING_DATA_MIGRATION, null)
-
-    fun markLegacyDataMigrated() {
-        prefs.edit { remove(KEY_PENDING_DATA_MIGRATION) }
-    }
+            ?: _accounts.value.singleOrNull { it.enabled }?.id
 
     fun get(accountId: String): NavidromeAccountRecord? = _accounts.value.firstOrNull { it.id == accountId }
 
@@ -88,7 +74,6 @@ class NavidromeAccountStore internal constructor(
         prefs.edit {
             prefs.all.keys.filter { stored -> stored.contains("|${key.value}|") || stored.endsWith("|${key.value}") }
                 .forEach(::remove)
-            if (pendingLegacyDataMigration == accountId) putString(KEY_PENDING_DATA_MIGRATION, "")
         }
         write(remaining)
     }
@@ -105,7 +90,6 @@ class NavidromeAccountStore internal constructor(
         prefs.edit {
             putString(KEY_ACCOUNTS, NavidromeAccountCodec.encode(accounts))
             LEGACY_KEYS.forEach(::remove)
-            putString(KEY_PENDING_DATA_MIGRATION, legacy?.id.orEmpty())
         }
         if (legacy != null) Timber.i("NavidromeAccounts: migrated the saved account to the account list")
         return accounts
@@ -133,7 +117,6 @@ class NavidromeAccountStore internal constructor(
     internal companion object {
         private const val PREFS_NAME = "navidrome_prefs"
         private const val KEY_ACCOUNTS = "accounts_v1"
-        private const val KEY_PENDING_DATA_MIGRATION = "pending_legacy_data_migration"
 
         internal const val LEGACY_SERVER_URL = "server_url"
         internal const val LEGACY_USERNAME = "username"

@@ -34,7 +34,6 @@ class CloudSyncCoordinator @Inject constructor(
      * sync next to it.
      */
     private suspend fun syncNavidromeData() {
-        navidromeAccounts.awaitDataReady()
         navidromeAccounts.enabledRepositories.value.forEach { repository ->
             try {
                 repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()

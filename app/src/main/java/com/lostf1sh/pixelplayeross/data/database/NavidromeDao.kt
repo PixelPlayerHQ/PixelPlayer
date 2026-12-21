@@ -114,52 +114,10 @@ interface NavidromeDao {
     @Query("DELETE FROM navidrome_playlists WHERE account_id = :accountId")
     suspend fun clearAccountPlaylists(accountId: String)
 
-    @Query("SELECT navidrome_id, unified_id FROM navidrome_legacy_song_ids WHERE account_id = :accountId")
-    suspend fun getLegacySongIds(accountId: String): List<NavidromeLegacySongIdRow>
-
-    @Query("DELETE FROM navidrome_legacy_song_ids WHERE account_id = :accountId")
-    suspend fun clearLegacySongIds(accountId: String)
-
-    /** Removes every cached row and remembered id of [accountId]. */
+    /** Removes every cached row of [accountId]. */
     @Transaction
     suspend fun clearAccount(accountId: String) {
         clearAccountSongs(accountId)
         clearAccountPlaylists(accountId)
-        clearLegacySongIds(accountId)
-    }
-
-    /**
-     * Gives the rows the v7 -> v8 migration left without an account to [accountId], the account
-     * migrated from the single-server version; [accountId] null drops them (no account was saved).
-     */
-    @Transaction
-    suspend fun adoptUnassignedRows(accountId: String?) {
-        if (accountId == null) {
-            clearAccount(UNASSIGNED_ACCOUNT_ID)
-            return
-        }
-        assignSongs(accountId)
-        assignPlaylists(accountId)
-        assignLegacySongIds(accountId)
-    }
-
-    @Query("UPDATE OR REPLACE navidrome_songs SET account_id = :accountId WHERE account_id = ''")
-    suspend fun assignSongs(accountId: String)
-
-    @Query("UPDATE OR REPLACE navidrome_playlists SET account_id = :accountId WHERE account_id = ''")
-    suspend fun assignPlaylists(accountId: String)
-
-    @Query("UPDATE OR REPLACE navidrome_legacy_song_ids SET account_id = :accountId WHERE account_id = ''")
-    suspend fun assignLegacySongIds(accountId: String)
-
-    companion object {
-        /** What the v7 -> v8 migration tags existing rows with until the app knows their account. */
-        const val UNASSIGNED_ACCOUNT_ID = ""
     }
 }
-
-/** A remembered legacy id: server song id to unified id. */
-data class NavidromeLegacySongIdRow(
-    @androidx.room.ColumnInfo(name = "navidrome_id") val navidromeId: String,
-    @androidx.room.ColumnInfo(name = "unified_id") val unifiedId: Long
-)

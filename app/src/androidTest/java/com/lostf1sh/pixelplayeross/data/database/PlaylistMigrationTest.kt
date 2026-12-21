@@ -21,26 +21,18 @@ class PlaylistMigrationTest {
 
     @Test
     @Throws(IOException::class)
-    fun migrationFromFiveToSixPreservesRowsAndAllowsRepeatedSongs() {
-        migrationHelper.createDatabase(DATABASE_NAME, 5).apply {
-            execSQL(
+    fun v1PlaylistSongsSchemaAllowsRepeatedSongsInOrder() {
+        migrationHelper.createDatabase(DATABASE_NAME, 1).use { database ->
+            database.execSQL(
+                "INSERT INTO playlists (id, name, created_at, last_modified, is_queue_generated, source) " +
+                    "VALUES ('playlist-1', 'Mix', 1, 1, 0, 'LOCAL')"
+            )
+            database.execSQL(
                 "INSERT INTO playlist_songs (playlist_id, song_id, sort_order) VALUES " +
                     "('playlist-1', 'intro', 0), " +
                     "('playlist-1', 'chorus', 1), " +
-                    "('playlist-1', 'outro', 2)"
-            )
-            close()
-        }
-
-        migrationHelper.runMigrationsAndValidate(
-            name = DATABASE_NAME,
-            version = 6,
-            validateDroppedTables = true,
-            MIGRATION_5_6,
-        ).use { database ->
-            database.execSQL(
-                "INSERT INTO playlist_songs (playlist_id, song_id, sort_order) " +
-                    "VALUES ('playlist-1', 'chorus', 3)"
+                    "('playlist-1', 'outro', 2), " +
+                    "('playlist-1', 'chorus', 3)"
             )
 
             assertThat(database.playlistSongIds("playlist-1"))
@@ -51,28 +43,25 @@ class PlaylistMigrationTest {
 
     @Test
     @Throws(IOException::class)
-    fun migrationFromSixToSevenUpdatesIndexesAndPrunesOrphanedPlaylistSongs() {
-        migrationHelper.createDatabase(DATABASE_NAME_V7, 6).apply {
-            execSQL(
-                "INSERT INTO playlists (id, name, created_at, last_modified, is_queue_generated, source) " +
-                    "VALUES ('valid-playlist', 'Mix', 1, 1, 0, 'LOCAL')"
-            )
-            execSQL(
-                "INSERT INTO playlist_songs (playlist_id, song_id, sort_order) VALUES " +
-                    "('valid-playlist', 'song-1', 0), " +
-                    "('deleted-playlist', 'orphan-song', 0)"
-            )
-            close()
-        }
+    fun v1SchemaExportsExpectedCoveringIndexes() {
+        migrationHelper.createDatabase(DATABASE_NAME_INDEXES, 1).use { database ->
+            val indexNames = database.query(
+                "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name IN ('songs', 'offline_tracks')"
+            ).use { cursor ->
+                buildSet {
+                    while (cursor.moveToNext()) add(cursor.getString(0))
+                }
+            }
 
-        migrationHelper.runMigrationsAndValidate(
-            name = DATABASE_NAME_V7,
-            version = 7,
-            validateDroppedTables = true,
-            MIGRATION_6_7,
-        ).use { database ->
-            assertThat(database.playlistSongIds("valid-playlist")).containsExactly("song-1")
-            assertThat(database.playlistSongIds("deleted-playlist")).isEmpty()
+            assertThat(indexNames).containsAtLeast(
+                "index_songs_album_id_source_type_parent_directory_path",
+                "index_songs_artist_id_parent_directory_path",
+                "index_songs_album_artist_id_source_type_parent_directory_path",
+                "index_songs_genre_parent_directory_path",
+                "index_songs_parent_directory_path_title_source_type_album_art_uri_string",
+                "index_songs_source_type_content_uri_string",
+                "index_offline_tracks_state_created_at",
+            )
         }
     }
 
@@ -88,7 +77,7 @@ class PlaylistMigrationTest {
     }
 
     private companion object {
-        const val DATABASE_NAME = "playlist-migration-test"
-        const val DATABASE_NAME_V7 = "playlist-migration-v6-v7-test"
+        const val DATABASE_NAME = "playlist-v1-schema-test"
+        const val DATABASE_NAME_INDEXES = "playlist-v1-indexes-test"
     }
 }

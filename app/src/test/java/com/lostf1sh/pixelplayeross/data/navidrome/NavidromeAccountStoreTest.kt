@@ -31,7 +31,6 @@ class NavidromeAccountStoreTest {
         assertThat(account.authMethod).isEqualTo(NavidromeAuthMethod.PASSWORD)
         assertThat(account.legacyIds).isTrue()
         assertThat(store.legacyAccountId).isEqualTo(account.id)
-        assertThat(store.pendingLegacyDataMigration).isEqualTo(account.id)
         assertThat(map.keys).containsNoneOf("server_url", "username", "password", "auth_method")
         // Per-account state stored under the account key stays.
         assertThat(map).containsKey("favorite_sync_choice|https://music.example|alice")
@@ -42,11 +41,11 @@ class NavidromeAccountStoreTest {
     }
 
     @Test
-    fun `without a saved account the list starts empty and only leftovers are cleaned up`() {
+    fun `without a saved account the list starts empty`() {
         val store = NavidromeAccountStore(mapBackedPrefs(mutableMapOf()))
 
         assertThat(store.accounts.value).isEmpty()
-        assertThat(store.pendingLegacyDataMigration).isEmpty()
+        assertThat(store.legacyAccountId).isNull()
     }
 
     @Test
@@ -70,15 +69,13 @@ class NavidromeAccountStoreTest {
     }
 
     @Test
-    fun `legacy uris are rewritten to the migrated account keeping their size`() {
-        val account = "0123456789abcdef"
+    fun `legacy uris resolve to the sole enabled account when no legacyIds account exists`() {
+        val store = NavidromeAccountStore(mapBackedPrefs(mutableMapOf()))
+        val a = store.upsert(record("https://a.example", "alice"))
+        assertThat(store.legacyAccountId).isEqualTo(a.id)
 
-        assertThat(NavidromeLegacyDataMigration.canonicalSongUri("navidrome://s%3A1", account))
-            .isEqualTo("navidrome://$account/s%3A1")
-        assertThat(NavidromeLegacyDataMigration.canonicalSongUri("navidrome://$account/s1", account))
-            .isEqualTo("navidrome://$account/s1")
-        assertThat(NavidromeLegacyDataMigration.canonicalCoverUri("navidrome_cover://al-1?size=300", account))
-            .isEqualTo("navidrome_cover://$account/al-1?size=300")
-        assertThat(NavidromeLegacyDataMigration.canonicalCoverUri("content://x", account)).isEqualTo("content://x")
+        // Once two accounts are enabled, legacy URIs are ambiguous and do not guess.
+        store.upsert(record("https://b.example", "bob"))
+        assertThat(store.legacyAccountId).isNull()
     }
 }

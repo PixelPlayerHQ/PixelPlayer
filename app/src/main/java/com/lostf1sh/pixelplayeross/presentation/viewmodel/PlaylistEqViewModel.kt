@@ -34,7 +34,7 @@ class PlaylistEqViewModel @Inject constructor(
             EqualizerPreset.ALL_PRESETS.toImmutableList()
         )
 
-    /** Playlist id to assigned preset name. */
+    /** Playlist id to assigned preset id. */
     val presetNames: StateFlow<Map<String, String>> = assignments
         .map { it.presetNames }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())

@@ -43,6 +43,12 @@ private const val StretchQuantile = 0.1f
 /** Most of the loudness range [displayLevels] may cut away, so quiet tracks keep their shape. */
 private const val MaxStretchFloor = 0.6f
 
+/** Bar height of a track with steady loudness: clearly a waveform, not the loading dots. */
+private const val SteadyLevel = 0.6f
+
+/** Loudness spread (quiet bars against the loudest) from which bars use the full stretch. */
+private const val FullContrastRange = 0.15f
+
 /**
  * Rounded vertical bars following the song's loudness: played bars in [activeTrackColor], the rest
  * in [inactiveTrackColor]. A null [waveform] draws flat placeholder bars; when the waveform arrives
@@ -184,13 +190,23 @@ private fun buildBarPath(
  * [rms] resampled to [barCount] bars, with the quietest [StretchQuantile] of bars moved to 0 and
  * the rest stretched to fill 0..1. Loudness-compressed masters sit near full scale for the whole
  * song; without the stretch every bar would be the same height.
+ *
+ * The stretch only applies as far as the track has dynamics: a steady track (its quiet bars close
+ * to its loudest) has nothing to stretch, so its bars settle at [SteadyLevel] instead of filling
+ * the seek bar as a solid block or collapsing to the placeholder's dots.
  */
-private fun displayLevels(rms: FloatArray, barCount: Int): FloatArray {
+internal fun displayLevels(rms: FloatArray, barCount: Int): FloatArray {
     val levels = WaveformAccumulator.resample(rms, barCount)
-    val floor = levels.sorted()[(levels.size * StretchQuantile).toInt()].coerceAtMost(MaxStretchFloor)
-    if (floor <= 0f || floor >= 1f) return levels
+    if (levels.isEmpty()) return levels
+    val quiet = levels.sorted()[(levels.size * StretchQuantile).toInt()]
+    val loudest = levels.max()
+    if (loudest <= 0f) return levels
+    val floor = quiet.coerceAtMost(MaxStretchFloor)
+    // 0 for a steady track, 1 once its quiet bars sit FullContrastRange below its loudest.
+    val contrast = ((loudest - quiet) / loudest / FullContrastRange).coerceIn(0f, 1f)
     for (index in levels.indices) {
-        levels[index] = ((levels[index] - floor) / (1f - floor)).coerceIn(0f, 1f)
+        val stretched = ((levels[index] - floor) / (loudest - floor).coerceAtLeast(1e-6f)).coerceIn(0f, 1f)
+        levels[index] = SteadyLevel + (stretched - SteadyLevel) * contrast
     }
     return levels
 }

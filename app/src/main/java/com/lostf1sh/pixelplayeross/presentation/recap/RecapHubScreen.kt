@@ -3,9 +3,6 @@
 package com.lostf1sh.pixelplayeross.presentation.recap
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,13 +53,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -82,6 +75,7 @@ import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.ConnectedToggleButtonRow
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTopBarState
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.screens.SettingsSection
@@ -90,10 +84,8 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapHubEvent
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapHubViewModel
 import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
-import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.launch
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 private val RecapHubGutter = 16.dp
@@ -148,36 +140,15 @@ fun RecapHubScreen(
     }
 
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minHeightPx = with(density) { (64.dp + statusBarHeight).toPx() }
-    val maxHeightPx = with(density) { 180.dp.toPx() }
-    val topBarHeight = remember { Animatable(maxHeightPx) }
-    val collapseFraction = 1f - ((topBarHeight.value - minHeightPx) / (maxHeightPx - minHeightPx)).coerceIn(0f, 1f)
-    val nestedScrollConnection = remember(minHeightPx, maxHeightPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val scrollingDown = delta < 0
-                if (!scrollingDown && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)) {
-                    return Offset.Zero
-                }
-                val previous = topBarHeight.value
-                val next = (previous + delta).coerceIn(minHeightPx, maxHeightPx)
-                val consumed = next - previous
-                if (consumed.roundToInt() != 0) scope.launch { topBarHeight.snapTo(next) }
-                return if (scrollingDown && next == minHeightPx) Offset.Zero else Offset(0f, consumed)
-            }
-        }
-    }
-    LaunchedEffect(listState.isScrollInProgress) {
-        if (listState.isScrollInProgress) return@LaunchedEffect
-        val expand = topBarHeight.value > (minHeightPx + maxHeightPx) / 2 &&
-            listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
-        val target = if (expand) maxHeightPx else minHeightPx
-        if (topBarHeight.value != target) topBarHeight.animateTo(target, spring(stiffness = Spring.StiffnessMedium))
-    }
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = listState,
+        minHeight = 64.dp + statusBarHeight,
+        maxHeight = 180.dp
+    )
+    val collapseFraction = topBarState.collapseFraction
+    val nestedScrollConnection = topBarState.nestedScrollConnection
 
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val columns = when {
@@ -194,7 +165,7 @@ fun RecapHubScreen(
             .fillMaxSize()
             .nestedScroll(nestedScrollConnection)
     ) {
-        val topBarHeightDp = with(density) { topBarHeight.value.toDp() }
+        val topBarHeightDp = with(density) { topBarState.heightPx.toDp() }
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),

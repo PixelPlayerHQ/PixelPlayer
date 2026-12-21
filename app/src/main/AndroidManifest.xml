@@ -207,6 +207,27 @@
             </intent-filter>
         </receiver>
 
+        <!-- Playback commands from automation apps (Tasker, Automate, MacroDroid), see
+             docs/automation.md. Exported without a permission since those apps cannot hold
+             one; every broadcast is dropped unless the user turned on "Allow automation apps". -->
+        <receiver
+            android:name=".data.automation.AutomationReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.pixel.player.automation.PLAY" />
+                <action android:name="com.pixel.player.automation.PAUSE" />
+                <action android:name="com.pixel.player.automation.TOGGLE_PLAYBACK" />
+                <action android:name="com.pixel.player.automation.NEXT" />
+                <action android:name="com.pixel.player.automation.PREVIOUS" />
+                <action android:name="com.pixel.player.automation.PLAY_PLAYLIST" />
+                <action android:name="com.pixel.player.automation.PLAY_ALBUM" />
+                <action android:name="com.pixel.player.automation.PLAY_ARTIST" />
+                <action android:name="com.pixel.player.automation.SMART_MIX" />
+                <action android:name="com.pixel.player.automation.SHUFFLE_ALL" />
+                <action android:name="com.pixel.player.automation.SLEEP_TIMER" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".data.service.PixelPlayerMediaButtonReceiver"
             android:exported="true">

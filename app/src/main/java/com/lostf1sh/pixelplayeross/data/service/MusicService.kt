@@ -47,6 +47,9 @@ import com.google.common.util.concurrent.SettableFuture
 import com.lostf1sh.pixelplayeross.PixelPlayerApplication
 import com.lostf1sh.pixelplayeross.MainActivity
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.automation.AutomationCommand
+import com.lostf1sh.pixelplayeross.data.automation.AutomationCommandRunner
+import com.lostf1sh.pixelplayeross.data.automation.AutomationPlaybackHost
 import com.lostf1sh.pixelplayeross.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.lostf1sh.pixelplayeross.data.model.PlayerInfo
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
@@ -236,6 +239,8 @@ class MusicService : MediaLibraryService() {
     lateinit var sleepTimerSession: SleepTimerSession
     @Inject
     lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
+    @Inject
+    lateinit var automationCommandRunner: AutomationCommandRunner
     @Inject
     lateinit var keepPlayingController: com.lostf1sh.pixelplayeross.data.keepplaying.KeepPlayingController
     @Inject
@@ -685,7 +690,7 @@ class MusicService : MediaLibraryService() {
                 }
                 AutoPlayTrigger.fromAction(customCommand.customAction)?.let { trigger ->
                     // AutoPlayStarter's fallback when a foreground start was refused.
-                    val job = launchAutoPlay(trigger, startId = null, holdsForeground = false)
+                    val job = launchAutoPlay(trigger, startId = null, holdsForeground = false, args = args)
                     return serviceScope.future {
                         job.join()
                         SessionResult(SessionResult.RESULT_SUCCESS)
@@ -1192,7 +1197,8 @@ class MusicService : MediaLibraryService() {
             launchAutoPlay(
                 autoPlayTrigger,
                 startId = startId,
-                holdsForeground = needsTemporaryForeground || startedTemporaryForegroundInOnCreate
+                holdsForeground = needsTemporaryForeground || startedTemporaryForegroundInOnCreate,
+                args = intent?.extras ?: Bundle.EMPTY
             )
         }
         val startCommandResult = try {
@@ -1680,7 +1686,12 @@ class MusicService : MediaLibraryService() {
      * temporary foreground until playback starts: Android 15+ ignores audio focus requests from
      * background apps without a foreground service. A newer auto play replaces a running one.
      */
-    private fun launchAutoPlay(trigger: AutoPlayTrigger, startId: Int?, holdsForeground: Boolean): Job {
+    private fun launchAutoPlay(
+        trigger: AutoPlayTrigger,
+        startId: Int?,
+        holdsForeground: Boolean,
+        args: Bundle,
+    ): Job {
         // Media3 learns about a session when a controller connects; with the app closed none
         // has, and without this no media notification would show.
         mediaSession?.let { session -> if (!isSessionAdded(session)) addSession(session) }
@@ -1694,6 +1705,7 @@ class MusicService : MediaLibraryService() {
                 when (trigger) {
                     AutoPlayTrigger.BLUETOOTH -> runBluetoothAutoPlay()
                     AutoPlayTrigger.QS_TILE -> runTileAutoPlay()
+                    AutoPlayTrigger.AUTOMATION -> runAutomationCommand(args)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -1757,12 +1769,45 @@ class MusicService : MediaLibraryService() {
         playAutoPlaySource(userPreferencesRepository.qsTilePlaySourceFlow.first())
     }
 
+    /** A command from an automation app, parsed and checked again: this service is exported. */
+    private suspend fun runAutomationCommand(args: Bundle) {
+        val command = AutomationCommand.fromBundle(args) ?: run {
+            Timber.tag(TAG).w("Ignored an invalid automation command")
+            return
+        }
+        automationCommandRunner.run(command, automationPlaybackHost)
+    }
+
+    private val automationPlaybackHost = object : AutomationPlaybackHost {
+        override val player: Player get() = mediaSession?.player ?: engine.masterPlayer
+
+        override suspend fun playCurrentOrSavedQueue(): Boolean {
+            if (engine.masterPlayer.mediaItemCount == 0 && !loadAutoPlaySource(AutoPlaySource.LastQueue)) {
+                return false
+            }
+            startLoadedQueue()
+            return true
+        }
+
+        override suspend fun playSongs(songs: List<Song>, playlistId: String?) {
+            if (setAutoPlayQueue(songs, playlistId)) startLoadedQueue()
+        }
+
+        override fun setSleepTimer(minutes: Int) = sleepTimerController.setDurationTimer(minutes)
+
+        override fun cancelSleepTimer() = sleepTimerController.cancelTimer()
+    }
+
     private suspend fun playAutoPlaySource(source: AutoPlaySource) {
         val loaded = source.fallbackChain().any { candidate -> loadAutoPlaySource(candidate) }
         if (!loaded) {
             Timber.tag(TAG).d("Auto play: nothing to play")
             return
         }
+        startLoadedQueue()
+    }
+
+    private fun startLoadedQueue() {
         val player = mediaSession?.player ?: engine.masterPlayer
         when (player.playbackState) {
             Player.STATE_IDLE -> player.prepare()
@@ -1789,8 +1834,12 @@ class MusicService : MediaLibraryService() {
                 playlist.songIds.mapNotNull(songsById::get)
             }
         }
+        return setAutoPlayQueue(songs, (source as? AutoPlaySource.Playlist)?.playlistId)
+    }
+
+    /** Replaces the queue with [songs], prepared from the first; false when there are none. */
+    private suspend fun setAutoPlayQueue(songs: List<Song>, playlistId: String?): Boolean {
         if (songs.isEmpty()) return false
-        val playlistId = (source as? AutoPlaySource.Playlist)?.playlistId
         val items = songs.mapTo(ArrayList(songs.size)) { song ->
             MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(song), playlistId)
         }

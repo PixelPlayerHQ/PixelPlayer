@@ -1,0 +1,242 @@
+package com.lostf1sh.pixelplayeross.presentation.screens
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
+import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
+import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
+import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
+
+/**
+ * Everything that shapes the full-screen player, split out of the Appearance page.
+ *
+ * Every row carries the registry `itemKey` it is indexed under so Settings search lands on
+ * (and pulses) the right row. The whole page is a single lazy item on purpose: the search
+ * highlight scrolls to a row with `bringIntoView`, which can only reach composed rows.
+ */
+@Composable
+fun NowPlayingSettingsScreen(
+    navController: NavController,
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+    highlightKey: String? = null
+) {
+    val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+
+    val density = LocalDensity.current
+    val coroutineScope = rememberCoroutineScope()
+    val lazyListState = rememberLazyListState()
+
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val minTopBarHeight = 64.dp + statusBarHeight
+    val maxTopBarHeight = 180.dp
+    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
+    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
+    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
+
+    LaunchedEffect(minTopBarHeightPx, maxTopBarHeightPx) {
+        val clamped = topBarHeight.value.coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
+        if (clamped != topBarHeight.value) topBarHeight.snapTo(clamped)
+    }
+    val collapseFraction = 1f - (
+        (topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)
+        ).coerceIn(0f, 1f)
+
+    val nestedScrollConnection = remember(minTopBarHeightPx, maxTopBarHeightPx) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val scrollingUp = available.y < 0f
+                if (!scrollingUp && (
+                        lazyListState.firstVisibleItemIndex > 0 ||
+                            lazyListState.firstVisibleItemScrollOffset > 0
+                        )
+                ) return Offset.Zero
+
+                val previous = topBarHeight.value
+                val next = (previous + available.y).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
+                val consumed = next - previous
+                if (consumed.roundToInt() != 0) {
+                    coroutineScope.launch { topBarHeight.snapTo(next) }
+                }
+                return if (scrollingUp && next == minTopBarHeightPx) Offset.Zero else Offset(0f, consumed)
+            }
+        }
+    }
+
+    LaunchedEffect(lazyListState.isScrollInProgress) {
+        if (!lazyListState.isScrollInProgress) {
+            val canExpand = lazyListState.firstVisibleItemIndex == 0 &&
+                lazyListState.firstVisibleItemScrollOffset == 0
+            val expand = canExpand && topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2f
+            topBarHeight.animateTo(
+                targetValue = if (expand) maxTopBarHeightPx else minTopBarHeightPx,
+                animationSpec = spring(stiffness = Spring.StiffnessMedium)
+            )
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
+        val currentTopBarHeight = with(density) { topBarHeight.value.toDp() }
+
+        LazyColumn(
+            state = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = currentTopBarHeight + 8.dp,
+                start = 16.dp,
+                end = 16.dp,
+                bottom = MiniPlayerHeight +
+                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+            )
+        ) {
+            item(key = "now_playing_settings") {
+                Column {
+                    NowPlayingSettingsSubsection(title = stringResource(R.string.now_playing_settings_group_style)) {
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setcat_player_theme_label),
+                            description = stringResource(R.string.setcat_player_theme_desc),
+                            options = mapOf(
+                                ThemePreference.ALBUM_ART to stringResource(R.string.setcat_player_theme_album_art),
+                                ThemePreference.DYNAMIC to stringResource(R.string.setcat_player_theme_dynamic)
+                            ),
+                            selectedKey = uiState.playerThemePreference,
+                            onSelectionChanged = { settingsViewModel.setPlayerThemePreference(it) },
+                            leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
+                            modifier = Modifier.settingHighlight("item_appearance_player_theme", highlightKey)
+                        )
+                        SettingsItem(
+                            title = stringResource(R.string.setcat_album_art_palette_title),
+                            subtitle = stringResource(
+                                R.string.setcat_album_art_palette_subtitle,
+                                uiState.albumArtPaletteStyle.label
+                            ),
+                            leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
+                            trailingIcon = {
+                                Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
+                            onClick = { navController.navigateSafely(Screen.PaletteStyle.createRoute()) }
+                        )
+                    }
+
+                    NowPlayingSettingsSubsection(
+                        title = stringResource(R.string.now_playing_settings_group_artwork),
+                        addBottomSpace = false
+                    ) {
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setcat_carousel_style_label),
+                            description = stringResource(R.string.setcat_carousel_style_desc),
+                            options = mapOf(
+                                CarouselStyle.NO_PEEK to stringResource(R.string.setcat_carousel_no_peek),
+                                CarouselStyle.ONE_PEEK to stringResource(R.string.setcat_carousel_one_peek)
+                            ),
+                            selectedKey = uiState.carouselStyle,
+                            onSelectionChanged = { settingsViewModel.setCarouselStyle(it) },
+                            leadingIcon = {
+                                Icon(
+                                    painterResource(R.drawable.rounded_view_carousel_24),
+                                    null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                            },
+                            modifier = Modifier.settingHighlight("item_appearance_carousel_style", highlightKey)
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.setcat_show_player_file_info_title),
+                            subtitle = stringResource(R.string.setcat_show_player_file_info_subtitle),
+                            checked = uiState.showPlayerFileInfo,
+                            onCheckedChange = { settingsViewModel.setShowPlayerFileInfo(it) },
+                            leadingIcon = {
+                                Icon(
+                                    painterResource(R.drawable.rounded_attach_file_24),
+                                    null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                            },
+                            modifier = Modifier.settingHighlight("item_appearance_show_player_file_info", highlightKey)
+                        )
+                    }
+                }
+            }
+        }
+
+        CollapsibleCommonTopBar(
+            title = stringResource(R.string.setcat_now_playing),
+            collapseFraction = collapseFraction,
+            headerHeight = currentTopBarHeight,
+            onBackClick = { navController.popBackStack() }
+        )
+    }
+}
+
+@Composable
+private fun NowPlayingSettingsSubsection(
+    title: String,
+    addBottomSpace: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp)
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp)),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        content()
+    }
+    if (addBottomSpace) {
+        Spacer(modifier = Modifier.height(10.dp))
+    }
+}

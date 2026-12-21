@@ -34,9 +34,17 @@ sealed class Screen(val route: String) {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "lyrics_settings?highlightKey=$highlightKey" else "lyrics_settings"
     }
-    object NavBarCrRad : Screen("nav_bar_corner_radius?highlightKey={highlightKey}") {
+    object NavBarStyleSettings : Screen("nav_bar_style_settings?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
-            if (highlightKey != null) "nav_bar_corner_radius?highlightKey=$highlightKey" else "nav_bar_corner_radius"
+            if (highlightKey != null) "nav_bar_style_settings?highlightKey=$highlightKey" else "nav_bar_style_settings"
+    }
+    object NowPlayingSettings : Screen("now_playing_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "now_playing_settings?highlightKey=$highlightKey" else "now_playing_settings"
+    }
+    object BlurSettings : Screen("blur_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "blur_settings?highlightKey=$highlightKey" else "blur_settings"
     }
     object PlaylistDetail : Screen("playlist_detail/{playlistId}") {
         fun createRoute(playlistId: String) = "playlist_detail/$playlistId"

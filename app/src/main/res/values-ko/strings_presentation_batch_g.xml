@@ -317,11 +317,15 @@
     <string name="presentation_batch_g_stats_habit_sessions_per_day">일일 평균 세션</string>
     <string name="presentation_batch_g_stats_hero_listening">감상 시간</string>
     <string name="presentation_batch_g_stats_hero_plays">재생 횟수</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d회 재생</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="other">%1$d회 재생</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">일평균</string>
     <string name="presentation_batch_g_stats_overview_title">감상 통계</string>
     <string name="presentation_batch_g_stats_overview_top_track">최고 인기 트랙</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d회 재생</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="other">%1$s • %2$d회 재생</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_total_plays">총 재생 횟수</string>
     <string name="presentation_batch_g_stats_peak_segment">피크 세그먼트</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>

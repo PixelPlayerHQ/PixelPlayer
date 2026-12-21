@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">Önceki parça</string>
     <string name="sleep_timer_n_minutes_format">%1$d dakika</string>
     <string name="sleep_timer_set_for_minutes_toast">Zamanlayıcı %1$d dakikaya ayarlandı.</string>
-    <string name="sleep_timer_ui_cancel_timer">Zamanlayıcıyı iptal et</string>
     <string name="sleep_timer_ui_custom_time">Özel süre</string>
     <string name="sleep_timer_ui_end_of_current_track">Mevcut parçanın sonunda</string>
     <string name="sleep_timer_ui_play_count_label">Çalma sayısı: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 kez</string>
     <string name="sleep_timer_ui_set_custom_duration">Özel süre ayarla</string>
-    <string name="sleep_timer_ui_slider_label_timer">Zamanlayıcı</string>
     <string name="sleep_timer_ui_title">Uyku zamanlayıcısı</string>
     <string name="sync_complete">Senkronizasyon tamamlandı</string>
     <string name="sync_failed_toast">Kitaplık senkronizasyonu başarısız oldu. Yenilemek için aşağı çekip tekrar deneyin.</string>

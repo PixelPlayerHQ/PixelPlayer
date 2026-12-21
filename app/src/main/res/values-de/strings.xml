@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">Vorheriger Titel</string>
     <string name="sleep_timer_n_minutes_format">%1$d Minuten</string>
     <string name="sleep_timer_set_for_minutes_toast">Timer für %1$d Minuten gesetzt.</string>
-    <string name="sleep_timer_ui_cancel_timer">Timer abbrechen</string>
     <string name="sleep_timer_ui_custom_time">Eigene Zeit</string>
     <string name="sleep_timer_ui_end_of_current_track">Ende des aktuellen Titels</string>
     <string name="sleep_timer_ui_play_count_label">Wiedergaben: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 Mal</string>
     <string name="sleep_timer_ui_set_custom_duration">Eigene Dauer festlegen</string>
-    <string name="sleep_timer_ui_slider_label_timer">Timer</string>
     <string name="sleep_timer_ui_title">Sleep Timer</string>
     <string name="sync_complete">Sync abgeschlossen</string>
     <string name="sync_failed_toast">Bibliotheks-Sync fehlgeschlagen. Zum Aktualisieren nach unten ziehen und nochmal versuchen.</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -1335,63 +1336,85 @@ private fun EffectControlsSection(
     onDismissVirtualizer: () -> Unit,
     onDismissLoudness: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .height(androidx.compose.foundation.layout.IntrinsicSize.Max)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (isBassBoostSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
-                value = bassBoostStrength,
-                valueRange = 0f..1000f,
-                isEnabled = bassBoostEnabled,
-                onValueChange = { onBassBoostStrengthChange(it) },
-                onEnabledChange = onBassBoostEnabledChange
-            )
-        } else if (!isBassBoostDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
-                onDismiss = onDismissBassBoost
-            )
-        }
+    val cardCount = listOf(
+        isBassBoostSupported || !isBassBoostDismissed,
+        isVirtualizerSupported || !isVirtualizerDismissed,
+        isLoudnessEnhancerSupported || !isLoudnessDismissed
+    ).count { it }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // Wide windows share the row between the cards instead of leaving most of it empty;
+        // narrow ones keep fixed-width cards that scroll sideways.
+        val fillRow = maxWidth - EffectRowPadding * 2 >=
+            EffectCardWidth * cardCount + EffectCardSpacing * (cardCount - 1).coerceAtLeast(0)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (fillRow) Modifier else Modifier.horizontalScroll(rememberScrollState()))
+                .height(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .padding(horizontal = EffectRowPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(EffectCardSpacing)
+        ) {
+            val cardModifier = if (fillRow) Modifier.weight(1f) else Modifier.width(EffectCardWidth)
+            if (isBassBoostSupported) {
+                EffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
+                    value = bassBoostStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = bassBoostEnabled,
+                    onValueChange = { onBassBoostStrengthChange(it) },
+                    onEnabledChange = onBassBoostEnabledChange,
+                    modifier = cardModifier
+                )
+            } else if (!isBassBoostDismissed) {
+                 UnsupportedEffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
+                    onDismiss = onDismissBassBoost,
+                    modifier = cardModifier
+                )
+            }
         
-        if (isVirtualizerSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
-                value = virtualizerStrength,
-                valueRange = 0f..1000f,
-                isEnabled = virtualizerEnabled,
-                onValueChange = { onVirtualizerStrengthChange(it) },
-                onEnabledChange = onVirtualizerEnabledChange
-            )
-        } else if (!isVirtualizerDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
-                onDismiss = onDismissVirtualizer
-            )
-        }
+            if (isVirtualizerSupported) {
+                EffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
+                    value = virtualizerStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = virtualizerEnabled,
+                    onValueChange = { onVirtualizerStrengthChange(it) },
+                    onEnabledChange = onVirtualizerEnabledChange,
+                    modifier = cardModifier
+                )
+            } else if (!isVirtualizerDismissed) {
+                 UnsupportedEffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
+                    onDismiss = onDismissVirtualizer,
+                    modifier = cardModifier
+                )
+            }
 
-        if (isLoudnessEnhancerSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_loudness),
-                value = loudnessStrength,
-                valueRange = 0f..1000f,
-                isEnabled = loudnessEnabled,
-                onValueChange = { onLoudnessStrengthChange(it) },
-                onEnabledChange = onLoudnessEnabledChange
-            )
-        } else if (!isLoudnessDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_loudness),
-                onDismiss = onDismissLoudness
-            )
+            if (isLoudnessEnhancerSupported) {
+                EffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_loudness),
+                    value = loudnessStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = loudnessEnabled,
+                    onValueChange = { onLoudnessStrengthChange(it) },
+                    onEnabledChange = onLoudnessEnabledChange,
+                    modifier = cardModifier
+                )
+            } else if (!isLoudnessDismissed) {
+                 UnsupportedEffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_loudness),
+                    onDismiss = onDismissLoudness,
+                    modifier = cardModifier
+                )
+            }
         }
     }
 }
+
+private val EffectCardWidth = 150.dp
+private val EffectCardSpacing = 12.dp
+private val EffectRowPadding = 16.dp
 
 @Composable
 private fun EffectCard(
@@ -1400,10 +1423,11 @@ private fun EffectCard(
     valueRange: ClosedFloatingPointRange<Float>,
     isEnabled: Boolean,
     onValueChange: (Float) -> Unit,
-    onEnabledChange: (Boolean) -> Unit
+    onEnabledChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
+        modifier = modifier.fillMaxHeight(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
@@ -1466,10 +1490,11 @@ private fun EffectCard(
 @Composable
 private fun UnsupportedEffectCard(
     title: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
      Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
+        modifier = modifier.fillMaxHeight(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
         ),

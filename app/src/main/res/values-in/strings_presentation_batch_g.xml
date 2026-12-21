@@ -318,11 +318,15 @@
     <string name="presentation_batch_g_stats_habit_sessions_per_day">Sesi/hari</string>
     <string name="presentation_batch_g_stats_hero_listening">Mendengarkan</string>
     <string name="presentation_batch_g_stats_hero_plays">Putaran</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d putaran</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="other">%1$d putaran</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Rata-rata per hari</string>
     <string name="presentation_batch_g_stats_overview_title">Statistik mendengarkan</string>
     <string name="presentation_batch_g_stats_overview_top_track">Trek teratas</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d putaran</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="other">%1$s • %2$d putaran</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_total_plays">Total putaran</string>
     <string name="presentation_batch_g_stats_peak_segment">Segmen puncak</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>

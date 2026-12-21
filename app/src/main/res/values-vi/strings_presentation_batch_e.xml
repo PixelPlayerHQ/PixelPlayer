@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_e_queue_empty">Hàng đợi đang trống.</string>
     <string name="presentation_batch_e_cd_queue_actions">Tác vụ hàng đợi</string>
     <string name="presentation_batch_e_action_clear_queue">Xóa hàng đợi</string>
     <string name="presentation_batch_e_action_save_as_playlist">Lưu thành danh sách phát</string>
@@ -34,7 +33,6 @@
         <item quantity="other">Đã chọn %d bài hát</item>
     </plurals>
 
-    <string name="presentation_batch_e_no_playlist_created">Chưa có danh sách phát nào được tạo.</string>
     <string name="presentation_batch_e_new_playlist_hint">Chạm vào nút \'Danh sách phát mới\' để bắt đầu.</string>
 
     <string name="presentation_batch_e_create_playlist_title">Tạo danh sách phát</string>

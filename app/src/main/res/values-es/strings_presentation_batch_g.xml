@@ -318,11 +318,19 @@
     <string name="presentation_batch_g_stats_habit_sessions_per_day">Sesiones/día</string>
     <string name="presentation_batch_g_stats_hero_listening">Escuchando</string>
     <string name="presentation_batch_g_stats_hero_plays">Reproducciones</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d reproducciones</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="one">%1$d reproducción</item>
+        <item quantity="many">%1$d reproducciones</item>
+        <item quantity="other">%1$d reproducciones</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Media por día</string>
     <string name="presentation_batch_g_stats_overview_title">Estadísticas de escucha</string>
     <string name="presentation_batch_g_stats_overview_top_track">Pista más escuchada</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d repro.</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="one">%1$s • %2$d repro.</item>
+        <item quantity="many">%1$s • %2$d repro.</item>
+        <item quantity="other">%1$s • %2$d repro.</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_total_plays">Reproducciones totales</string>
     <string name="presentation_batch_g_stats_peak_segment">Segmento pico</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>

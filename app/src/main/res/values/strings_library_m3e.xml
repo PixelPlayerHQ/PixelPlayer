@@ -32,7 +32,6 @@
     <string name="library_m3e_search_empty_title">Nothing matches</string>
     <string name="library_m3e_queue_empty_title">Queue is empty</string>
     <string name="library_m3e_queue_empty_body">Play a song, an album or a playlist and it shows up here.</string>
-    <string name="library_m3e_shuffle_library">Shuffle library</string>
 
     <!-- Now playing indicator in lists -->
     <string name="library_m3e_now_playing">Now playing</string>

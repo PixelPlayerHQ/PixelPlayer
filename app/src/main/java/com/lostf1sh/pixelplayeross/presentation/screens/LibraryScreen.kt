@@ -1267,7 +1267,6 @@ fun LibraryScreen(
                                         .padding(end = 4.dp),
                                     onMainActionClick = {
                                         when (visibleCurrentTabId) {
-                                            LibraryTabId.PLAYLISTS -> showPlaylistCreationTypeDialog = true
                                             LibraryTabId.LIKED -> playerViewModel.shuffleFavoriteSongs()
                                             LibraryTabId.ALBUMS -> playerViewModel.playRandomAlbum()
                                             LibraryTabId.ARTISTS -> playerViewModel.shuffleRandomArtist()
@@ -1281,8 +1280,9 @@ fun LibraryScreen(
                                     onSortClick = { playerViewModel.showSortingSheet() },
                                     onLocateClick = { locateAction?.invoke() },
                                     isPlaylistTab = visibleCurrentTabId == LibraryTabId.PLAYLISTS,
+                                    // The Playlists FAB menu creates and imports playlists.
+                                    showMainActionButton = visibleCurrentTabId != LibraryTabId.PLAYLISTS,
                                     isFoldersTab = visibleCurrentTabId == LibraryTabId.FOLDERS && (!playerUiState.isFoldersPlaylistView || playerUiState.currentFolder != null),
-                                    onImportM3uClick = { m3uImportLauncher.launch("audio/x-mpegurl") },
                                     currentFolder = playerUiState.currentFolder,
                                     folderRootPath = playerUiState.folderSourceRootPath.ifBlank {
                                         Environment.getExternalStorageDirectory().path
@@ -1895,12 +1895,12 @@ fun LibraryScreen(
                 onExportAll = {
                     playlistViewModel.exportPlaylistsAsM3u(playlistViewModel.uiState.value.playlists.map { it.id })
                 },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = 4.dp,
-                        bottom = bottomBarHeightDp + if (playlistsFabSongPresent) MiniPlayerHeight else 0.dp
-                    )
+                menuPadding = PaddingValues(
+                    end = 4.dp,
+                    // Beside the rail there is no bottom bar, but the gesture bar still is.
+                    bottom = maxOf(bottomBarHeightDp, systemNavBarInset) +
+                        if (playlistsFabSongPresent) MiniPlayerHeight else 0.dp
+                )
             )
         }
     }

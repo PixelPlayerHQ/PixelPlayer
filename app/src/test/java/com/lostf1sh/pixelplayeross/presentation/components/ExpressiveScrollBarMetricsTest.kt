@@ -6,8 +6,32 @@ import org.junit.Test
 class ExpressiveScrollBarMetricsTest {
 
     @Test
-    fun resolveDragTargetIndex_mapsBottomProgressToLastItem() {
-        assertEquals(99, resolveDragTargetIndex(progress = 1f, maxScrollIndex = 90, totalItemsCount = 100))
+    fun resolveDragScrollTarget_mapsBottomProgressToLastItem() {
+        assertEquals(
+            DragScrollTarget(99, 0),
+            resolveDragScrollTarget(1f, totalScrollablePx = 9000f, totalItemsCount = 100, itemsPerLine = 1) { it * 100f }
+        )
+    }
+
+    @Test
+    fun resolveDragScrollTarget_scrollsShortListsPartWay() {
+        // Nine 100px rows in a 700px viewport scroll 200px; half way is row 1 scrolled 0px.
+        assertEquals(
+            DragScrollTarget(1, 0),
+            resolveDragScrollTarget(0.5f, totalScrollablePx = 200f, totalItemsCount = 9, itemsPerLine = 1) { it * 100f }
+        )
+        assertEquals(
+            DragScrollTarget(0, 50),
+            resolveDragScrollTarget(0.25f, totalScrollablePx = 200f, totalItemsCount = 9, itemsPerLine = 1) { it * 100f }
+        )
+    }
+
+    @Test
+    fun resolveDragScrollTarget_targetsTheFirstItemOfAGridRow() {
+        assertEquals(
+            DragScrollTarget(6, 20),
+            resolveDragScrollTarget(0.4f, totalScrollablePx = 550f, totalItemsCount = 20, itemsPerLine = 3) { it * 100f }
+        )
     }
 
     @Test

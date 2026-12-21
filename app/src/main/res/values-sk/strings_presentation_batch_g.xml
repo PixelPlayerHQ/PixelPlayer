@@ -22,7 +22,12 @@
     <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet dokončených relácií v jednotlivých úsekoch.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Priemerná dĺžka relácie</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Priemerná dĺžka počúvania v jednotlivých úsekoch.</string>
-    <string name="presentation_batch_g_stats_n_plays">Prehratia: %1$d</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="one">Prehratia: %1$d</item>
+        <item quantity="few">Prehratia: %1$d</item>
+        <item quantity="many">Prehratia: %1$d</item>
+        <item quantity="other">Prehratia: %1$d</item>
+    </plurals>
     <string name="presentation_batch_g_stats_section_listening_timeline">Časová os počúvania</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Zatiaľ žiadne údaje o počúvaní</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Spustite hudbu a začnite si vytvárať časovú os počúvania</string>
@@ -219,7 +224,12 @@
     <string name="presentation_batch_g_stats_overview_total_plays">Celkový počet prehratí</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Denný priemer</string>
     <string name="presentation_batch_g_stats_overview_top_track">Najhranejšia skladba</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • Prehratia: %2$d</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="one">%1$s • Prehratia: %2$d</item>
+        <item quantity="few">%1$s • Prehratia: %2$d</item>
+        <item quantity="many">%1$s • Prehratia: %2$d</item>
+        <item quantity="other">%1$s • Prehratia: %2$d</item>
+    </plurals>
     <string name="presentation_batch_g_recently_played_title">Nedávno prehrané</string>
     <string name="presentation_batch_g_lyrics_offset_minus_half">−0,5</string>
     <string name="presentation_batch_g_lyrics_offset_minus_point_one">−0,1</string>

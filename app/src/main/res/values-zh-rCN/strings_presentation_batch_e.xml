@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_e_queue_empty">播放队列为空。</string>
     <string name="presentation_batch_e_cd_queue_actions">队列操作</string>
     <string name="presentation_batch_e_action_clear_queue">清空队列</string>
     <string name="presentation_batch_e_action_save_as_playlist">保存为歌单</string>
@@ -34,7 +33,6 @@
         <item quantity="other">已选中 %d 首歌曲</item>
     </plurals>
 
-    <string name="presentation_batch_e_no_playlist_created">尚未创建任何歌单。</string>
     <string name="presentation_batch_e_new_playlist_hint">点击“新建歌单”按钮开始创建。</string>
 
     <string name="presentation_batch_e_create_playlist_title">新建歌单</string>

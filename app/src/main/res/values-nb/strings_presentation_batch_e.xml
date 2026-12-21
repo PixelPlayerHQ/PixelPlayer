@@ -28,12 +28,10 @@
     </plurals>
     <string name="presentation_batch_e_new_playlist_hint">Trykk på «Ny spilleliste»-knappen for å starte.</string>
     <string name="presentation_batch_e_next_up">Neste</string>
-    <string name="presentation_batch_e_no_playlist_created">Ingen spillelister er opprettet ennå.</string>
     <string name="presentation_batch_e_no_songs_match_query">Ingen sanger samsvarer med \"%1$s\"</string>
     <string name="presentation_batch_e_playlist_name_label">Navn på spilleliste</string>
     <string name="presentation_batch_e_presets_drag_hint">Dra for å endre rekkefølge • Trykk på øyet for å vise/skjule</string>
     <string name="presentation_batch_e_queue_current">Gjeldende kø</string>
-    <string name="presentation_batch_e_queue_empty">Køen er tom.</string>
     <string name="presentation_batch_e_queue_named_suffix">%1$s-kø</string>
     <string name="presentation_batch_e_queue_source_fallback">Kø</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Køen er tom for øyeblikket.</string>

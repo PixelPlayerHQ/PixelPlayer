@@ -12,12 +12,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -25,7 +27,9 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
@@ -40,6 +44,9 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import kotlin.math.roundToInt
 
 private const val NavigationBlurRadiusDp = 24f
+
+/** Settings-style lists stay readable on wide windows: centered, at most this wide. */
+val SettingsContentMaxWidth: Dp = 840.dp
 
 /** Corner radius of a depth surface while it waits off-screen or behind another one. */
 private const val RestingCornerRadiusDp = 32f
@@ -56,6 +63,7 @@ fun ScreenWrapper(
     playerViewModel: PlayerViewModel,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
+    contentMaxWidth: Dp = Dp.Unspecified,
     content: @Composable () -> Unit
 ) {
     val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
@@ -64,6 +72,7 @@ fun ScreenWrapper(
         navigationBlur = blurPreferences.navigationBlurActive,
         animatedVisibilityScope = animatedVisibilityScope,
         modifier = modifier,
+        contentMaxWidth = contentMaxWidth,
         content = content
     )
 }
@@ -81,6 +90,7 @@ internal fun ScreenSurface(
     navigationBlur: Boolean,
     animatedVisibilityScope: AnimatedVisibilityScope,
     modifier: Modifier = Modifier,
+    contentMaxWidth: Dp = Dp.Unspecified,
     content: @Composable () -> Unit
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -287,9 +297,14 @@ internal fun ScreenSurface(
                         renderEffect = blurEffectCache.get(quantizedPx)
                     }
                 }
-                .background(MaterialTheme.colorScheme.background)
+                .background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter
         ) {
-            content()
+            if (contentMaxWidth.isSpecified) {
+                Box(modifier = Modifier.widthIn(max = contentMaxWidth).fillMaxSize()) { content() }
+            } else {
+                content()
+            }
         }
 
         // Covers the whole display, not the (scaled, clipped) screen behind, and sits between that

@@ -80,7 +80,6 @@
     <string name="cd_genre_illustration">장르 일러스트</string>
     <string name="cd_logout">로그아웃</string>
     <string name="cd_next_step">다음</string>
-    <string name="cd_no_search_results">결과 없음</string>
     <string name="cd_open_github_profile">GitHub 프로필 열기</string>
     <string name="cd_open_telegram_profile">Telegram 프로필 열기</string>
     <string name="cd_options">옵션</string>
@@ -97,7 +96,6 @@
     <string name="detail_hero_play">재생</string>
     <string name="detail_hero_pause">일시정지</string>
     <string name="detail_hero_resume">이어서 재생</string>
-    <string name="detail_hero_more_actions">추가 작업</string>
     <string name="detail_hero_add_to_playlist">플레이리스트에 추가</string>
     <string name="detail_hero_play_next">다음에 재생</string>
     <string name="detail_hero_add_to_queue">대기열에 추가</string>

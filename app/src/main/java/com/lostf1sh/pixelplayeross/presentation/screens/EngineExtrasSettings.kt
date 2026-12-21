@@ -16,6 +16,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -54,13 +56,14 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val measuredCount by viewModel.measuredCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val modifier = Modifier.settingHighlight("item_playback_loudness_scan_now", highlightKey)
 
     val running = progress
     if (running != null) {
         SettingsItem(
             title = stringResource(R.string.engine_loudness_scan_running_title),
-            subtitle = stringResource(R.string.engine_loudness_scan_running_subtitle, running.done, running.total),
+            subtitle = pluralStringResource(R.plurals.engine_loudness_scan_running_subtitle, running.total, running.done, running.total),
             leadingIcon = { Icon(Icons.Rounded.Analytics, null, tint = MaterialTheme.colorScheme.secondary) },
             trailingIcon = {
                 CircularWavyProgressIndicator(
@@ -74,14 +77,14 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
     } else {
         SettingsItem(
             title = stringResource(R.string.engine_loudness_scan_now_title),
-            subtitle = stringResource(R.string.engine_loudness_scan_now_subtitle, measuredCount),
+            subtitle = pluralStringResource(R.plurals.engine_loudness_scan_now_subtitle, measuredCount, measuredCount),
             leadingIcon = { Icon(Icons.Rounded.Analytics, null, tint = MaterialTheme.colorScheme.secondary) },
             modifier = modifier,
             onClick = {
                 viewModel.scanNow()
                 Toast.makeText(
                     context,
-                    context.getString(R.string.engine_loudness_scan_started),
+                    resources.getString(R.string.engine_loudness_scan_started),
                     Toast.LENGTH_SHORT
                 ).show()
             }

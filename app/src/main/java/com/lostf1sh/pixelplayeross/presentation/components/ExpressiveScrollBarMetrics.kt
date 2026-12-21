@@ -101,20 +101,37 @@ internal class AxisObservationTracker {
     }
 }
 
-internal fun resolveDragTargetIndex(
+/** Where a fast-scroll drag puts the list: the first visible item and how far it is scrolled. */
+internal data class DragScrollTarget(val index: Int, val offsetPx: Int)
+
+/**
+ * The scroll position for a thumb at [progress], in pixels rather than whole items, so a list
+ * barely taller than the screen follows the thumb too. [distanceBeforeLine] is the same
+ * distance the thumb position is computed from, so dragging and scrolling agree.
+ */
+internal fun resolveDragScrollTarget(
     progress: Float,
-    maxScrollIndex: Int,
-    totalItemsCount: Int
-): Int {
-    if (totalItemsCount <= 1) return 0
-
-    val clampedProgress = progress.coerceIn(0f, 1f)
+    totalScrollablePx: Float,
+    totalItemsCount: Int,
+    itemsPerLine: Int,
+    distanceBeforeLine: (Int) -> Float
+): DragScrollTarget {
+    if (totalItemsCount <= 1) return DragScrollTarget(0, 0)
     val lastIndex = totalItemsCount - 1
-    if (clampedProgress >= 1f) return lastIndex
+    val clampedProgress = progress.coerceIn(0f, 1f)
+    if (clampedProgress >= 1f) return DragScrollTarget(lastIndex, 0)
 
-    return (clampedProgress * maxScrollIndex.coerceAtLeast(1))
-        .toInt()
-        .coerceIn(0, lastIndex)
+    val perLine = itemsPerLine.coerceAtLeast(1)
+    val targetPx = clampedProgress * totalScrollablePx.coerceAtLeast(0f)
+    // Last line that starts at or before the target.
+    var low = 0
+    var high = lastIndex / perLine
+    while (low < high) {
+        val mid = (low + high + 1) ushr 1
+        if (distanceBeforeLine(mid) <= targetPx) low = mid else high = mid - 1
+    }
+    val offset = (targetPx - distanceBeforeLine(low)).coerceAtLeast(0f)
+    return DragScrollTarget((low * perLine).coerceIn(0, lastIndex), offset.toInt())
 }
 
 internal fun extractFastScrollGlyph(value: String?): String? {

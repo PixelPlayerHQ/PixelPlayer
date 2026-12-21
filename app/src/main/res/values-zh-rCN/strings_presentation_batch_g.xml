@@ -23,7 +23,9 @@
     <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">各时间段内完成的播放会话数量。</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">平均会话</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">各时间段的平均收听时长。</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d 次播放</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="other">%1$d 次播放</item>
+    </plurals>
     <string name="presentation_batch_g_stats_section_listening_timeline">收听时间线</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">暂无收听数据</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">开始播放音乐，生成你的收听时间线</string>
@@ -233,7 +235,9 @@
     <string name="presentation_batch_g_stats_overview_total_plays">总播放次数</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">日均播放</string>
     <string name="presentation_batch_g_stats_overview_top_track">最热曲目</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s · %2$d 次播放</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="other">%1$s · %2$d 次播放</item>
+    </plurals>
     <string name="presentation_batch_g_recently_played_title">最近播放</string>
     <string name="presentation_batch_g_lyrics_offset_minus_half">−0.5</string>
     <string name="presentation_batch_g_lyrics_offset_minus_point_one">−0.1</string>

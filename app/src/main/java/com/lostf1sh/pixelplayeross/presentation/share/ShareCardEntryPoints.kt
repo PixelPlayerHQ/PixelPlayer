@@ -29,14 +29,17 @@ import com.lostf1sh.pixelplayeross.presentation.stats.displayNameRes
 import com.lostf1sh.pixelplayeross.utils.formatListeningDurationCompact
 import com.lostf1sh.pixelplayeross.utils.formatListeningDurationLong
 
-/** Song options entry: opens the editor with a now-playing card for [song]. */
+/**
+ * Song options entry: opens the editor with a song card for [song]. [isCurrentSong] is asked on
+ * tap, so the card says "Now playing" only for the song that is playing then.
+ */
 @Composable
-fun SongShareCardButton(song: Song, modifier: Modifier = Modifier) {
+fun SongShareCardButton(song: Song, isCurrentSong: () -> Boolean, modifier: Modifier = Modifier) {
     var content by remember(song) { mutableStateOf<ShareCardContent?>(null) }
     FilledTonalButton(
         modifier = modifier,
         shape = CircleShape,
-        onClick = { content = ShareCardContent.NowPlaying(song.toShareCardSubject()) },
+        onClick = { content = ShareCardContent.NowPlaying(song.toShareCardSubject(), isCurrentSong()) },
     ) {
         Icon(Icons.Rounded.Image, contentDescription = null)
         Spacer(Modifier.width(8.dp))

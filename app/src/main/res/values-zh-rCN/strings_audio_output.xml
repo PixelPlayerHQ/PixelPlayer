@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Built-in speaker output label on devices that are not phones -->
+    <string name="player_audio_output_this_tablet">本平板</string>
+    <string name="player_audio_output_this_device">本设备</string>
+</resources>

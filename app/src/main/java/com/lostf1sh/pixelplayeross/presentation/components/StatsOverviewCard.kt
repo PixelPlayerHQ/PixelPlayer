@@ -37,6 +37,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository
@@ -212,8 +213,9 @@ private fun OverviewContent(summary: PlaybackStatsRepository.PlaybackStatsSummar
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(
-                        R.string.presentation_batch_g_stats_overview_top_track_line,
+                    text = pluralStringResource(
+                        R.plurals.presentation_batch_g_stats_overview_top_track_line,
+                        topTrack.playCount,
                         topTrack.artist,
                         topTrack.playCount
                     ),

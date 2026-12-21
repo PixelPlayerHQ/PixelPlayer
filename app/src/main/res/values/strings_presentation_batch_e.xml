@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_e_queue_empty">Queue is empty.</string>
     <string name="presentation_batch_e_cd_queue_actions">Queue actions</string>
     <string name="presentation_batch_e_action_clear_queue">Clear queue</string>
     <string name="presentation_batch_e_action_save_as_playlist">Save as playlist</string>
@@ -36,7 +35,6 @@
         <item quantity="other">%d songs selected</item>
     </plurals>
 
-    <string name="presentation_batch_e_no_playlist_created">No playlist has been created.</string>
     <string name="presentation_batch_e_new_playlist_hint">Touch the \'New Playlist\' button to start.</string>
 
     <string name="presentation_batch_e_create_playlist_title">Create playlist</string>

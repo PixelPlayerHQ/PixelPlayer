@@ -26,10 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -61,6 +61,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -98,11 +99,12 @@ fun PlaylistImportScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     LaunchedEffect(viewModel) {
         viewModel.created.collect { playlistId ->
             Toast.makeText(
                 context,
-                context.getString(R.string.import_list_created, viewModel.state.value.name.trim()),
+                resources.getString(R.string.import_list_created, viewModel.state.value.name.trim()),
                 Toast.LENGTH_SHORT,
             ).show()
             navController.navigateSafelyReplacing(Screen.PlaylistDetail.createRoute(playlistId), Screen.PlaylistImport.route)
@@ -230,7 +232,7 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            stringResource(R.string.import_list_summary, state.songCount, state.rows.size),
+                            pluralStringResource(R.plurals.import_list_summary, state.rows.size, state.songCount, state.rows.size),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )

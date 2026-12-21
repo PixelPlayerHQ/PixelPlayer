@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,9 +44,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -169,44 +170,62 @@ private fun ActiveProfileCard(
         shape = RoundedCornerShape(24.dp),
         modifier = modifier.fillMaxWidth(),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(20.dp)) {
-            Icon(
-                Icons.Rounded.Headphones,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp),
-            )
-            Spacer(Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    text = profile?.name ?: stringResource(R.string.headphone_correction_none),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.Bold,
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(20.dp)) {
+                Icon(
+                    Icons.Rounded.Headphones,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp),
                 )
-                Text(
-                    text = if (profile != null) {
-                        stringResource(R.string.headphone_correction_profile_source, profile.source, profile.rig) + "\n" +
-                            stringResource(
-                                R.string.headphone_correction_profile_details,
-                                formatDb(profile.preampDb),
-                                profile.filters.size,
-                            )
-                    } else {
-                        stringResource(R.string.headphone_correction_pick_hint)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Spacer(Modifier.width(16.dp))
+                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = profile?.name ?: stringResource(R.string.headphone_correction_none),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = RoundedSans,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = if (profile != null) {
+                            stringResource(R.string.headphone_correction_profile_source, profile.source, profile.rig) + "\n" +
+                                pluralStringResource(
+                                    R.plurals.headphone_correction_profile_details,
+                                    profile.filters.size,
+                                    formatDb(profile.preampDb),
+                                    profile.filters.size,
+                                )
+                        } else {
+                            stringResource(R.string.headphone_correction_pick_hint)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             if (profile != null) {
-                Spacer(Modifier.width(12.dp))
-                val description = stringResource(R.string.headphone_correction_toggle_cd)
-                Switch(
-                    checked = correction.enabled,
-                    onCheckedChange = onEnabledChange,
-                    modifier = Modifier.semantics { contentDescription = description },
-                )
+                // Picking headphones turns correction on; this row says so and turns it off or
+                // back on without picking again.
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = correction.enabled,
+                            role = Role.Switch,
+                            onValueChange = onEnabledChange,
+                        )
+                        .padding(start = 64.dp, end = 20.dp, bottom = 16.dp),
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (correction.enabled) R.string.headphone_correction_on else R.string.headphone_correction_off
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = correction.enabled, onCheckedChange = null)
+                }
             }
         }
     }

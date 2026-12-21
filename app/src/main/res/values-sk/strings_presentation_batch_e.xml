@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_e_queue_empty">Front je prázdny.</string>
     <string name="presentation_batch_e_cd_queue_actions">Možnosti frontu</string>
     <string name="presentation_batch_e_action_clear_queue">Vymazať front</string>
     <string name="presentation_batch_e_action_save_as_playlist">Uložiť ako zoznam skladieb</string>
@@ -26,7 +25,6 @@
     <string name="presentation_batch_e_cd_dismiss_song">Skryť skladbu</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Odstrániť zo zoznamu skladieb</string>
     <string name="presentation_batch_e_more_options_for_song">Ďalšie možnosti pre %1$s</string>
-    <string name="presentation_batch_e_no_playlist_created">Zatiaľ nebol vytvorený žiadny zoznam skladieb.</string>
     <string name="presentation_batch_e_new_playlist_hint">Začnite ťuknutím na tlačidlo Nový zoznam skladieb.</string>
     <string name="presentation_batch_e_create_playlist_title">Vytvoriť zoznam skladieb</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Vyberte spôsob vytvorenia.</string>

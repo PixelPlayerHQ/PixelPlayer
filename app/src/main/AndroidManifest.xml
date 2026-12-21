@@ -77,7 +77,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
-                <action android:name="android.intent.action.MEDIA_PLAY_FROM_SEARCH" />
+                <!-- MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH, what voice assistants send. -->
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
@@ -361,7 +362,8 @@
              one; every broadcast is dropped unless the user turned on "Allow automation apps". -->
         <receiver
             android:name=".data.automation.AutomationReceiver"
-            android:exported="true">
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
             <intent-filter>
                 <action android:name="com.pixel.player.automation.PLAY" />
                 <action android:name="com.pixel.player.automation.PAUSE" />

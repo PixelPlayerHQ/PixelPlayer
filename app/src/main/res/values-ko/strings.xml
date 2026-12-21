@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">이전 트랙</string>
     <string name="sleep_timer_n_minutes_format">%1$d분</string>
     <string name="sleep_timer_set_for_minutes_toast">타이머가 %1$d분으로 설정되었습니다.</string>
-    <string name="sleep_timer_ui_cancel_timer">타이머 취소</string>
     <string name="sleep_timer_ui_custom_time">사용자 지정 시간</string>
     <string name="sleep_timer_ui_end_of_current_track">현재 트랙 끝</string>
     <string name="sleep_timer_ui_play_count_label">재생 횟수: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1회</string>
     <string name="sleep_timer_ui_set_custom_duration">사용자 지정 기간 설정</string>
-    <string name="sleep_timer_ui_slider_label_timer">타이머</string>
     <string name="sleep_timer_ui_title">취침 타이머</string>
     <string name="sync_complete">동기화 완료</string>
     <string name="sync_failed_toast">라이브러리 동기화에 실패했습니다. 아래로 당겨 새로고침한 후 다시 시도해 주세요.</string>

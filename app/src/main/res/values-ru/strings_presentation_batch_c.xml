@@ -2,7 +2,6 @@
 <resources>
     <string name="cd_confirm_add_songs">Добавить выбранные треки</string>
     <string name="cd_create_new_playlist">Создать новый плейлист</string>
-    <string name="cd_import_m3u_playlist">Импортировать плейлист M3U</string>
     <string name="cd_locate_current_song">Найти текущий трек</string>
     <string name="cd_no_songs_in_library">Треки не найдены</string>
     <string name="cd_sort_options">Параметры сортировки</string>

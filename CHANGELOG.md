@@ -40,6 +40,21 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Export a song's original cover art from the metadata editor, and pick any colour for a playlist cover (hue, saturation, brightness or hex).
 - Tap the app icon in About to preview and export a Material 3 themed icon as a PNG.
 - Jellyfin playlists sync both ways: creating, renaming, adding, removing, reordering and deleting songs reach your server, and offline edits are sent once you're back online.
+- Internet radio from Radio Browser: browse popular, trending and local stations, search, filter by genre, keep favourites and recents, and see the live song title from the stream. Live stations show a LIVE badge instead of a seek bar.
+- Headphone correction with about 8,800 AutoEq profiles (search by model), parametric EQ with up to 16 peaking/shelf filters and a preamp, crossfeed (Light / Medium / Strong) and a night mode compressor, in the new Advanced audio screen.
+- Skip silence, A-B repeat (from the playback speed sheet or by long-pressing the seek bar times), loudness analysis for songs without ReplayGain tags (EBU R128, in the background while charging or on demand), and rhythm haptics on supported Android 12+ phones.
+- Seek bar styles: Wavy, Waveform (bars that follow the song's loudness, for local and downloaded songs) and Flat.
+- The play button changes shape with playback in the full and mini player (pill, rounded square or cookie, with an optional slow spin). The full player shows where the music is playing from (tap to open it), the current audio output, and an audio quality chip ("FLAC 24/96") that opens codec, bitrate, sample rate, bit depth, channels and file path. Shuffle, repeat, favourite, lyrics, queue, sleep timer and equalizer are one connected toolbar. Double-tap the sides of the artwork to seek 10 seconds. "Mini player progress": ring, fill, line or off.
+- Album, artist, playlist and genre pages have a "Play ▾" split button with Play next, Add to queue, Start radio and Add to playlist. Home shows "Jump back in" and a "Continue listening" card, the Playlists tab has a + menu (New playlist, Smart mix, Import M3U, Export all), the library shows a scan status chip, and the playing song shows animated bars in lists.
+- Share lyrics as an image (pick up to 6 lines), share a song card from song options, and share a listening receipt from Stats, in six card styles as a story, portrait or square.
+- A Lyrics home-screen widget with the current and next synced line, and a "Now playing" pill widget in 2×1 and 4×1 sizes.
+- Sleep timer presets start with one tap; a countdown ring can pause, add 5 minutes or cancel; the countdown appears as a Live Update on Android 16 and has a Quick Settings tile.
+- Alternate app icons (Monochrome, Midnight, AMOLED, Retro, Vinyl) in Settings › Appearance › App icon, all with themed icon support.
+- Automation apps (Tasker, Automate, MacroDroid) can control playback, play playlists, albums, artists or a Smart Mix, shuffle the library and set a sleep timer after you allow them in Playback settings. See docs/automation.md.
+- Shuffle rules: favour liked songs and spread out artists so the same artist doesn't play twice in a row.
+- "Why this song?" explains Smart Mix picks, Keep playing additions and Daily Mix songs.
+- Import playlists from Exportify CSV, M3U/M3U8 or pasted "Artist - Title" lists, then check and fix the matches before saving.
+- First-run setup and the About logo use expressive shapes that morph between steps and when pressed.
 
 ### Changed
 - New default artist separators are `;`, `,` and `&`; word separators drop "with" and "prod" and add "x". Unchanged old defaults are upgraded and custom lists are kept. "Group by album artist" is on unless you turned it off.
@@ -55,6 +70,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Navidrome and Jellyfin libraries split artists with your artist separator settings, keep names like AC/DC whole, and use the server's own artist lists; changing the settings rebuilds the server library.
 - Downloading a whole cloud library downloads a few tracks at a time from a queue instead of starting hundreds at once.
 - Listening stats no longer rank "Unknown Artist", "Unknown Album" or "Unknown Genre"; their plays still count in the totals.
+- The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
 - Playback no longer stops or skips when the audio output fails briefly (Bluetooth disconnect, audio route change, offload error); the track continues where it was. The 32-bit float output switches to standard output if it fails, and while speed or pitch is changed, so speed changes work in that mode.

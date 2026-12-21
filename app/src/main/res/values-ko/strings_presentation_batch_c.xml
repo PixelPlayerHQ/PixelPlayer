@@ -2,7 +2,6 @@
 <resources>
     <string name="cd_confirm_add_songs">선택한 곡 추가</string>
     <string name="cd_create_new_playlist">새 플레이리스트 생성</string>
-    <string name="cd_import_m3u_playlist">M3U 플레이리스트 가져오기</string>
     <string name="cd_locate_current_song">현재 곡 위치 찾기</string>
     <string name="cd_no_songs_in_library">곡을 찾을 수 없음</string>
     <string name="cd_sort_options">정렬 옵션</string>

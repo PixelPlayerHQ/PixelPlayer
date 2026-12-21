@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">Traccia precedente</string>
     <string name="sleep_timer_n_minutes_format">%1$d minuti</string>
     <string name="sleep_timer_set_for_minutes_toast">Timer impostato per %1$d minuti.</string>
-    <string name="sleep_timer_ui_cancel_timer">Annulla timer</string>
     <string name="sleep_timer_ui_custom_time">Tempo personalizzato</string>
     <string name="sleep_timer_ui_end_of_current_track">Fine traccia attuale</string>
     <string name="sleep_timer_ui_play_count_label">Numero di riproduzioni: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 volta</string>
     <string name="sleep_timer_ui_set_custom_duration">Imposta durata personalizzata</string>
-    <string name="sleep_timer_ui_slider_label_timer">Timer</string>
     <string name="sleep_timer_ui_title">Timer di spegnimento</string>
     <string name="sync_complete">Sincronizzazione completata</string>
     <string name="sync_failed_toast">Sincronizzazione della libreria non riuscita. Trascina verso il basso per aggiornare e riprova.</string>

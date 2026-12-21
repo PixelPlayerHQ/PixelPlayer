@@ -144,7 +144,6 @@
     <string name="detail_hero_play">Prehrať</string>
     <string name="detail_hero_pause">Pozastaviť</string>
     <string name="detail_hero_resume">Pokračovať</string>
-    <string name="detail_hero_more_actions">Ďalšie možnosti</string>
     <string name="detail_hero_add_to_playlist">Pridať do zoznamu skladieb</string>
     <string name="detail_hero_play_next">Prehrať ako nasledujúce</string>
     <string name="detail_hero_add_to_queue">Pridať do frontu</string>
@@ -170,7 +169,6 @@
     <string name="clear_all">Vymazať všetko</string>
     <string name="cd_search_history_icon">História</string>
     <string name="cd_delete_search_history_item">Odstrániť položku z histórie vyhľadávania</string>
-    <string name="cd_no_search_results">Žiadne výsledky</string>
     <string name="search_no_results_for_query">Žiadne výsledky pre „%1$s“</string>
     <string name="search_nothing_found">Nič sa nenašlo</string>
     <string name="search_try_different_or_filters">Skúste iný výraz alebo skontrolujte filtre.</string>

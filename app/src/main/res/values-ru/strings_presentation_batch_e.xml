@@ -30,12 +30,10 @@
     </plurals>
     <string name="presentation_batch_e_new_playlist_hint">Нажмите кнопку «Новый плейлист», чтобы начать.</string>
     <string name="presentation_batch_e_next_up">Далее</string>
-    <string name="presentation_batch_e_no_playlist_created">Плейлисты не созданы.</string>
     <string name="presentation_batch_e_no_songs_match_query">Нет совпадений для «%1$s»</string>
     <string name="presentation_batch_e_playlist_name_label">Название плейлиста</string>
     <string name="presentation_batch_e_presets_drag_hint">Перетащите для изменения порядка • Нажмите на глаз, чтобы показать или скрыть</string>
     <string name="presentation_batch_e_queue_current">Текущая очередь</string>
-    <string name="presentation_batch_e_queue_empty">Очередь пуста.</string>
     <string name="presentation_batch_e_queue_named_suffix">Очередь %1$s</string>
     <string name="presentation_batch_e_queue_source_fallback">Очередь</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Очередь пока пуста.</string>

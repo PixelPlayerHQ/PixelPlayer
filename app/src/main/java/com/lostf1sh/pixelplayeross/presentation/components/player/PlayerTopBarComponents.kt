@@ -22,10 +22,13 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -37,6 +40,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.AudioOutputViewModel
+import com.lostf1sh.pixelplayeross.utils.builtInOutputLabel
+import com.lostf1sh.pixelplayeross.utils.deviceFormFactor
 
 /**
  * "Playing from <source>" title for the full player's top bar. Falls back to [fallbackTitle]
@@ -131,7 +136,7 @@ internal fun OutputDeviceChip(
     val active = outputs.firstOrNull { it.isActive }
     val name = active?.name
         ?: bluetoothName
-        ?: stringResource(R.string.player_audio_output_this_phone)
+        ?: stringResource(rememberBuiltInOutputLabel())
     val icon = active?.kind?.icon()
         ?: if (bluetoothName != null) Icons.Rounded.Bluetooth else Icons.Rounded.PhoneAndroid
     val description = stringResource(R.string.player_output_chip_cd, name)
@@ -159,4 +164,12 @@ internal fun OutputDeviceChip(
             )
         }
     }
+}
+
+/** The built-in speaker's label for this device, re-read when the configuration changes (fold). */
+@Composable
+private fun rememberBuiltInOutputLabel(): Int {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration) { context.deviceFormFactor().builtInOutputLabel }
 }

@@ -54,7 +54,12 @@ private data class ScrollMetrics(
     val progress: Float,
     val totalItemsCount: Int,
     val maxScrollIndex: Int,
-    val scrollableHeight: Float
+    val scrollableHeight: Float,
+    /** Scroll distance [progress] 1 stands for, in the units of [AxisObservationTracker]. */
+    val totalScrollablePx: Float = 0f,
+    val representativeStridePx: Float = 1f,
+    /** Items per list line or grid row. */
+    val itemsPerLine: Int = 1
 )
 
 private data class VisibleGridLineMetrics(
@@ -270,6 +275,7 @@ fun ExpressiveScrollBar(
         var isDragging by remember(listState, gridState) { mutableStateOf(false) }
         var dragProgress by remember(listState, gridState) { mutableFloatStateOf(-1f) }
         var pendingScrollIndex by remember(listState, gridState) { mutableIntStateOf(-1) }
+        var pendingScrollOffset by remember(listState, gridState) { mutableIntStateOf(0) }
         var retainedDragLabel by remember(listState, gridState) { mutableStateOf<String?>(null) }
         val displayedProgress = remember(listState, gridState) { Animatable(0f) }
         var hasSyncedDisplayedProgress by remember(listState, gridState) { mutableStateOf(false) }
@@ -297,6 +303,8 @@ fun ExpressiveScrollBar(
         }
 
         fun getScrollStats(): ScrollMetrics {
+            val representativeStridePx: Float
+            val itemsPerLine: Int
             val totalItemsCount: Int
             val currentScrollPx: Float
             val totalScrollableContentPx: Float
@@ -330,6 +338,8 @@ fun ExpressiveScrollBar(
                 val representativeItemSizePx = listMetricsTracker.representativeItemSizePx(
                     fallbackItemSizePx = medianOrNull(visibleItems.map { it.size.toFloat() }) ?: 1f
                 )
+                representativeStridePx = itemStridePx
+                itemsPerLine = 1
                 val estimatedVisibleItems = (viewportHeightPx / itemStridePx).coerceAtLeast(1f)
                 val lastItemIndex = (totalItemsCount - 1).coerceAtLeast(0)
 
@@ -374,6 +384,8 @@ fun ExpressiveScrollBar(
                 val representativeRowSizePx = gridMetricsTracker.representativeItemSizePx(
                     fallbackItemSizePx = medianOrNull(visibleLines.map { it.sizePx.toFloat() }) ?: 1f
                 )
+                representativeStridePx = rowStridePx
+                itemsPerLine = itemsPerRow
                 val estimatedVisibleRows = (viewportHeightPx / rowStridePx).coerceAtLeast(1f)
                 val currentRow = visibleLines.firstOrNull()?.index ?: 0
                 val lastRowIndex = (totalRows - 1).coerceAtLeast(0)
@@ -439,7 +451,10 @@ fun ExpressiveScrollBar(
                 progress = realProgress,
                 totalItemsCount = totalItemsCount,
                 maxScrollIndex = approximateMaxScrollIndex,
-                scrollableHeight = scrollableHeight
+                scrollableHeight = scrollableHeight,
+                totalScrollablePx = totalScrollableContentPx,
+                representativeStridePx = representativeStridePx,
+                itemsPerLine = itemsPerLine
             )
         }
 
@@ -451,20 +466,24 @@ fun ExpressiveScrollBar(
             val newProgress = (targetHandleTop / scrollableHeight).coerceIn(0f, 1f)
 
             dragProgress = newProgress
-            pendingScrollIndex = resolveDragTargetIndex(
+            val tracker = if (listState != null) listMetricsTracker else gridMetricsTracker
+            val target = resolveDragScrollTarget(
                 progress = newProgress,
-                maxScrollIndex = stats.maxScrollIndex,
-                totalItemsCount = stats.totalItemsCount
-            )
+                totalScrollablePx = stats.totalScrollablePx,
+                totalItemsCount = stats.totalItemsCount,
+                itemsPerLine = stats.itemsPerLine
+            ) { line -> tracker.distanceBeforeIndex(line, stats.representativeStridePx) }
+            pendingScrollIndex = target.index
+            pendingScrollOffset = target.offsetPx
         }
 
         LaunchedEffect(listState, gridState) {
-            snapshotFlow { pendingScrollIndex }
+            snapshotFlow { pendingScrollIndex to pendingScrollOffset }
                 .distinctUntilChanged()
-                .collectLatest { index ->
+                .collectLatest { (index, offset) ->
                     if (index >= 0) {
-                        listState?.scrollToItem(index)
-                        gridState?.scrollToItem(index)
+                        listState?.scrollToItem(index, offset)
+                        gridState?.scrollToItem(index, offset)
                     }
                 }
         }
@@ -597,6 +616,10 @@ fun ExpressiveScrollBar(
                                 pendingScrollIndex =
                                     listState?.firstVisibleItemIndex
                                         ?: gridState?.firstVisibleItemIndex
+                                        ?: 0
+                                pendingScrollOffset =
+                                    listState?.firstVisibleItemScrollOffset
+                                        ?: gridState?.firstVisibleItemScrollOffset
                                         ?: 0
                             } else {
                                 grabOffset = handleHeightPx / 2f

@@ -60,6 +60,7 @@ import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScre
 import com.lostf1sh.pixelplayeross.presentation.screens.CollageSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.RecentlyPlayedScreen
+import com.lostf1sh.pixelplayeross.presentation.radio.RadioScreen
 
 import com.lostf1sh.pixelplayeross.presentation.screens.AboutScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.LicensesScreen
@@ -80,6 +81,7 @@ import kotlinx.coroutines.flow.map
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostf1sh.pixelplayeross.presentation.screens.ExcludedDirectoriesScreen
 import com.lostf1sh.pixelplayeross.presentation.components.ScreenWrapper
+import com.lostf1sh.pixelplayeross.presentation.components.SettingsContentMaxWidth
 import com.lostf1sh.pixelplayeross.presentation.settings.search.ProvideSettingsHighlight
 import com.lostf1sh.pixelplayeross.presentation.utils.rememberSystemAnimationsEnabled
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
@@ -238,7 +240,7 @@ fun AppNavigation(
                 }
             }
             composable(Screen.Settings.route) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     SettingsScreen(
                         navController = navController,
                         playerViewModel = playerViewModel,
@@ -252,7 +254,7 @@ fun AppNavigation(
                 route = Screen.Accounts.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     AccountsScreen(
                         onBackClick = { navController.popBackStack() },
                         onOpenNavidromeDashboard = {
@@ -271,7 +273,7 @@ fun AppNavigation(
                     navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }
                 ),
             ) { backStackEntry ->
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     val categoryId = backStackEntry.arguments?.getString("categoryId")
                     val highlightKey = backStackEntry.arguments?.getString("highlightKey")
                     if (categoryId != null) {
@@ -291,7 +293,7 @@ fun AppNavigation(
                 route = Screen.PaletteStyle.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     PaletteStyleSettingsScreen(
                         playerViewModel = playerViewModel,
                         onBackClick = { navController.popBackStack() }
@@ -316,7 +318,7 @@ fun AppNavigation(
                 route = Screen.Experimental.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ExperimentalSettingsScreen(
                         navController = navController,
                         playerViewModel = playerViewModel,
@@ -329,7 +331,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         LyricsSettingsScreen(
                             navController = navController,
@@ -352,6 +354,14 @@ fun AppNavigation(
                     RecentlyPlayedScreen(
                         playerViewModel = playerViewModel,
                         navController = navController
+                    )
+                }
+            }
+            composable(Screen.Radio.route) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    RadioScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
                     )
                 }
             }
@@ -470,7 +480,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         NavBarStyleSettingsScreen(
                             onBackClick = { navController.popBackStack() },
@@ -484,7 +494,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         NowPlayingSettingsScreen(
                             navController = navController,
@@ -498,7 +508,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         BlurSettingsScreen(
                             onBackClick = { navController.popBackStack() },
@@ -507,8 +517,13 @@ fun AppNavigation(
                     }
                 }
             }
-            composable(route = Screen.ShuffleModeSettings.route) {
+            composable(route = Screen.PlaylistImport.route) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    com.lostf1sh.pixelplayeross.presentation.importer.PlaylistImportScreen(navController = navController)
+                }
+            }
+            composable(route = Screen.ShuffleModeSettings.route) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     com.lostf1sh.pixelplayeross.presentation.screens.ShuffleModeSettingsScreen(
                         onBackClick = { navController.popBackStack() }
                     )
@@ -526,7 +541,7 @@ fun AppNavigation(
                 }
             }
             composable(Screen.About.route) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     AboutScreen(
                         navController = navController,
                         viewModel = playerViewModel,
@@ -535,7 +550,7 @@ fun AppNavigation(
                 }
             }
             composable(Screen.Licenses.route) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     LicensesScreen(
                         onNavigationIconClick = { navController.popBackStack() }
                     )
@@ -554,7 +569,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         ArtistSettingsScreen(
                             navController = navController,
@@ -564,12 +579,12 @@ fun AppNavigation(
                 }
             }
             composable(Screen.DelimiterConfig.route) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     DelimiterConfigScreen(navController = navController)
                 }
             }
             composable(Screen.WordDelimiterConfig.route) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     WordDelimiterConfigScreen(navController = navController)
                 }
             }
@@ -582,7 +597,7 @@ fun AppNavigation(
                         .map { state -> state.currentSong != null }
                         .distinctUntilChanged()
                 }.collectAsStateWithLifecycle(initialValue = initialMiniplayerVisible)
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ExcludedDirectoriesScreen(
                         onNavigateBack = {
                             navController.popBackStack(Screen.ExcludedDirectories.route, inclusive = true)
@@ -600,6 +615,37 @@ fun AppNavigation(
                         navController = navController,
                         playerViewModel = playerViewModel
                     )
+                }
+            }
+            composable(
+                route = Screen.AdvancedAudio.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenHeadphoneCorrection = {
+                                navController.navigateSafely(Screen.HeadphoneCorrection.createRoute())
+                            },
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.HeadphoneCorrection.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.HeadphoneCorrectionScreen(
+                            onBack = { navController.popBackStack() },
+                            highlightKey = highlightKey
+                        )
+                    }
                 }
             }
             composable(

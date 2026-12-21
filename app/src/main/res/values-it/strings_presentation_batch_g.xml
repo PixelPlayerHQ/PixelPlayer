@@ -318,11 +318,19 @@
     <string name="presentation_batch_g_stats_habit_sessions_per_day">Sessioni/giorno</string>
     <string name="presentation_batch_g_stats_hero_listening">Ascolto</string>
     <string name="presentation_batch_g_stats_hero_plays">Riproduzioni</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d riproduzioni</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="one">%1$d riproduzione</item>
+        <item quantity="many">%1$d riproduzioni</item>
+        <item quantity="other">%1$d riproduzioni</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Media al giorno</string>
     <string name="presentation_batch_g_stats_overview_title">Statistiche di ascolto</string>
     <string name="presentation_batch_g_stats_overview_top_track">Brano principale</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d riproduzioni</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="one">%1$s • %2$d riproduzione</item>
+        <item quantity="many">%1$s • %2$d riproduzioni</item>
+        <item quantity="other">%1$s • %2$d riproduzioni</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_total_plays">Riproduzioni totali</string>
     <string name="presentation_batch_g_stats_peak_segment">Segmento di picco</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>

@@ -180,6 +180,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import java.io.File
 import java.text.SimpleDateFormat
@@ -234,6 +236,9 @@ fun SetupScreen(
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
     val currentPage = pages[pagerState.currentPage]
+    val petalStage by remember(setupViewModel) {
+        setupViewModel.syncProgress.map(::setupPetalStage).distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = 0)
     val isNextButtonEnabled = !uiState.isBackupInProgress && isPermissionGateSatisfied(context, currentPage, uiState)
     var previousPageIndex by remember { mutableStateOf(0) }
     val navigateToPage: (Int) -> Unit = { targetPage ->
@@ -333,110 +338,117 @@ fun SetupScreen(
             )
         }
     ) { paddingValues ->
-        HorizontalPager(
-            state = pagerState,
-            userScrollEnabled = false,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) { pageIndex ->
-            val page = pages[pageIndex]
-            val pageOffset = pagerState.currentPageOffsetFraction
-
-            Box(
+        Box(modifier = Modifier.fillMaxSize()) {
+            SetupHeroBackdrop(
+                page = currentPage,
+                petalStage = petalStage,
+                modifier = Modifier.matchParentSize()
+            )
+            HorizontalPager(
+                state = pagerState,
+                userScrollEnabled = false,
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = 1f - pageOffset.coerceIn(0f, 1f)
-                        translationX = size.width * pageOffset
-                    },
-                contentAlignment = Alignment.Center
-            ) {
+                    .padding(paddingValues)
+            ) { pageIndex ->
+                val page = pages[pageIndex]
+                val pageOffset = pagerState.currentPageOffsetFraction
+
                 Box(
                     modifier = Modifier
-                        .fillMaxHeight()
-                        .widthIn(max = 640.dp)
-                        .fillMaxWidth(),
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            alpha = 1f - pageOffset.coerceIn(0f, 1f)
+                            translationX = size.width * pageOffset
+                        },
                     contentAlignment = Alignment.Center
                 ) {
-                when (page) {
-                    SetupPage.Welcome -> WelcomePage()
-                    SetupPage.MediaPermission -> MediaPermissionPage(
-                        uiState = uiState,
-                        onPermissionStateUpdated = { setupViewModel.checkPermissions(context) }
-                    )
-                    SetupPage.BackupRestore -> BackupRestorePage(
-                        uiState = uiState,
-                        onImportClicked = { backupPickerLauncher.launch("*/*") },
-                        onSkip = {
-                            setupViewModel.clearRestorePlan()
-                            navigateToPage(pagerState.currentPage + 1)
-                        }
-                    )
-                    SetupPage.DirectorySelection -> DirectorySelectionPage(
-                        uiState = uiState,
-                        currentPath = currentPath,
-                        directoryChildren = directoryChildren,
-                        availableStorages = availableStorages,
-                        selectedStorageIndex = selectedStorageIndex,
-                        isExplorerPriming = isExplorerPriming,
-                        isExplorerReady = isExplorerReady,
-                        isCurrentDirectoryResolved = isCurrentDirectoryResolved,
-                        isAtRoot = setupViewModel.isAtRoot(),
-                        explorerRoot = setupViewModel.explorerRoot(),
-                        onOpenExplorer = setupViewModel::openExplorer,
-                        onNavigateTo = setupViewModel::loadDirectory,
-                        onNavigateUp = setupViewModel::navigateUp,
-                        onRefresh = setupViewModel::refreshCurrentDirectory,
-                        onPrimeExplorer = setupViewModel::primeExplorer,
-                        onSkip = {
-                            navigateToPage(pagerState.currentPage + 1)
-                        },
-                        onToggleAllowed = setupViewModel::toggleDirectoryAllowed,
-                        onSelectionFinished = setupViewModel::applyPendingDirectoryRuleChanges,
-                        onStorageSelected = setupViewModel::selectStorage
-                    )
-                    SetupPage.NotificationsPermission -> NotificationsPermissionPage(
-                        uiState = uiState,
-                        onPermissionStateUpdated = { setupViewModel.checkPermissions(context) }
-                    )
-                    SetupPage.AlarmsPermission -> AlarmsPermissionPage(
-                        uiState = uiState,
-                        onSkip = {
-                            navigateToPage(pagerState.currentPage + 1)
-                        }
-                    )
-                    SetupPage.BatteryOptimization -> BatteryOptimizationPage(
-                        onSkip = {
-                            navigateToPage(pagerState.currentPage + 1)
-                        }
-                    )
-                    SetupPage.ThemeSelection -> ThemeSelectionPage(
-                        uiState = uiState,
-                        onModeSelected = setupViewModel::setAppThemeMode
-                    )
-                    SetupPage.ExternalServices -> ExternalServicesPage(
-                        uiState = uiState,
-                        onExternalLyricsChanged = setupViewModel::setExternalLyricsEnabled,
-                        onExternalArtistImagesChanged = setupViewModel::setExternalArtistImagesEnabled
-                    )
-                    SetupPage.Finish -> FinishPage()
-                    SetupPage.LibraryLayout -> LibraryLayoutPage(
-                        uiState = uiState,
-                        onModeSelected = setupViewModel::setLibraryNavigationMode,
-                        onSkip = {
-                            navigateToPage(pagerState.currentPage + 1)
-                        }
-                    )
-                    SetupPage.NavBarLayout -> NavBarLayoutPage(
-                        uiState = uiState,
-                        onModeSelected = setupViewModel::setNavBarStyle,
-                        onCustomizeRadius = { showCornerRadiusOverlay = true },
-                        onSkip = {
-                            navigateToPage(pagerState.currentPage + 1)
-                        }
-                    )
-                }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .widthIn(max = 640.dp)
+                            .fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                    when (page) {
+                        SetupPage.Welcome -> WelcomePage()
+                        SetupPage.MediaPermission -> MediaPermissionPage(
+                            uiState = uiState,
+                            onPermissionStateUpdated = { setupViewModel.checkPermissions(context) }
+                        )
+                        SetupPage.BackupRestore -> BackupRestorePage(
+                            uiState = uiState,
+                            onImportClicked = { backupPickerLauncher.launch("*/*") },
+                            onSkip = {
+                                setupViewModel.clearRestorePlan()
+                                navigateToPage(pagerState.currentPage + 1)
+                            }
+                        )
+                        SetupPage.DirectorySelection -> DirectorySelectionPage(
+                            uiState = uiState,
+                            currentPath = currentPath,
+                            directoryChildren = directoryChildren,
+                            availableStorages = availableStorages,
+                            selectedStorageIndex = selectedStorageIndex,
+                            isExplorerPriming = isExplorerPriming,
+                            isExplorerReady = isExplorerReady,
+                            isCurrentDirectoryResolved = isCurrentDirectoryResolved,
+                            isAtRoot = setupViewModel.isAtRoot(),
+                            explorerRoot = setupViewModel.explorerRoot(),
+                            onOpenExplorer = setupViewModel::openExplorer,
+                            onNavigateTo = setupViewModel::loadDirectory,
+                            onNavigateUp = setupViewModel::navigateUp,
+                            onRefresh = setupViewModel::refreshCurrentDirectory,
+                            onPrimeExplorer = setupViewModel::primeExplorer,
+                            onSkip = {
+                                navigateToPage(pagerState.currentPage + 1)
+                            },
+                            onToggleAllowed = setupViewModel::toggleDirectoryAllowed,
+                            onSelectionFinished = setupViewModel::applyPendingDirectoryRuleChanges,
+                            onStorageSelected = setupViewModel::selectStorage
+                        )
+                        SetupPage.NotificationsPermission -> NotificationsPermissionPage(
+                            uiState = uiState,
+                            onPermissionStateUpdated = { setupViewModel.checkPermissions(context) }
+                        )
+                        SetupPage.AlarmsPermission -> AlarmsPermissionPage(
+                            uiState = uiState,
+                            onSkip = {
+                                navigateToPage(pagerState.currentPage + 1)
+                            }
+                        )
+                        SetupPage.BatteryOptimization -> BatteryOptimizationPage(
+                            onSkip = {
+                                navigateToPage(pagerState.currentPage + 1)
+                            }
+                        )
+                        SetupPage.ThemeSelection -> ThemeSelectionPage(
+                            uiState = uiState,
+                            onModeSelected = setupViewModel::setAppThemeMode
+                        )
+                        SetupPage.ExternalServices -> ExternalServicesPage(
+                            uiState = uiState,
+                            onExternalLyricsChanged = setupViewModel::setExternalLyricsEnabled,
+                            onExternalArtistImagesChanged = setupViewModel::setExternalArtistImagesEnabled
+                        )
+                        SetupPage.Finish -> FinishPage()
+                        SetupPage.LibraryLayout -> LibraryLayoutPage(
+                            uiState = uiState,
+                            onModeSelected = setupViewModel::setLibraryNavigationMode,
+                            onSkip = {
+                                navigateToPage(pagerState.currentPage + 1)
+                            }
+                        )
+                        SetupPage.NavBarLayout -> NavBarLayoutPage(
+                            uiState = uiState,
+                            onModeSelected = setupViewModel::setNavBarStyle,
+                            onCustomizeRadius = { showCornerRadiusOverlay = true },
+                            onSkip = {
+                                navigateToPage(pagerState.currentPage + 1)
+                            }
+                        )
+                    }
+                    }
                 }
             }
         }

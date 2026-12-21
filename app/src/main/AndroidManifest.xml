@@ -25,6 +25,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets the sleep timer's countdown notification become a Live Update on Android 16+. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
@@ -65,12 +67,7 @@
             android:resizeableActivity="true"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustResize">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
+            <!-- The launcher entry lives on the AppIcon* aliases below, through IconLauncherActivity. -->
             <intent-filter>
                 <action android:name="android.intent.action.MUSIC_PLAYER" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -80,13 +77,130 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <intent-filter>
+                <!-- MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH, what voice assistants send. -->
                 <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
                 <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!--
+          Alternate launcher icons (presentation/settings/icons/AppIcon.kt). Exactly one alias is
+          enabled; Settings > Appearance > App icon switches them. They target a no-display
+          trampoline so MainActivity stays the root of the app's task and disabling an alias
+          never finishes it. Static shortcuts are declared per alias because the system reads
+          them from the enabled launcher entry.
+          Never rename or remove a shipped alias: its stored enabled state outlives it, and an
+          install could be left with no launcher entry.
+        -->
+        <activity
+            android:name=".presentation.settings.icons.IconLauncherActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
+
+        <activity-alias
+            android:name=".AppIconDefault"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AppIconMonochrome"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_monochrome"
+            android:roundIcon="@mipmap/ic_launcher_monochrome"
+            android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AppIconMidnight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_midnight"
+            android:roundIcon="@mipmap/ic_launcher_midnight"
+            android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AppIconAmoled"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_amoled"
+            android:roundIcon="@mipmap/ic_launcher_amoled"
+            android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AppIconRetro"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_retro"
+            android:roundIcon="@mipmap/ic_launcher_retro"
+            android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".AppIconVinyl"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_vinyl"
+            android:roundIcon="@mipmap/ic_launcher_vinyl"
+            android:targetActivity=".presentation.settings.icons.IconLauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
 
         <activity
             android:name=".presentation.navidrome.auth.NavidromeLoginActivity"
@@ -195,6 +309,42 @@
                 android:resource="@xml/grid_widget_2x2_info" />
         </receiver>
 
+        <receiver
+            android:name=".ui.glancewidget.LyricsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_lyrics_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lyrics_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ui.glancewidget.PillWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_pill_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pill_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ui.glancewidget.PillWidgetWideReceiver"
+            android:exported="false"
+            android:label="@string/widget_pill_wide_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pill_widget_wide_info" />
+        </receiver>
+
         <receiver android:name=".data.service.SleepTimerReceiver" android:exported="false" />
 
         <!-- Bluetooth auto play (opt-in). Exported because Bluetooth, another uid, sends
@@ -204,6 +354,28 @@
             android:exported="true">
             <intent-filter>
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Playback commands from automation apps (Tasker, Automate, MacroDroid), see
+             docs/automation.md. Exported without a permission since those apps cannot hold
+             one; every broadcast is dropped unless the user turned on "Allow automation apps". -->
+        <receiver
+            android:name=".data.automation.AutomationReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="com.pixel.player.automation.PLAY" />
+                <action android:name="com.pixel.player.automation.PAUSE" />
+                <action android:name="com.pixel.player.automation.TOGGLE_PLAYBACK" />
+                <action android:name="com.pixel.player.automation.NEXT" />
+                <action android:name="com.pixel.player.automation.PREVIOUS" />
+                <action android:name="com.pixel.player.automation.PLAY_PLAYLIST" />
+                <action android:name="com.pixel.player.automation.PLAY_ALBUM" />
+                <action android:name="com.pixel.player.automation.PLAY_ARTIST" />
+                <action android:name="com.pixel.player.automation.SMART_MIX" />
+                <action android:name="com.pixel.player.automation.SHUFFLE_ALL" />
+                <action android:name="com.pixel.player.automation.SLEEP_TIMER" />
             </intent-filter>
         </receiver>
 
@@ -265,6 +437,17 @@
             android:exported="true"
             android:label="@string/tile_play_music"
             android:icon="@drawable/rounded_play_arrow_filled_24"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".data.service.tile.SleepTimerTileService"
+            android:exported="true"
+            android:label="@string/tile_sleep_timer"
+            android:icon="@drawable/rounded_timer_24"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

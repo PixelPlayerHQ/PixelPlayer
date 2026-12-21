@@ -32,6 +32,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.LibraryAdd
 import androidx.compose.material.icons.rounded.DragIndicator
@@ -141,6 +142,7 @@ fun EmbeddedQueuePane(
     modifier: Modifier = Modifier
 ) {
     val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
+    val showKeepPlayingReasons = com.lostf1sh.pixelplayeross.presentation.components.rememberWhyThisSong(keepPlayingViewModel::reasonsFor)
     val currentSongIndex = remember(queue, currentSongId, currentMediaItemIndex) {
         if (currentMediaItemIndex in queue.indices && queue[currentMediaItemIndex].id == currentSongId) {
             currentMediaItemIndex
@@ -184,7 +186,7 @@ fun EmbeddedQueuePane(
     }.collectAsStateWithLifecycle(initialValue = EmbeddedQueueUndoBarProjection())
 
     val activeTimerValueDisplay = playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
-    val activeTimerDurationMinutes = playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
+    val activeDurationTimer = playerViewModel.activeDurationTimer.collectAsStateWithLifecycle()
     val playCount = playerViewModel.playCount.collectAsStateWithLifecycle()
     val isEndOfTrackTimerActive = playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
     val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
@@ -455,10 +457,12 @@ fun EmbeddedQueuePane(
                         .padding(32.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(R.string.presentation_batch_e_queue_empty),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge
+                    com.lostf1sh.pixelplayeross.presentation.components.expressive.ExpressiveEmptyState(
+                        icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(
+                            Icons.AutoMirrored.Rounded.QueueMusic
+                        ),
+                        title = stringResource(R.string.library_m3e_queue_empty_title),
+                        body = stringResource(R.string.library_m3e_queue_empty_body)
                     )
                 }
             } else {
@@ -543,6 +547,7 @@ fun EmbeddedQueuePane(
                                     isFromPlaylist = false,
                                     onMoreOptionsClick = { onSongInfoClick(song) },
                                     addedByKeepPlaying = song.id in keepPlayingAddedIds,
+                                    onKeepPlayingInfoClick = showKeepPlayingReasons,
                                     dragHandle = {
                                         IconButton(
                                             onClick = {},
@@ -789,17 +794,18 @@ fun EmbeddedQueuePane(
 
         if (showTimerOptions) {
             TimerOptionsBottomSheet(
-                onPlayCounter = { count -> playerViewModel.playCounted(count) },
-                activeTimerValueDisplay = activeTimerValueDisplay.value,
-                activeTimerDurationMinutes = activeTimerDurationMinutes.value,
-                playCount = playCount.value,
+                durationTimer = activeDurationTimer.value,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive.value,
+                playCount = playCount.value,
                 onDismiss = { showTimerOptions = false },
-                onCancelCountedPlay = { playerViewModel.cancelCountedPlay() },
-                onSetPredefinedTimer = { minutes -> playerViewModel.setSleepTimer(minutes) },
-                onSetEndOfTrackTimer = { enable -> playerViewModel.setEndOfTrackTimer(enable) },
-                onOpenCustomTimePicker = {},
-                onCancelTimer = { playerViewModel.cancelSleepTimer() }
+                onStartTimer = playerViewModel::setSleepTimer,
+                onPauseTimer = playerViewModel::pauseSleepTimer,
+                onResumeTimer = playerViewModel::resumeSleepTimer,
+                onExtendTimer = playerViewModel::extendSleepTimer,
+                onCancelTimer = { playerViewModel.cancelSleepTimer() },
+                onSetEndOfTrackTimer = playerViewModel::setEndOfTrackTimer,
+                onPlayCounter = playerViewModel::playCounted,
+                onCancelCountedPlay = playerViewModel::cancelCountedPlay,
             )
         }
 

@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.utils
 
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.shuffle.RuleBasedShuffle
+import com.lostf1sh.pixelplayeross.data.shuffle.ShuffleRules
 import kotlinx.coroutines.yield
 import kotlin.random.Random
 
@@ -193,16 +195,21 @@ object QueueUtils {
 
     /**
      * Suspendable shuffle that yields periodically for large queues (10,000+).
-     * Maintains O(n) Fisher-Yates complexity with uniform randomness.
+     * Maintains O(n) Fisher-Yates complexity with uniform randomness, or follows the active
+     * shuffle [rules] (weighted and artist-spread, O(n log n)).
      */
     suspend fun buildAnchoredShuffleQueueSuspending(
         currentQueue: List<Song>,
         anchorIndex: Int,
         startAtZero: Boolean = false,
-        random: Random = Random.Default
+        random: Random = Random.Default,
+        rules: ShuffleRules = ShuffleRules.NONE
     ): List<Song> {
         if (currentQueue.size <= 1) return currentQueue.toList()
-        
+        if (rules.isActive) {
+            return RuleBasedShuffle.anchoredSongs(currentQueue, anchorIndex, startAtZero, rules, random)
+        }
+
         val order = if (startAtZero) {
              generateShuffleOrderStartAtZero(currentQueue.size, anchorIndex, random)
         } else {

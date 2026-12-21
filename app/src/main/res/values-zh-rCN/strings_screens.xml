@@ -161,7 +161,6 @@
     <string name="detail_hero_play">播放</string>
     <string name="detail_hero_pause">暂停</string>
     <string name="detail_hero_resume">继续播放</string>
-    <string name="detail_hero_more_actions">更多操作</string>
     <string name="detail_hero_add_to_playlist">添加到歌单</string>
     <string name="detail_hero_play_next">下一首播放</string>
     <string name="detail_hero_add_to_queue">添加到队列</string>
@@ -193,7 +192,6 @@
     <string name="clear_all">全部清空</string>
     <string name="cd_search_history_icon">历史记录</string>
     <string name="cd_delete_search_history_item">删除该项搜索记录</string>
-    <string name="cd_no_search_results">无搜索结果</string>
     <string name="search_no_results_for_query">未找到“%1$s”相关内容</string>
     <string name="search_nothing_found">什么都没找到</string>
     <string name="search_try_different_or_filters">尝试更换关键词，或检查筛选条件。</string>

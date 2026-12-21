@@ -194,10 +194,8 @@
     <string name="sleep_timer_label_previous_track">Bài trước</string>
     <string name="sleep_timer_label_current_track">Bài hiện tại</string>
     <string name="sleep_timer_ui_title">Hẹn giờ ngủ</string>
-    <string name="sleep_timer_ui_slider_label_timer">Thời gian hẹn giờ</string>
     <string name="sleep_timer_ui_end_of_current_track">Khi hết bài hát hiện tại</string>
     <string name="sleep_timer_ui_custom_time">Thời gian tùy chỉnh</string>
-    <string name="sleep_timer_ui_cancel_timer">Hủy hẹn giờ</string>
     <string name="sleep_timer_ui_set_custom_duration">Đặt thời lượng tùy chỉnh</string>
     <string name="sleep_timer_ui_play_count_label">Số bài hát cần phát: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 bài hát</string>

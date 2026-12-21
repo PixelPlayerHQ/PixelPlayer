@@ -83,7 +83,6 @@
     <string name="cd_genre_illustration">Ilustrasi genre</string>
     <string name="cd_logout">Keluar</string>
     <string name="cd_next_step">Berikutnya</string>
-    <string name="cd_no_search_results">Tidak ada hasil</string>
     <string name="cd_open_github_profile">Buka profil GitHub</string>
     <string name="cd_open_telegram_profile">Buka profil Telegram</string>
     <string name="cd_options">Opsi</string>
@@ -100,7 +99,6 @@
     <string name="detail_hero_play">Putar</string>
     <string name="detail_hero_pause">Jeda</string>
     <string name="detail_hero_resume">Lanjutkan</string>
-    <string name="detail_hero_more_actions">Opsi lainnya</string>
     <string name="detail_hero_add_to_playlist">Tambah ke playlist</string>
     <string name="detail_hero_play_next">Putar berikutnya</string>
     <string name="detail_hero_add_to_queue">Tambah ke antrean</string>

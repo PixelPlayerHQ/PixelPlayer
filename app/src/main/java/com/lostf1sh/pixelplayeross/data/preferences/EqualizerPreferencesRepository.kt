@@ -7,8 +7,13 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lostf1sh.pixelplayeross.data.equalizer.CrossfeedLevel
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
+import com.lostf1sh.pixelplayeross.data.equalizer.HeadphoneCorrection
+import com.lostf1sh.pixelplayeross.data.equalizer.NightModePreset
+import com.lostf1sh.pixelplayeross.data.equalizer.ParametricEq
 import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistEqAssignments
+import timber.log.Timber
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
@@ -39,6 +44,12 @@ class EqualizerPreferencesRepository @Inject constructor(
         val CUSTOM_PRESETS = stringPreferencesKey("custom_presets_json")
         val PINNED_PRESETS = stringPreferencesKey("pinned_presets_json")
         val PLAYLIST_EQ_PRESETS = stringPreferencesKey(PLAYLIST_EQ_PRESETS_KEY)
+        val PARAMETRIC_EQ = stringPreferencesKey("parametric_eq_json")
+        val HEADPHONE_CORRECTION = stringPreferencesKey("headphone_correction_json")
+        val CROSSFEED_ENABLED = booleanPreferencesKey("crossfeed_enabled")
+        val CROSSFEED_LEVEL = stringPreferencesKey("crossfeed_level")
+        val NIGHT_MODE_ENABLED = booleanPreferencesKey("night_mode_enabled")
+        val NIGHT_MODE_PRESET = stringPreferencesKey("night_mode_preset")
     }
 
     companion object {
@@ -128,6 +139,51 @@ class EqualizerPreferencesRepository @Inject constructor(
     val playlistEqAssignmentsFlow: Flow<PlaylistEqAssignments> = dataStore.data.map { preferences ->
         PlaylistEqAssignments(decodePlaylistEqPresets(preferences), decodeCustomPresets(preferences))
     }
+
+    val parametricEqFlow: Flow<ParametricEq> = dataStore.data.map { preferences ->
+        preferences[Keys.PARAMETRIC_EQ]?.let { decodeOrNull<ParametricEq>(it, "parametric EQ") }?.sanitized()
+            ?: ParametricEq()
+    }
+
+    val headphoneCorrectionFlow: Flow<HeadphoneCorrection> = dataStore.data.map { preferences ->
+        preferences[Keys.HEADPHONE_CORRECTION]
+            ?.let { decodeOrNull<HeadphoneCorrection>(it, "headphone correction") }
+            ?.sanitized()
+            ?: HeadphoneCorrection()
+    }
+
+    val crossfeedEnabledFlow: Flow<Boolean> = dataStore.data.map { it[Keys.CROSSFEED_ENABLED] ?: false }
+
+    val crossfeedLevelFlow: Flow<CrossfeedLevel> =
+        dataStore.data.map { CrossfeedLevel.fromStorageKey(it[Keys.CROSSFEED_LEVEL]) }
+
+    val nightModeEnabledFlow: Flow<Boolean> = dataStore.data.map { it[Keys.NIGHT_MODE_ENABLED] ?: false }
+
+    val nightModePresetFlow: Flow<NightModePreset> =
+        dataStore.data.map { NightModePreset.fromStorageKey(it[Keys.NIGHT_MODE_PRESET]) }
+
+    suspend fun setParametricEq(eq: ParametricEq) =
+        dataStore.edit { it[Keys.PARAMETRIC_EQ] = json.encodeToString(eq.sanitized()) }
+
+    suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection) =
+        dataStore.edit { it[Keys.HEADPHONE_CORRECTION] = json.encodeToString(correction.sanitized()) }
+
+    suspend fun setCrossfeed(enabled: Boolean, level: CrossfeedLevel) =
+        dataStore.edit {
+            it[Keys.CROSSFEED_ENABLED] = enabled
+            it[Keys.CROSSFEED_LEVEL] = level.storageKey
+        }
+
+    suspend fun setNightMode(enabled: Boolean, preset: NightModePreset) =
+        dataStore.edit {
+            it[Keys.NIGHT_MODE_ENABLED] = enabled
+            it[Keys.NIGHT_MODE_PRESET] = preset.storageKey
+        }
+
+    private inline fun <reified T> decodeOrNull(stored: String, what: String): T? =
+        runCatching { json.decodeFromString<T>(stored) }
+            .onFailure { Timber.w(it, "Ignoring unreadable stored $what") }
+            .getOrNull()
 
     private fun decodeCustomPresets(preferences: Preferences): List<EqualizerPreset> {
         val jsonString = preferences[Keys.CUSTOM_PRESETS] ?: return emptyList()

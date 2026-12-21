@@ -19,6 +19,9 @@ import com.lostf1sh.pixelplayeross.data.preferences.AppLanguage
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
 import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.data.preferences.MiniPlayerProgressStyle
+import com.lostf1sh.pixelplayeross.data.preferences.NowPlayingControlsPreferences
+import com.lostf1sh.pixelplayeross.data.preferences.PlayPauseShapeStyle
 import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
@@ -98,6 +101,9 @@ data class SettingsUiState(
     val bluetoothAutoPlay: Boolean = false,
     val bluetoothAutoPlaySource: AutoPlaySource = AutoPlaySource.DEFAULT,
     val qsTilePlaySource: AutoPlaySource = AutoPlaySource.DEFAULT,
+    val allowAutomationApps: Boolean = false,
+    val shuffleFavorLiked: Boolean = false,
+    val shuffleSpreadArtists: Boolean = false,
     val showQueueHistory: Boolean = true,
     val isCrossfadeEnabled: Boolean = false,
     val smartCrossfadeEnabled: Boolean = false,
@@ -123,6 +129,7 @@ data class SettingsUiState(
     val albumArtCacheLimitMb: Int = 200,
     val tapBackgroundClosesPlayer: Boolean = false,
     val miniPlayerSwipeToSkip: Boolean = false,
+    val nowPlayingControls: NowPlayingControlsPreferences = NowPlayingControlsPreferences(),
     val autoplayOnSkip: Boolean = true,
     val circularQueuePlayback: Boolean = false,
     val keepPlayingSimilarSongs: Boolean = false,
@@ -157,7 +164,10 @@ data class SettingsUiState(
     val groupLocalAlbumsByTitle: Boolean = false,
     val minTracksPerArtist: Int = 1,
     val replayGainEnabled: Boolean = false,
-    val replayGainUseAlbumGain: Boolean = false
+    val replayGainUseAlbumGain: Boolean = false,
+    val loudnessAnalysisEnabled: Boolean = false,
+    val skipSilenceEnabled: Boolean = false,
+    val rhythmHapticsEnabled: Boolean = false
 )
 
 /** A user playlist that Bluetooth auto play or the Play music tile can start. */
@@ -588,6 +598,12 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.nowPlayingControlsFlow.collect { controls ->
+                _uiState.update { it.copy(nowPlayingControls = controls) }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.autoplayOnSkipFlow.collect { enabled ->
                 _uiState.update { it.copy(autoplayOnSkip = enabled) }
             }
@@ -641,6 +657,23 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            combine(
+                userPreferencesRepository.allowAutomationAppsFlow,
+                userPreferencesRepository.shuffleFavorLikedFlow,
+                userPreferencesRepository.shuffleSpreadArtistsFlow,
+                ::Triple
+            ).collect { (automation, favorLiked, spreadArtists) ->
+                _uiState.update {
+                    it.copy(
+                        allowAutomationApps = automation,
+                        shuffleFavorLiked = favorLiked,
+                        shuffleSpreadArtists = spreadArtists
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.minSongDurationFlow.collect { duration ->
                 _uiState.update { it.copy(minSongDuration = duration) }
             }
@@ -673,6 +706,24 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.replayGainUseAlbumGainFlow.collect { useAlbum ->
                 _uiState.update { it.copy(replayGainUseAlbumGain = useAlbum) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(loudnessAnalysisEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.skipSilenceEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(skipSilenceEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.rhythmHapticsEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(rhythmHapticsEnabled = enabled) }
             }
         }
 
@@ -992,6 +1043,24 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setAllowAutomationApps(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setAllowAutomationApps(enabled)
+        }
+    }
+
+    fun setShuffleFavorLiked(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShuffleFavorLiked(enabled)
+        }
+    }
+
+    fun setShuffleSpreadArtists(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShuffleSpreadArtists(enabled)
+        }
+    }
+
     fun setPersistentShuffleEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setPersistentShuffleEnabled(enabled)
@@ -1221,6 +1290,24 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setLoudnessAnalysisEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setLoudnessAnalysisEnabled(enabled)
+        }
+    }
+
+    fun setSkipSilenceEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSkipSilenceEnabled(enabled)
+        }
+    }
+
+    fun setRhythmHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setRhythmHapticsEnabled(enabled)
+        }
+    }
+
     fun setImmersiveLyricsEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setImmersiveLyricsEnabled(enabled)
@@ -1307,6 +1394,24 @@ class SettingsViewModel @Inject constructor(
     fun setMiniPlayerSwipeToSkip(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setMiniPlayerSwipeToSkip(enabled)
+        }
+    }
+
+    fun setMiniPlayerProgressStyle(style: MiniPlayerProgressStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setMiniPlayerProgressStyle(style)
+        }
+    }
+
+    fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayPauseShapeStyle(style)
+        }
+    }
+
+    fun setCoverDoubleTapSeek(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setCoverDoubleTapSeek(enabled)
         }
     }
 

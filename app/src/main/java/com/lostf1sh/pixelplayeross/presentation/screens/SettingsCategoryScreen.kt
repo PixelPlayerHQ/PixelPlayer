@@ -27,9 +27,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.togetherWith
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -81,6 +79,7 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Close
@@ -133,10 +132,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -189,6 +185,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.PlaybackSpeedControls
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.settings.icons.AppIconSelectorItem
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.LyricsRefreshProgress
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.M3uSyncViewModel
@@ -199,6 +196,7 @@ import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTopBarState
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
@@ -379,73 +377,20 @@ fun SettingsCategoryScreen(
     val minTopBarHeight = 64.dp + statusBarHeight
     val maxTopBarHeight = if (isLongTitle) 200.dp else 180.dp
 
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-    
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = lazyListState,
+        minHeight = minTopBarHeight,
+        maxHeight = maxTopBarHeight
+    )
+    val collapseFraction = topBarState.collapseFraction
+    val nestedScrollConnection = topBarState.nestedScrollConnection
     val titleMaxLines = if (isLongTitle) 2 else 1
-
-    val topBarHeight = remember(maxTopBarHeightPx) { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableStateOf(0f) }
-
-    LaunchedEffect(topBarHeight.value, maxTopBarHeightPx) {
-        collapseFraction =
-                1f -
-                        ((topBarHeight.value - minTopBarHeightPx) /
-                                        (maxTopBarHeightPx - minTopBarHeightPx))
-                                .coerceIn(0f, 1f)
-    }
-
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-
-                if (!isScrollingDown &&
-                                (lazyListState.firstVisibleItemIndex > 0 ||
-                                        lazyListState.firstVisibleItemScrollOffset > 0)
-                ) {
-                    return Offset.Zero
-                }
-
-                val previousHeight = topBarHeight.value
-                val newHeight =
-                        (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(newHeight) }
-                }
-
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-            val canExpand =
-                    lazyListState.firstVisibleItemIndex == 0 &&
-                            lazyListState.firstVisibleItemScrollOffset == 0
-
-            val targetValue =
-                    if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
-
-            if (topBarHeight.value != targetValue) {
-                coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
-                }
-            }
-        }
-    }
 
     Box(
         modifier =
             Modifier.nestedScroll(nestedScrollConnection).fillMaxSize()
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
         
         LazyColumn(
             state = lazyListState,
@@ -802,6 +747,12 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
+                            SettingsSubsection(title = stringResource(R.string.app_icon_section)) {
+                                AppIconSelectorItem(
+                                    modifier = Modifier.settingHighlight("item_appearance_app_icon", highlightKey)
+                                )
+                            }
+
                             SettingsSubsection(title = stringResource(R.string.setcat_now_playing)) {
                                 SettingsItem(
                                     title = stringResource(R.string.setcat_now_playing),
@@ -966,6 +917,11 @@ fun SettingsCategoryScreen(
                                         modifier = Modifier.settingHighlight("item_playback_gain_mode", highlightKey)
                                     )
                                 }
+                                LoudnessAnalysisSettingItems(uiState, settingsViewModel, highlightKey)
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.engine_playback_extras_section)) {
+                                PlaybackExtrasSettingItems(uiState, settingsViewModel, highlightKey)
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_headphones)) {
@@ -982,6 +938,14 @@ fun SettingsCategoryScreen(
 
                             SettingsSubsection(title = stringResource(R.string.setcat_qs_tile_section)) {
                                 PlayMusicTileSettingItem(uiState, settingsViewModel, highlightKey)
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.automation_allow_title),
+                                    subtitle = stringResource(R.string.automation_allow_subtitle),
+                                    checked = uiState.allowAutomationApps,
+                                    onCheckedChange = { settingsViewModel.setAllowAutomationApps(it) },
+                                    leadingIcon = { Icon(Icons.Rounded.SettingsRemote, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_allow_automation", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_queue_transitions)) {
@@ -1111,6 +1075,22 @@ fun SettingsCategoryScreen(
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_playback_shuffle_mode", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.ShuffleModeSettings.route) }
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.shuffle_rule_favor_liked_title),
+                                    subtitle = stringResource(R.string.shuffle_rule_favor_liked_subtitle),
+                                    checked = uiState.shuffleFavorLiked,
+                                    onCheckedChange = { settingsViewModel.setShuffleFavorLiked(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_favorite_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_shuffle_favor_liked", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.shuffle_rule_spread_artists_title),
+                                    subtitle = stringResource(R.string.shuffle_rule_spread_artists_subtitle),
+                                    checked = uiState.shuffleSpreadArtists,
+                                    onCheckedChange = { settingsViewModel.setShuffleSpreadArtists(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_person_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_shuffle_spread_artists", highlightKey)
                                 )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.search_continuous_playback),

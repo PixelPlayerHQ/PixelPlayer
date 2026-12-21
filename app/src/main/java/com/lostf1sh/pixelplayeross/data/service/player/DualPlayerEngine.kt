@@ -23,6 +23,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import okhttp3.OkHttpClient
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
@@ -55,7 +56,9 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -480,7 +483,8 @@ class DualPlayerEngine @Inject constructor(
     private val navidromeStreamProxy: NavidromeStreamProxy,
     private val jellyfinStreamProxy: com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinStreamProxy,
     private val cloudOfflineRepository: CloudOfflineRepository,
-    private val equalizerManager: EqualizerManager
+    private val equalizerManager: EqualizerManager,
+    private val okHttpClient: OkHttpClient,
 ) {
     private companion object {
         // A local file reaches READY in ~100ms with a working output path, so 1.5s of
@@ -524,9 +528,18 @@ class DualPlayerEngine @Inject constructor(
         get() = shouldEnableAudioOffloadForMode(
             audioOffloadEnabled,
             audioOutputMode,
-            equalizerManager.settings.value.anyEnabled,
+            // Skip silence and session effects (rhythm haptics) both need decoded PCM.
+            equalizerManager.settings.value.anyEnabled || skipSilenceEnabled || rhythmHapticsActive,
             bluetoothAudioOutputActive
         )
+
+    /** Media3 silence skipping, applied to every player the engine builds. */
+    @Volatile
+    private var skipSilenceEnabled = false
+
+    /** A HapticGenerator is attached to the shared session; it only sees PCM playback. */
+    @Volatile
+    private var rhythmHapticsActive = false
     private var audioEffectsOffloadJob: Job? = null
     private val transitionRunTracker = TransitionRunTracker()
     private var transitionJob: Job? = null
@@ -562,6 +575,17 @@ class DualPlayerEngine @Inject constructor(
 
     private val _sleepTimerHold = MutableStateFlow(SleepTimerHold())
     val sleepTimerHold: StateFlow<SleepTimerHold> = _sleepTimerHold.asStateFlow()
+
+    /** An A-B loop is running on the current track: no crossfade may cut it short. */
+    private val _abLoopActive = MutableStateFlow(false)
+
+    /** True while the current track must play without a crossfade (sleep timer hold, A-B loop). */
+    fun isCrossfadeSuppressed(): Boolean = _sleepTimerHold.value.suppressCrossfade || _abLoopActive.value
+
+    /** Emits [isCrossfadeSuppressed] whenever it changes, starting with the current value. */
+    val crossfadeSuppressionChanges: Flow<Boolean> =
+        combine(_sleepTimerHold, _abLoopActive) { hold, looping -> hold.suppressCrossfade || looping }
+            .distinctUntilChanged()
 
     /** What TransitionController asked for; the effective flag also honours the sleep-timer hold. */
     private var transitionPauseAtEnd = false
@@ -1110,11 +1134,7 @@ class DualPlayerEngine @Inject constructor(
             equalizerManager.settings
                 .map { it.anyEnabled }
                 .distinctUntilChanged()
-                .collect {
-                    if (!audioOffloadEnabledForCurrentMode) cancelAudioOffloadFallback()
-                    applyAudioOffloadPreferences(playerA)
-                    playerB?.let(::applyAudioOffloadPreferences)
-                }
+                .collect { refreshAudioOffloadPreferences() }
         }
         registerBluetoothOffloadMonitor()
 
@@ -1647,7 +1667,16 @@ class DualPlayerEngine @Inject constructor(
             }
         }
         
-        val dataSourceFactory = DefaultDataSource.Factory(context)
+        // Internet radio streams may redirect between http and https; SafeHttpDataSource validates
+        // every hop and DNS resolution against private/loopback ranges while allowing our own
+        // CloudStreamProxy loopback ports.
+        val httpDataSourceFactory = SafeHttpDataSource.Factory(
+            baseClient = okHttpClient,
+            isAllowedLoopbackUri = { uri ->
+                navidromeStreamProxy.isProxyUri(uri) || jellyfinStreamProxy.isProxyUri(uri)
+            },
+        )
+        val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
         val resolvingFactory = ResolvingDataSource.Factory(dataSourceFactory, resolver)
         val extractorsFactory = DefaultExtractorsFactory()
             .setMp3ExtractorFlags(Mp3Extractor.FLAG_ENABLE_CONSTANT_BITRATE_SEEKING)
@@ -1673,6 +1702,7 @@ class DualPlayerEngine @Inject constructor(
                 }
             })
             setAudioAttributes(audioAttributes, false)
+            skipSilenceEnabled = this@DualPlayerEngine.skipSilenceEnabled
             applyAudioOffloadPreferences(this)
             setHandleAudioBecomingNoisy(true)
             setWakeMode(C.WAKE_MODE_LOCAL)
@@ -1801,6 +1831,39 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
+    /**
+     * Owned by AbLoopController. While set, crossfades stay off and the CPU stays awake under
+     * offload so the loop's position check fires on time.
+     */
+    fun setAbLoopActive(active: Boolean) {
+        if (_abLoopActive.value == active) return
+        _abLoopActive.value = active
+        applyOffloadAwareWakeMode()
+    }
+
+    fun setSkipSilenceEnabled(enabled: Boolean) {
+        if (skipSilenceEnabled == enabled) return
+        skipSilenceEnabled = enabled
+        if (!::playerA.isInitialized) return
+        playerA.skipSilenceEnabled = enabled
+        playerB?.skipSilenceEnabled = enabled
+        refreshAudioOffloadPreferences()
+    }
+
+    /** Owned by RhythmHapticsController: a session effect is attached and needs the PCM path. */
+    fun setRhythmHapticsActive(active: Boolean) {
+        if (rhythmHapticsActive == active) return
+        rhythmHapticsActive = active
+        if (!::playerA.isInitialized) return
+        refreshAudioOffloadPreferences()
+    }
+
+    private fun refreshAudioOffloadPreferences() {
+        if (!audioOffloadEnabledForCurrentMode) cancelAudioOffloadFallback()
+        applyAudioOffloadPreferences(playerA)
+        playerB?.let(::applyAudioOffloadPreferences)
+    }
+
     fun setSleepTimerHold(hold: SleepTimerHold) {
         val previous = _sleepTimerHold.value
         if (previous == hold) return
@@ -1831,7 +1894,8 @@ class DualPlayerEngine @Inject constructor(
         val desiredMode = if (
             lastSleepingForOffload &&
             baseMode == C.WAKE_MODE_LOCAL &&
-            !_sleepTimerHold.value.keepCpuAwake
+            !_sleepTimerHold.value.keepCpuAwake &&
+            !_abLoopActive.value
         ) {
             C.WAKE_MODE_NONE
         } else {

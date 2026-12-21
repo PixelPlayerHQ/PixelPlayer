@@ -2,7 +2,6 @@
 <resources>
     <string name="cd_confirm_add_songs">Legg til valgte sanger</string>
     <string name="cd_create_new_playlist">Opprett ny spilleliste</string>
-    <string name="cd_import_m3u_playlist">Importer M3U-spilleliste</string>
     <string name="cd_locate_current_song">Finn gjeldende sang</string>
     <string name="cd_no_songs_in_library">Ingen sanger funnet</string>
     <string name="cd_sort_options">Sorteringsalternativer</string>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Background layer of the "retro" alternate launcher icon (see presentation/settings/icons/AppIcon.kt). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="483"
+    android:viewportHeight="483">
+    <path
+        android:fillColor="#F7E6C4"
+        android:pathData="M0,0h483v483h-483z" />
+    <path
+        android:fillColor="#F4B860"
+        android:pathData="M0,300h483v22h-483z" />
+    <path
+        android:fillColor="#EE8A45"
+        android:pathData="M0,334h483v22h-483z" />
+    <path
+        android:fillColor="#D9572F"
+        android:pathData="M0,368h483v22h-483z" />
+</vector>

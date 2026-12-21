@@ -11,6 +11,7 @@ import com.lostf1sh.pixelplayeross.data.model.LyricsResolution
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.repository.LyricsSearchResult
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.repository.NoLyricsFoundException
@@ -128,6 +129,12 @@ class LyricsStateHolder @Inject constructor(
         val targetSongId = song.id
         if (_embeddedLyricsIssue.value?.songId != targetSongId) {
             _embeddedLyricsIssue.value = null
+        }
+        // A live station changes songs on its own; there is nothing to look lyrics up for.
+        if (RadioStationMedia.isStation(targetSongId)) {
+            pendingLoad = null
+            loadCallback?.onLyricsLoaded(targetSongId, null)
+            return
         }
         val request = song to sourcePreference
         pendingLoad = request

@@ -2,7 +2,6 @@
 <resources>
     <string name="cd_confirm_add_songs">Añadir canciones seleccionadas</string>
     <string name="cd_create_new_playlist">Crear lista nueva</string>
-    <string name="cd_import_m3u_playlist">Importar lista M3U</string>
     <string name="cd_locate_current_song">Localizar canción actual</string>
     <string name="cd_no_songs_in_library">No se encontraron canciones</string>
     <string name="cd_sort_options">Opciones de ordenación</string>

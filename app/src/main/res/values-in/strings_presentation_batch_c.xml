@@ -2,7 +2,6 @@
 <resources>
     <string name="cd_confirm_add_songs">Tambahkan lagu terpilih</string>
     <string name="cd_create_new_playlist">Buat playlist baru</string>
-    <string name="cd_import_m3u_playlist">Impor playlist M3U</string>
     <string name="cd_locate_current_song">Temukan lagu saat ini</string>
     <string name="cd_no_songs_in_library">Tidak ada lagu ditemukan</string>
     <string name="cd_sort_options">Opsi pengurutan</string>

@@ -18,7 +18,6 @@
 
     <string name="library_action_new">Mới</string>
     <string name="cd_create_new_playlist">Tạo danh sách phát mới</string>
-    <string name="cd_import_m3u_playlist">Nhập danh sách phát M3U</string>
     <string name="cd_locate_current_song">Định vị bài hát hiện tại</string>
     <string name="library_storage_filter_all_songs">Tất cả bài hát</string>
     <string name="library_storage_filter_online">Đám mây</string>

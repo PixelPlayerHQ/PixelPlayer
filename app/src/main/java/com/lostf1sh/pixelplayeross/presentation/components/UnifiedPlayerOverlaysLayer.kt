@@ -36,7 +36,6 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.map
-import timber.log.Timber
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 
@@ -65,7 +64,6 @@ internal fun UnifiedPlayerQueueLayer(
     currentMediaItemIndex: Int,
     infrequentPlayerState: StablePlayerState,
     activeTimerValueDisplay: State<String?>,
-    activeTimerDurationMinutes: State<Int?>,
     playCount: State<Float>,
     isEndOfTrackTimerActive: State<Boolean>,
     onDismissQueue: () -> Unit,
@@ -78,7 +76,6 @@ internal fun UnifiedPlayerQueueLayer(
     onClearQueue: () -> Unit,
     onSetPredefinedTimer: (Int) -> Unit,
     onSetEndOfTrackTimer: (Boolean) -> Unit,
-    onOpenCustomTimePicker: () -> Unit,
     onCancelTimer: () -> Unit,
     onCancelCountedPlay: () -> Unit,
     onPlayCounter: (Int) -> Unit,
@@ -144,12 +141,10 @@ internal fun UnifiedPlayerQueueLayer(
                     onToggleShuffle = onToggleShuffle,
                     onClearQueue = onClearQueue,
                     activeTimerValueDisplay = activeTimerValueDisplay,
-                    activeTimerDurationMinutes = activeTimerDurationMinutes,
                     playCount = playCount,
                     isEndOfTrackTimerActive = isEndOfTrackTimerActive,
                     onSetPredefinedTimer = onSetPredefinedTimer,
                     onSetEndOfTrackTimer = onSetEndOfTrackTimer,
-                    onOpenCustomTimePicker = onOpenCustomTimePicker,
                     onCancelTimer = onCancelTimer,
                     onCancelCountedPlay = onCancelCountedPlay,
                     onPlayCounter = onPlayCounter,
@@ -304,7 +299,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     val latestPlaybackQueue = rememberUpdatedState(currentPlaybackQueue)
     val latestQueueSourceName = rememberUpdatedState(currentQueueSourceName)
     val inactiveTimerValueDisplayState = rememberUpdatedState<String?>(null)
-    val inactiveTimerDurationMinutesState = rememberUpdatedState<Int?>(null)
     val inactivePlayCountState = rememberUpdatedState(0f)
     val inactiveEndOfTrackTimerActiveState = rememberUpdatedState(false)
     val activeTimerValueDisplay: State<String?> =
@@ -312,12 +306,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
         } else {
             inactiveTimerValueDisplayState
-        }
-    val activeTimerDurationMinutes: State<Int?> =
-        if (isQueueTelemetryActive) {
-            playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
-        } else {
-            inactiveTimerDurationMinutesState
         }
     val playCount: State<Float> =
         if (isQueueTelemetryActive) {
@@ -365,9 +353,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
             val onSetEndOfTrackTimer = remember(playerViewModel) {
                 { enable: Boolean -> playerViewModel.setEndOfTrackTimer(enable) }
             }
-            val onOpenCustomTimePicker: () -> Unit = remember {
-                { Timber.tag("TimerOptions").d("OpenCustomTimePicker clicked") }
-            }
             val onCancelTimer = remember(playerViewModel) { { playerViewModel.cancelSleepTimer() } }
             val onCancelCountedPlay = remember(playerViewModel) { playerViewModel::cancelCountedPlay }
             val onPlayCounter = remember(playerViewModel) { playerViewModel::playCounted }
@@ -406,7 +391,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                 infrequentPlayerState = infrequentPlayerState,
                 activeTimerValueDisplay = activeTimerValueDisplay,
-                activeTimerDurationMinutes = activeTimerDurationMinutes,
                 playCount = playCount,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive,
                 onDismissQueue = onDismissQueueRequest,
@@ -419,7 +403,6 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 onClearQueue = onClearQueue,
                 onSetPredefinedTimer = onSetPredefinedTimer,
                 onSetEndOfTrackTimer = onSetEndOfTrackTimer,
-                onOpenCustomTimePicker = onOpenCustomTimePicker,
                 onCancelTimer = onCancelTimer,
                 onCancelCountedPlay = onCancelCountedPlay,
                 onPlayCounter = onPlayCounter,

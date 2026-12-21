@@ -288,7 +288,8 @@ fun LibraryAlbumsTab(
             LibraryExpressiveEmptyState(
                 tabId = LibraryTabId.ALBUMS,
                 storageFilter = storageFilter,
-                bottomBarHeight = bottomBarHeight
+                bottomBarHeight = bottomBarHeight,
+                onRescan = onRefresh
             )
         }
 
@@ -554,7 +555,8 @@ fun LibraryArtistsTab(
             LibraryExpressiveEmptyState(
                 tabId = LibraryTabId.ARTISTS,
                 storageFilter = storageFilter,
-                bottomBarHeight = bottomBarHeight
+                bottomBarHeight = bottomBarHeight,
+                onRescan = onRefresh
             )
         }
 
@@ -663,7 +665,8 @@ fun LibraryPlaylistsTab(
     onPlaylistLongPress: (com.lostf1sh.pixelplayeross.data.model.Playlist) -> Unit = {},
     onPlaylistSelectionToggle: (com.lostf1sh.pixelplayeross.data.model.Playlist) -> Unit = {},
     onPlaylistOptionsClick: () -> Unit = {},
-    isGridView: Boolean = false
+    isGridView: Boolean = false,
+    onCreatePlaylist: (() -> Unit)? = null
 ) {
     PlaylistContainer(
         playlistUiState = playlistUiState,
@@ -678,6 +681,7 @@ fun LibraryPlaylistsTab(
         selectedPlaylistIds = selectedPlaylistIds,
         onPlaylistLongPress = onPlaylistLongPress,
         onPlaylistSelectionToggle = onPlaylistSelectionToggle,
-        isGridView = isGridView
+        isGridView = isGridView,
+        onCreatePlaylist = onCreatePlaylist
     )
 }

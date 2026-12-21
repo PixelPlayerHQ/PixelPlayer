@@ -97,6 +97,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.CollectionPlaySplitButton
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.formatSongCount
 import kotlin.math.roundToInt
@@ -113,7 +114,7 @@ enum class HeroPlayState {
     Paused,
 }
 
-/** A secondary action offered from the hero's "+" menu. */
+/** A secondary action offered from the hero's "Play ▾" split-button menu. */
 data class DetailHeroMenuAction(
     val label: String,
     val icon: ImageVector,
@@ -256,7 +257,7 @@ fun rememberDetailHeroDock(
 /**
  * Title block shared by the album and artist screens, placed right under the collapsing
  * artwork header: centred title, an optional linked chip (the album's artist), a meta line,
- * and a connected Shuffle | Play | + button group whose "+" opens the screen's extra actions.
+ * and Shuffle next to a "Play ▾" split button whose menu holds the screen's extra actions.
  *
  * With a [dock], the title and buttons only reserve their space here; [DetailHeroFloatingLayer]
  * draws them so they can leave the list.
@@ -619,7 +620,10 @@ fun DetailHeroArtistChip(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/**
+ * Shuffle next to the M3 Expressive "Play ▾" split button. The split button's menu carries
+ * the collection's secondary actions (play next, add to queue, radio, add to playlist, …).
+ */
 @Composable
 private fun HeroActionGroup(
     onShuffle: () -> Unit,
@@ -629,224 +633,62 @@ private fun HeroActionGroup(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val motionScheme = remember { MotionScheme.expressive() }
-    var showMenu by remember { mutableStateOf(false) }
-    val shuffleInteraction = remember { MutableInteractionSource() }
-    val playInteraction = remember { MutableInteractionSource() }
-    val addInteraction = remember { MutableInteractionSource() }
-
-    // Material 3 Expressive connected button group: pressing a segment widens it while its
-    // neighbours make room (ButtonGroup.animateWidth), and its corners morph toward the
-    // pressed shape on the expressive spatial spring.
-    ButtonGroup(
-        overflowIndicator = { menuState -> ButtonGroupDefaults.OverflowIndicator(menuState) },
+    Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        customItem(
-            buttonGroupContent = {
-                HeroSegment(
-                    onClick = onShuffle,
-                    enabled = enabled,
-                    position = SegmentPosition.Leading,
-                    container = colors.surfaceContainerHighest,
-                    content = colors.onSurface,
-                    interactionSource = shuffleInteraction,
-                    motionScheme = motionScheme,
-                    contentDescription = stringResource(R.string.detail_hero_shuffle),
-                    modifier = Modifier
-                        .weight(1f)
-                        .animateWidth(shuffleInteraction)
-                ) {
-                    Icon(Icons.Rounded.Shuffle, contentDescription = null)
-                }
-            },
-            menuContent = {}
+        CollectionShuffleButton(
+            onClick = onShuffle,
+            enabled = enabled,
+            modifier = Modifier
+                .width(HeroShuffleWidth)
+                .height(HeroSegmentHeight)
         )
-        customItem(
-            buttonGroupContent = {
-                val isActive = playState == HeroPlayState.Playing
-                // The active state trades the neutral inverse surface for the album's
-                // primary colour, so "this album is playing" reads at a glance.
-                val container by animateColorAsState(
-                    targetValue = if (isActive) colors.primary else colors.inverseSurface,
-                    animationSpec = motionScheme.defaultEffectsSpec(),
-                    label = "heroPlayContainer"
-                )
-                val content by animateColorAsState(
-                    targetValue = if (isActive) colors.onPrimary else colors.inverseOnSurface,
-                    animationSpec = motionScheme.defaultEffectsSpec(),
-                    label = "heroPlayContent"
-                )
-                HeroSegment(
-                    onClick = onPlay,
-                    enabled = enabled,
-                    position = SegmentPosition.Middle,
-                    container = container,
-                    content = content,
-                    interactionSource = playInteraction,
-                    motionScheme = motionScheme,
-                    // Fully round while playing: the shape itself signals the active state.
-                    restingInnerCorner = if (isActive) HeroSegmentHeight / 2 else 8.dp,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .weight(2f)
-                        .animateWidth(playInteraction)
-                ) {
-                    AnimatedContent(
-                        targetState = playState,
-                        contentAlignment = Alignment.Center,
-                        transitionSpec = {
-                            ((fadeIn(motionScheme.fastEffectsSpec()) +
-                                scaleIn(motionScheme.fastSpatialSpec(), initialScale = 0.7f)) togetherWith
-                                (fadeOut(motionScheme.fastEffectsSpec()) +
-                                    scaleOut(motionScheme.fastSpatialSpec(), targetScale = 0.7f)))
-                                // The default SizeTransform clips to the animating bounds, which
-                                // chopped the label for a frame whenever "Play" and "Pause" differ
-                                // in width. Both labels fit the segment, so nothing needs clipping.
-                                .using(SizeTransform(clip = false))
-                        },
-                        label = "heroPlayContent"
-                    ) { state ->
-                        val isPause = state == HeroPlayState.Playing
-                        HeroPlayLabel(
-                            icon = if (isPause) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            glyphInsets = if (isPause) PauseGlyphInsets else PlayGlyphInsets,
-                            text = stringResource(
-                                when (state) {
-                                    HeroPlayState.Idle -> R.string.detail_hero_play
-                                    HeroPlayState.Playing -> R.string.detail_hero_pause
-                                    HeroPlayState.Paused -> R.string.detail_hero_resume
-                                }
-                            )
-                        )
-                    }
-                }
-            },
-            menuContent = {}
-        )
-        customItem(
-            buttonGroupContent = {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .animateWidth(addInteraction)
-                ) {
-                    HeroSegment(
-                        onClick = { showMenu = true },
-                        enabled = enabled && menuActions.isNotEmpty(),
-                        position = SegmentPosition.Trailing,
-                        container = colors.surfaceContainerHighest,
-                        content = colors.onSurface,
-                        interactionSource = addInteraction,
-                        motionScheme = motionScheme,
-                        contentDescription = stringResource(R.string.detail_hero_more_actions),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        val rotation by animateFloatAsState(
-                            targetValue = if (showMenu) 45f else 0f,
-                            animationSpec = motionScheme.fastSpatialSpec(),
-                            label = "heroAddRotation"
-                        )
-                        Icon(
-                            Icons.Rounded.Add,
-                            contentDescription = null,
-                            modifier = Modifier.graphicsLayer { rotationZ = rotation }
-                        )
-                    }
-                    ExpressiveDropdownMenu(
-                        expanded = showMenu,
-                        onDismissRequest = { showMenu = false },
-                        actions = menuActions,
-                        vibrant = true
-                    )
-                }
-            },
-            menuContent = {}
+        CollectionPlaySplitButton(
+            playState = playState,
+            onPlay = onPlay,
+            menuActions = menuActions,
+            enabled = enabled,
+            height = HeroSegmentHeight,
+            modifier = Modifier.weight(1f)
         )
     }
 }
 
 private val HeroSegmentHeight = 60.dp
+private val HeroShuffleWidth = 76.dp
 
 /**
- * Empty space inside a 24dp Material icon on its leading and trailing sides, in viewport
- * units. Centring the icon box leaves that space in the group's width, so the visible
- * content drifts toward the label. Measured from the Rounded icon paths.
+ * Pill-shaped shuffle button for collection headers. Its corners tighten on press, the same
+ * squish the neighbouring split button does.
  */
-private class GlyphInsets(val start: Float, val end: Float)
-
-// Icons.Rounded.PlayArrow spans x = 8 → 18.1 of 24.
-private val PlayGlyphInsets = GlyphInsets(start = 8f, end = 5.9f)
-
-// Icons.Rounded.Pause spans x = 6 → 18 of 24.
-private val PauseGlyphInsets = GlyphInsets(start = 6f, end = 6f)
-
-private const val IconViewport = 24f
-
-/** Google Sans cap height as a fraction of the font size. */
-private const val CapHeightRatio = 0.7f
-
-/**
- * Icon + label laid out on what the eye sees rather than on layout boxes:
- * - horizontally, the icon's built-in side padding is trimmed so the visible glyph and the
- *   text are centred as one block, with a true [gap] between them;
- * - vertically, the icon is centred on the middle of the label's cap height instead of on
- *   the text line box, which sits lower than the letters because of the descender space.
- */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun HeroPlayLabel(
-    icon: ImageVector,
-    glyphInsets: GlyphInsets,
-    text: String,
-    iconSize: Dp = 24.dp,
-    gap: Dp = 8.dp,
+fun CollectionShuffleButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
-    val style = MaterialTheme.typography.titleMedium
-    Layout(
-        content = {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(iconSize))
-            Text(
-                text = text,
-                style = style,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    ) { measurables, constraints ->
-        val iconPlaceable = measurables[0].measure(Constraints())
-        val iconSizePx = iconPlaceable.width.toFloat()
-        val insetStart = (iconSizePx * glyphInsets.start / IconViewport).roundToInt()
-        val insetEnd = (iconSizePx * glyphInsets.end / IconViewport).roundToInt()
-        val gapPx = gap.roundToPx()
-        val visibleIconWidth = iconPlaceable.width - insetStart - insetEnd
-
-        val textPlaceable = measurables[1].measure(
-            constraints.copy(
-                minWidth = 0,
-                minHeight = 0,
-                maxWidth = (constraints.maxWidth - visibleIconWidth - gapPx).coerceAtLeast(0)
-            )
-        )
-        val baseline = textPlaceable[FirstBaseline].takeIf { it != AlignmentLine.Unspecified }
-            ?: textPlaceable.height
-        val capCenter = baseline - (style.fontSize.toPx() * CapHeightRatio / 2f).roundToInt()
-
-        // Make the block symmetric around the cap centre so the parent's vertical centring
-        // lands exactly on it.
-        val halfHeight = maxOf(
-            iconPlaceable.height / 2,
-            capCenter,
-            textPlaceable.height - capCenter
-        )
-        val width = visibleIconWidth + gapPx + textPlaceable.width
-        val height = halfHeight * 2
-        layout(width, height) {
-            // The icon's transparent leading padding hangs outside the block.
-            iconPlaceable.placeRelative(-insetStart, halfHeight - iconPlaceable.height / 2)
-            textPlaceable.placeRelative(visibleIconWidth + gapPx, halfHeight - capCenter)
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val corner by animateDpAsState(
+        targetValue = if (pressed) 16.dp else 30.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "heroShuffleCorner"
+    )
+    val description = stringResource(R.string.detail_hero_shuffle)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        shape = RoundedCornerShape(corner),
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        interactionSource = interactionSource,
+        modifier = modifier.semantics { contentDescription = description }
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Shuffle, contentDescription = null)
         }
     }
 }
@@ -876,78 +718,4 @@ fun DetailSongsSummary(
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
     )
-}
-
-private enum class SegmentPosition { Leading, Middle, Trailing }
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun HeroSegment(
-    onClick: () -> Unit,
-    enabled: Boolean,
-    position: SegmentPosition,
-    container: Color,
-    content: Color,
-    interactionSource: MutableInteractionSource,
-    motionScheme: MotionScheme,
-    contentDescription: String?,
-    modifier: Modifier = Modifier,
-    restingInnerCorner: Dp = 8.dp,
-    body: @Composable RowScope.() -> Unit,
-) {
-    val pressed by interactionSource.collectIsPressedAsState()
-    val spatial = motionScheme.fastSpatialSpec<Dp>()
-    // Connected-group corners: outer edges fully round, inner edges tight; on press every
-    // corner converges on a medium radius (the expressive "squish").
-    val outer by animateDpAsState(if (pressed) 18.dp else 30.dp, spatial, label = "heroOuterCorner")
-    val inner by animateDpAsState(if (pressed) 18.dp else restingInnerCorner, spatial, label = "heroInnerCorner")
-    val start = if (position == SegmentPosition.Leading) outer else inner
-    val end = if (position == SegmentPosition.Trailing) outer else inner
-    val shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
-    Surface(
-        onClick = onClick,
-        enabled = enabled,
-        shape = shape,
-        color = container,
-        contentColor = content,
-        interactionSource = interactionSource,
-        modifier = modifier
-            .height(HeroSegmentHeight)
-            .then(
-                if (contentDescription != null) {
-                    Modifier.semanticsDescription(contentDescription)
-                } else {
-                    Modifier
-                }
-            )
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-            content = body
-        )
-    }
-}
-
-private fun Modifier.semanticsDescription(description: String): Modifier =
-    semantics { contentDescription = description }
-
-/** Standard "+" menu for a list of songs: add to playlist, play next, add to queue. */
-@Composable
-fun rememberSongCollectionMenuActions(
-    onAddToPlaylist: () -> Unit,
-    onPlayNext: () -> Unit,
-    onAddToQueue: () -> Unit,
-): ImmutableList<DetailHeroMenuAction> {
-    val addToPlaylist = stringResource(R.string.detail_hero_add_to_playlist)
-    val playNext = stringResource(R.string.detail_hero_play_next)
-    val addToQueue = stringResource(R.string.detail_hero_add_to_queue)
-    return remember(addToPlaylist, playNext, addToQueue, onAddToPlaylist, onPlayNext, onAddToQueue) {
-        persistentListOf(
-            DetailHeroMenuAction(addToPlaylist, Icons.AutoMirrored.Rounded.PlaylistAdd, onAddToPlaylist),
-            DetailHeroMenuAction(playNext, Icons.Rounded.SkipNext, onPlayNext),
-            DetailHeroMenuAction(addToQueue, Icons.AutoMirrored.Rounded.QueueMusic, onAddToQueue),
-        )
-    }
 }

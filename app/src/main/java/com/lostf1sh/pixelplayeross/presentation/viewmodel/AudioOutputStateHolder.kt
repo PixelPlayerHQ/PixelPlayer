@@ -9,12 +9,14 @@ import android.os.Handler
 import android.os.Looper
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
+import com.lostf1sh.pixelplayeross.utils.builtInOutputLabel
+import com.lostf1sh.pixelplayeross.utils.deviceFormFactor
 import dagger.hilt.android.qualifiers.ApplicationContext
+import javax.inject.Inject
+import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import javax.inject.Inject
-import javax.inject.Singleton
 
 /** Kind of local audio output, used for icons and labels in the output picker. */
 enum class AudioOutputKind { PhoneSpeaker, Wired, Usb, Bluetooth, HearingAid, Other }
@@ -156,7 +158,7 @@ class AudioOutputStateHolder @Inject constructor(
     }
 
     private fun displayName(device: AudioDeviceInfo): String = when (device.kind()) {
-        AudioOutputKind.PhoneSpeaker -> context.getString(R.string.player_audio_output_this_phone)
+        AudioOutputKind.PhoneSpeaker -> context.getString(context.deviceFormFactor().builtInOutputLabel)
         AudioOutputKind.Wired -> context.getString(R.string.player_audio_output_wired)
         else -> device.productName?.toString()?.trim()?.takeIf { it.isNotEmpty() }
             ?: context.getString(R.string.player_audio_output_unknown_device)

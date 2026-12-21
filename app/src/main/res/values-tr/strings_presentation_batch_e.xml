@@ -28,12 +28,10 @@
     </plurals>
     <string name="presentation_batch_e_new_playlist_hint">Başlamak için \'Yeni Çalma Listesi\' düğmesine dokunun.</string>
     <string name="presentation_batch_e_next_up">Sıradaki</string>
-    <string name="presentation_batch_e_no_playlist_created">Henüz çalma listesi oluşturulmadı.</string>
     <string name="presentation_batch_e_no_songs_match_query">\"%1$s\" ile eşleşen şarkı yok</string>
     <string name="presentation_batch_e_playlist_name_label">Çalma listesi adı</string>
     <string name="presentation_batch_e_presets_drag_hint">Yeniden sıralamak için sürükleyin • Göstermek veya gizlemek için göze dokunun</string>
     <string name="presentation_batch_e_queue_current">Mevcut kuyruk</string>
-    <string name="presentation_batch_e_queue_empty">Kuyruk boş.</string>
     <string name="presentation_batch_e_queue_named_suffix">%1$s kuyruğu</string>
     <string name="presentation_batch_e_queue_source_fallback">Kuyruk</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Kuyruk şu an boş.</string>

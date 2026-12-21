@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shuffle rules (Playback settings) -->
+    <string name="shuffle_rule_favor_liked_title">Favor liked songs</string>
+    <string name="shuffle_rule_favor_liked_subtitle">Shuffle plays your liked songs earlier more often</string>
+    <string name="shuffle_rule_spread_artists_title">Spread out artists</string>
+    <string name="shuffle_rule_spread_artists_subtitle">Shuffle avoids playing the same artist twice in a row</string>
+
+    <!-- Automation apps -->
+    <string name="automation_allow_title">Allow automation apps</string>
+    <string name="automation_allow_subtitle">Let Tasker, Automate, MacroDroid and similar apps control playback. Any app on this device can then send these commands.</string>
+
+    <!-- Why this song? -->
+    <string name="why_this_song_title">Why this song?</string>
+    <string name="why_this_song_action">Why this song?</string>
+    <string name="why_this_song_dismiss">Got it</string>
+    <string name="why_this_song_song">%1$s · %2$s</string>
+    <string name="why_reason_requested_artist">By %1$s, as you asked</string>
+    <string name="why_reason_similar_artist">Shares genres with %1$s</string>
+    <string name="why_reason_genre">Matches the genre %1$s</string>
+    <string name="why_reason_era">From %1$d, the years you asked for</string>
+    <string name="why_reason_mood_chill">Its genre fits a chill mood</string>
+    <string name="why_reason_mood_workout">Its genre fits a workout</string>
+    <string name="why_reason_mood_sad">Its genre fits a melancholic mood</string>
+    <string name="why_reason_mood_happy">Its genre fits an upbeat mood</string>
+    <string name="why_reason_mood_generic">Its genre fits the mood you asked for</string>
+    <string name="why_reason_tempo">Its tempo, %1$d BPM, is close to what you asked for</string>
+    <string name="why_reason_words">Its title or album has words from your request</string>
+    <string name="why_reason_liked">You liked it</string>
+    <plurals name="why_reason_played_often">
+        <item quantity="one">You played it %1$d time</item>
+        <item quantity="other">You played it %1$d times</item>
+    </plurals>
+    <string name="why_reason_not_played">You have not played it yet</string>
+    <string name="why_reason_recently_added">Recently added to your library</string>
+    <string name="why_reason_frequent_artist">You often play %1$s</string>
+    <string name="why_reason_frequent_genre">You often listen to %1$s</string>
+    <string name="why_this_song_daily_mix_hint">Touch and hold a song to see why it is in your mix</string>
+    <string name="why_reason_same_artist">Same artist as “%1$s” in your queue</string>
+    <string name="why_reason_same_genre">%2$s, like “%1$s” in your queue</string>
+    <string name="why_reason_same_era">From %2$d, close to “%1$s” in your queue</string>
+    <string name="why_reason_server_similar">Your server lists it as similar to “%1$s”</string>
+    <string name="why_reason_rounds_out">It rounds out the mix with something a little different</string>
+
+    <!-- Import a playlist from a list -->
+    <string name="import_list_creation_title">Import a list</string>
+    <string name="import_list_creation_subtitle">From a CSV export, an M3U file or a text list of songs</string>
+    <string name="import_list_title">Import a list</string>
+    <string name="import_list_intro">Bring a playlist from another app. PixelPlayer finds each song in your library; you can check and fix the matches before saving.</string>
+    <string name="import_list_formats">Works with Exportify CSV files, M3U or M3U8 files and plain lists with one “Artist - Title” per line.</string>
+    <string name="import_list_choose_file">Choose a file</string>
+    <string name="import_list_paste_label">Or paste a list</string>
+    <string name="import_list_paste_hint">Artist - Title</string>
+    <string name="import_list_match_action">Find songs</string>
+    <string name="import_list_matching">Finding songs in your library…</string>
+    <string name="import_list_read_failed">Could not read that file</string>
+    <string name="import_list_too_large">That file is too large to import</string>
+    <string name="import_list_empty">No songs found in that list</string>
+    <string name="import_list_name_label">Playlist name</string>
+    <string name="import_list_default_name">Imported playlist</string>
+    <plurals name="import_list_summary">
+        <item quantity="one">%1$d of %2$d song found</item>
+        <item quantity="other">%1$d of %2$d songs found</item>
+    </plurals>
+    <string name="import_list_filter_all">All</string>
+    <string name="import_list_filter_review">To check</string>
+    <string name="import_list_filter_missing">Not found</string>
+    <string name="import_list_status_review">Check this match</string>
+    <string name="import_list_status_missing">Not in your library</string>
+    <string name="import_list_status_skipped">Skipped</string>
+    <string name="import_list_fix_title">Pick the song</string>
+    <string name="import_list_fix_search">Search your library</string>
+    <string name="import_list_fix_skip">Leave it out</string>
+    <string name="import_list_fix_no_results">No songs match</string>
+    <string name="import_list_confirm_match">Looks right</string>
+    <plurals name="import_list_create_action">
+        <item quantity="one">Create playlist with %1$d song</item>
+        <item quantity="other">Create playlist with %1$d songs</item>
+    </plurals>
+    <string name="import_list_created">Created “%1$s”</string>
+    <string name="import_list_create_failed">Could not create the playlist</string>
+    <string name="import_list_start_over">Start over</string>
+</resources>

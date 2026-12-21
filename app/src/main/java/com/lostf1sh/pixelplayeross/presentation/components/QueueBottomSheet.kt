@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Repeat
@@ -254,12 +255,10 @@ fun QueueBottomSheet(
     onToggleShuffle: () -> Unit,
     onClearQueue: () -> Unit,
     activeTimerValueDisplay: androidx.compose.runtime.State<String?>,
-    activeTimerDurationMinutes: androidx.compose.runtime.State<Int?>,
     playCount: androidx.compose.runtime.State<Float>,
     isEndOfTrackTimerActive: androidx.compose.runtime.State<Boolean>,
     onSetPredefinedTimer: (minutes: Int) -> Unit,
     onSetEndOfTrackTimer: (enable: Boolean) -> Unit,
-    onOpenCustomTimePicker: () -> Unit,
     onCancelTimer: () -> Unit,
     onCancelCountedPlay: () -> Unit,
     onPlayCounter: (count: Int) -> Unit,
@@ -308,6 +307,7 @@ fun QueueBottomSheet(
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val showQueueHistory = settingsState.showQueueHistory
     val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
+    val showKeepPlayingReasons = rememberWhyThisSong(keepPlayingViewModel::reasonsFor)
     // Kept as State and read only where it is shown, so a speed change does not recompose
     // the whole sheet.
     val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
@@ -775,9 +775,12 @@ fun QueueBottomSheet(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            stringResource(R.string.presentation_batch_e_queue_empty),
-                            color = colors.onSurface
+                        com.lostf1sh.pixelplayeross.presentation.components.expressive.ExpressiveEmptyState(
+                            icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(
+                                Icons.AutoMirrored.Rounded.QueueMusic
+                            ),
+                            title = stringResource(R.string.library_m3e_queue_empty_title),
+                            body = stringResource(R.string.library_m3e_queue_empty_body)
                         )
                     }
                 } else {
@@ -874,6 +877,7 @@ fun QueueBottomSheet(
                                         isFromPlaylist = true,
                                         onMoreOptionsClick = { onSongInfoClick(song) },
                                         addedByKeepPlaying = song.id in keepPlayingAddedIds,
+                                        onKeepPlayingInfoClick = showKeepPlayingReasons,
                                         dragHandle = {
                                             IconButton(
                                                 onClick = {},
@@ -1180,18 +1184,20 @@ fun QueueBottomSheet(
         }
 
         if (showTimerOptions) {
+            val durationTimer by viewModel.activeDurationTimer.collectAsStateWithLifecycle()
             TimerOptionsBottomSheet(
-                onPlayCounter = onPlayCounter,
-                activeTimerValueDisplay = activeTimerValueDisplay.value,
-                activeTimerDurationMinutes = activeTimerDurationMinutes.value,
-                playCount = playCount.value,
+                durationTimer = durationTimer,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive.value,
+                playCount = playCount.value,
                 onDismiss = { showTimerOptions = false },
-                onSetPredefinedTimer = onSetPredefinedTimer,
+                onStartTimer = onSetPredefinedTimer,
+                onPauseTimer = viewModel::pauseSleepTimer,
+                onResumeTimer = viewModel::resumeSleepTimer,
+                onExtendTimer = viewModel::extendSleepTimer,
+                onCancelTimer = onCancelTimer,
                 onSetEndOfTrackTimer = onSetEndOfTrackTimer,
-                onOpenCustomTimePicker = onOpenCustomTimePicker,
+                onPlayCounter = onPlayCounter,
                 onCancelCountedPlay = onCancelCountedPlay,
-                onCancelTimer = onCancelTimer
             )
         }
 
@@ -1976,6 +1982,8 @@ fun QueuePlaylistSongItem(
     isFromPlaylist: Boolean,
     selectionChecked: Boolean? = null,
     addedByKeepPlaying: Boolean = false,
+    /** Opens "Why this song?" from the Keep playing label. */
+    onKeepPlayingInfoClick: ((Song) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -2178,8 +2186,17 @@ fun QueuePlaylistSongItem(
                             color = if (isCurrentSong) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant
                         )
                         if (addedByKeepPlaying) {
+                            val whyLabel = stringResource(R.string.why_this_song_action)
                             Row(
-                                modifier = Modifier.padding(top = 2.dp),
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .then(
+                                        if (onKeepPlayingInfoClick != null) {
+                                            Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable(onClickLabel = whyLabel) { onKeepPlayingInfoClick(song) }
+                                        } else Modifier
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -2196,6 +2213,15 @@ fun QueuePlaylistSongItem(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.tertiary
                                 )
+                                if (onKeepPlayingInfoClick != null) {
+                                    Spacer(Modifier.width(4.dp))
+                                    Icon(
+                                        imageVector = Icons.Outlined.Info,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(12.dp),
+                                        tint = colors.tertiary
+                                    )
+                                }
                             }
                         }
                     }

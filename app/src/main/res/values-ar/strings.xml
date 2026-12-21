@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">المسار السابق</string>
     <string name="sleep_timer_n_minutes_format">%1$d دقائق</string>
     <string name="sleep_timer_set_for_minutes_toast">تم ضبط المؤقت لمدة %1$d دقائق.</string>
-    <string name="sleep_timer_ui_cancel_timer">إلغاء المؤقت</string>
     <string name="sleep_timer_ui_custom_time">وقت مخصص</string>
     <string name="sleep_timer_ui_end_of_current_track">نهاية المسار الحالي</string>
     <string name="sleep_timer_ui_play_count_label">عدد مرات التشغيل: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">مرة واحدة</string>
     <string name="sleep_timer_ui_set_custom_duration">ضبط مدة مخصصة</string>
-    <string name="sleep_timer_ui_slider_label_timer">المؤقت</string>
     <string name="sleep_timer_ui_title">مؤقت النوم</string>
     <string name="sync_complete">اكتملت المزامنة</string>
     <string name="sync_failed_toast">فشلت مزامنة المكتبة. اسحب للأسفل للتحديث ثم أعد المحاولة.</string>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Background layer of the "vinyl" alternate launcher icon (see presentation/settings/icons/AppIcon.kt). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="483"
+    android:viewportHeight="483">
+    <path
+        android:fillColor="#141414"
+        android:pathData="M0,0h483v483h-483z" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M171.5,241.5a70,70 0,1 1,140,0a70,70 0,1 1,-140,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M155.5,241.5a86,86 0,1 1,172,0a86,86 0,1 1,-172,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M139.5,241.5a102,102 0,1 1,204,0a102,102 0,1 1,-204,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M123.5,241.5a118,118 0,1 1,236,0a118,118 0,1 1,-236,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M107.5,241.5a134,134 0,1 1,268,0a134,134 0,1 1,-268,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M91.5,241.5a150,150 0,1 1,300,0a150,150 0,1 1,-300,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M75.5,241.5a166,166 0,1 1,332,0a166,166 0,1 1,-332,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M59.5,241.5a182,182 0,1 1,364,0a182,182 0,1 1,-364,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M43.5,241.5a198,198 0,1 1,396,0a198,198 0,1 1,-396,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M27.5,241.5a214,214 0,1 1,428,0a214,214 0,1 1,-428,0" />
+    <path
+        android:strokeColor="#262626"
+        android:strokeWidth="3"
+        android:pathData="M11.5,241.5a230,230 0,1 1,460,0a230,230 0,1 1,-460,0" />
+    <path
+        android:strokeColor="#3A3A3A"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:pathData="M120,130A170,170 0,0 1,200,80" />
+</vector>

@@ -4,6 +4,9 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import com.lostf1sh.pixelplayeross.data.shuffle.RuleBasedShuffle
+import com.lostf1sh.pixelplayeross.data.shuffle.ShuffleRules
+import com.lostf1sh.pixelplayeross.data.shuffle.ShuffleRulesSource
 import com.lostf1sh.pixelplayeross.utils.QueueUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -18,7 +21,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class QueueStateHolder @Inject constructor(
-    private val musicRepository: MusicRepository
+    private val musicRepository: MusicRepository,
+    private val shuffleRulesSource: ShuffleRulesSource
 ) {
 
     companion object {
@@ -94,10 +98,14 @@ class QueueStateHolder @Inject constructor(
         }
     }
 
+    /** The shuffle rules from Playback settings, applied by every shuffle. */
+    suspend fun shuffleRules(): ShuffleRules = shuffleRulesSource.load()
+
     /**
      * Prepares a list for shuffled playback.
      * 1. Saves original queue, with every entry queued from [playlistId].
-     * 2. Starts with [startSong], or a random song when it is null or not in [songs].
+     * 2. Starts with [startSong], or a random song when it is null or not in [songs]; with
+     *    active shuffle rules that random song is the first the rules pick.
      * 3. Creates a shuffled list starting with that song.
      * Runs the heavy shuffle computation on Default dispatcher to avoid UI stalls.
      */
@@ -109,14 +117,19 @@ class QueueStateHolder @Inject constructor(
     ): Pair<List<Song>, Song>? {
         if (songs.isEmpty()) return null
 
-        val startIndex = startSong
+        val rules = shuffleRules()
+        val requestedIndex = startSong
             ?.let { start -> songs.indexOfFirst { it.id == start.id } }
             ?.takeIf { it >= 0 }
-            ?: songs.indices.random()
         setOriginalQueueOrder(songs, List(songs.size) { playlistId })
 
+        if (requestedIndex == null && rules.isActive) {
+            val ordered = withContext(Dispatchers.Default) { RuleBasedShuffle.songs(songs, rules) }
+            return Pair(ordered, ordered.first())
+        }
+        val startIndex = requestedIndex ?: songs.indices.random()
         val shuffledQueue = withContext(Dispatchers.Default) {
-            QueueUtils.buildAnchoredShuffleQueueSuspending(songs, startIndex, startAtZero)
+            QueueUtils.buildAnchoredShuffleQueueSuspending(songs, startIndex, startAtZero, rules = rules)
         }
         return Pair(shuffledQueue, songs[startIndex])
     }

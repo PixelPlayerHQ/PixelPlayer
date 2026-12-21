@@ -83,7 +83,6 @@
     <string name="cd_genre_illustration">Sjangerillustrasjon</string>
     <string name="cd_logout">Logg ut</string>
     <string name="cd_next_step">Neste</string>
-    <string name="cd_no_search_results">Ingen resultater</string>
     <string name="cd_open_github_profile">Åpne GitHub-profil</string>
     <string name="cd_open_telegram_profile">Åpne Telegram-profil</string>
     <string name="cd_options">Alternativer</string>
@@ -100,7 +99,6 @@
     <string name="detail_hero_play">Spill av</string>
     <string name="detail_hero_pause">Pause</string>
     <string name="detail_hero_resume">Fortsett</string>
-    <string name="detail_hero_more_actions">Flere handlinger</string>
     <string name="detail_hero_add_to_playlist">Legg til i spilleliste</string>
     <string name="detail_hero_play_next">Spill neste</string>
     <string name="detail_hero_add_to_queue">Legg til i kø</string>

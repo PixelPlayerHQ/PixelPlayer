@@ -62,6 +62,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.paddingFromBaseline
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -157,6 +158,12 @@ import com.lostf1sh.pixelplayeross.presentation.components.DetailSongSelectionCo
 import com.lostf1sh.pixelplayeross.presentation.components.DetailSongSelectionControlsHeight
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistBottomSheet
+import com.lostf1sh.pixelplayeross.presentation.components.CollectionShuffleButton
+import com.lostf1sh.pixelplayeross.presentation.components.HeroPlayState
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.CollectionPlaySplitButton
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.LocateCurrentSongButton
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionPlayMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionRadioStarter
 import com.lostf1sh.pixelplayeross.presentation.components.PlaylistCover
 import com.lostf1sh.pixelplayeross.presentation.components.PlayerSheetAwareBackHandler
 import com.lostf1sh.pixelplayeross.presentation.components.QueuePlaylistSongItem
@@ -232,8 +239,6 @@ fun PlaylistDetailScreen(
     val fallbackPlaylistName = stringResource(R.string.shortcut_playlist_short)
     val sortSongsLabel = stringResource(R.string.presentation_batch_b_sort_songs)
     val moreOptionsLabel = stringResource(R.string.presentation_batch_b_more_options)
-    val playItLabel = stringResource(R.string.presentation_batch_b_play_it)
-    val shuffleLabel = stringResource(R.string.shortcut_shuffle_short)
     val addSongsCd = stringResource(R.string.presentation_batch_b_add_songs)
     val addLabel = stringResource(R.string.presentation_batch_b_add)
     val removeLabel = stringResource(R.string.cd_remove)
@@ -316,6 +321,9 @@ fun PlaylistDetailScreen(
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
     val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
+    // "Add to playlist" from the play split button: the whole playlist, not one song.
+    var showCollectionPlaylistSheet by remember { mutableStateOf(false) }
+    val startCollectionRadio = rememberCollectionRadioStarter(playerViewModel)
     // The initial position identifies an occurrence, even when the same song appears twice.
     // Move the entry with its key so dragging never changes a row's identity.
     var localReorderableEntries by remember(songsInPlaylist) {
@@ -588,57 +596,36 @@ fun PlaylistDetailScreen(
             ) {
                 val actionButtonsHeight = 42.dp
                 val playbackControlBottomPadding = if (isFolderPlaylist) 8.dp else 6.dp
+                val playlistSongIds = remember(localReorderableSongs) {
+                    localReorderableSongs.mapTo(HashSet()) { it.id }
+                }
+                val playingSongId = playerStableState.currentSong?.id
+                val playlistPlayState = when {
+                    playingSongId == null || playingSongId !in playlistSongIds -> HeroPlayState.Idle
+                    playerStableState.isPlaying -> HeroPlayState.Playing
+                    else -> HeroPlayState.Paused
+                }
+                val playlistMenuActions = rememberCollectionPlayMenuActions(
+                    onPlayNext = {
+                        if (localReorderableSongs.isNotEmpty()) playerViewModel.addSelectedAsNext(localReorderableSongs)
+                    },
+                    onAddToQueue = {
+                        if (localReorderableSongs.isNotEmpty()) playerViewModel.addSelectedToQueue(localReorderableSongs)
+                    },
+                    onStartRadio = { startCollectionRadio(localReorderableSongs, currentPlaylist.name) },
+                    onAddToPlaylist = { showCollectionPlaylistSheet = true }
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(62.dp)
                         .padding(horizontal = 20.dp)
                         .padding(bottom = playbackControlBottomPadding),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Button(
-                        onClick = {
-                            if (localReorderableSongs.isNotEmpty()) {
-                                playerViewModel.playSongs(
-                                    localReorderableSongs,
-                                    localReorderableSongs.first(),
-                                    currentPlaylist.name,
-                                    currentPlaylist.id,
-                                )
-                                if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(76.dp),
-                        enabled = !isSelectionMode && localReorderableSongs.isNotEmpty(),
-                        shape = AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = 60.dp,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusTR = 14.dp,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusBL = 60.dp,
-                            smoothnessAsPercentBR = 60,
-                            cornerRadiusBR = 14.dp,
-                            smoothnessAsPercentBL = 60
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.PlayArrow,
-                            contentDescription = stringResource(R.string.cd_play),
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        TightWrapText(
-                            text = playItLabel,
-                            modifier = Modifier.padding(end = 4.dp),
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 2,
-                            lineHeight = 20.sp
-                        )
-                    }
-                    FilledTonalButton(
+                    val playbackEnabled = !isSelectionMode && localReorderableSongs.isNotEmpty()
+                    CollectionShuffleButton(
                         onClick = {
                             if (localReorderableSongs.isNotEmpty()) {
                                 playerViewModel.playSongsShuffled(
@@ -649,36 +636,30 @@ fun PlaylistDetailScreen(
                                 )
                             }
                         },
+                        enabled = playbackEnabled,
                         modifier = Modifier
-                            .weight(1f)
-                            .height(76.dp),
-                        enabled = !isSelectionMode && localReorderableSongs.isNotEmpty(),
-                        shape = AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = 14.dp,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusTR = 60.dp,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusBL = 14.dp,
-                            smoothnessAsPercentBR = 60,
-                            cornerRadiusBR = 60.dp,
-                            smoothnessAsPercentBL = 60
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.Shuffle,
-                            contentDescription = shuffleLabel,
-                            modifier = Modifier.size(ButtonDefaults.IconSize)
-                        )
-                        Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                        TightWrapText(
-                            text = shuffleLabel,
-                            modifier = Modifier.padding(end = 4.dp),
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 2,
-                            lineHeight = 20.sp
-                        )
-                    }
+                            .width(76.dp)
+                            .fillMaxHeight()
+                    )
+                    CollectionPlaySplitButton(
+                        playState = playlistPlayState,
+                        onPlay = {
+                            if (playlistPlayState != HeroPlayState.Idle) {
+                                playerViewModel.playPause()
+                            } else if (localReorderableSongs.isNotEmpty()) {
+                                playerViewModel.playSongs(
+                                    localReorderableSongs,
+                                    localReorderableSongs.first(),
+                                    currentPlaylist.name,
+                                    currentPlaylist.id,
+                                )
+                                if (playerStableState.isShuffleEnabled) playerViewModel.toggleShuffle()
+                            }
+                        },
+                        menuActions = playlistMenuActions,
+                        enabled = playbackEnabled,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 // Editing actions step aside while searching: reordering a filtered subset is
@@ -1133,6 +1114,26 @@ fun PlaylistDetailScreen(
                                 clearContentDescription = stringResource(R.string.cd_clear_search),
                             )
                         }
+                        val playingEntryIndex = remember(displayedEntries, playingSongId) {
+                            if (playingSongId == null) -1 else displayedEntries.indexOfFirst { it.value.id == playingSongId }
+                        }
+                        LocateCurrentSongButton(
+                            listState = listState,
+                            targetIndex = playingEntryIndex,
+                            enabled = !isSelectionMode && !isSearchVisible && !isReorderModeEnabled,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                // Centred over the search FAB.
+                                .padding(end = 16.dp + (ExpandingSearchFabSize - 40.dp) / 2)
+                                .offset {
+                                    val bottom = if (showSearchControl) {
+                                        searchControlBottomPadding() + ExpandingSearchFabSize + 12.dp
+                                    } else {
+                                        selectionBottomPadding
+                                    }
+                                    IntOffset(0, -bottom.roundToPx())
+                                }
+                        )
                     }
                 }
             }
@@ -1472,6 +1473,18 @@ fun PlaylistDetailScreen(
                 )
             }
         }
+    }
+
+    if (showCollectionPlaylistSheet && songsInPlaylist.isNotEmpty()) {
+        val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        PlaylistBottomSheet(
+            playlistUiState = playlistUiState,
+            songs = remember(songsInPlaylist) { songsInPlaylist.toImmutableList() },
+            onDismiss = { showCollectionPlaylistSheet = false },
+            currentPlaylistId = playlistId,
+            bottomBarHeight = bottomBarHeightDp,
+            playerViewModel = playerViewModel,
+        )
     }
 
     val isSortSheetVisible by playerViewModel.isSortingSheetVisible.collectAsStateWithLifecycle()

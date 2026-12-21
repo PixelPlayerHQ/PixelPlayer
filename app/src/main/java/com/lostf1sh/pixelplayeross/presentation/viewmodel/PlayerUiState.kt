@@ -17,6 +17,8 @@ import kotlinx.collections.immutable.persistentListOf
 data class PlayerUiState(
     val currentPlaybackQueue: ImmutableList<Song> = persistentListOf(),
     val currentQueueSourceName: String = "All Songs",
+    /** Page the queue was started from, so the player can link back to it. */
+    val currentQueueSource: PlaybackQueueSource? = null,
     val searchResults: ImmutableList<SearchResultItem> = persistentListOf(),
     val musicFolders: ImmutableList<MusicFolder> = persistentListOf(),
     val sortOption: SortOption = SortOption.SongDefaultOrder,

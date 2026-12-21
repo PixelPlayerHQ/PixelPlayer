@@ -6,6 +6,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.service.MusicNotificationProvider
+import com.lostf1sh.pixelplayeross.data.service.SleepTimerCommands
 import com.lostf1sh.pixelplayeross.data.service.SleepTimerSession
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -36,9 +37,9 @@ class SleepTimerStateHolder @Inject constructor(
     private val _activeTimerValueDisplay = MutableStateFlow<String?>(null)
     val activeTimerValueDisplay: StateFlow<String?> = _activeTimerValueDisplay.asStateFlow()
 
-    /** When non-null, a duration-based sleep timer is active with this many minutes (matches [predefinedTimes]). */
-    private val _activeTimerDurationMinutes = MutableStateFlow<Int?>(null)
-    val activeTimerDurationMinutes: StateFlow<Int?> = _activeTimerDurationMinutes.asStateFlow()
+    /** The running or paused duration timer, for the sheet's countdown ring. */
+    private val _activeDurationTimer = MutableStateFlow<SleepTimerSession.Timer.Duration?>(null)
+    val activeDurationTimer: StateFlow<SleepTimerSession.Timer.Duration?> = _activeDurationTimer.asStateFlow()
 
     private val _playCount = MutableStateFlow(1f)
     val playCount: StateFlow<Float> = _playCount.asStateFlow()
@@ -94,10 +95,10 @@ class SleepTimerStateHolder @Inject constructor(
 
     private fun renderTimer(timer: SleepTimerSession.Timer?) {
         _isEndOfTrackTimerActive.value = timer is SleepTimerSession.Timer.EndOfTrack
-        _activeTimerDurationMinutes.value = (timer as? SleepTimerSession.Timer.Duration)?.minutes
+        _activeDurationTimer.value = timer as? SleepTimerSession.Timer.Duration
         _activeTimerValueDisplay.value = when (timer) {
             is SleepTimerSession.Timer.Duration ->
-                context.getString(R.string.sleep_timer_n_minutes_format, timer.minutes)
+                context.getString(R.string.sleep_timer_n_minutes_format, timer.totalMinutes)
             is SleepTimerSession.Timer.EndOfTrack ->
                 context.getString(R.string.sleep_timer_display_eot)
             null -> null
@@ -149,6 +150,22 @@ class SleepTimerStateHolder @Inject constructor(
         if (sent) {
             toast(context.getString(R.string.sleep_timer_set_for_minutes_toast, durationMinutes))
         }
+    }
+
+    fun pauseSleepTimer() = sendTimerCommand(SleepTimerCommands.ACTION_PAUSE)
+
+    fun resumeSleepTimer() = sendTimerCommand(SleepTimerCommands.ACTION_RESUME)
+
+    fun extendSleepTimer(minutes: Int) = sendTimerCommand(SleepTimerCommands.ACTION_EXTEND, minutes)
+
+    private fun sendTimerCommand(command: String, minutes: Int = 0) {
+        sendToService(
+            MusicNotificationProvider.CUSTOM_COMMAND_SLEEP_TIMER_CONTROL,
+            Bundle().apply {
+                putString(MusicNotificationProvider.EXTRA_SLEEP_TIMER_COMMAND, command)
+                putInt(SleepTimerCommands.EXTRA_MINUTES, minutes)
+            }
+        )
     }
 
     /**

@@ -21,16 +21,17 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.graphics.drawable.toBitmap
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
@@ -47,6 +48,9 @@ import com.google.common.util.concurrent.SettableFuture
 import com.lostf1sh.pixelplayeross.PixelPlayerApplication
 import com.lostf1sh.pixelplayeross.MainActivity
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.automation.AutomationCommand
+import com.lostf1sh.pixelplayeross.data.automation.AutomationCommandRunner
+import com.lostf1sh.pixelplayeross.data.automation.AutomationPlaybackHost
 import com.lostf1sh.pixelplayeross.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.lostf1sh.pixelplayeross.data.model.PlayerInfo
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
@@ -60,6 +64,10 @@ import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepositor
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.radio.RadioLibraryStore
+import com.lostf1sh.pixelplayeross.data.radio.RadioNowPlaying
+import com.lostf1sh.pixelplayeross.data.radio.RadioStation
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.service.auto.AutoCategory
 import com.lostf1sh.pixelplayeross.data.service.auto.AutoLibraryAccess
@@ -77,10 +85,9 @@ import com.lostf1sh.pixelplayeross.data.service.player.CircularQueuePlayer
 import com.lostf1sh.pixelplayeross.data.service.player.PreviousButtonPlayer
 import com.lostf1sh.pixelplayeross.data.service.player.TransitionController
 import com.lostf1sh.pixelplayeross.data.service.player.selectCanonicalCloudPlaybackUri
-import com.lostf1sh.pixelplayeross.ui.glancewidget.ControlWidget4x2
-import com.lostf1sh.pixelplayeross.ui.glancewidget.PixelPlayerGlanceWidget
+import com.lostf1sh.pixelplayeross.ui.glancewidget.LyricsWidgetUpdater
 import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerActions
-import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerInfoStateDefinition
+import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerInfoWidgets
 import com.lostf1sh.pixelplayeross.utils.AlbumArtUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CancellationException
@@ -103,8 +110,6 @@ import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtColorAccuracy
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemeProcessor
 import androidx.compose.ui.graphics.toArgb
-import com.lostf1sh.pixelplayeross.ui.glancewidget.BarWidget4x1
-import com.lostf1sh.pixelplayeross.ui.glancewidget.GridWidget2x2
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
@@ -250,7 +255,15 @@ class MusicService : MediaLibraryService() {
     @Inject
     lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
     @Inject
+    lateinit var automationCommandRunner: AutomationCommandRunner
+    @Inject
     lateinit var keepPlayingController: com.lostf1sh.pixelplayeross.data.keepplaying.KeepPlayingController
+    @Inject
+    lateinit var radioLibraryStore: RadioLibraryStore
+    @Inject
+    lateinit var abLoopController: com.lostf1sh.pixelplayeross.data.abloop.AbLoopController
+    @Inject
+    lateinit var rhythmHapticsController: com.lostf1sh.pixelplayeross.data.haptics.RhythmHapticsController
     @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
@@ -301,6 +314,21 @@ class MusicService : MediaLibraryService() {
             scope = serviceScope,
             alarmScheduler = AlarmManagerSleepTimerScheduler(this),
             sessionPlayer = { mediaSession?.player ?: engine.masterPlayer },
+            onDurationChosen = { minutes ->
+                serviceScope.launch { userPreferencesRepository.setLastSleepTimerMinutes(minutes) }
+            },
+        )
+    }
+    private val sleepTimerNotifier by lazy {
+        SleepTimerNotifier(context = this, session = sleepTimerSession, scope = serviceScope)
+    }
+    private val lyricsWidgetUpdater by lazy {
+        LyricsWidgetUpdater(
+            context = this,
+            scope = serviceScope,
+            player = { mediaSession?.player ?: engine.masterPlayer },
+            musicRepository = musicRepository,
+            userPreferencesRepository = userPreferencesRepository,
         )
     }
     private var playbackSnapshotPersistJob: Job? = null
@@ -543,7 +571,19 @@ class MusicService : MediaLibraryService() {
 
         controller.initialize()
         sleepTimerController.attach()
+        sleepTimerNotifier.attach()
+        sleepTimerSession.attachCommandHandlers(
+            onCommand = { command, minutes ->
+                serviceScope.launch { sleepTimerController.handleCommand(command, minutes) }
+            },
+            onDismissed = {
+                serviceScope.launch { sleepTimerNotifier.onDismissed() }
+            },
+        )
+        lyricsWidgetUpdater.attach()
         keepPlayingController.attach(engine, serviceScope)
+        abLoopController.attach()
+        rhythmHapticsController.attach(serviceScope)
         registerHeadsetReconnectMonitor()
 
         serviceScope.launch { equalizerManager.restoreFromPreferences() }
@@ -614,6 +654,18 @@ class MusicService : MediaLibraryService() {
                 replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
             }
         }
+        serviceScope.launch {
+            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+                replayGainManager.useMeasuredLoudness = enabled
+                replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
+            }
+        }
+
+        serviceScope.launch {
+            userPreferencesRepository.skipSilenceEnabledFlow.collect { enabled ->
+                engine.setSkipSilenceEnabled(enabled)
+            }
+        }
 
         serviceScope.launch {
             userPreferencesRepository.playbackSpeedFlow.collect { speed ->
@@ -674,6 +726,7 @@ class MusicService : MediaLibraryService() {
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
                         MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER,
+                        MusicNotificationProvider.CUSTOM_COMMAND_SLEEP_TIMER_CONTROL,
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED,
                     ).plus(AutoPlayTrigger.entries.map { it.action })
                         .map { SessionCommand(it, Bundle.EMPTY) }
@@ -735,7 +788,7 @@ class MusicService : MediaLibraryService() {
                 }
                 AutoPlayTrigger.fromAction(customCommand.customAction)?.let { trigger ->
                     // AutoPlayStarter's fallback when a foreground start was refused.
-                    val job = launchAutoPlay(trigger, startId = null, holdsForeground = false)
+                    val job = launchAutoPlay(trigger, startId = null, holdsForeground = false, args = args)
                     return serviceScope.future {
                         job.join()
                         SessionResult(SessionResult.RESULT_SUCCESS)
@@ -768,6 +821,14 @@ class MusicService : MediaLibraryService() {
                     }
                     MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER -> {
                         sleepTimerController.cancelTimer()
+                    }
+                    MusicNotificationProvider.CUSTOM_COMMAND_SLEEP_TIMER_CONTROL -> {
+                        args.getString(MusicNotificationProvider.EXTRA_SLEEP_TIMER_COMMAND)?.let { command ->
+                            sleepTimerController.handleCommand(
+                                command,
+                                args.getInt(SleepTimerCommands.EXTRA_MINUTES, 0)
+                            )
+                        }
                     }
                     MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED -> {
                         val songId = args.getString(MusicNotificationProvider.EXTRA_SONG_ID)
@@ -1259,17 +1320,14 @@ class MusicService : MediaLibraryService() {
                     player.repeatMode = newMode
                     requestWidgetFullUpdate(force = true)
                 }
-                ACTION_SLEEP_TIMER_EXPIRED -> {
-                    Timber.tag(TAG).d("Sleep timer backstop alarm received.")
-                    sleepTimerController.onDurationExpired()
-                }
             }
         }
         if (autoPlayTrigger != null) {
             launchAutoPlay(
                 autoPlayTrigger,
                 startId = startId,
-                holdsForeground = needsTemporaryForeground || startedTemporaryForegroundInOnCreate
+                holdsForeground = needsTemporaryForeground || startedTemporaryForegroundInOnCreate,
+                args = intent?.extras ?: Bundle.EMPTY
             )
         }
         val startCommandResult = try {
@@ -1380,8 +1438,13 @@ class MusicService : MediaLibraryService() {
             runDestroyStep("unregister headset monitor") { unregisterHeadsetReconnectMonitor() }
             replayGainProcessor.cancel()
 
+            runDestroyStep("detach sleep timer handlers") { sleepTimerSession.detachCommandHandlers() }
             runDestroyStep("release sleep timer") { sleepTimerController.release() }
+            runDestroyStep("remove sleep timer notification") { sleepTimerNotifier.release() }
+            runDestroyStep("release lyrics widget updater") { lyricsWidgetUpdater.release() }
             runDestroyStep("detach Keep playing") { keepPlayingController.detach() }
+            runDestroyStep("detach A-B loop") { abLoopController.detach() }
+            runDestroyStep("release rhythm haptics") { rhythmHapticsController.detach() }
             engine.removePlayerSwapListener(playerSwapListener)
             engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
             engine.removeTransitionFinishedListener(transitionFinishedListener)
@@ -1491,6 +1554,7 @@ class MusicService : MediaLibraryService() {
             if (isPlaying) {
                 replayGainProcessor.reapplyLastAppliedVolume(player)
             }
+            lyricsWidgetUpdater.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             schedulePlaybackSnapshotPersist()
@@ -1565,6 +1629,7 @@ class MusicService : MediaLibraryService() {
         ) {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 navidromePlayQueueSync.onQueueChanged()
+                lyricsWidgetUpdater.onPlaybackChanged()
             }
             if (reason == Player.DISCONTINUITY_REASON_SEEK &&
                 oldPosition.mediaItemIndex == newPosition.mediaItemIndex
@@ -1615,6 +1680,7 @@ class MusicService : MediaLibraryService() {
             }
 
             sleepTimerController.onMediaItemTransition(mediaItem, reason)
+            lyricsWidgetUpdater.onPlaybackChanged()
             keepPlayingController.onPlaybackChanged()
             val hadOverride = songPlaybackSpeedOverride != null
             clearStaleSongPlaybackSpeedOverride(mediaItem?.mediaId)
@@ -1632,7 +1698,12 @@ class MusicService : MediaLibraryService() {
             schedulePlaybackSnapshotPersist()
         }
 
+        override fun onMetadata(metadata: Metadata) {
+            showRadioNowPlaying(metadata)
+        }
+
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            lyricsWidgetUpdater.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             val activePlayer = mediaSession?.player ?: engine.masterPlayer
@@ -1759,7 +1830,12 @@ class MusicService : MediaLibraryService() {
      * temporary foreground until playback starts: Android 15+ ignores audio focus requests from
      * background apps without a foreground service. A newer auto play replaces a running one.
      */
-    private fun launchAutoPlay(trigger: AutoPlayTrigger, startId: Int?, holdsForeground: Boolean): Job {
+    private fun launchAutoPlay(
+        trigger: AutoPlayTrigger,
+        startId: Int?,
+        holdsForeground: Boolean,
+        args: Bundle,
+    ): Job {
         // Media3 learns about a session when a controller connects; with the app closed none
         // has, and without this no media notification would show.
         mediaSession?.let { session -> if (!isSessionAdded(session)) addSession(session) }
@@ -1773,6 +1849,7 @@ class MusicService : MediaLibraryService() {
                 when (trigger) {
                     AutoPlayTrigger.BLUETOOTH -> runBluetoothAutoPlay()
                     AutoPlayTrigger.QS_TILE -> runTileAutoPlay()
+                    AutoPlayTrigger.AUTOMATION -> runAutomationCommand(args)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -1836,12 +1913,45 @@ class MusicService : MediaLibraryService() {
         playAutoPlaySource(userPreferencesRepository.qsTilePlaySourceFlow.first())
     }
 
+    /** A command from an automation app, parsed and checked again: this service is exported. */
+    private suspend fun runAutomationCommand(args: Bundle) {
+        val command = AutomationCommand.fromBundle(args) ?: run {
+            Timber.tag(TAG).w("Ignored an invalid automation command")
+            return
+        }
+        automationCommandRunner.run(command, automationPlaybackHost)
+    }
+
+    private val automationPlaybackHost = object : AutomationPlaybackHost {
+        override val player: Player get() = mediaSession?.player ?: engine.masterPlayer
+
+        override suspend fun playCurrentOrSavedQueue(): Boolean {
+            if (engine.masterPlayer.mediaItemCount == 0 && !loadAutoPlaySource(AutoPlaySource.LastQueue)) {
+                return false
+            }
+            startLoadedQueue()
+            return true
+        }
+
+        override suspend fun playSongs(songs: List<Song>, playlistId: String?) {
+            if (setAutoPlayQueue(songs, playlistId)) startLoadedQueue()
+        }
+
+        override fun setSleepTimer(minutes: Int) = sleepTimerController.setDurationTimer(minutes)
+
+        override fun cancelSleepTimer() = sleepTimerController.cancelTimer()
+    }
+
     private suspend fun playAutoPlaySource(source: AutoPlaySource) {
         val loaded = source.fallbackChain().any { candidate -> loadAutoPlaySource(candidate) }
         if (!loaded) {
             Timber.tag(TAG).d("Auto play: nothing to play")
             return
         }
+        startLoadedQueue()
+    }
+
+    private fun startLoadedQueue() {
         val player = mediaSession?.player ?: engine.masterPlayer
         when (player.playbackState) {
             Player.STATE_IDLE -> player.prepare()
@@ -1868,8 +1978,12 @@ class MusicService : MediaLibraryService() {
                 playlist.songIds.mapNotNull(songsById::get)
             }
         }
+        return setAutoPlayQueue(songs, (source as? AutoPlaySource.Playlist)?.playlistId)
+    }
+
+    /** Replaces the queue with [songs], prepared from the first; false when there are none. */
+    private suspend fun setAutoPlayQueue(songs: List<Song>, playlistId: String?): Boolean {
         if (songs.isEmpty()) return false
-        val playlistId = (source as? AutoPlaySource.Playlist)?.playlistId
         val items = songs.mapTo(ArrayList(songs.size)) { song ->
             MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(song), playlistId)
         }
@@ -1934,6 +2048,21 @@ class MusicService : MediaLibraryService() {
     private fun clearHeadsetReconnectResume() {
         shouldResumeAfterHeadsetReconnect = false
         lastNoisyPauseRealtimeMs = 0L
+    }
+
+    /**
+     * Puts the song a live station announces (ICY StreamTitle, HLS ID3) on the station's queue
+     * item. Replacing the item keeps the same stream playing, and the new title and artist reach
+     * the notification, connected controllers and the in-app player like any metadata change.
+     */
+    private fun showRadioNowPlaying(metadata: Metadata) {
+        if (engine.isTransitionRunning() || engine.isUsingWindowedQueue()) return
+        val player = engine.masterPlayer
+        val item = player.currentMediaItem ?: return
+        if (!RadioStationMedia.isStation(item.mediaId)) return
+        val track = RadioNowPlaying.trackFrom(metadata, item.mediaMetadata.albumTitle?.toString())
+        val updated = RadioNowPlaying.itemWithTrack(item, track) ?: return
+        player.replaceMediaItem(player.currentMediaItemIndex, updated)
     }
 
     private fun schedulePlaybackSnapshotPersist(immediate: Boolean = false) {
@@ -2013,7 +2142,12 @@ class MusicService : MediaLibraryService() {
             items = snapshotItems,
             currentMediaId = currentMediaId,
             currentIndex = safeCurrentIndex,
-            currentPositionMs = player.currentPosition.coerceAtLeast(0L),
+            // A live stream has no position to come back to.
+            currentPositionMs = if (RadioStationMedia.isStation(currentMediaId)) {
+                0L
+            } else {
+                player.currentPosition.coerceAtLeast(0L)
+            },
             playWhenReady = playWhenReadyOverride ?: player.playWhenReady,
             repeatMode = safeRepeatMode,
             shuffleEnabled = isManualShuffleEnabled,
@@ -2071,7 +2205,7 @@ class MusicService : MediaLibraryService() {
         }.getOrDefault(keepPlayingInBackground)
         val shouldRestorePlaying = snapshot.playWhenReady && allowBackgroundPlayback
 
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        val restoredItems = restorableSnapshotItems(snapshot)
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
             return
@@ -2087,6 +2221,7 @@ class MusicService : MediaLibraryService() {
             }
         }
 
+        var restoreFailed = false
         withContext(Dispatchers.Main.immediate) {
             val player = engine.masterPlayer
             if (player.mediaItemCount > 0) {
@@ -2118,9 +2253,18 @@ class MusicService : MediaLibraryService() {
                 } else {
                     player.playWhenReady = false
                 }
+            } catch (e: Exception) {
+                // A saved queue must never keep the service from starting; it is dropped instead.
+                Timber.tag(TAG).e(e, "Could not restore the saved queue; discarding it")
+                player.clearMediaItems()
+                restoreFailed = true
             } finally {
                 isRestoringPlaybackSnapshot = false
             }
+        }
+        if (restoreFailed) {
+            userPreferencesRepository.setPlaybackQueueSnapshot(null)
+            return
         }
 
         Timber.tag(TAG).i(
@@ -2132,15 +2276,42 @@ class MusicService : MediaLibraryService() {
         schedulePlaybackSnapshotPersist(immediate = true)
     }
 
-    private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int =
-        when {
-            snapshot.currentIndex in restoredItems.indices -> snapshot.currentIndex
-            !snapshot.currentMediaId.isNullOrBlank() -> {
-                restoredItems.indexOfFirst { it.mediaId == snapshot.currentMediaId }
-                    .takeIf { it >= 0 } ?: 0
-            }
-            else -> 0
+    private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int {
+        // Items that could not be restored shift the saved index; the saved id finds the song again.
+        val currentId = snapshot.currentMediaId?.takeIf { it.isNotBlank() }
+        if (currentId == null || restoredItems.getOrNull(snapshot.currentIndex)?.mediaId == currentId) {
+            return snapshot.currentIndex.takeIf { it in restoredItems.indices } ?: 0
         }
+        return restoredItems.indexOfFirst { it.mediaId == currentId }.takeIf { it >= 0 }
+            ?: snapshot.currentIndex.takeIf { it in restoredItems.indices }
+            ?: 0
+    }
+
+    /**
+     * The saved queue as media items this build can play. An item whose source this build cannot
+     * prepare (for example an HLS radio stream in a build without the HLS module) is skipped, so a
+     * queue saved by another build never stops playback from starting.
+     */
+    private suspend fun restorableSnapshotItems(snapshot: PlaybackQueueSnapshot): List<MediaItem> {
+        val radioStations = knownRadioStationsFor(snapshot)
+        val items = snapshot.items.mapNotNull { buildMediaItemFromSnapshot(it, radioStations) }
+        val playable = items.filter(::canPrepare)
+        if (playable.size != items.size) {
+            Timber.tag(TAG).w("Skipped %d saved queue items this build cannot play", items.size - playable.size)
+        }
+        return playable
+    }
+
+    /** Stream types the player can build a source for; progressive is always among them. */
+    private val preparableContentTypes: Set<Int> by lazy {
+        DefaultMediaSourceFactory(this).supportedTypes.toSet()
+    }
+
+    private fun canPrepare(item: MediaItem): Boolean {
+        val configuration = item.localConfiguration ?: return false
+        return Util.inferContentTypeForUriAndMimeType(configuration.uri, configuration.mimeType) in
+            preparableContentTypes
+    }
 
     /** Returns the already-restored live player queue if [playbackRestoreJob] populated it. */
     private suspend fun buildLivePlaybackResumption(): MediaSession.MediaItemsWithStartPosition? =
@@ -2165,7 +2336,7 @@ class MusicService : MediaLibraryService() {
         val snapshot = runCatching {
             userPreferencesRepository.getPlaybackQueueSnapshotOnce()
         }.getOrNull() ?: return null
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        val restoredItems = restorableSnapshotItems(snapshot)
         if (restoredItems.isEmpty()) return null
         val startIndex = snapshotStartIndex(snapshot, restoredItems)
         val preparedItems = restoredItems.toMutableList()
@@ -2182,10 +2353,23 @@ class MusicService : MediaLibraryService() {
         )
     }
 
-    private fun buildMediaItemFromSnapshot(snapshotItem: PlaybackQueueItemSnapshot): MediaItem? {
+    /** Saved stations by uuid when the snapshot holds any, to rebuild them with their stream type. */
+    private suspend fun knownRadioStationsFor(snapshot: PlaybackQueueSnapshot): Map<String, RadioStation> {
+        if (snapshot.items.none { RadioStationMedia.isStation(it.mediaId) }) return emptyMap()
+        return runCatching { radioLibraryStore.knownStations() }.getOrDefault(emptyMap())
+    }
+
+    private fun buildMediaItemFromSnapshot(
+        snapshotItem: PlaybackQueueItemSnapshot,
+        radioStations: Map<String, RadioStation>,
+    ): MediaItem? {
         if (snapshotItem.mediaId.isBlank() || snapshotItem.uri.isBlank()) {
             return null
         }
+        // A station comes back as the station (name, stream type), not the last song it announced.
+        RadioStationMedia.stationUuid(snapshotItem.mediaId)
+            ?.let(radioStations::get)
+            ?.let { station -> return MediaItemBuilder.build(RadioStationMedia.toSong(station)) }
 
         val metadataBuilder = MediaMetadata.Builder()
         snapshotItem.title?.takeIf { it.isNotBlank() }?.let { metadataBuilder.setTitle(it) }
@@ -2712,38 +2896,9 @@ class MusicService : MediaLibraryService() {
 
     private suspend fun updateGlanceWidgets(playerInfo: PlayerInfo) = withContext(Dispatchers.IO) {
         try {
-            val glanceManager = GlanceAppWidgetManager(applicationContext)
-            val widgetPlayerInfo = playerInfo.toWidgetTransportState()
-
-            val glanceIds = glanceManager.getGlanceIds(PixelPlayerGlanceWidget::class.java)
-            glanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                PixelPlayerGlanceWidget().update(applicationContext, id)
-            }
-
-            val barGlanceIds = glanceManager.getGlanceIds(BarWidget4x1::class.java)
-            barGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                BarWidget4x1().update(applicationContext, id)
-            }
-
-            val controlGlanceIds = glanceManager.getGlanceIds(ControlWidget4x2::class.java)
-            controlGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                ControlWidget4x2().update(applicationContext, id)
-            }
-
-            val gridGlanceIds = glanceManager.getGlanceIds(GridWidget2x2::class.java)
-            gridGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                GridWidget2x2().update(applicationContext, id)
-            }
-            
-            if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty()) {
-                Timber.tag(TAG)
-                    .d("Widgets updated: ${playerInfo.songTitle} (Original: ${glanceIds.size}, Bar: ${barGlanceIds.size}, Control: ${controlGlanceIds.size})")
-            } else {
-                Timber.tag(TAG).w("No widgets found to update")
+            val updated = PlayerInfoWidgets.updateAll(applicationContext, playerInfo.toWidgetTransportState())
+            if (updated > 0) {
+                Timber.tag(TAG).d("Widgets updated: %s (%d widgets)", playerInfo.songTitle, updated)
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error updating the widget")

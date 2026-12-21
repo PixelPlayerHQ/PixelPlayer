@@ -18,7 +18,8 @@ import com.lostf1sh.pixelplayeross.presentation.components.MediaDetailHero
 import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroMenuAction
 import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveDropdownMenu
 import com.lostf1sh.pixelplayeross.presentation.components.rememberDetailHeroDock
-import com.lostf1sh.pixelplayeross.presentation.components.rememberSongCollectionMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionPlayMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionRadioStarter
 import com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape
 import com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -113,6 +114,7 @@ import com.lostf1sh.pixelplayeross.presentation.selection.DetailSongSelection
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ArtistDetailViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ArtistAlbumSection
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.collapseKey
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.isAlbumSectionExpanded
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.isAnyAlbumSectionExpanded
@@ -372,10 +374,12 @@ fun ArtistDetailScreen(
                         // The bar keeps the image menu on the right.
                         collapsedTitleEndPadding = 88.dp
                     )
-                    val artistMenuActions = rememberSongCollectionMenuActions(
-                        onAddToPlaylist = { showArtistPlaylistSheet = true },
+                    val startCollectionRadio = rememberCollectionRadioStarter(playerViewModel)
+                    val artistMenuActions = rememberCollectionPlayMenuActions(
                         onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
-                        onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) }
+                        onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) },
+                        onStartRadio = { startCollectionRadio(songs, artist.name) },
+                        onAddToPlaylist = { showArtistPlaylistSheet = true }
                     )
                     val songIdsInScope = remember(songs) { songs.mapTo(HashSet()) { it.id } }
                     val currentSongId = stablePlayerState.currentSong?.id
@@ -386,12 +390,24 @@ fun ArtistDetailScreen(
                     }
                     val onHeroShuffle: () -> Unit = {
                         if (songs.isNotEmpty()) {
-                            playerViewModel.playSongsShuffled(songs, artist.name, startAtZero = true)
+                            playerViewModel.playSongsShuffled(
+                                songs,
+                                artist.name,
+                                startAtZero = true,
+                                source = PlaybackQueueSource.Artist(artist.id)
+                            )
                         }
                     }
                     val onHeroPlay: () -> Unit = {
                         if (heroPlayState == HeroPlayState.Idle) {
-                            songs.firstOrNull()?.let { first -> playerViewModel.showAndPlaySong(first, songs) }
+                            songs.firstOrNull()?.let { first ->
+                                playerViewModel.showAndPlaySong(
+                                    first,
+                                    songs,
+                                    artist.name,
+                                    source = PlaybackQueueSource.Artist(artist.id)
+                                )
+                            }
                         } else {
                             playerViewModel.playPause()
                         }
@@ -525,7 +541,12 @@ fun ArtistDetailScreen(
                                     },
                                     onPlayAlbum = {
                                         section.songs.firstOrNull()?.let { firstSong ->
-                                            playerViewModel.showAndPlaySong(firstSong, section.songs)
+                                            playerViewModel.showAndPlaySong(
+                                                firstSong,
+                                                section.songs,
+                                                firstSong.album,
+                                                source = PlaybackQueueSource.Album(section.albumId)
+                                            )
                                         }
                                     }
                                 )
@@ -576,7 +597,12 @@ fun ArtistDetailScreen(
                                             selection.toggle(song.id)
                                         },
                                         onSongClick = {
-                                            playerViewModel.onSongListTap(song, section.songs)
+                                            playerViewModel.onSongListTap(
+                                                song,
+                                                section.songs,
+                                                artist.name,
+                                                source = PlaybackQueueSource.Artist(artist.id)
+                                            )
                                         },
                                         onSwipeToQueue = swipeToQueue?.let { { it(song) } },
                                         onMoreOptionsClick = {
@@ -719,7 +745,8 @@ fun ArtistDetailScreen(
                                         playerViewModel.playSongsShuffled(
                                             songs,
                                             artist.name,
-                                            startAtZero = true
+                                            startAtZero = true,
+                                            source = PlaybackQueueSource.Artist(artist.id)
                                         )
                                     }
                                 },

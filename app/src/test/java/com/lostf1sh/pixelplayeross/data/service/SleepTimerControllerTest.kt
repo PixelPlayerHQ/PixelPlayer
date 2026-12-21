@@ -49,6 +49,7 @@ class SleepTimerControllerTest {
     private lateinit var session: SleepTimerSession
     private lateinit var alarmScheduler: FakeAlarmScheduler
     private val holds = mutableListOf<SleepTimerHold>()
+    private val chosenDurations = mutableListOf<Int>()
     private val pausedAtEndListener = slot<() -> Unit>()
 
     /** Extra elapsed time the CPU spent asleep, on top of the scheduler's virtual clock. */
@@ -63,6 +64,7 @@ class SleepTimerControllerTest {
         session = SleepTimerSession()
         alarmScheduler = FakeAlarmScheduler()
         holds.clear()
+        chosenDurations.clear()
         sleptMillis = 0L
         every { engine.setSleepTimerHold(capture(holds)) } just runs
         every { engine.addPausedAtEndOfItemListener(capture(pausedAtEndListener)) } just runs
@@ -75,6 +77,7 @@ class SleepTimerControllerTest {
             scope = scope,
             alarmScheduler = alarmScheduler,
             sessionPlayer = { player },
+            onDurationChosen = { chosenDurations += it },
             elapsedRealtime = { testScheduler.currentTime + sleptMillis },
             wallClock = { WALL_NOW },
         ).also { it.attach() }
@@ -95,7 +98,8 @@ class SleepTimerControllerTest {
             controller.setDurationTimer(1)
 
             assertEquals(listOf(WALL_NOW + 60_000L), alarmScheduler.scheduledAt)
-            assertEquals(Timer.Duration(WALL_NOW + 60_000L, 1), session.timer.value)
+            assertEquals(Timer.Duration(WALL_NOW + 60_000L, totalMillis = 60_000L), session.timer.value)
+            assertEquals(listOf(1), chosenDurations)
             assertTrue(holds.last().keepCpuAwake)
 
             advanceTimeBy(59_999L)
@@ -142,6 +146,87 @@ class SleepTimerControllerTest {
         }
 
         @Test
+        fun `a paused countdown holds its remaining time and never fires`() = runTest {
+            val controller = controller()
+            controller.setDurationTimer(10)
+            advanceTimeBy(4 * 60_000L)
+            runCurrent()
+
+            controller.pauseDurationTimer()
+
+            val paused = session.timer.value as Timer.Duration
+            assertEquals(6 * 60_000L, paused.pausedRemainingMillis)
+            assertEquals(6 * 60_000L, paused.remainingMillis(nowMillis = Long.MAX_VALUE))
+            assertEquals(false, holds.last().keepCpuAwake)
+
+            advanceTimeBy(60 * 60_000L)
+            runCurrent()
+            controller.onDurationExpired() // a late backstop alarm
+            verify(exactly = 0) { player.pause() }
+        }
+
+        @Test
+        fun `resuming counts down only the time that was left`() = runTest {
+            val controller = controller()
+            controller.setDurationTimer(10)
+            advanceTimeBy(4 * 60_000L)
+            runCurrent()
+            controller.pauseDurationTimer()
+            advanceTimeBy(30 * 60_000L)
+            runCurrent()
+
+            controller.resumeDurationTimer()
+
+            assertEquals(
+                Timer.Duration(WALL_NOW + 6 * 60_000L, totalMillis = 10 * 60_000L),
+                session.timer.value
+            )
+            assertEquals(WALL_NOW + 6 * 60_000L, alarmScheduler.scheduledAt.last())
+            advanceTimeBy(6 * 60_000L - 1)
+            runCurrent()
+            verify(exactly = 0) { player.pause() }
+            advanceTimeBy(2L)
+            runCurrent()
+            verify(exactly = 1) { player.pause() }
+        }
+
+        @Test
+        fun `extending pushes the end and grows the total, running or paused`() = runTest {
+            val controller = controller()
+            controller.setDurationTimer(10)
+            advanceTimeBy(60_000L)
+            runCurrent()
+
+            controller.extendDurationTimer(5)
+
+            assertEquals(
+                Timer.Duration(WALL_NOW + 14 * 60_000L, totalMillis = 15 * 60_000L),
+                session.timer.value
+            )
+            assertEquals(listOf(10), chosenDurations)
+
+            controller.pauseDurationTimer()
+            controller.extendDurationTimer(5)
+            val paused = session.timer.value as Timer.Duration
+            assertEquals(20 * 60_000L, paused.totalMillis)
+            assertEquals(19 * 60_000L, paused.pausedRemainingMillis)
+        }
+
+        @Test
+        fun `pause, resume and extend leave an end-of-track timer alone`() = runTest {
+            every { player.currentMediaItem } returns mediaItem("song-1")
+            val controller = controller()
+            controller.setEndOfTrackTimer(true)
+
+            controller.pauseDurationTimer()
+            controller.resumeDurationTimer()
+            controller.extendDurationTimer(5)
+
+            assertEquals(Timer.EndOfTrack("song-1"), session.timer.value)
+            assertTrue(alarmScheduler.scheduledAt.isEmpty())
+        }
+
+        @Test
         fun `non-positive minutes cancels instead of scheduling`() = runTest {
             val controller = controller()
             controller.setDurationTimer(5)
@@ -150,6 +235,40 @@ class SleepTimerControllerTest {
 
             assertEquals(1, alarmScheduler.scheduledAt.size)
             assertNull(session.timer.value)
+        }
+
+        @Test
+        fun `excessive duration and extension minutes are clamped to prevent Int overflow`() = runTest {
+            val controller = controller()
+
+            controller.setDurationTimer(Int.MAX_VALUE)
+
+            val maxMillis = SleepTimerCommands.MAX_MINUTES * 60_000L
+            assertEquals(listOf(SleepTimerCommands.MAX_MINUTES), chosenDurations)
+            assertEquals(Timer.Duration(WALL_NOW + maxMillis, totalMillis = maxMillis), session.timer.value)
+
+            controller.extendDurationTimer(Int.MAX_VALUE)
+            assertEquals(Timer.Duration(WALL_NOW + maxMillis, totalMillis = maxMillis), session.timer.value)
+        }
+
+        @Test
+        fun `session dispatches sleep timer commands in-process only while attached`() {
+            val received = mutableListOf<Pair<String, Int>>()
+            var dismissed = 0
+            assertEquals(false, session.dispatchCommand(SleepTimerCommands.ACTION_PAUSE))
+            assertEquals(false, session.dispatchDismissed())
+
+            session.attachCommandHandlers(
+                onCommand = { cmd, mins -> received += cmd to mins },
+                onDismissed = { dismissed++ },
+            )
+            assertEquals(true, session.dispatchCommand(SleepTimerCommands.ACTION_EXTEND, 5))
+            assertEquals(true, session.dispatchDismissed())
+            assertEquals(listOf(SleepTimerCommands.ACTION_EXTEND to 5), received)
+            assertEquals(1, dismissed)
+
+            session.detachCommandHandlers()
+            assertEquals(false, session.dispatchCommand(SleepTimerCommands.ACTION_CANCEL))
         }
     }
 

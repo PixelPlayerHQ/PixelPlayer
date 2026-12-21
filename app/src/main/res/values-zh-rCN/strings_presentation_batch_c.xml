@@ -17,7 +17,6 @@
 
     <string name="library_action_new">新建</string>
     <string name="cd_create_new_playlist">新建歌单</string>
-    <string name="cd_import_m3u_playlist">导入 M3U 歌单</string>
     <string name="cd_locate_current_song">定位当前播放歌曲</string>
     <string name="library_storage_filter_all_songs">全部歌曲</string>
     <string name="library_storage_filter_online">云端</string>

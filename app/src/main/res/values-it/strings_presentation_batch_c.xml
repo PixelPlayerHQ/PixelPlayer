@@ -2,7 +2,6 @@
 <resources>
     <string name="cd_confirm_add_songs">Aggiungi brani selezionati</string>
     <string name="cd_create_new_playlist">Crea nuova playlist</string>
-    <string name="cd_import_m3u_playlist">Importa playlist M3U</string>
     <string name="cd_locate_current_song">Trova brano attuale</string>
     <string name="cd_no_songs_in_library">Nessun brano trovato</string>
     <string name="cd_sort_options">Opzioni di ordinamento</string>

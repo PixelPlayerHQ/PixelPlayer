@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Full player header -->
+    <string name="player_playing_from">Playing from</string>
+    <string name="player_playing_from_open_cd">Open %1$s</string>
+    <string name="player_output_chip_cd">Audio output: %1$s. Change output</string>
+
+    <!-- Audio quality chip and info sheet -->
+    <string name="player_audio_quality_chip_cd">Audio quality %1$s. Show audio info</string>
+    <string name="audio_info_title">Audio info</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res Lossless</string>
+    <string name="audio_quality_lossless">Lossless</string>
+    <string name="audio_quality_lossy">Lossy</string>
+    <string name="audio_quality_unknown">Unknown quality</string>
+    <string name="audio_info_codec">Codec</string>
+    <string name="audio_info_bitrate">Bitrate</string>
+    <string name="audio_info_sample_rate">Sample rate</string>
+    <string name="audio_info_bit_depth">Bit depth</string>
+    <string name="audio_info_bit_depth_value">%1$d-bit</string>
+    <string name="audio_info_channels">Channels</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d channel</item>
+        <item quantity="other">%1$d channels</item>
+    </plurals>
+    <string name="audio_info_file">File</string>
+    <string name="audio_info_unknown_value">Unknown</string>
+    <string name="audio_info_copy_path">Copy file path</string>
+    <string name="audio_info_path_copied">File path copied</string>
+
+    <!-- Cover gestures -->
+    <string name="player_cover_seek_back_cd">Go back 10 seconds</string>
+    <string name="player_cover_seek_forward_cd">Skip ahead 10 seconds</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+
+    <!-- Now Playing settings -->
+    <string name="now_playing_settings_group_controls">Controls</string>
+    <string name="setting_play_pause_shape_title">Play button shape</string>
+    <string name="setting_play_pause_shape_desc">Shape the play button takes while music plays; it turns back into a pill when paused.</string>
+    <string name="setting_play_pause_shape_rounded_square">Rounded square</string>
+    <string name="setting_play_pause_shape_cookie">Cookie</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Spinning cookie</string>
+    <string name="setting_mini_player_progress_title">Mini player progress</string>
+    <string name="setting_mini_player_progress_desc">How the mini player shows how far the song has played.</string>
+    <string name="setting_mini_player_progress_ring">Ring</string>
+    <string name="setting_mini_player_progress_fill">Fill</string>
+    <string name="setting_mini_player_progress_line">Line</string>
+    <string name="setting_mini_player_progress_off">Off</string>
+    <string name="setting_cover_double_tap_seek_title">Double-tap artwork to seek</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Double-tap the left or right side of the artwork to go back or skip ahead 10 seconds.</string>
+</resources>

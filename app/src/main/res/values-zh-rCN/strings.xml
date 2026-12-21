@@ -207,10 +207,8 @@
 <string name="sleep_timer_label_previous_track">上一曲</string>
 <string name="sleep_timer_label_current_track">当前曲目</string>
 <string name="sleep_timer_ui_title">睡眠定时</string>
-<string name="sleep_timer_ui_slider_label_timer">定时时长</string>
 <string name="sleep_timer_ui_end_of_current_track">当前歌曲播放完毕</string>
 <string name="sleep_timer_ui_custom_time">自定义时长</string>
-<string name="sleep_timer_ui_cancel_timer">取消定时</string>
 <string name="sleep_timer_ui_set_custom_duration">设置自定义时长</string>
 <string name="sleep_timer_ui_play_count_label">播放次数：%1$s</string>
 <string name="sleep_timer_ui_play_count_one_time">1次</string>

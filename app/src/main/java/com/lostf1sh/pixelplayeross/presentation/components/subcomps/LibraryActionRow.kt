@@ -7,17 +7,13 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -103,7 +99,7 @@ private enum class LibraryToolbarMode { SHUFFLE, PLAYLIST, BREADCRUMBS }
 private data class LibraryToolbarContent(
     val isFoldersTab: Boolean,
     val isPlaylistTab: Boolean,
-    val showImportButton: Boolean,
+    val showMainActionButton: Boolean,
     val showSortButton: Boolean,
     val showLocateButton: Boolean,
     val showStorageFilterButton: Boolean,
@@ -130,9 +126,8 @@ fun LibraryActionRow(
     onLocateClick: () -> Unit = {},
     showSortButton: Boolean,
     showLocateButton: Boolean = false,
-    showImportButton: Boolean = true,
+    showMainActionButton: Boolean = true,
     isPlaylistTab: Boolean,
-    onImportM3uClick: () -> Unit = {},
     isFoldersTab: Boolean,
     modifier: Modifier = Modifier,
     currentFolder: MusicFolder?,
@@ -152,7 +147,7 @@ fun LibraryActionRow(
         targetState = LibraryToolbarContent(
             isFoldersTab = isFoldersTab,
             isPlaylistTab = isPlaylistTab,
-            showImportButton = showImportButton,
+            showMainActionButton = showMainActionButton,
             showSortButton = showSortButton,
             showLocateButton = showLocateButton,
             showStorageFilterButton = showStorageFilterButton,
@@ -180,7 +175,6 @@ fun LibraryActionRow(
             onMainActionClick = onMainActionClick,
             onSortClick = onSortClick,
             onLocateClick = onLocateClick,
-            onImportM3uClick = onImportM3uClick,
             onFolderClick = onFolderClick,
             onNavigateBack = onNavigateBack,
             onStorageFilterClick = onStorageFilterClick,
@@ -196,7 +190,6 @@ private fun LibraryActionRowContent(
     onMainActionClick: () -> Unit,
     onSortClick: () -> Unit,
     onLocateClick: () -> Unit,
-    onImportM3uClick: () -> Unit,
     onFolderClick: (String) -> Unit,
     onNavigateBack: () -> Unit,
     onStorageFilterClick: () -> Unit,
@@ -208,7 +201,6 @@ private fun LibraryActionRowContent(
     val showStorageFilterButton = content.showStorageFilterButton
     val currentStorageFilter = content.currentStorageFilter
     val iconRotation = content.iconRotation
-    val shouldShowImport = isPlaylistTab && content.showImportButton
 
     Row(
         modifier = Modifier
@@ -266,29 +258,14 @@ private fun LibraryActionRowContent(
                         }
                     }
                 }
-            } else {
-                val outerCorner = 26.dp
-                val innerCorner = 8.dp
-
-                val newButtonEndCorner by animateDpAsState(
-                    targetValue = if (shouldShowImport) innerCorner else outerCorner,
-                    label = "NewButtonEndCorner"
-                )
-
-                val importButtonStartCorner by animateDpAsState(
-                    targetValue = innerCorner,
-                    label = "ImportButtonStartCorner"
-                )
+            } else if (content.showMainActionButton) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     val buttonContainerColor = MaterialTheme.colorScheme.tertiaryContainer
                     val buttonContentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     
                     FilledTonalButton(
                         onClick = onMainActionClick,
-                        shape = RoundedCornerShape(
-                            topStart = 26.dp, bottomStart = 26.dp,
-                            topEnd =  newButtonEndCorner, bottomEnd = newButtonEndCorner
-                        ),
+                        shape = defaultShape,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = buttonContainerColor,
                             contentColor = buttonContentColor
@@ -325,70 +302,6 @@ private fun LibraryActionRowContent(
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Medium
                             )
-                        }
-                    }
-
-                    AnimatedVisibility(
-                        visible = shouldShowImport,
-                        enter = fadeIn() + expandHorizontally(
-                            expandFrom = Alignment.Start,
-                            clip = false,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessLow
-                            )
-                        ),
-                        exit = fadeOut() + shrinkHorizontally(
-                            shrinkTowards = Alignment.Start,
-                            clip = false,
-                            animationSpec = spring(
-                                dampingRatio = Spring.DampingRatioNoBouncy,
-                                stiffness = Spring.StiffnessMedium
-                            )
-                        )
-                    ) {
-                        Row(modifier = Modifier.height(genHeight), verticalAlignment = Alignment.CenterVertically) {
-                            Spacer(modifier = Modifier.width(8.dp))
-
-                            FilledTonalButton(
-                                onClick = onImportM3uClick,
-                                shape = RoundedCornerShape(
-                                    topStart = importButtonStartCorner,
-                                    bottomStart = importButtonStartCorner,
-                                    topEnd = 26.dp,
-                                    bottomEnd = 26.dp
-                                ),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                elevation = ButtonDefaults.buttonElevation(
-                                    defaultElevation = 4.dp,
-                                    pressedElevation = 6.dp
-                                ),
-                                contentPadding = PaddingValues(
-                                    horizontal = 14.dp,
-                                    vertical = 10.dp
-                                ),
-                                modifier = Modifier.height(genHeight)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.rounded_upload_file_24),
-                                        contentDescription = stringResource(R.string.cd_import_m3u_playlist),
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.import_file),
-                                        overflow = TextOverflow.Ellipsis,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
                         }
                     }
                 }

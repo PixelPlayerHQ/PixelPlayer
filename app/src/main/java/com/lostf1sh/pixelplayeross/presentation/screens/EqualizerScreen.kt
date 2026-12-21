@@ -1,20 +1,18 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
 import android.annotation.SuppressLint
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -82,8 +80,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -116,6 +112,9 @@ import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveTopBarConte
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.EqualizerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioEntryCard
+import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.animation.animateColorAsState
@@ -167,6 +166,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTopBarState
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -247,54 +247,13 @@ fun EqualizerScreen(
     val minTopBarHeight = 64.dp + statusBarHeight
     val maxTopBarHeight = 180.dp
     
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-    
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-    var collapseFraction by remember { mutableFloatStateOf(0f) }
-    
-    LaunchedEffect(topBarHeight.value) {
-        collapseFraction = 1f - ((topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)).coerceIn(0f, 1f)
-    }
-    
-    val nestedScrollConnection = remember {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val delta = available.y
-                val isScrollingDown = delta < 0
-                
-                if (!isScrollingDown && (lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > 0)) {
-                    return Offset.Zero
-                }
-                
-                val previousHeight = topBarHeight.value
-                val newHeight = (previousHeight + delta).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = newHeight - previousHeight
-                
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(newHeight) }
-                }
-                
-                val canConsumeScroll = !(isScrollingDown && newHeight == minTopBarHeightPx)
-                return if (canConsumeScroll) Offset(0f, consumed) else Offset.Zero
-            }
-        }
-    }
-    
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val shouldExpand = topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2
-            val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
-            
-            val targetValue = if (shouldExpand && canExpand) maxTopBarHeightPx else minTopBarHeightPx
-            
-            if (topBarHeight.value != targetValue) {
-                coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
-                }
-            }
-        }
-    }
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = lazyListState,
+        minHeight = minTopBarHeight,
+        maxHeight = maxTopBarHeight
+    )
+    val collapseFraction = topBarState.collapseFraction
+    val nestedScrollConnection = topBarState.nestedScrollConnection
     
     Box(
         modifier = Modifier
@@ -305,7 +264,7 @@ fun EqualizerScreen(
                 translationY = contentOffset.toPx()
             }
     ) {
-        val currentTopBarHeightDp = with(density) { topBarHeight.value.toDp() }
+        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
         
         LazyColumn(
             state = lazyListState,
@@ -399,6 +358,12 @@ fun EqualizerScreen(
                 )
             }
             
+            item(key = "advanced_audio") {
+                AdvancedAudioEntryCard(
+                    onClick = { navController.navigateSafely(Screen.AdvancedAudio.createRoute()) }
+                )
+            }
+
             item(key = "volume_control") {
                 val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
                 VolumeControlCard(
@@ -1394,63 +1359,85 @@ private fun EffectControlsSection(
     onDismissVirtualizer: () -> Unit,
     onDismissLoudness: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .height(androidx.compose.foundation.layout.IntrinsicSize.Max)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (isBassBoostSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
-                value = bassBoostStrength,
-                valueRange = 0f..1000f,
-                isEnabled = bassBoostEnabled,
-                onValueChange = { onBassBoostStrengthChange(it) },
-                onEnabledChange = onBassBoostEnabledChange
-            )
-        } else if (!isBassBoostDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
-                onDismiss = onDismissBassBoost
-            )
-        }
+    val cardCount = listOf(
+        isBassBoostSupported || !isBassBoostDismissed,
+        isVirtualizerSupported || !isVirtualizerDismissed,
+        isLoudnessEnhancerSupported || !isLoudnessDismissed
+    ).count { it }
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        // Wide windows share the row between the cards instead of leaving most of it empty;
+        // narrow ones keep fixed-width cards that scroll sideways.
+        val fillRow = maxWidth - EffectRowPadding * 2 >=
+            EffectCardWidth * cardCount + EffectCardSpacing * (cardCount - 1).coerceAtLeast(0)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (fillRow) Modifier else Modifier.horizontalScroll(rememberScrollState()))
+                .height(androidx.compose.foundation.layout.IntrinsicSize.Max)
+                .padding(horizontal = EffectRowPadding, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(EffectCardSpacing)
+        ) {
+            val cardModifier = if (fillRow) Modifier.weight(1f) else Modifier.width(EffectCardWidth)
+            if (isBassBoostSupported) {
+                EffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
+                    value = bassBoostStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = bassBoostEnabled,
+                    onValueChange = { onBassBoostStrengthChange(it) },
+                    onEnabledChange = onBassBoostEnabledChange,
+                    modifier = cardModifier
+                )
+            } else if (!isBassBoostDismissed) {
+                 UnsupportedEffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_bass_boost),
+                    onDismiss = onDismissBassBoost,
+                    modifier = cardModifier
+                )
+            }
         
-        if (isVirtualizerSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
-                value = virtualizerStrength,
-                valueRange = 0f..1000f,
-                isEnabled = virtualizerEnabled,
-                onValueChange = { onVirtualizerStrengthChange(it) },
-                onEnabledChange = onVirtualizerEnabledChange
-            )
-        } else if (!isVirtualizerDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
-                onDismiss = onDismissVirtualizer
-            )
-        }
+            if (isVirtualizerSupported) {
+                EffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
+                    value = virtualizerStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = virtualizerEnabled,
+                    onValueChange = { onVirtualizerStrengthChange(it) },
+                    onEnabledChange = onVirtualizerEnabledChange,
+                    modifier = cardModifier
+                )
+            } else if (!isVirtualizerDismissed) {
+                 UnsupportedEffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_virtualizer),
+                    onDismiss = onDismissVirtualizer,
+                    modifier = cardModifier
+                )
+            }
 
-        if (isLoudnessEnhancerSupported) {
-            EffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_loudness),
-                value = loudnessStrength,
-                valueRange = 0f..1000f,
-                isEnabled = loudnessEnabled,
-                onValueChange = { onLoudnessStrengthChange(it) },
-                onEnabledChange = onLoudnessEnabledChange
-            )
-        } else if (!isLoudnessDismissed) {
-             UnsupportedEffectCard(
-                title = stringResource(R.string.presentation_batch_d_eq_loudness),
-                onDismiss = onDismissLoudness
-            )
+            if (isLoudnessEnhancerSupported) {
+                EffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_loudness),
+                    value = loudnessStrength,
+                    valueRange = 0f..1000f,
+                    isEnabled = loudnessEnabled,
+                    onValueChange = { onLoudnessStrengthChange(it) },
+                    onEnabledChange = onLoudnessEnabledChange,
+                    modifier = cardModifier
+                )
+            } else if (!isLoudnessDismissed) {
+                 UnsupportedEffectCard(
+                    title = stringResource(R.string.presentation_batch_d_eq_loudness),
+                    onDismiss = onDismissLoudness,
+                    modifier = cardModifier
+                )
+            }
         }
     }
 }
+
+private val EffectCardWidth = 150.dp
+private val EffectCardSpacing = 12.dp
+private val EffectRowPadding = 16.dp
 
 @Composable
 private fun EffectCard(
@@ -1459,10 +1446,11 @@ private fun EffectCard(
     valueRange: ClosedFloatingPointRange<Float>,
     isEnabled: Boolean,
     onValueChange: (Float) -> Unit,
-    onEnabledChange: (Boolean) -> Unit
+    onEnabledChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
+        modifier = modifier.fillMaxHeight(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
@@ -1525,10 +1513,11 @@ private fun EffectCard(
 @Composable
 private fun UnsupportedEffectCard(
     title: String,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
      Card(
-        modifier = Modifier.width(150.dp).fillMaxHeight(),
+        modifier = modifier.fillMaxHeight(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
         ),

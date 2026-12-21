@@ -1,8 +1,5 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,8 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -54,12 +49,9 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,18 +71,20 @@ import com.lostf1sh.pixelplayeross.presentation.components.CollageContent
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.ConnectedToggleButtonRow
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTopBarState
 import com.lostf1sh.pixelplayeross.presentation.components.collage.CollageLayouts
 import com.lostf1sh.pixelplayeross.presentation.components.collage.CollageShapes
 import com.lostf1sh.pixelplayeross.presentation.components.collage.collagePlaceholderColors
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageHeight
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollagePadding
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageSideBySide
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeWindowWidth
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageWidth
 import com.lostf1sh.pixelplayeross.presentation.settings.search.LocalSettingsHighlightTarget
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val PreviewMaxHeight = 224.dp
@@ -114,56 +108,18 @@ fun CollageSettingsScreen(
     val colors = MaterialTheme.colorScheme
 
     val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 64.dp + statusBarHeight
     val maxTopBarHeight = 180.dp
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-
-    LaunchedEffect(minTopBarHeightPx, maxTopBarHeightPx) {
-        val clamped = topBarHeight.value.coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-        if (clamped != topBarHeight.value) topBarHeight.snapTo(clamped)
-    }
-    val collapseFraction = 1f - (
-        (topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)
-        ).coerceIn(0f, 1f)
-
-    val nestedScrollConnection = remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val scrollingUp = available.y < 0f
-                if (!scrollingUp && (
-                        lazyListState.firstVisibleItemIndex > 0 ||
-                            lazyListState.firstVisibleItemScrollOffset > 0
-                        )
-                ) return Offset.Zero
-
-                val previous = topBarHeight.value
-                val next = (previous + available.y).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = next - previous
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(next) }
-                }
-                return if (scrollingUp && next == minTopBarHeightPx) Offset.Zero else Offset(0f, consumed)
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val canExpand = lazyListState.firstVisibleItemIndex == 0 &&
-                lazyListState.firstVisibleItemScrollOffset == 0
-            val expand = canExpand && topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2f
-            topBarHeight.animateTo(
-                targetValue = if (expand) maxTopBarHeightPx else minTopBarHeightPx,
-                animationSpec = spring(stiffness = Spring.StiffnessMedium)
-            )
-        }
-    }
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = lazyListState,
+        minHeight = minTopBarHeight,
+        maxHeight = maxTopBarHeight
+    )
+    val collapseFraction = topBarState.collapseFraction
+    val nestedScrollConnection = topBarState.nestedScrollConnection
 
     // The sections live in separate lazy items, so bring the target's item into composition
     // first; the row then scrolls itself clear of the bars. Skipped once the highlight was
@@ -186,7 +142,7 @@ fun CollageSettingsScreen(
     val spacingLabels = CollageSpacing.entries.map { stringResource(it.labelRes) }.toImmutableList()
 
     Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarHeight.value.toDp() }
+        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
         Column(Modifier.fillMaxSize().padding(top = currentTopBarHeight + 8.dp)) {
             CollagePreview(
                 pattern = pattern,
@@ -436,8 +392,10 @@ private fun CollagePreview(
     val placeholders = collagePlaceholderColors()
     val useNavigationRail = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val homeHeight = homeCollageHeight(useNavigationRail)
-    val homeWidth = homeCollageWidth(LocalConfiguration.current.screenWidthDp.dp, useNavigationRail)
+    val windowWidth = homeWindowWidth()
+    val sideBySide = homeCollageSideBySide(windowWidth, useNavigationRail)
+    val homeHeight = homeCollageHeight(sideBySide)
+    val homeWidth = homeCollageWidth(windowWidth, useNavigationRail)
 
     val placeholder: @Composable (Int) -> Unit = { index ->
         val (fill, onFill) = placeholders[index % placeholders.size]
@@ -479,7 +437,7 @@ private fun CollagePreview(
                         motion = motion,
                         spacing = spacing,
                         height = homeHeight,
-                        padding = homeCollagePadding(useNavigationRail),
+                        padding = homeCollagePadding(sideBySide),
                         slotContent = placeholder,
                     )
                 }

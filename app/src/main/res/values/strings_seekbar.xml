@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Seek bar style</string>
+    <string name="seekbar_style_desc">How the full player shows song progress</string>
+    <string name="seekbar_style_wavy">Wavy</string>
+    <string name="seekbar_style_waveform">Waveform</string>
+    <string name="seekbar_style_flat">Flat</string>
+    <string name="seekbar_style_wavy_desc">A wave that moves while music plays</string>
+    <string name="seekbar_style_waveform_desc">Bars that follow the song\'s loudness. Streamed songs that aren\'t downloaded use Wavy</string>
+    <string name="seekbar_style_flat_desc">A plain bar without a handle that thickens while you drag it</string>
+</resources>

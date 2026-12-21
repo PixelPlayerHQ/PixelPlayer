@@ -33,7 +33,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
+import com.lostf1sh.pixelplayeross.data.preferences.NowPlayingControlsPreferences
 import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerContent
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.FullPlayerVisualState
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.miniPlayerLayerOffsetXPx
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.miniPlayerLayerWidthPx
@@ -59,6 +61,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
     currentQueueSourceName: String,
+    currentQueueSource: PlaybackQueueSource?,
+    nowPlayingControls: NowPlayingControlsPreferences,
     currentSheetContentState: PlayerSheetState,
     carouselStyle: String,
     fullPlayerLoadingTweaks: FullPlayerLoadingTweaks,
@@ -74,7 +78,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
     onSongInfoClick: (Song) -> Unit = {},
-    onEqualizerClick: () -> Unit = {}
+    onEqualizerClick: () -> Unit = {},
+    onQueueSourceClick: (PlaybackQueueSource) -> Unit = {}
 ) {
     currentSong?.let { currentSongNonNull ->
         miniPlayerScheme?.let { readyScheme ->
@@ -124,6 +129,15 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     val isMiniPlayerVisible by remember {
                         derivedStateOf { playerContentExpansionFraction.value < 0.01f }
                     }
+                    val latestMiniPlayerState = rememberUpdatedState(infrequentPlayerState)
+                    // Read only while the mini player draws its progress (ring, fill or line).
+                    val miniProgressFractionProvider = remember(currentPositionProvider) {
+                        {
+                            val duration = latestMiniPlayerState.value.totalDuration
+                            if (duration <= 0L) 0f
+                            else (currentPositionProvider().toFloat() / duration).coerceIn(0f, 1f)
+                        }
+                    }
                     MiniPlayerContentInternal(
                         song = currentSongNonNull,
                         isPlaying = infrequentPlayerState.isPlaying,
@@ -133,6 +147,10 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onPrevious = { playerViewModel.previousSong() },
                         onNext = { playerViewModel.nextSong() },
                         canScroll = isMiniPlayerVisible && infrequentPlayerState.isPlaying,
+                        progressStyle = nowPlayingControls.miniPlayerProgressStyle,
+                        progressFractionProvider = miniProgressFractionProvider,
+                        playPauseShapeStyle = nowPlayingControls.playPauseShapeStyle,
+                        isVisible = isMiniPlayerVisible,
                         modifier = Modifier.fillMaxSize()
                     )
                 }
@@ -224,6 +242,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         currentSong = currentSongNonNull,
                         currentPlaybackQueue = currentPlaybackQueue,
                         currentQueueSourceName = currentQueueSourceName,
+                        currentQueueSource = currentQueueSource,
+                        nowPlayingControls = nowPlayingControls,
                         currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                         isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
                         shuffleTransitionInProgress = infrequentPlayerState.isShuffleTransitionInProgress,
@@ -257,7 +277,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onRepeatToggle = onRepeatToggle,
                         onFavoriteToggle = onFavoriteToggle,
                         onSongInfoClick = onSongInfoClick,
-                        onEqualizerClick = onEqualizerClick
+                        onEqualizerClick = onEqualizerClick,
+                        onQueueSourceClick = onQueueSourceClick
                     )
                 }
             }
@@ -273,6 +294,8 @@ internal fun UnifiedPlayerPrewarmLayer(
     containerHeight: Dp,
     albumColorScheme: ColorScheme,
     currentQueueSourceName: String,
+    currentQueueSource: PlaybackQueueSource?,
+    nowPlayingControls: NowPlayingControlsPreferences,
     infrequentPlayerState: StablePlayerState,
     carouselStyle: String,
     fullPlayerLoadingTweaks: FullPlayerLoadingTweaks,
@@ -319,6 +342,8 @@ internal fun UnifiedPlayerPrewarmLayer(
                     currentSong = currentSong,
                     currentPlaybackQueue = currentPlaybackQueue,
                     currentQueueSourceName = currentQueueSourceName,
+                    currentQueueSource = currentQueueSource,
+                    nowPlayingControls = nowPlayingControls,
                     currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                     isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
                     shuffleTransitionInProgress = infrequentPlayerState.isShuffleTransitionInProgress,

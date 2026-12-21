@@ -21,12 +21,15 @@ import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -51,7 +54,12 @@ private data class ScrollMetrics(
     val progress: Float,
     val totalItemsCount: Int,
     val maxScrollIndex: Int,
-    val scrollableHeight: Float
+    val scrollableHeight: Float,
+    /** Scroll distance [progress] 1 stands for, in the units of [AxisObservationTracker]. */
+    val totalScrollablePx: Float = 0f,
+    val representativeStridePx: Float = 1f,
+    /** Items per list line or grid row. */
+    val itemsPerLine: Int = 1
 )
 
 private data class VisibleGridLineMetrics(
@@ -224,6 +232,7 @@ fun animatedScrollbarInset(visible: Boolean, shown: Dp, hidden: Dp = 0.dp): Dp {
     return inset
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveScrollBar(
     modifier: Modifier = Modifier,
@@ -237,8 +246,8 @@ fun ExpressiveScrollBar(
     paddingEnd: Dp = 4.dp,
     trackGap: Dp = 8.dp,
     dragLabelProvider: ((Int) -> String?)? = null,
-    dragLabelSize: Dp = 40.dp,
-    dragLabelGap: Dp = 10.dp
+    dragLabelSize: Dp = 68.dp,
+    dragLabelGap: Dp = 8.dp
 ) {
     if (!LocalShowScrollbar.current) return
 
@@ -266,6 +275,7 @@ fun ExpressiveScrollBar(
         var isDragging by remember(listState, gridState) { mutableStateOf(false) }
         var dragProgress by remember(listState, gridState) { mutableFloatStateOf(-1f) }
         var pendingScrollIndex by remember(listState, gridState) { mutableIntStateOf(-1) }
+        var pendingScrollOffset by remember(listState, gridState) { mutableIntStateOf(0) }
         var retainedDragLabel by remember(listState, gridState) { mutableStateOf<String?>(null) }
         val displayedProgress = remember(listState, gridState) { Animatable(0f) }
         var hasSyncedDisplayedProgress by remember(listState, gridState) { mutableStateOf(false) }
@@ -290,6 +300,8 @@ fun ExpressiveScrollBar(
         )
 
         fun getScrollStats(): ScrollMetrics {
+            val representativeStridePx: Float
+            val itemsPerLine: Int
             val totalItemsCount: Int
             val currentScrollPx: Float
             val totalScrollableContentPx: Float
@@ -323,6 +335,8 @@ fun ExpressiveScrollBar(
                 val representativeItemSizePx = listMetricsTracker.representativeItemSizePx(
                     fallbackItemSizePx = medianOrNull(visibleItems.map { it.size.toFloat() }) ?: 1f
                 )
+                representativeStridePx = itemStridePx
+                itemsPerLine = 1
                 val estimatedVisibleItems = (viewportHeightPx / itemStridePx).coerceAtLeast(1f)
                 val lastItemIndex = (totalItemsCount - 1).coerceAtLeast(0)
 
@@ -367,6 +381,8 @@ fun ExpressiveScrollBar(
                 val representativeRowSizePx = gridMetricsTracker.representativeItemSizePx(
                     fallbackItemSizePx = medianOrNull(visibleLines.map { it.sizePx.toFloat() }) ?: 1f
                 )
+                representativeStridePx = rowStridePx
+                itemsPerLine = itemsPerRow
                 val estimatedVisibleRows = (viewportHeightPx / rowStridePx).coerceAtLeast(1f)
                 val currentRow = visibleLines.firstOrNull()?.index ?: 0
                 val lastRowIndex = (totalRows - 1).coerceAtLeast(0)
@@ -432,7 +448,10 @@ fun ExpressiveScrollBar(
                 progress = realProgress,
                 totalItemsCount = totalItemsCount,
                 maxScrollIndex = approximateMaxScrollIndex,
-                scrollableHeight = scrollableHeight
+                scrollableHeight = scrollableHeight,
+                totalScrollablePx = totalScrollableContentPx,
+                representativeStridePx = representativeStridePx,
+                itemsPerLine = itemsPerLine
             )
         }
 
@@ -444,20 +463,24 @@ fun ExpressiveScrollBar(
             val newProgress = (targetHandleTop / scrollableHeight).coerceIn(0f, 1f)
 
             dragProgress = newProgress
-            pendingScrollIndex = resolveDragTargetIndex(
+            val tracker = if (listState != null) listMetricsTracker else gridMetricsTracker
+            val target = resolveDragScrollTarget(
                 progress = newProgress,
-                maxScrollIndex = stats.maxScrollIndex,
-                totalItemsCount = stats.totalItemsCount
-            )
+                totalScrollablePx = stats.totalScrollablePx,
+                totalItemsCount = stats.totalItemsCount,
+                itemsPerLine = stats.itemsPerLine
+            ) { line -> tracker.distanceBeforeIndex(line, stats.representativeStridePx) }
+            pendingScrollIndex = target.index
+            pendingScrollOffset = target.offsetPx
         }
 
         LaunchedEffect(listState, gridState) {
-            snapshotFlow { pendingScrollIndex }
+            snapshotFlow { pendingScrollIndex to pendingScrollOffset }
                 .distinctUntilChanged()
-                .collectLatest { index ->
+                .collectLatest { (index, offset) ->
                     if (index >= 0) {
-                        listState?.scrollToItem(index)
-                        gridState?.scrollToItem(index)
+                        listState?.scrollToItem(index, offset)
+                        gridState?.scrollToItem(index, offset)
                     }
                 }
         }
@@ -583,6 +606,10 @@ fun ExpressiveScrollBar(
                                     listState?.firstVisibleItemIndex
                                         ?: gridState?.firstVisibleItemIndex
                                         ?: 0
+                                pendingScrollOffset =
+                                    listState?.firstVisibleItemScrollOffset
+                                        ?: gridState?.firstVisibleItemScrollOffset
+                                        ?: 0
                             } else {
                                 grabOffset = handleHeightPx / 2f
                                 updateProgressFromTouch(offset.y, grabOffset)
@@ -704,8 +731,17 @@ fun ExpressiveScrollBar(
             }
 
             val displayedDragLabel = activeDragLabel ?: retainedDragLabel
+            // Each new letter lands with a small pop.
+            val letterPop = remember { Animatable(1f) }
+            LaunchedEffect(displayedDragLabel) {
+                if (displayedDragLabel.isNullOrBlank()) return@LaunchedEffect
+                letterPop.snapTo(1.14f)
+                letterPop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+            }
             if (dragLabelAlpha > 0f && !displayedDragLabel.isNullOrBlank()) {
-                Surface(
+                val burstShape = MaterialShapes.SoftBurst.toShape()
+                val burstColor = MaterialTheme.colorScheme.primaryContainer
+                Box(
                     modifier = Modifier
                         .offset {
                             val stats = getScrollStats()
@@ -730,25 +766,31 @@ fun ExpressiveScrollBar(
                         .size(dragLabelSize)
                         .graphicsLayer {
                             alpha = dragLabelAlpha
-                            scaleX = dragLabelScale
-                            scaleY = dragLabelScale
+                            scaleX = dragLabelScale * letterPop.value
+                            scaleY = dragLabelScale * letterPop.value
                         },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 2.dp
+                    contentAlignment = androidx.compose.ui.Alignment.Center
                 ) {
+                    // The burst turns as the thumb travels; the letter stays upright on top.
                     Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = androidx.compose.ui.Alignment.Center
-                    ) {
-                        Text(
-                            text = displayedDragLabel,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val progress = if (isDragging && dragProgress >= 0f) dragProgress else displayedProgress.value
+                                rotationZ = progress * 270f
+                                shadowElevation = 4.dp.toPx()
+                                shape = burstShape
+                                clip = true
+                            }
+                            .background(burstColor)
+                    )
+                    Text(
+                        text = displayedDragLabel,
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1
+                    )
                 }
             }
         }

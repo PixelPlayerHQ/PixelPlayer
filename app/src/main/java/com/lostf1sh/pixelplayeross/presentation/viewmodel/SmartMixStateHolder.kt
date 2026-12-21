@@ -170,7 +170,8 @@ class SmartMixStateHolder @Inject constructor(
             // animation; cancellation cancels the timer too.
             val thinkingWindow = launch(start = CoroutineStart.UNDISPATCHED) { delay(MIX_MIN_THINKING_MS) }
             try {
-                val songs = generator.generate(prompt, length, length).distinctBy { it.id }.take(length)
+                val mix = generator.generate(prompt, length, length)
+                val songs = mix.songs.distinctBy { it.id }.take(length)
                 thinkingWindow.join()
                 if (requestId != mixRequestId) return@launch
                 if (songs.isEmpty()) {
@@ -195,6 +196,7 @@ class SmartMixStateHolder @Inject constructor(
                     suggestedName = request.replace(WHITESPACE, " ").take(MAX_NAME_LENGTH)
                         .replaceFirstChar { it.titlecase() },
                     songs = songs.toImmutableList(),
+                    reasons = mix.reasons,
                     requestedCount = requestedCount,
                     isDailyMix = target == SmartMixTarget.DailyMix,
                 )

@@ -33,7 +33,7 @@ class QueueStateHolderTest {
 
     @Test
     fun `original order keeps the playlist of each entry by position`() {
-        val holder = QueueStateHolder(mockk(relaxed = true))
+        val holder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
 
         holder.setOriginalQueueOrder(listOf(song("x"), song("a"), song("x")), listOf(null, "p", "p"))
 
@@ -42,7 +42,7 @@ class QueueStateHolderTest {
 
     @Test
     fun `playlist ids that do not line up with the original order are dropped`() {
-        val holder = QueueStateHolder(mockk(relaxed = true))
+        val holder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
         holder.setOriginalQueueOrder(listOf(song("a")), listOf("p"))
 
         holder.setOriginalQueueOrder(listOf(song("a"), song("b")), listOf("p"))
@@ -52,7 +52,7 @@ class QueueStateHolderTest {
 
     @Test
     fun `shuffled playback keeps the playlist of every original entry`() = runTest {
-        val holder = QueueStateHolder(mockk(relaxed = true))
+        val holder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
         val songs = listOf(song("a"), song("b"), song("c"))
 
         holder.prepareShuffledQueueSuspending(songs, playlistId = "p")
@@ -67,7 +67,7 @@ class QueueStateHolderTest {
         val playing = song("2")
         coEvery { repository.getSongIdsSorted(SortOption.SongDefaultOrder, StorageFilter.ALL) } returns listOf(1L, 2L, 3L)
         coEvery { repository.getSongsByIdsOnce(listOf("1", "3")) } returns listOf(song("3"), song("1"))
-        val holder = QueueStateHolder(repository)
+        val holder = QueueStateHolder(repository, mockk(relaxed = true))
 
         val result = holder.libraryShuffleSource(playing)
 

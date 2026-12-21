@@ -10,6 +10,8 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.DragInteraction
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,6 +79,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.window.core.layout.WindowSizeClass
@@ -95,12 +98,21 @@ import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWi
 import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWideWeight
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageHeight
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollagePadding
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageSideBySide
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeWindowWidth
 import com.lostf1sh.pixelplayeross.presentation.components.BetaInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DailyMixSection
 import com.lostf1sh.pixelplayeross.presentation.components.HomeGradientTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.HomeOptionsBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.SmartMixEntry
+import com.lostf1sh.pixelplayeross.presentation.components.ContinueListeningCard
+import com.lostf1sh.pixelplayeross.presentation.components.JumpBackInItem
+import com.lostf1sh.pixelplayeross.presentation.components.JumpBackInMinItems
+import com.lostf1sh.pixelplayeross.presentation.components.JumpBackInSection
+import com.lostf1sh.pixelplayeross.presentation.components.buildJumpBackInItems
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.JumpBackInViewModel
+import androidx.compose.runtime.Immutable
 import com.lostf1sh.pixelplayeross.presentation.components.WhatsNewDialog
 import com.lostf1sh.pixelplayeross.presentation.components.whatsNewAnchorBounds
 import com.lostf1sh.pixelplayeross.presentation.components.RecentlyAddedSection
@@ -259,6 +271,50 @@ fun HomeScreen(
         recentlyPlayedSongs.map { it.song }.toImmutableList()
     }
 
+    val jumpBackInViewModel: JumpBackInViewModel = hiltViewModel()
+    val lastPlaylist by jumpBackInViewModel.lastPlaylist.collectAsStateWithLifecycle()
+    val lastPlaylistCoverSongId = lastPlaylist?.songIds?.firstOrNull()
+    val lastPlaylistArtwork by remember(lastPlaylistCoverSongId, playerViewModel) {
+        playerViewModel.observeSongs(listOfNotNull(lastPlaylistCoverSongId))
+            .map { songs -> songs.firstOrNull()?.albumArtUriString }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val jumpBackInItems = remember(recentlyPlayedQueue, lastPlaylist, lastPlaylistArtwork) {
+        buildJumpBackInItems(recentlyPlayedQueue, lastPlaylist, lastPlaylistArtwork).toImmutableList()
+    }
+    val onJumpBackInClick: (JumpBackInItem) -> Unit = remember(navController) {
+        { item ->
+            when (item) {
+                is JumpBackInItem.AlbumEntry -> navController.navigateSafelyReplacing(
+                    route = Screen.AlbumDetail.createRoute(item.albumId),
+                    patternToPop = Screen.AlbumDetail.route
+                )
+                is JumpBackInItem.PlaylistEntry -> navController.navigateSafely(
+                    Screen.PlaylistDetail.createRoute(item.playlistId)
+                )
+            }
+        }
+    }
+
+    // A paused or restored queue gets a "Continue listening" card; it leaves once playback runs.
+    val continueListening by remember(playerViewModel) {
+        playerViewModel.stablePlayerState
+            .map { state ->
+                val song = state.currentSong?.takeIf { it != Song.emptySong() }
+                if (song == null || state.playWhenReady) {
+                    null
+                } else {
+                    HomeContinueListening(song, state.currentMediaItemIndex, state.totalDuration)
+                }
+            }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val queueSize by remember(playerViewModel) {
+        playerViewModel.playerUiState
+            .map { it.currentPlaybackQueue.size }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = 0)
+
     ReportDrawnWhen {
         yourMixSongs.isNotEmpty() || hasHomeLoadingMinimumElapsed || isBenchmarkMode
     }
@@ -289,6 +345,7 @@ fun HomeScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val yourMixSideBySide = homeCollageSideBySide(homeWindowWidth(), useNavigationRail)
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
 
     var showOptionsBottomSheet by remember { mutableStateOf(false) }
@@ -349,7 +406,9 @@ fun HomeScreen(
         recentlyPlayedSongs.size,
         homeStatsOverviewState,
         recapHomeCard,
-        bottomPadding
+        bottomPadding,
+        jumpBackInItems.size,
+        continueListening != null
     ) {
         if (!needsScrollRestore || !isHomeResumed) return@LaunchedEffect
         val totalItems = listState.layoutInfo.totalItemsCount
@@ -431,7 +490,7 @@ fun HomeScreen(
                             )
                         }
                     }
-                } else if (useNavigationRail) {
+                } else if (yourMixSideBySide) {
                     item(
                         key = "your_mix_hero_wide",
                         contentType = "your_mix_hero_wide"
@@ -471,8 +530,8 @@ fun HomeScreen(
                                 AlbumArtCollage(
                                     modifier = Modifier.fillMaxWidth(),
                                     songs = yourMixSongs,
-                                    padding = homeCollagePadding(useNavigationRail = true),
-                                    height = homeCollageHeight(useNavigationRail = true),
+                                    padding = homeCollagePadding(sideBySide = true),
+                                    height = homeCollageHeight(sideBySide = true),
                                     pattern = activePattern,
                                     motion = settingsUiState.collageMotion,
                                     spacing = settingsUiState.collageSpacing,
@@ -529,8 +588,8 @@ fun HomeScreen(
                         AlbumArtCollage(
                             modifier = Modifier.fillMaxWidth(),
                             songs = yourMixSongs,
-                            padding = homeCollagePadding(useNavigationRail = false),
-                            height = homeCollageHeight(useNavigationRail = false),
+                            padding = homeCollagePadding(sideBySide = false),
+                            height = homeCollageHeight(sideBySide = false),
                             pattern = activePattern,
                             motion = settingsUiState.collageMotion,
                             spacing = settingsUiState.collageSpacing,
@@ -562,6 +621,26 @@ fun HomeScreen(
                             onOpen = { navController.navigateSafely(Screen.Recap.createRoute(entry.period)) },
                             onDismiss = { recapEntryViewModel.dismissHomeCard(entry.period) },
                             modifier = Modifier.animateItem()
+                        )
+                    }
+                }
+
+                continueListening?.let { resume ->
+                    item(
+                        key = "continue_listening",
+                        contentType = "continue_listening"
+                    ) {
+                        ContinueListeningCard(
+                            song = resume.song,
+                            queueIndex = resume.queueIndex,
+                            queueSize = queueSize,
+                            durationMs = resume.durationMs,
+                            positionFlow = playerViewModel.currentPlaybackPosition,
+                            onResume = { playerViewModel.playPause() },
+                            onOpenPlayer = { playerViewModel.expandPlayerSheet() },
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .animateItem()
                         )
                     }
                 }
@@ -640,6 +719,16 @@ fun HomeScreen(
                         }
                     }
 
+                    if (jumpBackInItems.size >= JumpBackInMinItems) {
+                        item(key = "jump_back_in", contentType = "jump_back_in") {
+                            JumpBackInSection(
+                                items = jumpBackInItems,
+                                onItemClick = onJumpBackInClick,
+                                modifier = Modifier.animateItem()
+                            )
+                        }
+                    }
+
                     item(key = "smart_mix_entry", contentType = "smart_mix_entry") {
                         SmartMixEntry(
                             onClick = { smartMixViewModel.open(SmartMixTarget.Library) },
@@ -711,6 +800,16 @@ fun HomeScreen(
                                     }
                                 },
                                 playerViewModel = playerViewModel
+                            )
+                        }
+                    }
+
+                    if (jumpBackInItems.size >= JumpBackInMinItems) {
+                        item(key = "jump_back_in", contentType = "jump_back_in") {
+                            JumpBackInSection(
+                                items = jumpBackInItems,
+                                onItemClick = onJumpBackInClick,
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }
@@ -901,6 +1000,14 @@ fun HomeScreen(
     }
 }
 
+/** The paused queue Home offers to continue. */
+@Immutable
+private data class HomeContinueListening(
+    val song: Song,
+    val queueIndex: Int,
+    val durationMs: Long,
+)
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun YourMixLoadingPlaceholder() {
@@ -1007,34 +1114,48 @@ fun YourMixHeader(
 
     val titleStyle = rememberYourMixTitleStyle()
 
-    Box(
+    // Title and shuffle button share the row instead of overlapping, and the title shrinks
+    // to the width it gets (split screen, the rail layout's header column) rather than
+    // breaking mid-word.
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(256.dp)
-            .padding(16.dp)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(
             modifier = Modifier
-                .align(Alignment.TopStart)
+                .weight(1f)
+                .align(Alignment.Top)
                 .padding(top = 48.dp, start = 12.dp)
         ) {
-            Text(
+            BasicText(
                 text = stringResource(R.string.home_your_mix_title),
-                style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier
+                style = titleStyle.copy(color = MaterialTheme.colorScheme.onSurface),
+                // A word broken across lines needs a third line, which counts as overflow,
+                // so the size steps down until every word fits whole.
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 28.sp,
+                    maxFontSize = titleStyle.fontSize,
+                    stepSize = 2.sp
+                )
             )
 
             Text(
                 text = song,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(start = 8.dp)
             )
         }
         LargeExtendedFloatingActionButton(
             modifier = Modifier
-                .align(Alignment.BottomEnd)
+                .align(Alignment.Bottom)
                 .padding(end = 12.dp),
             onClick = onPlayShuffled,
             containerColor = if (isShuffleEnabled) colors.primary else colors.tertiaryContainer,
@@ -1180,7 +1301,8 @@ private fun rememberYourMixTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(760),
             fontSize = 64.sp,
-            lineHeight = 62.sp
+            // Relative so it follows the auto-sized font size.
+            lineHeight = 0.97.em
         )
     }.withInterfaceFont()
 }

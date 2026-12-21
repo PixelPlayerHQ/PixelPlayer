@@ -169,6 +169,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.lostf1sh.pixelplayeross.presentation.settings.icons.AppIconSwitcher
 import timber.log.Timber
 import javax.inject.Inject
 
@@ -225,6 +226,8 @@ class MainActivity : ComponentActivity() {
     lateinit var syncManager: SyncManager
     @Inject
     lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
+    @Inject
+    lateinit var appIconSwitcher: AppIconSwitcher
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val _pendingUpdatesNavigation = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -258,6 +261,9 @@ class MainActivity : ComponentActivity() {
             window.isNavigationBarContrastEnforced = false
         }
         super.onCreate(savedInstanceState)
+
+        // Recents shows this task with MainActivity's (default) icon; match the chosen one.
+        lifecycleScope.launch { appIconSwitcher.current().showInRecents(this@MainActivity) }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -784,9 +790,11 @@ class MainActivity : ComponentActivity() {
                 Screen.NowPlayingSettings.route,
                 Screen.BlurSettings.route,
                 Screen.ShuffleModeSettings.route,
+                Screen.PlaylistImport.route,
                 Screen.About.route,
                 Screen.Licenses.route,
                 Screen.Stats.route,
+                Screen.Radio.route,
                 Screen.Recap.route,
                 Screen.RecapHub.route,
                 Screen.EditTransition.route,
@@ -794,6 +802,8 @@ class MainActivity : ComponentActivity() {
                 Screen.LyricsSettings.route,
                 Screen.ArtistSettings.route,
                 Screen.Equalizer.route,
+                Screen.AdvancedAudio.route,
+                Screen.HeadphoneCorrection.route,
                 Screen.SettingsCategory.route,
                 Screen.DelimiterConfig.route,
                 Screen.PaletteStyle.route,
@@ -939,6 +949,7 @@ class MainActivity : ComponentActivity() {
                         DrawerDestination.Home -> navController.navigateSafely(Screen.Home.route) {
                             popUpTo(Screen.Home.route) { inclusive = true }
                         }
+                        DrawerDestination.Radio -> navController.navigateSafely(Screen.Radio.route)
                         DrawerDestination.Stats -> navController.navigateSafely(Screen.Stats.route)
                         DrawerDestination.Equalizer -> navController.navigateSafely(Screen.Equalizer.route)
                         DrawerDestination.Bookmarks -> navController.navigateSafely(Screen.AudioBookmarks.route)

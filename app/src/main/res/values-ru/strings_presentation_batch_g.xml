@@ -318,11 +318,21 @@
     <string name="presentation_batch_g_stats_habit_sessions_per_day">Сессий в день</string>
     <string name="presentation_batch_g_stats_hero_listening">Прослушивание</string>
     <string name="presentation_batch_g_stats_hero_plays">Воспроизведения</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d воспроизведений</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="one">%1$d воспроизведение</item>
+        <item quantity="few">%1$d воспроизведения</item>
+        <item quantity="many">%1$d воспроизведений</item>
+        <item quantity="other">%1$d воспроизведений</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Среднее в день</string>
     <string name="presentation_batch_g_stats_overview_title">Статистика прослушивания</string>
     <string name="presentation_batch_g_stats_overview_top_track">Топ-трек</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d прослушиваний</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="one">%1$s • %2$d прослушивание</item>
+        <item quantity="few">%1$s • %2$d прослушивания</item>
+        <item quantity="many">%1$s • %2$d прослушиваний</item>
+        <item quantity="other">%1$s • %2$d прослушиваний</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_total_plays">Всего воспроизведений</string>
     <string name="presentation_batch_g_stats_peak_segment">Пиковый период</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>

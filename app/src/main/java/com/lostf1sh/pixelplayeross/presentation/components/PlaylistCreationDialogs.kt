@@ -92,6 +92,8 @@ fun PlaylistCreationTypeDialog(
     onDismiss: () -> Unit,
     onManualSelected: () -> Unit,
     onSmartMixSelected: () -> Unit,
+    /** Imports a CSV, M3U or text list from another app. */
+    onImportListSelected: (() -> Unit)? = null,
     /** Shown when a Navidrome/Subsonic server is connected: a playlist saved on the server. */
     onServerSelected: (() -> Unit)? = null,
     /** Shown when a Jellyfin server is connected: a playlist saved on that server. */
@@ -179,6 +181,24 @@ fun PlaylistCreationTypeDialog(
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                 )
+
+                if (onImportListSelected != null) {
+                    CreationModeCard(
+                        title = stringResource(R.string.import_list_creation_title),
+                        subtitle = stringResource(R.string.import_list_creation_subtitle),
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.rounded_upload_file_24),
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        },
+                        onClick = onImportListSelected,
+                        enabled = true,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
 
                 if (onServerSelected != null) {
                     CreationModeCard(

@@ -36,6 +36,7 @@ sealed class Screen(val route: String) {
             if (highlightKey != null) "lyrics_settings?highlightKey=$highlightKey" else "lyrics_settings"
     }
     object ShuffleModeSettings : Screen("settings_shuffle_mode")
+    object PlaylistImport : Screen("playlist_import")
     object NavBarStyleSettings : Screen("nav_bar_style_settings?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "nav_bar_style_settings?highlightKey=$highlightKey" else "nav_bar_style_settings"
@@ -54,6 +55,7 @@ sealed class Screen(val route: String) {
 
     object  DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
+    object Radio : Screen("radio")
     object Stats : Screen("stats")
     object Recap : Screen("recap/{period}") {
         fun createRoute(period: RecapPeriod) = "recap/${period.id}"
@@ -94,6 +96,14 @@ sealed class Screen(val route: String) {
     object Equalizer : Screen("equalizer?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "equalizer?highlightKey=$highlightKey" else "equalizer"
+    }
+    object AdvancedAudio : Screen("advanced_audio?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "advanced_audio?highlightKey=$highlightKey" else "advanced_audio"
+    }
+    object HeadphoneCorrection : Screen("headphone_correction?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "headphone_correction?highlightKey=$highlightKey" else "headphone_correction"
     }
     object DeviceCapabilities : Screen("device_capabilities?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =

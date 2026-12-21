@@ -15,7 +15,6 @@
     <string name="cd_no_songs_in_library">Žádné skladby nenalezeny</string>
     <string name="library_action_new">Nový</string>
     <string name="cd_create_new_playlist">Vytvořit nový playlist</string>
-    <string name="cd_import_m3u_playlist">Importovat playlist M3U</string>
     <string name="cd_locate_current_song">Najít aktuální skladbu</string>
     <string name="library_storage_filter_all_songs">Všechny skladby</string>
     <string name="library_storage_filter_online">V cloudu</string>

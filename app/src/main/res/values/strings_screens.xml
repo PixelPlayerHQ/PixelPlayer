@@ -167,7 +167,6 @@
     <string name="detail_hero_play">Play</string>
     <string name="detail_hero_pause">Pause</string>
     <string name="detail_hero_resume">Resume</string>
-    <string name="detail_hero_more_actions">More actions</string>
     <string name="detail_hero_add_to_playlist">Add to playlist</string>
     <string name="detail_hero_play_next">Play next</string>
     <string name="detail_hero_add_to_queue">Add to queue</string>
@@ -197,7 +196,6 @@
     <string name="clear_all">Clear all</string>
     <string name="cd_search_history_icon">History</string>
     <string name="cd_delete_search_history_item">Delete search history item</string>
-    <string name="cd_no_search_results">No results</string>
     <string name="search_no_results_for_query">No results for \"%1$s\"</string>
     <string name="search_nothing_found">Nothing found</string>
     <string name="search_try_different_or_filters">Try a different search term or check your filters.</string>

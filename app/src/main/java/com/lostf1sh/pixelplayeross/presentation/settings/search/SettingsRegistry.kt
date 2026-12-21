@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.settings.search
 
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioSettingKeys
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
 import com.lostf1sh.pixelplayeross.presentation.navidrome.streaming.NavidromeStreamingSettingKeys
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
@@ -483,6 +484,18 @@ object SettingsRegistry {
                 keywordsStatic = listOf("amoled", "black", "oled", "true black", "dark", "theme", "preset")
             ),
             SettingSpec(
+                id = "appearance_app_icon",
+                itemKey = "item_appearance_app_icon",
+                titleRes = R.string.app_icon_title,
+                subtitleRes = R.string.app_icon_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "icon", "launcher", "home screen", "app icon", "logo", "monochrome", "amoled", "retro", "vinyl"
+                )
+            ),
+            SettingSpec(
                 id = "appearance_system_font",
                 itemKey = "item_appearance_system_font",
                 titleRes = R.string.setcat_system_font_title,
@@ -623,6 +636,38 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setShowPlayerFileInfo(checked) }
             ),
             SettingSpec(
+                id = "now_playing_play_pause_shape",
+                itemKey = "item_now_playing_play_pause_shape",
+                titleRes = R.string.setting_play_pause_shape_title,
+                subtitleRes = R.string.setting_play_pause_shape_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("play button", "pause button", "shape", "cookie", "spin", "morph")
+            ),
+            SettingSpec(
+                id = "now_playing_mini_player_progress",
+                itemKey = "item_now_playing_mini_player_progress",
+                titleRes = R.string.setting_mini_player_progress_title,
+                subtitleRes = R.string.setting_mini_player_progress_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("mini player", "progress", "ring", "fill", "line", "bar")
+            ),
+            SettingSpec(
+                id = "now_playing_cover_double_tap_seek",
+                itemKey = "item_now_playing_cover_double_tap_seek",
+                titleRes = R.string.setting_cover_double_tap_seek_title,
+                subtitleRes = R.string.setting_cover_double_tap_seek_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("double tap", "artwork", "cover", "seek", "rewind", "fast forward", "gesture"),
+                getValue = { it.nowPlayingControls.coverDoubleTapSeek },
+                onToggle = { viewModel, checked -> viewModel.setCoverDoubleTapSeek(checked) }
+            ),
+            SettingSpec(
                 id = "appearance_palette_style",
                 itemKey = "item_appearance_palette_style",
                 titleRes = R.string.setcat_album_art_palette_title,
@@ -640,6 +685,16 @@ object SettingsRegistry {
                 subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("carousel", "peek", "album covers", "swipe")
+            ),
+            SettingSpec(
+                id = "appearance_seekbar_style",
+                itemKey = "item_appearance_seekbar_style",
+                titleRes = R.string.seekbar_style_label,
+                subtitleRes = R.string.seekbar_style_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("seekbar", "seek bar", "progress bar", "waveform", "wavy", "flat", "slider")
             ),
             SettingSpec(
                 id = "appearance_collage_pattern",
@@ -834,6 +889,51 @@ object SettingsRegistry {
                 keywordsStatic = listOf("gain mode", "replaygain", "album gain", "track gain", "normalization")
             ),
             SettingSpec(
+                id = "playback_loudness_analysis",
+                itemKey = "item_playback_loudness_analysis",
+                titleRes = R.string.engine_loudness_analysis_title,
+                subtitleRes = R.string.engine_loudness_analysis_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("loudness", "ebu r128", "lufs", "scan", "analyze", "replaygain", "normalization", "untagged"),
+                getValue = { it.loudnessAnalysisEnabled },
+                onToggle = { viewModel, checked -> viewModel.setLoudnessAnalysisEnabled(checked) }
+            ),
+            // Shown only while loudness analysis is on.
+            SettingSpec(
+                id = "playback_loudness_scan_now",
+                itemKey = "item_playback_loudness_scan_now",
+                titleRes = R.string.engine_loudness_scan_now_title,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("loudness scan", "analyze now", "measure loudness", "lufs")
+            ),
+            SettingSpec(
+                id = "playback_skip_silence",
+                itemKey = "item_playback_skip_silence",
+                titleRes = R.string.engine_skip_silence_title,
+                subtitleRes = R.string.engine_skip_silence_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("silence", "skip", "gaps", "quiet", "trim"),
+                getValue = { it.skipSilenceEnabled },
+                onToggle = { viewModel, checked -> viewModel.setSkipSilenceEnabled(checked) }
+            ),
+            SettingSpec(
+                id = "playback_rhythm_haptics",
+                itemKey = "item_playback_rhythm_haptics",
+                titleRes = R.string.engine_rhythm_haptics_title,
+                subtitleRes = R.string.engine_rhythm_haptics_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                // A card: the switch is disabled on devices without haptic audio support.
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("haptics", "vibration", "vibrate", "rhythm", "beat")
+            ),
+            SettingSpec(
                 id = "playback_headset_resume",
                 itemKey = "item_playback_headset_resume",
                 titleRes = R.string.setcat_headphones_resume_title,
@@ -865,6 +965,18 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("quick settings", "tile", "play music", "notification shade", "shortcut")
+            ),
+            SettingSpec(
+                id = "playback_allow_automation",
+                itemKey = "item_playback_allow_automation",
+                titleRes = R.string.automation_allow_title,
+                subtitleRes = R.string.automation_allow_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("automation", "tasker", "automate", "macrodroid", "intent", "broadcast", "routine"),
+                getValue = { it.allowAutomationApps },
+                onToggle = { viewModel, checked -> viewModel.setAllowAutomationApps(checked) }
             ),
             SettingSpec(
                 id = "playback_crossfade",
@@ -961,6 +1073,30 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("shuffle", "library", "queue", "all songs", "random", "mode")
+            ),
+            SettingSpec(
+                id = "playback_shuffle_favor_liked",
+                itemKey = "item_playback_shuffle_favor_liked",
+                titleRes = R.string.shuffle_rule_favor_liked_title,
+                subtitleRes = R.string.shuffle_rule_favor_liked_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("shuffle", "liked", "favorites", "weighted", "rules"),
+                getValue = { it.shuffleFavorLiked },
+                onToggle = { viewModel, checked -> viewModel.setShuffleFavorLiked(checked) }
+            ),
+            SettingSpec(
+                id = "playback_shuffle_spread_artists",
+                itemKey = "item_playback_shuffle_spread_artists",
+                titleRes = R.string.shuffle_rule_spread_artists_title,
+                subtitleRes = R.string.shuffle_rule_spread_artists_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("shuffle", "artist", "spread", "back to back", "repeat", "rules"),
+                getValue = { it.shuffleSpreadArtists },
+                onToggle = { viewModel, checked -> viewModel.setShuffleSpreadArtists(checked) }
             ),
             SettingSpec(
                 id = "playback_search_continuous",
@@ -1212,6 +1348,46 @@ object SettingsRegistry {
                 subscreenRoute = Screen.Equalizer.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("equalizer", "eq", "bass", "treble", "bands", "frequencies")
+            ),
+            SettingSpec(
+                id = "advanced_audio_headphone_correction",
+                itemKey = AdvancedAudioSettingKeys.HEADPHONE_CORRECTION,
+                titleRes = R.string.headphone_correction_title,
+                subtitleRes = R.string.headphone_correction_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.HeadphoneCorrection.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("autoeq", "headphones", "earphones", "iem", "correction", "harman", "profile")
+            ),
+            SettingSpec(
+                id = "advanced_audio_parametric_eq",
+                itemKey = AdvancedAudioSettingKeys.PARAMETRIC_EQ,
+                titleRes = R.string.parametric_eq_title,
+                subtitleRes = R.string.parametric_eq_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("parametric", "peq", "filter", "shelf", "preamp")
+            ),
+            SettingSpec(
+                id = "advanced_audio_crossfeed",
+                itemKey = AdvancedAudioSettingKeys.CROSSFEED,
+                titleRes = R.string.crossfeed_title,
+                subtitleRes = R.string.crossfeed_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("crossfeed", "bs2b", "headphones", "stereo", "binaural", "fatigue")
+            ),
+            SettingSpec(
+                id = "advanced_audio_night_mode",
+                itemKey = AdvancedAudioSettingKeys.NIGHT_MODE,
+                titleRes = R.string.night_mode_title,
+                subtitleRes = R.string.night_mode_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("night", "compressor", "dynamic range", "drc", "quiet", "volume", "limiter")
             ),
             SettingSpec(
                 id = "device_capabilities",

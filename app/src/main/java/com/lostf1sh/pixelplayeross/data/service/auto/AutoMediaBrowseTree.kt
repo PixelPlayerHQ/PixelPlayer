@@ -18,6 +18,8 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.radio.RadioLibraryStore
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -118,6 +120,7 @@ class AutoMediaBrowseTree @Inject constructor(
     private val musicRepository: MusicRepository,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val engagementDao: EngagementDao,
+    private val radioLibraryStore: RadioLibraryStore,
 ) {
 
     internal fun rootItem(childLimit: Int?): MediaItem = folderItem(
@@ -130,7 +133,7 @@ class AutoMediaBrowseTree @Inject constructor(
     internal suspend fun children(parentId: String, page: AutoPage): List<MediaItem>? {
         return when (val node = AutoMediaIds.parse(parentId)) {
             is AutoNode.Root -> page.slice(rootChildren(node.childLimit))
-            is AutoNode.More -> page.slice(AutoCategory.entries.drop(node.fromIndex).map(::categoryItem))
+            is AutoNode.More -> page.slice(visibleCategories().drop(node.fromIndex).map(::categoryItem))
             is AutoNode.Category -> categoryChildren(node, page)
             is AutoNode.Album, is AutoNode.Artist ->
                 page.slice(songsIn(node)).map { songItem(it, parent = node) }
@@ -150,7 +153,7 @@ class AutoMediaBrowseTree @Inject constructor(
             is AutoNode.Album -> musicRepository.getAlbumById(node.albumId).first()?.let(::albumItem)
             is AutoNode.Artist -> musicRepository.getArtistById(node.artistId).first()?.let(::artistItem)
             is AutoNode.Playlist -> findPlaylist(node.playlistId)?.let(::playlistItem)
-            is AutoNode.Track -> musicRepository.getSong(node.songId).first()
+            is AutoNode.Track -> (radioSong(node.songId) ?: musicRepository.getSong(node.songId).first())
                 ?.let { songItem(it, parent = node.parent) }
             null -> null
         }
@@ -221,12 +224,26 @@ class AutoMediaBrowseTree @Inject constructor(
 
     // --- Folders ---
 
-    private fun rootChildren(childLimit: Int?): List<MediaItem> {
-        val categories = AutoCategory.entries
+    private suspend fun rootChildren(childLimit: Int?): List<MediaItem> {
+        val categories = visibleCategories()
         if (childLimit == null || childLimit >= categories.size) return categories.map(::categoryItem)
         // Browsers that show only a few root folders (Android Auto tabs) get the rest in Library.
         val shown = (childLimit - 1).coerceAtLeast(0)
         return categories.take(shown).map(::categoryItem) + moreItem(AutoNode.More(shown))
+    }
+
+    /** Every category, Radio only once there are favorite stations to list. */
+    private suspend fun visibleCategories(): List<AutoCategory> {
+        if (radioStations().isNotEmpty()) return AutoCategory.entries
+        return AutoCategory.entries.filter { it != AutoCategory.RADIO }
+    }
+
+    private suspend fun radioStations(): List<Song> =
+        radioLibraryStore.favoritesOnce().map(RadioStationMedia::toSong)
+
+    private suspend fun radioSong(songId: String): Song? {
+        if (!RadioStationMedia.isStation(songId)) return null
+        return radioStations().firstOrNull { it.id == songId }
     }
 
     private suspend fun categoryChildren(node: AutoNode.Category, page: AutoPage): List<MediaItem> {
@@ -246,6 +263,7 @@ class AutoMediaBrowseTree @Inject constructor(
             AutoCategory.SONGS -> musicRepository
                 .getSongsPage(limit = page.limit, offset = page.offset)
                 .map { songItem(it, parent = node) }
+            AutoCategory.RADIO -> page.slice(radioStations()).map { songItem(it, parent = node) }
         }
     }
 
@@ -255,6 +273,7 @@ class AutoMediaBrowseTree @Inject constructor(
         is AutoNode.Playlist -> findPlaylist(folder.playlistId)?.let { songsByIds(it.songIds) }.orEmpty()
         is AutoNode.Category -> when (folder.category) {
             AutoCategory.RECENT -> recentSongs()
+            AutoCategory.RADIO -> radioStations()
             else -> emptyList()
         }
         else -> emptyList()
@@ -278,7 +297,11 @@ class AutoMediaBrowseTree @Inject constructor(
     // --- Queues ---
 
     private suspend fun folderQueue(folder: AutoNode, songId: String?): AutoQueue? {
-        if (folder is AutoNode.Category && folder.category != AutoCategory.RECENT) {
+        if (
+            folder is AutoNode.Category &&
+            folder.category != AutoCategory.RECENT &&
+            folder.category != AutoCategory.RADIO
+        ) {
             val sortedIds = when (folder.category) {
                 AutoCategory.SONGS ->
                     musicRepository.getSongIdsSorted(SortOption.SongDefaultOrder, StorageFilter.ALL)
@@ -371,6 +394,7 @@ class AutoMediaBrowseTree @Inject constructor(
         AutoCategory.ALBUMS -> R.string.library_tab_albums
         AutoCategory.ARTISTS -> R.string.library_tab_artists
         AutoCategory.SONGS -> R.string.library_tab_songs
+        AutoCategory.RADIO -> R.string.radio_title
     }
 
     private fun categoryItem(category: AutoCategory): MediaItem {
@@ -380,6 +404,7 @@ class AutoMediaBrowseTree @Inject constructor(
             AutoCategory.ARTISTS -> MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS
             AutoCategory.RECENT, AutoCategory.FAVORITES, AutoCategory.SONGS ->
                 MediaMetadata.MEDIA_TYPE_FOLDER_MIXED
+            AutoCategory.RADIO -> MediaMetadata.MEDIA_TYPE_FOLDER_RADIO_STATIONS
         }
         val childStyle = if (category == AutoCategory.ALBUMS) {
             MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM
@@ -466,7 +491,13 @@ class AutoMediaBrowseTree @Inject constructor(
             .setArtworkUri(MediaItemBuilder.externalControllerArtworkUri(context, song.albumArtUriString))
             .setIsBrowsable(false)
             .setIsPlayable(true)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)
+            .setMediaType(
+                if (RadioStationMedia.isStation(song.id)) {
+                    MediaMetadata.MEDIA_TYPE_RADIO_STATION
+                } else {
+                    MediaMetadata.MEDIA_TYPE_MUSIC
+                }
+            )
         if (groupTitle != null) {
             metadata.setExtras(
                 Bundle().apply { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, groupTitle) }

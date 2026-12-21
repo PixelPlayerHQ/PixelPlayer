@@ -170,6 +170,7 @@ constructor(
         val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
         val NAV_BAR_COMPACT_MODE = booleanPreferencesKey("nav_bar_compact_mode")
         val CAROUSEL_STYLE = stringPreferencesKey("carousel_style")
+        val SEEKBAR_STYLE = stringPreferencesKey("seekbar_style")
         val LIBRARY_NAVIGATION_MODE = stringPreferencesKey("library_navigation_mode")
         val LAUNCH_TAB = stringPreferencesKey("launch_tab")
 
@@ -199,6 +200,7 @@ constructor(
         val HI_FI_MODE_ENABLED = booleanPreferencesKey("hi_fi_mode_enabled")
         val CROSSFADE_DURATION = intPreferencesKey("crossfade_duration")
         val PLAY_PAUSE_FADE_DURATION = intPreferencesKey("play_pause_fade_duration_ms")
+        val LAST_SLEEP_TIMER_MINUTES = intPreferencesKey("last_sleep_timer_minutes")
         val PLAYBACK_SPEED = androidx.datastore.preferences.core.floatPreferencesKey("playback_speed")
         val CUSTOM_GENRES = androidx.datastore.preferences.core.stringSetPreferencesKey("custom_genres")
         val CUSTOM_GENRE_ICONS = stringPreferencesKey("custom_genre_icons")
@@ -206,6 +208,9 @@ constructor(
         val IS_SHUFFLE_ON = booleanPreferencesKey("is_shuffle_on")
         val PERSISTENT_SHUFFLE_ENABLED = booleanPreferencesKey("persistent_shuffle_enabled")
         val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
+        val SHUFFLE_FAVOR_LIKED = booleanPreferencesKey("shuffle_favor_liked")
+        val SHUFFLE_SPREAD_ARTISTS = booleanPreferencesKey("shuffle_spread_artists")
+        val ALLOW_AUTOMATION_APPS = booleanPreferencesKey("allow_automation_apps")
         val SEARCH_CONTINUOUS_PLAYBACK = booleanPreferencesKey("search_continuous_playback")
         val RESUME_ON_HEADSET_RECONNECT = booleanPreferencesKey("resume_on_headset_reconnect")
         val BLUETOOTH_AUTOPLAY = booleanPreferencesKey("bluetooth_autoplay")
@@ -282,6 +287,9 @@ constructor(
         val FOLDER_ALBUM_ART_CACHE_STATE = booleanPreferencesKey("folder_album_art_cache_state")
         val TAP_BACKGROUND_CLOSES_PLAYER = booleanPreferencesKey("tap_background_closes_player")
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
+        val MINI_PLAYER_PROGRESS_STYLE = stringPreferencesKey("mini_player_progress_style")
+        val PLAY_PAUSE_SHAPE_STYLE = stringPreferencesKey("play_pause_shape_style")
+        val COVER_DOUBLE_TAP_SEEK = booleanPreferencesKey("cover_double_tap_seek")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
         val CIRCULAR_QUEUE_PLAYBACK = booleanPreferencesKey("circular_queue_playback")
         val KEEP_PLAYING_SIMILAR_SONGS = booleanPreferencesKey("keep_playing_similar_songs")
@@ -324,6 +332,9 @@ constructor(
 
         val REPLAYGAIN_ENABLED = booleanPreferencesKey("replaygain_enabled")
         val REPLAYGAIN_USE_ALBUM_GAIN = booleanPreferencesKey("replaygain_use_album_gain")
+        val LOUDNESS_ANALYSIS_ENABLED = booleanPreferencesKey("loudness_analysis_enabled")
+        val SKIP_SILENCE_ENABLED = booleanPreferencesKey("skip_silence_enabled")
+        val RHYTHM_HAPTICS_ENABLED = booleanPreferencesKey("rhythm_haptics_enabled")
 
         val UPDATE_CHANNEL = stringPreferencesKey("update_channel")
         val UPDATE_AUTO_CHECK = booleanPreferencesKey("update_auto_check")
@@ -423,6 +434,19 @@ constructor(
 
     enum class EqualizerViewMode {
         SLIDERS, GRAPH, HYBRID
+    }
+
+    /** The last duration sleep timer the user started; the Quick Settings tile starts it again. */
+    val lastSleepTimerMinutesFlow: Flow<Int?> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.LAST_SLEEP_TIMER_MINUTES]?.takeIf { it > 0 }
+            }
+
+    suspend fun setLastSleepTimerMinutes(minutes: Int) {
+        if (minutes <= 0) return
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LAST_SLEEP_TIMER_MINUTES] = minutes
+        }
     }
 
     val crossfadeDurationFlow: Flow<Int> =
@@ -544,6 +568,36 @@ constructor(
 
     suspend fun setShuffleMode(mode: ShuffleMode) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_MODE] = mode.storageKey }
+    }
+
+    /** Shuffle rule: liked songs come up earlier more often. */
+    val shuffleFavorLikedFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SHUFFLE_FAVOR_LIKED] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setShuffleFavorLiked(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_FAVOR_LIKED] = enabled }
+    }
+
+    /** Shuffle rule: the same artist does not play twice in a row where possible. */
+    val shuffleSpreadArtistsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SHUFFLE_SPREAD_ARTISTS] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setShuffleSpreadArtists(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_SPREAD_ARTISTS] = enabled }
+    }
+
+    /** Whether automation apps (Tasker, Automate, MacroDroid) may control playback by intent. */
+    val allowAutomationAppsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.ALLOW_AUTOMATION_APPS] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setAllowAutomationApps(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.ALLOW_AUTOMATION_APPS] = enabled }
     }
 
     /** Whether playing a search result queues the rest of the library after the results. */
@@ -1111,6 +1165,41 @@ constructor(
     suspend fun setReplayGainUseAlbumGain(useAlbumGain: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.REPLAYGAIN_USE_ALBUM_GAIN] = useAlbumGain
+        }
+    }
+
+    /** Measure the loudness of songs without ReplayGain tags in the background and use it as their gain. */
+    val loudnessAnalysisEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.LOUDNESS_ANALYSIS_ENABLED] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setLoudnessAnalysisEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LOUDNESS_ANALYSIS_ENABLED] = enabled
+        }
+    }
+
+    val skipSilenceEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setSkipSilenceEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SKIP_SILENCE_ENABLED] = enabled
+        }
+    }
+
+    /** Vibrate along with the music (Android 12+ devices with haptic-coupled audio). */
+    val rhythmHapticsEnabledFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.RHYTHM_HAPTICS_ENABLED] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setRhythmHapticsEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.RHYTHM_HAPTICS_ENABLED] = enabled
         }
     }
 
@@ -1754,6 +1843,15 @@ constructor(
         dataStore.edit { preferences -> preferences[PreferencesKeys.CAROUSEL_STYLE] = style }
     }
 
+    val seekbarStyleFlow: Flow<SeekbarStyle> =
+            dataStore.data.map { preferences ->
+                SeekbarStyle.fromStorage(preferences[PreferencesKeys.SEEKBAR_STYLE])
+            }
+
+    suspend fun setSeekbarStyle(style: SeekbarStyle) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SEEKBAR_STYLE] = style.storageValue }
+    }
+
     val launchTabFlow: Flow<String> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LAUNCH_TAB] ?: LaunchTab.HOME
@@ -2260,6 +2358,37 @@ constructor(
     suspend fun setMiniPlayerSwipeToSkip(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.MINI_PLAYER_SWIPE_TO_SKIP] = enabled
+        }
+    }
+
+    val nowPlayingControlsFlow: Flow<NowPlayingControlsPreferences> =
+        dataStore.data.map { preferences ->
+            NowPlayingControlsPreferences(
+                miniPlayerProgressStyle = MiniPlayerProgressStyle.fromStorageKey(
+                    preferences[PreferencesKeys.MINI_PLAYER_PROGRESS_STYLE]
+                ),
+                playPauseShapeStyle = PlayPauseShapeStyle.fromStorageKey(
+                    preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE]
+                ),
+                coverDoubleTapSeek = preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] ?: true
+            )
+        }.distinctUntilChanged()
+
+    suspend fun setMiniPlayerProgressStyle(style: MiniPlayerProgressStyle) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.MINI_PLAYER_PROGRESS_STYLE] = style.storageKey
+        }
+    }
+
+    suspend fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE] = style.storageKey
+        }
+    }
+
+    suspend fun setCoverDoubleTapSeek(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] = enabled
         }
     }
 

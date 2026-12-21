@@ -51,6 +51,9 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.graphicsLayer
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.NowPlayingBars
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalDensity
@@ -352,7 +355,27 @@ fun EnhancedSongListItem(
                             targetSize = Size(albumArtTargetSizePx, albumArtTargetSizePx),
                             modifier = Modifier.fillMaxSize()
                         )
-                        
+
+                        // The playing row trades its artwork for equalizer bars; only this row
+                        // ever animates, and pausing freezes the bars.
+                        if (isCurrentSong && !isSelectionMode) {
+                            val nowPlayingDescription = stringResource(R.string.library_m3e_now_playing)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .graphicsLayer { alpha = highlightProgress }
+                                    .background(colors.primary.copy(alpha = 0.78f), albumShape)
+                                    .semantics { contentDescription = nowPlayingDescription },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                NowPlayingBars(
+                                    isPlaying = isPlaying,
+                                    color = colors.onPrimary,
+                                    modifier = Modifier.size(albumArtSize * 0.42f)
+                                )
+                            }
+                        }
+
                         if (showSelectionDecoration) {
                             Box(
                                 modifier = Modifier
@@ -417,17 +440,18 @@ fun EnhancedSongListItem(
                     )
                 }
                 
-                val showPlayingIndicator = isCurrentSong && !isSelectionMode
+                // Rows with artwork show the bars on the artwork instead.
+                val showPlayingIndicator = isCurrentSong && !isSelectionMode && !showAlbumArt
                 val showTrailingAction = showMoreOptionsButton && !isSelectionMode
 
                 if (showPlayingIndicator) {
-                     PlayingEqIcon(
-                         modifier = Modifier
-                             .padding(start = 8.dp)
-                             .size(width = 18.dp, height = 16.dp),
-                         color = contentColor,
-                         isPlaying = isPlaying
-                     )
+                    NowPlayingBars(
+                        isPlaying = isPlaying,
+                        color = contentColor,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .size(width = 18.dp, height = 16.dp)
+                    )
                 }
 
                 if (showPlayingIndicator || showTrailingAction) {

@@ -10,11 +10,14 @@ internal enum class AutoCategory(val mediaId: String) {
     PLAYLISTS("auto/playlists"),
     ALBUMS("auto/albums"),
     ARTISTS("auto/artists"),
-    SONGS("auto/songs");
+    SONGS("auto/songs"),
+
+    /** Favorite internet radio stations; listed only when there are some. */
+    RADIO("auto/radio");
 
     /** Whether the folder lists songs directly, so a song in it can carry it as play context. */
     val holdsSongs: Boolean
-        get() = this == RECENT || this == FAVORITES || this == SONGS
+        get() = this == RECENT || this == FAVORITES || this == SONGS || this == RADIO
 }
 
 /** A node of the media library exposed to Android Auto and other media browsers. */

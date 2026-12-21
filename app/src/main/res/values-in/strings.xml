@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">Trek sebelumnya</string>
     <string name="sleep_timer_n_minutes_format">%1$d menit</string>
     <string name="sleep_timer_set_for_minutes_toast">Timer diatur untuk %1$d menit.</string>
-    <string name="sleep_timer_ui_cancel_timer">Batalkan timer</string>
     <string name="sleep_timer_ui_custom_time">Waktu kustom</string>
     <string name="sleep_timer_ui_end_of_current_track">Akhir trek saat ini</string>
     <string name="sleep_timer_ui_play_count_label">Jumlah putaran: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 kali</string>
     <string name="sleep_timer_ui_set_custom_duration">Atur durasi kustom</string>
-    <string name="sleep_timer_ui_slider_label_timer">Timer</string>
     <string name="sleep_timer_ui_title">Sleep timer</string>
     <string name="sync_complete">Sinkronisasi selesai</string>
     <string name="sync_failed_toast">Sinkronisasi pustaka gagal. Tarik ke bawah untuk menyegarkan dan coba lagi.</string>

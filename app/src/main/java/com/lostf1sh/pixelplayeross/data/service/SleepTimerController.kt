@@ -24,6 +24,9 @@ import timber.log.Timber
  * - Counted play: repeat-one with crossfade off (each loop is then a REPEAT transition we can
  *   count), and the same pause-at-end hold armed for the final loop.
  *
+ * A duration countdown can be paused, resumed and extended; a paused one holds no alarm and
+ * does not keep the CPU awake.
+ *
  * Every state change is published to [SleepTimerSession] so the UI can mirror it.
  */
 internal class SleepTimerController(
@@ -33,10 +36,13 @@ internal class SleepTimerController(
     private val alarmScheduler: SleepTimerAlarmScheduler,
     /** The MediaSession's player, so a timed pause goes through the play/pause fade. */
     private val sessionPlayer: () -> Player,
+    /** Remembers a newly chosen duration so the Quick Settings tile can start it again. */
+    private val onDurationChosen: (minutes: Int) -> Unit,
     private val elapsedRealtime: () -> Long = SystemClock::elapsedRealtime,
     private val wallClock: () -> Long = System::currentTimeMillis,
 ) {
     private var durationJob: Job? = null
+    private var countdownEndsAtElapsed = 0L
     private var countedPlaysStarted = 0
     private var repeatModeBeforeCountedPlay: Int? = null
 
@@ -59,9 +65,68 @@ internal class SleepTimerController(
     fun setDurationTimer(minutes: Int) {
         cancelTimer()
         if (minutes <= 0) return
-        val durationMs = minutes * 60_000L
-        val endsAtElapsed = elapsedRealtime() + durationMs
-        val endsAtMillis = wallClock() + durationMs
+        val clampedMinutes = minutes.coerceAtMost(SleepTimerCommands.MAX_MINUTES)
+        onDurationChosen(clampedMinutes)
+        val durationMs = clampedMinutes * 60_000L
+        runCountdown(totalMillis = durationMs, remainingMillis = durationMs)
+        Timber.tag(TAG).d("Duration sleep timer set for %d minutes", clampedMinutes)
+    }
+
+    /** Freezes a running countdown; playback is not touched. */
+    fun pauseDurationTimer() {
+        val timer = session.timer.value as? Timer.Duration ?: return
+        if (timer.isPaused) return
+        val remaining = (countdownEndsAtElapsed - elapsedRealtime()).coerceAtLeast(0L)
+        stopCountdown()
+        session.setTimer(timer.copy(pausedRemainingMillis = remaining))
+        applyEngineHold()
+        Timber.tag(TAG).d("Duration sleep timer paused with %d ms left", remaining)
+    }
+
+    fun resumeDurationTimer() {
+        val timer = session.timer.value as? Timer.Duration ?: return
+        val remaining = timer.pausedRemainingMillis ?: return
+        runCountdown(totalMillis = timer.totalMillis, remainingMillis = remaining)
+        Timber.tag(TAG).d("Duration sleep timer resumed with %d ms left", remaining)
+    }
+
+    /** Adds [minutes] to a running or paused countdown, capped at [SleepTimerCommands.MAX_MINUTES]. */
+    fun extendDurationTimer(minutes: Int) {
+        val timer = session.timer.value as? Timer.Duration ?: return
+        if (minutes <= 0) return
+        val maxTotalMillis = SleepTimerCommands.MAX_MINUTES * 60_000L
+        val extraMillis = minutes.coerceAtMost(SleepTimerCommands.MAX_MINUTES) * 60_000L
+        val total = (timer.totalMillis + extraMillis).coerceAtMost(maxTotalMillis)
+        val pausedRemaining = timer.pausedRemainingMillis
+        if (pausedRemaining != null) {
+            val nextRemaining = (pausedRemaining + extraMillis).coerceAtMost(maxTotalMillis)
+            session.setTimer(timer.copy(totalMillis = total, pausedRemainingMillis = nextRemaining))
+        } else {
+            val remaining = (countdownEndsAtElapsed - elapsedRealtime()).coerceAtLeast(0L)
+            val nextRemaining = (remaining + extraMillis).coerceAtMost(maxTotalMillis)
+            runCountdown(totalMillis = total, remainingMillis = nextRemaining)
+        }
+        Timber.tag(TAG).d("Duration sleep timer extended by %d minutes", minutes)
+    }
+
+    /** Runs a sleep-timer command from the notification, the Quick Settings tile or the UI. */
+    fun handleCommand(command: String, minutes: Int) {
+        when (command) {
+            SleepTimerCommands.ACTION_START -> setDurationTimer(minutes)
+            SleepTimerCommands.ACTION_PAUSE -> pauseDurationTimer()
+            SleepTimerCommands.ACTION_RESUME -> resumeDurationTimer()
+            SleepTimerCommands.ACTION_EXTEND -> extendDurationTimer(minutes)
+            SleepTimerCommands.ACTION_CANCEL -> cancelTimer()
+            MusicService.ACTION_SLEEP_TIMER_EXPIRED -> onDurationExpired()
+            else -> Timber.tag(TAG).w("Unknown sleep timer command %s", command)
+        }
+    }
+
+    private fun runCountdown(totalMillis: Long, remainingMillis: Long) {
+        stopCountdown()
+        val endsAtElapsed = elapsedRealtime() + remainingMillis
+        val endsAtMillis = wallClock() + remainingMillis
+        countdownEndsAtElapsed = endsAtElapsed
         alarmScheduler.schedule(endsAtMillis)
         durationJob = scope.launch {
             // Short slices against elapsedRealtime: a single long delay runs on uptime, which
@@ -73,14 +138,20 @@ internal class SleepTimerController(
             }
             onDurationExpired()
         }
-        session.setTimer(Timer.Duration(endsAtMillis, minutes))
+        session.setTimer(Timer.Duration(endsAtMillis = endsAtMillis, totalMillis = totalMillis))
         applyEngineHold()
-        Timber.tag(TAG).d("Duration sleep timer set for %d minutes", minutes)
+    }
+
+    private fun stopCountdown() {
+        durationJob?.cancel()
+        durationJob = null
+        alarmScheduler.cancel()
     }
 
     /** The countdown or the backstop alarm ran out, whichever came first. */
     fun onDurationExpired() {
-        if (session.timer.value !is Timer.Duration) return
+        val timer = session.timer.value as? Timer.Duration ?: return
+        if (timer.isPaused) return
         Timber.tag(TAG).d("Duration sleep timer expired. Pausing playback.")
         cancelTimer()
         sessionPlayer().pause()
@@ -110,9 +181,7 @@ internal class SleepTimerController(
     }
 
     fun cancelTimer() {
-        durationJob?.cancel()
-        durationJob = null
-        alarmScheduler.cancel()
+        stopCountdown()
         if (session.timer.value != null) {
             session.setTimer(null)
         }
@@ -241,7 +310,7 @@ internal class SleepTimerController(
             DualPlayerEngine.SleepTimerHold(
                 suppressCrossfade = timer is Timer.EndOfTrack || countedPlay != null,
                 pauseAtEndOfCurrentItem = timer is Timer.EndOfTrack || onFinalCountedPlay,
-                keepCpuAwake = timer is Timer.Duration,
+                keepCpuAwake = timer is Timer.Duration && !timer.isPaused,
             )
         )
     }

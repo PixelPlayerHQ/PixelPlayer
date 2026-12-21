@@ -98,6 +98,7 @@ import com.lostf1sh.pixelplayeross.data.listenbrainz.ListenBrainzProfileStats
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.jellyfin.auth.JellyfinLoginActivity
+import com.lostf1sh.pixelplayeross.presentation.navidrome.NavidromeServerSummary
 import com.lostf1sh.pixelplayeross.presentation.navidrome.auth.NavidromeLoginActivity
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.AccountsViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ExternalAccountUiModel
@@ -254,19 +255,30 @@ fun AccountsScreen(
                         } else if (account.service == ExternalServiceAccount.NAVIDROME) {
                             painterResource(R.drawable.ic_navidrome_md3)
                         } else null,
-                        extraContent = if (account.service == ExternalServiceAccount.LISTENBRAINZ) {
-                            {
-                                uiState.listenBrainz?.let { listenBrainz ->
-                                    ListenBrainzCardExtras(
-                                        model = listenBrainz,
-                                        onToggleLocal = viewModel::setListenBrainzScrobbleLocal,
-                                        onToggleNavidrome = viewModel::setListenBrainzScrobbleNavidrome,
-                                        onToggleJellyfin = viewModel::setListenBrainzScrobbleJellyfin,
-                                        onReconnect = { showListenBrainzDialog = true }
+                        extraContent = when (account.service) {
+                            ExternalServiceAccount.LISTENBRAINZ -> {
+                                {
+                                    uiState.listenBrainz?.let { listenBrainz ->
+                                        ListenBrainzCardExtras(
+                                            model = listenBrainz,
+                                            onToggleLocal = viewModel::setListenBrainzScrobbleLocal,
+                                            onToggleNavidrome = viewModel::setListenBrainzScrobbleNavidrome,
+                                            onToggleJellyfin = viewModel::setListenBrainzScrobbleJellyfin,
+                                            onReconnect = { showListenBrainzDialog = true }
+                                        )
+                                    }
+                                }
+                            }
+                            ExternalServiceAccount.NAVIDROME -> {
+                                {
+                                    NavidromeServerSummary(
+                                        capabilities = account.serverCapabilities,
+                                        modifier = Modifier.padding(horizontal = 4.dp)
                                     )
                                 }
                             }
-                        } else null
+                            else -> null
+                        }
                     )
                 }
 
@@ -650,7 +662,7 @@ private fun ServiceIcon(service: ExternalServiceAccount, tint: Color, modifier: 
 @Composable
 private fun serviceDisplayName(service: ExternalServiceAccount): String {
     return when (service) {
-        ExternalServiceAccount.NAVIDROME -> stringResource(R.string.cd_subsonic_logo)
+        ExternalServiceAccount.NAVIDROME -> stringResource(R.string.navidrome_provider_name)
         ExternalServiceAccount.JELLYFIN -> stringResource(R.string.auth_jellyfin_title)
         ExternalServiceAccount.LISTENBRAINZ -> stringResource(R.string.accounts_listenbrainz_title)
     }

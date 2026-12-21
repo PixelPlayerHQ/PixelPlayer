@@ -123,45 +123,50 @@ class NavidromeRepository @Inject constructor(
     private val _isLoggedInFlow = MutableStateFlow(false)
     val isLoggedInFlow: StateFlow<Boolean> = _isLoggedInFlow.asStateFlow()
 
+    private val _account = MutableStateFlow<NavidromeAccountSummary?>(null)
+
+    /** The signed-in account with its server type and capabilities; null when signed out. */
+    val accountFlow: StateFlow<NavidromeAccountSummary?> = _account.asStateFlow()
+
     init {
         api.onAuthMethodChanged = { method ->
             if (api.getServerUrl() == prefs.getString(KEY_SERVER_URL, null)) {
                 prefs.edit { putString(KEY_AUTH_METHOD, method.name) }
+                _account.value = _account.value?.copy(authMethod = method)
             }
         }
         api.onCapabilitiesChanged = { capabilities ->
             if (api.getServerUrl() == prefs.getString(KEY_SERVER_URL, null)) {
                 prefs.edit { putString(KEY_SERVER_CAPABILITIES, capabilities.toJson()) }
+                _account.value = _account.value?.copy(capabilities = capabilities)
             }
         }
         initFromSavedCredentials()
     }
 
     /**
-     * Initialize API from saved credentials.
+     * Initialize API from saved credentials, with the auth method they were saved with.
      */
     private fun initFromSavedCredentials() {
         val serverUrl = prefs.getString(KEY_SERVER_URL, null)
-        val username = prefs.getString(KEY_USERNAME, null)
-        val password = prefs.getString(KEY_PASSWORD, null)
-
-        if (!serverUrl.isNullOrBlank() && !username.isNullOrBlank() && !password.isNullOrBlank()) {
-            val credentials = NavidromeCredentials(serverUrl, username, password)
-            val validationError = credentials.connectionValidationError()
-            if (validationError != null) {
-                Timber.w("$TAG: Ignoring insecure or invalid saved Navidrome server URL: $validationError")
-                api.clearCredentials()
-                _isLoggedInFlow.value = false
-                return
-            }
-            api.setCredentials(
-                credentials,
-                NavidromeAuthMethod.fromStorageKey(prefs.getString(KEY_AUTH_METHOD, null)),
-                ServerCapabilities.fromJson(prefs.getString(KEY_SERVER_CAPABILITIES, null))
-            )
-            _isLoggedInFlow.value = true
-            Timber.d("$TAG: Restored credentials for $username@${credentials.normalizedServerUrl}")
+        if (serverUrl.isNullOrBlank()) return
+        val stored = NavidromeStoredAccount.restore(
+            serverUrl = serverUrl,
+            username = prefs.getString(KEY_USERNAME, null),
+            secret = prefs.getString(KEY_PASSWORD, null),
+            authMethodKey = prefs.getString(KEY_AUTH_METHOD, null),
+            capabilitiesJson = prefs.getString(KEY_SERVER_CAPABILITIES, null)
+        )
+        if (stored == null) {
+            Timber.w("$TAG: Ignoring incomplete, insecure or invalid saved server credentials")
+            api.clearCredentials()
+            _isLoggedInFlow.value = false
+            return
         }
+        api.setCredentials(stored.credentials, stored.authMethod, stored.capabilities)
+        _account.value = stored.toSummary()
+        _isLoggedInFlow.value = true
+        Timber.d("$TAG: Restored ${stored.authMethod} credentials for ${stored.credentials.normalizedServerUrl}")
     }
 
     /**
@@ -189,26 +194,39 @@ class NavidromeRepository @Inject constructor(
         get() = prefs.getLong(KEY_LAST_FULL_SYNC, 0L)
         set(value) = prefs.edit { putLong(KEY_LAST_FULL_SYNC, value) }
 
+    /** Reads the signed-in server's capabilities if they aren't known yet (e.g. after an app update). */
+    suspend fun loadServerCapabilitiesIfMissing() {
+        if (!isLoggedIn || api.cachedCapabilities != null) return
+        api.serverCapabilities().onFailure { Timber.w(it, "$TAG: Could not read server capabilities") }
+    }
+
     /**
-     * Login to Navidrome server with credentials.
-     *
-     * @param serverUrl The server URL (e.g., "https://music.example.com")
-     * @param username The username
-     * @param password The password
-     * @return Result with username on success, error on failure
+     * Reads a server's type, version and extensions without credentials, for the login screen.
      */
-    suspend fun login(serverUrl: String, username: String, password: String): Result<String> {
+    suspend fun probeServer(serverUrl: String): Result<ServerCapabilities> {
+        val validationError = NavidromeCredentials(serverUrl, "", "").connectionValidationError()
+        if (validationError != null) return Result.failure(NavidromeServerUrlException(validationError))
+        return api.probeServer(serverUrl)
+    }
+
+    /**
+     * Signs in with the method in [request]. A single `ping` checks the credentials; auth
+     * failures (Subsonic 40/44) are returned as-is and never retried, since Navidrome locks the
+     * user out after repeated failures. Token sign-in still falls back to password on error 41/42.
+     */
+    suspend fun login(request: NavidromeLoginRequest): Result<NavidromeAccountSummary> {
         return withContext(Dispatchers.IO) {
             try {
-                Timber.d("$TAG: Attempting login to $serverUrl as $username")
+                var credentials = request.credentials
+                Timber.d("$TAG: Attempting ${request.authMethod} login to ${credentials.normalizedServerUrl}")
 
-                val credentials = NavidromeCredentials(serverUrl, username, password)
                 val validationError = credentials.connectionValidationError()
                 if (validationError != null) {
                     api.clearCredentials()
-                    return@withContext Result.failure(IllegalArgumentException(validationError))
+                    return@withContext Result.failure(NavidromeServerUrlException(validationError))
                 }
-                api.setCredentials(credentials, NavidromeAuthMethod.TOKEN)
+                val probed = request.probedCapabilities
+                api.setCredentials(credentials, request.authMethod, probed)
 
                 val pingResult = api.ping()
                 if (pingResult.isFailure) {
@@ -218,21 +236,43 @@ class NavidromeRepository @Inject constructor(
                     )
                 }
 
-                prefs.edit {
-                    putString(KEY_SERVER_URL, credentials.normalizedServerUrl)
-                        .putString(KEY_USERNAME, username)
-                        .putString(KEY_PASSWORD, password)
-                        .putString(KEY_AUTH_METHOD, api.activeAuthMethod.name)
-                        .remove(KEY_SERVER_CAPABILITIES)
-                }
-                // Persisted through onCapabilitiesChanged; a failure here is retried on first use.
-                api.serverCapabilities(forceRefresh = true).onFailure { error ->
-                    Timber.w(error, "$TAG: Could not read server capabilities after login")
+                if (request.authMethod == NavidromeAuthMethod.API_KEY) {
+                    // The key's owner names the account; a typed username is only a fallback.
+                    val owner = api.getTokenInfoUsername().getOrNull()
+                    if (owner != null && owner != credentials.username) {
+                        credentials = credentials.copy(username = owner)
+                        api.setCredentials(credentials, NavidromeAuthMethod.API_KEY, api.cachedCapabilities)
+                    }
                 }
 
+                // Probed capabilities came without credentials; re-read only when they're missing
+                // or the ping reported another server version.
+                val capabilities = api.serverCapabilities(forceRefresh = probed == null)
+                    .onFailure { error -> Timber.w(error, "$TAG: Could not read server capabilities after login") }
+                    .getOrNull()
+
+                prefs.edit {
+                    putString(KEY_SERVER_URL, credentials.normalizedServerUrl)
+                    putString(KEY_USERNAME, credentials.username)
+                    putString(KEY_PASSWORD, credentials.password)
+                    putString(KEY_AUTH_METHOD, api.activeAuthMethod.name)
+                    if (capabilities != null) {
+                        putString(KEY_SERVER_CAPABILITIES, capabilities.toJson())
+                    } else {
+                        remove(KEY_SERVER_CAPABILITIES)
+                    }
+                }
+
+                val account = NavidromeAccountSummary(
+                    serverUrl = credentials.normalizedServerUrl,
+                    username = credentials.username,
+                    authMethod = api.activeAuthMethod,
+                    capabilities = capabilities
+                )
+                _account.value = account
                 _isLoggedInFlow.value = true
-                Timber.d("$TAG: Login successful for $username@$serverUrl")
-                Result.success(username)
+                Timber.d("$TAG: Login successful for ${account.displayName}@${account.serverUrl}")
+                Result.success(account)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Timber.e(e, "$TAG: Login failed")
@@ -250,6 +290,7 @@ class NavidromeRepository @Inject constructor(
         Timber.d("$TAG: Logging out")
         api.clearCredentials()
         prefs.edit { clear() }
+        _account.value = null
 
         val playlistsToDelete = dao.getAllPlaylistsList()
         playlistsToDelete.forEach { playlist ->

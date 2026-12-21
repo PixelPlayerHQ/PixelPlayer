@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.data.network.navidrome
 
+import java.io.IOException
 import java.time.Duration
 import java.time.Instant
 import java.time.ZonedDateTime
@@ -31,6 +32,9 @@ class HttpStatusException(
     val status: Int,
     val retryAfterSeconds: Long? = null
 ) : Exception("HTTP $status")
+
+/** The server answered with JSON that has no `subsonic-response`: not a Subsonic API. */
+class SubsonicInvalidResponseException(message: String) : IOException(message)
 
 /** Subsonic / OpenSubsonic error codes. */
 object SubsonicErrorCode {

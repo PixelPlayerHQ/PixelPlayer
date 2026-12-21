@@ -53,12 +53,12 @@ class ScreenSurfaceTest {
                     }
                 ) {
                     composable(UNDER) {
-                        ScreenSurface(navController) {
+                        ScreenSurface(navController, navigationBlur = false) {
                             Box(Modifier.fillMaxSize().background(Color.White))
                         }
                     }
                     composable(OVER) {
-                        ScreenSurface(navController) {
+                        ScreenSurface(navController, navigationBlur = false) {
                             Box(Modifier.fillMaxSize().background(Color.Red))
                         }
                     }

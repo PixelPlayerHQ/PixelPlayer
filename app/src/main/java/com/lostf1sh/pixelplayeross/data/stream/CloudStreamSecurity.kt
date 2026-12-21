@@ -2,6 +2,10 @@ package com.lostf1sh.pixelplayeross.data.stream
 
 import io.ktor.http.HttpStatusCode
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 
 /**
  * Lightweight validation utilities shared by cloud streaming proxies.
@@ -11,13 +15,35 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object CloudStreamSecurity {
     const val MAX_STREAM_CONTENT_LENGTH_BYTES: Long = 2L * 1024L * 1024L * 1024L
+    const val MAX_REDIRECT_HOPS: Int = 5
 
     private const val MAX_RANGE_HEADER_LENGTH = 64
     private const val MAX_RANGE_VALUE_BYTES = 8L * 1024L * 1024L * 1024L
 
     private const val MAX_NAVIDROME_SONG_ID_LENGTH = 1024
     private val JELLYFIN_ITEM_ID_REGEX = Regex("^[A-Za-z0-9]{1,100}$")
-    private val FORBIDDEN_HOSTS = setOf("localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]")
+    /**
+     * Upstream hosts that are never valid stream sources, even when they match the allowlist:
+     * loopback (the proxy itself listens there), unspecified addresses, and the cloud
+     * instance-metadata endpoints (AWS/GCP/Azure IPv4 and AWS IPv6). Bracket-free, lowercase.
+     */
+    private val FORBIDDEN_HOSTS = setOf(
+        "localhost",
+        "0.0.0.0",
+        "::",
+        "::1",
+        "169.254.169.254",
+        "fd00:ec2::254"
+    )
+    private val REDIRECT_STATUS_CODES = setOf(301, 302, 303, 307, 308)
+    private val SENSITIVE_REDIRECT_HEADERS = listOf(
+        "Authorization",
+        "Proxy-Authorization",
+        "Cookie",
+        "X-Emby-Token",
+        "X-Emby-Authorization",
+        "X-MediaBrowser-Token"
+    )
     private val LOCAL_SERVER_DNS_SUFFIXES =
         listOf(".local", ".lan", ".home", ".internal", ".home.arpa", ".ts.net")
     private val EXTRA_ALLOWED_AUDIO_TYPES = setOf(
@@ -126,25 +152,108 @@ object CloudStreamSecurity {
         return parsed in 0..MAX_STREAM_CONTENT_LENGTH_BYTES
     }
 
+    /**
+     * Whether [url] is an acceptable upstream for a cloud stream or download.
+     *
+     * The host must match [allowedHostSuffixes] and must not be loopback, unspecified or a cloud
+     * metadata endpoint. Cleartext HTTP is accepted only when [allowHttpForAllowedHosts] is set
+     * and the host is a local network or VPN address ([isLocalServerHost]); public hosts always
+     * need HTTPS, matching the login-time server URL rules.
+     */
     fun isSafeRemoteStreamUrl(
         url: String,
         allowedHostSuffixes: Set<String> = emptySet(),
         allowHttpForAllowedHosts: Boolean = false
     ): Boolean {
         val httpUrl = url.toHttpUrlOrNull() ?: return false
-        val host = httpUrl.host.lowercase()
+        val host = httpUrl.host.lowercase().removePrefix("[").removeSuffix("]")
 
         if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) return false
 
-        if (host in FORBIDDEN_HOSTS) return false
+        if (isForbiddenUpstreamHost(host)) return false
 
         if (allowedHostSuffixes.isEmpty()) return false
         if (!hostMatchesAllowedSuffix(host, allowedHostSuffixes)) return false
 
         return when (httpUrl.scheme.lowercase()) {
             "https" -> true
-            "http" -> allowHttpForAllowedHosts
+            "http" -> allowHttpForAllowedHosts && isLocalServerHost(host)
             else -> false
+        }
+    }
+
+    /**
+     * Builds the next request for a redirect from [originalRequest] to [locationHeader], or returns
+     * null when the hop is unsafe: a missing/unparseable location, an HTTPS to HTTP downgrade, or a
+     * target rejected by [isSafeRemoteStreamUrl]. Credential headers are dropped when the hop leaves
+     * the original origin (scheme, host and port).
+     */
+    fun resolveSafeRedirectRequest(
+        originalRequest: Request,
+        locationHeader: String?,
+        allowedHostSuffixes: Set<String>,
+        allowHttpForAllowedHosts: Boolean = false
+    ): Request? {
+        if (locationHeader.isNullOrBlank()) return null
+        val originalUrl = originalRequest.url
+        val targetUrl = originalUrl.resolve(locationHeader.trim()) ?: return null
+        if (originalUrl.isHttps && !targetUrl.isHttps) return null
+
+        if (!isSafeRemoteStreamUrl(
+                url = targetUrl.toString(),
+                allowedHostSuffixes = allowedHostSuffixes,
+                allowHttpForAllowedHosts = allowHttpForAllowedHosts
+            )
+        ) {
+            return null
+        }
+
+        val sameOrigin = targetUrl.scheme == originalUrl.scheme &&
+            targetUrl.host.equals(originalUrl.host, ignoreCase = true) &&
+            targetUrl.port == originalUrl.port
+
+        val builder = originalRequest.newBuilder().url(targetUrl)
+        if (!sameOrigin) {
+            SENSITIVE_REDIRECT_HEADERS.forEach(builder::removeHeader)
+        }
+        return builder.build()
+    }
+
+    /**
+     * Executes [initialRequest], following at most [MAX_REDIRECT_HOPS] redirects and validating each
+     * hop with [resolveSafeRedirectRequest], so an upstream (or open redirect) cannot steer the
+     * proxy to loopback/metadata hosts, downgrade to HTTP, or receive credentials on another host.
+     *
+     * [client] must have redirect following disabled; otherwise OkHttp would follow hops unchecked.
+     *
+     * @throws IOException when a redirect is rejected or the hop limit is exceeded.
+     */
+    fun executeSafeStreamCall(
+        client: OkHttpClient,
+        initialRequest: Request,
+        allowedHostSuffixes: Set<String>,
+        allowHttpForAllowedHosts: Boolean = false
+    ): Response {
+        require(!client.followRedirects) { "executeSafeStreamCall needs a client that does not follow redirects" }
+
+        var request = initialRequest
+        var redirects = 0
+        while (true) {
+            val response = client.newCall(request).execute()
+            if (response.code !in REDIRECT_STATUS_CODES) return response
+
+            val location = response.header("Location")
+            response.close()
+            if (redirects == MAX_REDIRECT_HOPS) {
+                throw IOException("Too many upstream stream redirects")
+            }
+            request = resolveSafeRedirectRequest(
+                originalRequest = request,
+                locationHeader = location,
+                allowedHostSuffixes = allowedHostSuffixes,
+                allowHttpForAllowedHosts = allowHttpForAllowedHosts
+            ) ?: throw IOException("Rejected unsafe upstream stream redirect")
+            redirects++
         }
     }
 
@@ -164,9 +273,17 @@ object CloudStreamSecurity {
     private fun hostMatchesAllowedSuffix(host: String, allowedHostSuffixes: Set<String>): Boolean {
         if (allowedHostSuffixes.isEmpty()) return false
         return allowedHostSuffixes.any { suffix ->
-            val normalized = suffix.lowercase()
-            host == normalized || host.endsWith(".$normalized")
+            val normalized = suffix.lowercase().removePrefix("[").removeSuffix("]")
+            normalized.isNotEmpty() && (host == normalized || host.endsWith(".$normalized"))
         }
+    }
+
+    /** [host] is lowercase and bracket-free. Covers [FORBIDDEN_HOSTS] and the whole 127.0.0.0/8 range. */
+    private fun isForbiddenUpstreamHost(host: String): Boolean {
+        if (host in FORBIDDEN_HOSTS) return true
+        if (!host.startsWith("127.")) return false
+        val octets = host.split('.')
+        return octets.size == 4 && octets.all { part -> part.toIntOrNull()?.let { it in 0..255 } == true }
     }
 
     /**

@@ -71,9 +71,12 @@ abstract class CloudStreamProxy<K : Any>(
     private val proxyScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var startJob: Job? = null
 
+    /** Redirects are followed hop by hop in [CloudStreamSecurity.executeSafeStreamCall]. */
     private val streamingClient: OkHttpClient by lazy {
         okHttpClient.newBuilder()
             .readTimeout(STREAM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
             .build()
     }
 
@@ -236,9 +239,10 @@ abstract class CloudStreamProxy<K : Any>(
                             call.respond(HttpStatusCode.NotFound, "No stream URL available")
                             return@get
                         }
+                        val upstreamHosts = allowedHostSuffixes
                         if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
                                 url = streamUrl,
-                                allowedHostSuffixes = allowedHostSuffixes,
+                                allowedHostSuffixes = upstreamHosts,
                                 allowHttpForAllowedHosts = true
                             )
                         ) {
@@ -255,7 +259,12 @@ abstract class CloudStreamProxy<K : Any>(
                         }
 
                         val response = withContext(Dispatchers.IO) {
-                            streamingClient.newCall(requestBuilder.build()).execute()
+                            CloudStreamSecurity.executeSafeStreamCall(
+                                client = streamingClient,
+                                initialRequest = requestBuilder.build(),
+                                allowedHostSuffixes = upstreamHosts,
+                                allowHttpForAllowedHosts = true
+                            )
                         }
 
                         response.use { upstream ->

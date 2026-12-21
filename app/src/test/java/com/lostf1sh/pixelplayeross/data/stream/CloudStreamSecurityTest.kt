@@ -1,8 +1,19 @@
 package com.lostf1sh.pixelplayeross.data.stream
 
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.io.IOException
 
 class CloudStreamSecurityTest {
 
@@ -49,24 +60,202 @@ class CloudStreamSecurityTest {
     fun `isSafeRemoteStreamUrl enforces host allowlist and scheme rules`() {
         assertTrue(
             CloudStreamSecurity.isSafeRemoteStreamUrl(
-                "https://m7.music.126.net/file.mp3",
-                allowedHostSuffixes = setOf("music.126.net")
+                "https://m7.music.example.com/file.mp3",
+                allowedHostSuffixes = setOf("music.example.com")
             )
         )
-        assertTrue(
+        assertFalse(
             CloudStreamSecurity.isSafeRemoteStreamUrl(
-                "http://m7.music.126.net/file.mp3",
-                allowedHostSuffixes = setOf("music.126.net"),
+                "https://evil.example.org/file.mp3",
+                allowedHostSuffixes = setOf("music.example.com"),
                 allowHttpForAllowedHosts = true
             )
         )
         assertFalse(
             CloudStreamSecurity.isSafeRemoteStreamUrl(
-                "http://evil.example.com/file.mp3",
-                allowedHostSuffixes = setOf("music.126.net"),
+                "https://music.example.com/file.mp3",
+                allowedHostSuffixes = emptySet()
+            )
+        )
+    }
+
+    @Test
+    fun `isSafeRemoteStreamUrl allows http for lan and vpn servers but not public hosts`() {
+        listOf(
+            "http://192.168.1.20:4533/rest/stream.view?id=1",
+            "http://100.101.102.103:8096/Audio/item1/universal",
+            "http://box.tailnet.ts.net:4533/rest/stream.view?id=1",
+            "http://nas.local:8096/Audio/item1/universal",
+            "http://[fd00::1]:4533/rest/stream.view?id=1",
+        ).forEach { url ->
+            val host = url.toHttpUrl().host
+            assertTrue(
+                CloudStreamSecurity.isSafeRemoteStreamUrl(url, setOf(host), allowHttpForAllowedHosts = true),
+                "$url should be allowed"
+            )
+        }
+        assertFalse(
+            CloudStreamSecurity.isSafeRemoteStreamUrl(
+                "http://music.example.com/rest/stream.view?id=1",
+                allowedHostSuffixes = setOf("music.example.com"),
                 allowHttpForAllowedHosts = true
             )
         )
+        assertFalse(
+            CloudStreamSecurity.isSafeRemoteStreamUrl(
+                "http://192.168.1.20:4533/rest/stream.view?id=1",
+                allowedHostSuffixes = setOf("192.168.1.20"),
+                allowHttpForAllowedHosts = false
+            )
+        )
+    }
+
+    @Test
+    fun `isSafeRemoteStreamUrl never allows loopback unspecified or metadata hosts`() {
+        listOf(
+            "http://169.254.169.254/latest/meta-data/",
+            "https://169.254.169.254/latest/meta-data/",
+            "http://[fd00:ec2::254]/latest/meta-data/",
+            "http://0.0.0.0:4533/rest/stream.view",
+            "http://[::]:4533/rest/stream.view",
+            "http://127.0.0.2:4533/rest/stream.view",
+            "http://[::1]:4533/rest/stream.view",
+        ).forEach { url ->
+            val host = url.toHttpUrl().host
+            assertFalse(
+                CloudStreamSecurity.isSafeRemoteStreamUrl(url, setOf(host), allowHttpForAllowedHosts = true),
+                "$url should be rejected"
+            )
+        }
+    }
+
+    @Test
+    fun `resolveSafeRedirectRequest blocks https to http downgrade even on lan hosts`() {
+        listOf("music.example.com", "192.168.1.20").forEach { host ->
+            val initial = Request.Builder().url("https://$host/rest/stream.view?id=1").build()
+            assertNull(
+                CloudStreamSecurity.resolveSafeRedirectRequest(
+                    originalRequest = initial,
+                    locationHeader = "http://$host/rest/stream.view?id=1",
+                    allowedHostSuffixes = setOf(host),
+                    allowHttpForAllowedHosts = true
+                ),
+                "downgrade on $host should be rejected"
+            )
+        }
+    }
+
+    @Test
+    fun `resolveSafeRedirectRequest strips credentials across hosts and keeps them on the same origin`() {
+        val initial = Request.Builder()
+            .url("https://music.example.com/Audio/item1/universal")
+            .header("Authorization", "MediaBrowser Token=\"secret\"")
+            .header("X-Emby-Token", "secret")
+            .header("Cookie", "session=secret")
+            .header("Range", "bytes=0-1023")
+            .build()
+
+        val crossHost = CloudStreamSecurity.resolveSafeRedirectRequest(
+            originalRequest = initial,
+            locationHeader = "https://cdn.music.example.com/stream/item1",
+            allowedHostSuffixes = setOf("music.example.com")
+        )
+        assertNotNull(crossHost)
+        assertNull(crossHost!!.header("Authorization"))
+        assertNull(crossHost.header("X-Emby-Token"))
+        assertNull(crossHost.header("Cookie"))
+        assertEquals("bytes=0-1023", crossHost.header("Range"))
+
+        val sameOrigin = CloudStreamSecurity.resolveSafeRedirectRequest(
+            originalRequest = initial,
+            locationHeader = "/Audio/item1/stream",
+            allowedHostSuffixes = setOf("music.example.com")
+        )
+        assertNotNull(sameOrigin)
+        assertEquals("https://music.example.com/Audio/item1/stream", sameOrigin!!.url.toString())
+        assertEquals("MediaBrowser Token=\"secret\"", sameOrigin.header("Authorization"))
+    }
+
+    @Test
+    fun `resolveSafeRedirectRequest rejects metadata loopback and off-allowlist targets`() {
+        val initial = Request.Builder().url("http://192.168.1.20:4533/rest/stream.view?id=1").build()
+        listOf(
+            "http://169.254.169.254/latest/meta-data/",
+            "http://127.0.0.1:8080/navidrome/1",
+            "https://evil.example.org/audio.mp3",
+            "",
+        ).forEach { location ->
+            assertNull(
+                CloudStreamSecurity.resolveSafeRedirectRequest(
+                    originalRequest = initial,
+                    locationHeader = location,
+                    allowedHostSuffixes = setOf("192.168.1.20", "169.254.169.254", "127.0.0.1"),
+                    allowHttpForAllowedHosts = true
+                ),
+                "'$location' should be rejected"
+            )
+        }
+    }
+
+    @Test
+    fun `executeSafeStreamCall follows validated hops and sends no credentials after leaving the origin`() {
+        val seen = mutableListOf<Request>()
+        val client = fakeUpstream(seen) { request ->
+            when (request.url.encodedPath) {
+                "/start" -> redirect(request, "https://cdn.music.example.com/hop")
+                "/hop" -> redirect(request, "https://music.example.com/final")
+                else -> ok(request)
+            }
+        }
+        val initial = Request.Builder()
+            .url("https://music.example.com/start")
+            .header("Authorization", "secret")
+            .build()
+
+        CloudStreamSecurity.executeSafeStreamCall(client, initial, setOf("music.example.com")).use { response ->
+            assertEquals(200, response.code)
+        }
+
+        assertEquals(
+            listOf("/start", "/hop", "/final"),
+            seen.map { it.url.encodedPath }
+        )
+        assertEquals("secret", seen[0].header("Authorization"))
+        assertNull(seen[1].header("Authorization"))
+        assertNull(seen[2].header("Authorization"))
+    }
+
+    @Test
+    fun `executeSafeStreamCall fails on an unsafe redirect without requesting it`() {
+        val seen = mutableListOf<Request>()
+        val client = fakeUpstream(seen) { request ->
+            redirect(request, "http://169.254.169.254/latest/meta-data/")
+        }
+        val initial = Request.Builder().url("http://192.168.1.20:4533/rest/stream.view?id=1").build()
+
+        assertThrows(IOException::class.java) {
+            CloudStreamSecurity.executeSafeStreamCall(
+                client,
+                initial,
+                setOf("192.168.1.20", "169.254.169.254"),
+                allowHttpForAllowedHosts = true
+            )
+        }
+        assertEquals(1, seen.size)
+    }
+
+    @Test
+    fun `executeSafeStreamCall stops after the redirect hop limit`() {
+        val seen = mutableListOf<Request>()
+        val client = fakeUpstream(seen) { request ->
+            redirect(request, "/hop${seen.size}")
+        }
+        val initial = Request.Builder().url("https://music.example.com/start").build()
+
+        assertThrows(IOException::class.java) {
+            CloudStreamSecurity.executeSafeStreamCall(client, initial, setOf("music.example.com"))
+        }
+        assertEquals(CloudStreamSecurity.MAX_REDIRECT_HOPS + 1, seen.size)
     }
 
     @Test
@@ -137,4 +326,37 @@ class CloudStreamSecurityTest {
             assertFalse(CloudStreamSecurity.isLocalServerHost(host), "'$host' should not be local")
         }
     }
+
+    private fun fakeUpstream(
+        seen: MutableList<Request>,
+        respond: (Request) -> Response
+    ): OkHttpClient = OkHttpClient.Builder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .addInterceptor { chain ->
+            val request = chain.request()
+            seen += request
+            respond(request)
+        }
+        .build()
+
+    private fun redirect(request: Request, location: String): Response =
+        Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(302)
+            .message("Found")
+            .header("Location", location)
+            .body("".toResponseBody())
+            .build()
+
+    private fun ok(request: Request): Response =
+        Response.Builder()
+            .request(request)
+            .protocol(Protocol.HTTP_1_1)
+            .code(200)
+            .message("OK")
+            .header("Content-Type", "audio/mpeg")
+            .body("audio".toResponseBody())
+            .build()
 }

@@ -10,6 +10,14 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - On the first launch after an upgrade, PixelPlayer shows the installed version and a link to its release notes.
 
 ### Fixed
+- Turning shuffle off on a long queue no longer restarts the current song.
+- Word-by-word TTML lyrics no longer run words together when the file puts spaces or line breaks between words.
+- Embedded lyrics saved under tags such as `LYRICS:ENG` or `LYRICS-ENG` are found. Embedded lyrics stored as JSON, other XML or damaged data are no longer shown as raw text; the app looks for lyrics elsewhere instead.
+- When a phone's built-in decoder fails partway through an ALAC or Dolby (E-AC-3, E-AC-3 JOC) track, playback continues from the same position with the bundled decoder instead of skipping the song. Device capabilities list AC-3, E-AC-3 and E-AC-3 JOC separately.
+- Pressing back quickly while a screen is still opening no longer skips past the previous screen.
+- Restore warnings are grouped by problem, with the backup section and number of affected entries, instead of one line per entry.
+- Albums whose tracks all share one credit keep the full credit (for example a collaboration single), and untagged compilations show "Various Artists". Editing one track of an album no longer relabels the whole album after a rescan.
+- Navidrome/Subsonic and Jellyfin streams and offline downloads check every redirect: they never follow a redirect from HTTPS to HTTP, to a host other than your server, or to a loopback or cloud-metadata address, and sign-in headers are not sent to another host.
 - Navidrome/Subsonic (including Gonic) and Jellyfin covers no longer hold up other artwork while a slow server answers. A cover download kept one of the threads that decode every image in the app until the server replied, even after its list item had scrolled away, so a burst of slow covers left the rest of the library on placeholders. Downloads now run off those threads and stop as soon as their cover leaves the screen, and a cover shown in several places at once is downloaded once instead of once per place ([#118](https://github.com/PixelPlayerHQ/PixelPlayerOSS/issues/118)).
 
 ## [0.4.0] - 2026-10-17

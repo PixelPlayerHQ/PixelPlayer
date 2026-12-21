@@ -131,6 +131,8 @@ import androidx.media3.common.util.UnstableApi
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Artist
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
+import com.lostf1sh.pixelplayeross.presentation.radio.RadioLiveProgressSection
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtQuality
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
 import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
@@ -1316,6 +1318,19 @@ private fun FullPlayerProgressSection(
         playbackMetadataSampleRate ?: song.sampleRate
     } else {
         song.sampleRate
+    }
+
+    // A live station has no timeline to seek in.
+    if (RadioStationMedia.isStation(song.id)) {
+        RadioLiveProgressSection(
+            stationName = song.album,
+            audioMimeType = audioMimeType,
+            audioBitrate = audioBitrate,
+            isPlayingProvider = isPlayingProvider,
+            accentColor = progressActiveColor,
+            contentColor = playerOnBaseColor,
+        )
+        return
     }
 
     PlayerProgressBarSection(

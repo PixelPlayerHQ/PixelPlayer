@@ -26,11 +26,14 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
@@ -60,6 +63,10 @@ import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepositor
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.radio.RadioLibraryStore
+import com.lostf1sh.pixelplayeross.data.radio.RadioNowPlaying
+import com.lostf1sh.pixelplayeross.data.radio.RadioStation
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.service.auto.AutoCategory
 import com.lostf1sh.pixelplayeross.data.service.auto.AutoLibraryAccess
@@ -238,6 +245,8 @@ class MusicService : MediaLibraryService() {
     lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
     @Inject
     lateinit var keepPlayingController: com.lostf1sh.pixelplayeross.data.keepplaying.KeepPlayingController
+    @Inject
+    lateinit var radioLibraryStore: RadioLibraryStore
     @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
@@ -1553,6 +1562,10 @@ class MusicService : MediaLibraryService() {
             schedulePlaybackSnapshotPersist()
         }
 
+        override fun onMetadata(metadata: Metadata) {
+            showRadioNowPlaying(metadata)
+        }
+
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
@@ -1857,6 +1870,21 @@ class MusicService : MediaLibraryService() {
         lastNoisyPauseRealtimeMs = 0L
     }
 
+    /**
+     * Puts the song a live station announces (ICY StreamTitle, HLS ID3) on the station's queue
+     * item. Replacing the item keeps the same stream playing, and the new title and artist reach
+     * the notification, connected controllers and the in-app player like any metadata change.
+     */
+    private fun showRadioNowPlaying(metadata: Metadata) {
+        if (engine.isTransitionRunning() || engine.isUsingWindowedQueue()) return
+        val player = engine.masterPlayer
+        val item = player.currentMediaItem ?: return
+        if (!RadioStationMedia.isStation(item.mediaId)) return
+        val track = RadioNowPlaying.trackFrom(metadata, item.mediaMetadata.albumTitle?.toString())
+        val updated = RadioNowPlaying.itemWithTrack(item, track) ?: return
+        player.replaceMediaItem(player.currentMediaItemIndex, updated)
+    }
+
     private fun schedulePlaybackSnapshotPersist(immediate: Boolean = false) {
         if (isPlaybackUnloadInProgress) {
             return
@@ -1934,7 +1962,12 @@ class MusicService : MediaLibraryService() {
             items = snapshotItems,
             currentMediaId = currentMediaId,
             currentIndex = safeCurrentIndex,
-            currentPositionMs = player.currentPosition.coerceAtLeast(0L),
+            // A live stream has no position to come back to.
+            currentPositionMs = if (RadioStationMedia.isStation(currentMediaId)) {
+                0L
+            } else {
+                player.currentPosition.coerceAtLeast(0L)
+            },
             playWhenReady = playWhenReadyOverride ?: player.playWhenReady,
             repeatMode = safeRepeatMode,
             shuffleEnabled = isManualShuffleEnabled,
@@ -1992,7 +2025,7 @@ class MusicService : MediaLibraryService() {
         }.getOrDefault(keepPlayingInBackground)
         val shouldRestorePlaying = snapshot.playWhenReady && allowBackgroundPlayback
 
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        val restoredItems = restorableSnapshotItems(snapshot)
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
             return
@@ -2008,6 +2041,7 @@ class MusicService : MediaLibraryService() {
             }
         }
 
+        var restoreFailed = false
         withContext(Dispatchers.Main.immediate) {
             val player = engine.masterPlayer
             if (player.mediaItemCount > 0) {
@@ -2039,9 +2073,18 @@ class MusicService : MediaLibraryService() {
                 } else {
                     player.playWhenReady = false
                 }
+            } catch (e: Exception) {
+                // A saved queue must never keep the service from starting; it is dropped instead.
+                Timber.tag(TAG).e(e, "Could not restore the saved queue; discarding it")
+                player.clearMediaItems()
+                restoreFailed = true
             } finally {
                 isRestoringPlaybackSnapshot = false
             }
+        }
+        if (restoreFailed) {
+            userPreferencesRepository.setPlaybackQueueSnapshot(null)
+            return
         }
 
         Timber.tag(TAG).i(
@@ -2053,22 +2096,49 @@ class MusicService : MediaLibraryService() {
         schedulePlaybackSnapshotPersist(immediate = true)
     }
 
-    private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int =
-        when {
-            snapshot.currentIndex in restoredItems.indices -> snapshot.currentIndex
-            !snapshot.currentMediaId.isNullOrBlank() -> {
-                restoredItems.indexOfFirst { it.mediaId == snapshot.currentMediaId }
-                    .takeIf { it >= 0 } ?: 0
-            }
-            else -> 0
+    private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int {
+        // Items that could not be restored shift the saved index; the saved id finds the song again.
+        val currentId = snapshot.currentMediaId?.takeIf { it.isNotBlank() }
+        if (currentId == null || restoredItems.getOrNull(snapshot.currentIndex)?.mediaId == currentId) {
+            return snapshot.currentIndex.takeIf { it in restoredItems.indices } ?: 0
         }
+        return restoredItems.indexOfFirst { it.mediaId == currentId }.takeIf { it >= 0 }
+            ?: snapshot.currentIndex.takeIf { it in restoredItems.indices }
+            ?: 0
+    }
+
+    /**
+     * The saved queue as media items this build can play. An item whose source this build cannot
+     * prepare (for example an HLS radio stream in a build without the HLS module) is skipped, so a
+     * queue saved by another build never stops playback from starting.
+     */
+    private suspend fun restorableSnapshotItems(snapshot: PlaybackQueueSnapshot): List<MediaItem> {
+        val radioStations = knownRadioStationsFor(snapshot)
+        val items = snapshot.items.mapNotNull { buildMediaItemFromSnapshot(it, radioStations) }
+        val playable = items.filter(::canPrepare)
+        if (playable.size != items.size) {
+            Timber.tag(TAG).w("Skipped %d saved queue items this build cannot play", items.size - playable.size)
+        }
+        return playable
+    }
+
+    /** Stream types the player can build a source for; progressive is always among them. */
+    private val preparableContentTypes: Set<Int> by lazy {
+        DefaultMediaSourceFactory(this).supportedTypes.toSet()
+    }
+
+    private fun canPrepare(item: MediaItem): Boolean {
+        val configuration = item.localConfiguration ?: return false
+        return Util.inferContentTypeForUriAndMimeType(configuration.uri, configuration.mimeType) in
+            preparableContentTypes
+    }
 
     /** The saved queue, for system media resumption and Play on a stopped session. */
     private suspend fun buildPlaybackResumption(): MediaSession.MediaItemsWithStartPosition? {
         val snapshot = runCatching {
             userPreferencesRepository.getPlaybackQueueSnapshotOnce()
         }.getOrNull() ?: return null
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        val restoredItems = restorableSnapshotItems(snapshot)
         if (restoredItems.isEmpty()) return null
         return MediaSession.MediaItemsWithStartPosition(
             restoredItems,
@@ -2077,10 +2147,23 @@ class MusicService : MediaLibraryService() {
         )
     }
 
-    private fun buildMediaItemFromSnapshot(snapshotItem: PlaybackQueueItemSnapshot): MediaItem? {
+    /** Saved stations by uuid when the snapshot holds any, to rebuild them with their stream type. */
+    private suspend fun knownRadioStationsFor(snapshot: PlaybackQueueSnapshot): Map<String, RadioStation> {
+        if (snapshot.items.none { RadioStationMedia.isStation(it.mediaId) }) return emptyMap()
+        return runCatching { radioLibraryStore.knownStations() }.getOrDefault(emptyMap())
+    }
+
+    private fun buildMediaItemFromSnapshot(
+        snapshotItem: PlaybackQueueItemSnapshot,
+        radioStations: Map<String, RadioStation>,
+    ): MediaItem? {
         if (snapshotItem.mediaId.isBlank() || snapshotItem.uri.isBlank()) {
             return null
         }
+        // A station comes back as the station (name, stream type), not the last song it announced.
+        RadioStationMedia.stationUuid(snapshotItem.mediaId)
+            ?.let(radioStations::get)
+            ?.let { station -> return MediaItemBuilder.build(RadioStationMedia.toSong(station)) }
 
         val metadataBuilder = MediaMetadata.Builder()
         snapshotItem.title?.takeIf { it.isNotBlank() }?.let { metadataBuilder.setTitle(it) }

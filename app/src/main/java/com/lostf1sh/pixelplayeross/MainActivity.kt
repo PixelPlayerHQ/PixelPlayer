@@ -792,6 +792,7 @@ class MainActivity : ComponentActivity() {
                 Screen.About.route,
                 Screen.Licenses.route,
                 Screen.Stats.route,
+                Screen.Radio.route,
                 Screen.Recap.route,
                 Screen.RecapHub.route,
                 Screen.EditTransition.route,
@@ -944,6 +945,7 @@ class MainActivity : ComponentActivity() {
                         DrawerDestination.Home -> navController.navigateSafely(Screen.Home.route) {
                             popUpTo(Screen.Home.route) { inclusive = true }
                         }
+                        DrawerDestination.Radio -> navController.navigateSafely(Screen.Radio.route)
                         DrawerDestination.Stats -> navController.navigateSafely(Screen.Stats.route)
                         DrawerDestination.Equalizer -> navController.navigateSafely(Screen.Equalizer.route)
                         DrawerDestination.Bookmarks -> navController.navigateSafely(Screen.AudioBookmarks.route)

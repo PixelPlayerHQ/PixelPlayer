@@ -54,6 +54,7 @@ sealed class Screen(val route: String) {
 
     object  DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
+    object Radio : Screen("radio")
     object Stats : Screen("stats")
     object Recap : Screen("recap/{period}") {
         fun createRoute(period: RecapPeriod) = "recap/${period.id}"

@@ -12,6 +12,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import com.lostf1sh.pixelplayeross.data.provider.SharedArtworkContentProvider
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import java.io.File
 
 object MediaItemBuilder {
@@ -310,6 +311,11 @@ object MediaItemBuilder {
             .setTitle(song.title)
             .setArtist(song.displayArtist)
             .setAlbumTitle(song.album)
+        if (RadioStationMedia.isStation(song.id)) {
+            metadataBuilder
+                .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+                .setStation(song.album)
+        }
 
         exposedArtworkUri?.let { artworkUri ->
             metadataBuilder.setArtworkUri(artworkUri)

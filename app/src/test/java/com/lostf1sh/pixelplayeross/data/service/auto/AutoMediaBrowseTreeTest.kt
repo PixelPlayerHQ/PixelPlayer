@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.service.auto
 
 import android.content.Context
+import androidx.media3.common.MediaMetadata
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.EngagementDao
@@ -12,6 +13,8 @@ import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.radio.RadioLibraryStore
+import com.lostf1sh.pixelplayeross.data.radio.RadioStation
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -32,6 +35,7 @@ class AutoMediaBrowseTreeTest {
         R.string.library_tab_artists to "Artistas",
         R.string.library_tab_songs to "Canciones",
         R.string.tab_library to "Biblioteca",
+        R.string.radio_title to "Radio",
     )
     private val context = mockk<Context> {
         every { getString(any()) } answers { localizedLabels.getValue(firstArg()) }
@@ -39,7 +43,10 @@ class AutoMediaBrowseTreeTest {
     private val musicRepository = mockk<MusicRepository>()
     private val playlistRepository = mockk<PlaylistPreferencesRepository>()
     private val engagementDao = mockk<EngagementDao>()
-    private val tree = AutoMediaBrowseTree(context, musicRepository, playlistRepository, engagementDao)
+    private val radioLibrary = mockk<RadioLibraryStore> {
+        coEvery { favoritesOnce() } returns emptyList()
+    }
+    private val tree = AutoMediaBrowseTree(context, musicRepository, playlistRepository, engagementDao, radioLibrary)
 
     @Test
     fun `root lists the six folders with localized titles`() = runTest {
@@ -180,6 +187,26 @@ class AutoMediaBrowseTreeTest {
     }
 
     @Test
+    fun `favorite stations add a Radio folder whose stations queue the favorites`() = runTest {
+        coEvery { radioLibrary.favoritesOnce() } returns listOf(station("a"), station("b"), station("c"))
+
+        val root = tree.children(AutoMediaIds.idOf(AutoNode.Root(null)), AutoPage.of(0, Int.MAX_VALUE))!!
+        assertThat(root.last().mediaId).isEqualTo("auto/radio")
+        assertThat(root.last().mediaMetadata.title.toString()).isEqualTo("Radio")
+
+        val stations = tree.children("auto/radio", AutoPage.of(0, Int.MAX_VALUE))!!
+        assertThat(stations.map { it.mediaId })
+            .containsExactly("auto/radio#radio:a", "auto/radio#radio:b", "auto/radio#radio:c").inOrder()
+        assertThat(stations.all { it.mediaMetadata.mediaType == MediaMetadata.MEDIA_TYPE_RADIO_STATION }).isTrue()
+
+        val queue = tree.queueFor("auto/radio#radio:b")!!
+        assertThat(queue.songs.map { it.contentUriString })
+            .containsExactly("https://a.example/live", "https://b.example/live", "https://c.example/live")
+            .inOrder()
+        assertThat(queue.startIndex).isEqualTo(1)
+    }
+
+    @Test
     fun `plain song ids keep the caller's own queue`() = runTest {
         assertThat(tree.queueFor("99")).isNull()
         assertThat(tree.queueFor("auto/albums")).isNull()
@@ -276,6 +303,8 @@ class AutoMediaBrowseTreeTest {
         bitrate = null,
         sampleRate = null,
     )
+
+    private fun station(id: String) = RadioStation(uuid = id, name = "Station $id", streamUrl = "https://$id.example/live")
 
     private fun album(id: Long, title: String) = Album(
         id = id,

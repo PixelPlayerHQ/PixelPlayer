@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_subtitle">Live stations from around the world</string>
+    <string name="radio_back">Back</string>
+    <string name="radio_live">LIVE</string>
+    <string name="radio_now_playing">Now playing</string>
+
+    <string name="radio_action_play">Play</string>
+    <string name="radio_action_details">Station details</string>
+    <string name="radio_action_favorite">Add to favorite stations</string>
+    <string name="radio_action_unfavorite">Remove from favorite stations</string>
+    <string name="radio_action_homepage">Open station website</string>
+
+    <string name="radio_section_favorites">Favorite stations</string>
+    <string name="radio_section_recent">Recently played</string>
+    <string name="radio_section_genres">Genres</string>
+    <string name="radio_section_country">Popular in %1$s</string>
+    <string name="radio_section_trending">Trending now</string>
+    <string name="radio_section_top">Most listened</string>
+    <string name="radio_show_more">Show more</string>
+    <string name="radio_show_less">Show less</string>
+
+    <string name="radio_search_hint">Search stations</string>
+    <string name="radio_clear_search">Clear search</string>
+    <string name="radio_search_min_length">Type at least 2 letters to search stations.</string>
+    <string name="radio_no_results">No stations match your search.</string>
+    <string name="radio_no_stations">No stations here yet.</string>
+    <string name="radio_error_loading">Couldn\'t reach the radio directory. Check your connection.</string>
+    <string name="radio_retry">Try again</string>
+
+    <string name="radio_choose_country">Choose a country</string>
+    <string name="radio_search_countries">Search countries</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d station</item>
+        <item quantity="other">%1$d stations</item>
+    </plurals>
+
+    <string name="radio_detail_country">Country</string>
+    <string name="radio_detail_language">Language</string>
+    <string name="radio_detail_format">Stream</string>
+    <string name="radio_detail_votes">Votes</string>
+    <string name="radio_detail_listeners">Plays today</string>
+
+    <string name="radio_attribution">Station directory by Radio Browser (radio-browser.info), a free community project.</string>
+</resources>

@@ -211,7 +211,7 @@ object NavidromeResponseParser {
         return SubsonicPlayQueue(
             songs = parseSongArray(queue.optJSONArray("entry")),
             currentId = queue.optString("current").ifEmpty { null },
-            currentIndex = if (queue.has("currentIndex")) queue.optInt("currentIndex") else null,
+            currentIndex = queue.optIntOrNull("currentIndex"),
             positionMs = queue.optLong("position", 0L),
             changed = parseTimestamp(queue.optString("changed")).coerceAtLeast(0L),
             changedBy = queue.optString("changedBy").ifEmpty { null },
@@ -307,7 +307,7 @@ object NavidromeResponseParser {
             created = parseTimestamp(json.optString("created")),
             changed = parseTimestamp(json.optString("changed")),
             // OpenSubsonic `readonly`; smart playlists (Navidrome .nsp) carry `validUntil` instead.
-            readOnly = json.optBoolean("readonly", false) || json.has("validUntil")
+            readOnly = json.optBoolean("readonly", false) || json.hasValue("validUntil")
         )
     }
 

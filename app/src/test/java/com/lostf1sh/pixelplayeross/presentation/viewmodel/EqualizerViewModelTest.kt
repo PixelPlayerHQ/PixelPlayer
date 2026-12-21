@@ -183,4 +183,21 @@ class EqualizerViewModelTest {
         assertEquals(null, viewModel.uiState.value.editingPresetId)
         assertTrue(viewModel.uiState.value.canUndo)
     }
+
+    @Test
+    fun `saving a custom preset immediately selects and pins it without falling back to flat`() = runTest(dispatcher) {
+        preferences.setEqualizerCustomBands(draft)
+        preferences.setEqualizerPreset("custom")
+        val viewModel = viewModel()
+
+        viewModel.saveCurrentAsCustomPreset("Studio")
+        advanceUntilIdle()
+
+        val saved = preferences.customPresetsFlow.first().single { it.displayName == "Studio" }
+        assertEquals(saved.name, viewModel.uiState.value.currentPreset.name)
+        assertEquals("Studio", viewModel.uiState.value.currentPreset.displayName)
+        assertEquals(draft, viewModel.uiState.value.bandLevels)
+        assertEquals(saved.name, preferences.equalizerPresetFlow.first())
+        assertTrue(saved.name in preferences.pinnedPresetsFlow.first())
+    }
 }

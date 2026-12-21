@@ -1,7 +1,11 @@
 package com.lostf1sh.pixelplayeross.data.service.player
 
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import com.google.common.truth.Truth.assertThat
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Test
 
 class CircularQueuePolicyTest {
@@ -41,6 +45,49 @@ class CircularQueuePolicyTest {
         assertThat(restarts(sleepTimerPausesAtEnd = true)).isFalse()
         assertThat(restarts(transitionRunning = true)).isFalse()
         assertThat(restarts(usesWindowedQueue = true)).isFalse()
+    }
+
+    @Test
+    fun `session player wraps seekToNext and advertises next command on last track when enabled`() {
+        val timeline = mockk<Timeline> {
+            every { isEmpty } returns false
+            every { getFirstWindowIndex(false) } returns 0
+            every { getFirstWindowIndex(true) } returns 2
+        }
+        val baseCommands = Player.Commands.Builder().add(Player.COMMAND_PLAY_PAUSE).build()
+        val inner = mockk<Player>(relaxed = true) {
+            every { repeatMode } returns Player.REPEAT_MODE_OFF
+            every { hasNextMediaItem() } returns false
+            every { mediaItemCount } returns 3
+            every { currentTimeline } returns timeline
+            every { shuffleModeEnabled } returns false
+            every { availableCommands } returns baseCommands
+            every { isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT) } returns false
+            every { isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM) } returns false
+        }
+
+        var circularEnabled = true
+        val wrapper = CircularQueuePlayer(inner) { circularEnabled }
+
+        assertThat(wrapper.hasNextMediaItem()).isTrue()
+        assertThat(wrapper.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)).isTrue()
+        assertThat(wrapper.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)).isTrue()
+        assertThat(wrapper.availableCommands).isNotSameInstanceAs(baseCommands)
+
+        wrapper.seekToNext()
+        verify(exactly = 1) { inner.seekTo(0, 0L) }
+
+        every { inner.shuffleModeEnabled } returns true
+        wrapper.seekToNextMediaItem()
+        verify(exactly = 1) { inner.seekTo(2, 0L) }
+
+        circularEnabled = false
+        assertThat(wrapper.hasNextMediaItem()).isFalse()
+        assertThat(wrapper.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)).isFalse()
+        assertThat(wrapper.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)).isFalse()
+        assertThat(wrapper.availableCommands).isSameInstanceAs(baseCommands)
+        wrapper.seekToNext()
+        verify(exactly = 1) { inner.seekToNext() }
     }
 
     private fun restarts(

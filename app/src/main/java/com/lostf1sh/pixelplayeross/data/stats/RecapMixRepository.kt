@@ -21,7 +21,10 @@ class RecapMixRepository @Inject constructor(
 
     /** The mix of [period]; empty when the period has no listening left in the library. */
     suspend fun mixFor(period: RecapPeriod): List<Song> {
-        val songs = withContext(Dispatchers.IO) { musicRepository.getAllSongsOnce() }
+        val playedSongIds = playbackStatsRepository.loadRecapSongIds(period)
+        if (playedSongIds.isEmpty()) return emptyList()
+        val songs = withContext(Dispatchers.IO) { musicRepository.getSongsByIdsOnce(playedSongIds) }
+        if (songs.isEmpty()) return emptyList()
         val recap = playbackStatsRepository.loadRecap(period, songs) ?: return emptyList()
         return withContext(Dispatchers.Default) { mixFrom(recap.summary.songs, songs.associateBy { it.id }) }
     }

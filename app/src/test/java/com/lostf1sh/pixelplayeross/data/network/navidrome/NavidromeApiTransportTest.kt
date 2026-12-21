@@ -198,4 +198,30 @@ class NavidromeApiTransportTest {
         assertThat(plain).doesNotContain("timeOffset")
         assertThat(withOffset).contains("timeOffset=30")
     }
+
+    @Test
+    fun `index-based play queue endpoints degrade to legacy id-based endpoints when unsupported`() = runTest {
+        server.on("savePlayQueueByIndex", http(404))
+        server.on("savePlayQueue", ok())
+        server.on("getPlayQueueByIndex", http(501))
+        server.on("getPlayQueue", ok {
+            put(
+                "playQueue",
+                JSONObject()
+                    .put("current", "s2")
+                    .put("position", 1200)
+                    .put("entry", JSONArray().put(JSONObject().put("id", "s1")).put(JSONObject().put("id", "s2")))
+            )
+        })
+        val api = service(capabilities = capabilities(OpenSubsonicExtension.INDEX_BASED_QUEUE to listOf(1)))
+
+        assertThat(api.savePlayQueueState(listOf("s1", "s2"), currentIndex = 1, positionMs = 1200).isSuccess).isTrue()
+        assertThat(server.requestsTo("savePlayQueue").single().param("current")).isEqualTo("s2")
+
+        val loaded = api.loadPlayQueueState().getOrThrow()
+        assertThat(loaded?.currentIndex).isEqualTo(1)
+        assertThat(loaded?.positionMs).isEqualTo(1200L)
+        assertThat(api.isEndpointMissing("savePlayQueueByIndex")).isTrue()
+        assertThat(api.isEndpointMissing("getPlayQueueByIndex")).isTrue()
+    }
 }

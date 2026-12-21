@@ -147,6 +147,39 @@ class LyricsStateHolderEmbeddedIssueTest {
         }
     }
 
+    @Test
+    fun choosingKeepEmbedded_remembersChoiceWithoutReReadingFile() {
+        coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.ASK
+        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.ASK, any()) } returns
+            LyricsResolution.EmbeddedUnusable(issue)
+        start()
+        holder.loadLyricsForSong(song, LyricsSourcePreference.EMBEDDED_FIRST)
+        awaitUntil { holder.embeddedLyricsIssue.value != null }
+
+        holder.answerEmbeddedLyricsIssue(EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED)
+        scope.advanceUntilIdle()
+
+        assertThat(holder.embeddedLyricsIssue.value).isNull()
+        coVerify(exactly = 1) { preferences.setEmbeddedLyricsFallbackPolicy(EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED) }
+        coVerify(exactly = 1) { musicRepository.resolveLyrics(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun loadingDifferentSong_clearsStaleEmbeddedIssue() {
+        coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.ASK
+        coEvery { musicRepository.resolveLyrics(song, any(), any(), any()) } returns
+            LyricsResolution.EmbeddedUnusable(issue)
+        val otherSong = song.copy(id = "10", title = "Next")
+        coEvery { musicRepository.resolveLyrics(otherSong, any(), any(), any()) } returns LyricsResolution.NotFound
+        start()
+
+        holder.loadLyricsForSong(song, LyricsSourcePreference.EMBEDDED_FIRST)
+        awaitUntil { holder.embeddedLyricsIssue.value != null }
+
+        holder.loadLyricsForSong(otherSong, LyricsSourcePreference.EMBEDDED_FIRST)
+        assertThat(holder.embeddedLyricsIssue.value).isNull()
+    }
+
     private class RecordingCallback : LyricsLoadCallback {
         @Volatile var lastLoaded: Pair<String, Lyrics?>? = null
         @Volatile var loadCount = 0

@@ -584,7 +584,8 @@ class MainActivity : ComponentActivity() {
             playerViewModel.playSongs(
                 songsToPlay = queue.songs,
                 startSong = queue.songs[queue.startIndex],
-                queueName = query.ifEmpty { getString(R.string.app_name) }
+                queueName = query.ifEmpty { getString(R.string.app_name) },
+                playlistId = queue.playlistId
             )
         }
     }

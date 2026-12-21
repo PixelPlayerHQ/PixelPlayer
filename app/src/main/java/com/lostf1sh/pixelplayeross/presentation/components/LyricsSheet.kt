@@ -289,7 +289,8 @@ fun LyricsSheet(
     swipeThreshold: Dp = 100.dp,
     highlightZoneFraction: Float = 0.08f,
     highlightOffsetDp: Dp = 32.dp,
-    autoscrollAnimationSpec: AnimationSpec<Float>? = null
+    autoscrollAnimationSpec: AnimationSpec<Float>? = null,
+    currentSongPlaybackSpeedFlow: StateFlow<Float?>? = null
 ) {
     var backProgress by remember { mutableFloatStateOf(1f) }
 
@@ -366,7 +367,12 @@ fun LyricsSheet(
     val playbackSpeedFlow = remember(context) {
         context.dataStore.data.map { it[floatPreferencesKey("playback_speed")] ?: 1f }
     }
-    val playbackSpeed by playbackSpeedFlow.collectAsStateWithLifecycle(initialValue = 1f)
+    val defaultPlaybackSpeed by playbackSpeedFlow.collectAsStateWithLifecycle(initialValue = 1f)
+    val currentSongPlaybackSpeed by (
+        currentSongPlaybackSpeedFlow?.collectAsStateWithLifecycle()
+            ?: remember { mutableStateOf<Float?>(null) }
+        )
+    val playbackSpeed = currentSongPlaybackSpeed ?: defaultPlaybackSpeed
 
     val animatedLyricsBlurEnabledFlow = remember(context) {
         context.dataStore.data.map {

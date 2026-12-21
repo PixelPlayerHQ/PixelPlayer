@@ -192,6 +192,34 @@ class ThemeStateHolderPaletteTest {
         assertEquals(scheme, awaitValue(album) { it != null })
     }
 
+    @Test
+    fun `lazy and failed album schemes are not stampeded on scope recreation`() = runTest {
+        coEvery { processor.getOrGenerateColorScheme("art://missing", any(), any(), any()) } returns null
+        coEvery { processor.getOrGenerateColorScheme("art://lazy", any(), any(), any()) } returns pair(0xFF123456.toInt())
+
+        holder.getAlbumColorSchemeFlow("art://lazy", eager = false)
+        holder.getAlbumColorSchemeFlow("art://missing", eager = true)
+        // Wait for the initial eager attempt on art://missing to finish with null.
+        withContext(Dispatchers.Default) {
+            withTimeout(5_000) {
+                while (true) {
+                    runCatching {
+                        coVerify(exactly = 1) {
+                            processor.getOrGenerateColorScheme("art://missing", any(), any(), any())
+                        }
+                    }.onSuccess { break }
+                    kotlinx.coroutines.delay(10)
+                }
+            }
+        }
+
+        holder.initialize(childScope())
+        withContext(Dispatchers.Default) { kotlinx.coroutines.delay(50) }
+
+        coVerify(exactly = 0) { processor.getOrGenerateColorScheme("art://lazy", any(), any(), any()) }
+        coVerify(exactly = 1) { processor.getOrGenerateColorScheme("art://missing", any(), any(), any()) }
+    }
+
     private fun TestScope.childScope(): CoroutineScope =
         CoroutineScope(UnconfinedTestDispatcher(testScheduler) + Job(backgroundScope.coroutineContext[Job]))
 

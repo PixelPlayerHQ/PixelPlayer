@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicPlayQueue
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.resolvePlaybackStartIndex
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -153,6 +154,23 @@ class NavidromePlayQueueSyncTest {
         assertThat(loaded.startIndex).isEqualTo(0)
         assertThat(loaded.positionMs).isEqualTo(0L)
         assertThat(mapServerPlayQueue(SubsonicPlayQueue(songs = emptyList()), emptyMap())).isNull()
+    }
+
+    @Test
+    fun `resolvePlaybackStartIndex preserves explicit index when the queue repeats songs`() {
+        val songA = Song.emptySong().copy(id = "navidrome_a", title = "A")
+        val songB = Song.emptySong().copy(id = "navidrome_b", title = "B")
+        val songC = Song.emptySong().copy(id = "navidrome_c", title = "C")
+        val queue = listOf(songA, songB, songA, songC)
+
+        assertThat(resolvePlaybackStartIndex(queue, startSongId = "navidrome_a", explicitStartIndex = 2))
+            .isEqualTo(2)
+        // Without an explicit index, falls back to the first matching song.
+        assertThat(resolvePlaybackStartIndex(queue, startSongId = "navidrome_a"))
+            .isEqualTo(0)
+        // Out-of-bounds or mismatched index safely falls back to the first matching song.
+        assertThat(resolvePlaybackStartIndex(queue, startSongId = "navidrome_a", explicitStartIndex = 1))
+            .isEqualTo(0)
     }
 
     private fun serverSong(id: String) = NavidromeSong(id = id, title = id, artist = "Artist", album = "Album", duration = 180_000L)

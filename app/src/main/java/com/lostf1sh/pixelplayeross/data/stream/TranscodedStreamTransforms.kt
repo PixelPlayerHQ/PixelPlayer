@@ -86,7 +86,9 @@ class OggGranuleOffsetInputStream(
                 return false
             }
             val granule = readLongLe(full, GRANULE_OFFSET)
-            if (inLeadingHeaders && granule == 0L) continue
+            // Leading Ogg Opus headers (OpusHead + OpusTags) end on granule 0, and a multi-page
+            // OpusTags packet carries -1 on intermediate continuation pages before its final 0.
+            if (inLeadingHeaders && (granule == 0L || granule == -1L)) continue
             inLeadingHeaders = false
             if (granule != -1L) {
                 writeLongLe(full, GRANULE_OFFSET, granule + granuleOffset)

@@ -45,7 +45,11 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -114,18 +118,19 @@ private fun SettingsSearchHistory(
 ) {
     val motion = remember { MotionScheme.expressive() }
     // The shelf shrinks away when the last entry goes, so it keeps showing that entry meanwhile.
-    val lastShown = remember { mutableListOf<String>() }
-    if (history.isNotEmpty()) {
-        lastShown.clear()
-        lastShown.addAll(history)
+    var lastShown by remember { mutableStateOf(history) }
+    SideEffect {
+        if (history.isNotEmpty() && lastShown != history) {
+            lastShown = history
+        }
     }
+    val shown = if (history.isNotEmpty()) history else lastShown
     AnimatedVisibility(
         visible = history.isNotEmpty(),
         enter = fadeIn(motion.defaultEffectsSpec()) + expandVertically(motion.defaultSpatialSpec()),
         exit = fadeOut(motion.fastEffectsSpec()) + shrinkVertically(motion.fastSpatialSpec()),
     ) {
         val direction = LocalLayoutDirection.current
-        val shown = lastShown.toList()
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier

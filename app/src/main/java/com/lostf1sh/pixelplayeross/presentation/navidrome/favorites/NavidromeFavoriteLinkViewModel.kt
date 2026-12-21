@@ -34,15 +34,16 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
 
     val syncState: StateFlow<NavidromeFavoriteSyncState> = repository.favoriteSync.state
 
-    private val dismissedThisSession = MutableStateFlow(false)
+    private val dismissedAccountKeys = MutableStateFlow<Set<String>>(emptySet())
 
-    /** Ask once per server: while signed in without an answer, unless put off until the next launch. */
+    /** Ask once per server: while signed in without an answer, unless put off for that account this session. */
     val shouldPrompt: StateFlow<Boolean> = combine(
         repository.isLoggedInFlow,
         syncState,
-        dismissedThisSession
-    ) { loggedIn, state, dismissed -> loggedIn && state.needsChoice && !dismissed }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+        dismissedAccountKeys
+    ) { loggedIn, state, dismissed ->
+        loggedIn && state.needsChoice && state.accountKey !in dismissed
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _preview = MutableStateFlow<FavoriteLinkPreviewUi>(FavoriteLinkPreviewUi.Loading)
     val preview: StateFlow<FavoriteLinkPreviewUi> = _preview.asStateFlow()
@@ -73,9 +74,11 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
         }
     }
 
-    /** Closing the dialog without answering asks again on the next launch. */
+    /** Closing the dialog without answering asks again on the next launch (or for a different server). */
     fun postpone() {
         previewJob?.cancel()
-        dismissedThisSession.value = true
+        syncState.value.accountKey?.let { key ->
+            dismissedAccountKeys.value = dismissedAccountKeys.value + key
+        }
     }
 }

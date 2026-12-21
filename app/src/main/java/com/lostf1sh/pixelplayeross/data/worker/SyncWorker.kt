@@ -169,6 +169,17 @@ internal fun shouldAdvanceSyncWatermark(
     maxPartialDeferrals: Int = SyncWorker.MAX_PARTIAL_SCAN_DEFERRALS
 ): Boolean = skippedCount == 0 || consecutivePartialScans >= maxPartialDeferrals
 
+/**
+ * Clears the artist-rescan flag and stamps the current artist parser version whenever a sync
+ * already processed the full library (including a fresh install), so a brand-new install does
+ * not immediately trip the parser-upgrade flag right after recording `LAST_SYNC_TIMESTAMP`.
+ */
+internal fun shouldClearArtistSettingsRescan(
+    rescanRequired: Boolean,
+    forceProcessAll: Boolean,
+    isFreshInstall: Boolean
+): Boolean = rescanRequired || forceProcessAll || isFreshInstall
+
 private fun isDefaultMetadata(value: String): Boolean {
     val lower = value.trim().lowercase(Locale.ROOT)
     return lower.isEmpty() ||
@@ -523,7 +534,7 @@ constructor(
                                     "and one-shot rescan flags to avoid an endless full-rescan loop"
                             )
                         }
-                        if (rescanRequired) {
+                        if (shouldClearArtistSettingsRescan(rescanRequired, syncPlan.forceProcessAll, isFreshInstall)) {
                             userPreferencesRepository.clearArtistSettingsRescanRequired()
                         }
 

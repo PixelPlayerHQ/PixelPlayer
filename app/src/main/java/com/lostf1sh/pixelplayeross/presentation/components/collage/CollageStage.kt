@@ -10,7 +10,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -25,6 +24,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -33,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -194,18 +194,10 @@ private fun CollageSlotItem(
 
     val sidePx = with(LocalDensity.current) { side.toPx() }
     val staticRect = remember(slot) { SlotRect(slot.cx, slot.cy, slot.w, slot.h) }
-    // Where the piece is right now, in pixels: left, top, width, height. Pieces of a resizing grid
-    // read this during layout, so the artwork re-crops to every size the cell passes through.
-    val rectPx: () -> IntArray = {
-        val r = dynamicRect?.invoke() ?: staticRect
-        val w = r.w * scale * sidePx
-        val h = r.h * scale * sidePx
-        intArrayOf(
-            (r.cx * sidePx - w / 2f).roundToInt(),
-            (r.cy * sidePx - h / 2f).roundToInt(),
-            w.roundToInt().coerceAtLeast(1),
-            h.roundToInt().coerceAtLeast(1),
-        )
+    val scratchPath = remember { Path() }
+    val scratchMatrix = remember { Matrix() }
+    val scratchAndroidPath = remember(morphMask) {
+        if (morphMask != null) android.graphics.Path() else null
     }
 
     val phase = index * 0.37f
@@ -213,11 +205,17 @@ private fun CollageSlotItem(
 
     Box(
         Modifier
-            .offset { rectPx().let { IntOffset(it[0], it[1]) } }
             .layout { measurable, _ ->
-                val rect = rectPx()
-                val placeable = measurable.measure(Constraints.fixed(rect[2], rect[3]))
-                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                // Measure and position in one pass with zero IntArray allocations.
+                val r = dynamicRect?.invoke() ?: staticRect
+                val w = r.w * scale * sidePx
+                val h = r.h * scale * sidePx
+                val widthPx = w.roundToInt().coerceAtLeast(1)
+                val heightPx = h.roundToInt().coerceAtLeast(1)
+                val leftPx = (r.cx * sidePx - w / 2f).roundToInt()
+                val topPx = (r.cy * sidePx - h / 2f).roundToInt()
+                val placeable = measurable.measure(Constraints.fixed(widthPx, heightPx))
+                layout(placeable.width, placeable.height) { placeable.place(leftPx, topPx) }
             }
             .graphicsLayer {
                 val e = entrance.value.coerceIn(0f, 1f)
@@ -225,9 +223,16 @@ private fun CollageSlotItem(
                 alpha = e
                 when (slot.motion) {
                     SlotMotion.SPIN -> shape = spinMask!!.shapeAt(
-                        (slot.dir * clock() * degreesPerSecond + phase * 100f + kick.value) % 360f
+                        angleDegrees = (slot.dir * clock() * degreesPerSecond + phase * 100f + kick.value) % 360f,
+                        scratchPath = scratchPath,
+                        scratchMatrix = scratchMatrix,
                     )
-                    SlotMotion.MORPH -> shape = morphMask!!.shapeAt(morphProgress(cycle(), phase))
+                    SlotMotion.MORPH -> shape = morphMask!!.shapeAt(
+                        progress = morphProgress(cycle(), phase),
+                        scratchAndroidPath = scratchAndroidPath,
+                        scratchPath = scratchPath,
+                        scratchMatrix = scratchMatrix,
+                    )
                     SlotMotion.SWAY -> {
                         shape = fixedShape
                         rotationZ = CollageLayouts.MAX_SWAY_DEGREES * 0.9f *

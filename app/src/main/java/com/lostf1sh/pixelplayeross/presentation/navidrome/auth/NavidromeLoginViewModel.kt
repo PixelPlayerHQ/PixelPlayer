@@ -196,7 +196,7 @@ class NavidromeLoginViewModel @Inject constructor(
     private fun enqueueInitialSync() {
         workManager.enqueueUniqueWork(
             NavidromeSyncWorker.WORK_NAME_ALL,
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.REPLACE,
             NavidromeSyncWorker.startAllSync()
         )
     }

@@ -176,6 +176,11 @@ fun HomeScreen(
     val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
     val homeMixPreviewSongs by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
     val playbackHistory by playerViewModel.playbackHistory.collectAsStateWithLifecycle()
+    val isPlayerSheetExpanded by remember(playerViewModel) {
+        playerViewModel.sheetState
+            .map { it == com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState.EXPANDED }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val usesFallbackHomeMix = remember(curatedYourMixSongs, dailyMixSongs) {
@@ -471,6 +476,7 @@ fun HomeScreen(
                                     pattern = activePattern,
                                     motion = settingsUiState.collageMotion,
                                     spacing = settingsUiState.collageSpacing,
+                                    animate = !isPlayerSheetExpanded,
                                     onSongLongClick = { song ->
                                         songForOptions = HomeSongOptions(
                                             song, yourMixSongs, yourMixQueueName, playFromLibrary = usesFallbackHomeMix
@@ -528,6 +534,7 @@ fun HomeScreen(
                             pattern = activePattern,
                             motion = settingsUiState.collageMotion,
                             spacing = settingsUiState.collageSpacing,
+                            animate = !isPlayerSheetExpanded,
                             onSongLongClick = { song ->
                                 songForOptions = HomeSongOptions(
                                     song, yourMixSongs, yourMixQueueName, playFromLibrary = usesFallbackHomeMix

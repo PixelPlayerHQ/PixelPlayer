@@ -1023,9 +1023,10 @@ class JellyfinRepository @Inject constructor(
             val primaryArtistName = artistNames.firstOrNull() ?: "Unknown Artist"
             val primaryArtistId = toUnifiedArtistId(primaryArtistName)
 
-            val effectiveAlbumArtistName = jellyfinSong.albumArtist
-                ?.trim()
-                ?.takeIf { it.isNotBlank() }
+            val albumArtistCredit = jellyfinSong.albumArtist?.trim()?.takeIf { it.isNotBlank() }
+            // The Artists tab groups under the credit's first artist; albums keep the full credit.
+            val effectiveAlbumArtistName = albumArtistCredit
+                ?.let { parseArtistNames(it).firstOrNull() ?: it }
                 ?: primaryArtistName
             val albumArtistId = toUnifiedArtistId(effectiveAlbumArtistName)
             artists.putIfAbsent(
@@ -1037,7 +1038,8 @@ class JellyfinRepository @Inject constructor(
                     imageUrl = null
                 )
             )
-            val albumDisplayArtistName = if (groupByAlbumArtist) effectiveAlbumArtistName else primaryArtistName
+            val albumDisplayArtistName =
+                if (groupByAlbumArtist) albumArtistCredit ?: primaryArtistName else primaryArtistName
             val albumDisplayArtistId = if (groupByAlbumArtist) albumArtistId else primaryArtistId
 
             artistNames.forEachIndexed { index, artistName ->

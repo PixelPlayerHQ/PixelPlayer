@@ -20,6 +20,26 @@ internal fun collectArtistNames(
 }
 
 /**
+ * The artist a song's album groups under in the Artists tab: the album artist tag's first
+ * credited artist, split with the same delimiters as track artists, so "A feat. B" or "A x B"
+ * joins A instead of becoming an artist of its own. Null when the tag is missing or unknown.
+ */
+internal fun primaryAlbumArtistName(
+    albumArtist: String?,
+    artistDelimiters: List<String>,
+    wordDelimiters: List<String> = emptyList()
+): String? {
+    val tag = albumArtist?.trim()
+        ?.takeIf { it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true) }
+        ?: return null
+    return tag.splitArtistsByDelimiters(artistDelimiters, wordDelimiters)
+        .firstOrNull()
+        ?.trim()
+        ?.takeIf { it.isNotEmpty() }
+        ?: tag
+}
+
+/**
  * Splits every ARTIST field before case-insensitively de-duplicating the result.
  * The physical tag order is retained, so the first value remains the primary artist.
  */

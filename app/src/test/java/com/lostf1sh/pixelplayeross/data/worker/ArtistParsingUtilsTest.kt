@@ -13,6 +13,20 @@ class ArtistParsingUtilsTest {
     }
 
     @Test
+    fun `album artist credits group under their first artist`() {
+        val delimiters = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS
+        val words = UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS
+        assertEquals("1tbsp", primaryAlbumArtistName("1tbsp feat. Beaks", delimiters, words))
+        assertEquals("1tbsp", primaryAlbumArtistName("1tbsp feat. MC Pânico", delimiters, words))
+        assertEquals("Marshmello", primaryAlbumArtistName("Marshmello x Bastille", delimiters, words))
+        assertEquals("AC/DC", primaryAlbumArtistName("AC/DC", delimiters, words))
+        assertEquals("Simon & Garfunkel", primaryAlbumArtistName("Simon & Garfunkel", delimiters, words))
+        assertEquals("Various Artists", primaryAlbumArtistName("Various Artists", delimiters, words))
+        assertEquals(null, primaryAlbumArtistName("<unknown>", delimiters, words))
+        assertEquals(null, primaryAlbumArtistName("  ", delimiters, words))
+    }
+
+    @Test
     fun `producer credits in titles are not featured artists`() {
         assertEquals(
             listOf("Artist A"),

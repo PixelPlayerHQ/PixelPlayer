@@ -649,10 +649,13 @@ constructor(
                             ?: songArtistNameTrimmed
             val primaryArtistId = artistNameToId[primaryArtistName] ?: song.artistId
 
-            val effectiveAlbumArtistName = song.albumArtist
-                    ?.trim()
-                    ?.takeIf { it.isNotEmpty() && !it.equals("<unknown>", ignoreCase = true) }
-                    ?: primaryArtistName
+            val effectiveAlbumArtistName =
+                    primaryAlbumArtistName(song.albumArtist, artistDelimiters, wordDelimiters)
+                            ?.let { name ->
+                                // Reuse a track artist's spelling so both land on one artist row.
+                                allArtistsForSong.firstOrNull { it.equals(name, ignoreCase = true) } ?: name
+                            }
+                            ?: primaryArtistName
             if (effectiveAlbumArtistName.isNotEmpty() && !artistNameToId.containsKey(effectiveAlbumArtistName)) {
                 artistNameToId[effectiveAlbumArtistName] = nextArtistId.getAndIncrement()
             }

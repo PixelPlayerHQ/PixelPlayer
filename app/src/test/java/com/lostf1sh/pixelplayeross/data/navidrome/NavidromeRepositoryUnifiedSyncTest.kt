@@ -71,6 +71,7 @@ class NavidromeRepositoryUnifiedSyncTest {
             favoritesDao = mockk(relaxed = true),
             playlistPreferencesRepository = mockk(relaxed = true),
             userPreferencesRepository = userPreferencesRepository,
+            playlistWriteBack = mockk(relaxed = true),
             context = context,
             syncStateStore = store
         )

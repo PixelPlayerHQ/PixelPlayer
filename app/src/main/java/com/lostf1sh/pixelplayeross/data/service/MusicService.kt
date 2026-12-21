@@ -49,7 +49,6 @@ import com.lostf1sh.pixelplayeross.MainActivity
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.lostf1sh.pixelplayeross.data.model.PlayerInfo
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueItemSnapshot
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueSnapshot
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -106,6 +105,8 @@ import com.lostf1sh.pixelplayeross.utils.ArtworkTransportSanitizer
 import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
 import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.playqueue.NavidromePlayQueueSync
+import com.lostf1sh.pixelplayeross.data.navidrome.playqueue.navidromeSongId
 import com.lostf1sh.pixelplayeross.di.AppScope
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ListeningStatsTracker
 import kotlin.math.abs
@@ -219,6 +220,8 @@ class MusicService : MediaLibraryService() {
     lateinit var replayGainManager: com.lostf1sh.pixelplayeross.data.media.ReplayGainManager
     @Inject
     lateinit var navidromeRepository: NavidromeRepository
+    @Inject
+    lateinit var navidromePlayQueueSync: NavidromePlayQueueSync
     @Inject
     lateinit var listeningStatsTracker: ListeningStatsTracker
     @Inject
@@ -950,6 +953,7 @@ class MusicService : MediaLibraryService() {
             it.addListener(playerListener)
         }
         mediaSession = buildMediaLibrarySession(initialSessionPlayer, callback)
+        navidromePlayQueueSync.attach(serviceScope, engine)
 
         val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
             it.setSmallIcon(R.drawable.monochrome_player)
@@ -1237,6 +1241,7 @@ class MusicService : MediaLibraryService() {
                 listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
             }
             runDestroyStep("report Navidrome stop") { reportNavidromePlayback("stopped") }
+            runDestroyStep("save Navidrome play queue") { navidromePlayQueueSync.detach() }
             stopNavidromePlaybackReporting()
             runDestroyStep("flush playback snapshot") { flushPendingPlaybackSnapshotOnDestroy() }
             playbackSnapshotPersistJob?.cancel()
@@ -1287,14 +1292,7 @@ class MusicService : MediaLibraryService() {
         }
     }
 
-    private fun getNavidromeId(mediaItem: MediaItem?): String? {
-        if (mediaItem == null) return null
-        return mediaItem.mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_NAVIDROME_ID)
-            ?: mediaItem.mediaId.let { if (it.startsWith("navidrome_")) it.substringAfter("navidrome_") else null }
-            ?: mediaItem.mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)?.let {
-                NavidromeSongUri.parseId(it)
-            }
-    }
+    private fun getNavidromeId(mediaItem: MediaItem?): String? = mediaItem?.navidromeSongId()
 
     private fun isNavidromeMediaItem(mediaItem: MediaItem?): Boolean {
         return getNavidromeId(mediaItem) != null
@@ -1355,6 +1353,7 @@ class MusicService : MediaLibraryService() {
             Timber.tag(TAG).d("onIsPlayingChanged: $isPlaying. Duration: ${player.duration}, Seekable: ${player.isCurrentMediaItemSeekable}")
             PlaybackActivityTracker.setPlaybackActive(isPlaying)
             syncLocalListeningStatsFromPlayer(player)
+            navidromePlayQueueSync.onIsPlayingChanged(isPlaying)
 
             if (isPlaying) {
                 reportNavidromePlayback("playing")
@@ -1426,6 +1425,7 @@ class MusicService : MediaLibraryService() {
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 playbackSnapshotItemCache.invalidate()
                 keepPlayingController.onPlaybackChanged()
+                navidromePlayQueueSync.onQueueChanged()
             }
             requestWidgetFullUpdate(force = true)
             schedulePlaybackSnapshotPersist(immediate = timeline.isEmpty)
@@ -1444,6 +1444,7 @@ class MusicService : MediaLibraryService() {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 val state = if (engine.masterPlayer.isPlaying) "playing" else "paused"
                 reportNavidromePlayback(state)
+                navidromePlayQueueSync.onQueueChanged()
             }
 
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
@@ -1483,6 +1484,7 @@ class MusicService : MediaLibraryService() {
             }
             mediaItem?.let(::grantArtworkUriPermissionsToConnectedControllers)
             syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer, forceNewSession = true)
+            navidromePlayQueueSync.onQueueChanged()
             if (isNavidromeMediaItem(mediaItem)) {
                 reportNavidromePlayback("starting")
                 if (engine.masterPlayer.isPlaying) {

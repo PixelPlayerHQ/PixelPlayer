@@ -96,6 +96,7 @@ import kotlinx.coroutines.flow.map
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.navidrome.playqueue.ContinueFromServerMenuButton
 import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
@@ -774,6 +775,10 @@ fun EmbeddedQueuePane(
                                         isFabExpanded = false
                                         showSavePlaylistSheet = true
                                     }
+                                )
+                                ContinueFromServerMenuButton(
+                                    onClick = { isFabExpanded = false },
+                                    playerViewModel = playerViewModel
                                 )
                             }
                         }

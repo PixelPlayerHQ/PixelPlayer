@@ -36,6 +36,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.sync.navidromeServerKey
 import com.lostf1sh.pixelplayeross.data.navidrome.sync.navidromeServerKeyDigest
 import com.lostf1sh.pixelplayeross.data.navidrome.sync.unifiedNavidromeLibraryState
 import com.lostf1sh.pixelplayeross.data.network.navidrome.HttpStatusException
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
@@ -78,6 +79,7 @@ class NavidromeRepository @Inject constructor(
     favoritesDao: FavoritesDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val playlistWriteBack: NavidromePlaylistWriteBack,
     @ApplicationContext private val context: Context,
     private val syncStateStore: NavidromeSyncStateStore = NavidromeSyncStateStore(context)
 ) {
@@ -139,7 +141,7 @@ class NavidromeRepository @Inject constructor(
     private val syncMutex = Mutex()
     private val songCacheLock = NavidromeSongCacheLock(syncStateStore, ::currentServerKey)
     private val librarySync = NavidromeLibrarySync(api, dao, syncStateStore, songCacheLock)
-    private val playlistSync = NavidromePlaylistSync(api, dao, syncStateStore, songCacheLock)
+    private val playlistSync = NavidromePlaylistSync(api, dao, syncStateStore, songCacheLock, playlistWriteBack)
 
     private val _lastSyncError = MutableStateFlow<String?>(null)
 
@@ -173,6 +175,7 @@ class NavidromeRepository @Inject constructor(
             }
         }
         initFromSavedCredentials()
+        if (isLoggedIn) playlistWriteBack.onLoggedIn(serverUrl, username)
     }
 
     /**
@@ -320,6 +323,7 @@ class NavidromeRepository @Inject constructor(
                 )
                 _account.value = account
                 _isLoggedInFlow.value = true
+                playlistWriteBack.onLoggedIn(account.serverUrl, account.username)
                 Timber.d("$TAG: Login successful for ${account.displayName}@${account.serverUrl}")
                 Result.success(account)
             } catch (e: Exception) {
@@ -337,6 +341,7 @@ class NavidromeRepository @Inject constructor(
      */
     suspend fun logout() {
         Timber.d("$TAG: Logging out")
+        playlistWriteBack.onLoggedOut()
         api.clearCredentials()
         prefs.edit { clear() }
         _account.value = null
@@ -451,6 +456,9 @@ class NavidromeRepository @Inject constructor(
             val result = runCatchingSync {
                 val songCount = if (playlistId == LIBRARY_PLAYLIST_ID) {
                     runLibrarySync(serverKey, force = true, progress = {}).songCount
+                } else if (playlistWriteBack.hasPendingChanges(playlistId)) {
+                    Timber.d("$TAG: Playlist $playlistId has unsent edits, keeping the local copy")
+                    0
                 } else {
                     val refreshed = playlistSync.syncOne(serverKey, playlistId)
                     updateAppPlaylistForNavidromePlaylist(refreshed.id, refreshed.name, refreshed.songs)
@@ -839,6 +847,9 @@ class NavidromeRepository @Inject constructor(
     private fun parseArtistNames(rawArtist: String): List<String> =
         CloudMusicUtils.parseArtistNames(rawArtist)
 
+    /** The unified library id of server song [navidromeId]. */
+    fun unifiedSongIdFor(navidromeId: String): Long = toUnifiedSongId(navidromeId)
+
     private fun toUnifiedSongId(navidromeId: String): Long {
         return -(NAVIDROME_SONG_ID_OFFSET + navidromeId.hashCode().toLong().absoluteValue)
     }
@@ -936,8 +947,10 @@ class NavidromeRepository @Inject constructor(
         return api.scrobble(id = navidromeId, submission = submission)
     }
 
+    /** Deletes the playlist here and on the server; read-only playlists stay. */
     suspend fun deletePlaylist(playlistId: String) {
         if (playlistId == LIBRARY_PLAYLIST_ID) return
+        if (!playlistWriteBack.enqueueDelete(playlistId)) return
         val serverKey = currentServerKey() ?: return
 
         songCacheLock.write(serverKey) {

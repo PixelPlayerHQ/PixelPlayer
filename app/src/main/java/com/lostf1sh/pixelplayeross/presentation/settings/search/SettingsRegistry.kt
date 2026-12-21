@@ -376,6 +376,20 @@ object SettingsRegistry {
                     "server", "login", "favorites", "favourites", "sync"
                 )
             ),
+            // An action because the Navidrome dashboard declares no highlightKey argument.
+            SettingSpec(
+                id = "navidrome_play_queue_sync",
+                itemKey = "item_navidrome_play_queue_sync",
+                titleRes = R.string.subsonic_play_queue_sync_title,
+                subtitleRes = R.string.subsonic_play_queue_sync_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeDashboard.route,
+                type = SettingType.ACTION,
+                keywordsStatic = listOf(
+                    "play queue", "queue", "resume", "continue", "navidrome", "subsonic", "server", "sync"
+                ),
+                onAction = { it.navigateSafely(Screen.NavidromeDashboard.route) }
+            ),
             SettingSpec(
                 id = "cloud_downloads",
                 itemKey = "item_cloud_downloads",

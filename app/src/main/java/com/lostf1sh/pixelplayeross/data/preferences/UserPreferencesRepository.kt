@@ -177,6 +177,7 @@ constructor(
         val JELLYFIN_SELECTED_LIBRARY_IDS =
                 stringSetPreferencesKey("jellyfin_selected_library_ids")
         val JELLYFIN_SYNC_FAVORITES = booleanPreferencesKey("jellyfin_sync_favorites")
+        val NAVIDROME_SYNC_PLAY_QUEUE = booleanPreferencesKey("navidrome_sync_play_queue")
         val FOLDER_BACK_GESTURE_NAVIGATION = booleanPreferencesKey("folder_back_gesture_navigation")
         val USE_SMOOTH_CORNERS = booleanPreferencesKey("use_smooth_corners")
         val KEEP_PLAYING_IN_BACKGROUND = booleanPreferencesKey("keep_playing_in_background")
@@ -2002,6 +2003,19 @@ constructor(
             preferences[PreferencesKeys.JELLYFIN_SYNC_FAVORITES] ?: false
         }
         .distinctUntilChanged()
+
+    /** Save the queue of Navidrome/Subsonic songs to the server. Off by default. */
+    val navidromeSyncPlayQueueFlow: Flow<Boolean> = dataStore.data
+        .map { preferences ->
+            preferences[PreferencesKeys.NAVIDROME_SYNC_PLAY_QUEUE] ?: false
+        }
+        .distinctUntilChanged()
+
+    suspend fun setNavidromeSyncPlayQueue(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.NAVIDROME_SYNC_PLAY_QUEUE] = enabled
+        }
+    }
 
     val folderBackGestureNavigationFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->

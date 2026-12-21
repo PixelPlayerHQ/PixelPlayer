@@ -19,6 +19,8 @@ import kotlinx.parcelize.Parcelize
  * @property public Whether the playlist is public
  * @property created The creation timestamp (epoch milliseconds)
  * @property changed The last modified timestamp (epoch milliseconds)
+ * @property readOnly The server reports the playlist as `readonly`, or as a smart playlist (it has
+ * a `validUntil`); its songs and name can't be changed through the API
  */
 @Immutable
 @Parcelize
@@ -32,7 +34,8 @@ data class NavidromePlaylist(
     val coverArt: String? = null,
     val public: Boolean = false,
     val created: Long = 0L,
-    val changed: Long = 0L
+    val changed: Long = 0L,
+    val readOnly: Boolean = false
 ) : Parcelable {
     companion object {
         fun empty() = NavidromePlaylist(
@@ -45,7 +48,8 @@ data class NavidromePlaylist(
             coverArt = null,
             public = false,
             created = 0L,
-            changed = 0L
+            changed = 0L,
+            readOnly = false
         )
     }
 }

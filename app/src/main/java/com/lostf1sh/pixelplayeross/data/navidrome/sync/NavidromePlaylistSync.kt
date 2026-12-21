@@ -5,6 +5,7 @@ import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
 import com.lostf1sh.pixelplayeross.data.database.toEntity
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromePlaylist
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
 import kotlinx.coroutines.CancellationException
@@ -33,6 +34,8 @@ internal class NavidromePlaylistSync(
     private val dao: NavidromeDao,
     private val stateStore: NavidromeSyncStateStore,
     private val songCacheLock: NavidromeSongCacheLock,
+    /** Unsent local edits; playlists they touch keep their local copy until the edits are sent. */
+    private val writeBack: NavidromePlaylistWriteBack? = null,
     private val parallelism: Int = PARALLELISM
 ) {
 
@@ -55,9 +58,15 @@ internal class NavidromePlaylistSync(
         serverKey: String,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): Outcome {
+        // Local edits go first, so the list below already has them.
+        writeBack?.flush()
         val playlistJsons = api.getPlaylists().getOrThrow()
-        val remote = NavidromeResponseParser.parsePlaylists(playlistJsons).filter { it.id.isNotBlank() }
-        if (remote.isEmpty() && playlistJsons.isNotEmpty()) throw NavidromePlaylistParseException()
+        val parsed = NavidromeResponseParser.parsePlaylists(playlistJsons).filter { it.id.isNotBlank() }
+        if (parsed.isEmpty() && playlistJsons.isNotEmpty()) throw NavidromePlaylistParseException()
+        writeBack?.onServerPlaylistsSynced(parsed)
+        // A deletion that couldn't be sent yet must not bring the playlist back.
+        val pendingDeletes = writeBack?.pendingDeletes().orEmpty()
+        val remote = if (pendingDeletes.isEmpty()) parsed else parsed.filter { it.id !in pendingDeletes }
 
         val local = dao.getAllPlaylistsList()
         if (remote.isEmpty() && local.isNotEmpty()) {
@@ -70,8 +79,9 @@ internal class NavidromePlaylistSync(
         val localById = local.associateBy { it.id }
         val storedFingerprints = stateStore.read(serverKey).playlistFingerprints
         val toFetch = remote.filter { playlist ->
-            playlist.id !in localById ||
+            val stale = playlist.id !in localById ||
                 navidromePlaylistFingerprint(playlist)?.let { it != storedFingerprints[playlist.id] } ?: true
+            stale && !(playlist.id in localById && writeBack?.hasPendingChanges(playlist.id) == true)
         }
 
         val fetched: MutableMap<String, List<NavidromeSongEntity>> = ConcurrentHashMap()

@@ -226,6 +226,8 @@ class MusicService : MediaLibraryService() {
     @Inject
     lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
     @Inject
+    lateinit var keepPlayingController: com.lostf1sh.pixelplayeross.data.keepplaying.KeepPlayingController
+    @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
 
@@ -355,6 +357,7 @@ class MusicService : MediaLibraryService() {
 
     private val transitionFinishedListener: () -> Unit = {
         replayGainProcessor.onTransitionFinished()
+        keepPlayingController.onPlaybackChanged()
     }
 
     private fun Player.unwrapPreviousButtonPlayer(): Player {
@@ -487,6 +490,7 @@ class MusicService : MediaLibraryService() {
 
         controller.initialize()
         sleepTimerController.attach()
+        keepPlayingController.attach(engine, serviceScope)
         registerHeadsetReconnectMonitor()
 
         serviceScope.launch { equalizerManager.restoreFromPreferences() }
@@ -1243,6 +1247,7 @@ class MusicService : MediaLibraryService() {
             replayGainProcessor.cancel()
 
             runDestroyStep("release sleep timer") { sleepTimerController.release() }
+            runDestroyStep("detach Keep playing") { keepPlayingController.detach() }
             engine.removePlayerSwapListener(playerSwapListener)
             engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
             engine.removeTransitionFinishedListener(transitionFinishedListener)
@@ -1420,6 +1425,7 @@ class MusicService : MediaLibraryService() {
             // puts the same work back on the next/previous transition hot path.
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 playbackSnapshotItemCache.invalidate()
+                keepPlayingController.onPlaybackChanged()
             }
             requestWidgetFullUpdate(force = true)
             schedulePlaybackSnapshotPersist(immediate = timeline.isEmpty)
@@ -1487,6 +1493,7 @@ class MusicService : MediaLibraryService() {
             }
 
             sleepTimerController.onMediaItemTransition(mediaItem, reason)
+            keepPlayingController.onPlaybackChanged()
             songPlaybackSpeedOverride?.let { override ->
                 if (override.first != mediaItem?.mediaId) songPlaybackSpeedOverride = null
                 applyPlaybackSpeed(mediaSession?.player ?: engine.masterPlayer)
@@ -1523,6 +1530,7 @@ class MusicService : MediaLibraryService() {
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             sleepTimerController.onRepeatModeChanged(repeatMode)
+            keepPlayingController.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             schedulePlaybackSnapshotPersist()

@@ -1,0 +1,122 @@
+package com.lostf1sh.pixelplayeross.data.keepplaying
+
+import com.google.common.truth.Truth.assertThat
+import com.lostf1sh.pixelplayeross.data.DailyMixManager
+import com.lostf1sh.pixelplayeross.data.DailyMixManager.SongEngagementStats
+import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
+import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.model.StorageFilter
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
+import com.lostf1sh.pixelplayeross.data.playlist.NlpPlaylistGenerator
+import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.slot
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Test
+
+class KeepPlayingEngineTest {
+
+    private fun local(id: String) = Song.emptySong().copy(id = id, title = "Local $id")
+    private fun cloud(id: String) = Song.emptySong().copy(
+        id = "nd-$id", title = "Cloud $id", navidromeId = id, contentUriString = "navidrome://$id",
+    )
+
+    private val musicRepository = mockk<MusicRepository>()
+    private val preferences = mockk<UserPreferencesRepository>()
+    private val navidromeRepository = mockk<NavidromeRepository>()
+    private val navidromeDao = mockk<NavidromeDao>()
+    private val subsonic = mockk<SubsonicRadioSource>()
+    private val nlp = mockk<NlpPlaylistGenerator>()
+    private val dailyMix = mockk<DailyMixManager>()
+
+    /** Server suggestions by Subsonic id, in the server's order. */
+    private var serverIds = emptyList<String>()
+
+    private fun engine(
+        library: List<Song>,
+        filter: StorageFilter = StorageFilter.ALL,
+        loggedIn: Boolean = true,
+        engagements: Map<String, SongEngagementStats> = emptyMap(),
+    ): KeepPlayingEngine {
+        coEvery { musicRepository.getAllSongsOnce() } returns library
+        every { preferences.hideLocalMediaFlow } returns flowOf(false)
+        every { preferences.lastStorageFilterFlow } returns flowOf(filter)
+        every { navidromeRepository.isLoggedIn } returns loggedIn
+        coEvery { navidromeDao.getSongByNavidromeId(any()) } returns mockk<NavidromeSongEntity> {
+            every { artistId } returns "artist-1"
+            every { genre } returns "Rock"
+        }
+        val accept = slot<(NavidromeSong) -> Boolean>()
+        coEvery { subsonic.similarTo(any(), capture(accept), any(), any()) } answers {
+            serverIds.map { NavidromeSong.empty().copy(id = it) }.filter { accept.captured(it) }
+        }
+        val eligible = slot<(Song) -> Boolean>()
+        val count = slot<Int>()
+        coEvery { nlp.similarSongs(any(), any(), any(), capture(count), capture(eligible)) } answers {
+            library.filter { eligible.captured(it) }.take(count.captured)
+        }
+        coEvery { dailyMix.getAllEngagementStats() } returns engagements
+        return KeepPlayingEngine(musicRepository, preferences, navidromeRepository, navidromeDao, subsonic, nlp, dailyMix)
+    }
+
+    @Test
+    fun `a queue ending with a local song continues with local songs only`() = runTest {
+        val library = listOf(cloud("c1"), local("l1"), local("l2"), cloud("c2"), local("l3"))
+
+        val result = engine(library).continuationFor(listOf("nd-c1", "l1"), excludedIds = setOf("l1"), count = 5)
+
+        assertThat(result.map { it.id }).containsExactly("l2", "l3")
+        coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `a Navidrome song continues with the server's picks that are in the library`() = runTest {
+        val library = listOf(cloud("seed"), cloud("a"), cloud("b"), cloud("queued"), local("l1"))
+        serverIds = listOf("missing", "queued", "b", "a")
+
+        val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed", "nd-queued"), count = 2)
+
+        assertThat(result.map { it.id }).containsExactly("nd-b", "nd-a").inOrder()
+    }
+
+    @Test
+    fun `the offline engine tops up Navidrome songs and recently played ones come last`() = runTest {
+        val now = System.currentTimeMillis()
+        val library = listOf(cloud("seed"), cloud("recent"), cloud("fresh"), cloud("offline"), local("l1"))
+        serverIds = listOf("recent", "fresh")
+
+        val result = engine(
+            library,
+            engagements = mapOf("nd-recent" to SongEngagementStats(lastPlayedTimestamp = now - 60_000)),
+        ).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed"), count = 3)
+
+        assertThat(result.map { it.id }).containsExactly("nd-fresh", "nd-offline", "nd-recent").inOrder()
+    }
+
+    @Test
+    fun `signed out of the server the synced library still keeps Navidrome queues going`() = runTest {
+        val library = listOf(cloud("seed"), cloud("a"), local("l1"))
+
+        val result = engine(library, loggedIn = false).continuationFor(listOf("nd-seed"), setOf("nd-seed"), 5)
+
+        assertThat(result.map { it.id }).containsExactly("nd-a")
+        coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `nothing is added when the storage filter hides the queue's source`() = runTest {
+        val library = listOf(cloud("seed"), cloud("a"))
+        serverIds = listOf("a")
+
+        val result = engine(library, filter = StorageFilter.OFFLINE).continuationFor(listOf("nd-seed"), setOf("nd-seed"), 5)
+
+        assertThat(result).isEmpty()
+    }
+}

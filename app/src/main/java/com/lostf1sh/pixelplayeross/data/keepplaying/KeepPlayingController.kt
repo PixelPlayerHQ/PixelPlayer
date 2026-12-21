@@ -1,0 +1,290 @@
+package com.lostf1sh.pixelplayeross.data.keepplaying
+
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
+import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import timber.log.Timber
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Keep playing and Start radio: adds similar songs when the queue is about to end.
+ *
+ * MusicService attaches it to the player engine and calls [onPlaybackChanged] when the queue,
+ * the current song, the repeat mode or a crossfade changes. When Keep playing is on, or the
+ * queue was started with [beginRadio], and the current song is one of the last two (with no
+ * repeat or circular playback), one job at a time asks [KeepPlayingEngine] for a batch and
+ * appends it. Everything here runs on the main thread.
+ */
+@Singleton
+class KeepPlayingController @Inject constructor(
+    private val keepPlayingEngine: KeepPlayingEngine,
+    private val userPreferencesRepository: UserPreferencesRepository,
+) {
+    private val _addedMediaIds = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Queued songs that Keep playing or a radio added; the queue labels them. */
+    val addedMediaIds: StateFlow<Set<String>> = _addedMediaIds.asStateFlow()
+
+    private var playerEngine: DualPlayerEngine? = null
+    private var scope: CoroutineScope? = null
+    private var preferenceJob: Job? = null
+    private val fetch = SingleFlight()
+    private var enabled = false
+
+    /** First song of a queue started with Start radio; that queue continues even with Keep playing off. */
+    private var radioSeedId: String? = null
+
+    /** Whether the radio queue has reached the player; a different first song afterwards ends the radio. */
+    private var radioQueueSeen = false
+
+    /** Last song of the queue whose added songs the user cleared: nothing more until the queue's end changes. */
+    private var dismissedTailId: String? = null
+
+    /** End of the queue (last song, queue length) a batch came back empty for; not asked again. */
+    private var exhaustedTail: Pair<String, Int>? = null
+
+    /** A batch that arrived during a crossfade, appended once it finishes. */
+    private var pendingBatch: Pair<Pair<String, Int>, List<Song>>? = null
+
+    /** Waits for the queue to settle before deciding to add songs. */
+    private var settleJob: Job? = null
+
+    /** Songs added in this process, oldest first, so later batches do not bring them back. */
+    private val sessionAddedIds = LinkedHashSet<String>()
+
+    fun attach(engine: DualPlayerEngine, scope: CoroutineScope) {
+        playerEngine = engine
+        this.scope = scope
+        preferenceJob?.cancel()
+        preferenceJob = scope.launch {
+            userPreferencesRepository.keepPlayingSimilarSongsFlow.collect { isEnabled ->
+                enabled = isEnabled
+                onPlaybackChanged()
+            }
+        }
+    }
+
+    fun detach() {
+        preferenceJob?.cancel()
+        preferenceJob = null
+        fetch.cancel()
+        settleJob?.cancel()
+        settleJob = null
+        pendingBatch = null
+        playerEngine = null
+        scope = null
+    }
+
+    /** The next queue that starts with [seedSongId] is a radio: it keeps getting similar songs. */
+    fun beginRadio(seedSongId: String) {
+        radioSeedId = seedSongId
+        radioQueueSeen = false
+        dismissedTailId = null
+        exhaustedTail = null
+    }
+
+    /**
+     * Removes the upcoming songs Keep playing added. Nothing more is added to this queue until
+     * its last song changes (a new queue, or songs the user adds).
+     */
+    fun clearAddedSongs() {
+        val engine = playerEngine ?: return
+        if (engine.isTransitionRunning() || engine.isUsingWindowedQueue()) return
+        val player = engine.masterPlayer
+        val added = _addedMediaIds.value
+        if (added.isEmpty()) return
+        val firstUpcoming = player.currentMediaItemIndex + 1
+        var end = player.mediaItemCount
+        // Remove runs from the end backwards so earlier indices stay valid.
+        while (end > firstUpcoming) {
+            if (player.getMediaItemAt(end - 1).mediaId !in added) {
+                end--
+                continue
+            }
+            var start = end - 1
+            while (start > firstUpcoming && player.getMediaItemAt(start - 1).mediaId in added) start--
+            player.removeMediaItems(start, end)
+            end = start
+        }
+        dismissedTailId = lastIdInPlayOrder(player)
+        pendingBatch = null
+        pruneAddedIds(player)
+    }
+
+    /** The queue, the current song, the repeat mode, a crossfade or the setting changed. */
+    fun onPlaybackChanged() {
+        val engine = playerEngine ?: return
+        val player = engine.masterPlayer
+        if (_addedMediaIds.value.isNotEmpty()) pruneAddedIds(player)
+        if (!engine.isTransitionRunning() && !engine.isUsingWindowedQueue()) {
+            pendingBatch?.let { (tail, songs) ->
+                pendingBatch = null
+                append(engine, tail, songs)
+            }
+        }
+        settleJob?.cancel()
+        settleJob = null
+        if (fetch.isRunning || queueTailToExtend(engine, player) == null) return
+        val launchScope = scope ?: return
+        // Playback sets the first song alone and attaches the rest of a long queue moments
+        // later; deciding only once the queue has settled keeps the batch from landing in it.
+        settleJob = launchScope.launch {
+            delay(QUEUE_SETTLE_MS)
+            startFetch()
+        }
+    }
+
+    /** The end of the queue (last song, queue length) when it should get more songs now. */
+    private fun queueTailToExtend(engine: DualPlayerEngine, player: Player): Pair<String, Int>? {
+        val state = KeepPlayingQueueState(
+            itemCount = player.mediaItemCount,
+            remainingAfterCurrent = remainingAfterCurrent(player, limit = KeepPlayingPolicy.TRIGGER_TAIL),
+            repeatMode = player.repeatMode,
+            circularQueuePlayback = engine.circularQueuePlayback,
+            queueInTransition = engine.isTransitionRunning() || engine.isUsingWindowedQueue(),
+        )
+        if (!KeepPlayingPolicy.shouldExtend(isActive(player), state)) return null
+        val lastId = lastIdInPlayOrder(player) ?: return null
+        if (lastId == dismissedTailId) return null
+        return (lastId to player.mediaItemCount).takeIf { it != exhaustedTail }
+    }
+
+    private fun startFetch() {
+        val engine = playerEngine ?: return
+        val player = engine.masterPlayer
+        if (fetch.isRunning) return
+        val tail = queueTailToExtend(engine, player) ?: return
+        val tailIds = tailIdsInPlayOrder(player, KeepPlayingPolicy.SEED_COUNT)
+        val excludedIds = HashSet<String>(player.mediaItemCount + sessionAddedIds.size).apply {
+            for (i in 0 until player.mediaItemCount) add(player.getMediaItemAt(i).mediaId)
+            addAll(sessionAddedIds)
+        }
+        val launchScope = scope ?: return
+        fetch.launch(launchScope) {
+            val songs = try {
+                keepPlayingEngine.continuationFor(tailIds, excludedIds, KeepPlayingPolicy.BATCH_SIZE)
+            } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                Timber.tag(TAG).w(e, "Could not choose songs to keep playing")
+                emptyList()
+            }
+            val currentEngine = playerEngine ?: return@launch
+            if (currentEngine.isTransitionRunning() || currentEngine.isUsingWindowedQueue()) {
+                pendingBatch = tail to songs
+            } else {
+                append(currentEngine, tail, songs)
+            }
+            // Changes made while this job ran were not looked at; check once it has finished.
+            launchScope.launch { onPlaybackChanged() }
+        }
+    }
+
+    private fun append(engine: DualPlayerEngine, tail: Pair<String, Int>, songs: List<Song>) {
+        val player = engine.masterPlayer
+        if (songs.isEmpty()) {
+            exhaustedTail = tail
+            return
+        }
+        // The queue changed while the songs were chosen (new queue, edits, Keep playing off).
+        if (!isActive(player) || lastIdInPlayOrder(player) != tail.first || player.mediaItemCount != tail.second) {
+            return
+        }
+        val queuedIds = HashSet<String>(player.mediaItemCount).apply {
+            for (i in 0 until player.mediaItemCount) add(player.getMediaItemAt(i).mediaId)
+        }
+        val fresh = songs.filter { it.id !in queuedIds }
+        if (fresh.isEmpty()) {
+            exhaustedTail = tail
+            return
+        }
+        val endedAtLastSong = player.playbackState == Player.STATE_ENDED
+        val firstNewIndex = player.mediaItemCount
+        player.addMediaItems(fresh.map(MediaItemBuilder::build))
+        if (endedAtLastSong && player.playWhenReady) player.seekTo(firstNewIndex, 0L)
+
+        for (song in fresh) sessionAddedIds += song.id
+        while (sessionAddedIds.size > MAX_SESSION_ADDED) sessionAddedIds.remove(sessionAddedIds.first())
+        _addedMediaIds.value = _addedMediaIds.value + fresh.map { it.id }
+        exhaustedTail = null
+        Timber.tag(TAG).d("Added %d songs to keep playing", fresh.size)
+    }
+
+    private fun isActive(player: Player): Boolean = enabled || isRadioQueue(player)
+
+    private fun isRadioQueue(player: Player): Boolean {
+        val seed = radioSeedId ?: return false
+        val first = if (player.mediaItemCount > 0) player.getMediaItemAt(0).mediaId else null
+        if (first == seed) {
+            radioQueueSeen = true
+            return true
+        }
+        if (radioQueueSeen) {
+            radioSeedId = null
+            radioQueueSeen = false
+        }
+        return false
+    }
+
+    private fun pruneAddedIds(player: Player) {
+        val added = _addedMediaIds.value
+        if (added.isEmpty()) return
+        val queued = HashSet<String>(player.mediaItemCount)
+        for (i in 0 until player.mediaItemCount) {
+            val id = player.getMediaItemAt(i).mediaId
+            if (id in added) queued += id
+        }
+        if (queued.size != added.size) _addedMediaIds.value = queued
+    }
+
+    private fun remainingAfterCurrent(player: Player, limit: Int): Int {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return 0
+        var index = player.currentMediaItemIndex
+        var remaining = 0
+        while (remaining < limit) {
+            index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
+            if (index == C.INDEX_UNSET) break
+            remaining++
+        }
+        return remaining
+    }
+
+    private fun lastIdInPlayOrder(player: Player): String? {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return null
+        val last = timeline.getLastWindowIndex(player.shuffleModeEnabled)
+        return if (last == C.INDEX_UNSET) null else player.getMediaItemAt(last).mediaId
+    }
+
+    /** Up to [count] ids from the end of the queue in play order, the last song last. */
+    private fun tailIdsInPlayOrder(player: Player, count: Int): List<String> {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+        val ids = ArrayList<String>(count)
+        var index = timeline.getLastWindowIndex(player.shuffleModeEnabled)
+        while (index != C.INDEX_UNSET && ids.size < count) {
+            ids += player.getMediaItemAt(index).mediaId
+            index = timeline.getPreviousWindowIndex(index, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled)
+        }
+        ids.reverse()
+        return ids
+    }
+
+    private companion object {
+        const val TAG = "KeepPlaying"
+        const val MAX_SESSION_ADDED = 500
+        const val QUEUE_SETTLE_MS = 3_000L
+    }
+}

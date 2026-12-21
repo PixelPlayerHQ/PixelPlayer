@@ -41,6 +41,10 @@ import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Radio
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.KeepPlayingViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -135,7 +139,9 @@ fun SongInfoBottomSheet(
         customMetadataChanges: CustomMetadataChanges
     ) -> Unit,
     removeFromListTrigger: () -> Unit,
-    songInfoViewModel: SongInfoBottomSheetViewModel = hiltViewModel()
+    songInfoViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
+    playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
+    keepPlayingViewModel: KeepPlayingViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     var showEditSheet by remember { mutableStateOf(false) }
@@ -672,6 +678,25 @@ fun SongInfoBottomSheet(
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
+                                            }
+                                        }
+
+                                        item {
+                                            val radioQueueName = stringResource(R.string.keep_playing_radio_queue_name, song.title)
+                                            FilledTonalButton(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 66.dp),
+                                                shape = CircleShape,
+                                                onClick = {
+                                                    keepPlayingViewModel.beginRadio(song)
+                                                    playerViewModel.playSongs(listOf(song), song, queueName = radioQueueName)
+                                                    onDismiss()
+                                                },
+                                            ) {
+                                                Icon(Icons.Rounded.Radio, contentDescription = null)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(stringResource(R.string.keep_playing_start_radio))
                                             }
                                         }
 

@@ -161,6 +161,7 @@ constructor(
         val LIBRARY_TABS_GENRES_MIGRATED = booleanPreferencesKey("library_tabs_genres_migrated")
         val IS_FOLDER_FILTER_ACTIVE = booleanPreferencesKey("is_folder_filter_active")
         val IS_FOLDERS_PLAYLIST_VIEW = booleanPreferencesKey("is_folders_playlist_view")
+        val PLAYLIST_SEARCH_ENABLED = booleanPreferencesKey("playlist_search_enabled")
         val HIDE_LOCAL_MEDIA = booleanPreferencesKey("hide_local_media")
         val FOLDERS_SOURCE = stringPreferencesKey("folders_source")
         val NAVIDROME_SELECTED_MUSIC_FOLDER_IDS =
@@ -1394,6 +1395,18 @@ constructor(
     suspend fun setPlaylistsSortOption(optionKey: String) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.PLAYLISTS_SORT_OPTION] = optionKey
+        }
+    }
+
+    val playlistSearchEnabledFlow: Flow<Boolean> = dataStore.data
+        .map { preferences ->
+            preferences[PreferencesKeys.PLAYLIST_SEARCH_ENABLED] ?: true
+        }
+        .distinctUntilChanged()
+
+    suspend fun setPlaylistSearchEnabled(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAYLIST_SEARCH_ENABLED] = enabled
         }
     }
 

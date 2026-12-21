@@ -744,6 +744,7 @@ fun AppNavigation(
                 )
             }
         }
+        NavigationTransitionBackGuard(navController)
     }
 }
 

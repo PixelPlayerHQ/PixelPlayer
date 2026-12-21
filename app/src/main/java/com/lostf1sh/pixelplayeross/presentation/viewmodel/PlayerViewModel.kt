@@ -2698,6 +2698,8 @@ class PlayerViewModel @Inject constructor(
         mediaControllerPlaybackListener?.let(playerCtrl::removeListener)
         mediaControllerPlaybackListener = object : Player.Listener {
             override fun onPlayerError(error: PlaybackException) {
+                // A decoder fallback retries the same item, so nothing is skipped.
+                if (dualPlayerEngine.isRecoveringFrom(error)) return
                 viewModelScope.launch {
                     _toastEvents.emit(context.getString(R.string.player_error_skipping))
                 }

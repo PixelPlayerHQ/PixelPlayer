@@ -1254,6 +1254,8 @@ class MusicService : MediaSessionService() {
         }
 
         override fun onPlayerError(error: PlaybackException) {
+            // The engine is rebuilding the player to retry this item with another decoder.
+            if (engine.isRecoveringFrom(error)) return
             val player = mediaSession?.player ?: engine.masterPlayer
             Timber.tag(TAG).e(error, "Player error on item %s", player.currentMediaItem?.mediaId)
             AdvancedPerformanceDiagnostics.recordEventIfEnabled(

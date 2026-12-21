@@ -687,7 +687,8 @@ fun FullPlayerContent(
             isQueueActive = isFoldableTwoPane && foldableRightPane == FoldableRightPane.QUEUE,
             onTimerClick = { showTimerSheet = true },
             isTimerActive = isTimerActive || isEndOfTrackTimerActive,
-            onEqualizerClick = onEqualizerClick
+            onEqualizerClick = onEqualizerClick,
+            isLiveStation = RadioStationMedia.isStation(song.id)
         )
     }
 
@@ -1280,7 +1281,8 @@ private fun FullPlayerControlsSection(
     isQueueActive: Boolean,
     onTimerClick: () -> Unit,
     isTimerActive: Boolean,
-    onEqualizerClick: () -> Unit
+    onEqualizerClick: () -> Unit,
+    isLiveStation: Boolean
 ) {
     val stableControlAnimationSpec = remember {
         tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
@@ -1337,7 +1339,24 @@ private fun FullPlayerControlsSection(
             val scheme = LocalMaterialTheme.current
             val repeatMode = repeatModeProvider()
             val isFavorite = isFavoriteProvider()
-            val actions = listOf(
+            val timerAction = PlayerToolbarAction(
+                icon = rememberVectorPainter(Icons.Rounded.Timer),
+                label = stringResource(R.string.presentation_batch_e_cd_sleep_timer),
+                checked = isTimerActive,
+                checkedContainerColor = scheme.secondaryFixed,
+                checkedContentColor = scheme.onSecondaryFixed,
+                onClick = onTimerClick
+            )
+            val equalizerAction = PlayerToolbarAction(
+                icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
+                label = stringResource(R.string.settings_category_equalizer_title),
+                checked = false,
+                checkedContainerColor = scheme.primary,
+                checkedContentColor = scheme.onPrimary,
+                onClick = onEqualizerClick
+            )
+            // A live station has no queue order, repeat, lyrics or library favorite.
+            val actions = if (isLiveStation) listOf(timerAction, equalizerAction) else listOf(
                 PlayerToolbarAction(
                     icon = painterResource(R.drawable.rounded_shuffle_24),
                     label = stringResource(R.string.cd_shuffle),
@@ -1384,22 +1403,8 @@ private fun FullPlayerControlsSection(
                     checkedContentColor = scheme.onPrimary,
                     onClick = onQueueClick
                 ),
-                PlayerToolbarAction(
-                    icon = rememberVectorPainter(Icons.Rounded.Timer),
-                    label = stringResource(R.string.presentation_batch_e_cd_sleep_timer),
-                    checked = isTimerActive,
-                    checkedContainerColor = scheme.secondaryFixed,
-                    checkedContentColor = scheme.onSecondaryFixed,
-                    onClick = onTimerClick
-                ),
-                PlayerToolbarAction(
-                    icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
-                    label = stringResource(R.string.settings_category_equalizer_title),
-                    checked = false,
-                    checkedContainerColor = scheme.primary,
-                    checkedContentColor = scheme.onPrimary,
-                    onClick = onEqualizerClick
-                )
+                timerAction,
+                equalizerAction
             )
             PlayerControlsToolbar(
                 actions = actions,

@@ -64,8 +64,8 @@ class RadioRepository @Inject constructor(
                     "order" to "stationcount",
                     "reverse" to "true",
                     "hidebroken" to "true",
-                    // Ask for more than shown: places and filler words are dropped.
-                    "limit" to (limit * 3).toString(),
+                    // Ask for more than shown: only known genres become chips.
+                    "limit" to (limit * 6).toString(),
                 )
             )
         ).take(limit)

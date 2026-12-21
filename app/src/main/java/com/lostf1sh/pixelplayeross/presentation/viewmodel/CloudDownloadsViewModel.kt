@@ -76,6 +76,18 @@ class CloudDownloadsViewModel @Inject constructor(
             initialValue = CloudDownloadsUiState()
         )
 
+    init {
+        viewModelScope.launch {
+            try {
+                repository.resumePendingDownloads()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep the screen usable; the next download action retries the queue.
+            }
+        }
+    }
+
     fun remove(download: OfflineDownload) {
         viewModelScope.launch { repository.remove(download.sourceUri) }
     }

@@ -226,11 +226,11 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
-    lateinit var syncManager: SyncManager
+    lateinit var syncManager: dagger.Lazy<SyncManager>
     @Inject
-    lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
+    lateinit var autoMediaBrowseTree: dagger.Lazy<AutoMediaBrowseTree>
     @Inject
-    lateinit var appIconSwitcher: AppIconSwitcher
+    lateinit var appIconSwitcher: dagger.Lazy<AppIconSwitcher>
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val _pendingUpdatesNavigation = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -266,7 +266,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // Recents shows this task with MainActivity's (default) icon; match the chosen one.
-        lifecycleScope.launch { appIconSwitcher.current().showInRecents(this@MainActivity) }
+        lifecycleScope.launch {
+            withContext(Dispatchers.IO) { appIconSwitcher.get().current() }.showInRecents(this@MainActivity)
+        }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -322,7 +324,7 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 userPreferencesRepository.setInitialSetupDone(true)
                 Timber.tag("PixelPlayerBenchmark").i("Enqueueing benchmark database rebuild")
-                syncManager.rebuildDatabase()
+                syncManager.get().rebuildDatabase()
                 delay(1_500L)
                 playerViewModel.prepareBenchmarkPlayerFromLibrary()
             }
@@ -589,7 +591,7 @@ class MainActivity : ComponentActivity() {
         val query = intent.getStringExtra(SearchManager.QUERY).orEmpty().trim()
         val request = AutoVoiceRequest.from(query, intent.extras)
         lifecycleScope.launch {
-            val queue = autoMediaBrowseTree.voiceQueue(request)
+            val queue = autoMediaBrowseTree.get().voiceQueue(request)
             if (queue == null) {
                 playerViewModel.sendToast(
                     if (query.isEmpty()) getString(R.string.no_valid_songs)
@@ -1232,12 +1234,7 @@ class MainActivity : ComponentActivity() {
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                     ) {
-                        val currentSongId by remember {
-                            playerViewModel.stablePlayerState
-                                .map { it.currentSong?.id }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = null)
-                        val showPlayerContentArea = currentSongId != null
+                        val showPlayerContentArea = showPlayerContentInitially
                         val navBarElevation = 3.dp
 
                         val animatedNavBarCornerRadius = animateDpAsState(

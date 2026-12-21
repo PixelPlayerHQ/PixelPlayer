@@ -4,9 +4,9 @@
 
 -keepattributes Signature, InnerClasses, EnclosingMethod, AnnotationDefault, *Annotation*
 
--keep class com.kyant.taglib.** { *; }
-
--keep class org.jaudiotagger.tag.** { *; }
+# jaudiotagger resolves ID3v2 frame bodies reflectively by frame id; narrow from org.jaudiotagger.tag.**
+-keep class org.jaudiotagger.tag.id3.framebody.** { *; }
+-keep class org.jaudiotagger.tag.id3.ID3Tags { *; }
 -dontwarn org.jaudiotagger.**
 
 -dontwarn java.awt.**
@@ -15,19 +15,18 @@
 -dontwarn javax.swing.filechooser.FileFilter
 -dontwarn javax.lang.model.**
 
--keep class androidx.media3.decoder.ffmpeg.** { *; }
--keep class androidx.media3.exoplayer.ffmpeg.** { *; }
-
--keep class androidx.media3.decoder.midi.** { *; }
--keep class com.jsyn.** { *; }
--keep class com.softsynth.** { *; }
+# Media3 (media3-exoplayer, media3-ffmpeg-decoder), TagLib, Glance, and Gson 2.14.0 ship their own
+# consumer ProGuard rules covering FfmpegAudioRenderer, FfmpegAudioDecoder, MidiRenderer, native
+# methods, ActionCallback, and TypeToken. Keep only warnings for desktop-only transitive refs.
 -dontwarn com.jsyn.**
 -dontwarn com.softsynth.**
 
--keepclassmembers class com.lostf1sh.pixelplayeross.data.model.** { *; }
-
--keep class com.google.gson.reflect.TypeToken { *; }
--keep class * extends com.google.gson.reflect.TypeToken
+# Gson accesses fields & constructors on model classes without @SerializedName; allow R8 to shrink
+# unused synthetic Kotlin methods (copy$default, componentN, unused getters).
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.model.** {
+    <fields>;
+    <init>(...);
+}
 
 -keep class com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry { *; }
 -keep class com.lostf1sh.pixelplayeross.data.backup.model.** { *; }
@@ -42,8 +41,7 @@
 -keep class com.lostf1sh.pixelplayeross.data.database.TransitionRuleEntity { *; }
 -keep class com.lostf1sh.pixelplayeross.data.database.AudioBookmarkEntity { *; }
 
--keep class io.ktor.server.engine.** { *; }
--keep class io.ktor.server.cio.** { *; }
+# Ktor CIO server is started programmatically via embeddedServer(CIO, ...); no config reflection.
 -dontwarn io.ktor.**
 -dontwarn kotlinx.coroutines.**
 -dontwarn org.slf4j.**
@@ -55,8 +53,6 @@
 
 -keep class net.sourceforge.pinyin4j.** { *; }
 -dontwarn net.sourceforge.pinyin4j.**
-
--keep class * extends androidx.glance.appwidget.action.ActionCallback { <init>(); }
 
 -assumenosideeffects class timber.log.Timber {
     public static void v(...);

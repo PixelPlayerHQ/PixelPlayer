@@ -88,6 +88,10 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.CollagePattern
 import com.lostf1sh.pixelplayeross.presentation.components.AlbumArtCollage
+import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWideRowPadding
+import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWideWeight
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageHeight
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollagePadding
 import com.lostf1sh.pixelplayeross.presentation.components.BetaInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.ChangelogBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DailyMixSection
@@ -430,10 +434,10 @@ fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = HomeCollageWideRowPadding),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(modifier = Modifier.weight(0.46f)) {
+                            Box(modifier = Modifier.weight(1f - HomeCollageWideWeight)) {
                                 YourMixHeader(
                                     song = yourMixSubtitle,
                                     isShuffleEnabled = isShuffleEnabled,
@@ -442,13 +446,15 @@ fun HomeScreen(
                                     }
                                 )
                             }
-                            Box(modifier = Modifier.weight(0.54f)) {
+                            Box(modifier = Modifier.weight(HomeCollageWideWeight)) {
                                 AlbumArtCollage(
                                     modifier = Modifier.fillMaxWidth(),
                                     songs = yourMixSongs,
-                                    padding = 12.dp,
-                                    height = 290.dp,
+                                    padding = homeCollagePadding(useNavigationRail = true),
+                                    height = homeCollageHeight(useNavigationRail = true),
                                     pattern = activePattern,
+                                    motion = settingsUiState.collageMotion,
+                                    spacing = settingsUiState.collageSpacing,
                                     onSongLongClick = { song ->
                                         songForOptions = HomeSongOptions(
                                             song, yourMixSongs, yourMixQueueName, playFromLibrary = usesFallbackHomeMix
@@ -499,9 +505,11 @@ fun HomeScreen(
                         AlbumArtCollage(
                             modifier = Modifier.fillMaxWidth(),
                             songs = yourMixSongs,
-                            padding = 14.dp,
-                            height = 400.dp,
+                            padding = homeCollagePadding(useNavigationRail = false),
+                            height = homeCollageHeight(useNavigationRail = false),
                             pattern = activePattern,
+                            motion = settingsUiState.collageMotion,
+                            spacing = settingsUiState.collageSpacing,
                             onSongLongClick = { song ->
                                 songForOptions = HomeSongOptions(
                                     song, yourMixSongs, yourMixQueueName, playFromLibrary = usesFallbackHomeMix

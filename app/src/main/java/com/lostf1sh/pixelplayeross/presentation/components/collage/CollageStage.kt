@@ -1,0 +1,290 @@
+package com.lostf1sh.pixelplayeross.presentation.components.collage
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import com.lostf1sh.pixelplayeross.data.preferences.CollageMotion
+import com.lostf1sh.pixelplayeross.data.preferences.CollageSpacing
+import kotlin.math.PI
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** How fast everything moves, relative to gentle; 0 freezes the collage in its first pose. */
+internal fun CollageMotion.rate(): Float = when (this) {
+    CollageMotion.STILL -> 0f
+    CollageMotion.GENTLE -> 1f
+    CollageMotion.LIVELY -> 2.6f
+}
+
+/** Degrees per second a spinning piece turns at gentle speed. */
+private const val SPIN_DEGREES_PER_SECOND = 12f
+
+/**
+ * One clock for everything that moves, in seconds. It only runs while [running] and the screen is
+ * resumed, and accumulates its own delta, so pausing never makes a piece jump. The value is a
+ * plain state read from graphics layers and layout blocks: ticking it redraws or relays out the
+ * pieces but never recomposes anything.
+ */
+@Composable
+internal fun rememberCollageClock(running: Boolean): () -> Float {
+    val time = remember { mutableFloatStateOf(0f) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(running, owner) {
+        if (!running) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var last = withFrameNanos { it }
+            while (true) {
+                val now = withFrameNanos { it }
+                time.floatValue += (now - last) / 1_000_000_000f
+                last = now
+            }
+        }
+    }
+    return remember { { time.floatValue } }
+}
+
+/** 0 -> 1 -> 0 with a pause at each end, so a morph rests on each of its shapes. */
+private fun morphProgress(cycle: Float, phase: Float): Float {
+    val raw = 0.5f + 0.75f * sin(2f * PI.toFloat() * (cycle + phase))
+    val t = raw.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
+/**
+ * Lays a pattern out on a square stage, centred in the space it is given.
+ *
+ * Every piece clips and hit-tests on its own outline (the clip comes before the click), so a
+ * touch lands on exactly the shape it is on, never on the empty corner of a neighbour's box.
+ * Pieces only ever shrink (a press, a breath) or fade in, never grow past their slot, and the
+ * resizing grids move along tracks that keep a gap between cells, so the clearance the layout
+ * guarantees holds through every animation.
+ *
+ * @param rate speed of the motion relative to gentle; 0 holds every piece in its first pose.
+ * @param clock seconds of motion; read only while drawing and laying out.
+ */
+@Composable
+internal fun CollageStage(
+    layout: CollageLayout,
+    spacing: CollageSpacing,
+    rate: Float,
+    clock: () -> Float,
+    animateEntrance: Boolean,
+    modifier: Modifier = Modifier,
+    onSlotClick: ((Int) -> Unit)? = null,
+    onSlotLongClick: ((Int) -> Unit)? = null,
+    longClickLabel: String? = null,
+    slotDescription: (Int) -> String? = { null },
+    slotContent: @Composable (Int) -> Unit,
+) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val side = minOf(maxWidth, maxHeight)
+        // One value for the cycle of everything periodic: the grids' breathing and the morphs.
+        val cycle: () -> Float = remember(clock, rate) { { clock() * rate / CollageLayouts.CYCLE_SECONDS } }
+        // The rectangles of resizing grids are worked out once per frame, not once per piece.
+        val dynamicRects: State<List<SlotRect>>? = if (layout.isDynamic) {
+            remember(layout, cycle) { derivedStateOf { layout.rects(cycle()) } }
+        } else {
+            null
+        }
+        Box(Modifier.size(side)) {
+            layout.slots.forEachIndexed { index, slot ->
+                CollageSlotItem(
+                    index = index,
+                    slot = slot,
+                    side = side,
+                    scale = spacing.shapeScale,
+                    rate = rate,
+                    clock = clock,
+                    cycle = cycle,
+                    dynamicRect = dynamicRects?.let { rects -> { rects.value.getOrNull(index) } },
+                    animateEntrance = animateEntrance,
+                    onClick = onSlotClick?.let { click -> { click(index) } },
+                    onLongClick = onSlotLongClick?.let { longClick -> { longClick(index) } },
+                    longClickLabel = longClickLabel,
+                    description = slotDescription(index),
+                    content = { slotContent(index) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CollageSlotItem(
+    index: Int,
+    slot: CollageSlot,
+    side: Dp,
+    scale: Float,
+    rate: Float,
+    clock: () -> Float,
+    cycle: () -> Float,
+    dynamicRect: (() -> SlotRect?)?,
+    animateEntrance: Boolean,
+    onClick: (() -> Unit)?,
+    onLongClick: (() -> Unit)?,
+    longClickLabel: String?,
+    description: String?,
+    content: @Composable () -> Unit,
+) {
+    val spinMask = remember(slot.shape, slot.motion) {
+        if (slot.motion == SlotMotion.SPIN) CollageShapes.mask(slot.shape) else null
+    }
+    val morphMask = remember(slot.shape, slot.morphTo) {
+        slot.morphTo?.let { CollageShapes.morph(slot.shape, it) }
+    }
+    val fixedShape = remember(slot.shape) { CollageShapes.fixedShape(slot.shape) }
+    val scope = rememberCoroutineScope()
+
+    // Fades and grows into place without overshoot: a bounce would carry a piece past its slot.
+    val entrance = remember { Animatable(if (animateEntrance) 0f else 1f) }
+    LaunchedEffect(animateEntrance) {
+        if (animateEntrance && entrance.value < 1f) {
+            delay(index * 55L)
+            entrance.animateTo(1f, spring(stiffness = Spring.StiffnessLow))
+        } else {
+            entrance.snapTo(1f)
+        }
+    }
+
+    // A tap gives a spinning piece a push that eases to rest.
+    val kick = remember { Animatable(0f) }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val press = animateFloatAsState(
+        targetValue = if (pressed) 0.92f else 1f,
+        animationSpec = spring(stiffness = Spring.StiffnessMedium),
+        label = "collagePress",
+    )
+
+    val sidePx = with(LocalDensity.current) { side.toPx() }
+    val staticRect = remember(slot) { SlotRect(slot.cx, slot.cy, slot.w, slot.h) }
+    // Where the piece is right now, in pixels: left, top, width, height. Pieces of a resizing grid
+    // read this during layout, so the artwork re-crops to every size the cell passes through.
+    val rectPx: () -> IntArray = {
+        val r = dynamicRect?.invoke() ?: staticRect
+        val w = r.w * scale * sidePx
+        val h = r.h * scale * sidePx
+        intArrayOf(
+            (r.cx * sidePx - w / 2f).roundToInt(),
+            (r.cy * sidePx - h / 2f).roundToInt(),
+            w.roundToInt().coerceAtLeast(1),
+            h.roundToInt().coerceAtLeast(1),
+        )
+    }
+
+    val phase = index * 0.37f
+    val degreesPerSecond = SPIN_DEGREES_PER_SECOND * rate * (0.14f / (slot.w / 2f)).coerceIn(0.6f, 1.4f)
+
+    Box(
+        Modifier
+            .offset { rectPx().let { IntOffset(it[0], it[1]) } }
+            .layout { measurable, _ ->
+                val rect = rectPx()
+                val placeable = measurable.measure(Constraints.fixed(rect[2], rect[3]))
+                layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+            }
+            .graphicsLayer {
+                val e = entrance.value.coerceIn(0f, 1f)
+                var s = (0.6f + 0.4f * e) * press.value
+                alpha = e
+                when (slot.motion) {
+                    SlotMotion.SPIN -> shape = spinMask!!.shapeAt(
+                        (slot.dir * clock() * degreesPerSecond + phase * 100f + kick.value) % 360f
+                    )
+                    SlotMotion.MORPH -> shape = morphMask!!.shapeAt(morphProgress(cycle(), phase))
+                    SlotMotion.SWAY -> {
+                        shape = fixedShape
+                        rotationZ = CollageLayouts.MAX_SWAY_DEGREES * 0.9f *
+                            sin(2f * PI.toFloat() * (cycle() * 0.8f + phase))
+                    }
+                    SlotMotion.BREATHE -> {
+                        shape = fixedShape
+                        // Shrinks to 94% and back: never past the slot.
+                        s *= 1f - 0.06f * (0.5f + 0.5f * sin(2f * PI.toFloat() * (cycle() * 0.8f + phase)))
+                    }
+                    SlotMotion.NONE -> shape = fixedShape
+                }
+                scaleX = s
+                scaleY = s
+                clip = true
+            }
+            .then(
+                if (onClick != null) {
+                    Modifier
+                        .semantics { if (description != null) contentDescription = description }
+                        .combinedClickable(
+                            interactionSource = interaction,
+                            indication = null,
+                            role = Role.Button,
+                            onLongClickLabel = longClickLabel,
+                            onLongClick = onLongClick,
+                        ) {
+                            if (slot.motion == SlotMotion.SPIN && degreesPerSecond > 0f) {
+                                scope.launch {
+                                    kick.animateTo(
+                                        kick.value + 140f * slot.dir,
+                                        spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessVeryLow),
+                                    )
+                                }
+                            }
+                            onClick()
+                        }
+                } else {
+                    Modifier
+                }
+            )
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    ) {
+        content()
+    }
+}
+
+/** Fills used by the collage's placeholders, cycling through the palette's accent containers. */
+@Composable
+internal fun collagePlaceholderColors(): List<Pair<Color, Color>> {
+    val c = MaterialTheme.colorScheme
+    return listOf(
+        c.primaryContainer to c.onPrimaryContainer,
+        c.tertiaryContainer to c.onTertiaryContainer,
+        c.secondaryContainer to c.onSecondaryContainer,
+        c.primary to c.onPrimary,
+        c.tertiary to c.onTertiary,
+        c.secondary to c.onSecondary,
+    )
+}

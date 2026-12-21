@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.presentation.utils.rememberSystemAnimationsEnabled
 import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
 import kotlinx.collections.immutable.ImmutableList
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -150,7 +151,7 @@ fun RecapHomeCard(
 ) {
     val container = MaterialTheme.colorScheme.primary
     val content = MaterialTheme.colorScheme.onPrimary
-    val motionEnabled = rememberRecapMotionEnabled()
+    val motionEnabled = rememberSystemAnimationsEnabled()
 
     Box(
         modifier = modifier

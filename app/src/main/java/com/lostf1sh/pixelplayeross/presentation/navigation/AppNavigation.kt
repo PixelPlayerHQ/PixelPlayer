@@ -53,6 +53,7 @@ import com.lostf1sh.pixelplayeross.presentation.screens.LibraryScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.MashupScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.NavBarCornerRadiusScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.CollageSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.RecentlyPlayedScreen
 
@@ -292,6 +293,24 @@ fun AppNavigation(
                         playerViewModel = playerViewModel,
                         onBackClick = { navController.popBackStack() }
                     )
+                }
+            }
+            composable(
+                route = Screen.CollageSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        CollageSettingsScreen(
+                            highlightKey = highlightKey,
+                            onBackClick = { navController.popBackStack() }
+                        )
+                    }
                 }
             }
             composable(

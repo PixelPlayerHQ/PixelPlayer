@@ -279,6 +279,8 @@ constructor(
 
         val COLLAGE_PATTERN = stringPreferencesKey("collage_pattern")
         val COLLAGE_AUTO_ROTATE = booleanPreferencesKey("collage_auto_rotate")
+        val COLLAGE_MOTION = stringPreferencesKey("collage_motion")
+        val COLLAGE_SPACING = stringPreferencesKey("collage_spacing")
         val SIDEBAR_SHORTCUTS = stringSetPreferencesKey("sidebar_shortcuts")
 
         val LAST_PLAYLIST_ID = stringPreferencesKey("last_playlist_id")
@@ -2330,6 +2332,28 @@ constructor(
     suspend fun setCollageAutoRotate(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.COLLAGE_AUTO_ROTATE] = enabled
+        }
+    }
+
+    val collageMotionFlow: Flow<CollageMotion> =
+        dataStore.data.map { preferences ->
+            CollageMotion.fromStorageKey(preferences[PreferencesKeys.COLLAGE_MOTION])
+        }
+
+    suspend fun setCollageMotion(motion: CollageMotion) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COLLAGE_MOTION] = motion.storageKey
+        }
+    }
+
+    val collageSpacingFlow: Flow<CollageSpacing> =
+        dataStore.data.map { preferences ->
+            CollageSpacing.fromStorageKey(preferences[PreferencesKeys.COLLAGE_SPACING])
+        }
+
+    suspend fun setCollageSpacing(spacing: CollageSpacing) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COLLAGE_SPACING] = spacing.storageKey
         }
     }
 

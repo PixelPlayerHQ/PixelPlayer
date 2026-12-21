@@ -22,6 +22,10 @@ sealed class Screen(val route: String) {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "palette_style_settings?highlightKey=$highlightKey" else "palette_style_settings"
     }
+    object CollageSettings : Screen("collage_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "collage_settings?highlightKey=$highlightKey" else "collage_settings"
+    }
     object Experimental : Screen("experimental_settings?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "experimental_settings?highlightKey=$highlightKey" else "experimental_settings"

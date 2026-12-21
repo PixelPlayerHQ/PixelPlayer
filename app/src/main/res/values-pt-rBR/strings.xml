@@ -315,16 +315,6 @@
     <string name="add_bookmark_use_lyric_line">Usar linha da letra</string>
     <string name="add_bookmark_default_name">Marcador @ %1$s</string>
 
-    <string name="collage_pattern_cosmic_swirl">Redemoinho cósmico</string>
-    <string name="collage_pattern_honeycomb_groove">Ritmo em colmeia</string>
-    <string name="collage_pattern_vinyl_stack">Pilha de vinis</string>
-    <string name="collage_pattern_pixel_mosaic">Mosaico de pixels</string>
-    <string name="collage_pattern_stardust_scatter">Chuva de poeira estelar</string>
-    <string name="collage_pattern_soft_orbit">Órbita suave</string>
-    <string name="collage_pattern_arrow_fanfare">Fanfara de setas</string>
-    <string name="collage_pattern_sunny_bloom">Flor ao sol</string>
-    <string name="collage_pattern_pixel_cookie">Biscoito pixelado</string>
-    <string name="collage_pattern_heart_garden">Jardim de corações</string>
 
     <string name="setcat_group_local_albums_by_title">Agrupar álbuns locais por título</string>
     <string name="setcat_group_local_albums_by_title_subtitle">Combina faixas locais com o mesmo título de álbum, mesmo quando os artistas do álbum são diferentes. Isso também pode combinar álbuns diferentes com o mesmo título.</string>

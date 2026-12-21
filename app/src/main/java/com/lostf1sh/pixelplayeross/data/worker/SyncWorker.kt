@@ -138,6 +138,21 @@ internal suspend fun <T, R> mapConcurrentlySkippingFailures(
     }.awaitAll().filterNotNull()
 }
 
+/**
+ * A scan that skipped songs may still upsert what it read, but it must never drive a
+ * destructive step: a REBUILD replaces the whole local library with the scan result, so a
+ * partial scan would delete every skipped song (favorites and lyrics included).
+ */
+internal fun canCommitLocalScan(rebuild: Boolean, skippedCount: Int): Boolean =
+    !rebuild || skippedCount == 0
+
+/**
+ * The sync watermark and the one-shot rescan flags only advance after a complete scan.
+ * Advancing them past a skipped song would exclude it from later incremental scans (its
+ * timestamps fall behind the watermark) and its stored row would never be refreshed.
+ */
+internal fun shouldAdvanceSyncWatermark(skippedCount: Int): Boolean = skippedCount == 0
+
 private fun isDefaultMetadata(value: String): Boolean {
     val lower = value.trim().lowercase(Locale.ROOT)
     return lower.isEmpty() ||
@@ -277,10 +292,21 @@ constructor(
                     var hasUnindexedSongs = false
                     if (syncMode != SyncMode.REBUILD) {
                         val localSongIds = musicDao.getAllMediaStoreSongIds().toHashSet()
-                        val mediaStoreIds = fetchMediaStoreIds(directoryResolver)
+                        val mediaStoreSnapshot = fetchMediaStoreIds(directoryResolver)
+                        val mediaStoreIds = mediaStoreSnapshot.ids
                         hasUnindexedSongs = mediaStoreIds.any { it !in localSongIds }
 
-                        val deletedIds = localSongIds - mediaStoreIds
+                        // An incomplete ID snapshot cannot tell a deleted file from a
+                        // row whose ID could not be read; deleting on it would remove
+                        // stored songs (with favorites and lyrics) that still exist.
+                        val deletedIds = if (mediaStoreSnapshot.complete) {
+                            localSongIds - mediaStoreIds
+                        } else {
+                            Timber.tag(TAG).w(
+                                "MediaStore ID snapshot incomplete; skipping deleted-song cleanup this run"
+                            )
+                            emptySet()
+                        }
 
                         if (deletedIds.isNotEmpty()) {
                             Timber.tag(TAG)
@@ -337,7 +363,7 @@ constructor(
 
                     val progressBatchSize = 50
 
-                    val songsToInsert = fetchMusicFromMediaStore(
+                    val scanFetch = fetchMusicFromMediaStore(
                         fetchTimestamp,
                         syncPlan.forceMetadata,
                         directoryResolver,
@@ -358,8 +384,21 @@ constructor(
                         )
                     }
 
+                    val songsToInsert = scanFetch.songs
+                    val scanIncomplete = !shouldAdvanceSyncWatermark(scanFetch.skippedCount)
                     Timber.tag(TAG)
                         .i("Fetched ${songsToInsert.size} new/modified songs from MediaStore.")
+
+                    if (!canCommitLocalScan(syncPlan.resetExistingLocalData, scanFetch.skippedCount)) {
+                        // Committing a partial REBUILD would replace the library with
+                        // only the songs that read cleanly. Keep the stored library and
+                        // let WorkManager retry instead.
+                        Timber.tag(TAG).w(
+                            "REBUILD scan skipped ${scanFetch.skippedCount} song(s); " +
+                                "keeping the stored library and retrying"
+                        )
+                        return@withContext Result.retry()
+                    }
 
                     val indexedSongs = if (songsToInsert.isNotEmpty()) {
                         val allExistingArtists =
@@ -409,28 +448,38 @@ constructor(
                             )
                         )
                     }
-                    if (!persistLocalScan(indexedSongs, syncPlan.resetExistingLocalData, albumGrouping)) {
+                    if (!persistLocalScan(indexedSongs, syncPlan.resetExistingLocalData, albumGrouping, markGroupingApplied = !scanIncomplete)) {
                         return@withContext Result.retry()
                     }
 
-                    if (rescanRequired) {
-                        userPreferencesRepository.clearArtistSettingsRescanRequired()
-                    }
-
-                    if (directoryRulesChanged) {
-                        userPreferencesRepository.markDirectoryRulesVersionApplied(
-                            directoryRulesVersion
+                    if (scanIncomplete) {
+                        // Songs were skipped: keep the watermark and every one-shot
+                        // rescan flag where they are so the next scan re-reads them
+                        // instead of leaving their stored rows stale forever.
+                        Timber.tag(TAG).w(
+                            "Scan skipped ${scanFetch.skippedCount} song(s); " +
+                                "not advancing the sync watermark"
                         )
-                    }
+                    } else {
+                        if (rescanRequired) {
+                            userPreferencesRepository.clearArtistSettingsRescanRequired()
+                        }
 
-                    userPreferencesRepository.setLastSyncTimestamp(startTime)
-                    if (metadataCharsetRepairPending) {
-                        userPreferencesRepository.setMetadataCharsetRepairVersion(
-                            CURRENT_METADATA_CHARSET_REPAIR_VERSION
-                        )
-                    }
-                    if (embeddedTagScanRequired) {
-                        userPreferencesRepository.setEmbeddedTagScanVersion(CURRENT_EMBEDDED_TAG_SCAN_VERSION)
+                        if (directoryRulesChanged) {
+                            userPreferencesRepository.markDirectoryRulesVersionApplied(
+                                directoryRulesVersion
+                            )
+                        }
+
+                        userPreferencesRepository.setLastSyncTimestamp(startTime)
+                        if (metadataCharsetRepairPending) {
+                            userPreferencesRepository.setMetadataCharsetRepairVersion(
+                                CURRENT_METADATA_CHARSET_REPAIR_VERSION
+                            )
+                        }
+                        if (embeddedTagScanRequired) {
+                            userPreferencesRepository.setEmbeddedTagScanVersion(CURRENT_EMBEDDED_TAG_SCAN_VERSION)
+                        }
                     }
 
                     val endTime = System.currentTimeMillis()
@@ -586,7 +635,8 @@ constructor(
     private suspend fun persistLocalScan(
         indexedSongs: MultiArtistProcessResult?,
         rebuild: Boolean,
-        albumGrouping: LocalAlbumGroupingSettings
+        albumGrouping: LocalAlbumGroupingSettings,
+        markGroupingApplied: Boolean = true
     ): Boolean = localScanCommitMutex.withLock {
         if (userPreferencesRepository.getLocalAlbumGroupingSettings().indexVersion != albumGrouping.indexVersion) {
             return@withLock false
@@ -602,11 +652,17 @@ constructor(
             val (songs, albums, artists, crossRefs) = indexedSongs
             musicDao.incrementalSyncMusicData(songs, albums, artists, crossRefs, deletedSongIds = emptyList())
         }
-        if (albumGrouping.requiresReindex) {
+        if (albumGrouping.requiresReindex && markGroupingApplied) {
             userPreferencesRepository.markLocalAlbumGroupingApplied(albumGrouping.indexVersion)
         }
         true
     }
+
+    /** Songs read cleanly, plus how many rows/files were skipped along the way. */
+    private data class LocalScanFetch(
+        val songs: List<ScannedSong>,
+        val skippedCount: Int
+    )
 
     /**
      * Artist tag values only need to live between file scanning and relationship generation.
@@ -966,7 +1022,7 @@ constructor(
             keepUnchangedAlbumTags: Boolean,
             progressBatchSize: Int,
             onProgress: suspend (current: Int, total: Int, phaseOrdinal: Int) -> Unit
-    ): List<ScannedSong> = traceAsyncSection("SyncWorker.fetchMusicFromMediaStore") {
+    ): LocalScanFetch = traceAsyncSection("SyncWorker.fetchMusicFromMediaStore") {
         val deepScan = forceMetadata
         val genreMap = fetchGenreMap()
 
@@ -1009,6 +1065,7 @@ constructor(
         val selectionArgs = selectionArgsList.toTypedArray()
 
         val rawDataList = mutableListOf<RawSongData>()
+        var skippedRowCount = 0
 
         contentResolver.query(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -1087,8 +1144,10 @@ constructor(
                             )
                         } catch (e: Exception) {
                             // One unreadable MediaStore row (corrupt values, a provider
-                            // hiccup on that row) must not abort the whole sync; the song
-                            // keeps its stored row and is retried on the next scan.
+                            // hiccup on that row) must not abort the whole sync. It is
+                            // counted as skipped so the caller neither rebuilds over it
+                            // nor advances the watermark past it.
+                            skippedRowCount++
                             Timber.tag(TAG).w(e, "Skipping unreadable MediaStore audio row")
                         }
                     }
@@ -1096,7 +1155,7 @@ constructor(
 
         if (rawDataList.isEmpty()) {
             Timber.tag(TAG).i("MediaStore cursor produced 0 raw songs after directory filtering")
-            return@traceAsyncSection emptyList()
+            return@traceAsyncSection LocalScanFetch(emptyList(), skippedRowCount)
         }
 
         val rawSongCount = rawDataList.size
@@ -1126,7 +1185,7 @@ constructor(
             "MediaStore raw=$rawSongCount, songsToProcess=$totalCount, forceProcessAll=$forceProcessAll, resetExistingLocalData=$resetExistingLocalData"
         )
         if (totalCount == 0) {
-            return@traceAsyncSection emptyList()
+            return@traceAsyncSection LocalScanFetch(emptyList(), skippedRowCount)
         }
 
         onProgress(0, totalCount, SyncProgress.SyncPhase.PROCESSING_FILES.ordinal)
@@ -1140,6 +1199,7 @@ constructor(
         }
 
         val songs = mutableListOf<ScannedSong>()
+        val skippedSongCount = AtomicInteger(0)
         for (batch in songsToProcess.chunked(200)) {
             val ids = batch.map { it.id }
             val existingMap = if (resetExistingLocalData) emptyMap() else musicDao.getSongsByIdsForSync(ids).associateBy { it.id }
@@ -1150,6 +1210,7 @@ constructor(
                 items = batch,
                 concurrencyLimit = 4,
                 onFailure = { raw, e ->
+                    skippedSongCount.incrementAndGet()
                     Timber.tag(TAG).w(
                         e,
                         "Skipping song that failed to process: id=${raw.id} path=${raw.filePath}"
@@ -1220,7 +1281,7 @@ constructor(
             songs.addAll(batchResults)
         }
 
-        songs
+        LocalScanFetch(songs, skippedRowCount + skippedSongCount.get())
     }
 
     /**
@@ -1372,11 +1433,17 @@ constructor(
         )
     }
 
+    /** IDs read from MediaStore, and whether every row's ID could be read. */
+    private data class MediaStoreIdSnapshot(val ids: Set<Long>, val complete: Boolean)
+
     /**
      * Fetches all IDs currently available in MediaStore to identify deleted songs.
+     * [MediaStoreIdSnapshot.complete] is false when a row's ID could not be read: that
+     * snapshot must not be used to decide which stored songs were deleted.
      */
-    private fun fetchMediaStoreIds(directoryResolver: DirectoryRuleResolver): Set<Long> {
+    private fun fetchMediaStoreIds(directoryResolver: DirectoryRuleResolver): MediaStoreIdSnapshot {
         val ids = mutableSetOf<Long>()
+        var complete = true
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DATA)
         val (selection, selectionArgs) = buildLocalAudioSelection(minSongDurationMs)
 
@@ -1393,6 +1460,7 @@ constructor(
                 val id = try {
                     cursor.getLong(idCol)
                 } catch (e: Exception) {
+                    complete = false
                     Timber.tag(TAG).w(e, "Skipping MediaStore audio row with unreadable id")
                     continue
                 }
@@ -1413,7 +1481,7 @@ constructor(
                 ids.add(id)
             }
         } ?: error("Unable to query MediaStore audio IDs")
-        return ids
+        return MediaStoreIdSnapshot(ids, complete)
     }
 
     companion object {

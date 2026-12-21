@@ -4,6 +4,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 
@@ -54,5 +56,21 @@ class SyncWorkerSkippingFailuresTest {
             }
         }
         assertEquals(0, failureCount)
+    }
+
+    @Test
+    fun `a scan that skipped songs never commits a rebuild`() {
+        // REBUILD replaces the stored library with the scan result, so committing a
+        // partial scan would delete the skipped songs instead of preserving them.
+        assertFalse(canCommitLocalScan(rebuild = true, skippedCount = 1))
+        assertTrue(canCommitLocalScan(rebuild = true, skippedCount = 0))
+        // Incremental scans may still upsert what read cleanly.
+        assertTrue(canCommitLocalScan(rebuild = false, skippedCount = 3))
+    }
+
+    @Test
+    fun `the sync watermark only advances after a complete scan`() {
+        assertTrue(shouldAdvanceSyncWatermark(skippedCount = 0))
+        assertFalse(shouldAdvanceSyncWatermark(skippedCount = 1))
     }
 }

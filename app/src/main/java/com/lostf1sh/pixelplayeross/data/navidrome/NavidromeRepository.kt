@@ -12,33 +12,41 @@ import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
-import com.lostf1sh.pixelplayeross.data.database.toEntity
 import com.lostf1sh.pixelplayeross.data.database.SongArtistCrossRef
 import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.database.SourceType
 import com.lostf1sh.pixelplayeross.data.database.toSong
+import com.lostf1sh.pixelplayeross.data.image.RemoteArtworkCache
 import com.lostf1sh.pixelplayeross.data.model.Song
-import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAlbum
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeCatalogProgress
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeEmptyCatalogException
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeLibrarySync
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromePlaylistParseException
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromePlaylistSync
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromePlaylistSyncException
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeSongCacheLock
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeSyncProgress
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeSyncStateStore
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.navidromeServerKey
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.navidromeServerKeyDigest
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.unifiedNavidromeLibraryState
+import com.lostf1sh.pixelplayeross.data.network.navidrome.HttpStatusException
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
-import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicAlbumListType
+import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicException
 import com.lostf1sh.pixelplayeross.data.network.navidrome.preferredLyrics
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.stream.BulkSyncResult
 import com.lostf1sh.pixelplayeross.data.stream.CloudMusicUtils
-import com.lostf1sh.pixelplayeross.utils.GenreParser
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -46,12 +54,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import timber.log.Timber
-import java.util.concurrent.atomic.AtomicInteger
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.absoluteValue
@@ -70,7 +77,8 @@ class NavidromeRepository @Inject constructor(
     private val musicDao: MusicDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    private val syncStateStore: NavidromeSyncStateStore = NavidromeSyncStateStore(context)
 ) {
     companion object {
         const val SYNC_THRESHOLD_MS = 24 * 60 * 60 * 1000L
@@ -87,7 +95,6 @@ class NavidromeRepository @Inject constructor(
         private const val NAVIDROME_ALBUM_ID_OFFSET = 10_000_000_000_000L
         private const val NAVIDROME_ARTIST_ID_OFFSET = 11_000_000_000_000L
         private const val NAVIDROME_PARENT_DIRECTORY = "/Cloud/Navidrome"
-        private const val NAVIDROME_GENRE = GenreParser.NAVIDROME_PLACEHOLDER
         private const val NAVIDROME_PLAYLIST_PREFIX = "navidrome_playlist:"
         const val LIBRARY_PLAYLIST_ID = "__library__"
     }
@@ -122,6 +129,30 @@ class NavidromeRepository @Inject constructor(
 
     private val _isLoggedInFlow = MutableStateFlow(false)
     val isLoggedInFlow: StateFlow<Boolean> = _isLoggedInFlow.asStateFlow()
+
+    /** One library/playlist sync at a time, whichever job or screen started it. */
+    private val syncMutex = Mutex()
+    private val songCacheLock = NavidromeSongCacheLock(syncStateStore, ::currentServerKey)
+    private val librarySync = NavidromeLibrarySync(api, dao, syncStateStore, songCacheLock)
+    private val playlistSync = NavidromePlaylistSync(api, dao, syncStateStore, songCacheLock)
+
+    private val _lastSyncError = MutableStateFlow<String?>(null)
+
+    /** The last failed sync's message for the signed-in server; null after a successful sync. */
+    val lastSyncError: StateFlow<String?> = _lastSyncError.asStateFlow()
+
+    /** The signed-in account's key for per-server sync state; null when signed out. */
+    private fun currentServerKey(): String? {
+        val server = prefs.getString(KEY_SERVER_URL, null)?.takeIf { it.isNotBlank() } ?: return null
+        return navidromeServerKey(server, prefs.getString(KEY_USERNAME, null))
+    }
+
+    /** Covers are cached per server, since another server can use the same cover id for another image. */
+    private fun onServerChanged() {
+        val serverKey = currentServerKey()
+        RemoteArtworkCache.navidromeCachePartition = serverKey?.let(::navidromeServerKeyDigest)
+        _lastSyncError.value = serverKey?.let { syncStateStore.read(it).lastError }
+    }
 
     init {
         api.onAuthMethodChanged = { method ->
@@ -161,6 +192,7 @@ class NavidromeRepository @Inject constructor(
             )
             _isLoggedInFlow.value = true
             Timber.d("$TAG: Restored credentials for $username@${credentials.normalizedServerUrl}")
+            onServerChanged()
         }
     }
 
@@ -229,6 +261,7 @@ class NavidromeRepository @Inject constructor(
                 api.serverCapabilities(forceRefresh = true).onFailure { error ->
                     Timber.w(error, "$TAG: Could not read server capabilities after login")
                 }
+                onServerChanged()
 
                 _isLoggedInFlow.value = true
                 Timber.d("$TAG: Login successful for $username@$serverUrl")
@@ -256,9 +289,13 @@ class NavidromeRepository @Inject constructor(
             deleteAppPlaylistForNavidromePlaylist(playlist.id)
         }
 
-        dao.clearAllSongs()
-        musicDao.clearAllNavidromeSongs()
-        dao.clearAllPlaylists()
+        songCacheLock.mutex.withLock {
+            dao.clearAllSongs()
+            musicDao.clearAllNavidromeSongs()
+            dao.clearAllPlaylists()
+        }
+        syncStateStore.clearAll()
+        onServerChanged()
         userPreferencesRepository.clearNavidromeSelectedMusicFolderIds()
         _isLoggedInFlow.value = false
     }
@@ -281,371 +318,175 @@ class NavidromeRepository @Inject constructor(
     }
 
     /**
-     * Sync user playlists from server.
-     */
-    suspend fun syncPlaylists(): Result<List<NavidromePlaylistEntity>> {
-        if (!isLoggedIn) {
-            return Result.failure(Exception("Not logged in"))
-        }
-
-        return withContext(Dispatchers.IO) {
-            try {
-                Timber.d("$TAG: Syncing playlists")
-                val result = api.getPlaylists()
-
-                if (result.isFailure) {
-                    return@withContext Result.failure(
-                        result.exceptionOrNull() ?: Exception("Failed to get playlists")
-                    )
-                }
-
-                val jsonObjects = result.getOrThrow()
-                val playlists = NavidromeResponseParser.parsePlaylists(jsonObjects)
-
-                if (playlists.isEmpty() && jsonObjects.isNotEmpty()) {
-                    Timber.w("$TAG: Parser returned empty playlists but JSON response had items. Parsing error suspected. Aborting.")
-                    return@withContext Result.failure(Exception("Playlist parsing error"))
-                }
-
-                if (playlists.isEmpty()) {
-                    val localCount = dao.getPlaylistCount()
-                    if (localCount > 0) {
-                        Timber.w("$TAG: Server returned empty playlists but we have $localCount locally. Aborting sync to prevent data loss.")
-                        return@withContext Result.success(emptyList()) 
-                    }
-                }
-
-                val entities = playlists.map { playlist ->
-                    NavidromePlaylistEntity(
-                        id = playlist.id,
-                        name = playlist.name,
-                        comment = playlist.comment,
-                        owner = playlist.owner,
-                        coverArtId = playlist.coverArt,
-                        songCount = playlist.songCount,
-                        duration = playlist.duration,
-                        public = playlist.public,
-                        lastSyncTime = System.currentTimeMillis()
-                    )
-                }
-
-                val localPlaylists = dao.getAllPlaylistsList()
-                val remoteIds = entities.map { it.id }.toSet()
-                
-                val stalePlaylists = if (entities.isNotEmpty() || jsonObjects.isEmpty()) {
-                    localPlaylists.filter { it.id !in remoteIds }
-                } else {
-                    emptyList()
-                }
-
-                if (stalePlaylists.isNotEmpty()) {
-                    Timber.d("$TAG: Removing ${stalePlaylists.size} stale playlists")
-                    stalePlaylists.forEach { stale ->
-                        dao.deleteSongsByPlaylist(stale.id)
-                        dao.deletePlaylist(stale.id)
-                        deleteAppPlaylistForNavidromePlaylist(stale.id)
-                    }
-                }
-
-                entities.forEach { dao.insertPlaylist(it) }
-
-                if (stalePlaylists.isNotEmpty()) {
-                    syncUnifiedLibrarySongsFromNavidrome()
-                }
-
-                Timber.d("$TAG: Synced ${entities.size} playlists")
-                Result.success(entities)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Timber.e(e, "$TAG: Failed to sync playlists")
-                Result.failure(e)
-            }
-        }
-    }
-
-    /**
-     * Sync songs in a specific playlist.
-     */
-    suspend fun syncPlaylistSongs(playlistId: String): Result<Int> {
-        if (playlistId == LIBRARY_PLAYLIST_ID) {
-            return syncLibrarySongs()
-        }
-
-        return withContext(Dispatchers.IO) {
-            try {
-                Timber.d("$TAG: Syncing songs for playlist $playlistId")
-
-                val result = api.getPlaylist(playlistId)
-                if (result.isFailure) {
-                    return@withContext Result.failure(
-                        result.exceptionOrNull() ?: Exception("Failed to get playlist")
-                    )
-                }
-
-                val res: Pair<JSONObject, List<JSONObject>> = result.getOrThrow()
-                val songJsons = res.second
-                val songs = NavidromeResponseParser.parseSongs(songJsons)
-
-                if (songs.isEmpty() && songJsons.isNotEmpty()) {
-                    Timber.w("$TAG: FAILED to parse songs for playlist $playlistId even though JSON has data. Aborting.")
-                    return@withContext Result.failure(Exception("Parsing error"))
-                }
-
-                val entities = songs.map { song: NavidromeSong ->
-                    song.toEntity(playlistId)
-                }
-
-                if (entities.isNotEmpty()) {
-                    Timber.d("$TAG: Playlist $playlistId - Deleting old songs, inserting ${entities.size} new songs")
-                    dao.deleteSongsByPlaylist(playlistId)
-                    dao.insertSongs(entities)
-                    
-                    val playlistName = dao.getPlaylistById(playlistId)?.name ?: "Playlist"
-                    updateAppPlaylistForNavidromePlaylist(playlistId, playlistName, entities)
-                } else if (songJsons.isEmpty()) {
-                    Timber.d("$TAG: Playlist $playlistId is empty on server, clearing local cache")
-                    dao.deleteSongsByPlaylist(playlistId)
-                    val playlistName = dao.getPlaylistById(playlistId)?.name ?: "Playlist"
-                    updateAppPlaylistForNavidromePlaylist(playlistId, playlistName, emptyList())
-                } else {
-                    Timber.w("$TAG: songJsons was not empty (${songJsons.size}) but entities was empty. Parsing issue?")
-                }
-
-                Timber.d("$TAG: Synced ${entities.size} songs for playlist $playlistId")
-                Result.success(entities.size)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Timber.e(e, "$TAG: Failed to sync playlist songs")
-                Result.failure(e)
-            }
-        }
-    }
-
-    /**
-     * Sync all songs from the server library by fetching all albums.
-     */
-    suspend fun syncLibrarySongs(
-        onProgress: ((Float, String) -> Unit)? = null
-    ): Result<Int> {
-        if (!isLoggedIn) {
-            return Result.failure(Exception("Not logged in"))
-        }
-
-        return withContext(Dispatchers.IO) {
-            try {
-                Timber.d("$TAG: Syncing library songs from server")
-                val allSongs = mutableListOf<NavidromeSong>()
-                val pageSize = 500
-                
-                onProgress?.invoke(0.1f, context.getString(R.string.dash_status_fetching_albums))
-                val musicFolders = getMusicFolders().getOrElse { error ->
-                    Timber.w(error, "$TAG: Failed to load music folders; falling back to all-library sync")
-                    emptyList()
-                }
-                val selectedFolderIds = selectedNavidromeMusicFolderIds(
-                    availableFolders = musicFolders,
-                    savedFolderIds = userPreferencesRepository.navidromeSelectedMusicFolderIdsFlow.first()
-                )
-                val folderFilterIds = if (
-                    musicFolders.isNotEmpty() &&
-                    selectedFolderIds.isNotEmpty() &&
-                    selectedFolderIds.size < musicFolders.size
-                ) {
-                    selectedFolderIds
-                } else {
-                    emptySet()
-                }
-
-                val fetchedAlbums = if (folderFilterIds.isEmpty()) {
-                    fetchAllAlbums(pageSize).getOrElse { error ->
-                        Timber.w(error, "$TAG: Album fetch failed, keeping cached library")
-                        return@withContext Result.failure(error)
-                    }
-                } else {
-                    val albums = mutableListOf<NavidromeAlbum>()
-                    for (folderId in folderFilterIds) {
-                        albums += fetchAllAlbums(pageSize, musicFolderId = folderId)
-                            .getOrElse { error ->
-                                Timber.w(error, "$TAG: Album fetch failed for folder $folderId, keeping cached library")
-                                return@withContext Result.failure(error)
-                            }
-                    }
-                    albums
-                }
-
-                val totalAlbums = fetchedAlbums.size
-                val concurrencyLimit = 5
-                val semaphore = Semaphore(concurrencyLimit)
-                val processedCount = AtomicInteger(0)
-
-                val albumSongLists = coroutineScope {
-                    fetchedAlbums.map { album ->
-                        async {
-                            semaphore.withPermit {
-                                val albumId = album.id
-                                val albumTitle = album.name
-                                if (albumId.isBlank()) return@withPermit emptyList()
-
-                                val songsResult = api.getAlbum(albumId)
-                                val currentProcessed = processedCount.incrementAndGet()
-                                
-                                val progress = 0.1f + (currentProcessed.toFloat() / totalAlbums.coerceAtLeast(1) * 0.8f)
-                                onProgress?.invoke(
-                                    progress, 
-                                    context.getString(R.string.dash_status_fetching_songs_from_format, albumTitle)
-                                )
-
-                                songsResult.fold(
-                                    onSuccess = { songJsons ->
-                                        NavidromeResponseParser.parseSongs(songJsons)
-                                    },
-                                    onFailure = {
-                                        Timber.w(it, "$TAG: Failed to fetch songs for album $albumId")
-                                        emptyList()
-                                    }
-                                )
-                            }
-                        }
-                    }.awaitAll()
-                }
-
-                allSongs.addAll(albumSongLists.flatten())
-
-                if (allSongs.isEmpty()) {
-                    Timber.d("$TAG: No library songs found on server")
-                    onProgress?.invoke(1f, context.getString(R.string.dash_status_no_songs_found))
-                    return@withContext Result.success(0)
-                }
-
-                onProgress?.invoke(
-                    0.95f, 
-                    context.getString(R.string.dash_status_saving_songs_format, allSongs.size)
-                )
-                val uniqueSongs = allSongs.distinctBy { it.id }
-
-                val entities = uniqueSongs.map { song ->
-                    song.toEntity(LIBRARY_PLAYLIST_ID)
-                }
-
-                dao.replaceLibrarySongs(entities)
-
-                Timber.d("$TAG: Synced ${entities.size} library songs from ${fetchedAlbums.size} albums")
-                onProgress?.invoke(1f, context.getString(R.string.dash_status_library_sync_complete))
-                Result.success(entities.size)
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Timber.e(e, "$TAG: Failed to sync library songs")
-                Result.failure(e)
-            }
-        }
-    }
-
-    /**
-     * Fetch all albums from server with pagination. A failed page request fails the
-     * whole fetch — treating it as end-of-list would silently sync a partial library.
-     */
-    private suspend fun fetchAllAlbums(pageSize: Int, musicFolderId: String? = null): Result<List<NavidromeAlbum>> {
-        val allAlbums = mutableListOf<NavidromeAlbum>()
-        var offset = 0
-
-        while (true) {
-            val albumsResult = api.getAlbumList2(
-                type = SubsonicAlbumListType.ALPHABETICAL_BY_NAME,
-                size = pageSize,
-                offset = offset,
-                musicFolderId = musicFolderId
-            )
-
-            val albums = albumsResult.getOrElse { return Result.failure(it) }
-            if (albums.isEmpty()) break
-
-            allAlbums.addAll(albums)
-            offset += albums.size
-            if (albums.size < pageSize) break
-        }
-
-        return Result.success(allAlbums)
-    }
-
-    /**
-     * Sync all playlists and their songs, plus library songs.
+     * Full sync, one at a time: the library (skipped while the server reports it unchanged, unless
+     * [force]), the playlists that changed, then the unified library if its inputs changed.
+     *
+     * Fails with the first error. A failed library pass keeps the previous library;
+     * [lastFullSyncTime] only moves when everything succeeded.
      */
     suspend fun syncAllPlaylistsAndSongs(
-        onProgress: ((Float, String) -> Unit)? = null
-    ): Result<BulkSyncResult> {
-        return withContext(Dispatchers.IO) {
-            var syncedSongCount = 0
-            var failedPlaylistCount = 0
+        force: Boolean = false,
+        onProgress: ((NavidromeSyncProgress) -> Unit)? = null
+    ): Result<BulkSyncResult> = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            val serverKey = currentServerKey()
+            if (!isLoggedIn || serverKey == null) return@withLock Result.failure(IllegalStateException("Not logged in"))
+            val progress: (NavidromeSyncProgress) -> Unit = onProgress ?: { _ -> }
 
-            onProgress?.invoke(0.05f, context.getString(R.string.dash_status_syncing_library))
-            val libResult = syncLibrarySongs { progress, message ->
-                onProgress?.invoke(0.05f + (progress * 0.35f), message)
-            }
-            libResult.fold(
-                onSuccess = { count -> syncedSongCount += count },
-                onFailure = { Timber.w(it, "$TAG: Failed syncing library songs") }
-            )
+            val libraryResult = runCatchingSync { runLibrarySync(serverKey, force, progress) }
+            libraryResult.onFailure { Timber.w(it, "$TAG: Library sync failed") }
 
-            onProgress?.invoke(0.4f, context.getString(R.string.dash_status_fetching_playlists))
-            val playlistResult = syncPlaylists().getOrElse {
-                try {
-                    syncUnifiedLibrarySongsFromNavidrome()
-                } catch (e: Exception) {
-                    if (e is CancellationException) throw e
-                    Timber.e(e, "$TAG: Failed to sync unified library after playlist fetch failure")
-                }
-                return@withContext Result.success(
-                    BulkSyncResult(
-                        playlistCount = 0,
-                        syncedSongCount = syncedSongCount,
-                        failedPlaylistCount = 0
+            progress(NavidromeSyncProgress(0.8f, context.getString(R.string.dash_status_fetching_playlists)))
+            val playlistResult = runCatchingSync {
+                playlistSync.syncAll(serverKey) { done, total ->
+                    progress(
+                        NavidromeSyncProgress(
+                            0.8f + 0.15f * done / total,
+                            context.getString(R.string.navidrome_sync_playlists_progress_format, done, total)
+                        )
                     )
-                )
+                }.also { applyAppPlaylistChanges(it) }
+            }
+            playlistResult.onFailure { Timber.w(it, "$TAG: Playlist sync failed") }
+
+            progress(NavidromeSyncProgress(0.95f, context.getString(R.string.dash_status_updating_local)))
+            val rebuildResult = runCatchingSync { rebuildUnifiedLibraryIfChanged() }
+            rebuildResult.onFailure { Timber.e(it, "$TAG: Unified library update failed") }
+
+            val playlists = playlistResult.getOrNull()
+            val error = libraryResult.exceptionOrNull()
+                ?: playlistResult.exceptionOrNull()
+                ?: rebuildResult.exceptionOrNull()
+                ?: playlists?.failures?.values?.firstOrNull()
+                    ?.let { NavidromePlaylistSyncException(playlists.failures.size, it) }
+            recordSyncResult(serverKey, error)
+            if (error != null || playlists == null) {
+                return@withLock Result.failure(error ?: IllegalStateException("Playlist sync failed"))
             }
 
-            val totalPlaylists = playlistResult.size
-            playlistResult.forEachIndexed { index, playlist ->
-                val progressBase = 0.4f
-                val progressStep = 0.5f / totalPlaylists.coerceAtLeast(1)
-                val currentProgress = progressBase + (index * progressStep)
-                
-                onProgress?.invoke(
-                    currentProgress, 
-                    context.getString(R.string.dash_status_syncing_playlist_format, playlist.name)
-                )
-                
-                val songSyncResult = syncPlaylistSongs(playlist.id)
-                songSyncResult.fold(
-                    onSuccess = { count -> syncedSongCount += count },
-                    onFailure = {
-                        failedPlaylistCount += 1
-                        Timber.w(it, "$TAG: Failed syncing playlist ${playlist.id}")
-                    }
-                )
-            }
-
-            onProgress?.invoke(0.95f, context.getString(R.string.dash_status_updating_local))
-            try {
-                syncUnifiedLibrarySongsFromNavidrome()
-            } catch (e: Exception) {
-                if (e is CancellationException) throw e
-                Timber.e(e, "$TAG: Failed to sync unified library")
-            }
-
-            onProgress?.invoke(1f, context.getString(R.string.dash_status_sync_complete))
-
-            if (failedPlaylistCount == 0) {
-                lastFullSyncTime = System.currentTimeMillis()
-            }
-
+            lastFullSyncTime = System.currentTimeMillis()
+            progress(NavidromeSyncProgress(1f, context.getString(R.string.dash_status_sync_complete)))
             Result.success(
                 BulkSyncResult(
-                    playlistCount = playlistResult.size,
-                    syncedSongCount = syncedSongCount,
-                    failedPlaylistCount = failedPlaylistCount
+                    playlistCount = playlists.playlists.size,
+                    syncedSongCount = libraryResult.getOrThrow().songCount +
+                        playlists.refreshed.sumOf { it.songs.size },
+                    failedPlaylistCount = 0
                 )
             )
         }
+    }
+
+    /**
+     * Fetches one playlist (or, for [LIBRARY_PLAYLIST_ID], runs a forced library pass) and updates
+     * the unified library.
+     */
+    suspend fun syncPlaylistSongs(playlistId: String): Result<Int> = withContext(Dispatchers.IO) {
+        syncMutex.withLock {
+            val serverKey = currentServerKey()
+            if (!isLoggedIn || serverKey == null) return@withLock Result.failure(IllegalStateException("Not logged in"))
+            val result = runCatchingSync {
+                val songCount = if (playlistId == LIBRARY_PLAYLIST_ID) {
+                    runLibrarySync(serverKey, force = true, progress = {}).songCount
+                } else {
+                    val refreshed = playlistSync.syncOne(serverKey, playlistId)
+                    updateAppPlaylistForNavidromePlaylist(refreshed.id, refreshed.name, refreshed.songs)
+                    refreshed.songs.size
+                }
+                rebuildUnifiedLibraryIfChanged()
+                songCount
+            }
+            result.onFailure { Timber.w(it, "$TAG: Failed to sync playlist $playlistId") }
+            result
+        }
+    }
+
+    private suspend fun runLibrarySync(
+        serverKey: String,
+        force: Boolean,
+        progress: (NavidromeSyncProgress) -> Unit
+    ): NavidromeLibrarySync.Outcome {
+        progress(NavidromeSyncProgress(0.02f, context.getString(R.string.navidrome_sync_checking_changes)))
+        val outcome = librarySync.sync(
+            serverKey = serverKey,
+            folderIds = librarySyncFolderIds(),
+            force = force,
+            onCatalogPass = {
+                progress(
+                    NavidromeSyncProgress(0.05f, context.getString(R.string.dash_status_syncing_library), catalogPass = true)
+                )
+            },
+            onProgress = { progress(catalogProgress(it)) }
+        )
+        val message = when (outcome) {
+            is NavidromeLibrarySync.Outcome.Unchanged -> R.string.navidrome_sync_library_unchanged
+            is NavidromeLibrarySync.Outcome.Committed -> R.string.dash_status_library_sync_complete
+        }
+        progress(NavidromeSyncProgress(0.78f, context.getString(message)))
+        return outcome
+    }
+
+    private fun catalogProgress(progress: NavidromeCatalogProgress): NavidromeSyncProgress = when (progress) {
+        is NavidromeCatalogProgress.Songs -> {
+            val expected = progress.expected?.takeIf { it > 0L }
+            NavidromeSyncProgress(
+                fraction = 0.05f + 0.7f * (expected?.let { (progress.fetched.toFloat() / it).coerceAtMost(1f) } ?: 0f),
+                message = if (expected != null) {
+                    context.getString(R.string.navidrome_sync_fetched_songs_of_format, progress.fetched, expected)
+                } else {
+                    context.getString(R.string.navidrome_sync_fetched_songs_format, progress.fetched)
+                },
+                catalogPass = true
+            )
+        }
+        is NavidromeCatalogProgress.Albums -> NavidromeSyncProgress(
+            fraction = 0.05f + 0.7f * progress.done / progress.total,
+            message = context.getString(R.string.navidrome_sync_fetched_albums_format, progress.done, progress.total),
+            catalogPass = true
+        )
+    }
+
+    /** The music folders a catalog pass covers; `listOf(null)` for the whole library. */
+    private suspend fun librarySyncFolderIds(): List<String?> {
+        val savedFolderIds = userPreferencesRepository.navidromeSelectedMusicFolderIdsFlow.first()
+        if (savedFolderIds.isEmpty()) return listOf(null)
+        // A subset was chosen: syncing everything because the folder list failed would pull in
+        // folders the user left out, so the failure fails the sync.
+        val folders = getMusicFolders().getOrThrow()
+        val selected = selectedNavidromeMusicFolderIds(folders, savedFolderIds)
+        return if (selected.isNotEmpty() && selected.size < folders.size) selected.sorted() else listOf(null)
+    }
+
+    private suspend fun applyAppPlaylistChanges(outcome: NavidromePlaylistSync.Outcome) {
+        outcome.removedIds.forEach { deleteAppPlaylistForNavidromePlaylist(it) }
+        outcome.refreshed.forEach { updateAppPlaylistForNavidromePlaylist(it.id, it.name, it.songs) }
+    }
+
+    private fun recordSyncResult(serverKey: String, error: Throwable?) {
+        val message = error?.let(::syncErrorMessage)
+        syncStateStore.update(serverKey) { it.copy(lastError = message) }
+        _lastSyncError.value = message
+    }
+
+    /** A message for the dashboard and the failed job's output. */
+    fun syncErrorMessage(error: Throwable): String = when (error) {
+        is NavidromeEmptyCatalogException -> context.getString(R.string.navidrome_sync_error_empty_library)
+        is NavidromePlaylistParseException -> context.getString(R.string.navidrome_sync_error_playlists_unreadable)
+        is NavidromePlaylistSyncException -> context.resources.getQuantityString(
+            R.plurals.navidrome_sync_error_playlist_failures, error.failedCount, error.failedCount
+        )
+        is SubsonicException -> context.getString(R.string.navidrome_sync_error_subsonic_format, error.serverMessage)
+        is HttpStatusException -> context.getString(R.string.navidrome_sync_error_server_format, error.status)
+        is IOException -> context.getString(R.string.navidrome_sync_error_network)
+        else -> error.message ?: context.getString(R.string.navidrome_sync_error_generic)
+    }
+
+    /** Like [runCatching], but cancellation still cancels. */
+    private inline fun <T> runCatchingSync(block: () -> T): Result<T> = try {
+        Result.success(block())
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        Result.failure(e)
     }
 
     /**
@@ -765,20 +606,70 @@ class NavidromeRepository @Inject constructor(
     }
 
     /**
-     * Sync Navidrome songs to the unified music library.
+     * [syncUnifiedLibrarySongsFromNavidrome], skipped while nothing it reads has changed since the
+     * last rebuild. Every local library scan calls this; a rebuild rewrites every Navidrome row and
+     * reloads the app's song lists.
      */
-    suspend fun syncUnifiedLibrarySongsFromNavidrome() {
-        val navidromeSongs = dao.getAllNavidromeSongsList()
+    suspend fun syncUnifiedLibrarySongsFromNavidromeIfChanged() = withContext(Dispatchers.IO) {
+        rebuildUnifiedLibraryIfChanged()
+    }
+
+    /** Rebuilds the Navidrome part of the unified library from the cached songs. */
+    suspend fun syncUnifiedLibrarySongsFromNavidrome() = withContext(Dispatchers.IO) {
+        songCacheLock.mutex.withLock {
+            rebuildAndSaveState(currentServerKey(), userPreferencesRepository.groupByAlbumArtistFlow.first())
+        }
+    }
+
+    private suspend fun rebuildUnifiedLibraryIfChanged() = songCacheLock.mutex.withLock {
+        val serverKey = currentServerKey()
+        val groupByAlbumArtist = userPreferencesRepository.groupByAlbumArtistFlow.first()
+        if (serverKey != null) {
+            val state = syncStateStore.read(serverKey)
+            val current = unifiedNavidromeLibraryState(
+                songCacheRevision = state.songCacheRevision,
+                groupByAlbumArtist = groupByAlbumArtist,
+                unifiedSongCount = musicDao.getNavidromeSongCount()
+            )
+            if (state.unifiedLibraryState == current) return@withLock
+        }
+        rebuildAndSaveState(serverKey, groupByAlbumArtist)
+    }
+
+    /** Runs under [songCacheLock], so the revision read here describes the rows the rebuild reads. */
+    private suspend fun rebuildAndSaveState(serverKey: String?, groupByAlbumArtist: Boolean) {
+        val state = serverKey?.let(syncStateStore::read)
+        rebuildUnifiedLibrary(
+            groupByAlbumArtist = groupByAlbumArtist,
+            // Songs missing from the cache only leave the unified library (with their favourites,
+            // lyrics and playlist entries) when the cached library is the server's complete catalog.
+            deletionsAllowed = state?.catalogComplete == true,
+            albumCoverArt = serverKey?.let(syncStateStore::readAlbumCoverArt).orEmpty()
+        )
+        if (serverKey != null && state != null) {
+            val rebuiltState = unifiedNavidromeLibraryState(
+                songCacheRevision = state.songCacheRevision,
+                groupByAlbumArtist = groupByAlbumArtist,
+                unifiedSongCount = musicDao.getNavidromeSongCount()
+            )
+            syncStateStore.update(serverKey) { it.copy(unifiedLibraryState = rebuiltState) }
+        }
+    }
+
+    private suspend fun rebuildUnifiedLibrary(
+        groupByAlbumArtist: Boolean,
+        deletionsAllowed: Boolean,
+        albumCoverArt: Map<String, String>
+    ) {
+        val navidromeSongs = dao.getDistinctNavidromeSongs(LIBRARY_PLAYLIST_ID)
         val existingUnifiedIds = musicDao.getAllNavidromeSongIds()
 
         if (navidromeSongs.isEmpty()) {
-            if (existingUnifiedIds.isNotEmpty()) {
+            if (existingUnifiedIds.isNotEmpty() && deletionsAllowed) {
                 musicDao.clearAllNavidromeSongs()
             }
             return
         }
-
-        val groupByAlbumArtist = userPreferencesRepository.groupByAlbumArtistFlow.first()
 
         val songs = ArrayList<SongEntity>(navidromeSongs.size)
         val artists = LinkedHashMap<Long, ArtistEntity>()
@@ -842,7 +733,10 @@ class NavidromeRepository @Inject constructor(
                     songCount = 0,
                     dateAdded = navidromeSong.dateAdded,
                     year = navidromeSong.year,
-                    albumArtUriString = navidromeSong.coverArtId?.takeIf { it.isNotBlank() }
+                    // The album's own cover, not a track's (Navidrome gives tracks with embedded
+                    // art their own `mf-` ids), so an album caches one image.
+                    albumArtUriString = (navidromeSong.albumId?.let(albumCoverArt::get) ?: navidromeSong.coverArtId)
+                        ?.takeIf { it.isNotBlank() }
                         ?.let { "navidrome_cover://$it" },
                     albumArtist = navidromeSong.albumArtist?.takeIf { it.isNotBlank() }
                 )
@@ -862,7 +756,9 @@ class NavidromeRepository @Inject constructor(
                     albumArtUriString = navidromeSong.coverArtId?.takeIf { it.isNotBlank() }
                         ?.let { "navidrome_cover://$it" },
                     duration = navidromeSong.duration,
-                    genre = navidromeSong.genre ?: NAVIDROME_GENRE,
+                    // The parser prefers OpenSubsonic `genres` (in server order, first = primary);
+                    // a song without one stores no genre, like local songs.
+                    genre = navidromeSong.genre,
                     filePath = navidromeSong.path,
                     parentDirectoryPath = NAVIDROME_PARENT_DIRECTORY,
                     isFavorite = false,
@@ -885,8 +781,12 @@ class NavidromeRepository @Inject constructor(
             album.copy(songCount = albumCounts[album.id] ?: 0)
         }
 
-        val currentUnifiedIds = songs.map { it.id }.toSet()
-        val deletedUnifiedIds = existingUnifiedIds.filter { it !in currentUnifiedIds }
+        val deletedUnifiedIds = if (deletionsAllowed) {
+            val currentUnifiedIds = songs.mapTo(HashSet(songs.size)) { it.id }
+            existingUnifiedIds.filter { it !in currentUnifiedIds }
+        } else {
+            emptyList()
+        }
 
         musicDao.incrementalSyncMusicData(
             songs = songs,
@@ -999,11 +899,14 @@ class NavidromeRepository @Inject constructor(
 
     suspend fun deletePlaylist(playlistId: String) {
         if (playlistId == LIBRARY_PLAYLIST_ID) return
+        val serverKey = currentServerKey() ?: return
 
-        dao.deleteSongsByPlaylist(playlistId)
-        dao.deletePlaylist(playlistId)
+        songCacheLock.write(serverKey) {
+            dao.applyPlaylistSync(emptyList(), listOf(playlistId), emptyMap())
+        }
+        syncStateStore.update(serverKey) { it.copy(playlistFingerprints = it.playlistFingerprints - playlistId) }
         deleteAppPlaylistForNavidromePlaylist(playlistId)
-        syncUnifiedLibrarySongsFromNavidrome()
+        rebuildUnifiedLibraryIfChanged()
     }
 }
 

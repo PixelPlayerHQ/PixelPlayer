@@ -16,14 +16,32 @@ interface NavidromeDao {
     @Query("SELECT * FROM navidrome_songs ORDER BY date_added DESC")
     fun getAllNavidromeSongs(): Flow<List<NavidromeSongEntity>>
 
-    @Query("SELECT * FROM navidrome_songs ORDER BY date_added DESC")
-    suspend fun getAllNavidromeSongsList(): List<NavidromeSongEntity>
+    /**
+     * One row per server song: the library copy where there is one, otherwise one playlist copy.
+     * The table holds a row per playlist a song is in, which the unified library must not repeat.
+     */
+    @Query("""
+        SELECT * FROM navidrome_songs
+        WHERE playlist_id = :libraryPlaylistId
+            OR id IN (
+                SELECT MIN(id) FROM navidrome_songs
+                WHERE navidrome_id NOT IN (
+                    SELECT navidrome_id FROM navidrome_songs WHERE playlist_id = :libraryPlaylistId
+                )
+                GROUP BY navidrome_id
+            )
+        ORDER BY date_added DESC
+    """)
+    suspend fun getDistinctNavidromeSongs(libraryPlaylistId: String): List<NavidromeSongEntity>
 
     @Query("SELECT * FROM navidrome_songs WHERE playlist_id = :playlistId ORDER BY date_added DESC")
     fun getSongsByPlaylist(playlistId: String): Flow<List<NavidromeSongEntity>>
 
     @Query("SELECT COUNT(*) FROM navidrome_songs WHERE playlist_id = '__library__'")
     fun getLibrarySongCount(): Flow<Int>
+
+    @Query("SELECT COUNT(*) FROM navidrome_songs WHERE playlist_id = '__library__'")
+    suspend fun getLibrarySongCountOnce(): Int
 
     @Query("SELECT * FROM navidrome_songs WHERE title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'")
     fun searchSongs(query: String): Flow<List<NavidromeSongEntity>>
@@ -81,6 +99,27 @@ interface NavidromeDao {
     suspend fun replaceLibrarySongs(songs: List<NavidromeSongEntity>) {
         clearLibrarySongs()
         insertSongs(songs)
+    }
+
+    /**
+     * Writes one playlist sync at once: removes [removedPlaylistIds] with their songs, upserts
+     * [playlists], and replaces the songs of each playlist in [songsByPlaylist].
+     */
+    @Transaction
+    suspend fun applyPlaylistSync(
+        playlists: List<NavidromePlaylistEntity>,
+        removedPlaylistIds: List<String>,
+        songsByPlaylist: Map<String, List<NavidromeSongEntity>>
+    ) {
+        removedPlaylistIds.forEach { playlistId ->
+            deleteSongsByPlaylist(playlistId)
+            deletePlaylist(playlistId)
+        }
+        insertPlaylists(playlists)
+        songsByPlaylist.forEach { (playlistId, songs) ->
+            deleteSongsByPlaylist(playlistId)
+            insertSongs(songs)
+        }
     }
 
     @Query("DELETE FROM navidrome_songs")

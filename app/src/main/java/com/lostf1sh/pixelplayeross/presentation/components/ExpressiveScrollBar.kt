@@ -21,12 +21,15 @@ import androidx.compose.foundation.lazy.LazyListLayoutInfo
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyGridItemInfo
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.toShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.UnfoldMore
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -224,6 +227,7 @@ fun animatedScrollbarInset(visible: Boolean, shown: Dp, hidden: Dp = 0.dp): Dp {
     return inset
 }
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ExpressiveScrollBar(
     modifier: Modifier = Modifier,
@@ -237,8 +241,8 @@ fun ExpressiveScrollBar(
     paddingEnd: Dp = 4.dp,
     trackGap: Dp = 8.dp,
     dragLabelProvider: ((Int) -> String?)? = null,
-    dragLabelSize: Dp = 40.dp,
-    dragLabelGap: Dp = 10.dp
+    dragLabelSize: Dp = 68.dp,
+    dragLabelGap: Dp = 8.dp
 ) {
     if (!LocalShowScrollbar.current) return
 
@@ -704,8 +708,17 @@ fun ExpressiveScrollBar(
             }
 
             val displayedDragLabel = activeDragLabel ?: retainedDragLabel
+            // Each new letter lands with a small pop.
+            val letterPop = remember { Animatable(1f) }
+            LaunchedEffect(displayedDragLabel) {
+                if (displayedDragLabel.isNullOrBlank()) return@LaunchedEffect
+                letterPop.snapTo(1.14f)
+                letterPop.animateTo(1f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium))
+            }
             if (dragLabelAlpha > 0f && !displayedDragLabel.isNullOrBlank()) {
-                Surface(
+                val burstShape = MaterialShapes.SoftBurst.toShape()
+                val burstColor = MaterialTheme.colorScheme.primaryContainer
+                Box(
                     modifier = Modifier
                         .offset {
                             val stats = getScrollStats()
@@ -730,25 +743,31 @@ fun ExpressiveScrollBar(
                         .size(dragLabelSize)
                         .graphicsLayer {
                             alpha = dragLabelAlpha
-                            scaleX = dragLabelScale
-                            scaleY = dragLabelScale
+                            scaleX = dragLabelScale * letterPop.value
+                            scaleY = dragLabelScale * letterPop.value
                         },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    tonalElevation = 6.dp,
-                    shadowElevation = 2.dp
+                    contentAlignment = androidx.compose.ui.Alignment.Center
                 ) {
+                    // The burst turns as the thumb travels; the letter stays upright on top.
                     Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = androidx.compose.ui.Alignment.Center
-                    ) {
-                        Text(
-                            text = displayedDragLabel,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                val progress = if (isDragging && dragProgress >= 0f) dragProgress else displayedProgress.value
+                                rotationZ = progress * 270f
+                                shadowElevation = 4.dp.toPx()
+                                shape = burstShape
+                                clip = true
+                            }
+                            .background(burstColor)
+                    )
+                    Text(
+                        text = displayedDragLabel,
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Black,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1
+                    )
                 }
             }
         }

@@ -208,6 +208,14 @@ class TransitionController @Inject constructor(
             delay(1500)
 
             val player = engine.masterPlayer
+            if (player.currentMediaItem?.mediaId != currentMediaItem.mediaId) {
+                Timber.tag("TransitionDebug").d(
+                    "Track changed while waiting to schedule transition (%s -> %s). Skipping.",
+                    currentMediaItem.mediaId,
+                    player.currentMediaItem?.mediaId,
+                )
+                return@launch
+            }
             val repeatMode = player.repeatMode
             val transitionTarget = engine.getNextTransitionTarget(currentMediaItem, repeatMode)
 
@@ -368,81 +376,94 @@ class TransitionController @Inject constructor(
                 engine.setPauseAtEndOfMediaItems(shouldPause = true)
                 Timber.tag("TransitionDebug").d("Enabled pauseAtEndOfMediaItems to prevent auto-skip.")
 
-                if (transitionPoint <= player.currentPosition) {
-                    val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
-                    if (remaining > 0L) {
-                        Timber.tag("TransitionDebug").d("Preparing next track for immediate overlap: %s", nextMediaItem.mediaId)
-                        engine.prepareNext(transitionTarget)
-                        val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
-                        Timber.tag("TransitionDebug").w("Already past transition point! Triggering immediately.")
-                        engine.performTransition(effectiveSettings.copy(durationMs = adjustedDuration.toInt()))
-                    } else {
-                        Timber.tag("TransitionDebug").w("Too close to end (%d ms left). Skipping to avoid glitch.", remaining)
-                        engine.cancelNext()
-                        engine.setPauseAtEndOfMediaItems(shouldPause = false)
-                    }
-                    return@collectLatest
-                }
-
-                // Wait until shortly before the transition point before spinning up the auxiliary
-                // player so audio offload can stay asleep during the track body.
-                var nextPrepared = false
-                if (player.currentPosition >= preparePoint) {
-                    Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
-                    engine.prepareNext(transitionTarget)
-                    nextPrepared = true
-                }
-
-                while (isActive) {
-                    if (!player.isPlaying) {
-                        // onIsPlayingChanged(true) will reschedule once playback resumes.
+                var transitionFired = false
+                try {
+                    if (transitionPoint <= player.currentPosition) {
+                        val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
+                        if (remaining > 0L && player.currentMediaItem?.mediaId == currentMediaItem.mediaId) {
+                            Timber.tag("TransitionDebug").d("Preparing next track for immediate overlap: %s", nextMediaItem.mediaId)
+                            engine.prepareNext(transitionTarget)
+                            val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
+                            Timber.tag("TransitionDebug").w("Already past transition point! Triggering immediately.")
+                            transitionFired = true
+                            engine.performTransition(effectiveSettings.copy(durationMs = adjustedDuration.toInt()))
+                        } else {
+                            Timber.tag("TransitionDebug").w("Too close to end (%d ms left). Skipping to avoid glitch.", remaining)
+                            engine.cancelNext()
+                        }
                         return@collectLatest
                     }
-                    val currentPos = player.currentPosition
-                    if (currentPos >= transitionPoint) break
 
-                    val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
-                    if (!nextPrepared) {
-                        val untilPrepare = preparePoint - currentPos
-                        if (untilPrepare <= 0L) {
-                            Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
-                            engine.prepareNext(transitionTarget)
-                            nextPrepared = true
-                            continue
-                        }
-                        val wallDelayMs = (untilPrepare / speed).toLong().coerceAtLeast(50L)
-                        delay(wallDelayMs)
-                        continue
-                    }
-
-                    val mediaRemaining = transitionPoint - currentPos
-                    val wallRemaining = (mediaRemaining / speed).toLong()
-                    val sleepMs = if (wallRemaining > FINAL_WAKE_MARGIN_MS) {
-                        wallRemaining - FINAL_WAKE_MARGIN_MS
-                    } else {
-                        wallRemaining.coerceAtLeast(16L)
-                    }
-                    delay(sleepMs)
-                }
-
-                if (isActive && player.isPlaying) {
-                    if (!nextPrepared) {
+                    // Wait until shortly before the transition point before spinning up the auxiliary
+                    // player so audio offload can stay asleep during the track body.
+                    var nextPrepared = false
+                    if (player.currentPosition >= preparePoint) {
                         Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
                         engine.prepareNext(transitionTarget)
+                        nextPrepared = true
                     }
-                    val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
-                    if (remaining > 0L) {
-                        val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
-                        Timber.tag("TransitionDebug").d("FIRING TRANSITION NOW!")
-                        engine.performTransition(effectiveSettings.copy(durationMs = adjustedDuration.toInt()))
-                    } else {
-                        Timber.tag("TransitionDebug").w("Too close to end (%d ms left). Skipping to avoid glitch.", remaining)
-                        engine.cancelNext()
+
+                    while (isActive) {
+                        if (!player.isPlaying) {
+                            // onIsPlayingChanged(true) will reschedule once playback resumes.
+                            return@collectLatest
+                        }
+                        if (player.currentMediaItem?.mediaId != currentMediaItem.mediaId) {
+                            return@collectLatest
+                        }
+                        val currentPos = player.currentPosition
+                        if (currentPos >= transitionPoint) break
+
+                        val speed = player.playbackParameters.speed.coerceAtLeast(0.1f)
+                        if (!nextPrepared) {
+                            val untilPrepare = preparePoint - currentPos
+                            if (untilPrepare <= 0L) {
+                                Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
+                                engine.prepareNext(transitionTarget)
+                                nextPrepared = true
+                                continue
+                            }
+                            val wallDelayMs = (untilPrepare / speed).toLong().coerceAtLeast(50L)
+                            delay(wallDelayMs)
+                            continue
+                        }
+
+                        val mediaRemaining = transitionPoint - currentPos
+                        val wallRemaining = (mediaRemaining / speed).toLong()
+                        val sleepMs = if (wallRemaining > FINAL_WAKE_MARGIN_MS) {
+                            wallRemaining - FINAL_WAKE_MARGIN_MS
+                        } else {
+                            wallRemaining.coerceAtLeast(16L)
+                        }
+                        delay(sleepMs)
+                    }
+
+                    if (isActive &&
+                        player.isPlaying &&
+                        player.currentMediaItem?.mediaId == currentMediaItem.mediaId
+                    ) {
+                        if (!nextPrepared) {
+                            Timber.tag("TransitionDebug").d("Preparing next track for overlap: %s", nextMediaItem.mediaId)
+                            engine.prepareNext(transitionTarget)
+                        }
+                        val remaining = (duration - player.currentPosition).coerceAtLeast(0L)
+                        if (remaining > 0L) {
+                            val adjustedDuration = remaining.coerceAtMost(effectiveDuration)
+                            Timber.tag("TransitionDebug").d("FIRING TRANSITION NOW!")
+                            transitionFired = true
+                            engine.performTransition(effectiveSettings.copy(durationMs = adjustedDuration.toInt()))
+                        } else {
+                            Timber.tag("TransitionDebug").w("Too close to end (%d ms left). Skipping to avoid glitch.", remaining)
+                            engine.cancelNext()
+                        }
+                    }
+                } finally {
+                    // Always release pauseAtEndOfMediaItems unless a transition actually took
+                    // ownership of the outgoing player. Without this, cancelling on pause,
+                    // buffering, or settings change left ExoPlayer stuck paused at track end.
+                    if (!transitionFired && !engine.isTransitionRunning()) {
                         engine.setPauseAtEndOfMediaItems(shouldPause = false)
                     }
-                } else if (!isActive) {
-                    Timber.tag("TransitionDebug").d("Job cancelled before firing.")
-                    engine.setPauseAtEndOfMediaItems(shouldPause = false)
                 }
             }
         }

@@ -27,6 +27,7 @@ import com.lostf1sh.pixelplayeross.utils.FolderArtworkSettingsCoordinator
 import com.lostf1sh.pixelplayeross.utils.AppLocaleManager
 import com.lostf1sh.pixelplayeross.utils.CrashHandler
 import com.lostf1sh.pixelplayeross.utils.MediaMetadataRetrieverPool
+import com.lostf1sh.pixelplayeross.utils.OnDemandIpadicTokenizer
 import com.lostf1sh.pixelplayeross.utils.PhoneOrientationPolicy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +42,7 @@ import javax.inject.Inject
 class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.Provider {
 
     @Inject
-    lateinit var workerFactory: HiltWorkerFactory
+    lateinit var workerFactory: dagger.Lazy<HiltWorkerFactory>
 
     @Inject
     lateinit var imageLoader: dagger.Lazy<ImageLoader>
@@ -81,28 +82,46 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    @Volatile
+    private var imageLoaderCreated = false
+
+    @Volatile
+    private var deferredCoordinatorsStarted = false
+
+    @Volatile
+    private var processStartedBeforeDeferredInit = false
+
     companion object {
         const val NOTIFICATION_CHANNEL_ID = "pixelplayer_music_channel"
     }
 
     private val appLifecycleObserver = object : DefaultLifecycleObserver {
         override fun onStart(owner: LifecycleOwner) {
-            libraryStateHolder.get().restoreAfterTrimIfNeeded()
-            m3uSyncCoordinator.get().onAppForeground()
-            advancedPerformanceDiagnosticsController.get().onAppForeground()
-            // Gives songs cut off by an interrupted tag save (a failed write-back, or the app
-            // being killed mid-write) their edited audio back, and lists the ones the app can no
-            // longer write to so the player can ask the user for access.
-            startupScope.launch { songMetadataEditor.get().resumeInterruptedWriteBacks() }
+            if (deferredCoordinatorsStarted) {
+                libraryStateHolder.get().restoreAfterTrimIfNeeded()
+                m3uSyncCoordinator.get().onAppForeground()
+                advancedPerformanceDiagnosticsController.get().onAppForeground()
+                // Gives songs cut off by an interrupted tag save (a failed write-back, or the app
+                // being killed mid-write) their edited audio back, and lists the ones the app can no
+                // longer write to so the player can ask the user for access.
+                startupScope.launch { songMetadataEditor.get().resumeInterruptedWriteBacks() }
+            } else {
+                processStartedBeforeDeferredInit = true
+            }
         }
 
         override fun onResume(owner: LifecycleOwner) {
-            // Image access can change while system settings is open, without restarting us.
-            startupScope.launch { folderArtworkSettingsCoordinator.get().reconcile() }
+            if (deferredCoordinatorsStarted) {
+                // Image access can change while system settings is open, without restarting us.
+                startupScope.launch { folderArtworkSettingsCoordinator.get().reconcile() }
+            }
         }
 
         override fun onStop(owner: LifecycleOwner) {
-            advancedPerformanceDiagnosticsController.get().onAppBackground()
+            processStartedBeforeDeferredInit = false
+            if (deferredCoordinatorsStarted) {
+                advancedPerformanceDiagnosticsController.get().onAppBackground()
+            }
         }
     }
 
@@ -112,6 +131,7 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
     override fun onCreate() {
         super.onCreate()
+        OnDemandIpadicTokenizer.initialize(this)
 
         if (BuildConfig.BUILD_TYPE != "benchmark") {
             CrashHandler.install(this)
@@ -137,15 +157,34 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)
 
-        // Defer non-critical background coordinators past Application.onCreate() so cold launch
-        // reaches MainActivity first-frame rendering without instantiating their Hilt graphs up front.
-        Handler(Looper.getMainLooper()).post {
-            syncManager.get().start()
-            m3uSyncCoordinator.get().start()
-            updateCheckScheduler.get().start()
-            loudnessScanScheduler.get().start()
-            advancedPerformanceDiagnosticsController.get().start(startupScope)
+        // Defer non-critical background coordinators until the main thread is idle after first
+        // frame draw so cold launch reaches MainActivity rendering without constructing their
+        // Hilt graphs on the critical path.
+        val startDeferredCoordinators = {
+            if (!deferredCoordinatorsStarted) {
+                deferredCoordinatorsStarted = true
+                syncManager.get().start()
+                m3uSyncCoordinator.get().start()
+                updateCheckScheduler.get().start()
+                loudnessScanScheduler.get().start()
+                advancedPerformanceDiagnosticsController.get().start(startupScope)
+                if (processStartedBeforeDeferredInit) {
+                    libraryStateHolder.get().restoreAfterTrimIfNeeded()
+                    m3uSyncCoordinator.get().onAppForeground()
+                    advancedPerformanceDiagnosticsController.get().onAppForeground()
+                    startupScope.launch {
+                        songMetadataEditor.get().resumeInterruptedWriteBacks()
+                        folderArtworkSettingsCoordinator.get().reconcile()
+                    }
+                }
+            }
         }
+        Looper.myQueue().addIdleHandler {
+            startDeferredCoordinators()
+            false
+        }
+        // Fallback in case the main thread stays continuously busy (e.g. heavy animation loop).
+        Handler(Looper.getMainLooper()).postDelayed(startDeferredCoordinators, 1_500L)
 
         startupScope.launch {
             val savedLimit = runCatching {
@@ -166,13 +205,18 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         }
     }
 
-    override fun newImageLoader(): ImageLoader = imageLoader.get()
+    override fun newImageLoader(): ImageLoader {
+        imageLoaderCreated = true
+        return imageLoader.get()
+    }
 
     @Suppress("DEPRECATION")
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
 
-        imageLoader.get().memoryCache?.trimMemory(level)
+        if (imageLoaderCreated) {
+            imageLoader.get().memoryCache?.trimMemory(level)
+        }
 
         val isRunningModerateOrHigher =
             level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_MODERATE until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
@@ -182,26 +226,31 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
             level in ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL until ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN
         val isBackgroundPressure = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
 
-        if (isRunningModerateOrHigher || isBackgroundPressure) {
-            themeStateHolder.get().trimMemory(level)
-        }
+        if (deferredCoordinatorsStarted) {
+            if (isRunningModerateOrHigher || isBackgroundPressure) {
+                themeStateHolder.get().trimMemory(level)
+            }
 
-        if (isRunningLowOrCritical || isBackgroundPressure) {
-            artistImageRepository.get().trimMemory()
+            if (isRunningLowOrCritical || isBackgroundPressure) {
+                artistImageRepository.get().trimMemory()
+                MediaMetadataRetrieverPool.clear()
+                com.lostf1sh.pixelplayeross.ui.glancewidget.AlbumArtBitmapCache.clear()
+            }
+
+            libraryStateHolder.get().trimMemory(level)
+        } else if (isRunningLowOrCritical || isBackgroundPressure) {
             MediaMetadataRetrieverPool.clear()
             com.lostf1sh.pixelplayeross.ui.glancewidget.AlbumArtBitmapCache.clear()
         }
 
-        libraryStateHolder.get().trimMemory(level)
-
-        if (isRunningCritical || level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
+        if (imageLoaderCreated && (isRunningCritical || level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE)) {
             imageLoader.get().memoryCache?.clear()
         }
     }
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
-            .setWorkerFactory(workerFactory)
+            .setWorkerFactory(workerFactory.get())
             .build()
 
 }

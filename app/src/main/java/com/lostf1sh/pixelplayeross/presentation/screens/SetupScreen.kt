@@ -151,8 +151,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.lostf1sh.pixelplayeross.presentation.components.rememberAppMultiplePermissionsState
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupTransferProgressUpdate
@@ -191,7 +190,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextOverflow
 
-@OptIn(ExperimentalPermissionsApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SetupScreen(
     setupViewModel: SetupViewModel = hiltViewModel(),
@@ -881,7 +880,6 @@ private fun SetupLanguagePill() {
     }
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun MediaPermissionPage(
     uiState: SetupUiState,
@@ -892,7 +890,7 @@ fun MediaPermissionPage(
     } else {
         listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
     }
-    val permissionState = rememberMultiplePermissionsState(permissions = permissions)
+    val permissionState = rememberAppMultiplePermissionsState(permissions = permissions)
     val mediaIcons = persistentListOf(
         R.drawable.rounded_music_note_24,
         R.drawable.rounded_album_24,
@@ -922,7 +920,6 @@ fun MediaPermissionPage(
     )
 }
 
-@OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun NotificationsPermissionPage(
     uiState: SetupUiState,
@@ -930,7 +927,7 @@ fun NotificationsPermissionPage(
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
 
-    val permissionState = rememberMultiplePermissionsState(permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
+    val permissionState = rememberAppMultiplePermissionsState(permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
     val notificationIcons = persistentListOf(
         R.drawable.rounded_circle_notifications_24,
         R.drawable.rounded_skip_next_24,
@@ -2062,6 +2059,9 @@ private fun HeroFillLayout(
     }
 }
 
+private val SetupRestoreDateFormatters =
+    java.util.concurrent.ConcurrentHashMap<Locale, java.time.format.DateTimeFormatter>()
+
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SetupRestoreDialog(
@@ -2074,8 +2074,12 @@ private fun SetupRestoreDialog(
 ) {
     val context = LocalContext.current
     val dateText = remember(plan.manifest.createdAt) {
-        SimpleDateFormat("MMM d, yyyy 'at' h:mm a", Locale.getDefault())
-            .format(Date(plan.manifest.createdAt))
+        val formatter = SetupRestoreDateFormatters.computeIfAbsent(Locale.getDefault()) {
+            java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", it)
+        }
+        java.time.Instant.ofEpochMilli(plan.manifest.createdAt)
+            .atZone(java.time.ZoneId.systemDefault())
+            .format(formatter)
     }
     val availableModules = remember(plan.availableModules) {
         plan.availableModules.toList().sortedBy { it.ordinal }
@@ -2232,7 +2236,11 @@ private fun SetupRestoreDialog(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = 12.dp)
                     ) {
-                        items(availableModules) { section ->
+                        items(
+                            items = availableModules,
+                            key = { it.key },
+                            contentType = { "restore_module" }
+                        ) { section ->
                             val detail = plan.moduleDetails[section]
                             val selected = section in plan.selectedModules
                             SetupRestoreSectionRow(
@@ -2450,7 +2458,7 @@ fun LibraryNavigationPillSetupShow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    modifier = Modifier.rotate(arrowRotation),
+                    modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.cd_expand_menu),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -2496,7 +2504,7 @@ fun SetupBottomBar(
     val animatedBottomStart by animateFloatAsState(targetShapeValues[2], morphAnimationSpec, label = "BottomStart")
     val animatedBottomEnd by animateFloatAsState(targetShapeValues[3], morphAnimationSpec, label = "BottomEnd")
 
-    val animatedRotation by animateFloatAsState(
+    val animatedRotationState = animateFloatAsState(
         targetValue = pagerState.currentPage * 360f,
         animationSpec = rotationAnimationSpec,
         label = "Rotation"
@@ -2604,11 +2612,11 @@ fun SetupBottomBar(
                     containerColor = containerColor,
                     contentColor = contentColor,
                     modifier = Modifier
-                        .rotate(animatedRotation)
+                        .graphicsLayer { rotationZ = animatedRotationState.value }
                         .padding(end = 0.dp)
                 ) {
                     AnimatedContent(
-                        modifier = Modifier.rotate(-animatedRotation),
+                        modifier = Modifier.graphicsLayer { rotationZ = -animatedRotationState.value },
                         targetState = pagerState.currentPage < pagerState.pageCount - 1,
                         transitionSpec = {
                             ContentTransform(

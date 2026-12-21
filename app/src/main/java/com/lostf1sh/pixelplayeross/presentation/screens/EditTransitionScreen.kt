@@ -85,7 +85,7 @@ import com.lostf1sh.pixelplayeross.data.model.TransitionSettings
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.TransitionViewModel
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSyncedSliderState
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
-import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -381,7 +381,7 @@ private fun ExpressiveMorphingToggle(
         val maxWidth = maxWidth
         val indicatorWidth = maxWidth / 2
 
-        val indicatorOffset by animateDpAsState(
+        val indicatorOffsetState = animateDpAsState(
             targetValue = if (selectedIndex == 1) indicatorWidth else 0.dp,
             animationSpec = tween(durationMillis = 300),
             label = "offset"
@@ -391,7 +391,7 @@ private fun ExpressiveMorphingToggle(
             modifier = Modifier
                 .width(indicatorWidth)
                 .fillMaxSize()
-                .offset(x = indicatorOffset)
+                .offset { androidx.compose.ui.unit.IntOffset(indicatorOffsetState.value.roundToPx(), 0) }
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.secondaryContainer)
         )
@@ -431,7 +431,7 @@ private fun TransitionDurationSection(
     settings: TransitionSettings,
     onDurationChange: (Int) -> Unit
 ) {
-    val durationInSeconds = TimeUnit.MILLISECONDS.toSeconds(settings.durationMs.toLong()).toInt()
+    val durationInSeconds = (settings.durationMs / 1000f).roundToInt()
 
     Column(
         modifier = Modifier
@@ -472,7 +472,10 @@ private fun TransitionDurationSection(
                 steps = 11,
                 valueRange = 0f..12000f
             ),
-            onValueChange = { onDurationChange(it.toInt()) },
+            onValueChange = {
+                val snappedMs = ((it / 1000f).roundToInt() * 1000).coerceIn(0, 12000)
+                onDurationChange(snappedMs)
+            },
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -607,7 +610,7 @@ private fun CrossfadeVisualizer(durationMs: Int) {
         Text(
             text = stringResource(
                 R.string.presentation_batch_d_transition_overlap_explanation_format,
-                TimeUnit.MILLISECONDS.toSeconds(durationMs.toLong()).toInt()
+                (durationMs / 1000f).roundToInt()
             ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

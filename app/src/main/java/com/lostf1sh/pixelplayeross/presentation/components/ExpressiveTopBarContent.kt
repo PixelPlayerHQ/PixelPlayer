@@ -110,18 +110,21 @@ fun ExpressiveTopBarContent(
                 widthAxis = DefaultTopBarTitleWidthAxis
             )
         )
-        val naturalTitleWidthPx = remember(title, baseTitleStyle) {
-            textMeasurer.measure(
-                text = AnnotatedString(title),
-                style = baseTitleStyle,
-                overflow = TextOverflow.Clip,
-                softWrap = false,
-                maxLines = 1
-            ).size.width
+        val canCompressTitle = currentMinWidthAxis < DefaultTopBarTitleWidthAxis && availableTitleWidthPx > 0
+        val naturalTitleWidthPx = if (canCompressTitle) {
+            remember(title, baseTitleStyle) {
+                textMeasurer.measure(
+                    text = AnnotatedString(title),
+                    style = baseTitleStyle,
+                    overflow = TextOverflow.Clip,
+                    softWrap = false,
+                    maxLines = 1
+                ).size.width
+            }
+        } else {
+            0
         }
-        val shouldCompressTitle = currentMinWidthAxis < DefaultTopBarTitleWidthAxis &&
-                availableTitleWidthPx > 0 &&
-                naturalTitleWidthPx > compressionTargetWidthPx
+        val shouldCompressTitle = canCompressTitle && naturalTitleWidthPx > compressionTargetWidthPx
         val resolvedWidthAxis = if (shouldCompressTitle && naturalTitleWidthPx > 0) {
             (DefaultTopBarTitleWidthAxis * compressionTargetWidthPx.toFloat() / naturalTitleWidthPx.toFloat())
                 .coerceIn(currentMinWidthAxis, DefaultTopBarTitleWidthAxis)
@@ -165,11 +168,11 @@ fun ExpressiveTopBarContent(
                         color = subtitleColor,
                         maxLines = subtitleMaxLines,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.alpha(subtitleAlpha)
+                        modifier = Modifier.graphicsLayer { alpha = subtitleAlpha }
                     )
                 }
                 if (supportingContent != null) {
-                    Box(modifier = Modifier.alpha(1f - clampedFraction)) {
+                    Box(modifier = Modifier.graphicsLayer { alpha = 1f - clampedFraction }) {
                         supportingContent()
                     }
                 }

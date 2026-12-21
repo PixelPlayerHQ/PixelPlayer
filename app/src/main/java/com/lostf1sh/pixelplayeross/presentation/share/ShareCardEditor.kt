@@ -219,7 +219,7 @@ private fun ShareCardControls(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(horizontal = 16.dp),
         ) {
-            items(ShareCardTheme.entries, key = { it.name }) { theme ->
+            items(ShareCardTheme.entries, key = { it.name }, contentType = { "share_theme" }) { theme ->
                 FilterChip(
                     selected = options.theme == theme,
                     onClick = { onOptionsChange(options.copy(theme = theme)) },

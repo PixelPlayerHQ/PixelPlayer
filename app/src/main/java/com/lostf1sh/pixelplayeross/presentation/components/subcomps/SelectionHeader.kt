@@ -199,20 +199,11 @@ private fun StackedCoverArts(
     ) {
         songs.forEachIndexed { index, song ->
             val offsetX = index * (imageSize.value - overlap.value)
-            val scale by animateFloatAsState(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMedium
-                ),
-                label = "coverScale$index"
-            )
-            
+
             Box(
                 modifier = Modifier
                     .offset { IntOffset(offsetX.dp.roundToPx(), 0) }
                     .zIndex((songs.size - index).toFloat())
-                    .graphicsLayer { scaleX = scale; scaleY = scale }
                     .size(imageSize)
                     .shadow(2.dp, CircleShape)
                     .clip(CircleShape)

@@ -65,5 +65,33 @@ class LyricsfileParserTest {
                 "version: '2.0'\nlines:\n  - text: future\n    start_ms: 0",
             ),
         ).isNull()
+        assertThat(
+            LyricsfileParser.toEnhancedLrc(
+                "version: '1.0'\nversion: '1.0'\nlines:\n  - text: dup\n    start_ms: 0",
+            ),
+        ).isNull()
+    }
+
+    @Test
+    fun `double quoted escapes and inline comments parse accurately`() {
+        val lyricsfile = """
+            version: "1.0" # schema version
+            lines:
+              - text: "Don't stop: \"music\" #1" # trailing comment
+                start_ms: 1200
+                words:
+                  - text: "Don't "
+                    start_ms: 1200
+                  - text: "stop: \"music\" #1"
+                    start_ms: 1800
+        """.trimIndent()
+
+        val enhancedLrc = LyricsfileParser.toEnhancedLrc(lyricsfile)
+        val parsed = LyricsUtils.parseLyrics(enhancedLrc)
+
+        assertThat(enhancedLrc).isNotNull()
+        assertThat(parsed.synced!!.single().line).isEqualTo("Don't stop: \"music\" #1")
+        assertThat(parsed.synced!!.single().words!!.map { it.time })
+            .containsExactly(1200, 1800).inOrder()
     }
 }

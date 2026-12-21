@@ -69,12 +69,56 @@ class StatsViewModel @Inject constructor(
 
     init {
         observeStatsRefreshFlow()
-        refreshRange(
-            range = StatsTimeRange.WEEK,
-            showLoading = true,
-            updateWeeklyOverview = true
-        )
-        refreshHomeOverview()
+        loadInitialWeekAndHomeOverview()
+    }
+
+    /**
+     * Loads the initial WEEK summary once and reuses it for [_uiState], [_weeklyOverview], and
+     * [_homeOverviewState] (falling back to broader ranges only if WEEK has no plays), avoiding
+     * duplicate history parsing and summary aggregation during cold start.
+     */
+    private fun loadInitialWeekAndHomeOverview() {
+        homeOverviewJob?.cancel()
+        homeOverviewJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true, isRefreshing = false, selectedRange = StatsTimeRange.WEEK) }
+            val result = runCatching {
+                withContext(dispatchers.io) {
+                    val songs = loadSongs()
+                    val weekSummary = playbackStatsRepository.loadSummary(StatsTimeRange.WEEK, songs)
+                    val homeSummary = if (weekSummary.hasListeningActivity()) {
+                        weekSummary
+                    } else {
+                        firstSummaryWithActivity(HomeOverviewRanges.drop(1)) { range ->
+                            playbackStatsRepository.loadSummary(range, songs)
+                        }
+                    }
+                    weekSummary to homeSummary
+                }
+            }
+            result.onSuccess { (weekSummary, homeSummary) ->
+                _weeklyOverview.value = weekSummary
+                _uiState.update { current ->
+                    current.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        summary = weekSummary,
+                        selectedRange = StatsTimeRange.WEEK
+                    )
+                }
+                _homeOverviewState.value = homeSummary
+                    ?.let { HomeStatsOverviewState.Ready(it) }
+                    ?: HomeStatsOverviewState.Empty
+            }.onFailure { throwable ->
+                if (throwable is CancellationException) throw throwable
+                Timber.e(throwable, "Failed to load initial stats overview")
+                _uiState.update { current ->
+                    current.copy(isLoading = false, isRefreshing = false, summary = null)
+                }
+                if (_homeOverviewState.value !is HomeStatsOverviewState.Ready) {
+                    _homeOverviewState.value = HomeStatsOverviewState.Empty
+                }
+            }
+        }
     }
 
     fun onRangeSelected(range: StatsTimeRange) {

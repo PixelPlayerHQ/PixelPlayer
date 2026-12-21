@@ -4,6 +4,7 @@ import android.content.Context
 import com.lostf1sh.pixelplayeross.data.playlist.nlp.ArtistGenreTable
 import dagger.hilt.android.qualifiers.ApplicationContext
 import timber.log.Timber
+import java.util.zip.GZIPInputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -24,7 +25,7 @@ class ArtistGenreLoader @Inject constructor(
     fun load(artistKeys: Set<String>): ArtistGenreTable {
         if (artistKeys.isEmpty()) return ArtistGenreTable.EMPTY
         return try {
-            context.assets.open(ASSET_PATH).bufferedReader().use { reader ->
+            GZIPInputStream(context.assets.open(ASSET_PATH_GZ)).bufferedReader().use { reader ->
                 ArtistGenreTable.parse(reader.lineSequence(), artistKeys)
             }.also { Timber.tag(TAG).d("Artist genres resolved: ${it.size} of ${artistKeys.size}") }
         } catch (e: Exception) {
@@ -36,6 +37,6 @@ class ArtistGenreLoader @Inject constructor(
 
     private companion object {
         const val TAG = "ArtistGenreLoader"
-        const val ASSET_PATH = "nlp/artist-genres.txt"
+        const val ASSET_PATH_GZ = "nlp/artist-genres.txt.gz"
     }
 }

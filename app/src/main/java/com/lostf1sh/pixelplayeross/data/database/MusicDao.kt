@@ -5,9 +5,11 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.sqlite.db.SimpleSQLiteQuery
+import androidx.sqlite.db.SupportSQLiteQuery
 import com.lostf1sh.pixelplayeross.utils.AudioMeta
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -407,6 +409,17 @@ interface MusicDao {
     suspend fun refreshArtistTrackCounts()
 
     @Query("""
+        UPDATE artists
+        SET track_count = (
+            SELECT COUNT(DISTINCT song_artist_cross_ref.song_id)
+            FROM song_artist_cross_ref
+            WHERE song_artist_cross_ref.artist_id = artists.id
+        )
+        WHERE id IN (:artistIds)
+    """)
+    suspend fun refreshArtistTrackCountsByIds(artistIds: List<Long>)
+
+    @Query("""
         UPDATE albums
         SET song_count = (
             SELECT COUNT(*)
@@ -415,6 +428,20 @@ interface MusicDao {
         )
     """)
     suspend fun refreshAlbumSongCounts()
+
+    @Query("""
+        UPDATE albums
+        SET song_count = (
+            SELECT COUNT(*)
+            FROM songs
+            WHERE songs.album_id = albums.id
+        )
+        WHERE id IN (:albumIds)
+    """)
+    suspend fun refreshAlbumSongCountsByIds(albumIds: List<Long>)
+
+    @RawQuery
+    suspend fun runPragma(query: SupportSQLiteQuery): Int
 
     @Query("SELECT id FROM songs WHERE source_type = 5")
     suspend fun getAllNavidromeSongIds(): List<Long>
@@ -563,8 +590,26 @@ interface MusicDao {
 
         deleteOrphanedAlbums()
         deleteOrphanedArtists()
-        refreshAlbumSongCounts()
-        refreshArtistTrackCounts()
+        if (deletedSongIds.isEmpty()) {
+            val touchedAlbumIds = albums.map { it.id }.distinct()
+            if (touchedAlbumIds.isNotEmpty()) {
+                touchedAlbumIds.chunked(ARTIST_ID_BATCH_SIZE).forEach { chunk ->
+                    refreshAlbumSongCountsByIds(chunk)
+                }
+            }
+            val touchedArtistIds = buildSet {
+                artists.forEach { add(it.id) }
+                crossRefs.forEach { add(it.artistId) }
+            }.toList()
+            if (touchedArtistIds.isNotEmpty()) {
+                touchedArtistIds.chunked(ARTIST_ID_BATCH_SIZE).forEach { chunk ->
+                    refreshArtistTrackCountsByIds(chunk)
+                }
+            }
+        } else {
+            refreshAlbumSongCounts()
+            refreshArtistTrackCounts()
+        }
     }
 
     @Query("SELECT DISTINCT parent_directory_path FROM songs")
@@ -864,7 +909,7 @@ interface MusicDao {
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        ORDER BY """ + SONG_DATE_ADDED_MS + """ DESC, id DESC
+        ORDER BY date_added DESC, id DESC
         LIMIT :limit
     """)
     fun getHomeMixPreviewSongs(
@@ -895,117 +940,72 @@ interface MusicDao {
         filterMode: Int
     ): Flow<List<FolderSongRow>>
 
-    @Query("""
-        SELECT id FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND source_type != 0
-            )
-        )
-        ORDER BY """ + LIBRARY_SONG_ORDER + """
-    """)
+    @RawQuery
+    suspend fun getSongIdsSortedRaw(query: SupportSQLiteQuery): List<Long>
+
     suspend fun getSongIdsSorted(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int,
         secondarySortOrder: String? = null
-    ): List<Long>
-
-    @Query("""
-        SELECT songs.id FROM songs
-        INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
+    ): List<Long> = getSongIdsSortedRaw(
+        LibraryQueryBuilder.buildSongIdsSortedQuery(
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            sortOrder = sortOrder,
+            filterMode = filterMode,
+            secondarySortOrder = secondarySortOrder
         )
-        ORDER BY
-            CASE WHEN :sortOrder = 'liked_title_az' THEN songs.title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_title_za' THEN songs.title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_artist' THEN songs.artist_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_artist_desc' THEN songs.artist_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_album' THEN songs.album_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_album_desc' THEN songs.album_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder IN ('liked_album', 'liked_album_desc')
-                THEN CASE WHEN COALESCE(songs.disc_number, 0) <= 0 THEN 1 ELSE songs.disc_number END END ASC,
-            CASE WHEN :sortOrder IN ('liked_album', 'liked_album_desc')
-                THEN CASE WHEN songs.track_number > 0 THEN 0 ELSE 1 END END ASC,
-            CASE WHEN :sortOrder IN ('liked_album', 'liked_album_desc') AND songs.track_number > 0
-                THEN songs.track_number END ASC,
-            CASE WHEN :sortOrder = 'liked_date_liked' THEN favorites.timestamp END DESC,
-            CASE WHEN :sortOrder = 'liked_date_liked_asc' THEN favorites.timestamp END ASC,
-            songs.title COLLATE NOCASE ASC,
-            songs.id ASC
-    """)
+    )
+
+    @RawQuery
+    suspend fun getFavoriteSongIdsSortedRaw(query: SupportSQLiteQuery): List<Long>
+
     suspend fun getFavoriteSongIdsSorted(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int
-    ): List<Long>
+    ): List<Long> = getFavoriteSongIdsSortedRaw(
+        LibraryQueryBuilder.buildFavoriteSongsQuery(
+            selectClause = "songs.id",
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            sortOrder = sortOrder,
+            filterMode = filterMode
+        )
+    )
 
     /**
-     * Returns a PagingSource for songs, enabling efficient pagination for large libraries.
-     * Room auto-generates the PagingSource implementation.
+     * Returns a PagingSource for songs backed by static index-friendly SQL built by
+     * [LibraryQueryBuilder], eliminating `ORDER BY CASE WHEN` temp B-tree sorts.
      */
-    @Query("SELECT " + SONG_LIST_PROJECTION + """
-        FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND source_type != 0
-            )
-        )
-        ORDER BY """ + LIBRARY_SONG_ORDER + """
-    """)
+    @RawQuery(observedEntities = [SongEntity::class])
+    fun getSongsPaginatedRaw(query: SupportSQLiteQuery): PagingSource<Int, SongEntity>
+
     fun getSongsPaginated(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int,
         secondarySortOrder: String? = null
-    ): PagingSource<Int, SongEntity>
-
-    @Transaction
-    @Query("""
-        SELECT """ + SONG_LIST_PROJECTION + """
-        FROM songs
-        WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND source_type != 0
-            )
+    ): PagingSource<Int, SongEntity> = getSongsPaginatedRaw(
+        LibraryQueryBuilder.buildSongsQuery(
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            sortOrder = sortOrder,
+            filterMode = filterMode,
+            secondarySortOrder = secondarySortOrder
         )
-        ORDER BY """ + LIBRARY_SONG_ORDER + """
-        LIMIT :limit OFFSET :offset
-    """)
+    )
+
+    @RawQuery
+    suspend fun getSongsPageRaw(query: SupportSQLiteQuery): List<SongEntity>
+
+    @RawQuery
+    suspend fun countSongsRaw(query: SupportSQLiteQuery): Int
+
     suspend fun getSongsPage(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
@@ -1014,51 +1014,38 @@ interface MusicDao {
         limit: Int,
         offset: Int,
         secondarySortOrder: String? = null
-    ): List<SongEntity>
+    ): List<SongEntity> = getSongsPageRaw(
+        LibraryQueryBuilder.buildSongsQuery(
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            sortOrder = sortOrder,
+            filterMode = filterMode,
+            secondarySortOrder = secondarySortOrder,
+            limit = limit,
+            offset = offset
+        )
+    )
 
     /**
-     * Returns a PagingSource for favorite songs, enabling efficient pagination.
-     * Joins songs with favorites table and supports multi-sort.
+     * Returns a PagingSource for favorite songs backed by static SQL so SQLite can use
+     * `index_favorites_isFavorite_timestamp_songId` and `COLLATE NOCASE` sort indexes directly.
      */
-    @Query("SELECT " + SONG_LIST_PROJECTION_QUALIFIED + """
-        FROM songs
-        INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        ORDER BY
-            CASE WHEN :sortOrder = 'liked_title_az' THEN songs.title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_title_za' THEN songs.title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_artist' THEN songs.artist_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_artist_desc' THEN songs.artist_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'liked_album' THEN songs.album_name END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'liked_album_desc' THEN songs.album_name END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder IN ('liked_album', 'liked_album_desc')
-                THEN CASE WHEN COALESCE(songs.disc_number, 0) <= 0 THEN 1 ELSE songs.disc_number END END ASC,
-            CASE WHEN :sortOrder IN ('liked_album', 'liked_album_desc')
-                THEN CASE WHEN songs.track_number > 0 THEN 0 ELSE 1 END END ASC,
-            CASE WHEN :sortOrder IN ('liked_album', 'liked_album_desc') AND songs.track_number > 0
-                THEN songs.track_number END ASC,
-            CASE WHEN :sortOrder = 'liked_date_liked' THEN favorites.timestamp END DESC,
-            CASE WHEN :sortOrder = 'liked_date_liked_asc' THEN favorites.timestamp END ASC,
-            songs.title COLLATE NOCASE ASC,
-            songs.id ASC
-    """)
+    @RawQuery(observedEntities = [SongEntity::class, FavoritesEntity::class])
+    fun getFavoriteSongsPaginatedRaw(query: SupportSQLiteQuery): PagingSource<Int, SongEntity>
+
     fun getFavoriteSongsPaginated(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int
-    ): PagingSource<Int, SongEntity>
+    ): PagingSource<Int, SongEntity> = getFavoriteSongsPaginatedRaw(
+        LibraryQueryBuilder.buildFavoriteSongsQuery(
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            sortOrder = sortOrder,
+            filterMode = filterMode
+        )
+    )
 
     /**
      * Returns all favorite songs as a list (for playback queue when shuffling).
@@ -1315,113 +1302,28 @@ interface MusicDao {
         minTracks: Int
     ): Flow<List<AlbumEntity>>
 
-    @Query("""
-        SELECT
-            albums.id AS id,
-            albums.title AS title,
-            albums.artist_name AS artist_name,
-            albums.artist_id AS artist_id,
-            albums.album_artist AS album_artist,
-            albums.album_art_uri_string AS album_art_uri_string,
-            COUNT(songs.id) AS song_count,
-            albums.date_added AS date_added,
-            albums.year AS year
-        FROM songs
-        INNER JOIN albums ON albums.id = songs.album_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
-        )
-        GROUP BY
-            albums.id,
-            albums.title,
-            albums.artist_name,
-            albums.artist_id,
-            albums.album_artist,
-            albums.album_art_uri_string,
-            albums.date_added,
-            albums.year
-        HAVING COUNT(songs.id) >= :minTracks
-        ORDER BY
-            CASE WHEN :sortOrder = 'album_title_az' THEN albums.title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'album_title_za' THEN albums.title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'album_artist' THEN COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'album_artist_desc' THEN COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'album_release_year' THEN albums.year END DESC,
-            CASE WHEN :sortOrder = 'album_release_year_asc' THEN albums.year END ASC,
-            CASE WHEN :sortOrder = 'album_date_added' THEN albums.date_added END DESC,
-            CASE WHEN :sortOrder = 'album_size_asc' THEN COUNT(songs.id) END ASC,
-            CASE WHEN :sortOrder = 'album_size_desc' THEN COUNT(songs.id) END DESC,
-            albums.title COLLATE NOCASE ASC,
-            albums.artist_name COLLATE NOCASE ASC,
-            albums.id ASC
-    """)
+    @RawQuery(observedEntities = [AlbumEntity::class, SongEntity::class])
+    fun getAlbumsPaginatedRaw(query: SupportSQLiteQuery): PagingSource<Int, AlbumEntity>
+
     fun getAlbumsPaginated(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
         minTracks: Int
-    ): PagingSource<Int, AlbumEntity>
-
-    @Query("""
-        SELECT
-            albums.id AS id,
-            albums.title AS title,
-            albums.artist_name AS artist_name,
-            albums.artist_id AS artist_id,
-            albums.album_artist AS album_artist,
-            albums.album_art_uri_string AS album_art_uri_string,
-            COUNT(songs.id) AS song_count,
-            albums.date_added AS date_added,
-            albums.year AS year
-        FROM songs
-        INNER JOIN albums ON albums.id = songs.album_id
-        WHERE (:applyDirectoryFilter = 0 OR songs.id < 0 OR songs.parent_directory_path IN (:allowedParentDirs))
-        AND (
-            :filterMode = 0
-            OR (
-                :filterMode = 1
-                AND songs.source_type = 0
-            )
-            OR (
-                :filterMode = 2
-                AND songs.source_type != 0
-            )
+    ): PagingSource<Int, AlbumEntity> = getAlbumsPaginatedRaw(
+        LibraryQueryBuilder.buildAlbumsQuery(
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            filterMode = filterMode,
+            sortOrder = sortOrder,
+            minTracks = minTracks
         )
-        GROUP BY
-            albums.id,
-            albums.title,
-            albums.artist_name,
-            albums.artist_id,
-            albums.album_artist,
-            albums.album_art_uri_string,
-            albums.date_added,
-            albums.year
-        HAVING COUNT(songs.id) >= :minTracks
-        ORDER BY
-            CASE WHEN :sortOrder = 'album_title_az' THEN albums.title END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'album_title_za' THEN albums.title END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'album_artist' THEN COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) END COLLATE NOCASE ASC,
-            CASE WHEN :sortOrder = 'album_artist_desc' THEN COALESCE(NULLIF(TRIM(albums.album_artist), ''), albums.artist_name) END COLLATE NOCASE DESC,
-            CASE WHEN :sortOrder = 'album_release_year' THEN albums.year END DESC,
-            CASE WHEN :sortOrder = 'album_release_year_asc' THEN albums.year END ASC,
-            CASE WHEN :sortOrder = 'album_date_added' THEN albums.date_added END DESC,
-            CASE WHEN :sortOrder = 'album_size_asc' THEN COUNT(songs.id) END ASC,
-            CASE WHEN :sortOrder = 'album_size_desc' THEN COUNT(songs.id) END DESC,
-            albums.title COLLATE NOCASE ASC,
-            albums.artist_name COLLATE NOCASE ASC,
-            albums.id ASC
-        LIMIT :limit OFFSET :offset
-    """)
+    )
+
+    @RawQuery
+    suspend fun getAlbumsPageRaw(query: SupportSQLiteQuery): List<AlbumEntity>
+
     suspend fun getAlbumsPage(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
@@ -1430,7 +1332,17 @@ interface MusicDao {
         minTracks: Int,
         limit: Int,
         offset: Int
-    ): List<AlbumEntity>
+    ): List<AlbumEntity> = getAlbumsPageRaw(
+        LibraryQueryBuilder.buildAlbumsQuery(
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            filterMode = filterMode,
+            sortOrder = sortOrder,
+            minTracks = minTracks,
+            limit = limit,
+            offset = offset
+        )
+    )
 
     @Query("""
         SELECT
@@ -1570,32 +1482,49 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<ArtistEntity>>
 
-    @Query(LIBRARY_ARTISTS_SELECT + TRACK_ARTIST_JOIN + LIBRARY_ARTISTS_FILTER_AND_ORDER)
+    @RawQuery(observedEntities = [ArtistEntity::class, SongEntity::class, SongArtistCrossRef::class])
+    fun getArtistsPaginatedRaw(query: SupportSQLiteQuery): PagingSource<Int, ArtistEntity>
+
     fun getArtistsPaginated(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
         minTracks: Int = 1
-    ): PagingSource<Int, ArtistEntity>
+    ): PagingSource<Int, ArtistEntity> = getArtistsPaginatedRaw(
+        LibraryQueryBuilder.buildArtistsQuery(
+            byAlbumArtist = false,
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            filterMode = filterMode,
+            sortOrder = sortOrder,
+            minTracks = minTracks
+        )
+    )
 
     /**
      * Album-artist variant of [getArtistsPaginated], used when "Group by Album Artist" is on.
-     * Collapses the Artists tab onto each song's effective album artist (songs.album_artist_id)
-     * instead of every track-level artist, so featured/compilation artists stop cluttering the
-     * list. Counts are per-album-artist; sorting and source/directory filtering mirror the
-     * track-artist query so toggling the preference only swaps which query backs the tab.
      */
-    @Query(LIBRARY_ARTISTS_SELECT + ALBUM_ARTIST_JOIN + LIBRARY_ARTISTS_FILTER_AND_ORDER)
     fun getArtistsPaginatedByAlbumArtist(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
         minTracks: Int = 1
-    ): PagingSource<Int, ArtistEntity>
+    ): PagingSource<Int, ArtistEntity> = getArtistsPaginatedRaw(
+        LibraryQueryBuilder.buildArtistsQuery(
+            byAlbumArtist = true,
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            filterMode = filterMode,
+            sortOrder = sortOrder,
+            minTracks = minTracks
+        )
+    )
 
-    @Query(LIBRARY_ARTISTS_SELECT + TRACK_ARTIST_JOIN + LIBRARY_ARTISTS_FILTER_AND_ORDER + " LIMIT :limit OFFSET :offset")
+    @RawQuery
+    suspend fun getArtistsPageRaw(query: SupportSQLiteQuery): List<ArtistEntity>
+
     suspend fun getArtistsPage(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
@@ -1604,9 +1533,19 @@ interface MusicDao {
         limit: Int,
         offset: Int,
         minTracks: Int = 1
-    ): List<ArtistEntity>
+    ): List<ArtistEntity> = getArtistsPageRaw(
+        LibraryQueryBuilder.buildArtistsQuery(
+            byAlbumArtist = false,
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            filterMode = filterMode,
+            sortOrder = sortOrder,
+            minTracks = minTracks,
+            limit = limit,
+            offset = offset
+        )
+    )
 
-    @Query(LIBRARY_ARTISTS_SELECT + ALBUM_ARTIST_JOIN + LIBRARY_ARTISTS_FILTER_AND_ORDER + " LIMIT :limit OFFSET :offset")
     suspend fun getArtistsPageByAlbumArtist(
         allowedParentDirs: List<String>,
         applyDirectoryFilter: Boolean,
@@ -1615,7 +1554,18 @@ interface MusicDao {
         limit: Int,
         offset: Int,
         minTracks: Int = 1
-    ): List<ArtistEntity>
+    ): List<ArtistEntity> = getArtistsPageRaw(
+        LibraryQueryBuilder.buildArtistsQuery(
+            byAlbumArtist = true,
+            allowedParentDirs = allowedParentDirs,
+            applyDirectoryFilter = applyDirectoryFilter,
+            filterMode = filterMode,
+            sortOrder = sortOrder,
+            minTracks = minTracks,
+            limit = limit,
+            offset = offset
+        )
+    )
 
     /**
      * Unfiltered list of all artists (including those only reachable via cross-refs).

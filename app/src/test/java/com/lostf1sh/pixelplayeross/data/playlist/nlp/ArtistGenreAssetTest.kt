@@ -3,9 +3,10 @@ package com.lostf1sh.pixelplayeross.data.playlist.nlp
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 import java.io.File
+import java.util.zip.GZIPInputStream
 
 /**
- * Asserts things about the **shipped** `artist-genres.txt` asset, as opposed to
+ * Asserts things about the **shipped** `artist-genres.txt.gz` asset, as opposed to
  * [ArtistGenreTableTest], which covers the format with synthetic rows.
  *
  * Anchor assertions only: acts whose genre family is not a matter of taste. The asset is
@@ -16,14 +17,14 @@ import java.io.File
 class ArtistGenreAssetTest {
 
     private val assetFile: File = sequenceOf(
-        File("src/main/assets/nlp/artist-genres.txt"),
-        File("app/src/main/assets/nlp/artist-genres.txt"),
+        File("src/main/assets/nlp/artist-genres.txt.gz"),
+        File("app/src/main/assets/nlp/artist-genres.txt.gz"),
     ).firstOrNull { it.isFile } ?: error(
-        "artist-genres.txt not found (cwd=${File(".").absolutePath})."
+        "artist-genres.txt.gz not found (cwd=${File(".").absolutePath})."
     )
 
     private val table: ArtistGenreTable =
-        assetFile.bufferedReader().use { ArtistGenreTable.parse(it.lineSequence()) }
+        GZIPInputStream(assetFile.inputStream()).bufferedReader().use { ArtistGenreTable.parse(it.lineSequence()) }
 
     private fun familyOf(artist: String): GenreFamily? =
         table.genreFor(NlpText.normalize(artist).trim())?.let(GenreTaxonomy::familyOf)

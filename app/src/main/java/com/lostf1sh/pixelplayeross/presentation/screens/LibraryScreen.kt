@@ -237,7 +237,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
@@ -352,7 +351,7 @@ private fun PlayerUiState.toLibraryScreenProjection(): LibraryScreenPlayerProjec
     )
 
 @RequiresApi(Build.VERSION_CODES.R)
-@OptIn(ExperimentalPermissionsApi::class, ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun LibraryScreen(
@@ -360,7 +359,6 @@ fun LibraryScreen(
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
     libraryViewModel: LibraryViewModel = hiltViewModel(),
-    songInfoBottomSheetViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
     cloudDownloadsViewModel: CloudDownloadsViewModel = hiltViewModel(),
     smartMixViewModel: SmartMixViewModel = hiltViewModel()
 ) {
@@ -1164,13 +1162,20 @@ fun LibraryScreen(
                                     SelectionActionRow(
                                         selectedCount = selectedAlbums.size,
                                         onSelectAll = {
-                                            multiSelectionState.clearSelection()
-                                            showMultiSelectionSheet = false
-                                            selectedAlbums = appendDistinctSelection(
-                                                current = selectedAlbums,
-                                                candidates = playerViewModel.albumsFlow.value,
-                                                keyOf = Album::id
-                                            ).toImmutableList()
+                                            scope.launch {
+                                                runCatching { playerViewModel.getAlbumsForCurrentLibrarySelection() }
+                                                    .onSuccess { albums ->
+                                                        if (selectedAlbums.isNotEmpty()) {
+                                                            multiSelectionState.clearSelection()
+                                                            showMultiSelectionSheet = false
+                                                            selectedAlbums = appendDistinctSelection(
+                                                                current = selectedAlbums,
+                                                                candidates = albums,
+                                                                keyOf = Album::id
+                                                            ).toImmutableList()
+                                                        }
+                                                    }
+                                            }
                                         },
                                         onDeselect = {
                                             selectedAlbums = persistentListOf()
@@ -2068,7 +2073,7 @@ fun LibraryScreen(
                     )
                 },
                 removeFromListTrigger = {},
-                songInfoViewModel = songInfoBottomSheetViewModel
+                songInfoViewModel = hiltViewModel<SongInfoBottomSheetViewModel>()
             )
         }
     }
@@ -2666,7 +2671,7 @@ private fun LibraryNavigationCompactTitle(
             shape = CircleShape,
             modifier = Modifier
                 .align(Alignment.CenterStart)
-                .offset(y = verticalOffset)
+                .offset { androidx.compose.ui.unit.IntOffset(0, verticalOffset.roundToPx()) }
         ) {
             Box(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
@@ -3519,6 +3524,11 @@ private fun MusicFolder.collectAllSongs(): List<Song> {
     return songs + subFolders.flatMap { it.collectAllSongs() }
 }
 
+private val AlbumGridTargetSize = Size(384, 384)
+private val AlbumListTargetSize = Size(256, 256)
+private val AlbumGridFallbackShape = RoundedCornerShape(20.dp)
+private val ArtistListFallbackShape = RoundedCornerShape(18.dp)
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun AlbumGridItemRedesigned(
@@ -3547,7 +3557,7 @@ fun AlbumGridItemRedesigned(
 
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
-    val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(20.dp) }
+    val cardShape = customShape ?: AlbumGridFallbackShape
     val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.985f else 1f,
         animationSpec = tween(durationMillis = 220),
@@ -3610,7 +3620,13 @@ fun AlbumGridItemRedesigned(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .seamlessSelectionScale { selectionScaleState.value }
+                .then(
+                    if (isSelectionMode || isSelected) {
+                        Modifier.seamlessSelectionScale { selectionScaleState.value }
+                    } else {
+                        Modifier
+                    }
+                )
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -3648,7 +3664,7 @@ fun AlbumGridItemRedesigned(
                             model = album.albumArtUriString,
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
                             contentScale = ContentScale.Crop,
-                            targetSize = Size(512, 512),
+                            targetSize = AlbumGridTargetSize,
                             modifier = Modifier
                                 .aspectRatio(3f / 2f)
                                 .fillMaxSize()
@@ -3727,7 +3743,7 @@ fun ArtistListItem(
     onSelectionToggle: () -> Unit = {},
     customShape: androidx.compose.ui.graphics.Shape? = null
 ) {
-    val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(18.dp) }
+    val cardShape = customShape ?: ArtistListFallbackShape
     val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
         animationSpec = tween(durationMillis = 200),
@@ -3742,7 +3758,13 @@ fun ArtistListItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .seamlessSelectionScale { selectionScaleState.value }
+            .then(
+                if (isSelectionMode || isSelected) {
+                    Modifier.seamlessSelectionScale { selectionScaleState.value }
+                } else {
+                    Modifier
+                }
+            )
             .then(
                 if (isSelected) {
                     Modifier.border(
@@ -3957,7 +3979,13 @@ fun AlbumListItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(88.dp)
-                .seamlessSelectionScale { selectionScaleState.value }
+                .then(
+                    if (isSelectionMode || isSelected) {
+                        Modifier.seamlessSelectionScale { selectionScaleState.value }
+                    } else {
+                        Modifier
+                    }
+                )
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -4001,7 +4029,7 @@ fun AlbumListItem(
                             model = album.albumArtUriString,
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
                             contentScale = ContentScale.Crop,
-                            targetSize = Size(512, 512),
+                            targetSize = AlbumListTargetSize,
                             shape = artworkShape,
                             modifier = Modifier.fillMaxSize()
                         )
@@ -4037,11 +4065,12 @@ fun AlbumListItem(
                         ) {
                             val variableTextStyle = remember(album.id, album.title) {
                                 GenreTypography.getGenreStyle(album.id.toString(), album.title)
-                            }
+                                    .copy(fontSize = 22.sp)
+                            }.withInterfaceFont()
 
                             Text(
                                 album.title,
-                                style = variableTextStyle.copy(fontSize = 22.sp).withInterfaceFont(),
+                                style = variableTextStyle,
                                 color = onGradientColor,
                                 modifier = Modifier.albumTitleMarquee(animateTitle),
                                 maxLines = 1,

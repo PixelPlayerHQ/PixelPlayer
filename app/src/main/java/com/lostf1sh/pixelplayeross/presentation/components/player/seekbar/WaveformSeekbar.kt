@@ -211,8 +211,9 @@ private fun fillBarPath(
 internal fun displayLevels(rms: FloatArray, barCount: Int): FloatArray {
     val levels = WaveformAccumulator.resample(rms, barCount)
     if (levels.isEmpty()) return levels
-    val quiet = levels.sorted()[(levels.size * StretchQuantile).toInt()]
-    val loudest = levels.max()
+    val sorted = levels.copyOf().also { it.sort() }
+    val quiet = sorted[(sorted.size * StretchQuantile).toInt()]
+    val loudest = sorted[sorted.lastIndex]
     if (loudest <= 0f) return levels
     val floor = quiet.coerceAtMost(MaxStretchFloor)
     // 0 for a steady track, 1 once its quiet bars sit FullContrastRange below its loudest.

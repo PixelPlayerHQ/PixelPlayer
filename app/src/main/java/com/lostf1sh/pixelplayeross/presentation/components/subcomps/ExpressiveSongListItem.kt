@@ -34,7 +34,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.SmartImageListTargetS
 import com.lostf1sh.pixelplayeross.utils.formatDuration
 import androidx.compose.ui.res.stringResource
 import com.lostf1sh.pixelplayeross.R
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
 
 @Composable
 fun ExpressiveSongListItem(
@@ -57,10 +57,9 @@ fun ExpressiveSongListItem(
             SmartImage(
                 model = song.albumArtUriString,
                 contentDescription = stringResource(R.string.presentation_batch_g_list_cd_album_art_for, song.title),
+                shape = ShapeCache.smooth12,
                 targetSize = SmartImageListTargetSize,
-                modifier = Modifier
-                    .size(56.dp)
-                    .clip(AbsoluteSmoothCornerShape(12.dp, 60)),
+                modifier = Modifier.size(56.dp),
             )
 
             Spacer(modifier = Modifier.width(16.dp))

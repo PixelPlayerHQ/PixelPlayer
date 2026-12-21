@@ -116,11 +116,10 @@ internal fun CollageStage(
         val side = minOf(maxWidth, maxHeight)
         // One value for the cycle of everything periodic: the grids' breathing and the morphs.
         val cycle: () -> Float = remember(clock, rate) { { clock() * rate / CollageLayouts.CYCLE_SECONDS } }
-        // The rectangles of resizing grids are worked out once per frame, not once per piece.
-        val dynamicRects: State<List<SlotRect>>? = if (layout.isDynamic) {
-            remember(layout, cycle) { derivedStateOf { layout.rects(cycle()) } }
-        } else {
-            null
+        // The rectangles of resizing grids are filled once per frame into a reusable primitive
+        // FloatArray (cx, cy, w, h per slot) — zero heap allocations at 60-120 fps.
+        val dynamicFrameCache = remember(layout) {
+            if (layout.isDynamic) DynamicCollageFrameCache(layout) else null
         }
         Box(Modifier.size(side)) {
             layout.slots.forEachIndexed { index, slot ->
@@ -132,7 +131,7 @@ internal fun CollageStage(
                     rate = rate,
                     clock = clock,
                     cycle = cycle,
-                    dynamicRect = dynamicRects?.let { rects -> { rects.value.getOrNull(index) } },
+                    dynamicFrameCache = dynamicFrameCache,
                     animateEntrance = animateEntrance,
                     onClick = onSlotClick?.let { click -> { click(index) } },
                     onLongClick = onSlotLongClick?.let { longClick -> { longClick(index) } },
@@ -145,6 +144,19 @@ internal fun CollageStage(
     }
 }
 
+private class DynamicCollageFrameCache(private val layout: CollageLayout) {
+    private var lastCycle: Float = Float.NaN
+    val coords: FloatArray = FloatArray(layout.slots.size * 4)
+
+    fun evaluate(cycle: Float): FloatArray {
+        if (cycle != lastCycle) {
+            layout.fillRects(cycle, coords)
+            lastCycle = cycle
+        }
+        return coords
+    }
+}
+
 @Composable
 private fun CollageSlotItem(
     index: Int,
@@ -154,7 +166,7 @@ private fun CollageSlotItem(
     rate: Float,
     clock: () -> Float,
     cycle: () -> Float,
-    dynamicRect: (() -> SlotRect?)?,
+    dynamicFrameCache: DynamicCollageFrameCache?,
     animateEntrance: Boolean,
     onClick: (() -> Unit)?,
     onLongClick: (() -> Unit)?,
@@ -193,11 +205,10 @@ private fun CollageSlotItem(
     )
 
     val sidePx = with(LocalDensity.current) { side.toPx() }
-    val staticRect = remember(slot) { SlotRect(slot.cx, slot.cy, slot.w, slot.h) }
     val scratchPath = remember { Path() }
-    val scratchMatrix = remember { Matrix() }
-    val scratchAndroidPath = remember(morphMask) {
-        if (morphMask != null) android.graphics.Path() else null
+    val scratchMatrix = remember(spinMask) { if (spinMask != null) Matrix() else null }
+    val scratchAndroidMatrix = remember(morphMask) {
+        if (morphMask != null) android.graphics.Matrix() else null
     }
 
     val phase = index * 0.37f
@@ -206,14 +217,30 @@ private fun CollageSlotItem(
     Box(
         Modifier
             .layout { measurable, _ ->
-                // Measure and position in one pass with zero IntArray allocations.
-                val r = dynamicRect?.invoke() ?: staticRect
-                val w = r.w * scale * sidePx
-                val h = r.h * scale * sidePx
+                // Measure and position in one pass with zero per-frame allocations.
+                val cx: Float
+                val cy: Float
+                val rw: Float
+                val rh: Float
+                if (dynamicFrameCache != null) {
+                    val coords = dynamicFrameCache.evaluate(cycle())
+                    val o = index * 4
+                    cx = coords[o]
+                    cy = coords[o + 1]
+                    rw = coords[o + 2]
+                    rh = coords[o + 3]
+                } else {
+                    cx = slot.cx
+                    cy = slot.cy
+                    rw = slot.w
+                    rh = slot.h
+                }
+                val w = rw * scale * sidePx
+                val h = rh * scale * sidePx
                 val widthPx = w.roundToInt().coerceAtLeast(1)
                 val heightPx = h.roundToInt().coerceAtLeast(1)
-                val leftPx = (r.cx * sidePx - w / 2f).roundToInt()
-                val topPx = (r.cy * sidePx - h / 2f).roundToInt()
+                val leftPx = (cx * sidePx - w / 2f).roundToInt()
+                val topPx = (cy * sidePx - h / 2f).roundToInt()
                 val placeable = measurable.measure(Constraints.fixed(widthPx, heightPx))
                 layout(placeable.width, placeable.height) { placeable.place(leftPx, topPx) }
             }
@@ -229,9 +256,8 @@ private fun CollageSlotItem(
                     )
                     SlotMotion.MORPH -> shape = morphMask!!.shapeAt(
                         progress = morphProgress(cycle(), phase),
-                        scratchAndroidPath = scratchAndroidPath,
                         scratchPath = scratchPath,
-                        scratchMatrix = scratchMatrix,
+                        scratchAndroidMatrix = scratchAndroidMatrix,
                     )
                     SlotMotion.SWAY -> {
                         shape = fixedShape

@@ -101,6 +101,8 @@ class PlaybackStateHolder @Inject constructor(
     private var coldStartSnapshotMediaId: String? = null
     private var coldStartSnapshotToken: Long? = null
     private var coldStartSnapshotPositionMs: Long? = null
+    private var pendingIdleSeekMediaId: String? = null
+    private var pendingIdleSeekPositionMs: Long? = null
     private var shuffleToggleJob: Job? = null
     private var lastShuffleToggleFinishedAtMs: Long = 0L
     private val powerManager: PowerManager by lazy(LazyThreadSafetyMode.NONE) {
@@ -111,6 +113,11 @@ class PlaybackStateHolder @Inject constructor(
         coldStartSnapshotMediaId = null
         coldStartSnapshotToken = null
         coldStartSnapshotPositionMs = null
+    }
+
+    private fun clearPendingIdleSeek() {
+        pendingIdleSeekMediaId = null
+        pendingIdleSeekPositionMs = null
     }
 
     /**
@@ -272,6 +279,9 @@ class PlaybackStateHolder @Inject constructor(
         if (mediaId == null || coldStartSnapshotMediaId == mediaId) {
             clearColdStartSnapshot()
         }
+        if (mediaId == null || pendingIdleSeekMediaId == mediaId) {
+            clearPendingIdleSeek()
+        }
     }
 
     private fun resolveUiPosition(mediaId: String?, reportedPositionMs: Long): Long {
@@ -361,6 +371,7 @@ class PlaybackStateHolder @Inject constructor(
         pausedPositionOverrideToken = null
         pausedPositionOverrideMs = null
         pausedPositionOverrideSetAtMs = 0L
+        clearPendingIdleSeek()
 
         if (coldStartSnapshotToken != null) {
             clearColdStartSnapshot()
@@ -373,12 +384,47 @@ class PlaybackStateHolder @Inject constructor(
         return activePositionOccurrenceToken
     }
     
+    fun applyPendingIdleSeekBeforePrepare(player: Player) {
+        val targetPosition = pendingIdleSeekPositionMs ?: return
+        val currentMediaId = player.currentMediaItem?.mediaId
+        if (pendingIdleSeekMediaId != null && currentMediaId != null && pendingIdleSeekMediaId != currentMediaId) {
+            clearPendingIdleSeek()
+            return
+        }
+        if (player.mediaItemCount > 0) {
+            val targetIndex = player.currentMediaItemIndex
+                .takeIf { it in 0 until player.mediaItemCount }
+                ?: 0
+            dualPlayerEngine.notifyExternalSeekInitiated()
+            player.seekTo(targetIndex, targetPosition)
+        }
+    }
+
+    fun consumePendingIdleSeekIfNeeded(player: Player): Boolean {
+        val targetPosition = pendingIdleSeekPositionMs ?: return false
+        val currentMediaId = player.currentMediaItem?.mediaId
+        if (pendingIdleSeekMediaId != null && currentMediaId != null && pendingIdleSeekMediaId != currentMediaId) {
+            clearPendingIdleSeek()
+            return false
+        }
+        clearPendingIdleSeek()
+        val reportedPosition = player.currentPosition.coerceAtLeast(0L)
+        if (abs(reportedPosition - targetPosition) > DURATION_MISMATCH_TOLERANCE_MS) {
+            dualPlayerEngine.notifyExternalSeekInitiated()
+            player.seekTo(targetPosition)
+            rememberPausedPositionOverride(currentMediaId, targetPosition)
+            return true
+        }
+        return false
+    }
+
     fun playPause() {
         val controller = activeLocalPlayer()
         if (controller.isPlaying) {
             controller.pause()
         } else {
             if (controller.playbackState == Player.STATE_IDLE && controller.mediaItemCount > 0) {
+                applyPendingIdleSeekBeforePrepare(controller)
                 controller.prepare()
             }
             controller.play()
@@ -389,9 +435,21 @@ class PlaybackStateHolder @Inject constructor(
         val targetPosition = position.coerceAtLeast(0L)
         val player = activeLocalPlayer()
         val currentMediaId = player.currentMediaItem?.mediaId
+        // Explicit user seek supersedes any restored cold-start position hint.
+        clearColdStartSnapshot()
         rememberPausedPositionOverride(currentMediaId, targetPosition)
         dualPlayerEngine.notifyExternalSeekInitiated()
-        player.seekTo(targetPosition)
+        if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+            pendingIdleSeekMediaId = currentMediaId
+            pendingIdleSeekPositionMs = targetPosition
+            val targetIndex = player.currentMediaItemIndex
+                .takeIf { it in 0 until player.mediaItemCount }
+                ?: 0
+            player.seekTo(targetIndex, targetPosition)
+        } else {
+            clearPendingIdleSeek()
+            player.seekTo(targetPosition)
+        }
     }
 
     /** The "Previous button" preference as last read, for event-time decisions in the UI. */
@@ -580,7 +638,12 @@ class PlaybackStateHolder @Inject constructor(
         }
     }
 
-    private fun shouldSampleLocalProgress(controller: Player): Boolean {
+    fun ensureProgressUpdatesRunning() {
+        if (progressJob?.isActive == true && progressScope === scope) return
+        startProgressUpdates()
+    }
+
+    internal fun shouldSampleLocalProgress(controller: Player): Boolean {
         if (isSeeking) return false
         if (controller.mediaItemCount <= 0) return false
         if (controller.isPlaying) return true

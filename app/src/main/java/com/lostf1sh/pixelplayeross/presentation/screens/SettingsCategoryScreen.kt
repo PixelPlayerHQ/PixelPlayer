@@ -18,9 +18,7 @@ import android.os.Environment
 import android.os.SystemClock
 import android.text.format.Formatter
 import android.widget.Toast
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.lostf1sh.pixelplayeross.presentation.components.rememberAppMultiplePermissionsState
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -201,8 +199,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTo
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
     ExperimentalMaterial3Api::class,
-    ExperimentalMaterial3ExpressiveApi::class,
-    ExperimentalPermissionsApi::class
+    ExperimentalMaterial3ExpressiveApi::class
 )
 @Composable
 fun SettingsCategoryScreen(
@@ -211,20 +208,33 @@ fun SettingsCategoryScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel(),
-    m3uSyncViewModel: M3uSyncViewModel = hiltViewModel(),
-    statsViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.StatsViewModel = hiltViewModel(),
-    smartMixViewModel: SmartMixViewModel = hiltViewModel(),
+    m3uSyncViewModel: M3uSyncViewModel? = null,
+    statsViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.StatsViewModel? = null,
+    smartMixViewModel: SmartMixViewModel? = null,
     onBackClick: () -> Unit
 ) {
     val category = SettingsCategory.fromId(categoryId) ?: return
     val context = LocalContext.current
+    // Defer category-specific ViewModels until their category or dialog is actually opened so
+    // browsing Appearance/Playback/etc. never initializes StatsViewModel (playback_history.json),
+    // M3uSyncViewModel, or SmartMixViewModel.
+    val resolvedM3uSyncViewModel = if (category == SettingsCategory.LIBRARY) {
+        m3uSyncViewModel ?: hiltViewModel<M3uSyncViewModel>()
+    } else {
+        m3uSyncViewModel
+    }
+    val resolvedSmartMixViewModel = if (category == SettingsCategory.LIBRARY) {
+        smartMixViewModel ?: hiltViewModel<SmartMixViewModel>()
+    } else {
+        smartMixViewModel
+    }
     
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val playbackSpeed by settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
     val isSyncing by settingsViewModel.isSyncing.collectAsStateWithLifecycle()
     val syncProgress by settingsViewModel.syncProgress.collectAsStateWithLifecycle()
     val dataTransferProgress by settingsViewModel.dataTransferProgress.collectAsStateWithLifecycle()
-    val m3uSyncState by m3uSyncViewModel.state.collectAsStateWithLifecycle()
+    val m3uSyncState = resolvedM3uSyncViewModel?.state?.collectAsStateWithLifecycle()?.value
     val paletteRegenerateTargets by playerViewModel.paletteRegenerationTargets.collectAsStateWithLifecycle()
     var refreshRequested by remember { mutableStateOf(false) }
     var syncRequestObservedRunning by remember { mutableStateOf(false) }
@@ -271,7 +281,7 @@ fun SettingsCategoryScreen(
     val folderArtPermissions = remember {
         com.lostf1sh.pixelplayeross.utils.folderArtworkPermissions(Build.VERSION.SDK_INT)
     }
-    val imagesPermissionState = rememberMultiplePermissionsState(folderArtPermissions) { grants ->
+    val imagesPermissionState = rememberAppMultiplePermissionsState(folderArtPermissions) { grants ->
         if (grants[folderArtPermissions.first()] == true) {
             enableFolderAlbumArt()
         } else {
@@ -281,7 +291,7 @@ fun SettingsCategoryScreen(
     // Shown as off when the permission is gone even though the preference is still true: the
     // feature genuinely is not working in that state, and tapping it re-requests access.
     val hasImagesPermission = imagesPermissionState.permissions.any {
-        it.permission == folderArtPermissions.first() && it.status.isGranted
+        it.permission == folderArtPermissions.first() && it.isGranted
     }
     val onFolderAlbumArtToggled: (Boolean) -> Unit = { enabled ->
         when {
@@ -312,7 +322,7 @@ fun SettingsCategoryScreen(
     val m3uFolderPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
-        if (uri != null) m3uSyncViewModel.selectFolder(uri)
+        if (uri != null) resolvedM3uSyncViewModel?.selectFolder(uri)
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -324,10 +334,12 @@ fun SettingsCategoryScreen(
         }
     }
 
-    LaunchedEffect(m3uSyncViewModel, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            m3uSyncViewModel.messages.collectLatest { message ->
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    if (resolvedM3uSyncViewModel != null) {
+        LaunchedEffect(resolvedM3uSyncViewModel, lifecycleOwner) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                resolvedM3uSyncViewModel.messages.collectLatest { message ->
+                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -441,14 +453,14 @@ fun SettingsCategoryScreen(
                                     value = minSongDurationDraft,
                                     valueRange = 0f..120000f,
                                     steps = 23,
-                                    onValueChange = { minSongDurationDraft = it },
+                                    onValueChange = { minSongDurationDraft = ((it / 5000f).roundToInt() * 5000).toFloat() },
                                     onValueChangeFinished = {
-                                        val selectedDuration = minSongDurationDraft.toInt()
+                                        val selectedDuration = ((minSongDurationDraft / 5000f).roundToInt() * 5000).coerceIn(0, 120000)
                                         if (selectedDuration != uiState.minSongDuration) {
                                             settingsViewModel.setMinSongDuration(selectedDuration)
                                         }
                                     },
-                                    valueText = { value -> "${(value / 1000).toInt()}s" },
+                                    valueText = { value -> "${(value / 1000f).roundToInt()}s" },
                                     modifier = Modifier.settingHighlight("item_library_min_duration", highlightKey)
                                 )
                                 SliderSettingsItem(
@@ -456,14 +468,14 @@ fun SettingsCategoryScreen(
                                     value = minTracksPerAlbumDraft,
                                     valueRange = 1f..5f,
                                     steps = 3,
-                                    onValueChange = { minTracksPerAlbumDraft = it },
+                                    onValueChange = { minTracksPerAlbumDraft = it.roundToInt().toFloat() },
                                     onValueChangeFinished = {
-                                        val selectedTracks = minTracksPerAlbumDraft.toInt()
+                                        val selectedTracks = minTracksPerAlbumDraft.roundToInt().coerceIn(1, 5)
                                         if (selectedTracks != uiState.minTracksPerAlbum) {
                                             settingsViewModel.setMinTracksPerAlbum(selectedTracks)
                                         }
                                     },
-                                    valueText = { value -> "${value.toInt()}" },
+                                    valueText = { value -> "${value.roundToInt()}" },
                                     modifier = Modifier.settingHighlight("item_library_min_tracks", highlightKey)
                                 )
                                 SliderSettingsItem(
@@ -471,9 +483,9 @@ fun SettingsCategoryScreen(
                                     value = minTracksPerArtistDraft,
                                     valueRange = 1f..5f,
                                     steps = 3,
-                                    onValueChange = { minTracksPerArtistDraft = it },
+                                    onValueChange = { minTracksPerArtistDraft = it.roundToInt().toFloat() },
                                     onValueChangeFinished = {
-                                        val selectedTracks = minTracksPerArtistDraft.roundToInt()
+                                        val selectedTracks = minTracksPerArtistDraft.roundToInt().coerceIn(1, 5)
                                         if (selectedTracks != uiState.minTracksPerArtist) {
                                             settingsViewModel.setMinTracksPerArtist(selectedTracks)
                                         }
@@ -486,14 +498,14 @@ fun SettingsCategoryScreen(
                                     value = albumArtCacheLimitDraft,
                                     valueRange = 50f..1500f,
                                     steps = 28,
-                                    onValueChange = { albumArtCacheLimitDraft = it },
+                                    onValueChange = { albumArtCacheLimitDraft = ((it / 50f).roundToInt() * 50).toFloat() },
                                     onValueChangeFinished = {
-                                        val selectedLimit = albumArtCacheLimitDraft.toInt()
+                                        val selectedLimit = ((albumArtCacheLimitDraft / 50f).roundToInt() * 50).coerceIn(50, 1500)
                                         if (selectedLimit != uiState.albumArtCacheLimitMb) {
                                             settingsViewModel.setAlbumArtCacheLimitMb(selectedLimit)
                                         }
                                     },
-                                    valueText = { value -> "${value.toInt()} MB" },
+                                    valueText = { value -> "${value.roundToInt()} MB" },
                                     modifier = Modifier.settingHighlight("item_library_album_art_cache", highlightKey)
                                 )
                             }
@@ -544,73 +556,75 @@ fun SettingsCategoryScreen(
                                 )
                             }
 
-                            SettingsSubsection(title = stringResource(R.string.setcat_m3u_sync_section)) {
-                                SwitchSettingItem(
-                                    title = stringResource(R.string.setcat_m3u_sync_title),
-                                    subtitle = if (m3uSyncState.enabled) {
-                                        val folder = remember(m3uSyncState.treeUri) {
-                                            m3uSyncState.treeUri
-                                                ?.let(Uri::parse)
-                                                ?.lastPathSegment
-                                                ?.substringAfterLast(':')
-                                                .orEmpty()
-                                        }
-                                        stringResource(
-                                            R.string.setcat_m3u_sync_enabled_subtitle,
-                                            folder.ifBlank { stringResource(R.string.setcat_m3u_sync_selected_folder) },
-                                        )
-                                    } else {
-                                        stringResource(R.string.setcat_m3u_sync_disabled_subtitle)
-                                    },
-                                    checked = m3uSyncState.enabled,
-                                    onCheckedChange = { enabled ->
-                                        if (enabled) m3uFolderPicker.launch(null) else m3uSyncViewModel.disable()
-                                    },
-                                    leadingIcon = {
-                                        Icon(
-                                            Icons.Outlined.Folder,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.secondary,
-                                        )
-                                    },
-                                    modifier = Modifier.settingHighlight("item_library_m3u_sync", highlightKey),
-                                )
-                                if (m3uSyncState.enabled) {
-                                    SettingsItem(
-                                        title = stringResource(R.string.setcat_m3u_sync_now_title),
-                                        subtitle = when {
-                                            m3uSyncState.error != null -> m3uSyncState.error.orEmpty()
-                                            m3uSyncState.lastReport != null -> {
-                                                val report = m3uSyncState.lastReport!!
-                                                stringResource(
-                                                    R.string.setcat_m3u_sync_result,
-                                                    report.changed,
-                                                    report.conflicts.size,
-                                                    report.unresolvedEntries,
-                                                )
+                            if (resolvedM3uSyncViewModel != null && m3uSyncState != null) {
+                                SettingsSubsection(title = stringResource(R.string.setcat_m3u_sync_section)) {
+                                    SwitchSettingItem(
+                                        title = stringResource(R.string.setcat_m3u_sync_title),
+                                        subtitle = if (m3uSyncState.enabled) {
+                                            val folder = remember(m3uSyncState.treeUri) {
+                                                m3uSyncState.treeUri
+                                                    ?.let(Uri::parse)
+                                                    ?.lastPathSegment
+                                                    ?.substringAfterLast(':')
+                                                    .orEmpty()
                                             }
-                                            else -> stringResource(R.string.setcat_m3u_sync_now_subtitle)
+                                            stringResource(
+                                                R.string.setcat_m3u_sync_enabled_subtitle,
+                                                folder.ifBlank { stringResource(R.string.setcat_m3u_sync_selected_folder) },
+                                            )
+                                        } else {
+                                            stringResource(R.string.setcat_m3u_sync_disabled_subtitle)
+                                        },
+                                        checked = m3uSyncState.enabled,
+                                        onCheckedChange = { enabled ->
+                                            if (enabled) m3uFolderPicker.launch(null) else resolvedM3uSyncViewModel.disable()
                                         },
                                         leadingIcon = {
                                             Icon(
-                                                Icons.Rounded.Restore,
+                                                Icons.Outlined.Folder,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.secondary,
                                             )
                                         },
-                                        trailingIcon = {
-                                            if (m3uSyncState.isSyncing) {
-                                                LoadingIndicator(modifier = Modifier.size(20.dp))
-                                            }
-                                        },
-                                        modifier = Modifier.settingHighlight(
-                                            "item_library_m3u_sync_now",
-                                            highlightKey,
-                                        ),
-                                        onClick = {
-                                            if (!m3uSyncState.isSyncing) m3uSyncViewModel.syncNow()
-                                        },
+                                        modifier = Modifier.settingHighlight("item_library_m3u_sync", highlightKey),
                                     )
+                                    if (m3uSyncState.enabled) {
+                                        SettingsItem(
+                                            title = stringResource(R.string.setcat_m3u_sync_now_title),
+                                            subtitle = when {
+                                                m3uSyncState.error != null -> m3uSyncState.error.orEmpty()
+                                                m3uSyncState.lastReport != null -> {
+                                                    val report = m3uSyncState.lastReport
+                                                    stringResource(
+                                                        R.string.setcat_m3u_sync_result,
+                                                        report.changed,
+                                                        report.conflicts.size,
+                                                        report.unresolvedEntries,
+                                                    )
+                                                }
+                                                else -> stringResource(R.string.setcat_m3u_sync_now_subtitle)
+                                            },
+                                            leadingIcon = {
+                                                Icon(
+                                                    Icons.Rounded.Restore,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.secondary,
+                                                )
+                                            },
+                                            trailingIcon = {
+                                                if (m3uSyncState.isSyncing) {
+                                                    LoadingIndicator(modifier = Modifier.size(20.dp))
+                                                }
+                                            },
+                                            modifier = Modifier.settingHighlight(
+                                                "item_library_m3u_sync_now",
+                                                highlightKey,
+                                            ),
+                                            onClick = {
+                                                if (!m3uSyncState.isSyncing) resolvedM3uSyncViewModel.syncNow()
+                                            },
+                                        )
+                                    }
                                 }
                             }
 
@@ -622,7 +636,7 @@ fun SettingsCategoryScreen(
                                     icon = { Icon(Icons.Rounded.History, null, tint = MaterialTheme.colorScheme.secondary) },
                                     primaryActionLabel = stringResource(R.string.setcat_smart_mix_history_action),
                                     onPrimaryAction = {
-                                        smartMixViewModel.clearHistory {
+                                        resolvedSmartMixViewModel?.clearHistory {
                                             Toast.makeText(context, smartMixHistoryCleared, Toast.LENGTH_SHORT).show()
                                         }
                                     },
@@ -963,9 +977,12 @@ fun SettingsCategoryScreen(
                                         label = stringResource(R.string.setcat_crossfade_duration),
                                         value = uiState.crossfadeDuration.toFloat(),
                                         valueRange = 1000f..12000f,
-                                        steps= 10,
-                                        onValueChange = { settingsViewModel.setCrossfadeDuration(it.toInt()) },
-                                        valueText = { value -> "${(value / 1000).toInt()}s" },
+                                        steps = 10,
+                                        onValueChange = {
+                                            val snappedMs = ((it / 1000f).roundToInt() * 1000).coerceIn(1000, 12000)
+                                            settingsViewModel.setCrossfadeDuration(snappedMs)
+                                        },
+                                        valueText = { value -> "${(value / 1000f).roundToInt()}s" },
                                         modifier = Modifier.settingHighlight("item_playback_crossfade_duration", highlightKey)
                                     )
                                     SwitchSettingItem(
@@ -986,15 +1003,17 @@ fun SettingsCategoryScreen(
                                     valueRange = 0f..2000f,
                                     steps = 19,
                                     onValueChange = {
-                                        settingsViewModel.setPlayPauseFadeDurationMs(it.toInt())
+                                        val snappedMs = ((it / 100f).roundToInt() * 100).coerceIn(0, 2000)
+                                        settingsViewModel.setPlayPauseFadeDurationMs(snappedMs)
                                     },
                                     valueText = { value ->
-                                        if (value <= 0f) {
+                                        val roundedMs = value.roundToInt()
+                                        if (roundedMs <= 0) {
                                             playPauseFadeDisabledLabel
                                         } else {
                                             playPauseFadeResources.getString(
                                                 R.string.setcat_play_pause_fade_duration_value,
-                                                value.toInt()
+                                                roundedMs
                                             )
                                         }
                                     },
@@ -1675,6 +1694,8 @@ fun SettingsCategoryScreen(
     }
 
     if (showRegenerateStatsDialog) {
+        val resolvedStatsViewModel = statsViewModel
+            ?: hiltViewModel<com.lostf1sh.pixelplayeross.presentation.viewmodel.StatsViewModel>()
         AlertDialog(
             icon = { Icon(painterResource(R.drawable.rounded_monitoring_24), null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.dialog_regenerate_stats_title)) },
@@ -1684,7 +1705,7 @@ fun SettingsCategoryScreen(
                 TextButton(
                     onClick = {
                         showRegenerateStatsDialog = false
-                        statsViewModel.forceRegenerateStats()
+                        resolvedStatsViewModel.forceRegenerateStats()
                         Toast.makeText(context, context.getString(R.string.toast_stats_regeneration_started), Toast.LENGTH_SHORT).show()
                     }
                 ) {
@@ -2093,7 +2114,7 @@ private fun BackupSectionSelectionDialog(
                                 contentPadding = PaddingValues(bottom = 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                items(BackupSection.entries, key = { it.key }) { section ->
+                                items(BackupSection.entries, key = { it.key }, contentType = { "backup_section" }) { section ->
                                     val isSelected = section in selectedSections
                                     BackupSectionSelectableCard(
                                         section = section,
@@ -2606,7 +2627,7 @@ private fun ImportFileSelectionDialog(
                                         }
                                     }
                                 } else {
-                                    items(backupHistory, key = { it.uri }) { entry ->
+                                    items(backupHistory, key = { it.uri }, contentType = { "backup_history_card" }) { entry ->
                                         BackupHistoryCard(
                                             entry = entry,
                                             context = context,
@@ -2624,6 +2645,9 @@ private fun ImportFileSelectionDialog(
     }
 }
 
+private val BackupHistoryDateFormatters =
+    java.util.concurrent.ConcurrentHashMap<java.util.Locale, java.time.format.DateTimeFormatter>()
+
 @Composable
 private fun BackupHistoryCard(
     entry: BackupHistoryEntry,
@@ -2633,8 +2657,13 @@ private fun BackupHistoryCard(
 ) {
     val unknownShort = stringResource(R.string.presentation_batch_f_unknown_short)
     val dateText = remember(entry.createdAt) {
-        val sdf = java.text.SimpleDateFormat("MMM d, yyyy 'at' h:mm a", java.util.Locale.getDefault())
-        sdf.format(java.util.Date(entry.createdAt))
+        val locale = java.util.Locale.getDefault()
+        val formatter = BackupHistoryDateFormatters.computeIfAbsent(locale) {
+            java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", it)
+        }
+        java.time.Instant.ofEpochMilli(entry.createdAt)
+            .atZone(java.time.ZoneId.systemDefault())
+            .format(formatter)
     }
     val sizeText = remember(entry.sizeBytes) {
         if (entry.sizeBytes > 0) Formatter.formatShortFileSize(context, entry.sizeBytes) else ""
@@ -2842,7 +2871,7 @@ private fun PaletteRegenerateSongSheetContent(
                     }
                 }
             } else {
-                items(songs, key = { it.id }) { song ->
+                items(songs, key = { it.id }, contentType = { "song_item" }) { song ->
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceContainer,
                         shape = RoundedCornerShape(12.dp),

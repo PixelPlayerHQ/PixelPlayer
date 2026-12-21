@@ -55,6 +55,17 @@ object AlbumArtUtils {
     // whole into memory to be bounded.
     private const val MAX_EXTERNAL_ART_BYTES = 20L * 1024 * 1024
 
+    // Throttle LRU mtime updates on cached cover files so scrolling and library scans avoid
+    // issuing thousands of synchronous utimensat metadata writes on flash storage.
+    private const val ARTWORK_MTIME_TOUCH_INTERVAL_MS = 6L * 60L * 60L * 1000L
+
+    private fun touchCachedFileIfStale(file: File) {
+        val now = System.currentTimeMillis()
+        if (now - file.lastModified() >= ARTWORK_MTIME_TOUCH_INTERVAL_MS) {
+            file.setLastModified(now)
+        }
+    }
+
     /**
      * Mirrors `UserPreferencesRepository.useFolderAlbumArtFlow`. AlbumArtUtils is a plain object
      * reached from a Coil fetcher and a ContentProvider, so it cannot take a DI dependency; the
@@ -170,7 +181,7 @@ object AlbumArtUtils {
 
         val hasCachedArtwork = cachedFile.exists() && cachedFile.length() > 0
         if (hasCachedArtwork) {
-            cachedFile.setLastModified(System.currentTimeMillis())
+            touchCachedFileIfStale(cachedFile)
         }
 
         return resolveAlbumArtUriForLibraryScan(
@@ -188,7 +199,7 @@ object AlbumArtUtils {
         val cachedFile = getCachedAlbumArtFile(appContext, songId)
         if (!cachedFile.exists()) return null
 
-        cachedFile.setLastModified(System.currentTimeMillis())
+        touchCachedFileIfStale(cachedFile)
         return shareableCacheUri(appContext, cachedFile)
     }
 
@@ -257,7 +268,7 @@ object AlbumArtUtils {
 
         if (!forceRefresh) {
             if (cachedFile.exists() && cachedFile.length() > 0) {
-                cachedFile.setLastModified(System.currentTimeMillis())
+                touchCachedFileIfStale(cachedFile)
                 PerformanceMetrics.increment(PerformanceMetrics.Counters.ARTWORK_CACHE_HIT)
                 scheduleOversizedArtworkShrink(cachedFile)
                 return cachedFile

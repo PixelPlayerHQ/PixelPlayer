@@ -71,6 +71,12 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.components.SwipeToQueueBox
 
+private val DefaultSongSurfaceShape = RoundedCornerShape(24.dp)
+private val HighlightedSongSurfaceShape = RoundedCornerShape(50.dp)
+private val DefaultSongAlbumShape = RoundedCornerShape(10.dp)
+private val HighlightedSongAlbumShape = RoundedCornerShape(50.dp)
+private val SongLoadingShimmerShape = RoundedCornerShape(4.dp)
+
 @Immutable
 private data class EnhancedSongAnimationTarget(
     val isHighlighted: Boolean = false,
@@ -146,6 +152,7 @@ fun EnhancedSongListItem(
     onClick: () -> Unit
 ) {
     val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
+    val albumArtTargetSize = remember(albumArtTargetSizePx) { Size(albumArtTargetSizePx, albumArtTargetSizePx) }
     val isHighlighted = isCurrentSong && !isLoading
     val transition = updateTransition(
         targetState = EnhancedSongAnimationTarget(
@@ -179,56 +186,91 @@ fun EnhancedSongListItem(
         if (state.isSelected) 1f else 0f
     }
 
-    val animatedCornerRadius = lerpDp(24.dp, 50.dp, highlightProgress)
-    val animatedAlbumCornerRadius = lerpDp(10.dp, 50.dp, highlightProgress)
-    val selectionBorderWidth = lerpDp(0.dp, 2.5.dp, selectionVisualProgress)
+    val isIdleHighlight = highlightProgress <= 0.001f
+    val isFullHighlight = highlightProgress >= 0.999f
+    val showSelectionDecoration = selectionVisualProgress > 0.001f
 
-    val surfaceShape = remember(animatedCornerRadius, customShape, highlightProgress) {
+    val surfaceShape = remember(customShape, highlightProgress, isIdleHighlight, isFullHighlight, isHighlighted) {
         when {
-            customShape == null -> RoundedCornerShape(animatedCornerRadius)
+            customShape == null -> when {
+                isIdleHighlight -> DefaultSongSurfaceShape
+                isFullHighlight -> HighlightedSongSurfaceShape
+                else -> RoundedCornerShape(lerpDp(24.dp, 50.dp, highlightProgress))
+            }
             // Segmented list corners relax towards a fully rounded container while the
             // song is highlighted, and return to the segment's own corners afterwards.
-            customShape is CornerBasedShape && highlightProgress > 0f ->
-                HighlightMorphShape(customShape, highlightProgress)
-            customShape is CornerBasedShape -> customShape
-            isHighlighted -> RoundedCornerShape(animatedCornerRadius)
+            customShape is CornerBasedShape && isIdleHighlight -> customShape
+            customShape is CornerBasedShape && isFullHighlight -> CircleShape
+            customShape is CornerBasedShape -> HighlightMorphShape(customShape, highlightProgress)
+            isHighlighted -> if (isFullHighlight) HighlightedSongSurfaceShape else RoundedCornerShape(lerpDp(24.dp, 50.dp, highlightProgress))
             else -> customShape
         }
     }
 
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        RoundedCornerShape(animatedAlbumCornerRadius)
+    val albumShape = remember(highlightProgress, isIdleHighlight, isFullHighlight) {
+        when {
+            isIdleHighlight -> DefaultSongAlbumShape
+            isFullHighlight -> HighlightedSongAlbumShape
+            else -> RoundedCornerShape(lerpDp(10.dp, 50.dp, highlightProgress))
+        }
     }
 
     val colors = MaterialTheme.colorScheme
     val baseContainerColor = containerColorOverride ?: colors.surfaceContainerLow
-    val playbackContainerColor = lerpColor(baseContainerColor, colors.primaryContainer, highlightProgress)
-    val containerColor = lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
-
     val baseContentColor = colors.onSurface
-    val playbackContentColor = lerpColor(baseContentColor, colors.onPrimaryContainer, highlightProgress)
-    val contentColor = lerpColor(playbackContentColor, colors.onSecondaryContainer, selectionVisualProgress)
 
-    val selectionBorderColor = lerpColor(colors.primary.copy(alpha = 0f), colors.primary, selectionVisualProgress)
-    val mvContainerColor = lerpColor(colors.onSurface, colors.primaryContainer, highlightProgress)
-    val mvContentColor = lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress)
-    val selectionOverlayColor = lerpColor(
-        Color.Transparent,
-        colors.primary.copy(alpha = 0.7f),
-        selectionVisualProgress
-    )
-    val selectionOverlayContentColor = lerpColor(
-        Color.Transparent,
-        colors.onPrimary,
-        selectionVisualProgress
-    )
-    val showSelectionDecoration = selectionVisualProgress > 0.001f
+    val containerColor = if (isIdleHighlight && !showSelectionDecoration) {
+        baseContainerColor
+    } else {
+        val playbackContainerColor = if (isIdleHighlight) {
+            baseContainerColor
+        } else {
+            lerpColor(baseContainerColor, colors.primaryContainer, highlightProgress)
+        }
+        if (showSelectionDecoration) {
+            lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
+        } else {
+            playbackContainerColor
+        }
+    }
+
+    val contentColor = if (isIdleHighlight && !showSelectionDecoration) {
+        baseContentColor
+    } else {
+        val playbackContentColor = if (isIdleHighlight) {
+            baseContentColor
+        } else {
+            lerpColor(baseContentColor, colors.onPrimaryContainer, highlightProgress)
+        }
+        if (showSelectionDecoration) {
+            lerpColor(playbackContentColor, colors.onSecondaryContainer, selectionVisualProgress)
+        } else {
+            playbackContentColor
+        }
+    }
+
+    val mvContainerColor = if (isIdleHighlight) colors.onSurface else lerpColor(colors.onSurface, colors.primaryContainer, highlightProgress)
+    val mvContentColor = if (isIdleHighlight) colors.surfaceContainerHigh else lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress)
+    val selectionBorderWidth = if (showSelectionDecoration) lerpDp(0.dp, 2.5.dp, selectionVisualProgress) else 0.dp
+    val selectionBorderColor = if (showSelectionDecoration) {
+        lerpColor(colors.primary.copy(alpha = 0f), colors.primary, selectionVisualProgress)
+    } else {
+        Color.Transparent
+    }
+    val selectionOverlayColor = if (showSelectionDecoration) {
+        lerpColor(Color.Transparent, colors.primary.copy(alpha = 0.7f), selectionVisualProgress)
+    } else {
+        Color.Transparent
+    }
+    val selectionOverlayContentColor = if (showSelectionDecoration) {
+        lerpColor(Color.Transparent, colors.onPrimary, selectionVisualProgress)
+    } else {
+        Color.Transparent
+    }
 
     if (isLoading) {
         Surface(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(surfaceShape),
+            modifier = modifier.fillMaxWidth(),
             shape = surfaceShape,
             color = containerColorOverride ?: colors.surfaceContainerLow,
         ) {
@@ -256,21 +298,21 @@ fun EnhancedSongListItem(
                         modifier = Modifier
                             .fillMaxWidth(0.7f)
                             .height(20.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(SongLoadingShimmerShape)
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     ShimmerBox(
                         modifier = Modifier
                             .fillMaxWidth(0.5f)
                             .height(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(SongLoadingShimmerShape)
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     ShimmerBox(
                         modifier = Modifier
                             .fillMaxWidth(0.3f)
                             .height(16.dp)
-                            .clip(RoundedCornerShape(4.dp))
+                            .clip(SongLoadingShimmerShape)
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -289,12 +331,17 @@ fun EnhancedSongListItem(
         Surface(
             modifier = rowModifier
                 .fillMaxWidth()
-                .graphicsLayer {
-                    val s = lerpFloat(1f, 0.98f, selectionScaleProgressState.value)
-                    scaleX = s
-                    scaleY = s
-                }
-                .clip(surfaceShape)
+                .then(
+                    if (isSelectionMode || showSelectionDecoration) {
+                        Modifier.graphicsLayer {
+                            val s = lerpFloat(1f, 0.98f, selectionScaleProgressState.value)
+                            scaleX = s
+                            scaleY = s
+                        }
+                    } else {
+                        Modifier
+                    }
+                )
                 .then(
                     if (showSelectionDecoration) {
                         Modifier.border(
@@ -355,7 +402,7 @@ fun EnhancedSongListItem(
                             model = song.albumArtUriString,
                             contentDescription = null,
                             shape = albumShape,
-                            targetSize = Size(albumArtTargetSizePx, albumArtTargetSizePx),
+                            targetSize = albumArtTargetSize,
                             modifier = Modifier.fillMaxSize()
                         )
 

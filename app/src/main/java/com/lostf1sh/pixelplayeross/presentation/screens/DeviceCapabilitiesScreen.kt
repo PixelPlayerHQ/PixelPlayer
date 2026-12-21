@@ -437,8 +437,17 @@ private fun AdvancedDiagnosticsToggleRow(
     }
 }
 
-private fun formatDiagnosticsExpiry(epochMs: Long): String =
-    SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()).format(Date(epochMs))
+private val DiagnosticsExpiryFormatters =
+    java.util.concurrent.ConcurrentHashMap<Locale, java.time.format.DateTimeFormatter>()
+
+private fun formatDiagnosticsExpiry(epochMs: Long): String {
+    val formatter = DiagnosticsExpiryFormatters.computeIfAbsent(Locale.getDefault()) {
+        java.time.format.DateTimeFormatter.ofPattern("MMM d, HH:mm", it)
+    }
+    return java.time.Instant.ofEpochMilli(epochMs)
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(formatter)
+}
 
 @Composable
 private fun PlaybackReadinessCard(

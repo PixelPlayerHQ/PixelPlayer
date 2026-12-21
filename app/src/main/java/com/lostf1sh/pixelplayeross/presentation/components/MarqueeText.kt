@@ -1,6 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.MarqueeSpacing
@@ -99,10 +99,10 @@ fun AutoScrollingText(
                     isScrolling = true
                 }
 
-                val animatedLeftGradientStartColorState = animateColorAsState(
-                    targetValue = if (isScrolling) Color.Transparent else gradientEdgeColor,
+                val leftFadeProgressState = animateFloatAsState(
+                    targetValue = if (isScrolling) 1f else 0f,
                     animationSpec = tween(durationMillis = fadeAnimationDuration),
-                    label = "LeftGradientStartColor"
+                    label = "LeftGradientFadeProgress"
                 )
 
                 Box(
@@ -115,27 +115,21 @@ fun AutoScrollingText(
                                 startX = (size.width - gradientWidthPx).coerceAtLeast(0f),
                                 endX = size.width
                             )
-                            val staticLeftBrush = Brush.horizontalGradient(
-                                colors = listOf(Color.Transparent, gradientEdgeColor),
+                            val leftFadeOutBrush = Brush.horizontalGradient(
+                                colors = listOf(Color.Black, Color.Transparent),
                                 startX = 0f,
                                 endX = gradientWidthPx
                             )
                             onDrawWithContent {
                                 drawContent()
-                                val leftStart = animatedLeftGradientStartColorState.value
-                                val leftBrush = if (leftStart == Color.Transparent) {
-                                    staticLeftBrush
-                                } else {
-                                    Brush.horizontalGradient(
-                                        colors = listOf(leftStart, gradientEdgeColor),
-                                        startX = 0f,
-                                        endX = gradientWidthPx
+                                val leftFadeAlpha = leftFadeProgressState.value
+                                if (leftFadeAlpha > 0f) {
+                                    drawRect(
+                                        brush = leftFadeOutBrush,
+                                        alpha = leftFadeAlpha,
+                                        blendMode = BlendMode.DstOut
                                     )
                                 }
-                                drawRect(
-                                    brush = leftBrush,
-                                    blendMode = BlendMode.DstIn
-                                )
                                 drawRect(
                                     brush = rightBrush,
                                     blendMode = BlendMode.DstIn

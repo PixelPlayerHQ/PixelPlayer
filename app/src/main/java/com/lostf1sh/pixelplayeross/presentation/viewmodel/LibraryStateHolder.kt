@@ -44,10 +44,10 @@ internal const val UNKNOWN_GENRE_ID = "unknown"
  */
 internal fun sortGenresList(genres: List<Genre>, sortOption: SortOption): List<Genre> {
     val (unknown, known) = genres.partition { it.id == UNKNOWN_GENRE_ID }
-    val byName = compareBy<Genre> { it.name.lowercase(Locale.ROOT) }.thenBy { it.id }
+    val byName = compareBy<Genre, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.id }
     val sorted = when (sortOption) {
         SortOption.GenreNameZA -> known.sortedWith(
-            compareByDescending<Genre> { it.name.lowercase(Locale.ROOT) }.thenBy { it.id }
+            compareByDescending<Genre, String>(String.CASE_INSENSITIVE_ORDER) { it.name }.thenBy { it.id }
         )
         SortOption.GenreSongCountDesc -> known.sortedWith(
             compareByDescending<Genre> { it.songCount }.then(byName)
@@ -82,6 +82,36 @@ class LibraryStateHolder @Inject constructor(
 
     private val _allSongsById = MutableStateFlow<Map<String, Song>>(emptyMap())
     val allSongsById = _allSongsById.asStateFlow()
+
+    // Bounded LRU cache of recently resolved/played songs so playback, sleep timer, and folder
+    // hydration avoid keeping an eager full-library Song map (25-45 MB on large libraries) in RAM.
+    private val recentSongsCacheLock = Any()
+    private val recentSongsCache = object : LinkedHashMap<String, Song>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Song>?): Boolean =
+            size > MAX_RECENT_SONG_CACHE_SIZE
+    }
+
+    fun lookupCachedSong(id: String): Song? {
+        _allSongsById.value[id]?.let { return it }
+        return synchronized(recentSongsCacheLock) { recentSongsCache[id] }
+    }
+
+    fun cacheSongs(songs: Collection<Song>) {
+        if (songs.isEmpty()) return
+        synchronized(recentSongsCacheLock) {
+            for (song in songs) {
+                recentSongsCache[song.id] = song
+            }
+        }
+    }
+
+    fun snapshotCachedSongsById(): Map<String, Song> {
+        val fullMap = _allSongsById.value
+        if (fullMap.isNotEmpty()) return fullMap
+        return synchronized(recentSongsCacheLock) {
+            if (recentSongsCache.isEmpty()) emptyMap() else HashMap(recentSongsCache)
+        }
+    }
 
     private val _albums = MutableStateFlow<ImmutableList<Album>>(persistentListOf())
     val albums = _albums.asStateFlow()
@@ -206,25 +236,25 @@ class LibraryStateHolder @Inject constructor(
         this.scope = scope
         scope.launch {
             val songSortKey = userPreferencesRepository.songsSortOptionFlow.first()
-            _currentSongSortOption.value = SortOption.SONGS.find { it.storageKey == songSortKey } ?: SortOption.SongDefaultOrder
+            _currentSongSortOption.value = SortOption.fromStorageKey(songSortKey, SortOption.SONGS, SortOption.SongTitleAZ)
 
             val albumSortKey = userPreferencesRepository.albumsSortOptionFlow.first()
-            _currentAlbumSortOption.value = SortOption.ALBUMS.find { it.storageKey == albumSortKey } ?: SortOption.AlbumTitleAZ
+            _currentAlbumSortOption.value = SortOption.fromStorageKey(albumSortKey, SortOption.ALBUMS, SortOption.AlbumTitleAZ)
 
             val artistSortKey = userPreferencesRepository.artistsSortOptionFlow.first()
-            _currentArtistSortOption.value = SortOption.ARTISTS.find { it.storageKey == artistSortKey } ?: SortOption.ArtistNameAZ
+            _currentArtistSortOption.value = SortOption.fromStorageKey(artistSortKey, SortOption.ARTISTS, SortOption.ArtistNameAZ)
 
             val folderSortKey = userPreferencesRepository.foldersSortOptionFlow.first()
-            _currentFolderSortOption.value = SortOption.FOLDERS.find { it.storageKey == folderSortKey } ?: SortOption.FolderNameAZ
+            _currentFolderSortOption.value = SortOption.fromStorageKey(folderSortKey, SortOption.FOLDERS, SortOption.FolderNameAZ)
 
             val folderSongSortKey = userPreferencesRepository.folderSongsSortOptionFlow.first()
-            _currentFolderSongSortOption.value = SortOption.FOLDER_SONGS.find { it.storageKey == folderSongSortKey } ?: SortOption.FolderSongTitleAZ
+            _currentFolderSongSortOption.value = SortOption.fromStorageKey(folderSongSortKey, SortOption.FOLDER_SONGS, SortOption.FolderSongTitleAZ)
 
             val likedSortKey = userPreferencesRepository.likedSongsSortOptionFlow.first()
-            _currentFavoriteSortOption.value = SortOption.LIKED.find { it.storageKey == likedSortKey } ?: SortOption.LikedSongDateLiked
+            _currentFavoriteSortOption.value = SortOption.fromStorageKey(likedSortKey, SortOption.LIKED, SortOption.LikedSongDateLiked)
 
             val genreSortKey = userPreferencesRepository.genresSortOptionFlow.first()
-            _currentGenreSortOption.value = SortOption.GENRES.find { it.storageKey == genreSortKey } ?: SortOption.GenreNameAZ
+            _currentGenreSortOption.value = SortOption.fromStorageKey(genreSortKey, SortOption.GENRES, SortOption.GenreNameAZ)
 
             _currentStorageFilter.value = userPreferencesRepository.lastStorageFilterFlow.first()
         }
@@ -238,8 +268,16 @@ class LibraryStateHolder @Inject constructor(
         // The library collectors die with the scope they were launched in, whichever binding
         // that was, so move them to the scope that is current now.
         if (observerScope === owner) {
+            val restartFullLibrary = fullLibraryObserved
+            val restartFolders = foldersObserved
             cancelLibraryObservers()
-            if (scope != null) startObservingLibraryData()
+            if (scope != null) {
+                if (restartFullLibrary) {
+                    startObservingLibraryData()
+                } else if (restartFolders) {
+                    startObservingFolders()
+                }
+            }
         }
     }
 
@@ -247,10 +285,14 @@ class LibraryStateHolder @Inject constructor(
     private var albumsJob: Job? = null
     private var artistsJob: Job? = null
     private var foldersJob: Job? = null
+    private var fullLibraryObserved: Boolean = false
+    private var foldersObserved: Boolean = false
     /** The scope the library collectors were launched in, or null while they are stopped. */
     private var observerScope: CoroutineScope? = null
     @Volatile
     private var needsReloadAfterTrim: Boolean = false
+    @Volatile
+    private var needsFoldersReloadAfterTrim: Boolean = false
 
     fun startObservingLibraryData() {
         if (
@@ -264,18 +306,23 @@ class LibraryStateHolder @Inject constructor(
 
         Timber.tag("LibraryStateHolder").d("startObservingLibraryData called.")
         needsReloadAfterTrim = false
+        fullLibraryObserved = true
         observerScope = scope
 
         songsJob = scope?.launch {
             _isLoadingLibrary.value = true
             musicRepository.getAudioFiles().conflate().collect { songs ->
-                val immutableSongs = withContext(Dispatchers.Default) { songs.toImmutableList() }
-                val songsMap = withContext(Dispatchers.Default) { songs.associateBy { it.id } }
+                val (immutableSongs, songsMap) = withContext(Dispatchers.Default) {
+                    val immutable = songs.toImmutableList()
+                    val byId = HashMap<String, Song>((songs.size / 0.75f).toInt() + 1)
+                    for (song in songs) {
+                        byId[song.id] = song
+                    }
+                    immutable to byId
+                }
 
                 _allSongs.value = immutableSongs
                 _allSongsById.value = songsMap
-
-                sortSongs(_currentSongSortOption.value, persist = false)
                 _isLoadingLibrary.value = false
             }
         }
@@ -313,7 +360,25 @@ class LibraryStateHolder @Inject constructor(
             }
         }
 
-        foldersJob = scope?.launch {
+        startObservingFolders()
+    }
+
+    /**
+     * Observes the folder tree lazily on demand without materializing full-library Song/Album/Artist
+     * lists in memory (those tabs are backed directly by Room Paging 3).
+     */
+    fun startObservingFolders() {
+        if (foldersJob?.isActive == true) return
+        val activeScope = scope ?: return
+        needsFoldersReloadAfterTrim = false
+        foldersObserved = true
+        if (observerScope == null) {
+            observerScope = activeScope
+        }
+        foldersJob = activeScope.launch {
+            if (_musicFolders.value.isEmpty()) {
+                _isLoadingCategories.value = true
+            }
             @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
             effectiveStorageFilter.flatMapLatest { filter ->
                 musicRepository.getMusicFolders(effectiveFoldersStorageFilter(filter))
@@ -322,36 +387,41 @@ class LibraryStateHolder @Inject constructor(
                     sortFoldersList(folders, _currentFolderSortOption.value).toImmutableList()
                 }
                 _musicFolders.value = sortedFolders
+                _isLoadingCategories.value = false
             }
         }
     }
 
+    fun isObservingFolders(): Boolean = foldersObserved || foldersJob?.isActive == true
+
+    // Songs, Albums, and Artists tabs are served directly by Paging 3 + Room invalidation;
+    // avoid eagerly materializing full-library in-memory snapshots on cold start or tab switches.
     fun loadSongsFromRepository() {
-        startObservingLibraryData()
+        _isLoadingLibrary.value = false
     }
 
     fun loadAlbumsFromRepository() {
-        startObservingLibraryData()
+        _isLoadingCategories.value = false
     }
 
     fun loadArtistsFromRepository() {
-        startObservingLibraryData()
+        _isLoadingCategories.value = false
     }
 
     fun loadFoldersFromRepository() {
-        startObservingLibraryData()
+        startObservingFolders()
     }
 
     fun loadSongsIfNeeded() {
-        startObservingLibraryData()
+        _isLoadingLibrary.value = false
     }
 
     fun loadAlbumsIfNeeded() {
-        startObservingLibraryData()
+        _isLoadingCategories.value = false
     }
 
     fun loadArtistsIfNeeded() {
-        startObservingLibraryData()
+        _isLoadingCategories.value = false
     }
 
     fun sortSongs(sortOption: SortOption, persist: Boolean = true) {
@@ -446,48 +516,48 @@ class LibraryStateHolder @Inject constructor(
     private fun sortAlbumsList(albums: Iterable<Album>, sortOption: SortOption): List<Album> {
         return when (sortOption) {
             SortOption.AlbumTitleAZ -> albums.sortedWith(
-                compareBy<Album> { it.title.lowercase() }
-                    .thenBy { it.artist.lowercase() }
+                compareBy<Album, String>(String.CASE_INSENSITIVE_ORDER) { it.title }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.artist }
                     .thenBy { it.id }
             )
             SortOption.AlbumTitleZA -> albums.sortedWith(
-                compareByDescending<Album> { it.title.lowercase() }
-                    .thenBy { it.artist.lowercase() }
+                compareByDescending<Album, String>(String.CASE_INSENSITIVE_ORDER) { it.title }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.artist }
                     .thenBy { it.id }
             )
             SortOption.AlbumArtist -> albums.sortedWith(
-                compareBy<Album> { it.artist.lowercase() }
-                    .thenBy { it.title.lowercase() }
+                compareBy<Album, String>(String.CASE_INSENSITIVE_ORDER) { it.artist }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                     .thenBy { it.id }
             )
             SortOption.AlbumArtistDesc -> albums.sortedWith(
-                compareByDescending<Album> { it.artist.lowercase() }
-                    .thenBy { it.title.lowercase() }
+                compareByDescending<Album, String>(String.CASE_INSENSITIVE_ORDER) { it.artist }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                     .thenBy { it.id }
             )
             SortOption.AlbumReleaseYear -> albums.sortedWith(
                 compareByDescending<Album> { it.year }
-                    .thenBy { it.title.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                     .thenBy { it.id }
             )
             SortOption.AlbumReleaseYearAsc -> albums.sortedWith(
                 compareBy<Album> { it.year }
-                    .thenBy { it.title.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                     .thenBy { it.id }
             )
             SortOption.AlbumDateAdded -> albums.sortedWith(
                 compareByDescending<Album> { it.dateAdded }
-                    .thenBy { it.title.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                     .thenBy { it.id }
             )
             SortOption.AlbumSizeAsc -> albums.sortedWith(
                 compareBy<Album> { it.songCount }
-                    .thenBy { it.title.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                     .thenBy { it.id }
             )
             SortOption.AlbumSizeDesc -> albums.sortedWith(
                 compareByDescending<Album> { it.songCount }
-                    .thenBy { it.title.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                     .thenBy { it.id }
             )
             else -> albums.toList()
@@ -497,21 +567,21 @@ class LibraryStateHolder @Inject constructor(
     private fun sortArtistsList(artists: Iterable<Artist>, sortOption: SortOption): List<Artist> {
         return when (sortOption) {
             SortOption.ArtistNameAZ -> artists.sortedWith(
-                compareBy<Artist> { it.name.lowercase() }
+                compareBy<Artist, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.id }
             )
             SortOption.ArtistNameZA -> artists.sortedWith(
-                compareByDescending<Artist> { it.name.lowercase() }
+                compareByDescending<Artist, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.id }
             )
             SortOption.ArtistNumSongsDesc -> artists.sortedWith(
                 compareByDescending<Artist> { it.songCount }
-                    .thenBy { it.name.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.id }
             )
             SortOption.ArtistNumSongsAsc -> artists.sortedWith(
                 compareBy<Artist> { it.songCount }
-                    .thenBy { it.name.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.id }
             )
             else -> artists.toList()
@@ -521,31 +591,31 @@ class LibraryStateHolder @Inject constructor(
     private fun sortFoldersList(folders: Iterable<MusicFolder>, sortOption: SortOption): List<MusicFolder> {
         return when (sortOption) {
             SortOption.FolderNameAZ -> folders.sortedWith(
-                compareBy<MusicFolder> { it.name.lowercase() }
+                compareBy<MusicFolder, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.path }
             )
             SortOption.FolderNameZA -> folders.sortedWith(
-                compareByDescending<MusicFolder> { it.name.lowercase() }
+                compareByDescending<MusicFolder, String>(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.path }
             )
             SortOption.FolderSongCountAsc -> folders.sortedWith(
                 compareBy<MusicFolder> { it.totalSongCount }
-                    .thenBy { it.name.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.path }
             )
             SortOption.FolderSongCountDesc -> folders.sortedWith(
                 compareByDescending<MusicFolder> { it.totalSongCount }
-                    .thenBy { it.name.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.path }
             )
             SortOption.FolderSubdirCountAsc -> folders.sortedWith(
                 compareBy<MusicFolder> { it.totalSubFolderCount }
-                    .thenBy { it.name.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.path }
             )
             SortOption.FolderSubdirCountDesc -> folders.sortedWith(
                 compareByDescending<MusicFolder> { it.totalSubFolderCount }
-                    .thenBy { it.name.lowercase() }
+                    .thenBy(String.CASE_INSENSITIVE_ORDER) { it.name }
                     .thenBy { it.path }
             )
             else -> folders.toList()
@@ -569,8 +639,15 @@ class LibraryStateHolder @Inject constructor(
      * Used effectively after metadata edits to reflect changes immediately.
      */
     fun updateSong(updatedSong: Song) {
-        _allSongs.update { currentList ->
-            currentList.map { if (it.id == updatedSong.id) updatedSong else it }.toImmutableList()
+        synchronized(recentSongsCacheLock) {
+            if (recentSongsCache.containsKey(updatedSong.id)) {
+                recentSongsCache[updatedSong.id] = updatedSong
+            }
+        }
+        if (_allSongs.value.isNotEmpty()) {
+            _allSongs.update { currentList ->
+                currentList.map { if (it.id == updatedSong.id) updatedSong else it }.toImmutableList()
+            }
         }
         _allSongsById.update { currentMap ->
             if (updatedSong.id in currentMap) {
@@ -582,8 +659,13 @@ class LibraryStateHolder @Inject constructor(
     }
 
     fun removeSong(songId: String) {
-        _allSongs.update { currentList ->
-            currentList.filter { it.id != songId }.toImmutableList()
+        synchronized(recentSongsCacheLock) {
+            recentSongsCache.remove(songId)
+        }
+        if (_allSongs.value.isNotEmpty()) {
+            _allSongs.update { currentList ->
+                currentList.filter { it.id != songId }.toImmutableList()
+            }
         }
         _allSongsById.update { currentMap ->
             if (songId in currentMap) {
@@ -612,7 +694,8 @@ class LibraryStateHolder @Inject constructor(
             _allSongs.value.isNotEmpty() ||
                 _albums.value.isNotEmpty() ||
                 _artists.value.isNotEmpty() ||
-                _musicFolders.value.isNotEmpty()
+                _musicFolders.value.isNotEmpty() ||
+                synchronized(recentSongsCacheLock) { recentSongsCache.isNotEmpty() }
         val hasActiveCollectors =
             songsJob?.isActive == true ||
                 albumsJob?.isActive == true ||
@@ -620,8 +703,13 @@ class LibraryStateHolder @Inject constructor(
                 foldersJob?.isActive == true
         if (!hasLoadedData && !hasActiveCollectors) return
 
+        val wasObservingFull = fullLibraryObserved
+        val wasObservingFolders = foldersObserved
         cancelLibraryObservers()
 
+        synchronized(recentSongsCacheLock) {
+            recentSongsCache.clear()
+        }
         _allSongs.value = persistentListOf()
         _allSongsById.value = emptyMap()
         _albums.value = persistentListOf()
@@ -629,12 +717,17 @@ class LibraryStateHolder @Inject constructor(
         _musicFolders.value = persistentListOf()
         _isLoadingLibrary.value = false
         _isLoadingCategories.value = false
-        needsReloadAfterTrim = true
+        needsReloadAfterTrim = wasObservingFull
+        needsFoldersReloadAfterTrim = wasObservingFolders
     }
 
     fun restoreAfterTrimIfNeeded() {
-        if (!needsReloadAfterTrim || scope == null) return
-        startObservingLibraryData()
+        if (scope == null) return
+        if (needsReloadAfterTrim) {
+            startObservingLibraryData()
+        } else if (needsFoldersReloadAfterTrim) {
+            startObservingFolders()
+        }
     }
 
     private fun cancelLibraryObservers() {
@@ -646,6 +739,12 @@ class LibraryStateHolder @Inject constructor(
         albumsJob = null
         artistsJob = null
         foldersJob = null
+        fullLibraryObserved = false
+        foldersObserved = false
         observerScope = null
+    }
+
+    private companion object {
+        const val MAX_RECENT_SONG_CACHE_SIZE = 512
     }
 }

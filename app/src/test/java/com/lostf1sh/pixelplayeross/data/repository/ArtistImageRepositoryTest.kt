@@ -189,7 +189,7 @@ class ArtistImageRepositoryTest {
         val musicDao = mockk<MusicDao>()
         val context = mockk<Context>()
         val repository = ArtistImageRepository(
-            mockk(),
+            mockk<DeezerApiService>(),
             musicDao,
             userPreferencesRepository(folderArtworkEnabled = true),
             context
@@ -208,7 +208,7 @@ class ArtistImageRepositoryTest {
 
     @Test
     fun `clearing images signals folder image consumers to reload`() {
-        val repository = ArtistImageRepository(mockk(), mockk(), userPreferencesRepository(), mockk())
+        val repository = ArtistImageRepository(mockk<DeezerApiService>(), mockk(), userPreferencesRepository(), mockk())
 
         repository.clearCache()
 

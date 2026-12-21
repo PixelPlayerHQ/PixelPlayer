@@ -22,14 +22,12 @@ class EqualizerModuleHandler @Inject constructor(
     override val section = BackupSection.EQUALIZER
 
     override suspend fun export(): String = withContext(Dispatchers.IO) {
-        val entries = userPreferencesRepository.exportPreferencesForBackup()
-            .filter { it.key in EQUALIZER_KEYS }
+        val entries = equalizerPreferencesRepository.exportPreferencesForBackup(EQUALIZER_KEYS)
         gson.toJson(entries)
     }
 
     override suspend fun countEntries(): Int = withContext(Dispatchers.IO) {
-        userPreferencesRepository.exportPreferencesForBackup()
-            .count { it.key in EQUALIZER_KEYS }
+        equalizerPreferencesRepository.exportPreferencesForBackup(EQUALIZER_KEYS).size
     }
 
     override suspend fun snapshot(): String = export()
@@ -37,9 +35,11 @@ class EqualizerModuleHandler @Inject constructor(
     override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
         val type = TypeToken.getParameterized(List::class.java, PreferenceBackupEntry::class.java).type
         val entries: List<PreferenceBackupEntry> = gson.fromJson(payload, type)
-        userPreferencesRepository.clearPreferencesByKeys(EQUALIZER_KEYS)
+        equalizerPreferencesRepository.clearPreferencesByKeys(EQUALIZER_KEYS)
         if (entries.isNotEmpty()) {
-            userPreferencesRepository.importPreferencesFromBackup(entries, clearExisting = false)
+            equalizerPreferencesRepository.importPreferencesFromBackup(
+                entries.filter { it.key in EQUALIZER_KEYS }
+            )
             // Backups from older versions refer to saved presets by label.
             equalizerPreferencesRepository.migratePresetIdentifiers()
         }

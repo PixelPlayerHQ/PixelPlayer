@@ -381,7 +381,7 @@ internal fun WhatsNewDialog(
                                 verticalArrangement = Arrangement.spacedBy(20.dp),
                             ) {
                                 if (historyVisible) {
-                                    items(history, key = { it.version }) { version ->
+                                    items(history, key = { it.version }, contentType = { "changelog_version" }) { version ->
                                         ChangelogVersionItem(version)
                                     }
                                 } else {

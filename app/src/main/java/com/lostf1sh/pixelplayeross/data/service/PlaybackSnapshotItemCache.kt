@@ -8,6 +8,12 @@ package com.lostf1sh.pixelplayeross.data.service
 internal class PlaybackSnapshotItemCache<T> {
     private var cachedItems: List<T>? = null
 
+    fun peek(): List<T>? = cachedItems
+
+    fun put(items: List<T>) {
+        cachedItems = items
+    }
+
     fun getOrBuild(builder: () -> List<T>): List<T> {
         cachedItems?.let { return it }
         return builder().also { cachedItems = it }

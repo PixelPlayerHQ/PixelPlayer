@@ -375,3 +375,113 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
         insert.close()
     }
 }
+
+/**
+ * v8 -> v9: Query planner index overhaul, normalized `songs.date_added` timestamps, and
+ * SQLite-backed `playback_events` storage.
+ *
+ * - Normalizes any out-of-scale `songs.date_added` microsecond/millisecond*1000 values once so
+ *   `ORDER BY date_added` can use an index instead of runtime `CASE` division.
+ * - Replaces legacy `BINARY` single-column sort indexes with `COLLATE NOCASE` composite indexes
+ *   matching `LibraryQueryBuilder`'s static `ORDER BY` clauses, drops duplicate
+ *   `index_songs_parent_directory_path_source_type_id`, and upgrades `favorites` with a composite
+ *   `(isFavorite, timestamp, songId)` index.
+ * - Creates `playback_events` so recording a played song is a single WAL row insert instead of
+ *   re-reading, Gson-serializing, and fsyncing the entire multi-year `playback_history.json` file.
+ */
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        // Normalize outlier date_added values into epoch milliseconds once.
+        db.execSQL(
+            """
+            UPDATE `songs`
+            SET `date_added` = CASE
+                WHEN `date_added` >= 100000000000000000 THEN `date_added` / 1000000
+                WHEN `date_added` >= 100000000000000 THEN `date_added` / 1000
+                ELSE `date_added`
+            END
+            WHERE `date_added` >= 100000000000000
+            """.trimIndent()
+        )
+
+        // Drop replaced BINARY / redundant indexes on songs, albums, artists, favorites.
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_title`")
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_artist_name`")
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_date_added`")
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_duration`")
+        db.execSQL("DROP INDEX IF EXISTS `index_songs_parent_directory_path_source_type_id`")
+        db.execSQL("DROP INDEX IF EXISTS `index_albums_title`")
+        db.execSQL("DROP INDEX IF EXISTS `index_albums_artist_name`")
+        db.execSQL("DROP INDEX IF EXISTS `index_albums_album_artist`")
+        db.execSQL("DROP INDEX IF EXISTS `index_artists_name`")
+        db.execSQL("DROP INDEX IF EXISTS `index_favorites_timestamp`")
+
+        // Create COLLATE NOCASE composite sort indexes (names match Room @Index declarations).
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_title_id` " +
+                "ON `songs` (`title` COLLATE NOCASE, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_artist_name_title_id` " +
+                "ON `songs` (`artist_name` COLLATE NOCASE, `title` COLLATE NOCASE, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_album_name_disc_number_track_number_id` " +
+                "ON `songs` (`album_name` COLLATE NOCASE, `disc_number`, `track_number`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_date_added_id` " +
+                "ON `songs` (`date_added`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_duration_id` " +
+                "ON `songs` (`duration`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_albums_title_id` " +
+                "ON `albums` (`title` COLLATE NOCASE, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_albums_artist_name_id` " +
+                "ON `albums` (`artist_name` COLLATE NOCASE, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_albums_album_artist_id` " +
+                "ON `albums` (`album_artist` COLLATE NOCASE, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_artists_name_id` " +
+                "ON `artists` (`name` COLLATE NOCASE, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_favorites_isFavorite_timestamp_songId` " +
+                "ON `favorites` (`isFavorite`, `timestamp`, `songId`)"
+        )
+
+        // Create SQLite-backed listening history table.
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `playback_events` (
+                `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                `song_id` TEXT NOT NULL,
+                `timestamp` INTEGER NOT NULL,
+                `duration_ms` INTEGER NOT NULL,
+                `start_timestamp` INTEGER NOT NULL,
+                `end_timestamp` INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_playback_events_end_timestamp` " +
+                "ON `playback_events` (`end_timestamp`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_playback_events_timestamp` " +
+                "ON `playback_events` (`timestamp`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_playback_events_song_id_end_timestamp` " +
+                "ON `playback_events` (`song_id`, `end_timestamp`)"
+        )
+    }
+}

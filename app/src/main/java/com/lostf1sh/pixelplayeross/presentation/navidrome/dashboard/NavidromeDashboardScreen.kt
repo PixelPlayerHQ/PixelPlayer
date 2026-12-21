@@ -462,7 +462,8 @@ private fun DashboardContent(
             run {
                 items(
                     items = playlists,
-                    key = { "playlist_${it.id}" }
+                    key = { "playlist_${it.id}" },
+                    contentType = { "navidrome_playlist" }
                 ) { playlist ->
                     val canDelete = playlist.id != NavidromeRepository.LIBRARY_PLAYLIST_ID &&
                         playlist.id !in readOnlyPlaylistIds
@@ -492,7 +493,8 @@ private fun DashboardContent(
 
                     items(
                         items = selectedPlaylistSongs,
-                        key = { "song_${it.id}" }
+                        key = { "song_${it.id}" },
+                        contentType = { "navidrome_song" }
                     ) { song ->
                         Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                             SongCard(

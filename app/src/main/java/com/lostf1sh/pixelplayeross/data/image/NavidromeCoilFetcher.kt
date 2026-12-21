@@ -164,7 +164,7 @@ class NavidromeCoilFetcher(
      */
     class Factory @Inject constructor(
         private val accounts: dagger.Lazy<NavidromeAccounts>,
-        private val okHttpClient: OkHttpClient
+        private val okHttpClient: dagger.Lazy<OkHttpClient>
     ) : Fetcher.Factory<Uri> {
 
         private var cacheDir: File? = null
@@ -172,7 +172,7 @@ class NavidromeCoilFetcher(
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             return if (data.scheme == NavidromeCoverUri.SCHEME) {
                 val cache = cacheDir ?: options.context.cacheDir.also { cacheDir = it }
-                NavidromeCoilFetcher(data, accounts.get(), okHttpClient, cache, options.size)
+                NavidromeCoilFetcher(data, accounts.get(), okHttpClient.get(), cache, options.size)
             } else {
                 null
             }

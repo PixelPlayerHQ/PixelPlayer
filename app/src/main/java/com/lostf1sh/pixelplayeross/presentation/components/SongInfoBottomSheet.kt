@@ -1111,7 +1111,7 @@ fun SongInfoBottomSheet(
                             modifier = Modifier.heightIn(max = 420.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            items(state.matches, key = { it.recordingId + (it.releaseId ?: "") }) { match ->
+                            items(state.matches, key = { it.recordingId + (it.releaseId ?: "") }, contentType = { "mb_match" }) { match ->
                                 Surface(
                                     modifier = Modifier
                                         .fillMaxWidth()

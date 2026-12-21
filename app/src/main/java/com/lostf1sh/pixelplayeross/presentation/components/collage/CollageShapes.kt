@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.asComposePath
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -98,44 +99,42 @@ internal class MorphMask(from: RoundedPolygon, to: RoundedPolygon) {
     private val morph = Morph(from.normalized(), to.normalized())
 
     fun path(size: Size, progress: Float): Path =
-        writePath(android.graphics.Path(), Path(), Matrix(), size, progress)
+        writePath(Path(), android.graphics.Matrix(), size, progress)
 
-    /** Writes the morphed outline into [outPath] using reusable [androidPath] and [matrix]. */
+    /**
+     * Writes the morphed outline directly into [outPath]'s backing [android.graphics.Path] using
+     * a reusable [androidMatrix], eliminating per-frame wrapper allocations and SkPath copies.
+     */
     fun writePath(
-        androidPath: android.graphics.Path,
         outPath: Path,
-        matrix: Matrix,
+        androidMatrix: android.graphics.Matrix,
         size: Size,
         progress: Float,
     ): Path {
-        androidPath.rewind()
-        morph.toPath(progress.coerceIn(0f, 1f), androidPath)
-        outPath.rewind()
-        outPath.addPath(androidPath.asComposePath())
-        matrix.reset()
-        matrix.scale(size.width, size.height)
-        outPath.transform(matrix)
+        val nativePath = outPath.asAndroidPath()
+        nativePath.rewind()
+        morph.toPath(progress.coerceIn(0f, 1f), nativePath)
+        androidMatrix.setScale(size.width, size.height)
+        nativePath.transform(androidMatrix)
         return outPath
     }
 
     fun shapeAt(
         progress: Float,
-        scratchAndroidPath: android.graphics.Path? = null,
         scratchPath: Path? = null,
-        scratchMatrix: Matrix? = null,
-    ): Shape = MorphMaskShape(this, progress, scratchAndroidPath, scratchPath, scratchMatrix)
+        scratchAndroidMatrix: android.graphics.Matrix? = null,
+    ): Shape = MorphMaskShape(this, progress, scratchPath, scratchAndroidMatrix)
 }
 
 private class MorphMaskShape(
     private val mask: MorphMask,
     private val progress: Float,
-    private val scratchAndroidPath: android.graphics.Path?,
     private val scratchPath: Path?,
-    private val scratchMatrix: Matrix?,
+    private val scratchAndroidMatrix: android.graphics.Matrix?,
 ) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val path = if (scratchAndroidPath != null && scratchPath != null && scratchMatrix != null) {
-            mask.writePath(scratchAndroidPath, scratchPath, scratchMatrix, size, progress)
+        val path = if (scratchPath != null && scratchAndroidMatrix != null) {
+            mask.writePath(scratchPath, scratchAndroidMatrix, size, progress)
         } else {
             mask.path(size, progress)
         }
@@ -146,23 +145,20 @@ private class MorphMaskShape(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal object CollageShapes {
 
-    private val masks: Map<CollageShapeId, CollageMask> by lazy {
-        CollageShapeId.entries
-            .filter { it.corners == null }
-            .associateWith { CollageMask(polygonFor(it), it.spins) }
-    }
-
+    private val masks = HashMap<CollageShapeId, CollageMask>()
+    private val fixedShapes = HashMap<CollageShapeId, Shape>()
     private val morphs = HashMap<Pair<CollageShapeId, CollageShapeId>, MorphMask>()
 
-    fun mask(id: CollageShapeId): CollageMask = masks.getValue(id)
+    fun mask(id: CollageShapeId): CollageMask =
+        masks.getOrPut(id) { CollageMask(polygonFor(id), id.spins) }
 
     fun morph(from: CollageShapeId, to: CollageShapeId): MorphMask =
         morphs.getOrPut(from to to) { MorphMask(polygonFor(from), polygonFor(to)) }
 
     /** The resting shape of [id] as a clip. */
-    fun fixedShape(id: CollageShapeId): Shape {
-        val corners = id.corners ?: return mask(id).shapeAt(0f)
-        return RoundedCornerShape(
+    fun fixedShape(id: CollageShapeId): Shape = fixedShapes.getOrPut(id) {
+        val corners = id.corners ?: return@getOrPut mask(id).shapeAt(0f)
+        RoundedCornerShape(
             topStartPercent = corners[0],
             topEndPercent = corners[1],
             bottomEndPercent = corners[2],

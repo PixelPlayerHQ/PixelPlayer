@@ -153,7 +153,7 @@ fun AdvancedAudioScreen(
                     onPreampChangeFinished = viewModel::commitParametric,
                 )
             }
-            itemsIndexed(state.parametricEq.filters, key = { index, _ -> "filter_$index" }) { index, filter ->
+            itemsIndexed(state.parametricEq.filters, key = { index, _ -> "filter_$index" }, contentType = { _, _ -> "peq_filter" }) { index, filter ->
                 FilterRow(
                     index = index,
                     filter = filter,

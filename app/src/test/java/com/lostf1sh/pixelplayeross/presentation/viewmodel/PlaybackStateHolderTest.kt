@@ -874,4 +874,102 @@ class PlaybackStateHolderTest {
             verify(exactly = 0) { queue.controller.setMediaItems(any(), any(), any()) }
         }
     }
+
+    @Test
+    fun `seeking to zero while idle clears cold start snapshot and reapplies seek on ready`() = runTest {
+        coEvery { userPreferencesRepository.getPlaybackQueueSnapshotOnce() } returns snapshot(
+            mediaId = "restored-song",
+            positionMs = 48_000L
+        )
+        val mediaItem = MediaItem.Builder().setMediaId("restored-song").build()
+        val controller = mockk<MediaController>(relaxed = true)
+        every { controller.isConnected } returns true
+        every { controller.currentMediaItem } returns mediaItem
+        every { controller.currentMediaItemIndex } returns 2
+        every { controller.mediaItemCount } returns 80
+        every { controller.playbackState } returns Player.STATE_IDLE
+        every { controller.isPlaying } returns false
+        every { controller.currentPosition } returns 48_000L
+
+        val holder = createHolder()
+        holder.setMediaController(controller)
+        holder.initialize(this)
+        advanceUntilIdle()
+
+        holder.ensureCurrentPlaybackOccurrence("restored-song")
+        holder.syncCurrentPositionFromPlayer("restored-song", 0L)
+        assertEquals(48_000L, holder.currentPosition.value)
+
+        // User drags seek bar to 0:00 while player is still STATE_IDLE.
+        holder.seekTo(0L)
+        assertEquals(0L, holder.currentPosition.value)
+        verify { controller.seekTo(2, 0L) }
+
+        // Even if the platform MediaController ignored the idle seek and reports 48_000L on READY,
+        // consuming the pending idle seek forces playback back to 0:00.
+        val applied = holder.consumePendingIdleSeekIfNeeded(controller)
+        assertEquals(true, applied)
+        verify { controller.seekTo(0L) }
+        assertEquals(0L, holder.currentPosition.value)
+    }
+
+    @Test
+    fun `playPause applies pending idle seek before prepare`() = runTest {
+        val mediaItem = MediaItem.Builder().setMediaId("restored-song").build()
+        val controller = mockk<MediaController>(relaxed = true)
+        every { controller.isConnected } returns true
+        every { controller.currentMediaItem } returns mediaItem
+        every { controller.currentMediaItemIndex } returns 1
+        every { controller.mediaItemCount } returns 60
+        every { controller.playbackState } returns Player.STATE_IDLE
+        every { controller.isPlaying } returns false
+
+        val holder = createHolder()
+        holder.setMediaController(controller)
+        holder.initialize(this)
+        holder.seekTo(0L)
+        holder.playPause()
+
+        verifyOrder {
+            controller.seekTo(1, 0L)
+            controller.prepare()
+            controller.play()
+        }
+    }
+
+    @Test
+    fun `ensureProgressUpdatesRunning restarts updates after stop`() = runTest {
+        val mediaItem = MediaItem.Builder().setMediaId("song-1").build()
+        val controller = mockk<MediaController>(relaxed = true)
+        every { controller.isConnected } returns true
+        every { controller.isPlaying } returns true
+        every { controller.playWhenReady } returns true
+        every { controller.playbackState } returns Player.STATE_READY
+        every { controller.mediaItemCount } returns 1
+        every { controller.currentMediaItem } returns mediaItem
+        every { controller.duration } returns 180_000L
+        var positionMs = 21_000L
+        every { controller.currentPosition } answers { positionMs }
+
+        val holder = createHolder()
+        holder.setMediaController(controller)
+        holder.initialize(this)
+        holder.stopProgressUpdates()
+
+        val collectorJob = launch { holder.currentPosition.collect { } }
+        runCurrent()
+
+        positionMs = 34_000L
+        holder.ensureProgressUpdatesRunning()
+        runCurrent()
+        assertEquals(34_000L, holder.currentPosition.value)
+
+        positionMs = 35_000L
+        advanceTimeBy(1_100L)
+        runCurrent()
+        assertEquals(35_000L, holder.currentPosition.value)
+
+        collectorJob.cancel()
+        holder.stopProgressUpdates()
+    }
 }

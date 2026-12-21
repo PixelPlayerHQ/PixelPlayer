@@ -122,6 +122,13 @@ class EqualizerDsp {
     private val target = DoubleArray(PARAM_COUNT)
     private val current = DoubleArray(PARAM_COUNT)
 
+    // Compact list of slots with non-zero currentGain so runFilters skips all neutral slots,
+    // and gliding flags so steady-state audio never scans 37+ slots 1,500 times/sec.
+    private val activeSlots = IntArray(SLOT_COUNT)
+    private var activeSlotCount = 0
+    private var filtersGliding = false
+    private var paramsGliding = false
+
     private val crossfeed = Crossfeed()
     private val nightCompressor = NightCompressor()
 
@@ -129,21 +136,21 @@ class EqualizerDsp {
     private var releaseAlpha = 0.0
     private var linearGain = 1.0
     private var limiterGain = 1.0
+    private val nativeLimiterBox = DoubleArray(1)
     private var lastNightGain = 1.0
     private var appliedSettings: AudioEffectsSettings? = null
+    internal var useNativeBackend: Boolean = EqualizerNativeDsp.isAvailable
 
-    /** True when processing would not change the signal. */
+    /** True when processing would not change the signal (O(1) steady-state check). */
     val isBypassed: Boolean
-        get() {
-            if (limiterGain != 1.0) return false
-            for (s in 0 until SLOT_COUNT) {
-                if (currentGain[s] != 0.0 || targetGain[s] != 0.0) return false
-            }
-            for (p in NEUTRAL_AT_ZERO) {
-                if (current[p] != 0.0 || target[p] != 0.0) return false
-            }
-            return true
-        }
+        get() = limiterGain == 1.0 &&
+            activeSlotCount == 0 &&
+            !filtersGliding &&
+            !paramsGliding &&
+            current[GAIN] == 0.0 &&
+            current[SIDE] == 0.0 &&
+            current[CROSSFEED] == 0.0 &&
+            current[NIGHT] == 0.0
 
     fun configure(sampleRate: Int, channelCount: Int) {
         if (sampleRate == this.sampleRate && channelCount == this.channelCount) return
@@ -180,15 +187,77 @@ class EqualizerDsp {
         crossfeed.reset()
         nightCompressor.reset()
         lastNightGain = 1.0
+        filtersGliding = false
+        paramsGliding = false
+        rebuildActiveSlots()
+    }
+
+    private fun rebuildActiveSlots() {
+        var count = 0
+        for (s in 0 until SLOT_COUNT) {
+            if (currentGain[s] != 0.0) activeSlots[count++] = s
+        }
+        activeSlotCount = count
+    }
+
+    /**
+     * Fused zero-copy native path for steady-state stereo PCM16 LE direct buffers (the ~95%
+     * playback case: no gliding, no crossfeed, no night mode). Returns true when handled natively.
+     */
+    internal fun tryProcessPcm16StereoDirect(
+        input: java.nio.ByteBuffer,
+        inputByteOffset: Int,
+        output: java.nio.ByteBuffer,
+        frameCount: Int
+    ): Boolean {
+        if (!useNativeBackend ||
+            channelCount != 2 ||
+            frameCount <= 0 ||
+            filtersGliding ||
+            paramsGliding ||
+            current[CROSSFEED] != 0.0 ||
+            current[NIGHT] != 0.0 ||
+            !input.isDirect ||
+            !output.isDirect
+        ) {
+            return false
+        }
+        nativeLimiterBox[0] = limiterGain
+        val handled = EqualizerNativeDsp.nativeProcessPcm16StereoSteady(
+            inputBuffer = input,
+            inputByteOffset = inputByteOffset,
+            outputBuffer = output,
+            frames = frameCount,
+            activeSlots = activeSlots,
+            activeSlotCount = activeSlotCount,
+            coefficients = coefficients,
+            state = state,
+            linearGain = linearGain,
+            sideGain = 1.0 + current[SIDE],
+            releaseAlpha = releaseAlpha,
+            limiterState = nativeLimiterBox
+        )
+        if (handled) {
+            limiterGain = nativeLimiterBox[0]
+        }
+        return handled
     }
 
     /** Processes [frameCount] interleaved frames in place; samples are full scale ±1. */
     fun process(samples: DoubleArray, frameCount: Int) {
+        if (frameCount <= 0) return
+        // Steady-state fast path: when no glide is active and night mode is off, process the
+        // entire buffer in one contiguous pass instead of slicing into 32-frame blocks.
+        if (!filtersGliding && !paramsGliding && current[NIGHT] == 0.0) {
+            runFilters(samples, 0, frameCount)
+            runOutputStage(samples, 0, frameCount)
+            return
+        }
         var start = 0
         while (start < frameCount) {
             val frames = min(BLOCK_FRAMES, frameCount - start)
-            glideFilters()
-            glideParameters()
+            if (filtersGliding) glideFilters()
+            if (paramsGliding) glideParameters()
             runFilters(samples, start, frames)
             runOutputStage(samples, start, frames)
             start += frames
@@ -256,6 +325,29 @@ class EqualizerDsp {
                 current[NIGHT_MAKEUP] = preset.makeupDb
             }
         }
+        // Mark glide state precisely so neutral updates keep isBypassed O(1) true.
+        var anyFilterDiff = false
+        for (s in 0 until SLOT_COUNT) {
+            if (currentGain[s] != targetGain[s] ||
+                (currentGain[s] != 0.0 && (
+                    currentType[s] != targetType[s] ||
+                        currentLogHz[s] != targetLogHz[s] ||
+                        currentQ[s] != targetQ[s]
+                    ))
+            ) {
+                anyFilterDiff = true
+                break
+            }
+        }
+        filtersGliding = anyFilterDiff
+        var anyParamDiff = false
+        for (p in 0 until PARAM_COUNT) {
+            if (current[p] != target[p]) {
+                anyParamDiff = true
+                break
+            }
+        }
+        paramsGliding = anyParamDiff
     }
 
     private fun setFilters(first: Int, slots: Int, filters: List<ParametricFilter>?) {
@@ -317,8 +409,11 @@ class EqualizerDsp {
     }
 
     private fun glideFilters() {
+        var stillGliding = false
+        var activeTopologyChanged = false
         for (s in 0 until SLOT_COUNT) {
-            var gain = currentGain[s]
+            val prevGain = currentGain[s]
+            var gain = prevGain
             if (gain == 0.0) {
                 if (targetGain[s] == 0.0) continue
                 // A silent filter takes its new shape at once, then fades in.
@@ -345,21 +440,38 @@ class EqualizerDsp {
                     changed = true
                 }
             }
-            if (!changed) continue
-            designCurrent(s)
-            // A 0 dB filter is skipped; restart it from silence when it comes back.
-            if (gain == 0.0) state.fill(0.0, s * channelCount * 2, (s + 1) * channelCount * 2)
+            if (changed) {
+                designCurrent(s)
+                if ((prevGain == 0.0) != (gain == 0.0)) {
+                    activeTopologyChanged = true
+                }
+                // A 0 dB filter is skipped; restart it from silence when it comes back.
+                if (gain == 0.0) state.fill(0.0, s * channelCount * 2, (s + 1) * channelCount * 2)
+            }
+            if (currentGain[s] != targetGain[s] ||
+                (currentGain[s] != 0.0 && (
+                    currentType[s] != targetType[s] ||
+                        currentLogHz[s] != targetLogHz[s] ||
+                        currentQ[s] != targetQ[s]
+                    ))
+            ) {
+                stillGliding = true
+            }
         }
+        if (activeTopologyChanged) rebuildActiveSlots()
+        filtersGliding = stillGliding
     }
 
     private fun glideParameters() {
         var crossfeedLevelChanged = false
+        var stillGliding = false
         for (p in 0 until PARAM_COUNT) {
             val t = target[p]
             val c = current[p]
             if (c == t) continue
             val next = approach(c, t, SNAP)
             current[p] = next
+            if (next != t) stillGliding = true
             when (p) {
                 GAIN -> linearGain = dbToLinear(next)
                 CROSSFEED -> if (next == 0.0) crossfeed.reset()
@@ -373,6 +485,7 @@ class EqualizerDsp {
         // A new level glides like any gain: the one-pole filters keep their state while their
         // coefficients move, so switching levels does not click.
         if (crossfeedLevelChanged) configureCrossfeed()
+        paramsGliding = stillGliding
     }
 
     private fun configureCrossfeed() {
@@ -390,19 +503,75 @@ class EqualizerDsp {
     }
 
     private fun runFilters(samples: DoubleArray, start: Int, frames: Int) {
+        val count = activeSlotCount
+        if (count == 0) return
         val channels = channelCount
-        for (s in 0 until SLOT_COUNT) {
-            if (currentGain[s] == 0.0) continue
+        val coeffs = coefficients
+        val st = state
+        val slots = activeSlots
+        if (channels == 2) {
+            if (useNativeBackend) {
+                EqualizerNativeDsp.nativeRunFiltersStereo(
+                    samples = samples,
+                    startFrame = start,
+                    frames = frames,
+                    activeSlots = activeSlots,
+                    activeSlotCount = count,
+                    coefficients = coeffs,
+                    state = st
+                )
+                return
+            }
+            val begin = start shl 1
+            val end = begin + (frames shl 1)
+            for (idx in 0 until count) {
+                val s = slots[idx]
+                val o = s * 5
+                val b0 = coeffs[o]
+                val b1 = coeffs[o + 1]
+                val b2 = coeffs[o + 2]
+                val a1 = coeffs[o + 3]
+                val a2 = coeffs[o + 4]
+                val si = s shl 2 // s * 2 channels * 2 states
+                var s1L = st[si]
+                var s2L = st[si + 1]
+                var s1R = st[si + 2]
+                var s2R = st[si + 3]
+                var i = begin
+                while (i < end) {
+                    val xL = samples[i]
+                    val yL = b0 * xL + s1L
+                    s1L = b1 * xL - a1 * yL + s2L
+                    s2L = b2 * xL - a2 * yL
+                    samples[i] = yL
+
+                    val xR = samples[i + 1]
+                    val yR = b0 * xR + s1R
+                    s1R = b1 * xR - a1 * yR + s2R
+                    s2R = b2 * xR - a2 * yR
+                    samples[i + 1] = yR
+                    i += 2
+                }
+                st[si] = s1L
+                st[si + 1] = s2L
+                st[si + 2] = s1R
+                st[si + 3] = s2R
+            }
+            return
+        }
+
+        for (idx in 0 until count) {
+            val s = slots[idx]
             val o = s * 5
-            val b0 = coefficients[o]
-            val b1 = coefficients[o + 1]
-            val b2 = coefficients[o + 2]
-            val a1 = coefficients[o + 3]
-            val a2 = coefficients[o + 4]
+            val b0 = coeffs[o]
+            val b1 = coeffs[o + 1]
+            val b2 = coeffs[o + 2]
+            val a1 = coeffs[o + 3]
+            val a2 = coeffs[o + 4]
             for (ch in 0 until channels) {
                 val si = (s * channels + ch) * 2
-                var s1 = state[si]
-                var s2 = state[si + 1]
+                var s1 = st[si]
+                var s2 = st[si + 1]
                 var i = start * channels + ch
                 repeat(frames) {
                     // Transposed direct form II.
@@ -413,8 +582,8 @@ class EqualizerDsp {
                     samples[i] = y
                     i += channels
                 }
-                state[si] = s1
-                state[si + 1] = s2
+                st[si] = s1
+                st[si + 1] = s2
             }
         }
     }
@@ -440,15 +609,56 @@ class EqualizerDsp {
         val nightStartGain = lastNightGain
         val nightStep = if (nightMix != 0.0 && frames > 0) (blockTargetNightGain - nightStartGain) / frames else 0.0
         var nightGain = nightStartGain
+        val relAlpha = releaseAlpha
+        var limGain = limiterGain
+
+        if (channels == 2) {
+            var i = start shl 1
+            val end = i + (frames shl 1)
+            while (i < end) {
+                if (widen) {
+                    val l0 = samples[i]
+                    val r0 = samples[i + 1]
+                    val mid = (l0 + r0) * 0.5
+                    val side = (l0 - r0) * 0.5 * sideGain
+                    samples[i] = mid + side
+                    samples[i + 1] = mid - side
+                }
+                if (crossfeedOn) crossfeed.process(samples, i, crossfeedMix)
+                var vL = samples[i] * gain
+                var vR = samples[i + 1] * gain
+                var peak = max(abs(vL), abs(vR))
+                if (nightMix != 0.0) {
+                    nightCompressor.observe(peak)
+                    nightGain += nightStep
+                    vL *= nightGain
+                    vR *= nightGain
+                    peak *= nightGain
+                }
+                if (peak > LIMITER_CEILING || limGain != 1.0) {
+                    val required = if (peak > LIMITER_CEILING) LIMITER_CEILING / peak else 1.0
+                    limGain = if (required < limGain) {
+                        required
+                    } else {
+                        val released = limGain + (required - limGain) * relAlpha
+                        if (released > 0.9999) 1.0 else released
+                    }
+                    if (limGain != 1.0) {
+                        vL *= limGain
+                        vR *= limGain
+                    }
+                }
+                samples[i] = vL
+                samples[i + 1] = vR
+                i += 2
+            }
+            limiterGain = limGain
+            if (nightMix != 0.0) lastNightGain = blockTargetNightGain
+            return
+        }
+
         var i = start * channels
         repeat(frames) {
-            if (widen) {
-                val mid = (samples[i] + samples[i + 1]) * 0.5
-                val side = (samples[i] - samples[i + 1]) * 0.5 * sideGain
-                samples[i] = mid + side
-                samples[i + 1] = mid - side
-            }
-            if (crossfeedOn) crossfeed.process(samples, i, crossfeedMix)
             var peak = 0.0
             for (ch in i until i + channels) {
                 val v = samples[ch] * gain
@@ -461,19 +671,21 @@ class EqualizerDsp {
                 for (ch in i until i + channels) samples[ch] *= nightGain
                 peak *= nightGain
             }
-            // Instant attack keeps every frame under the ceiling; release glides back to unity.
-            val required = if (peak > LIMITER_CEILING) LIMITER_CEILING / peak else 1.0
-            limiterGain = if (required < limiterGain) {
-                required
-            } else {
-                val released = limiterGain + (required - limiterGain) * releaseAlpha
-                if (released > 0.9999) 1.0 else released
-            }
-            if (limiterGain != 1.0) {
-                for (ch in i until i + channels) samples[ch] *= limiterGain
+            if (peak > LIMITER_CEILING || limGain != 1.0) {
+                val required = if (peak > LIMITER_CEILING) LIMITER_CEILING / peak else 1.0
+                limGain = if (required < limGain) {
+                    required
+                } else {
+                    val released = limGain + (required - limGain) * relAlpha
+                    if (released > 0.9999) 1.0 else released
+                }
+                if (limGain != 1.0) {
+                    for (ch in i until i + channels) samples[ch] *= limGain
+                }
             }
             i += channels
         }
+        limiterGain = limGain
         if (nightMix != 0.0) lastNightGain = blockTargetNightGain
     }
 

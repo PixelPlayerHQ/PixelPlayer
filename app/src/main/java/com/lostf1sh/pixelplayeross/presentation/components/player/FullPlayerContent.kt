@@ -277,7 +277,6 @@ fun FullPlayerContent(
     var showAudioOutputSheet by rememberSaveable { mutableStateOf(false) }
     var showAudioInfoSheet by rememberSaveable { mutableStateOf(false) }
     var showTimerSheet by rememberSaveable { mutableStateOf(false) }
-    val bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
     
     val lyricsSearchUiState by playerViewModel.lyricsSearchUiState.collectAsStateWithLifecycle()
 
@@ -444,6 +443,7 @@ fun FullPlayerContent(
     }
 
     if (showSaveBookmarkDialog) {
+        val bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
         val bookmarkProgressMs = remember(showSaveBookmarkDialog) { currentPositionProvider() }
         val lyricBookmarkTitle = resolveLyricBookmarkTitle(
             lyrics = lyricsProvider(),
@@ -904,7 +904,7 @@ fun FullPlayerContent(
     ) { paddingValues ->
         var contentVisible by remember(useTwoPaneLayout) { mutableStateOf(true) }
         LaunchedEffect(useTwoPaneLayout) { contentVisible = true }
-        val contentAlpha by animateFloatAsState(
+        val contentAlphaState = animateFloatAsState(
             targetValue = if (contentVisible) 1f else 0f,
             animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing),
             label = "orientationAlpha"
@@ -912,7 +912,7 @@ fun FullPlayerContent(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = contentAlpha }
+                .graphicsLayer { alpha = contentAlphaState.value }
         ) {
             if (isFoldableTwoPane) {
                 FullPlayerTwoPaneFoldableContent(
@@ -1151,7 +1151,7 @@ private fun FullPlayerAlbumCoverSection(
         }
     }
     val shouldApplyPausedScale = !isPlayingProvider() && !playWhenReadyProvider()
-    val albumArtScale by animateFloatAsState(
+    val albumArtScaleState = animateFloatAsState(
         targetValue = if (shouldApplyPausedScale) 0.95f else 1f,
         animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
         label = "AlbumArtScale"
@@ -1199,8 +1199,9 @@ private fun FullPlayerAlbumCoverSection(
                             .height(carouselHeight)
                             .fillMaxWidth()
                             .graphicsLayer {
-                                scaleX = albumArtScale
-                                scaleY = albumArtScale
+                                val s = albumArtScaleState.value
+                                scaleX = s
+                                scaleY = s
                             }
                     )
                 } else {
@@ -1209,8 +1210,9 @@ private fun FullPlayerAlbumCoverSection(
                         color = placeholderColor,
                         onColor = placeholderOnColor,
                         modifier = Modifier.graphicsLayer {
-                            scaleX = albumArtScale
-                            scaleY = albumArtScale
+                            val s = albumArtScaleState.value
+                            scaleX = s
+                            scaleY = s
                         }
                     )
                 }
@@ -1233,10 +1235,12 @@ private fun FullPlayerAlbumCoverSection(
                     modifier = Modifier
                         .height(carouselHeight)
                         .graphicsLayer {
-                            scaleX = albumArtScale
-                            scaleY = albumArtScale
+                            val s = albumArtScaleState.value
+                            scaleX = s
+                            scaleY = s
                         },
                     albumArtQuality = albumArtQuality,
+                    carouselWidthOverride = carouselWidth,
                     onCoverDoubleTap = onCoverDoubleTap
                 )
                 // Sized to the focused cover (square, centred in the pager).
@@ -1246,8 +1250,9 @@ private fun FullPlayerAlbumCoverSection(
                     modifier = Modifier
                         .size(minOf(carouselHeight, carouselWidth))
                         .graphicsLayer {
-                            scaleX = albumArtScale
-                            scaleY = albumArtScale
+                            val s = albumArtScaleState.value
+                            scaleX = s
+                            scaleY = s
                         }
                 )
             }
@@ -1971,6 +1976,13 @@ private fun PlayerProgressBarSection(
         lastSeekFinishedTime = 0L
     }
 
+    LaunchedEffect(targetSeekFraction) {
+        if (targetSeekFraction >= 0f) {
+            kotlinx.coroutines.delay(5000L)
+            targetSeekFraction = -1f
+        }
+    }
+
     LaunchedEffect(songId) {
         snapshotFlow { smoothProgressState.value }.collect { progress ->
             if (sliderDragValue != null) return@collect
@@ -2152,8 +2164,8 @@ private fun EfficientTimeLabels(
             else (positionState.value.coerceAtLeast(0L) / 1000L) * 1000L
         }
     }
-    val posStr by remember(isVisible, coarsePositionMs) {
-        derivedStateOf { if (isVisible) formatDuration(coarsePositionMs) else "--:--" }
+    val posStr = remember(isVisible, coarsePositionMs) {
+        if (isVisible) formatDuration(coarsePositionMs) else "--:--"
     }
     val durStr = remember(isVisible, duration) {
         if (isVisible) formatDuration(duration.coerceAtLeast(0L)) else "--:--"
@@ -2354,7 +2366,7 @@ private fun DelayedContent(
                 .coerceIn(0f, 1f)
         }
     }
-    val contentBlendAlpha by animateFloatAsState(
+    val contentBlendAlphaState = animateFloatAsState(
         targetValue = if (isDelayGateOpen) 1f else 0f,
         animationSpec = if (isDelayGateOpen) {
             tween(durationMillis = 260, easing = FastOutSlowInEasing)
@@ -2363,7 +2375,7 @@ private fun DelayedContent(
         },
         label = "DelayedContentBlendAlpha"
     )
-    val placeholderBlendAlpha by animateFloatAsState(
+    val placeholderBlendAlphaState = animateFloatAsState(
         targetValue = if (isDelayGateOpen) 0f else 1f,
         animationSpec = if (isDelayGateOpen) {
             tween(durationMillis = 360, easing = FastOutSlowInEasing)
@@ -2372,6 +2384,9 @@ private fun DelayedContent(
         },
         label = "DelayedPlaceholderBlendAlpha"
     )
+    val showPlaceholderLayer by remember(placeholderBlendAlphaState) {
+        derivedStateOf { placeholderBlendAlphaState.value > 0.001f }
+    }
 
     if (shouldDelay) {
         Box(modifier = sharedBoundsModifier) {
@@ -2380,15 +2395,15 @@ private fun DelayedContent(
             if (shouldComposeContent) {
                 Box(
                     modifier = Modifier.graphicsLayer {
-                        alpha = contentBlendAlpha * baseAlphaProvider()
+                        alpha = contentBlendAlphaState.value * baseAlphaProvider()
                     }
                 ) {
                     content()
                 }
             }
-            if (showPlaceholders && placeholderBlendAlpha > 0.001f) {
+            if (showPlaceholders && showPlaceholderLayer) {
                 Box(
-                    modifier = Modifier.graphicsLayer { alpha = placeholderBlendAlpha }
+                    modifier = Modifier.graphicsLayer { alpha = placeholderBlendAlphaState.value }
                 ) {
                     placeholder()
                 }

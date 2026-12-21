@@ -480,12 +480,32 @@ internal class PlaybackErrorRecoveryState {
 @Singleton
 class DualPlayerEngine @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val navidromeStreamProxy: NavidromeStreamProxy,
-    private val jellyfinStreamProxy: com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinStreamProxy,
-    private val cloudOfflineRepository: CloudOfflineRepository,
+    private val navidromeStreamProxyProvider: dagger.Lazy<NavidromeStreamProxy>,
+    private val jellyfinStreamProxyProvider: dagger.Lazy<com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinStreamProxy>,
+    private val cloudOfflineRepositoryProvider: dagger.Lazy<CloudOfflineRepository>,
     private val equalizerManager: EqualizerManager,
-    private val okHttpClient: OkHttpClient,
+    private val okHttpClientProvider: dagger.Lazy<OkHttpClient>,
 ) {
+    @Volatile
+    private var navidromeProxyCreated = false
+
+    @Volatile
+    private var jellyfinProxyCreated = false
+
+    private val navidromeStreamProxy: NavidromeStreamProxy
+        get() {
+            navidromeProxyCreated = true
+            return navidromeStreamProxyProvider.get()
+        }
+
+    private val jellyfinStreamProxy: com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinStreamProxy
+        get() {
+            jellyfinProxyCreated = true
+            return jellyfinStreamProxyProvider.get()
+        }
+
+    private val cloudOfflineRepository: CloudOfflineRepository
+        get() = cloudOfflineRepositoryProvider.get()
     private companion object {
         // A local file reaches READY in ~100ms with a working output path, so 1.5s of
         // "playWhenReady but not playing" already means the offload stream never started.
@@ -757,7 +777,9 @@ class DualPlayerEngine @Inject constructor(
 
     private var sharedAudioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
 
-    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    private val audioManager: AudioManager by lazy {
+        context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
+    }
     private var audioFocusRequest: AudioFocusRequest? = null
     private var isFocusLossPause = false
     private var lastPlayWhenReadyAtMs: Long = 0L
@@ -1671,9 +1693,10 @@ class DualPlayerEngine @Inject constructor(
         // every hop and DNS resolution against private/loopback ranges while allowing our own
         // CloudStreamProxy loopback ports.
         val httpDataSourceFactory = SafeHttpDataSource.Factory(
-            baseClient = okHttpClient,
+            baseClientProvider = { okHttpClientProvider.get() },
             isAllowedLoopbackUri = { uri ->
-                navidromeStreamProxy.isProxyUri(uri) || jellyfinStreamProxy.isProxyUri(uri)
+                (navidromeProxyCreated && navidromeStreamProxyProvider.get().isProxyUri(uri)) ||
+                    (jellyfinProxyCreated && jellyfinStreamProxyProvider.get().isProxyUri(uri))
             },
         )
         val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
@@ -1736,12 +1759,20 @@ class DualPlayerEngine @Inject constructor(
     private fun resolveReadyCloudProxyUri(uri: Uri): Uri? {
         val uriString = uri.toString()
         val proxyUrl = when (uri.scheme) {
-            "navidrome" -> navidromeStreamProxy
-                .takeIf { it.isReady() }
-                ?.resolveNavidromeUri(uriString)
-            "jellyfin" -> jellyfinStreamProxy
-                .takeIf { it.isReady() }
-                ?.resolveJellyfinUri(uriString)
+            "navidrome" -> if (navidromeProxyCreated) {
+                navidromeStreamProxyProvider.get()
+                    .takeIf { it.isReady() }
+                    ?.resolveNavidromeUri(uriString)
+            } else {
+                null
+            }
+            "jellyfin" -> if (jellyfinProxyCreated) {
+                jellyfinStreamProxyProvider.get()
+                    .takeIf { it.isReady() }
+                    ?.resolveJellyfinUri(uriString)
+            } else {
+                null
+            }
             else -> null
         }
         return proxyUrl?.let(Uri::parse)
@@ -2440,8 +2471,12 @@ class DualPlayerEngine @Inject constructor(
         }
         playerB?.release()
         playerB = null
-        navidromeStreamProxy.stop()
-        jellyfinStreamProxy.stop()
+        if (navidromeProxyCreated) {
+            navidromeStreamProxyProvider.get().stop()
+        }
+        if (jellyfinProxyCreated) {
+            jellyfinStreamProxyProvider.get().stop()
+        }
         decoderFallbackCoordinator.clear()
         isReleased = true
     }

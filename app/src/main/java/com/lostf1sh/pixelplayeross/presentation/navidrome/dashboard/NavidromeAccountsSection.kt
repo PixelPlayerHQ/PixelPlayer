@@ -99,7 +99,7 @@ internal fun NavidromeAccountsSection(
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(accounts, key = { it.id }) { account ->
+            items(accounts, key = { it.id }, contentType = { "navidrome_account" }) { account ->
                 AccountCard(
                     account = account,
                     selected = account.id == selectedAccountId,

@@ -20,7 +20,8 @@ object NetworkModule {
     @ListenBrainzRetrofit
     fun provideListenBrainzRetrofit(
         okHttpClient: OkHttpClient,
-        endpoint: ListenBrainzEndpoint
+        endpoint: ListenBrainzEndpoint,
+        gson: com.google.gson.Gson
     ): Retrofit {
         val client = okHttpClient.newBuilder()
             .addInterceptor { chain ->
@@ -36,7 +37,7 @@ object NetworkModule {
         return Retrofit.Builder()
             .baseUrl(ListenBrainzEndpoint.DEFAULT_BASE_URL)
             .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
     }
 

@@ -113,6 +113,19 @@ internal fun resolveActiveClusterIndex(
     return clusterStartTimes.indexOfLast { it <= positionMs }
 }
 
+private fun resolveActiveClusterIndex(
+    clusterStartTimes: LongArray,
+    positionMs: Long,
+    rangeStartMs: Long,
+    rangeEndMs: Long
+): Int {
+    if (positionMs < rangeStartMs || positionMs >= rangeEndMs) return -1
+    for (i in clusterStartTimes.lastIndex downTo 0) {
+        if (clusterStartTimes[i] <= positionMs) return i
+    }
+    return -1
+}
+
 internal fun resolveSyllableEndMs(
     words: List<SyncedWord>,
     index: Int,
@@ -216,7 +229,9 @@ internal fun SyncedWordFlow(
     lyricsAlignment: String,
     modifier: Modifier = Modifier
 ) {
-    val clusterStartTimes = remember(clusters) { clusters.map { it.startTimeMs } }
+    val clusterStartTimes = remember(clusters) {
+        LongArray(clusters.size) { index -> clusters[index].startTimeMs }
+    }
     // A word wider than the row (a whole CJK line has no spaces) wraps inside its own text.
     val textAlign = when (lyricsAlignment) {
         "center" -> TextAlign.Center
@@ -249,7 +264,7 @@ internal fun SyncedWordFlow(
                     cluster = cluster,
                     phase = phase,
                     positionProvider = positionProvider,
-                    nextClusterStartMs = clusterStartTimes.getOrNull(index + 1),
+                    nextClusterStartMs = if (index + 1 < clusterStartTimes.size) clusterStartTimes[index + 1] else null,
                     lineEndMs = rangeEndMs,
                     style = style,
                     fontWeight = fontWeight,
@@ -267,6 +282,27 @@ internal fun SyncedWordFlow(
 
 private class TextLayoutHolder {
     var layout: TextLayoutResult? = null
+    private var cachedSpanLayout: TextLayoutResult? = null
+    private var cachedSyllableStart: Int = -1
+    private var cachedSyllableEnd: Int = -1
+    private var cachedSpan: SyllableSpan? = null
+
+    fun resolveSpan(layout: TextLayoutResult, syllableStart: Int, syllableEnd: Int): SyllableSpan {
+        val existing = cachedSpan
+        if (existing != null &&
+            cachedSpanLayout === layout &&
+            cachedSyllableStart == syllableStart &&
+            cachedSyllableEnd == syllableEnd
+        ) {
+            return existing
+        }
+        return resolveSyllableSpan(layout, syllableStart, syllableEnd).also {
+            cachedSpanLayout = layout
+            cachedSyllableStart = syllableStart
+            cachedSyllableEnd = syllableEnd
+            cachedSpan = it
+        }
+    }
 }
 
 @Composable
@@ -289,6 +325,9 @@ private fun LyricWordCluster(
     val density = LocalDensity.current
     val featherPx = remember(style.fontSize, density) {
         with(density) { if (style.fontSize.isSpecified) style.fontSize.toPx() * SWEEP_FEATHER_EM else 8.dp.toPx() }
+    }
+    val sweepColors = remember(highlightedColor) {
+        listOf(highlightedColor, highlightedColor.copy(alpha = 0f))
     }
     val layoutHolder = remember { TextLayoutHolder() }
 
@@ -316,7 +355,7 @@ private fun LyricWordCluster(
                 nextClusterStartMs = nextClusterStartMs,
                 lineEndMs = lineEndMs
             )
-            drawSungPortion(layout, cluster, frame, highlightStyle, highlightedColor, featherPx)
+            drawSungPortion(layout, layoutHolder, cluster, frame, highlightStyle, highlightedColor, sweepColors, featherPx)
         }
     } else {
         Modifier
@@ -352,10 +391,12 @@ private fun LyricWordCluster(
  */
 private fun DrawScope.drawSungPortion(
     layout: TextLayoutResult,
+    layoutHolder: TextLayoutHolder,
     cluster: LyricClusterText,
     frame: ClusterHighlightFrame,
     style: LyricsWordHighlightStyle,
     color: Color,
+    sweepColors: List<Color>,
     featherPx: Float
 ) {
     val syllable = frame.syllableIndex
@@ -364,7 +405,7 @@ private fun DrawScope.drawSungPortion(
     val syllableEnd = cluster.syllableEnd(syllable)
     if (syllableEnd <= syllableStart) return
 
-    val span = resolveSyllableSpan(layout, syllableStart, syllableEnd)
+    val span = layoutHolder.resolveSpan(layout, syllableStart, syllableEnd)
     if (style != LyricsWordHighlightStyle.WIPE) {
         // Instant and Fade light the whole syllable together, on every line it wraps over.
         val syllableAlpha = if (style == LyricsWordHighlightStyle.FADE) frame.fraction else 1f
@@ -376,18 +417,37 @@ private fun DrawScope.drawSungPortion(
         return
     }
 
-    val edge = resolveSweepEdge(layout, span, syllableStart, syllableEnd, frame.fraction, featherPx)
-    for (line in 0 until edge.line) {
+    val edgeLine: Int
+    val edgeX: Float
+    if (span.startLine != span.endLine) {
+        val position = syllableStart + frame.fraction * (syllableEnd - syllableStart)
+        val charIndex = position.toInt().coerceIn(syllableStart, syllableEnd - 1)
+        val box = layout.getBoundingBox(charIndex)
+        val charFraction = position - charIndex
+        edgeLine = layout.getLineForOffset(charIndex)
+        edgeX = if (span.rtl) lerp(box.right, box.left, charFraction) else lerp(box.left, box.right, charFraction)
+    } else {
+        val outward = if (span.rtl) -featherPx / 2f else featherPx / 2f
+        val startsLine = syllableStart == 0 || layout.getLineForOffset(syllableStart - 1) != span.startLine
+        val endsLine = syllableEnd >= layout.layoutInput.text.length ||
+            layout.getLineForOffset(syllableEnd) != span.startLine
+        val sweepFromX = if (startsLine) span.fromX - outward else span.fromX
+        val sweepToX = if (endsLine) span.toX + outward else span.toX
+        edgeLine = span.startLine
+        edgeX = lerp(sweepFromX, sweepToX, frame.fraction)
+    }
+
+    for (line in 0 until edgeLine) {
         clipLine(layout, line) { drawText(layout, color = color) }
     }
     val litTowardsLeft = !span.rtl
     val half = featherPx / 2f
     val brush = Brush.horizontalGradient(
-        colors = listOf(color, color.copy(alpha = 0f)),
-        startX = if (litTowardsLeft) edge.x - half else edge.x + half,
-        endX = if (litTowardsLeft) edge.x + half else edge.x - half
+        colors = sweepColors,
+        startX = if (litTowardsLeft) edgeX - half else edgeX + half,
+        endX = if (litTowardsLeft) edgeX + half else edgeX - half
     )
-    clipLine(layout, edge.line) {
+    clipLine(layout, edgeLine) {
         // Without an explicit alpha the brush takes the dim base text's alpha.
         drawText(layout, brush = brush, alpha = 1f)
     }
@@ -454,38 +514,6 @@ internal inline fun forEachLitPart(
     } else {
         part(span.endLine, -open, span.toX, syllableAlpha)
     }
-}
-
-/** Where the soft edge of the gradient sweep sits: on [line], at [x]. */
-private class SweepEdge(val line: Int, val x: Float)
-
-private fun resolveSweepEdge(
-    layout: TextLayoutResult,
-    span: SyllableSpan,
-    syllableStart: Int,
-    syllableEnd: Int,
-    fraction: Float,
-    featherPx: Float
-): SweepEdge {
-    if (span.startLine != span.endLine) {
-        // A syllable broken over lines: follow it character by character.
-        val position = syllableStart + fraction * (syllableEnd - syllableStart)
-        val charIndex = position.toInt().coerceIn(syllableStart, syllableEnd - 1)
-        val box = layout.getBoundingBox(charIndex)
-        val charFraction = position - charIndex
-        val x = if (span.rtl) lerp(box.right, box.left, charFraction) else lerp(box.left, box.right, charFraction)
-        return SweepEdge(layout.getLineForOffset(charIndex), x)
-    }
-
-    // At the outer edges of a word the soft edge runs fully off the glyphs, so the word
-    // starts fully dim and ends fully lit instead of snapping when the next word starts.
-    val outward = if (span.rtl) -featherPx / 2f else featherPx / 2f
-    val startsLine = syllableStart == 0 || layout.getLineForOffset(syllableStart - 1) != span.startLine
-    val endsLine = syllableEnd >= layout.layoutInput.text.length ||
-        layout.getLineForOffset(syllableEnd) != span.startLine
-    val sweepFromX = if (startsLine) span.fromX - outward else span.fromX
-    val sweepToX = if (endsLine) span.toX + outward else span.toX
-    return SweepEdge(span.startLine, lerp(sweepFromX, sweepToX, fraction))
 }
 
 /** Clips to one visual line; the first and last lines stay open so tall accents are not cut. */

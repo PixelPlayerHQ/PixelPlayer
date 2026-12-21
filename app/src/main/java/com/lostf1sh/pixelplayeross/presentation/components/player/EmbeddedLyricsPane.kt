@@ -644,7 +644,8 @@ fun EmbeddedLyricsPane(
                                     ) {
                                         itemsIndexed(
                                             items = plain,
-                                            key = { index: Int, line: String -> "$index-$line" }
+                                            key = { index: Int, line: String -> "$index-$line" },
+                                            contentType = { _, _ -> "plain_lyrics_line" }
                                         ) { index: Int, line: String ->
                                             PlainLyricsLine(
                                                 line = line,

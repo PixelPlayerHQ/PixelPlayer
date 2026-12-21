@@ -16,18 +16,25 @@ import java.util.Locale
 
 private val Resources.locale: Locale get() = configuration.locales[0]
 
+private val RecapMonthYearFormatters =
+    java.util.concurrent.ConcurrentHashMap<Locale, DateTimeFormatter>()
+private val RecapMonthOnlyFormatters =
+    java.util.concurrent.ConcurrentHashMap<Locale, DateTimeFormatter>()
+
 /** "2026" for a year, "November 2026" (in the locale's own order) for a month. */
 internal fun recapPeriodLabel(period: RecapPeriod, locale: Locale): String = when (period) {
     is RecapPeriod.Year -> String.format(locale, "%d", period.year)
-    is RecapPeriod.Month -> DateTimeFormatter
-        .ofPattern(DateFormat.getBestDateTimePattern(locale, "LLLLyyyy"), locale)
-        .format(period.yearMonth)
+    is RecapPeriod.Month -> RecapMonthYearFormatters.computeIfAbsent(locale) {
+        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(it, "LLLLyyyy"), it)
+    }.format(period.yearMonth)
 }
 
 /** The big word on the intro slide: the year, or the month's name. */
 internal fun recapPeriodHeadline(period: RecapPeriod, locale: Locale): String = when (period) {
     is RecapPeriod.Year -> String.format(locale, "%d", period.year)
-    is RecapPeriod.Month -> DateTimeFormatter.ofPattern("LLLL", locale).format(period.yearMonth)
+    is RecapPeriod.Month -> RecapMonthOnlyFormatters.computeIfAbsent(locale) {
+        DateTimeFormatter.ofPattern("LLLL", it)
+    }.format(period.yearMonth)
 }
 
 /** [yearRes] formatted with the year, or [monthRes] formatted with the month's label. */

@@ -77,19 +77,22 @@ internal fun LibraryPlaylistsFabMenu(
         action()
     }
 
-    val scrimAlpha by animateFloatAsState(
+    val scrimAlphaState = animateFloatAsState(
         targetValue = if (expanded) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "PlaylistsFabMenuScrim"
     )
+    val showScrim by androidx.compose.runtime.remember(scrimAlphaState) {
+        androidx.compose.runtime.derivedStateOf { scrimAlphaState.value > 0f }
+    }
     val scrimColor = colors.scrim.copy(alpha = ScrimOpacity)
     Box(modifier = modifier.fillMaxSize()) {
         // Dims what the open menu covers and closes it on a tap outside, like other FAB menus.
-        if (scrimAlpha > 0f) {
+        if (showScrim) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = scrimAlpha }
+                    .graphicsLayer { alpha = scrimAlphaState.value }
                     .background(scrimColor)
                     .then(
                         if (expanded) {

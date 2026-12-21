@@ -59,7 +59,7 @@ fun RecentlyPlayedRangeSelector(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
-        items(StatsTimeRange.entries, key = { it.name }) { range ->
+        items(StatsTimeRange.entries, key = { it.name }, contentType = { "range_chip" }) { range ->
             RecentlyPlayedRangeChip(
                 label = range.displayName,
                 selected = selected == range,
@@ -103,12 +103,12 @@ private fun RecentlyPlayedRangeChip(
         animationSpec = motionScheme.defaultSpatialSpec(),
         label = "RecentlyPlayedRangeChipIconSlotWidth"
     )
-    val iconAlpha by animateFloatAsState(
+    val iconAlphaState = animateFloatAsState(
         targetValue = if (selected) 1f else 0f,
         animationSpec = motionScheme.fastEffectsSpec(),
         label = "RecentlyPlayedRangeChipIconAlpha"
     )
-    val iconScale by animateFloatAsState(
+    val iconScaleState = animateFloatAsState(
         targetValue = if (selected) 1f else 0.82f,
         animationSpec = motionScheme.defaultSpatialSpec(),
         label = "RecentlyPlayedRangeChipIconScale"
@@ -151,9 +151,10 @@ private fun RecentlyPlayedRangeChip(
                     modifier = Modifier
                         .size(FilterChipDefaults.IconSize)
                         .graphicsLayer {
-                            alpha = iconAlpha
-                            scaleX = iconScale
-                            scaleY = iconScale
+                            alpha = iconAlphaState.value
+                            val s = iconScaleState.value
+                            scaleX = s
+                            scaleY = s
                         }
                 )
             }

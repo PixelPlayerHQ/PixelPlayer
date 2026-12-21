@@ -964,7 +964,6 @@ private fun rememberBookmarkFlexFont(
         )
     }
 
-@OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberBookmarkGenreFont(
     weight: Int,
@@ -972,17 +971,7 @@ private fun rememberBookmarkGenreFont(
     grade: Int
 ): FontFamily =
     rememberDisplayFont(weight, width, grade) {
-        FontFamily(
-            Font(
-                resId = R.font.genre_variable,
-                weight = FontWeight(weight),
-                variationSettings = FontVariation.Settings(
-                    FontVariation.weight(weight),
-                    FontVariation.width(width),
-                    FontVariation.grade(grade)
-                )
-            )
-        )
+        com.lostf1sh.pixelplayeross.ui.theme.cachedGenreFont(weight = weight, width = width, grade = grade)
     }
 
 private data class BookmarksCollapsibleTopBarState(

@@ -479,6 +479,7 @@ private fun ExpressiveDailyMixHeader(
                                     model = artUrl ?: R.drawable.rounded_album_24,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
+                                    targetSize = coil.size.Size(256, 256),
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -494,6 +495,7 @@ private fun ExpressiveDailyMixHeader(
                                 model = artUrl ?: R.drawable.rounded_album_24,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
+                                targetSize = coil.size.Size(256, 256),
                                 modifier = Modifier.fillMaxSize()
                             )
                         }

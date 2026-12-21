@@ -26,8 +26,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.annotation.ExperimentalCoilApi
-import coil.compose.SubcomposeAsyncImage
-import coil.compose.SubcomposeAsyncImageContent
+import coil.compose.AsyncImage
+import coil.compose.AsyncImagePainter
+import coil.compose.rememberAsyncImagePainter
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -114,44 +115,46 @@ fun OptimizedAlbumArt(
         }
     }
     var lastSuccessPainter by remember(requestModel.data) { mutableStateOf<Painter?>(null) }
-
-    SubcomposeAsyncImage(
+    val painter = rememberAsyncImagePainter(
         model = requestModel,
-        contentDescription = stringResource(R.string.cd_album_art_of, title),
-        modifier = modifier,
         contentScale = ContentScale.Crop,
         onSuccess = { state ->
             lastSuccessPainter = state.painter
-        },
-        loading = { state ->
-            val cachedPainter = state.painter ?: lastSuccessPainter
+        }
+    )
+    val state = painter.state
+    val description = stringResource(R.string.cd_album_art_of, title)
+
+    // Avoid SubcomposeAsyncImage (SubcomposeLayout overhead on every carousel swipe) by layering
+    // the fallback directly in a standard Box while keeping the AsyncImagePainter mounted.
+    Box(modifier = modifier) {
+        if (state !is AsyncImagePainter.State.Success) {
+            val cachedPainter = lastSuccessPainter
             if (cachedPainter != null) {
-                SubcomposeAsyncImageContent(painter = cachedPainter)
-            } else if (placeholderModel != null) {
-                 SubcomposeAsyncImage(
+                Image(
+                    painter = cachedPainter,
+                    contentDescription = description,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else if (placeholderModel != null && state is AsyncImagePainter.State.Loading) {
+                AsyncImage(
                     model = placeholderModel,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop,
-                    loading = { PlaceholderContent(title = title) },
-                    error = { PlaceholderContent(title = title) }
+                    contentScale = ContentScale.Crop
                 )
             } else {
                 PlaceholderContent(title = title)
             }
-        },
-        error = {
-            val cachedPainter = lastSuccessPainter
-            if (cachedPainter != null) {
-                SubcomposeAsyncImageContent(painter = cachedPainter)
-            } else {
-                PlaceholderContent(title = title)
-            }
-        },
-        success = {
-            SubcomposeAsyncImageContent()
         }
-    )
+        Image(
+            painter = painter,
+            contentDescription = description,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+    }
 }
 
 @Composable

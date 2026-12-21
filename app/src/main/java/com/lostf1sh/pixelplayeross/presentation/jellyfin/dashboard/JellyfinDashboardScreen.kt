@@ -355,7 +355,8 @@ private fun JellyfinDashboardContent(
             ) {
                 items(
                     items = playlists,
-                    key = { it.id }
+                    key = { it.id },
+                    contentType = { "jellyfin_playlist" }
                 ) { playlist ->
                     val canDelete = playlist.id !in readOnlyPlaylistIds
                     JellyfinPlaylistCard(

@@ -237,7 +237,6 @@ internal fun shouldReturnListDragToList(availableY: Float, queueSheetOffsetPx: F
 fun QueueBottomSheet(
     viewModel: PlayerViewModel = sharedPlayerViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
-    settingsViewModel: SettingsViewModel = hiltViewModel(),
     keepPlayingViewModel: KeepPlayingViewModel = hiltViewModel(),
     queue: ImmutableList<Song>,
     currentQueueSourceName: String,
@@ -305,12 +304,12 @@ fun QueueBottomSheet(
         }
     }
 
-    val showQueueHistory by settingsViewModel.showQueueHistory.collectAsStateWithLifecycle()
+    val showQueueHistory by viewModel.showQueueHistory.collectAsStateWithLifecycle()
     val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
     val showKeepPlayingReasons = rememberWhyThisSong(keepPlayingViewModel::reasonsFor)
     // Kept as State and read only where it is shown, so a speed change does not recompose
     // the whole sheet.
-    val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val defaultPlaybackSpeed = viewModel.defaultPlaybackSpeed.collectAsStateWithLifecycle()
     val currentSongPlaybackSpeed = viewModel.currentSongPlaybackSpeed.collectAsStateWithLifecycle()
     val playbackSpeed = remember {
         derivedStateOf { currentSongPlaybackSpeed.value ?: defaultPlaybackSpeed.value }
@@ -873,7 +872,7 @@ fun QueueBottomSheet(
                                         )
                                     }
                                 ) { isDragging ->
-                                    val scale by animateFloatAsState(
+                                    val scaleState = animateFloatAsState(
                                         targetValue = if (isDragging) 1.015f else 1f,
                                         animationSpec = spring(
                                             dampingRatio = Spring.DampingRatioNoBouncy,
@@ -887,8 +886,9 @@ fun QueueBottomSheet(
                                             .fillMaxWidth()
                                             .padding(horizontal = 0.dp)
                                             .graphicsLayer {
-                                                scaleX = scale
-                                                scaleY = scale
+                                                val s = scaleState.value
+                                                scaleX = s
+                                                scaleY = s
                                             },
                                         onClick = { onPlaySong(song, queueIndex) },
                                         song = song,
@@ -1932,7 +1932,7 @@ fun SaveQueueAsPlaylistSheet(
                             }
                         }
                     } else {
-                        items(filteredSongs, key = { it.id }) { song ->
+                        items(filteredSongs, key = { it.id }, contentType = { "queue_save_song" }) { song ->
                             Row(
                                 Modifier
                                     .fillMaxWidth()
@@ -2178,11 +2178,7 @@ fun QueuePlaylistSongItem(
                         .then(dismissGestureModifier),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val albumArtPadding by animateDpAsState(
-                        targetValue = if (isDragHandleVisible) 6.dp else 12.dp,
-                        label = "albumArtPadding"
-                    )
-                    Spacer(Modifier.width(albumArtPadding))
+                    Spacer(Modifier.width(if (isDragHandleVisible) 6.dp else 12.dp))
 
                     SmartImage(
                         model = song.albumArtUriString,

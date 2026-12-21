@@ -538,7 +538,7 @@ private fun MixPreviewList(
                 Spacer(Modifier.height(4.dp))
             }
         }
-        itemsIndexed(preview.songs, key = { _, song -> song.id }) { index, song ->
+        itemsIndexed(preview.songs, key = { _, song -> song.id }, contentType = { _, _ -> "mix_song" }) { index, song ->
             val trackShape = RoundedCornerShape(
                 topStart = if (index == 0) 24.dp else 8.dp, topEnd = if (index == 0) 24.dp else 8.dp,
                 bottomStart = if (index == preview.songs.lastIndex) 24.dp else 8.dp,

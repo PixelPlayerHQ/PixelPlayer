@@ -313,7 +313,7 @@ private fun PickResultContent(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 8.dp)
     ) {
-        items(results, key = { it.record.id }) { result ->
+        items(results, key = { it.record.id }, contentType = { "lyrics_result" }) { result ->
             ResultItemCard(result = result, onClick = { onPickResult(result) })
         }
 

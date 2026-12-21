@@ -11,22 +11,22 @@ import com.lostf1sh.pixelplayeross.utils.normalizeMetadataTextOrEmpty
 @Entity(
     tableName = "albums",
     indices = [
-        Index(value = ["title"], unique = false),
+        Index(value = ["title", "id"], unique = false),
         Index(value = ["artist_id"], unique = false),
-        Index(value = ["artist_name"], unique = false),
-        Index(value = ["album_artist"], unique = false)
+        Index(value = ["artist_name", "id"], unique = false),
+        Index(value = ["album_artist", "id"], unique = false)
     ]
 )
 data class AlbumEntity(
     @PrimaryKey val id: Long,
-    @ColumnInfo(name = "title") val title: String,
-    @ColumnInfo(name = "artist_name") val artistName: String,
+    @ColumnInfo(name = "title", collate = ColumnInfo.NOCASE) val title: String,
+    @ColumnInfo(name = "artist_name", collate = ColumnInfo.NOCASE) val artistName: String,
     @ColumnInfo(name = "artist_id") val artistId: Long,
     @ColumnInfo(name = "album_art_uri_string") val albumArtUriString: String?,
     @ColumnInfo(name = "song_count") val songCount: Int,
     @ColumnInfo(name = "date_added") val dateAdded: Long,
     @ColumnInfo(name = "year") val year: Int,
-    @ColumnInfo(name = "album_artist") val albumArtist: String? = null
+    @ColumnInfo(name = "album_artist", collate = ColumnInfo.NOCASE) val albumArtist: String? = null
 )
 
 fun AlbumEntity.toAlbum(): Album {

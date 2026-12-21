@@ -269,7 +269,7 @@ fun ReorderPresetsSheet(
                                 ),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                items(localItems, key = { it.preset.name }) { item ->
+                                items(localItems, key = { it.preset.name }, contentType = { "preset_item" }) { item ->
                                     ReorderableItem(reorderableState, key = item.preset.name) { isDragging ->
                                         val elevation = if (isDragging) 8.dp else 0.dp
                                         val itemShape = AbsoluteSmoothCornerShape(

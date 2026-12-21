@@ -51,7 +51,14 @@ class ArtistGenreTable private constructor(private val byArtist: Map<String, Str
                 if (split <= 0) continue
                 val artist = line.substring(0, split)
                 if (wanted != null && artist !in wanted) continue
-                val genre = representative(line.substring(split + 1).split(GENRE_SEPARATOR)) ?: continue
+                val genresStart = split + 1
+                val hasMultiple = line.indexOf(GENRE_SEPARATOR, genresStart) >= 0
+                val genre = if (!hasMultiple) {
+                    val single = line.substring(genresStart).trim()
+                    if (GenreTaxonomy.resolve(single) != null) single else null
+                } else {
+                    representative(line.substring(genresStart).split(GENRE_SEPARATOR))
+                } ?: continue
                 result[artist] = genre
             }
             return if (result.isEmpty()) EMPTY else ArtistGenreTable(result)

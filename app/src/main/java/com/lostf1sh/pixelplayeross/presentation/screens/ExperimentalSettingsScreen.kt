@@ -89,12 +89,12 @@ fun ExperimentalSettingsScreen(
     LaunchedEffect(true) { transitionState.targetState = true }
 
     val transition = rememberTransition(transitionState, label = "ExperimentalSettingsAppearTransition")
-    val contentAlpha by transition.animateFloat(
+    val contentAlphaState = transition.animateFloat(
         label = "ContentAlpha",
         transitionSpec = { tween(durationMillis = 500) }
     ) { if (it) 1f else 0f }
 
-    val contentOffset by transition.animateDp(
+    val contentOffsetState = transition.animateDp(
         label = "ContentOffset",
         transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) }
     ) { if (it) 0.dp else 40.dp }
@@ -120,8 +120,8 @@ fun ExperimentalSettingsScreen(
             .nestedScroll(nestedScrollConnection)
             .fillMaxSize()
             .graphicsLayer {
-                alpha = contentAlpha
-                translationY = contentOffset.toPx()
+                alpha = contentAlphaState.value
+                translationY = contentOffsetState.value.toPx()
             }
     ) {
         val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }

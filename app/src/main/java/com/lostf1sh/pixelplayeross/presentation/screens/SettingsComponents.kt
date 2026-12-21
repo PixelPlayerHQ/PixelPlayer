@@ -344,13 +344,18 @@ fun OptionSelectionSheet(
                 fontWeight = FontWeight.Bold
             )
 
+            val optionEntries = remember(options) { options.entries.toList() }
             LazyColumn(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .heightIn(max = 400.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(options.entries.toList()) { (key, optionLabel) ->
+                items(
+                    items = optionEntries,
+                    key = { it.key },
+                    contentType = { "option_item" }
+                ) { (key, optionLabel) ->
                     val isSelected = key == selectedKey
                     val isEnabled = key !in disabledOptionKeys
                     val optionDescription = optionDescriptions[key]

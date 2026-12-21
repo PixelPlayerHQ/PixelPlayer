@@ -348,7 +348,7 @@ fun GenreValidatorContent(
             }
         }
         
-        items(allGenres, key = { it }) { genre ->
+        items(allGenres, key = { it }, contentType = { "genre_card" }) { genre ->
             val isSelected = selectedGenre == genre
             val containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh
             val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
@@ -375,6 +375,7 @@ fun GenreValidatorContent(
                         SmartImage(
                             model = GenreIconProvider.getGenreImageResource(genre, customGenreIcons),
                             contentDescription = null,
+                            targetSize = com.lostf1sh.pixelplayeross.presentation.components.SmartImageCompactListTargetSize,
                             modifier = Modifier.fillMaxSize().padding(6.dp),
                             colorFilter = ColorFilter.tint(if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
                         )
@@ -421,7 +422,7 @@ fun GenreValidatorContent(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.height(200.dp)
                     ) {
-                        items(GenreIconProvider.SELECTABLE_ICONS, key = { it }) { iconRes ->
+                        items(GenreIconProvider.SELECTABLE_ICONS, key = { it }, contentType = { "genre_icon" }) { iconRes ->
                             val isSelected = selectedIcon == iconRes
                             Box(
                                 modifier = Modifier

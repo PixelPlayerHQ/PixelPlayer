@@ -21,7 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
@@ -118,8 +118,8 @@ internal fun UnifiedPlayerQueueLayer(
                         .graphicsLayer {
                             alpha = if (showQueueSheet) 1f else 0f
                         }
-                        .onGloballyPositioned { coordinates ->
-                            val measuredHeight = coordinates.size.height.toFloat()
+                        .onSizeChanged { size ->
+                            val measuredHeight = size.height.toFloat()
                             if (queueSheetHeightPx != measuredHeight) {
                                 onQueueSheetHeightPxChange(measuredHeight)
                             }

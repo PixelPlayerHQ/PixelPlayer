@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -52,6 +54,7 @@ fun AlbumCarouselSection(
     carouselStyle: String = CarouselStyle.NO_PEEK,
     itemSpacing: Dp = 8.dp,
     albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
+    carouselWidthOverride: Dp? = null,
     /** Double-tap on the start or end third of the current cover; `true` means forward. */
     onCoverDoubleTap: ((forward: Boolean) -> Unit)? = null
 ) {
@@ -181,10 +184,21 @@ fun AlbumCarouselSection(
     }
 
     val corner = 24.dp
+    val density = LocalDensity.current
+    var measuredWidthDp by remember { mutableStateOf(carouselWidthOverride ?: 0.dp) }
+    val availableWidth = carouselWidthOverride ?: measuredWidthDp
 
-    BoxWithConstraints(modifier = modifier) {
-        val availableWidth = this.maxWidth
-
+    Box(
+        modifier = if (carouselWidthOverride != null) {
+            modifier
+        } else {
+            modifier.onSizeChanged { size ->
+                val nextWidth = with(density) { size.width.toDp() }
+                if (nextWidth != measuredWidthDp) measuredWidthDp = nextWidth
+            }
+        }
+    ) {
+        if (availableWidth <= 0.dp) return@Box
         ParallaxAlbumPager(
             state = pagerState,
             modifier = Modifier.fillMaxSize(),
@@ -192,13 +206,15 @@ fun AlbumCarouselSection(
             itemCornerRadius = corner,
             carouselStyle = if (pagerState.pageCount == 1) CarouselStyle.NO_PEEK else carouselStyle,
             carouselWidth = availableWidth,
-            itemKey = { index -> carouselItemKeys.getOrNull(index) ?: "queue_item_$index" },
+            itemKey = { index -> carouselItemKeys.getOrNull(index) ?: index },
             content = { index ->
                 val song = queue[index]
                 val coverUri = remember(song.albumArtUriString, albumArtQuality) {
                     song.albumArtUriString?.withNavidromeCoverSize(albumArtQuality.maxSize)
                 }
-                val isFocusedItem = pagerState.currentPage == index
+                val isFocusedItem by remember(pagerState, index) {
+                    derivedStateOf { pagerState.currentPage == index }
+                }
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -278,11 +294,15 @@ private fun resolveCurrentQueueIndex(
         ?: 0
 }
 
-private fun buildQueueOccurrenceKeys(queue: ImmutableList<Song>): List<String> {
-    val occurrencesBySongId = HashMap<String, Int>(queue.size)
-    return queue.map { song ->
-        val occurrence = occurrencesBySongId.getOrDefault(song.id, 0)
-        occurrencesBySongId[song.id] = occurrence + 1
-        "queue_carousel_${song.id}_$occurrence"
+private fun buildQueueOccurrenceKeys(queue: ImmutableList<Song>): List<Any> {
+    val occurrencesBySongId = HashMap<String, Int>((queue.size * 4) / 3 + 1)
+    return ArrayList<Any>(queue.size).apply {
+        for (i in 0 until queue.size) {
+            val songId = queue[i].id
+            val occurrence = occurrencesBySongId[songId] ?: 0
+            occurrencesBySongId[songId] = occurrence + 1
+            // Avoid String template allocations for the common case where each song appears once.
+            add(if (occurrence == 0) songId else "${songId}#$occurrence")
+        }
     }
 }

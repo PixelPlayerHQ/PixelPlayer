@@ -88,11 +88,40 @@ data class SlotRect(val cx: Float, val cy: Float, val w: Float, val h: Float)
 class CollageLayout(
     val slots: List<CollageSlot>,
     val rectsAt: ((cycle: Float) -> List<SlotRect>)? = null,
+    internal val rectsInto: ((cycle: Float, out: FloatArray) -> Unit)? = null,
 ) {
-    val isDynamic: Boolean get() = rectsAt != null
+    val isDynamic: Boolean get() = rectsInto != null || rectsAt != null
 
-    fun rects(cycle: Float): List<SlotRect> =
-        rectsAt?.invoke(cycle) ?: slots.map { SlotRect(it.cx, it.cy, it.w, it.h) }
+    fun rects(cycle: Float): List<SlotRect> {
+        rectsAt?.let { return it(cycle) }
+        val into = rectsInto
+        if (into != null) {
+            val coords = FloatArray(slots.size * 4)
+            into(cycle, coords)
+            return List(slots.size) { i ->
+                val o = i * 4
+                SlotRect(coords[o], coords[o + 1], coords[o + 2], coords[o + 3])
+            }
+        }
+        return slots.map { SlotRect(it.cx, it.cy, it.w, it.h) }
+    }
+
+    internal fun fillRects(cycle: Float, out: FloatArray) {
+        val into = rectsInto
+        if (into != null) {
+            into(cycle, out)
+            return
+        }
+        val list = rects(cycle)
+        for (i in list.indices) {
+            val r = list[i]
+            val o = i * 4
+            out[o] = r.cx
+            out[o + 1] = r.cy
+            out[o + 2] = r.w
+            out[o + 3] = r.h
+        }
+    }
 }
 
 /** The space a piece can occupy at any moment of its motion; a circle or a box. */
@@ -244,21 +273,6 @@ object CollageLayouts {
 
     private fun oscillation(cycle: Float): Float = 0.5f - 0.5f * cos(2f * PI.toFloat() * cycle)
 
-    /** Start and size of each track when the weights are blended [t] of the way from a to b. */
-    private fun tracks(a: FloatArray, b: FloatArray, t: Float): Pair<FloatArray, FloatArray> {
-        val weights = FloatArray(a.size) { a[it] + (b[it] - a[it]) * t }
-        val total = weights.sum()
-        val available = 1f - 2f * GRID_MARGIN - GRID_GAP * (a.size - 1)
-        val sizes = FloatArray(a.size) { weights[it] / total * available }
-        val starts = FloatArray(a.size)
-        var cursor = GRID_MARGIN
-        for (i in a.indices) {
-            starts[i] = cursor
-            cursor += sizes[i] + GRID_GAP
-        }
-        return starts to sizes
-    }
-
     /** First and last column, first and last row of a cell. */
     private class Cell(val c0: Int, val c1: Int, val r0: Int, val r1: Int)
 
@@ -268,32 +282,67 @@ object CollageLayouts {
      * span, so cells are always a grid gap apart however far the tracks have moved.
      */
     private val flux: CollageLayout = run {
-        val cells = listOf(Cell(0, 1, 0, 1), Cell(2, 2, 0, 0), Cell(2, 2, 1, 1), Cell(0, 0, 2, 2), Cell(1, 1, 2, 2), Cell(2, 2, 2, 2))
+        val cells = arrayOf(
+            Cell(0, 1, 0, 1), Cell(2, 2, 0, 0), Cell(2, 2, 1, 1),
+            Cell(0, 0, 2, 2), Cell(1, 1, 2, 2), Cell(2, 2, 2, 2),
+        )
         val shapes = listOf(
             CollageShapeId.CELL_SQUIRCLE, CollageShapeId.CELL_ARCH_DOWN, CollageShapeId.CELL_LEAF_A,
             CollageShapeId.CELL_LEAF_B, CollageShapeId.CELL_STADIUM, CollageShapeId.CELL_ARCH_UP,
         )
-        val columnsA = floatArrayOf(1f, 1f, 0.7f)
-        val columnsB = floatArrayOf(0.7f, 0.7f, 1.2f)
-        val rowsA = floatArrayOf(1f, 1f, 0.7f)
-        val rowsB = floatArrayOf(0.7f, 0.7f, 1.2f)
-        fun rects(cycle: Float): List<SlotRect> {
-            val (xs, xw) = tracks(columnsA, columnsB, oscillation(cycle))
-            val (ys, yh) = tracks(rowsA, rowsB, oscillation(cycle - 0.25f))
-            return cells.map { cell ->
-                val x0 = xs[cell.c0]
-                val x1 = xs[cell.c1] + xw[cell.c1]
-                val y0 = ys[cell.r0]
-                val y1 = ys[cell.r1] + yh[cell.r1]
-                SlotRect((x0 + x1) / 2f, (y0 + y1) / 2f, x1 - x0, y1 - y0)
+        // Thread-local scratch arrays keep 60-120fps layout evaluation allocation-free and thread-safe.
+        val scratch = ThreadLocal.withInitial { FloatArray(12) } // [xs(3), xw(3), ys(3), yh(3)]
+        fun fill(cycle: Float, out: FloatArray) {
+            val buf = scratch.get()!!
+            // Compute x tracks into buf[0..2] / buf[3..5] and y tracks into buf[6..8] / buf[9..11]
+            val tx = oscillation(cycle)
+            val wx0 = 1f + (0.7f - 1f) * tx
+            val wx1 = 1f + (0.7f - 1f) * tx
+            val wx2 = 0.7f + (1.2f - 0.7f) * tx
+            val avail = 1f - 2f * GRID_MARGIN - GRID_GAP * 2f
+            val invX = avail / (wx0 + wx1 + wx2)
+            val xw0 = wx0 * invX
+            val xw1 = wx1 * invX
+            val xw2 = wx2 * invX
+            buf[0] = GRID_MARGIN
+            buf[1] = GRID_MARGIN + xw0 + GRID_GAP
+            buf[2] = buf[1] + xw1 + GRID_GAP
+            buf[3] = xw0; buf[4] = xw1; buf[5] = xw2
+
+            val ty = oscillation(cycle - 0.25f)
+            val wy0 = 1f + (0.7f - 1f) * ty
+            val wy1 = 1f + (0.7f - 1f) * ty
+            val wy2 = 0.7f + (1.2f - 0.7f) * ty
+            val invY = avail / (wy0 + wy1 + wy2)
+            val yh0 = wy0 * invY
+            val yh1 = wy1 * invY
+            val yh2 = wy2 * invY
+            buf[6] = GRID_MARGIN
+            buf[7] = GRID_MARGIN + yh0 + GRID_GAP
+            buf[8] = buf[7] + yh1 + GRID_GAP
+            buf[9] = yh0; buf[10] = yh1; buf[11] = yh2
+
+            for (i in cells.indices) {
+                val cell = cells[i]
+                val x0 = buf[cell.c0]
+                val x1 = buf[cell.c1] + buf[3 + cell.c1]
+                val y0 = buf[6 + cell.r0]
+                val y1 = buf[6 + cell.r1] + buf[9 + cell.r1]
+                val o = i * 4
+                out[o] = (x0 + x1) * 0.5f
+                out[o + 1] = (y0 + y1) * 0.5f
+                out[o + 2] = x1 - x0
+                out[o + 3] = y1 - y0
             }
         }
-        val first = rects(0f)
+        val firstCoords = FloatArray(cells.size * 4)
+        fill(0f, firstCoords)
         CollageLayout(
             slots = shapes.mapIndexed { i, shape ->
-                CollageSlot(shape, first[i].cx, first[i].cy, first[i].w, first[i].h, motion = SlotMotion.NONE)
+                val o = i * 4
+                CollageSlot(shape, firstCoords[o], firstCoords[o + 1], firstCoords[o + 2], firstCoords[o + 3], motion = SlotMotion.NONE)
             },
-            rectsAt = ::rects,
+            rectsInto = ::fill,
         )
     }
 
@@ -307,26 +356,36 @@ object CollageLayouts {
             CollageShapeId.CELL_STADIUM, CollageShapeId.CELL_LEAF_B,
             CollageShapeId.CELL_ARCH_UP, CollageShapeId.CELL_SQUIRCLE,
         )
-        fun rects(cycle: Float): List<SlotRect> {
-            val columnWidth = (1f - 2f * GRID_MARGIN - 2f * GRID_GAP) / 3f
-            val height = 1f - 2f * GRID_MARGIN - GRID_GAP
-            return buildList {
-                for (column in 0 until 3) {
-                    val fraction = 0.5f + 0.2f * sin(2f * PI.toFloat() * (cycle + column / 3f))
-                    val top = height * fraction
-                    val bottom = height - top
-                    val x = GRID_MARGIN + column * (columnWidth + GRID_GAP)
-                    add(SlotRect(x + columnWidth / 2f, GRID_MARGIN + top / 2f, columnWidth, top))
-                    add(SlotRect(x + columnWidth / 2f, GRID_MARGIN + top + GRID_GAP + bottom / 2f, columnWidth, bottom))
-                }
+        val columnWidth = (1f - 2f * GRID_MARGIN - 2f * GRID_GAP) / 3f
+        val halfColumnWidth = columnWidth * 0.5f
+        val height = 1f - 2f * GRID_MARGIN - GRID_GAP
+        val twoPi = 2f * PI.toFloat()
+        fun fill(cycle: Float, out: FloatArray) {
+            for (column in 0 until 3) {
+                val fraction = 0.5f + 0.2f * sin(twoPi * (cycle + column / 3f))
+                val top = height * fraction
+                val bottom = height - top
+                val cx = GRID_MARGIN + column * (columnWidth + GRID_GAP) + halfColumnWidth
+                val topOffset = column * 8
+                out[topOffset] = cx
+                out[topOffset + 1] = GRID_MARGIN + top * 0.5f
+                out[topOffset + 2] = columnWidth
+                out[topOffset + 3] = top
+                val bottomOffset = topOffset + 4
+                out[bottomOffset] = cx
+                out[bottomOffset + 1] = GRID_MARGIN + top + GRID_GAP + bottom * 0.5f
+                out[bottomOffset + 2] = columnWidth
+                out[bottomOffset + 3] = bottom
             }
         }
-        val first = rects(0f)
+        val firstCoords = FloatArray(shapes.size * 4)
+        fill(0f, firstCoords)
         CollageLayout(
             slots = shapes.mapIndexed { i, shape ->
-                CollageSlot(shape, first[i].cx, first[i].cy, first[i].w, first[i].h, motion = SlotMotion.NONE)
+                val o = i * 4
+                CollageSlot(shape, firstCoords[o], firstCoords[o + 1], firstCoords[o + 2], firstCoords[o + 3], motion = SlotMotion.NONE)
             },
-            rectsAt = ::rects,
+            rectsInto = ::fill,
         )
     }
 

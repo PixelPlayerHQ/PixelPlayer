@@ -312,7 +312,7 @@ private fun SongPickerSheet(songs: List<Song>, onSongSelected: (Song) -> Unit) {
         LazyColumn(modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 8.dp)) {
-            items(songs, key = { it.id }) { song ->
+            items(songs, key = { it.id }, contentType = { "mashup_song" }) { song ->
                 SongPickerItem(song = song, onClick = { onSongSelected(song) })
                 HorizontalDivider()
             }

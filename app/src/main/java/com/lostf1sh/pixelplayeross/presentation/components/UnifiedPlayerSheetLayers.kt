@@ -162,7 +162,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                 LocalMaterialTheme provides albumColorScheme
             ) {
                 // Only read inside graphicsLayer: the queue's open fraction changes every frame.
-                val fullPlayerScale by remember(bottomSheetOpenFractionProvider) {
+                val fullPlayerScaleState = remember(bottomSheetOpenFractionProvider) {
                     derivedStateOf { lerp(1f, 0.972f, bottomSheetOpenFractionProvider()) }
                 }
 
@@ -171,7 +171,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         if (playerContentExpansionFraction.value >= 0.5f) 1f else 0f
                     }
                 }
-                val fullPlayerOffset by remember {
+                val fullPlayerOffsetState = remember {
                     derivedStateOf {
                         if (playerContentExpansionFraction.value <= 0.01f) IntOffset(0, 10000)
                         else IntOffset.Zero
@@ -191,13 +191,14 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         .fillMaxWidth()
                         .requiredHeight(containerHeight)
                         .graphicsLayer {
+                            val scale = fullPlayerScaleState.value
                             alpha = fullPlayerVisualState.contentAlpha
                             translationY = fullPlayerVisualState.translationY
-                            scaleX = fullPlayerScale
-                            scaleY = fullPlayerScale
+                            scaleX = scale
+                            scaleY = scale
                         }
                         .zIndex(fullPlayerZIndex)
-                        .offset { fullPlayerOffset }
+                        .offset { fullPlayerOffsetState.value }
                 ) {
                     val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)
                     val latestIsFavorite = rememberUpdatedState(isFavorite)
@@ -318,7 +319,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                 modifier = Modifier
                     .height(containerHeight)
                     .fillMaxWidth()
-                    .alpha(0f)
+                    .graphicsLayer { alpha = 0f }
                     .clipToBounds()
             ) {
                 val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)

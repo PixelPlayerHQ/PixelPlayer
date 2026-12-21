@@ -338,7 +338,7 @@ fun LibrarySongsTabPaginated(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
             ) {
-                items(12, key = { "skeleton_song_$it" }) { index ->
+                items(12, key = { "skeleton_song_$it" }, contentType = { "skeleton_song" }) { index ->
                     EnhancedSongListItem(
                         song = Song.emptySong(),
                         isPlaying = false,
@@ -421,9 +421,14 @@ fun LibrarySongsTabPaginated(
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val activeListState = if (paginatedSongs.itemCount > 0) listState else dummyListState
+                        val showScrollbar by remember(activeListState) {
+                            androidx.compose.runtime.derivedStateOf {
+                                activeListState.canScrollForward || activeListState.canScrollBackward
+                            }
+                        }
                         LazyColumn(
                             modifier = Modifier
-                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
+                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
                                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
                             state = activeListState,
                             verticalArrangement = Arrangement.spacedBy(4.dp),

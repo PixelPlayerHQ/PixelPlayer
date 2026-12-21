@@ -178,7 +178,7 @@ fun GenreCategoriesGrid(
                 }
             }
         }
-        items(genres, key = { it.id }) { genre ->
+        items(genres, key = { it.id }, contentType = { "genre_category_card" }) { genre ->
             GenreCard(
                 genre = genre,
                 customIcons = customGenreIcons,
@@ -293,9 +293,9 @@ private fun GenreCard(
                 SmartImage(
                     model = GenreIconProvider.getGenreImageResource(genre.name, customIcons),
                     contentDescription = stringResource(R.string.cd_genre_illustration),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(0.55f),
+                    modifier = Modifier.fillMaxSize(),
+                    alpha = 0.55f,
+                    targetSize = com.lostf1sh.pixelplayeross.presentation.components.SmartImageListTargetSize,
                     colorFilter = ColorFilter.tint(onBackgroundColor),
                     contentScale = ContentScale.Crop
                 )

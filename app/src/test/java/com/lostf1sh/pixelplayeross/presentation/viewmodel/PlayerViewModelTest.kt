@@ -485,10 +485,11 @@ class PlayerViewModelTest {
     }
 
     @Test
-    fun `startup applies the stored folder song sort without writing it back`() = runTest {
+    fun `startup delegates stored folder song sort loading to library state holder without writing it back`() = runTest {
         advanceUntilIdle()
 
-        verify { mockLibraryStateHolder.sortFolderSongs(SortOption.FolderSongTitleAZ, false) }
+        verify { mockLibraryStateHolder.initialize(any()) }
+        verify(exactly = 0) { mockLibraryStateHolder.sortFolderSongs(any(), true) }
         assertEquals(SortOption.FolderSongTitleAZ, playerViewModel.playerUiState.value.currentFolderSongSortOption)
     }
 

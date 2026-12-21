@@ -242,7 +242,7 @@ fun LibraryAlbumsTab(
                     contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(8, key = { "skeleton_album_list_$it" }) { index ->
+                    items(8, key = { "skeleton_album_list_$it" }, contentType = { "skeleton_album_list" }) { index ->
                         AlbumListItem(
                             album = Album.empty(),
                             albumColorSchemePairFlow = EmptyColorSchemePairFlow,
@@ -263,7 +263,7 @@ fun LibraryAlbumsTab(
                     verticalArrangement = Arrangement.spacedBy(AlbumGridSpacing),
                     horizontalArrangement = Arrangement.spacedBy(AlbumGridSpacing)
                 ) {
-                    items(8, key = { "skeleton_album_grid_$it" }) { index ->
+                    items(8, key = { "skeleton_album_grid_$it" }, contentType = { "skeleton_album_grid" }) { index ->
                         val itemShape = remember(index) {
                             getSegmentedGridItemShape(
                                 index = index,
@@ -312,9 +312,14 @@ fun LibraryAlbumsTab(
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (isListView) {
                             val activeListState = if (albums.itemCount > 0) listState else dummyListState
+                            val showScrollbar by remember(activeListState) {
+                                androidx.compose.runtime.derivedStateOf {
+                                    activeListState.canScrollForward || activeListState.canScrollBackward
+                                }
+                            }
                             LazyColumn(
                                 modifier = Modifier
-                                    .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 24.dp, 14.dp), bottom = 6.dp)
+                                    .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 24.dp, 14.dp), bottom = 6.dp)
                                     .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
                                 state = activeListState,
                                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
@@ -364,11 +369,7 @@ fun LibraryAlbumsTab(
                                     }
                                 }
                             }
-                            val hasActiveSong by remember {
-                                playerViewModel.stablePlayerState
-                                    .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-                                    .distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = false)
+                            val hasActiveSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
                             val bottomPadding = if (hasActiveSong)
                                 bottomBarHeight + MiniPlayerHeight + 16.dp
                             else
@@ -383,9 +384,14 @@ fun LibraryAlbumsTab(
                             )
                         } else {
                             val activeGridState = if (albums.itemCount > 0) gridState else dummyGridState
+                            val showGridScrollbar by remember(activeGridState) {
+                                androidx.compose.runtime.derivedStateOf {
+                                    activeGridState.canScrollForward || activeGridState.canScrollBackward
+                                }
+                            }
                             LazyVerticalGrid(
                                 modifier = Modifier
-                                    .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeGridState.canScrollForward || activeGridState.canScrollBackward), 24.dp, 14.dp), bottom = 6.dp)
+                                    .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showGridScrollbar, 24.dp, 14.dp), bottom = 6.dp)
                                     .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
                                 state = activeGridState,
                                 columns = GridCells.Fixed(albumGridColumns),
@@ -446,11 +452,7 @@ fun LibraryAlbumsTab(
                                 }
                             }
 
-                            val hasActiveSong by remember {
-                                playerViewModel.stablePlayerState
-                                    .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-                                    .distinctUntilChanged()
-                            }.collectAsStateWithLifecycle(initialValue = false)
+                            val hasActiveSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
                             val bottomPadding = if (hasActiveSong)
                                 bottomBarHeight + MiniPlayerHeight + 16.dp
                             else
@@ -542,7 +544,7 @@ fun LibraryArtistsTab(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
             ) {
-                items(10, key = { "skeleton_artist_$it" }) { index ->
+                items(10, key = { "skeleton_artist_$it" }, contentType = { "skeleton_artist" }) { index ->
                     ArtistListItem(
                         artist = Artist.empty(),
                         onClick = {},
@@ -582,9 +584,14 @@ fun LibraryArtistsTab(
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val activeListState = if (artists.itemCount > 0) listState else dummyListState
+                        val showScrollbar by remember(activeListState) {
+                            androidx.compose.runtime.derivedStateOf {
+                                activeListState.canScrollForward || activeListState.canScrollBackward
+                            }
+                        }
                         LazyColumn(
                             modifier = Modifier
-                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && (activeListState.canScrollForward || activeListState.canScrollBackward), 22.dp, 12.dp), bottom = 6.dp)
+                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
                                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
                             state = activeListState,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -628,11 +635,7 @@ fun LibraryArtistsTab(
                             }
                         }
 
-                        val hasActiveSong by remember {
-                            playerViewModel.stablePlayerState
-                                .map { it.currentSong != null && it.currentSong != Song.emptySong() }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = false)
+                        val hasActiveSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
                         val bottomPadding = if (hasActiveSong)
                             bottomBarHeight + MiniPlayerHeight + 16.dp
                         else

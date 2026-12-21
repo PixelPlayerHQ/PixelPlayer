@@ -25,11 +25,18 @@ import kotlinx.coroutines.launch
  * end of it. Controllers show a pause optimistically; a session that went on reporting
  * "playing" for the length of the fade overwrote that, so the pause button answered half a
  * second late and a second tap inside the fade paused again instead of resuming.
+ *
+ * [onPauseOrStopRequested] runs before a pause/stop reaches the inner player. During a
+ * crossfade the session presents only one of the engine's two players, so the engine
+ * needs the heads-up to cancel the transition and silence the other player; otherwise
+ * the track the session does not present keeps sounding after the pause. It runs first
+ * so a volume the cancellation restores is the one the pause fade then ramps down from.
  */
 @OptIn(UnstableApi::class)
 class FadingPlayer(
     val innerPlayer: Player,
     private val scope: CoroutineScope,
+    private val onPauseOrStopRequested: () -> Unit = {},
 ) : ForwardingPlayer(innerPlayer) {
 
     private var fadeJob: Job? = null
@@ -54,6 +61,7 @@ class FadingPlayer(
     override fun isPlaying(): Boolean = !isFadingToPause && super.isPlaying()
 
     override fun setPlayWhenReady(playWhenReady: Boolean) {
+        if (!playWhenReady) onPauseOrStopRequested()
         if (playWhenReady && isFadingToPause) {
             // The engine player is still playing, so it would ignore this and the fade
             // would go on to pause it.
@@ -137,6 +145,7 @@ class FadingPlayer(
     }
 
     override fun pause() {
+        onPauseOrStopRequested()
         val settledVolume = settledVolume()
         fadeJob?.cancel()
         logicalVolume = settledVolume
@@ -167,6 +176,21 @@ class FadingPlayer(
             super.setVolume(logicalVolume)
             setFadingToPause(false)
         }
+    }
+
+    override fun stop() {
+        onPauseOrStopRequested()
+        // Capture the settled volume before cancelling, as pause() does: outside a fade
+        // the engine player's own volume is current (ReplayGain writes it directly), and
+        // restoring the cached logicalVolume would overwrite it with a stale level.
+        val settledVolume = settledVolume()
+        fadeJob?.cancel()
+        logicalVolume = settledVolume
+        super.stop()
+        // A fade cut short by the stop would have restored this at its end; leaving the
+        // mid-ramp volume behind would make the next play fade end near silence.
+        super.setVolume(settledVolume)
+        setFadingToPause(false)
     }
 
     private companion object {

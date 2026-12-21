@@ -103,6 +103,36 @@ internal fun shouldUsePresentedAuxiliaryForPlayerRebuild(
     return transitionRunning && auxiliaryPlayerPresented && auxiliaryMediaItemCount > 0
 }
 
+/** What a pause/stop through the MediaSession must do to a running crossfade. */
+internal enum class TransitionPauseCancelAction {
+    /** No crossfade is running; the session player handles the pause/stop on its own. */
+    NONE,
+
+    /**
+     * Cancel the crossfade only. The session still presents the master player, so the
+     * pause fade (or the forwarded stop) silences the one audible player.
+     */
+    CANCEL_TRANSITION,
+
+    /**
+     * Pause the master player, then cancel the crossfade. The session presents the
+     * incoming player, so the pause/stop never reaches the outgoing master, which
+     * would otherwise stay audible for the rest of the crossfade.
+     */
+    PAUSE_MASTER_AND_CANCEL_TRANSITION,
+}
+
+internal fun transitionPauseCancelAction(
+    transitionRunning: Boolean,
+    auxiliaryPlayerPresented: Boolean
+): TransitionPauseCancelAction {
+    return when {
+        !transitionRunning -> TransitionPauseCancelAction.NONE
+        auxiliaryPlayerPresented -> TransitionPauseCancelAction.PAUSE_MASTER_AND_CANCEL_TRANSITION
+        else -> TransitionPauseCancelAction.CANCEL_TRANSITION
+    }
+}
+
 internal fun selectPlayerRebuildQueueWindow(
     useAuxiliaryPlayer: Boolean,
     activeWindowStartIndex: Int,
@@ -1919,6 +1949,36 @@ class DualPlayerEngine @Inject constructor(
         }
         incomingTrackReplayGainVolume = null
         setPauseAtEndOfMediaItems(false)
+    }
+
+    /**
+     * Cancels a running crossfade because the user paused or stopped playback through
+     * the MediaSession (notification, in-app controls, headset, sleep timer).
+     *
+     * The session only ever presents one of the two players, so without this the other
+     * player and the transition job keep going: after the incoming player is presented
+     * the outgoing track stays audible until the crossfade ends, and before that the
+     * transition starts both players and undoes the pause entirely. Cancelling reverts
+     * to the outgoing track, as [cancelNext] does for queue edits: the incoming player
+     * is stopped and cleared, the master volume is restored, and the master timeline is
+     * untouched, so resuming plays the outgoing tail and then advances normally.
+     *
+     * When the incoming player was presented, the master is paused before cancelling so
+     * the session republishes it already paused instead of briefly playing; no pause
+     * fade covers it in that case, so both tracks stop at once. Before presentation the
+     * session player is the master itself, and its pause fade (or forwarded stop) is
+     * left to silence it.
+     */
+    fun cancelTransitionOnPauseOrStop() {
+        when (transitionPauseCancelAction(transitionRunning, auxiliaryPlayerPresented)) {
+            TransitionPauseCancelAction.NONE -> return
+            TransitionPauseCancelAction.PAUSE_MASTER_AND_CANCEL_TRANSITION -> {
+                if (::playerA.isInitialized) playerA.pause()
+            }
+            TransitionPauseCancelAction.CANCEL_TRANSITION -> Unit
+        }
+        Timber.tag("TransitionDebug").d("Cancelling active transition on pause/stop.")
+        cancelNext()
     }
 
     /**

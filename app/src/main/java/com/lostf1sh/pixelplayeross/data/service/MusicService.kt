@@ -380,7 +380,10 @@ class MusicService : MediaLibraryService() {
     private fun wrapSessionPlayer(player: Player): Player {
         val fadingPlayer = FadingPlayer(
             innerPlayer = player,
-            scope = appScope
+            scope = appScope,
+            // The session presents only one of the engine's players during a crossfade;
+            // a pause/stop must cancel the transition so the other one stops too.
+            onPauseOrStopRequested = { engine.cancelTransitionOnPauseOrStop() }
         )
         val mappingPlayer = MappingPlayer(
             innerPlayer = fadingPlayer,
@@ -2565,6 +2568,12 @@ class MusicService : MediaLibraryService() {
         mediaSessionButtonRefreshJob?.cancel()
         debouncedWidgetUpdateJob?.cancel()
         playbackSnapshotPersistJob?.cancel()
+
+        // Closing during a crossfade must silence both engine players, not just the one
+        // the session presents. Cancel before reading the session player: when the incoming
+        // player was presented, cancelling republishes the master, which is the player the
+        // stop and clear below must reach. The raw-master fallback has no wrapper to do it.
+        engine.cancelTransitionOnPauseOrStop()
 
         val sessionToRelease = mediaSession
         val player = sessionToRelease?.player ?: engine.masterPlayer

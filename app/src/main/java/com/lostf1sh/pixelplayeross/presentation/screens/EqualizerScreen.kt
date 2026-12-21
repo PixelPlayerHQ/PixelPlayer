@@ -116,6 +116,9 @@ import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveTopBarConte
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.EqualizerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioEntryCard
+import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.animation.animateColorAsState
@@ -395,6 +398,12 @@ fun EqualizerScreen(
                 )
             }
             
+            item(key = "advanced_audio") {
+                AdvancedAudioEntryCard(
+                    onClick = { navController.navigateSafely(Screen.AdvancedAudio.createRoute()) }
+                )
+            }
+
             item(key = "volume_control") {
                 val volume by equalizerViewModel.systemVolume.collectAsStateWithLifecycle()
                 VolumeControlCard(

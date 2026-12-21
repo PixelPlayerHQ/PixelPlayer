@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Entry row on the equalizer screen -->
+    <string name="advanced_audio_title">Advanced audio</string>
+    <string name="advanced_audio_entry_subtitle">Parametric EQ, headphone correction, crossfeed and night mode</string>
+
+    <!-- Headphone correction -->
+    <string name="headphone_correction_title">Headphone correction</string>
+    <string name="headphone_correction_subtitle">Tune your headphones toward a neutral reference with AutoEq profiles</string>
+    <string name="headphone_correction_none">No headphones picked</string>
+    <string name="headphone_correction_pick_hint">Search for your headphones below and tap them to apply their correction.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <string name="headphone_correction_profile_details">Preamp %1$s · %2$d filters</string>
+    <string name="headphone_correction_toggle_cd">Apply headphone correction</string>
+    <string name="headphone_correction_search_hint">Search headphones</string>
+    <string name="headphone_correction_clear_search_cd">Clear search</string>
+    <string name="headphone_correction_recommended">Recommended</string>
+    <string name="headphone_correction_selected_cd">Selected</string>
+    <string name="headphone_correction_no_results">No headphones match “%1$s”</string>
+    <string name="headphone_correction_load_failed">Couldn’t load the headphone list</string>
+    <string name="headphone_correction_attribution">Correction profiles from AutoEq by Jaakko Pasanen (MIT License), measured by oratory1990, crinacle, Rtings and others. github.com/jaakkopasanen/AutoEq</string>
+
+    <!-- Parametric EQ -->
+    <string name="parametric_eq_title">Parametric EQ</string>
+    <string name="parametric_eq_subtitle">Your own filters, on top of the graphic equalizer</string>
+    <string name="parametric_eq_preamp">Preamp</string>
+    <string name="parametric_eq_add_filter">Add filter</string>
+    <string name="parametric_eq_reset">Reset</string>
+    <string name="parametric_eq_empty">No filters yet. Add one to shape a frequency range.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
+    <string name="parametric_eq_edit_filter">Edit filter</string>
+    <string name="parametric_eq_delete_filter">Delete filter</string>
+    <string name="parametric_eq_done">Done</string>
+    <string name="parametric_eq_type_peaking">Peak</string>
+    <string name="parametric_eq_type_low_shelf">Low shelf</string>
+    <string name="parametric_eq_type_high_shelf">High shelf</string>
+    <string name="parametric_eq_frequency">Frequency</string>
+    <string name="parametric_eq_gain">Gain</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Parametric EQ response curve</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+
+    <!-- Crossfeed -->
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Blends some of each channel into the other ear, like speakers in a room. Eases hard-panned stereo on headphones.</string>
+    <string name="crossfeed_level_light">Light</string>
+    <string name="crossfeed_level_medium">Medium</string>
+    <string name="crossfeed_level_strong">Strong</string>
+
+    <!-- Night mode -->
+    <string name="night_mode_title">Night mode</string>
+    <string name="night_mode_subtitle">Evens out loud and quiet passages, so you can listen at low volume without riding the volume button</string>
+    <string name="night_mode_light">Light</string>
+    <string name="night_mode_medium">Medium</string>
+    <string name="night_mode_strong">Strong</string>
+</resources>

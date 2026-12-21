@@ -251,6 +251,11 @@ class EqualizerViewModel @Inject constructor(
         val after = EditState(preset.name, bands, editingPresetId = null)
         if (after != before) rememberUndo(before)
         applyEditState(after)
+        // A curve that shapes the sound should be audible as soon as it is picked;
+        // leaving the equalizer off made it look broken.
+        if (EqualizerPreset.shouldEnableEqualizerForBands(bands, _uiState.value.isEnabled)) {
+            setEnabled(true)
+        }
     }
 
     fun setBandLevel(bandIndex: Int, level: Int) {

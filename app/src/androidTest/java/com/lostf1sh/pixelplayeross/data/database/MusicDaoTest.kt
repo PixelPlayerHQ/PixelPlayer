@@ -492,6 +492,31 @@ class MusicDaoTest {
         assertEquals(listOf(1L, 3L, 6L), musicDao.getSongsForArtistList(101L).map(SongEntity::id))
     }
 
+    @Test
+    fun homeMixPreviewSongs_ordersByDateAddedWithMisscaledValuesScaledBack() = runTest {
+        val songs = listOf(
+            // Added in 2023, tags edited much later: an edit must not make it "recently added".
+            createSongEntity(1, "Edited", "Artist", "Album", "/music/1.mp3")
+                .copy(dateAdded = 1_700_000_000_000L, mediaStoreDateModified = 1_900_000_000L),
+            // MediaStore DATE_ADDED written in milliseconds (2020), stored times 1000.
+            createSongEntity(2, "Millis", "Artist", "Album", "/music/2.mp3")
+                .copy(dateAdded = 1_600_000_000_000_000L),
+            // MediaStore DATE_ADDED written in microseconds (2022), stored times 1000.
+            createSongEntity(3, "Micros", "Artist", "Album", "/music/3.mp3")
+                .copy(dateAdded = 1_650_000_000_000_000_000L),
+            createSongEntity(4, "Newest", "Artist", "Album", "/music/4.mp3")
+                .copy(dateAdded = 1_750_000_000_000L)
+        )
+        insertSongsWithParents(songs)
+
+        assertEquals(
+            listOf(4L, 1L, 3L, 2L),
+            musicDao.getHomeMixPreviewSongs(limit = 10, allowedParentDirs = emptyList(), applyDirectoryFilter = false)
+                .first()
+                .map(SongEntity::id)
+        )
+    }
+
     private suspend fun PagingSource<Int, ArtistEntity>.loadArtists(): List<ArtistEntity> {
         val result = load(PagingSource.LoadParams.Refresh(key = null, loadSize = 100, placeholdersEnabled = false))
         return (result as PagingSource.LoadResult.Page<Int, ArtistEntity>).data

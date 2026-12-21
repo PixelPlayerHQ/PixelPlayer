@@ -97,6 +97,21 @@ private const val ARTIST_SONGS_QUERY = """
     ORDER BY songs.title ASC
 """
 
+/**
+ * date_added in milliseconds for ordering. Local songs store MediaStore DATE_ADDED, which the
+ * platform sets to the time the file was first indexed, times 1000. A DATE_ADDED written in
+ * milliseconds or microseconds by an app or an OEM media provider would then sort thousands of
+ * years ahead and pin old songs at the top of "Recently added", so such values are scaled back.
+ * DATE_MODIFIED is no substitute: tag editors, including ours, rewrite it on every edit.
+ */
+private const val SONG_DATE_ADDED_MS = """
+    (CASE
+        WHEN date_added >= 100000000000000000 THEN date_added / 1000000
+        WHEN date_added >= 100000000000000 THEN date_added / 1000
+        ELSE date_added
+    END)
+"""
+
 private const val LIBRARY_SONG_ORDER = """
     CASE WHEN :sortOrder = 'song_default_order' THEN track_number END ASC,
     CASE WHEN :sortOrder = 'song_title_az' THEN title END COLLATE NOCASE ASC,
@@ -105,8 +120,8 @@ private const val LIBRARY_SONG_ORDER = """
     CASE WHEN :sortOrder = 'song_artist_desc' THEN artist_name END COLLATE NOCASE DESC,
     CASE WHEN :sortOrder = 'song_album' THEN album_name END COLLATE NOCASE ASC,
     CASE WHEN :sortOrder = 'song_album_desc' THEN album_name END COLLATE NOCASE DESC,
-    CASE WHEN :sortOrder = 'song_date_added' THEN date_added END DESC,
-    CASE WHEN :sortOrder = 'song_date_added_asc' THEN date_added END ASC,
+    CASE WHEN :sortOrder = 'song_date_added' THEN """ + SONG_DATE_ADDED_MS + """ END DESC,
+    CASE WHEN :sortOrder = 'song_date_added_asc' THEN """ + SONG_DATE_ADDED_MS + """ END ASC,
     CASE WHEN :sortOrder = 'song_date_modified' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END DESC,
     CASE WHEN :sortOrder = 'song_date_modified_asc' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END ASC,
     CASE WHEN :sortOrder = 'song_duration' THEN duration END DESC,
@@ -117,8 +132,8 @@ private const val LIBRARY_SONG_ORDER = """
     CASE WHEN :secondarySortOrder = 'song_artist_desc' THEN artist_name END COLLATE NOCASE DESC,
     CASE WHEN :secondarySortOrder = 'song_album' THEN album_name END COLLATE NOCASE ASC,
     CASE WHEN :secondarySortOrder = 'song_album_desc' THEN album_name END COLLATE NOCASE DESC,
-    CASE WHEN :secondarySortOrder = 'song_date_added' THEN date_added END DESC,
-    CASE WHEN :secondarySortOrder = 'song_date_added_asc' THEN date_added END ASC,
+    CASE WHEN :secondarySortOrder = 'song_date_added' THEN """ + SONG_DATE_ADDED_MS + """ END DESC,
+    CASE WHEN :secondarySortOrder = 'song_date_added_asc' THEN """ + SONG_DATE_ADDED_MS + """ END ASC,
     CASE WHEN :secondarySortOrder = 'song_date_modified' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END DESC,
     CASE WHEN :secondarySortOrder = 'song_date_modified_asc' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END ASC,
     CASE WHEN :secondarySortOrder = 'song_duration' THEN duration END DESC,
@@ -767,7 +782,7 @@ interface MusicDao {
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        ORDER BY date_added DESC, id DESC
+        ORDER BY """ + SONG_DATE_ADDED_MS + """ DESC, id DESC
         LIMIT :limit
     """)
     fun getHomeMixPreviewSongs(

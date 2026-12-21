@@ -25,7 +25,7 @@ class ArtistGenreLoader @Inject constructor(
     fun load(artistKeys: Set<String>): ArtistGenreTable {
         if (artistKeys.isEmpty()) return ArtistGenreTable.EMPTY
         return try {
-            GZIPInputStream(context.assets.open(ASSET_PATH_GZ)).bufferedReader().use { reader ->
+            GZIPInputStream(context.assets.open(ASSET_PATH)).bufferedReader().use { reader ->
                 ArtistGenreTable.parse(reader.lineSequence(), artistKeys)
             }.also { Timber.tag(TAG).d("Artist genres resolved: ${it.size} of ${artistKeys.size}") }
         } catch (e: Exception) {
@@ -37,6 +37,8 @@ class ArtistGenreLoader @Inject constructor(
 
     private companion object {
         const val TAG = "ArtistGenreLoader"
-        const val ASSET_PATH_GZ = "nlp/artist-genres.txt.gz"
+
+        // Not `.gz`: the Android build unpacks `.gz` assets and drops the extension.
+        const val ASSET_PATH = "nlp/artist-genres.txt.gzip"
     }
 }

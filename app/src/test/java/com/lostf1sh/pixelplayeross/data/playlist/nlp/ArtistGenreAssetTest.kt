@@ -6,7 +6,7 @@ import java.io.File
 import java.util.zip.GZIPInputStream
 
 /**
- * Asserts things about the **shipped** `artist-genres.txt.gz` asset, as opposed to
+ * Asserts things about the **shipped** `artist-genres.txt.gzip` asset, as opposed to
  * [ArtistGenreTableTest], which covers the format with synthetic rows.
  *
  * Anchor assertions only: acts whose genre family is not a matter of taste. The asset is
@@ -17,10 +17,10 @@ import java.util.zip.GZIPInputStream
 class ArtistGenreAssetTest {
 
     private val assetFile: File = sequenceOf(
-        File("src/main/assets/nlp/artist-genres.txt.gz"),
-        File("app/src/main/assets/nlp/artist-genres.txt.gz"),
+        File("src/main/assets/nlp/artist-genres.txt.gzip"),
+        File("app/src/main/assets/nlp/artist-genres.txt.gzip"),
     ).firstOrNull { it.isFile } ?: error(
-        "artist-genres.txt.gz not found (cwd=${File(".").absolutePath})."
+        "artist-genres.txt.gzip not found (cwd=${File(".").absolutePath})."
     )
 
     private val table: ArtistGenreTable =

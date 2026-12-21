@@ -2,11 +2,16 @@ package com.lostf1sh.pixelplayeross.data.equalizer
 
 import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
+import java.util.UUID
 
 /**
  * Represents an equalizer preset with predefined band values.
  * Band order: 60Hz, 230Hz, 910Hz, 4kHz, 14kHz
  * Values are in millibels (-1500 to +1500 typically, but normalized to -15 to +15 for UI)
+ *
+ * [name] is the preset's stable id: what the active preset, pinned presets and playlist
+ * assignments refer to. Built-ins use fixed ids, saved presets [SAVED_ID_PREFIX] ids that never
+ * change on rename; [displayName] is the label the user sees.
  */
 @Serializable
 @Immutable
@@ -85,6 +90,29 @@ data class EqualizerPreset(
             bandLevels = bandLevels,
             isCustom = true
         )
+
+        const val SAVED_ID_PREFIX = "saved:"
+
+        /** A new saved preset with a fresh stable id. */
+        fun saved(label: String, bandLevels: List<Int>) = EqualizerPreset(
+            name = SAVED_ID_PREFIX + UUID.randomUUID(),
+            displayName = label.trim(),
+            bandLevels = bandLevels,
+            isCustom = true
+        )
+
+        /**
+         * Stable id for a preset saved by versions that used the label as id. Derived from the
+         * label, so old backups restored more than once map to the same id.
+         */
+        fun legacySavedId(name: String): String =
+            SAVED_ID_PREFIX + UUID.nameUUIDFromBytes(name.toByteArray(Charsets.UTF_8))
+
+        /** Whether a saved preset other than [exceptId] already uses [label], ignoring case and padding. */
+        fun isLabelTaken(savedPresets: List<EqualizerPreset>, label: String, exceptId: String? = null): Boolean {
+            val trimmed = label.trim()
+            return savedPresets.any { it.name != exceptId && it.displayName.trim().equals(trimmed, ignoreCase = true) }
+        }
         
         val ALL_PRESETS = listOf(
             FLAT, ROCK, POP, HIP_HOP, JAZZ, CLASSICAL, ELECTRONIC, BASS_BOOST, TREBLE_BOOST, VOCAL

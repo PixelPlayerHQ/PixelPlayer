@@ -71,8 +71,8 @@ class PlaylistEqPreferencesTest {
         repository.renameCustomPreset(night.name, "Late night")
 
         val assignments = repository.playlistEqAssignmentsFlow.first()
-        assertEquals(mapOf("a" to "Late night"), assignments.presetNames)
-        assertEquals(night.bandLevels, assignments.presetFor("a")?.bandLevels)
+        assertEquals(mapOf("a" to night.name), assignments.presetNames)
+        assertEquals(night.copy(displayName = "Late night"), assignments.presetFor("a"))
     }
 
     @Test

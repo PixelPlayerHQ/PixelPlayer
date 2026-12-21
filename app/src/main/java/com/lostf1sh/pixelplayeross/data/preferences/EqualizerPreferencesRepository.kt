@@ -10,7 +10,6 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
 import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistEqAssignments
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -43,7 +42,7 @@ class EqualizerPreferencesRepository @Inject constructor(
     }
 
     companion object {
-        /** Playlist id to assigned preset name, as JSON. */
+        /** Playlist id to assigned preset id, as JSON. */
         const val PLAYLIST_EQ_PRESETS_KEY = "playlist_eq_presets_json"
     }
 
@@ -172,15 +171,47 @@ class EqualizerPreferencesRepository @Inject constructor(
     }
 
     val pinnedPresetsFlow: Flow<List<String>> = dataStore.data.map { preferences ->
-        val jsonString = preferences[Keys.PINNED_PRESETS]
-        if (jsonString != null) {
-            try {
-                json.decodeFromString<List<String>>(jsonString)
-            } catch (_: Exception) {
-                EqualizerPreset.ALL_PRESETS.map { it.name }
+        decodePinnedPresets(preferences) ?: EqualizerPreset.ALL_PRESETS.map { it.name }
+    }
+
+    /** Stored pinned preset ids; null when unset or unreadable, which means the built-in defaults. */
+    private fun decodePinnedPresets(preferences: Preferences): List<String>? {
+        val jsonString = preferences[Keys.PINNED_PRESETS] ?: return null
+        return try {
+            json.decodeFromString<List<String>>(jsonString)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Older versions used a saved preset's label as its id. Gives those presets a stable
+     * [EqualizerPreset.SAVED_ID_PREFIX] id and rewrites the active preset, pinned presets and
+     * playlist assignments in the same transaction. Migrated presets are left alone, so this is
+     * safe on every start and after restoring a backup made by an older version.
+     */
+    suspend fun migratePresetIdentifiers() {
+        dataStore.edit { preferences ->
+            val presets = decodeCustomPresets(preferences)
+            val ids = presets
+                .filterNot { it.name.startsWith(EqualizerPreset.SAVED_ID_PREFIX) }
+                .associate { it.name to EqualizerPreset.legacySavedId(it.name) }
+            if (ids.isEmpty()) return@edit
+
+            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(
+                presets.map { it.copy(name = ids[it.name] ?: it.name) }.distinctBy { it.name }
+            )
+            // An active "custom" is the unsaved curve, never a saved preset with that label.
+            preferences[Keys.EQUALIZER_PRESET]
+                ?.takeIf { it != "custom" }
+                ?.let(ids::get)
+                ?.let { preferences[Keys.EQUALIZER_PRESET] = it }
+            decodePinnedPresets(preferences)?.let { pinned ->
+                preferences[Keys.PINNED_PRESETS] = json.encodeToString(pinned.map { ids[it] ?: it }.distinct())
             }
-        } else {
-            EqualizerPreset.ALL_PRESETS.map { it.name }
+            preferences.editPlaylistEqPresets { assignments ->
+                assignments.mapValues { (_, presetId) -> ids[presetId] ?: presetId }
+            }
         }
     }
 
@@ -259,64 +290,61 @@ class EqualizerPreferencesRepository @Inject constructor(
             preferences[Keys.PINNED_PRESETS] = json.encodeToString(presetNames)
         }
 
+    /**
+     * Adds [preset] without replacing another one.
+     *
+     * @throws IllegalArgumentException when its label is blank or another saved preset already
+     * uses its id or label (ignoring case).
+     */
     suspend fun saveCustomPreset(preset: EqualizerPreset) {
-        val current = customPresetsFlow.first().toMutableList()
-        current.removeAll { it.name == preset.name }
-        current.add(preset)
         dataStore.edit { preferences ->
-            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current)
+            val current = decodeCustomPresets(preferences)
+            val label = preset.displayName.trim()
+            require(label.isNotEmpty()) { "Preset name is blank" }
+            require(current.none { it.name == preset.name }) { "Preset id ${preset.name} already exists" }
+            require(!EqualizerPreset.isLabelTaken(current, label)) { "A preset named $label already exists" }
+            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current + preset.copy(displayName = label))
         }
     }
 
-    suspend fun deleteCustomPreset(presetName: String) {
+    /** Deletes a saved preset with its pins and playlist assignments. */
+    suspend fun deleteCustomPreset(presetId: String) {
         dataStore.edit { preferences ->
-            val current = decodeCustomPresets(preferences).filter { it.name != presetName }
+            val current = decodeCustomPresets(preferences).filter { it.name != presetId }
             preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current)
-            preferences.editPlaylistEqPresets { presets -> presets.filterValues { it != presetName } }
-        }
-
-        val pinned = pinnedPresetsFlow.first().toMutableList()
-        if (pinned.remove(presetName)) {
-            setPinnedPresets(pinned)
-        }
-    }
-
-    suspend fun renameCustomPreset(oldName: String, newName: String) {
-        val current = customPresetsFlow.first().toMutableList()
-        val index = current.indexOfFirst { it.name == oldName }
-        if (index == -1) return
-
-        current[index] = current[index].copy(name = newName, displayName = newName)
-        dataStore.edit { preferences ->
-            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current)
-            preferences.editPlaylistEqPresets { presets ->
-                presets.mapValues { (_, name) -> if (name == oldName) newName else name }
-            }
-        }
-
-        val pinned = pinnedPresetsFlow.first().toMutableList()
-        val pinnedIndex = pinned.indexOf(oldName)
-        if (pinnedIndex != -1) {
-            pinned[pinnedIndex] = newName
-            setPinnedPresets(pinned)
-        }
-
-        val activePreset = dataStore.data.first()[Keys.EQUALIZER_PRESET]
-        if (activePreset == oldName) {
-            dataStore.edit { preferences ->
-                preferences[Keys.EQUALIZER_PRESET] = newName
+            preferences.editPlaylistEqPresets { presets -> presets.filterValues { it != presetId } }
+            decodePinnedPresets(preferences)?.takeIf { presetId in it }?.let { pinned ->
+                preferences[Keys.PINNED_PRESETS] = json.encodeToString(pinned - presetId)
             }
         }
     }
 
-    suspend fun updateCustomPresetBands(presetName: String, bandLevels: List<Int>) {
-        val current = customPresetsFlow.first().toMutableList()
-        val index = current.indexOfFirst { it.name == presetName }
-        if (index == -1) return
-
-        current[index] = current[index].copy(bandLevels = bandLevels)
+    /**
+     * Changes only the label: the id, and so every reference to the preset, stays the same.
+     *
+     * @throws IllegalArgumentException when [newLabel] is blank or another saved preset uses it.
+     */
+    suspend fun renameCustomPreset(presetId: String, newLabel: String) {
         dataStore.edit { preferences ->
-            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current)
+            val current = decodeCustomPresets(preferences)
+            val label = newLabel.trim()
+            require(label.isNotEmpty()) { "Preset name is blank" }
+            require(!EqualizerPreset.isLabelTaken(current, label, exceptId = presetId)) {
+                "A preset named $label already exists"
+            }
+            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(
+                current.map { if (it.name == presetId) it.copy(displayName = label) else it }
+            )
+        }
+    }
+
+    suspend fun updateCustomPresetBands(presetId: String, bandLevels: List<Int>) {
+        dataStore.edit { preferences ->
+            val current = decodeCustomPresets(preferences)
+            if (current.none { it.name == presetId }) return@edit
+            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(
+                current.map { if (it.name == presetId) it.copy(bandLevels = bandLevels) else it }
+            )
         }
     }
 }

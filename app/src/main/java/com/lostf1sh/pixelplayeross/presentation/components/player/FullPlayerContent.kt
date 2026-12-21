@@ -159,6 +159,7 @@ import com.lostf1sh.pixelplayeross.utils.LyricsImportValidationResult
 import com.lostf1sh.pixelplayeross.utils.ValidatedLyricsImport
 import com.lostf1sh.pixelplayeross.utils.formatDuration
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -1356,7 +1357,7 @@ private fun FullPlayerControlsSection(
                 onClick = onEqualizerClick
             )
             // A live station has no queue order, repeat, lyrics or library favorite.
-            val actions = if (isLiveStation) listOf(timerAction, equalizerAction) else listOf(
+            val actions = if (isLiveStation) persistentListOf(timerAction, equalizerAction) else persistentListOf(
                 PlayerToolbarAction(
                     icon = painterResource(R.drawable.rounded_shuffle_24),
                     label = stringResource(R.string.cd_shuffle),
@@ -1439,6 +1440,9 @@ private fun FullPlayerProgressSection(
 ) {
     // A live station has no timeline to seek in.
     if (RadioStationMedia.isStation(song.id)) {
+        val isVisible by remember(expansionFractionProvider) {
+            derivedStateOf { expansionFractionProvider() > 0.01f }
+        }
         RadioLiveProgressSection(
             stationName = song.album,
             audioMimeType = audioQualityInfo.mimeType,
@@ -1446,6 +1450,7 @@ private fun FullPlayerProgressSection(
             isPlayingProvider = isPlayingProvider,
             accentColor = progressActiveColor,
             contentColor = playerOnBaseColor,
+            isVisible = allowRealtimeUpdates && isVisible,
         )
         return
     }

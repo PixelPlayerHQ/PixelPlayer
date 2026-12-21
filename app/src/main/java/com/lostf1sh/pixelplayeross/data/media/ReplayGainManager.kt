@@ -78,9 +78,11 @@ class ReplayGainManager @Inject constructor(
     }
 
     private fun readTagReplayGain(filePath: String): ReplayGainValues? {
-        synchronized(cache) { cache[filePath] }?.let {
-            Timber.tag(TAG).d("Cache hit for ${File(filePath).name}")
-            return it
+        synchronized(cache) {
+            if (cache.containsKey(filePath)) {
+                Timber.tag(TAG).d("Cache hit for ${File(filePath).name}")
+                return cache[filePath]
+            }
         }
 
         val file = File(filePath)

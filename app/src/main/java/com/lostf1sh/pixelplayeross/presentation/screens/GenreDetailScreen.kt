@@ -431,7 +431,8 @@ fun GenreDetailScreen(
                                     playerViewModel.playSongsShuffled(
                                         songsToPlay = genreSongs,
                                         queueName = genreShuffleLabel,
-                                        startAtZero = true
+                                        startAtZero = true,
+                                        source = PlaybackQueueSource.Genre(decodedGenreId)
                                     )
                                 }
                             },
@@ -447,7 +448,12 @@ fun GenreDetailScreen(
                                     playerViewModel.playPause()
                                 } else {
                                     genreSongs.firstOrNull()?.let { first ->
-                                        playerViewModel.showAndPlaySong(first, genreSongs, genreDisplayName)
+                                        playerViewModel.showAndPlaySong(
+                                            first,
+                                            genreSongs,
+                                            genreDisplayName,
+                                            source = PlaybackQueueSource.Genre(decodedGenreId)
+                                        )
                                     }
                                 }
                             },

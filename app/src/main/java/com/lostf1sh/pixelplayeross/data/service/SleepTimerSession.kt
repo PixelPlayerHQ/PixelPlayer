@@ -59,6 +59,38 @@ class SleepTimerSession @Inject constructor() {
     private val _events = MutableSharedFlow<Event>(extraBufferCapacity = 8)
     val events: SharedFlow<Event> = _events.asSharedFlow()
 
+    @Volatile
+    private var commandHandler: ((command: String, minutes: Int) -> Unit)? = null
+
+    @Volatile
+    private var dismissedHandler: (() -> Unit)? = null
+
+    internal fun attachCommandHandlers(
+        onCommand: (command: String, minutes: Int) -> Unit,
+        onDismissed: () -> Unit,
+    ) {
+        commandHandler = onCommand
+        dismissedHandler = onDismissed
+    }
+
+    internal fun detachCommandHandlers() {
+        commandHandler = null
+        dismissedHandler = null
+    }
+
+    /** Runs [command] directly in the active [MusicService]; false when the service is not running. */
+    internal fun dispatchCommand(command: String, minutes: Int = 0): Boolean {
+        val handler = commandHandler ?: return false
+        handler(command, minutes)
+        return true
+    }
+
+    internal fun dispatchDismissed(): Boolean {
+        val handler = dismissedHandler ?: return false
+        handler()
+        return true
+    }
+
     internal fun setTimer(timer: Timer?) {
         _timer.value = timer
     }

@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -303,8 +304,12 @@ fun RadioLiveProgressSection(
     accentColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier,
+    isVisible: Boolean = true,
 ) {
     val formatLabel = remember(audioMimeType, audioBitrate) { streamFormatLabel(audioMimeType, audioBitrate) }
+    val isPulsing by remember(isVisible, isPlayingProvider) {
+        derivedStateOf { isVisible && isPlayingProvider() }
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -328,7 +333,7 @@ fun RadioLiveProgressSection(
         ) {
             RadioLiveChip(
                 isLive = true,
-                isPulsing = isPlayingProvider(),
+                isPulsing = isPulsing,
                 containerColor = accentColor.copy(alpha = 0.18f),
                 contentColor = contentColor,
             )

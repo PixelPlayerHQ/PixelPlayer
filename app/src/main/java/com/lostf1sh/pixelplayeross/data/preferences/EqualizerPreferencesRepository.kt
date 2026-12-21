@@ -146,7 +146,9 @@ class EqualizerPreferencesRepository @Inject constructor(
     }
 
     val headphoneCorrectionFlow: Flow<HeadphoneCorrection> = dataStore.data.map { preferences ->
-        preferences[Keys.HEADPHONE_CORRECTION]?.let { decodeOrNull<HeadphoneCorrection>(it, "headphone correction") }
+        preferences[Keys.HEADPHONE_CORRECTION]
+            ?.let { decodeOrNull<HeadphoneCorrection>(it, "headphone correction") }
+            ?.sanitized()
             ?: HeadphoneCorrection()
     }
 
@@ -164,7 +166,7 @@ class EqualizerPreferencesRepository @Inject constructor(
         dataStore.edit { it[Keys.PARAMETRIC_EQ] = json.encodeToString(eq.sanitized()) }
 
     suspend fun setHeadphoneCorrection(correction: HeadphoneCorrection) =
-        dataStore.edit { it[Keys.HEADPHONE_CORRECTION] = json.encodeToString(correction) }
+        dataStore.edit { it[Keys.HEADPHONE_CORRECTION] = json.encodeToString(correction.sanitized()) }
 
     suspend fun setCrossfeed(enabled: Boolean, level: CrossfeedLevel) =
         dataStore.edit {

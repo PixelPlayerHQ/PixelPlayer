@@ -161,10 +161,10 @@ internal class SleepTimerNotifier(
         manager.notify(NOTIFICATION_ID, builder.build())
     }
 
-    private fun command(action: String, minutes: Int = 0): PendingIntent = PendingIntent.getService(
+    private fun command(action: String, minutes: Int = 0): PendingIntent = PendingIntent.getBroadcast(
         context,
         action.hashCode(),
-        SleepTimerCommands.serviceIntent(context, action, minutes),
+        SleepTimerCommands.broadcastIntent(context, action, minutes),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 

@@ -90,11 +90,9 @@ fun HeadphoneCorrectionScreen(
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = 8.dp,
+                top = padding.calculateTopPadding() + 8.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(2.dp),

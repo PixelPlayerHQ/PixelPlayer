@@ -48,7 +48,7 @@ fun AlbumArtImage(
                 BitmapFactory.decodeByteArray(data, 0, data.size, options)
 
                 var inSampleSize = 1
-                val targetSizePx = (size.value * context.resources.displayMetrics.density).toInt()
+                val targetSizePx = (size.value * context.resources.displayMetrics.density).toInt().coerceAtLeast(1)
 
                 if (options.outHeight > targetSizePx || options.outWidth > targetSizePx) {
                     val halfHeight = options.outHeight / 2

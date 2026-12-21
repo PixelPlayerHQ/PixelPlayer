@@ -28,7 +28,16 @@ object SleepTimerCommands {
     /** The tile's first duration, before the user has ever chosen one. */
     const val DEFAULT_MINUTES = 30
 
+    /** Upper bound for sleep timer durations and extensions (24 hours), preventing Int overflow. */
+    const val MAX_MINUTES = 24 * 60
+
     val ACTIONS = setOf(ACTION_START, ACTION_PAUSE, ACTION_RESUME, ACTION_EXTEND, ACTION_CANCEL)
+
+    /** Broadcast targeting the non-exported [SleepTimerReceiver] for notification actions. */
+    fun broadcastIntent(context: Context, action: String, minutes: Int = 0): Intent =
+        Intent(context, SleepTimerReceiver::class.java)
+            .setAction(action)
+            .putExtra(EXTRA_MINUTES, minutes)
 
     fun serviceIntent(context: Context, action: String, minutes: Int = 0): Intent =
         Intent(context, MusicService::class.java)

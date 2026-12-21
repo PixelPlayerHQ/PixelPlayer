@@ -54,7 +54,14 @@ class RadioBrowserClient @Inject constructor(
      * GETs `https://<mirror>/<path>` with [query] and returns the body. Network errors and server
      * errors move on to the next mirror; a 4xx answer is the request's fault and is thrown as is.
      */
-    suspend fun get(path: String, query: Map<String, String> = emptyMap()): String = withContext(Dispatchers.IO) {
+    suspend fun get(path: String, query: Map<String, String> = emptyMap()): String =
+        get(path.trim('/').split('/').filter { it.isNotEmpty() }, query)
+
+    /**
+     * GETs `https://<mirror>/<pathSegments>` with [query], encoding each segment verbatim so
+     * caller-supplied ids cannot introduce `/` or `..` traversal.
+     */
+    suspend fun get(pathSegments: List<String>, query: Map<String, String> = emptyMap()): String = withContext(Dispatchers.IO) {
         val candidates = RadioBrowserServers.attemptOrder(
             hosts = discoverHosts(),
             current = currentHost,
@@ -64,7 +71,7 @@ class RadioBrowserClient @Inject constructor(
         var lastError: IOException? = null
         for (host in candidates) {
             try {
-                val body = execute(buildUrl(host, path, query))
+                val body = execute(buildUrl(host, pathSegments, query))
                 currentHost = host
                 failedAt.remove(host)
                 return@withContext body
@@ -89,13 +96,18 @@ class RadioBrowserClient @Inject constructor(
             if (!response.isSuccessful) {
                 throw RadioBrowserRequestException(response.code, "HTTP ${response.code} from ${url.host}")
             }
-            return response.body.string()
+            return readBoundedUtf8(response.body, MAX_RESPONSE_BYTES)
         }
     }
 
-    private fun buildUrl(host: String, path: String, query: Map<String, String>): HttpUrl {
+    internal fun buildUrl(host: String, pathSegments: List<String>, query: Map<String, String>): HttpUrl {
         val builder = HttpUrl.Builder().scheme("https").host(host)
-        path.trim('/').split('/').filter { it.isNotEmpty() }.forEach(builder::addPathSegment)
+        pathSegments.forEach { segment ->
+            require(segment.isNotEmpty() && segment != "." && segment != ".." && '/' !in segment && '\\' !in segment) {
+                "Invalid Radio Browser path segment: $segment"
+            }
+            builder.addPathSegment(segment)
+        }
         query.forEach { (key, value) -> builder.addQueryParameter(key, value) }
         return builder.build()
     }
@@ -124,15 +136,29 @@ class RadioBrowserClient @Inject constructor(
         .getOrDefault(emptyList())
 
     private fun lookUpHostsFromServerList(): List<String> = runCatching {
-        val url = buildUrl(RadioBrowserServers.DISCOVERY_HOST, "json/servers", emptyMap())
+        val url = buildUrl(RadioBrowserServers.DISCOVERY_HOST, listOf("json", "servers"), emptyMap())
         RadioBrowserServers.normalize(RadioBrowserParser.serverNames(execute(url)))
     }.onFailure { Timber.tag(TAG).w(it, "Radio Browser server list unavailable") }
         .getOrDefault(emptyList())
 
-    private companion object {
+    internal companion object {
         const val TAG = "RadioBrowser"
         const val FAILURE_COOL_DOWN_MS = 5 * 60 * 1000L
+        const val MAX_RESPONSE_BYTES = 4 * 1024 * 1024L
         const val USER_AGENT =
             "PixelPlayer/${BuildConfig.VERSION_NAME} (Android; +https://github.com/PixelPlayerHQ/PixelPlayer)"
+
+        /** Reads at most [maxBytes] from [body] as UTF-8, rejecting oversized payloads before OOM. */
+        fun readBoundedUtf8(body: okhttp3.ResponseBody, maxBytes: Long = MAX_RESPONSE_BYTES): String {
+            val declaredLength = body.contentLength()
+            if (declaredLength > maxBytes) {
+                throw IOException("Radio Browser response too large: $declaredLength bytes")
+            }
+            val source = body.source()
+            if (source.request(maxBytes + 1)) {
+                throw IOException("Radio Browser response exceeded $maxBytes bytes")
+            }
+            return source.readUtf8()
+        }
     }
 }

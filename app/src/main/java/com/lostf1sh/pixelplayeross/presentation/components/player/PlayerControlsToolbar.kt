@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostf1sh.pixelplayeross.presentation.components.TimerOptionsBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import kotlinx.collections.immutable.ImmutableList
 
 /** One secondary player control: a toggle when it has an on state, else an action. */
 @Immutable
@@ -57,7 +58,7 @@ internal class PlayerToolbarAction(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlayerControlsToolbar(
-    actions: List<PlayerToolbarAction>,
+    actions: ImmutableList<PlayerToolbarAction>,
     containerColor: Color,
     contentColor: Color,
     modifier: Modifier = Modifier
@@ -112,9 +113,11 @@ internal fun PlayerControlsToolbar(
                             checked = action.checked,
                             onCheckedChange = { action.onClick() },
                             enabled = action.enabled,
-                            shapes = when (index) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                lastVisibleIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            shapes = when {
+                                layout.visibleCount <= 1 && actions.size == 1 ->
+                                    ToggleButtonDefaults.shapesFor(ToolbarHeight)
+                                index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                index == lastVisibleIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
                             colors = ToggleButtonDefaults.colors(

@@ -545,6 +545,14 @@ class MusicService : MediaLibraryService() {
         controller.initialize()
         sleepTimerController.attach()
         sleepTimerNotifier.attach()
+        sleepTimerSession.attachCommandHandlers(
+            onCommand = { command, minutes ->
+                serviceScope.launch { sleepTimerController.handleCommand(command, minutes) }
+            },
+            onDismissed = {
+                serviceScope.launch { sleepTimerNotifier.onDismissed() }
+            },
+        )
         lyricsWidgetUpdater.attach()
         keepPlayingController.attach(engine, serviceScope)
         abLoopController.attach()
@@ -1235,17 +1243,6 @@ class MusicService : MediaLibraryService() {
                     player.repeatMode = newMode
                     requestWidgetFullUpdate(force = true)
                 }
-                ACTION_SLEEP_TIMER_EXPIRED -> {
-                    Timber.tag(TAG).d("Sleep timer backstop alarm received.")
-                    sleepTimerController.onDurationExpired()
-                }
-                in SleepTimerCommands.ACTIONS -> {
-                    sleepTimerController.handleCommand(
-                        action,
-                        intent.getIntExtra(SleepTimerCommands.EXTRA_MINUTES, 0)
-                    )
-                }
-                SleepTimerCommands.ACTION_DISMISSED -> sleepTimerNotifier.onDismissed()
             }
         }
         if (autoPlayTrigger != null) {
@@ -1364,6 +1361,7 @@ class MusicService : MediaLibraryService() {
             runDestroyStep("unregister headset monitor") { unregisterHeadsetReconnectMonitor() }
             replayGainProcessor.cancel()
 
+            runDestroyStep("detach sleep timer handlers") { sleepTimerSession.detachCommandHandlers() }
             runDestroyStep("release sleep timer") { sleepTimerController.release() }
             runDestroyStep("remove sleep timer notification") { sleepTimerNotifier.release() }
             runDestroyStep("release lyrics widget updater") { lyricsWidgetUpdater.release() }
@@ -1626,6 +1624,7 @@ class MusicService : MediaLibraryService() {
         }
 
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
+            lyricsWidgetUpdater.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             val activePlayer = mediaSession?.player ?: engine.masterPlayer

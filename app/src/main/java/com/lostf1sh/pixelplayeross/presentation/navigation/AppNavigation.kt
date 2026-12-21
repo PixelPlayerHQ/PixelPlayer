@@ -622,7 +622,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioScreen(
                             onBack = { navController.popBackStack() },
@@ -639,7 +639,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.HeadphoneCorrectionScreen(
                             onBack = { navController.popBackStack() },

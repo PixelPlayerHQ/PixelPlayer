@@ -76,6 +76,7 @@ class LoudnessStore internal constructor(private val file: File) {
     private val albumLufs = ConcurrentHashMap<Long, Double>()
     private val skipped = ConcurrentHashMap<String, SkippedSong>()
     private val lock = Any()
+    private val writeLock = Any()
 
     @Volatile
     private var loaded = false
@@ -158,22 +159,30 @@ class LoudnessStore internal constructor(private val file: File) {
 
     /** Writes the cache atomically: a crash mid-write leaves the previous file intact. */
     fun save() {
-        val snapshot = synchronized(lock) {
-            LoudnessCacheFile(
-                tracks = byId.values.toList(),
-                skipped = skipped.values.toList(),
-                albums = HashMap(albumLufs),
-            )
-        }
-        runCatching {
-            file.parentFile?.mkdirs()
-            val temp = File(file.parentFile, "${file.name}.tmp")
-            temp.writeText(json.encodeToString(LoudnessCacheFile.serializer(), snapshot))
-            if (!temp.renameTo(file)) {
-                file.delete()
-                check(temp.renameTo(file)) { "Could not replace ${file.name}" }
+        synchronized(writeLock) {
+            val snapshot = synchronized(lock) {
+                LoudnessCacheFile(
+                    tracks = byId.values.toList(),
+                    skipped = skipped.values.toList(),
+                    albums = HashMap(albumLufs),
+                )
             }
-        }.onFailure { Timber.tag(TAG).w(it, "Failed to save loudness cache") }
+            runCatching {
+                val parent = file.parentFile
+                parent?.mkdirs()
+                val temp = File.createTempFile("${file.name}.", ".tmp", parent)
+                try {
+                    temp.writeText(json.encodeToString(LoudnessCacheFile.serializer(), snapshot))
+                    if (!temp.renameTo(file)) {
+                        file.delete()
+                        check(temp.renameTo(file)) { "Could not replace ${file.name}" }
+                    }
+                } catch (e: Exception) {
+                    temp.delete()
+                    throw e
+                }
+            }.onFailure { Timber.tag(TAG).w(it, "Failed to save loudness cache") }
+        }
     }
 
     private companion object {

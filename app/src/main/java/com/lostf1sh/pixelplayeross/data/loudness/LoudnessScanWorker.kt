@@ -14,6 +14,8 @@ import dagger.assisted.AssistedInject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
@@ -34,38 +36,40 @@ class LoudnessScanWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
-        if (!userPreferencesRepository.loudnessAnalysisEnabledFlow.first()) return@withContext Result.success()
-        store.load()
+        scanMutex.withLock {
+            if (!userPreferencesRepository.loudnessAnalysisEnabledFlow.first()) return@withLock Result.success()
+            store.load()
 
-        val songs = musicRepository.getAllSongsOnce().filter(::isLocalFile)
-        store.retainSongs(songs.mapTo(HashSet()) { it.id })
+            val songs = musicRepository.getAllSongsOnce().filter(::isLocalFile)
+            store.retainSongs(songs.mapTo(HashSet()) { it.id })
 
-        val pending = songs.filter { song ->
-            val file = File(song.path)
-            if (!file.isFile) return@filter false
-            val measured = store.entryForSong(song.id)
-            if (measured != null && measured.path == song.path && measured.matches(file)) return@filter false
-            store.skippedSong(song.id)?.matches(file) != true
-        }
-        Timber.tag(TAG).d("Loudness scan: %d of %d local songs to check", pending.size, songs.size)
-
-        var done = 0
-        setProgress(progressData(done, pending.size))
-        try {
-            for (song in pending) {
-                ensureActive()
-                measure(song)
-                done++
-                if (done % SAVE_EVERY == 0) {
-                    store.save()
-                    setProgress(progressData(done, pending.size))
-                }
+            val pending = songs.filter { song ->
+                val file = File(song.path)
+                if (!file.isFile) return@filter false
+                val measured = store.entryForSong(song.id)
+                if (measured != null && measured.path == song.path && measured.matches(file)) return@filter false
+                store.skippedSong(song.id)?.matches(file) != true
             }
-        } finally {
-            store.replaceAlbumLoudness(computeAlbumLoudness(songs, store::entryForSong))
-            store.save()
+            Timber.tag(TAG).d("Loudness scan: %d of %d local songs to check", pending.size, songs.size)
+
+            var done = 0
+            setProgress(progressData(done, pending.size))
+            try {
+                for (song in pending) {
+                    ensureActive()
+                    measure(song)
+                    done++
+                    if (done % SAVE_EVERY == 0) {
+                        store.save()
+                        setProgress(progressData(done, pending.size))
+                    }
+                }
+            } finally {
+                store.replaceAlbumLoudness(computeAlbumLoudness(songs, store::entryForSong))
+                store.save()
+            }
+            Result.success()
         }
-        Result.success()
     }
 
     private suspend fun measure(song: Song) {
@@ -101,6 +105,7 @@ class LoudnessScanWorker @AssistedInject constructor(
     companion object {
         private const val TAG = "LoudnessScanWorker"
         private const val SAVE_EVERY = 10
+        private val scanMutex = Mutex()
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"
 

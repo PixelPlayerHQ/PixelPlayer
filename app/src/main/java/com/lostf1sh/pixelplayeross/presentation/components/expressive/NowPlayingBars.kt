@@ -12,6 +12,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import com.lostf1sh.pixelplayeross.presentation.utils.rememberSystemAnimationsEnabled
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.isActive
@@ -29,9 +30,10 @@ fun NowPlayingBars(
     modifier: Modifier = Modifier,
     bars: Int = 3,
 ) {
+    val animationsEnabled = rememberSystemAnimationsEnabled()
     val phase = remember { Animatable(0f) }
-    LaunchedEffect(isPlaying) {
-        if (!isPlaying) return@LaunchedEffect
+    LaunchedEffect(isPlaying, animationsEnabled) {
+        if (!isPlaying || !animationsEnabled) return@LaunchedEffect
         while (isActive) {
             val start = phase.value % FullTurn
             phase.snapTo(start)

@@ -120,18 +120,37 @@ internal fun WaveformSeekbar(
             .drawWithCache {
                 val trackStart = edgePaddingPx.coerceIn(0f, size.width / 2f)
                 val trackWidth = (size.width - 2f * trackStart).coerceAtLeast(0f)
-                val bars = buildBarPath(
-                    waveform = waveform,
-                    growth = reveal.value,
-                    trackStart = trackStart,
-                    trackWidth = trackWidth,
-                    height = size.height,
-                    barWidth = barWidthPx,
-                    barGap = barGapPx
-                )
+                val hasGeometry = trackWidth >= barWidthPx && size.height > 0f
+                val barCount = if (hasGeometry) {
+                    ((trackWidth + barGapPx) / (barWidthPx + barGapPx)).toInt().coerceAtLeast(1)
+                } else {
+                    0
+                }
+                val pitch = if (barCount > 1) (trackWidth - barWidthPx) / (barCount - 1) else 0f
+                val levels = if (hasGeometry) waveform?.let { displayLevels(it.rms, barCount) } else null
+                val minHeight = maxOf(barWidthPx, size.height * MinBarFraction)
+                val barCorner = CornerRadius(barWidthPx / 2f)
+                val bars = Path()
+                var lastGrowth = Float.NaN
                 val playheadCorner = CornerRadius(playheadWidthPx / 2f)
                 onDrawBehind {
-                    if (!isVisible || bars == null) return@onDrawBehind
+                    if (!isVisible || !hasGeometry) return@onDrawBehind
+                    val growth = reveal.value
+                    if (growth != lastGrowth) {
+                        fillBarPath(
+                            path = bars,
+                            levels = levels,
+                            growth = growth,
+                            barCount = barCount,
+                            pitch = pitch,
+                            trackStart = trackStart,
+                            height = size.height,
+                            minHeight = minHeight,
+                            barWidth = barWidthPx,
+                            corner = barCorner
+                        )
+                        lastGrowth = growth
+                    }
                     val playedX = trackStart + trackWidth * normalizedSeekValue(value())
                     drawPath(bars, inactiveTrackColor)
                     if (playedX > trackStart) {
@@ -153,26 +172,23 @@ internal fun WaveformSeekbar(
 }
 
 /**
- * One path holding every bar: as many [barWidth]-wide bars as fit with at least [barGap] between
- * them, spread to fill the track exactly. Heights come from the waveform's RMS scaled by [growth];
- * without a waveform every bar sits at the minimum height.
+ * Reuses [path] to hold every bar: [barCount] bars of [barWidth] spread evenly across the track.
+ * Heights come from the cached resampled [levels] scaled by [growth]; without levels every bar sits
+ * at [minHeight].
  */
-private fun buildBarPath(
-    waveform: Waveform?,
+private fun fillBarPath(
+    path: Path,
+    levels: FloatArray?,
     growth: Float,
+    barCount: Int,
+    pitch: Float,
     trackStart: Float,
-    trackWidth: Float,
     height: Float,
+    minHeight: Float,
     barWidth: Float,
-    barGap: Float
-): Path? {
-    if (trackWidth < barWidth || height <= 0f) return null
-    val barCount = ((trackWidth + barGap) / (barWidth + barGap)).toInt().coerceAtLeast(1)
-    val pitch = if (barCount > 1) (trackWidth - barWidth) / (barCount - 1) else 0f
-    val levels = waveform?.let { displayLevels(it.rms, barCount) }
-    val minHeight = maxOf(barWidth, height * MinBarFraction)
-    val corner = CornerRadius(barWidth / 2f)
-    val path = Path()
+    corner: CornerRadius
+) {
+    path.rewind()
     for (index in 0 until barCount) {
         val level = levels?.get(index)?.times(growth) ?: 0f
         // The expressive spring overshoots; keep bars inside the seek bar.
@@ -181,7 +197,6 @@ private fun buildBarPath(
         val top = (height - barHeight) / 2f
         path.addRoundRect(RoundRect(left, top, left + barWidth, top + barHeight, corner))
     }
-    return path
 }
 
 /**

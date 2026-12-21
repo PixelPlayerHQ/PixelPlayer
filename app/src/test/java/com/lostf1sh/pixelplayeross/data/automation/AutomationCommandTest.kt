@@ -1,6 +1,11 @@
 package com.lostf1sh.pixelplayeross.data.automation
 
+import android.os.BadParcelableException
+import android.os.Bundle
 import com.google.common.truth.Truth.assertThat
+import io.mockk.every
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.jupiter.api.Test
 
 class AutomationCommandTest {
@@ -46,5 +51,24 @@ class AutomationCommandTest {
     fun `smart mix defaults its length`() {
         assertThat(parse(AutomationCommand.ACTION_SMART_MIX, "prompt" to "focus music"))
             .isEqualTo(AutomationCommand.SmartMix("focus music", AutomationCommand.DEFAULT_MIX_LENGTH))
+    }
+
+    @Test
+    fun `poisoned parcelable extras return null instead of crashing`() {
+        val poisonedBundle = mockk<Bundle>()
+        @Suppress("DEPRECATION")
+        every { poisonedBundle.get(any()) } throws BadParcelableException("Unknown parcelable")
+        every { poisonedBundle.getString(any()) } throws BadParcelableException("Unknown parcelable")
+
+        assertThat(AutomationCommand.fromIntent(AutomationCommand.ACTION_PLAY_PLAYLIST, poisonedBundle)).isNull()
+        assertThat(AutomationCommand.fromBundle(poisonedBundle)).isNull()
+    }
+
+    @Test
+    fun `unknown action returns null without reading extras bundle`() {
+        val untouchedBundle = mockk<Bundle>()
+        assertThat(AutomationCommand.fromIntent("com.evil.UNKNOWN", untouchedBundle)).isNull()
+        @Suppress("DEPRECATION")
+        verify(exactly = 0) { untouchedBundle.get(any()) }
     }
 }

@@ -123,6 +123,15 @@ abstract class CloudStreamProxy<K : Any>(
 
     fun isReady(): Boolean = actualPort > 0
 
+    /** True only for loopback URLs served by this proxy's currently bound port. */
+    fun isProxyUri(uri: Uri): Boolean {
+        val port = actualPort
+        return port > 0 &&
+            uri.scheme.equals("http", ignoreCase = true) &&
+            uri.host == "127.0.0.1" &&
+            uri.port == port
+    }
+
     fun startIfNeeded() {
         if (isReady() || startJob?.isActive == true) return
         start()

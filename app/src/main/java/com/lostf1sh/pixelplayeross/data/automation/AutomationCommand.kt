@@ -135,13 +135,22 @@ sealed interface AutomationCommand {
             }
         }
 
-        /** Parses a broadcast's [action] and [extras]. */
-        fun fromIntent(action: String?, extras: Bundle?): AutomationCommand? =
-            parse(action) { key -> extras?.let { readExtra(it, key) } }
+        /** Parses a broadcast's [action] and [extras], catching malformed/poisoned Bundles safely. */
+        fun fromIntent(action: String?, extras: Bundle?): AutomationCommand? {
+            if (action == null || action !in ACTIONS) return null
+            return try {
+                parse(action) { key -> extras?.let { readExtra(it, key) } }
+            } catch (_: RuntimeException) {
+                null
+            }
+        }
 
-        /** Parses what [toBundle] wrote. */
-        fun fromBundle(bundle: Bundle): AutomationCommand? =
+        /** Parses what [toBundle] wrote, catching malformed/poisoned Bundles safely. */
+        fun fromBundle(bundle: Bundle): AutomationCommand? = try {
             parse(bundle.getString(KEY_ACTION)) { key -> readExtra(bundle, key) }
+        } catch (_: RuntimeException) {
+            null
+        }
 
         @Suppress("DEPRECATION") // Typed getters would reject extras sent as a different type.
         private fun readExtra(bundle: Bundle, key: String): Any? = bundle.get(key)

@@ -22,8 +22,8 @@ import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
-import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import okhttp3.OkHttpClient
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlaybackException
@@ -401,7 +401,8 @@ class DualPlayerEngine @Inject constructor(
     private val navidromeStreamProxy: NavidromeStreamProxy,
     private val jellyfinStreamProxy: com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinStreamProxy,
     private val cloudOfflineRepository: CloudOfflineRepository,
-    private val equalizerManager: EqualizerManager
+    private val equalizerManager: EqualizerManager,
+    private val okHttpClient: OkHttpClient,
 ) {
     private companion object {
         // A local file reaches READY in ~100ms with a working output path, so 1.5s of
@@ -1572,8 +1573,15 @@ class DualPlayerEngine @Inject constructor(
             }
         }
         
-        // Internet radio streams often redirect between http and https.
-        val httpDataSourceFactory = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)
+        // Internet radio streams may redirect between http and https; SafeHttpDataSource validates
+        // every hop and DNS resolution against private/loopback ranges while allowing our own
+        // CloudStreamProxy loopback ports.
+        val httpDataSourceFactory = SafeHttpDataSource.Factory(
+            baseClient = okHttpClient,
+            isAllowedLoopbackUri = { uri ->
+                navidromeStreamProxy.isProxyUri(uri) || jellyfinStreamProxy.isProxyUri(uri)
+            },
+        )
         val dataSourceFactory = DefaultDataSource.Factory(context, httpDataSourceFactory)
         val resolvingFactory = ResolvingDataSource.Factory(dataSourceFactory, resolver)
         val extractorsFactory = DefaultExtractorsFactory()

@@ -129,6 +129,7 @@ class EqualizerDsp {
     private var releaseAlpha = 0.0
     private var linearGain = 1.0
     private var limiterGain = 1.0
+    private var lastNightGain = 1.0
     private var appliedSettings: AudioEffectsSettings? = null
 
     /** True when processing would not change the signal. */
@@ -178,6 +179,7 @@ class EqualizerDsp {
         configureCrossfeed()
         crossfeed.reset()
         nightCompressor.reset()
+        lastNightGain = 1.0
     }
 
     /** Processes [frameCount] interleaved frames in place; samples are full scale ±1. */
@@ -361,7 +363,10 @@ class EqualizerDsp {
             when (p) {
                 GAIN -> linearGain = dbToLinear(next)
                 CROSSFEED -> if (next == 0.0) crossfeed.reset()
-                NIGHT -> if (next == 0.0) nightCompressor.reset()
+                NIGHT -> if (next == 0.0) {
+                    nightCompressor.reset()
+                    lastNightGain = 1.0
+                }
                 CROSSFEED_LOG_HZ, CROSSFEED_FEED -> crossfeedLevelChanged = true
             }
         }
@@ -425,6 +430,16 @@ class EqualizerDsp {
         val nightThreshold = current[NIGHT_THRESHOLD]
         val nightSlope = current[NIGHT_SLOPE]
         val nightMakeup = current[NIGHT_MAKEUP]
+        // Evaluate log10/pow once per block (<= 32 frames, ~0.67 ms at 48 kHz) and ramp smoothly
+        // across the block while still advancing the peak envelope on every frame.
+        val blockTargetNightGain = if (nightMix != 0.0) {
+            dbToLinear(nightMix * nightCompressor.currentGainDb(nightThreshold, nightSlope, nightMakeup))
+        } else {
+            1.0
+        }
+        val nightStartGain = lastNightGain
+        val nightStep = if (nightMix != 0.0 && frames > 0) (blockTargetNightGain - nightStartGain) / frames else 0.0
+        var nightGain = nightStartGain
         var i = start * channels
         repeat(frames) {
             if (widen) {
@@ -441,7 +456,8 @@ class EqualizerDsp {
                 peak = max(peak, abs(v))
             }
             if (nightMix != 0.0) {
-                val nightGain = dbToLinear(nightMix * nightCompressor.gainDb(peak, nightThreshold, nightSlope, nightMakeup))
+                nightCompressor.observe(peak)
+                nightGain += nightStep
                 for (ch in i until i + channels) samples[ch] *= nightGain
                 peak *= nightGain
             }
@@ -458,6 +474,7 @@ class EqualizerDsp {
             }
             i += channels
         }
+        if (nightMix != 0.0) lastNightGain = blockTargetNightGain
     }
 
     private fun dbToLinear(db: Double): Double = 10.0.pow(db / 20)

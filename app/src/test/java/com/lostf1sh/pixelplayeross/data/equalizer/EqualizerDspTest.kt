@@ -268,6 +268,24 @@ class EqualizerDspTest {
         assertThat(largestStepAtSwitch(before, after)).isLessThan(CLICK_THRESHOLD)
     }
 
+    @Test
+    fun headphoneCorrectionSanitized_clampsNonFinitePreampAndExcessFilters() {
+        val dirty = HeadphoneCorrection(
+            enabled = true,
+            profile = profile.copy(
+                preampDb = Double.NaN,
+                filters = List(25) { ParametricFilter(ParametricFilterType.PEAKING, 1_000.0, 50.0, 0.0) },
+            ),
+        )
+        val clean = dirty.sanitized()
+        assertThat(clean.profile!!.preampDb).isEqualTo(0.0)
+        assertThat(clean.profile!!.filters).hasSize(EqualizerDsp.MAX_CORRECTION_FILTERS)
+        assertThat(clean.profile!!.filters.first().gainDb).isEqualTo(ParametricFilter.MAX_GAIN_DB)
+
+        val positive = dirty.copy(profile = profile.copy(preampDb = 12.0)).sanitized()
+        assertThat(positive.profile!!.preampDb).isEqualTo(0.0)
+    }
+
     /**
      * Largest second difference of the left channel after switching from [before] to [after]
      * mid-way through a hard-panned 200 Hz sine. A smooth sine of amplitude 0.5 stays near

@@ -35,6 +35,8 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +61,7 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MicExternalOn
 import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Speaker
@@ -93,6 +96,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1363,6 +1367,10 @@ private fun PlaylistFormContent(
                                   )
                              }
                          }
+                         CustomCoverColorSwatch(
+                             customColor = selectedColor?.takeIf { it !in colors },
+                             onColorChange = onColorChange
+                         )
                      }
                      
                      Spacer(Modifier.height(8.dp))
@@ -1597,4 +1605,183 @@ fun ThickSlider(
 
 fun getThemeContentColor(colorArgb: Int, scheme: androidx.compose.material3.ColorScheme): Color {
     return resolvePlaylistCoverContentColor(colorArgb, scheme)
+}
+
+/**
+ * The last swatch of the cover color row: opens [CustomCoverColorDialog], and shows the picked
+ * color while it is [customColor] (a color that is none of the theme swatches).
+ */
+@Composable
+private fun CustomCoverColorSwatch(
+    customColor: Int?,
+    onColorChange: (Int) -> Unit
+) {
+    var showDialog by remember { mutableStateOf(false) }
+    val isSelected = customColor != null
+    val cornerRadius by animateDpAsState(targetValue = if (isSelected) 12.dp else 24.dp, label = "CustomColorCornerRadius")
+    val shape = RoundedCornerShape(cornerRadius)
+    Box(
+        modifier = Modifier
+            .size(52.dp)
+            .clip(shape)
+            .background(customColor?.let { Color(it) } ?: MaterialTheme.colorScheme.surfaceContainer)
+            .border(
+                width = if (isSelected) 3.dp else 1.dp,
+                color = customColor?.let { Color(it) } ?: MaterialTheme.colorScheme.outlineVariant,
+                shape = shape
+            )
+            .clickable { showDialog = true },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Palette,
+            contentDescription = stringResource(R.string.oss_playlist_custom_color),
+            tint = customColor?.let { getThemeContentColor(it, MaterialTheme.colorScheme) }
+                ?: MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+    if (showDialog) {
+        CustomCoverColorDialog(
+            initialColorArgb = customColor ?: MaterialTheme.colorScheme.primary.toArgb(),
+            onDismiss = { showDialog = false },
+            onConfirm = { argb ->
+                onColorChange(argb)
+                showDialog = false
+            }
+        )
+    }
+}
+
+private fun hexOf(argb: Int): String = String.format(Locale.US, "%06X", argb and 0xFFFFFF)
+
+/**
+ * HSV sliders and a hex field, kept in sync both ways, for a playlist cover color. Cover colors
+ * are stored as arbitrary ARGB ints, so any color the dialog produces can be saved as-is.
+ */
+@Composable
+private fun CustomCoverColorDialog(
+    initialColorArgb: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    val initialHsv = remember { FloatArray(3).also { android.graphics.Color.colorToHSV(initialColorArgb, it) } }
+    var hue by remember { mutableFloatStateOf(initialHsv[0]) }
+    var saturation by remember { mutableFloatStateOf(initialHsv[1]) }
+    var brightness by remember { mutableFloatStateOf(initialHsv[2]) }
+    var hexText by remember { mutableStateOf(hexOf(initialColorArgb)) }
+    val currentArgb = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation, brightness))
+    // Until the field holds six hex digits the sliders keep the last valid color, but Done waits.
+    val hexValid = hexText.length == 6
+
+    fun applyHsv(h: Float, s: Float, v: Float) {
+        hue = h
+        saturation = s
+        brightness = v
+        hexText = hexOf(android.graphics.Color.HSVToColor(floatArrayOf(h, s, v)))
+    }
+
+    Dialog(onDismissRequest = onDismiss) {
+        // Bounded by the window so short or landscape windows scroll the body instead of pushing
+        // the actions off-screen.
+        BoxWithConstraints {
+            ElevatedCard(
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.heightIn(max = maxHeight * 0.92f)
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.oss_playlist_custom_color),
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(64.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(currentArgb))
+                        )
+                        ColorChannelSlider(
+                            label = stringResource(R.string.oss_playlist_custom_color_hue),
+                            value = hue,
+                            onValueChange = { applyHsv(it, saturation, brightness) },
+                            valueRange = 0f..360f
+                        )
+                        ColorChannelSlider(
+                            label = stringResource(R.string.oss_playlist_custom_color_saturation),
+                            value = saturation,
+                            onValueChange = { applyHsv(hue, it, brightness) },
+                            valueRange = 0f..1f
+                        )
+                        ColorChannelSlider(
+                            label = stringResource(R.string.oss_playlist_custom_color_brightness),
+                            value = brightness,
+                            onValueChange = { applyHsv(hue, saturation, it) },
+                            valueRange = 0f..1f
+                        )
+                        OutlinedTextField(
+                            value = hexText,
+                            onValueChange = { input ->
+                                hexText = input.filter { it.isDigit() || it in 'a'..'f' || it in 'A'..'F' }
+                                    .take(6)
+                                    .uppercase(Locale.US)
+                                if (hexText.length == 6) {
+                                    val hsv = FloatArray(3)
+                                    android.graphics.Color.colorToHSV(0xFF000000.toInt() or hexText.toInt(16), hsv)
+                                    hue = hsv[0]
+                                    saturation = hsv[1]
+                                    brightness = hsv[2]
+                                }
+                            },
+                            label = { Text(stringResource(R.string.oss_playlist_custom_color_hex)) },
+                            prefix = { Text("#") },
+                            isError = !hexValid,
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Button(
+                            onClick = { onConfirm(currentArgb) },
+                            enabled = hexValid
+                        ) {
+                            Text(stringResource(R.string.presentation_batch_f_done))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColorChannelSlider(
+    label: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        ThickSlider(value = value, onValueChange = onValueChange, valueRange = valueRange)
+    }
 }

@@ -84,6 +84,19 @@ private const val SONG_LIST_PROJECTION = """
     mb_recording_id, mb_release_id, mb_artist_id
 """
 
+private const val ARTIST_SONGS_QUERY = """
+    SELECT """ + SONG_LIST_PROJECTION + """
+    FROM (
+        SELECT id AS song_id FROM songs WHERE artist_id = :artistId
+        UNION
+        SELECT id AS song_id FROM songs WHERE album_artist_id = :artistId
+        UNION
+        SELECT song_id FROM song_artist_cross_ref WHERE artist_id = :artistId
+    ) AS artist_songs
+    CROSS JOIN songs ON songs.id = artist_songs.song_id
+    ORDER BY songs.title ASC
+"""
+
 private const val LIBRARY_SONG_ORDER = """
     CASE WHEN :sortOrder = 'song_default_order' THEN track_number END ASC,
     CASE WHEN :sortOrder = 'song_title_az' THEN title END COLLATE NOCASE ASC,
@@ -469,6 +482,11 @@ interface MusicDao {
     @Query("SELECT DISTINCT parent_directory_path FROM songs")
     fun getDistinctParentDirectoriesFlow(): Flow<List<String>>
 
+    // Song-list reads that can return more rows than one CursorWindow holds carry @Transaction.
+    // Outside a transaction every window refill re-runs the query on a fresh snapshot, so a sync
+    // deleting songs in between leaves the cursor short and crashes with
+    // "Couldn't read row N from CursorWindow" (#272, #369).
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -479,9 +497,11 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs WHERE id IN (:songIds)")
     suspend fun getSongsByIdsListSimple(songIds: List<Long>): List<SongEntity>
 
+    @Transaction
     @Query("SELECT * FROM songs WHERE id IN (:songIds)")
     suspend fun getSongsByIdsForSync(songIds: List<Long>): List<SongEntity>
 
@@ -532,6 +552,7 @@ interface MusicDao {
     )
     suspend fun getSongByPath(path: String): SongEntity?
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE id IN (:songIds)
@@ -543,6 +564,7 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("""
         SELECT * FROM songs
         WHERE album_id = :albumId
@@ -555,9 +577,11 @@ interface MusicDao {
     """)
     fun getSongsByAlbumId(albumId: Long): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("SELECT * FROM songs WHERE artist_id = :artistId ORDER BY title ASC")
     fun getSongsByArtistId(artistId: Long): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
@@ -571,6 +595,7 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -666,6 +691,7 @@ interface MusicDao {
      * Returns random songs for efficient shuffle without loading all songs into memory.
      * Uses SQLite RANDOM() for true randomness.
      */
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -691,9 +717,7 @@ interface MusicDao {
         applyDirectoryFilter: Boolean = false
     ): SongEntity?
 
-    // A whole-library read spans several CursorWindows. Outside a transaction every window
-    // refill re-runs the query on a fresh snapshot, so a sync deleting songs in between
-    // leaves the cursor short and crashes with "Couldn't read row N" (#272).
+    // A whole-library read spans several CursorWindows, so it runs in a transaction (#272).
     // Lyrics are left out: a single long lyric can outgrow a CursorWindow, and the whole
     // library would hold every lyric in memory. Callers that need them load the song by id.
     @Transaction
@@ -720,6 +744,7 @@ interface MusicDao {
         applyDirectoryFilter: Boolean = false
     ): Flow<Boolean>
 
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -865,6 +890,7 @@ interface MusicDao {
         secondarySortOrder: String? = null
     ): PagingSource<Int, SongEntity>
 
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -940,6 +966,7 @@ interface MusicDao {
     /**
      * Returns all favorite songs as a list (for playback queue when shuffling).
      */
+    @Transaction
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
@@ -963,6 +990,7 @@ interface MusicDao {
         filterMode: Int
     ): List<SongEntity>
 
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -1061,6 +1089,7 @@ interface MusicDao {
     /**
      * Search songs with a result limit for non-paginated contexts (FTS).
      */
+    @Transaction
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
@@ -1359,6 +1388,7 @@ interface MusicDao {
     """)
     suspend fun getLocalAlbumGroupingSources(albumIds: List<Long>): List<LocalAlbumGroupingSource>
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs WHERE source_type = 0 AND album_id IN (:albumIds)")
     suspend fun getLocalSongsByAlbumIdsForSync(albumIds: List<Long>): List<SongEntity>
 
@@ -1581,6 +1611,7 @@ interface MusicDao {
      * Values holding a NUL, such as an ID3v2.4 "Rock<NUL>Pop" list, are always returned: SQLite's
      * LIKE stops reading at the first NUL, so "%Pop%" alone would miss that song.
      */
+    @Transaction
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -1599,6 +1630,7 @@ interface MusicDao {
      * or any value holding a NUL, which SQLite can neither trim nor LIKE-match past. Callers keep
      * the rows whose value splits into no genre at all.
      */
+    @Transaction
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -1781,6 +1813,7 @@ interface MusicDao {
     @Query("UPDATE songs SET lyrics = NULL")
     suspend fun resetAllLyrics()
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs")
     suspend fun getAllSongsList(): List<SongEntity>
 
@@ -1854,34 +1887,17 @@ interface MusicDao {
      * such as "Various Artists" empty. UNION deduplicates songs matched through several roles.
      * Each branch resolves through an index (artist_id, album_artist_id, cross-ref artist_id)
      * and CROSS JOIN keeps SQLite from scanning every song, as in [getLocalArtistDirectories].
+     * Lyrics are left out, as in [getAllSongs].
      */
-    @Query("""
-        SELECT songs.* FROM (
-            SELECT id AS song_id FROM songs WHERE artist_id = :artistId
-            UNION
-            SELECT id AS song_id FROM songs WHERE album_artist_id = :artistId
-            UNION
-            SELECT song_id FROM song_artist_cross_ref WHERE artist_id = :artistId
-        ) AS artist_songs
-        CROSS JOIN songs ON songs.id = artist_songs.song_id
-        ORDER BY songs.title ASC
-    """)
+    @Transaction
+    @Query(ARTIST_SONGS_QUERY)
     fun getSongsForArtist(artistId: Long): Flow<List<SongEntity>>
 
     /**
      * Get all songs for a specific artist (one-shot). Same union as [getSongsForArtist].
      */
-    @Query("""
-        SELECT songs.* FROM (
-            SELECT id AS song_id FROM songs WHERE artist_id = :artistId
-            UNION
-            SELECT id AS song_id FROM songs WHERE album_artist_id = :artistId
-            UNION
-            SELECT song_id FROM song_artist_cross_ref WHERE artist_id = :artistId
-        ) AS artist_songs
-        CROSS JOIN songs ON songs.id = artist_songs.song_id
-        ORDER BY songs.title ASC
-    """)
+    @Transaction
+    @Query(ARTIST_SONGS_QUERY)
     suspend fun getSongsForArtistList(artistId: Long): List<SongEntity>
 
     /**

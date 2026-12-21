@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.data.keepplaying
 
+import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.DailyMixManager.SongEngagementStats
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -81,5 +83,42 @@ class KeepPlayingPolicyTest {
         assertThat(KeepPlayingSource.of(song("1").copy(navidromeId = "n1"))).isEqualTo(KeepPlayingSource.NAVIDROME)
         assertThat(KeepPlayingSource.of(song("2").copy(jellyfinId = "j1"))).isEqualTo(KeepPlayingSource.JELLYFIN)
         assertThat(KeepPlayingSource.of(song("3"))).isEqualTo(KeepPlayingSource.LOCAL)
+    }
+
+    @Test
+    fun `upcomingAddedIndicesDescending respects shuffle order when clearing added songs`() {
+        // Play order under shuffle: [3, 1, 0, 2]; currently at index 1.
+        // Upcoming in shuffle order are indices 0 and 2 (NOT index 3 which already played).
+        val shuffledOrder = listOf(3, 1, 0, 2)
+        val timeline = object : Timeline() {
+            override fun getWindowCount(): Int = shuffledOrder.size
+            override fun getPeriodCount(): Int = shuffledOrder.size
+            override fun getWindow(windowIndex: Int, window: Window, defaultPositionProjectionUs: Long): Window = window
+            override fun getPeriod(periodIndex: Int, period: Period, setIds: Boolean): Period = period
+            override fun getIndexOfPeriod(uid: Any): Int = C.INDEX_UNSET
+            override fun getUidOfPeriod(periodIndex: Int): Any = periodIndex
+            override fun getNextWindowIndex(windowIndex: Int, repeatMode: Int, shuffleModeEnabled: Boolean): Int {
+                if (!shuffleModeEnabled) return super.getNextWindowIndex(windowIndex, repeatMode, false)
+                val pos = shuffledOrder.indexOf(windowIndex)
+                return if (pos < 0 || pos + 1 >= shuffledOrder.size) C.INDEX_UNSET else shuffledOrder[pos + 1]
+            }
+        }
+        val addedIndices = setOf(0, 2, 3)
+
+        val shuffledClear = upcomingAddedIndicesDescending(
+            timeline = timeline,
+            currentIndex = 1,
+            shuffleModeEnabled = true,
+            isAdded = { it in addedIndices }
+        )
+        val unshuffledClear = upcomingAddedIndicesDescending(
+            timeline = timeline,
+            currentIndex = 1,
+            shuffleModeEnabled = false,
+            isAdded = { it in addedIndices }
+        )
+
+        assertThat(shuffledClear).containsExactly(2, 0).inOrder()
+        assertThat(unshuffledClear).containsExactly(3, 2).inOrder()
     }
 }

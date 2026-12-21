@@ -149,7 +149,7 @@ class NavidromePlaylistSyncTest {
         sync.syncAll(serverKey)
 
         coVerifyOrder {
-            writeBack.flush()
+            writeBack.flush(reloadAfterFlush = false)
             api.getPlaylists()
         }
         verify { writeBack.onServerPlaylistsSynced(match { list -> list.map { it.id } == listOf("p1", "p2", "p3") }) }
@@ -157,5 +157,26 @@ class NavidromePlaylistSyncTest {
         coVerify(exactly = 0) { api.getPlaylist("p2") }
         assertThat(written.captured.keys).containsExactly("p3")
         assertThat(entities.captured.map { it.id }).containsExactly("p1", "p3")
+    }
+
+    @Test
+    fun `metadata-only playlist sync aborts if account logged out mid-sync`() = runTest {
+        val original = playlistJson("p1", "2026-01-01T10:00:00Z", 1)
+        val renamed = playlistJson("p1", "2026-01-01T10:00:00Z", 1).put("name", "Renamed")
+        var activeKey: String? = serverKey
+        coEvery { api.getPlaylists() } answers {
+            // Simulate logout racing right as the network call returns.
+            activeKey = null
+            Result.success(listOf(renamed))
+        }
+        coEvery { dao.getAllPlaylistsList() } returns listOf(cached(original))
+        coEvery { dao.insertPlaylists(any()) } just Runs
+        store.update(serverKey) { it.copy(playlistFingerprints = mapOf("p1" to fingerprint(original))) }
+        val guardedSync = NavidromePlaylistSync(api, dao, store, NavidromeSongCacheLock(store) { activeKey })
+
+        val error = runCatching { guardedSync.syncAll(serverKey) }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(IllegalStateException::class.java)
+        coVerify(exactly = 0) { dao.insertPlaylists(any()) }
     }
 }

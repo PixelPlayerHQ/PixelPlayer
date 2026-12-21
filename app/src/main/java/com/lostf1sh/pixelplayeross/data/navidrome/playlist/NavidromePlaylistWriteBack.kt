@@ -239,42 +239,56 @@ class NavidromePlaylistWriteBack @Inject constructor(
         ?.let { acct -> store.ops(acct.storageId).filterIsInstance<NavidromePlaylistOp.Delete>().mapTo(HashSet()) { it.playlistId } }
         .orEmpty()
 
-    /** Sends every queued op, in order, stopping at the first one to retry later. */
-    suspend fun flush(): FlushResult = flushMutex.withLock {
-        val acct = account ?: return@withLock FlushResult.DONE
-        val reload = LinkedHashSet<String>()
-        val deleted = HashSet<String>()
-        while (account == acct) {
-            val op = queueMutex.withLock { store.ops(acct.storageId).firstOrNull() } ?: break
-            val outcome = try {
-                execute(acct, op)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (isRetryableWriteBackFailure(e)) Outcome.Retry else Outcome.Dropped(op.playlistId, e)
-            }
-            when (outcome) {
-                Outcome.Retry -> {
-                    Timber.w("NavidromePlaylists: %s failed, retrying later", op::class.simpleName)
-                    return@withLock FlushResult.RETRY
+    /**
+     * Sends every queued op, in order, stopping at the first one to retry later.
+     *
+     * @param reloadAfterFlush Reload touched playlists from the server once flushed. Callers that
+     *   already run under [NavidromeRepository]'s sync lock and are about to fetch playlists
+     *   themselves must pass `false` to avoid deadlocking on the non-reentrant sync lock.
+     */
+    suspend fun flush(reloadAfterFlush: Boolean = true): FlushResult {
+        val (result, toReload) = flushMutex.withLock {
+            val acct = account ?: return@withLock FlushResult.DONE to emptyList<String>()
+            val reload = LinkedHashSet<String>()
+            val deleted = HashSet<String>()
+            while (account == acct) {
+                val op = queueMutex.withLock { store.ops(acct.storageId).firstOrNull() } ?: break
+                val outcome = try {
+                    execute(acct, op)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (isRetryableWriteBackFailure(e)) Outcome.Retry else Outcome.Dropped(op.playlistId, e)
                 }
-                is Outcome.Applied -> outcome.playlistId?.let(reload::add)
-                is Outcome.Deleted -> deleted += outcome.playlistId
-                is Outcome.Dropped -> {
-                    Timber.w(outcome.error, "NavidromePlaylists: server refused %s", op::class.simpleName)
-                    outcome.playlistId?.let(reload::add)
+                when (outcome) {
+                    Outcome.Retry -> {
+                        Timber.w("NavidromePlaylists: %s failed, retrying later", op::class.simpleName)
+                        return@withLock FlushResult.RETRY to emptyList<String>()
+                    }
+                    is Outcome.Applied -> outcome.playlistId?.let(reload::add)
+                    is Outcome.Deleted -> deleted += outcome.playlistId
+                    is Outcome.Dropped -> {
+                        Timber.w(outcome.error, "NavidromePlaylists: server refused %s", op::class.simpleName)
+                        outcome.playlistId?.let(reload::add)
+                    }
+                }
+                queueMutex.withLock {
+                    val queue = store.ops(acct.storageId)
+                    val index = queue.indexOf(op)
+                    if (index >= 0) store.setOps(acct.storageId, queue.toMutableList().apply { removeAt(index) })
                 }
             }
-            queueMutex.withLock {
-                val queue = store.ops(acct.storageId)
-                val index = queue.indexOf(op)
-                if (index >= 0) store.setOps(acct.storageId, queue.toMutableList().apply { removeAt(index) })
+            val pendingReloads = if (reloadAfterFlush) {
+                reload.filterNot { it in deleted || hasPendingChanges(it) }
+            } else {
+                emptyList()
             }
+            FlushResult.DONE to pendingReloads
         }
-        reload.filterNot { it in deleted || hasPendingChanges(it) }.forEach { playlistId ->
+        toReload.forEach { playlistId ->
             repository.get().syncPlaylistSongs(playlistId)
         }
-        FlushResult.DONE
+        return result
     }
 
     private fun requestFlush() {

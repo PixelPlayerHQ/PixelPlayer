@@ -245,6 +245,23 @@ class NavidromeResponseParserTest {
 
         assertThat(playlist { put("readonly", true) }.readOnly).isTrue()
         assertThat(playlist { put("validUntil", "2026-12-21T10:00:00Z") }.readOnly).isTrue()
+        assertThat(playlist { put("validUntil", JSONObject.NULL) }.readOnly).isFalse()
         assertThat(playlist { put("owner", "alice") }.readOnly).isFalse()
+    }
+
+    @Test
+    fun `explicit JSON null currentIndex in play queue parses as null rather than zero`() {
+        val queue = NavidromeResponseParser.parsePlayQueue(
+            JSONObject().put(
+                "playQueueByIndex",
+                JSONObject()
+                    .put("currentIndex", JSONObject.NULL)
+                    .put("position", 500)
+                    .put("entry", JSONArray().put(song(null)))
+            ),
+            "playQueueByIndex"
+        )
+
+        assertThat(queue?.currentIndex).isNull()
     }
 }

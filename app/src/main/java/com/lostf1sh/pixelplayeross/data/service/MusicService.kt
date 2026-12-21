@@ -1353,7 +1353,8 @@ class MusicService : MediaLibraryService() {
                     isPlaying = isPlaying,
                     positionMs = player.currentPosition,
                     playbackRate = player.playbackParameters.speed,
-                    durationMs = navidromeDurationMs(player, player.currentMediaItem)
+                    durationMs = navidromeDurationMs(player, player.currentMediaItem),
+                    songId = getNavidromeId(player.currentMediaItem)
                 )
             }
             if (isPlaying) {

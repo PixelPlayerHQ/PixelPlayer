@@ -67,7 +67,7 @@ internal class NavidromeLibrarySync(
             }
             catalog
         } catch (e: Exception) {
-            if (e !is CancellationException) {
+            if (e !is CancellationException && songCacheLock.isCurrentAccount(serverKey)) {
                 stateStore.update(serverKey) { it.copy(catalogComplete = false) }
             }
             throw e
@@ -76,10 +76,12 @@ internal class NavidromeLibrarySync(
         val now = System.currentTimeMillis()
         val entities = catalog.songs.map { it.toEntity(NavidromeRepository.LIBRARY_PLAYLIST_ID, now) }
         songCacheLock.write(serverKey) { dao.replaceLibrarySongs(entities) }
-        stateStore.update(serverKey) {
-            it.copy(libraryFingerprint = fingerprint, catalogComplete = true, librarySongCount = entities.size)
+        if (songCacheLock.isCurrentAccount(serverKey)) {
+            stateStore.update(serverKey) {
+                it.copy(libraryFingerprint = fingerprint, catalogComplete = true, librarySongCount = entities.size)
+            }
+            catalog.albumCoverArt?.let { stateStore.writeAlbumCoverArt(serverKey, it) }
         }
-        catalog.albumCoverArt?.let { stateStore.writeAlbumCoverArt(serverKey, it) }
         Timber.i("$TAG: Committed ${entities.size} library songs")
         return Outcome.Committed(entities.size)
     }

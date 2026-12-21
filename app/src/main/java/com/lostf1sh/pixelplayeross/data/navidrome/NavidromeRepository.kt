@@ -46,7 +46,11 @@ import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepositor
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.stream.BulkSyncResult
 import com.lostf1sh.pixelplayeross.data.stream.CloudMusicUtils
+import androidx.work.WorkManager
+import com.lostf1sh.pixelplayeross.data.worker.NavidromeSyncWorker
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -81,6 +85,7 @@ class NavidromeRepository @Inject constructor(
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val playlistWriteBack: NavidromePlaylistWriteBack,
+    private val workManager: Lazy<WorkManager>,
     @ApplicationContext private val context: Context,
     private val syncStateStore: NavidromeSyncStateStore = NavidromeSyncStateStore(context)
 ) {
@@ -149,6 +154,14 @@ class NavidromeRepository @Inject constructor(
     /** The last failed sync's message for the signed-in server; null after a successful sync. */
     val lastSyncError: StateFlow<String?> = _lastSyncError.asStateFlow()
 
+    /**
+     * Bumped on every credential/account/auth-method change so stream proxies drop cached URLs and
+     * transcoding sessions from a prior account or auth method immediately.
+     */
+    private val _credentialEpoch = AtomicLong(0L)
+    val credentialEpoch: Long
+        get() = _credentialEpoch.get()
+
     /** The signed-in account's key for per-server sync state; null when signed out. */
     private fun currentServerKey(): String? {
         val server = prefs.getString(KEY_SERVER_URL, null)?.takeIf { it.isNotBlank() } ?: return null
@@ -157,6 +170,7 @@ class NavidromeRepository @Inject constructor(
 
     /** Covers are cached per server, since another server can use the same cover id for another image. */
     private fun onServerChanged() {
+        _credentialEpoch.incrementAndGet()
         val serverKey = currentServerKey()
         RemoteArtworkCache.navidromeCachePartition = serverKey?.let(::navidromeServerKeyDigest)
         _lastSyncError.value = serverKey?.let { syncStateStore.read(it).lastError }
@@ -167,6 +181,7 @@ class NavidromeRepository @Inject constructor(
             if (api.getServerUrl() == prefs.getString(KEY_SERVER_URL, null)) {
                 prefs.edit { putString(KEY_AUTH_METHOD, method.name) }
                 _account.value = _account.value?.copy(authMethod = method)
+                _credentialEpoch.incrementAndGet()
             }
         }
         api.onCapabilitiesChanged = { capabilities ->
@@ -295,7 +310,6 @@ class NavidromeRepository @Inject constructor(
                         api.setCredentials(credentials, NavidromeAuthMethod.API_KEY, api.cachedCapabilities)
                     }
                 }
-                onServerChanged()
 
                 // Probed capabilities came without credentials; re-read only when they're missing
                 // or the ping reported another server version.
@@ -314,6 +328,7 @@ class NavidromeRepository @Inject constructor(
                         remove(KEY_SERVER_CAPABILITIES)
                     }
                 }
+                onServerChanged()
                 favoriteSync.onAccountChanged()
 
                 val account = NavidromeAccountSummary(
@@ -342,6 +357,7 @@ class NavidromeRepository @Inject constructor(
      */
     suspend fun logout() {
         Timber.d("$TAG: Logging out")
+        workManager.get().cancelUniqueWork(NavidromeSyncWorker.WORK_NAME_ALL)
         playlistWriteBack.onLoggedOut()
         api.clearCredentials()
         prefs.edit { clear() }
@@ -535,6 +551,7 @@ class NavidromeRepository @Inject constructor(
     }
 
     private fun recordSyncResult(serverKey: String, error: Throwable?) {
+        if (currentServerKey() != serverKey) return
         val message = error?.let(::syncErrorMessage)
         syncStateStore.update(serverKey) { it.copy(lastError = message) }
         _lastSyncError.value = message

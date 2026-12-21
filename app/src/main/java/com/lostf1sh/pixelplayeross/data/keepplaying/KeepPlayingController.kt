@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.keepplaying
 
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
@@ -105,18 +106,22 @@ class KeepPlayingController @Inject constructor(
         val player = engine.masterPlayer
         val added = _addedMediaIds.value
         if (added.isEmpty()) return
-        val firstUpcoming = player.currentMediaItemIndex + 1
-        var end = player.mediaItemCount
-        // Remove runs from the end backwards so earlier indices stay valid.
-        while (end > firstUpcoming) {
-            if (player.getMediaItemAt(end - 1).mediaId !in added) {
-                end--
-                continue
+        val toRemove = upcomingAddedIndicesDescending(
+            timeline = player.currentTimeline,
+            currentIndex = player.currentMediaItemIndex,
+            shuffleModeEnabled = player.shuffleModeEnabled
+        ) { index -> player.getMediaItemAt(index).mediaId in added }
+        // Remove contiguous runs from highest index downwards so earlier indices stay valid.
+        var cursor = 0
+        while (cursor < toRemove.size) {
+            val end = toRemove[cursor] + 1
+            var start = toRemove[cursor]
+            while (cursor + 1 < toRemove.size && toRemove[cursor + 1] == start - 1) {
+                cursor++
+                start = toRemove[cursor]
             }
-            var start = end - 1
-            while (start > firstUpcoming && player.getMediaItemAt(start - 1).mediaId in added) start--
             player.removeMediaItems(start, end)
-            end = start
+            cursor++
         }
         dismissedTailId = lastIdInPlayOrder(player)
         pendingBatch = null
@@ -287,4 +292,27 @@ class KeepPlayingController @Inject constructor(
         const val MAX_SESSION_ADDED = 500
         const val QUEUE_SETTLE_MS = 3_000L
     }
+}
+
+/**
+ * Raw timeline indices of upcoming songs (in play order after [currentIndex], respecting
+ * [shuffleModeEnabled]) matching [isAdded], sorted descending for safe removal.
+ */
+internal fun upcomingAddedIndicesDescending(
+    timeline: Timeline,
+    currentIndex: Int,
+    shuffleModeEnabled: Boolean,
+    isAdded: (Int) -> Boolean
+): List<Int> {
+    if (timeline.isEmpty || currentIndex !in 0 until timeline.windowCount) return emptyList()
+    val indices = ArrayList<Int>()
+    var index = timeline.getNextWindowIndex(currentIndex, Player.REPEAT_MODE_OFF, shuffleModeEnabled)
+    var visited = 0
+    while (index != C.INDEX_UNSET && visited < timeline.windowCount) {
+        if (isAdded(index)) indices += index
+        index = timeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, shuffleModeEnabled)
+        visited++
+    }
+    indices.sortDescending()
+    return indices
 }

@@ -58,8 +58,9 @@ internal class NavidromePlaylistSync(
         serverKey: String,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): Outcome {
-        // Local edits go first, so the list below already has them.
-        writeBack?.flush()
+        // Local edits go first, so the list below already has them. Reloading touched playlists
+        // inside flush() is skipped: syncAll runs under syncMutex and fetches playlists next.
+        writeBack?.flush(reloadAfterFlush = false)
         val playlistJsons = api.getPlaylists().getOrThrow()
         val parsed = NavidromeResponseParser.parsePlaylists(playlistJsons).filter { it.id.isNotBlank() }
         if (parsed.isEmpty() && playlistJsons.isNotEmpty()) throw NavidromePlaylistParseException()
@@ -124,22 +125,26 @@ internal class NavidromePlaylistSync(
             }
         } else if (entities.any { it != localById[it.id] }) {
             // Only playlist details changed; no cached song moved, so the unified library stays current.
-            dao.insertPlaylists(entities)
+            songCacheLock.withAccountGuard(serverKey) {
+                dao.insertPlaylists(entities)
+            }
         }
 
-        stateStore.update(serverKey) { state ->
-            state.copy(
-                playlistFingerprints = buildMap {
-                    remote.forEach { playlist ->
-                        val fingerprint = when (playlist.id) {
-                            in fetched -> navidromePlaylistFingerprint(playlist)
-                            in failures -> null
-                            else -> state.playlistFingerprints[playlist.id]
+        if (songCacheLock.isCurrentAccount(serverKey)) {
+            stateStore.update(serverKey) { state ->
+                state.copy(
+                    playlistFingerprints = buildMap {
+                        remote.forEach { playlist ->
+                            val fingerprint = when (playlist.id) {
+                                in fetched -> navidromePlaylistFingerprint(playlist)
+                                in failures -> null
+                                else -> state.playlistFingerprints[playlist.id]
+                            }
+                            fingerprint?.let { put(playlist.id, it) }
                         }
-                        fingerprint?.let { put(playlist.id, it) }
                     }
-                }
-            )
+                )
+            }
         }
         return Outcome(entities, refreshed, removedIds, failures.toMap())
     }
@@ -154,15 +159,17 @@ internal class NavidromePlaylistSync(
         songCacheLock.write(serverKey) {
             dao.applyPlaylistSync(listOfNotNull(entity), emptyList(), mapOf(playlistId to songs))
         }
-        stateStore.update(serverKey) { state ->
-            val fingerprint = playlist?.let(::navidromePlaylistFingerprint)
-            state.copy(
-                playlistFingerprints = if (fingerprint != null) {
-                    state.playlistFingerprints + (playlistId to fingerprint)
-                } else {
-                    state.playlistFingerprints - playlistId
-                }
-            )
+        if (songCacheLock.isCurrentAccount(serverKey)) {
+            stateStore.update(serverKey) { state ->
+                val fingerprint = playlist?.let(::navidromePlaylistFingerprint)
+                state.copy(
+                    playlistFingerprints = if (fingerprint != null) {
+                        state.playlistFingerprints + (playlistId to fingerprint)
+                    } else {
+                        state.playlistFingerprints - playlistId
+                    }
+                )
+            }
         }
         return RefreshedPlaylist(playlistId, playlist?.name ?: cached?.name.orEmpty(), songs)
     }

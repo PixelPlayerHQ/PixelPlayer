@@ -116,6 +116,23 @@ class TranscodedStreamModeTest {
     }
 
     @Test
+    fun `restarted ogg streams drop multi-page OpusTags headers with -1 continuation granules`() {
+        val input = oggPage(granule = 0, body = "OpusHead".toByteArray()) +
+            oggPage(granule = -1, body = "OpusTagsPart1".toByteArray()) +
+            oggPage(granule = 0, body = "OpusTagsPart2".toByteArray()) +
+            oggPage(granule = 960, body = byteArrayOf(7, 8)) +
+            oggPage(granule = -1, body = byteArrayOf(9))
+
+        val output = OggGranuleOffsetInputStream(ByteArrayInputStream(input), granuleOffset = 48_000L * 10).readBytes()
+
+        val pages = splitPages(output)
+        assertThat(pages).hasSize(2)
+        assertThat(granuleOf(pages[0])).isEqualTo(48_000L * 10 + 960)
+        assertThat(granuleOf(pages[1])).isEqualTo(-1L)
+        assertThat(pages[0].takeLast(2)).containsExactly(7.toByte(), 8.toByte()).inOrder()
+    }
+
+    @Test
     fun `restarted mp3 streams lose the encoder's ID3 tag`() {
         val tag = byteArrayOf('I'.code.toByte(), 'D'.code.toByte(), '3'.code.toByte(), 4, 0, 0, 0, 0, 0, 5) +
             ByteArray(5) { 9 }

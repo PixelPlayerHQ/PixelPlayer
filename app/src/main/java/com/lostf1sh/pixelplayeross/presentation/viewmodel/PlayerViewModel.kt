@@ -3262,12 +3262,10 @@ class PlayerViewModel @Inject constructor(
     private suspend fun preparePlaybackQueueSegments(
         songsToPlay: List<Song>,
         startSongId: String,
-        playlistId: String?
+        playlistId: String?,
+        startIndex: Int? = null
     ): PreparedPlaybackQueueSegments = withContext(dispatchers.default) {
-        val currentIndex = songsToPlay
-            .indexOfFirst { it.id == startSongId }
-            .takeIf { it >= 0 }
-            ?: 0
+        val currentIndex = resolvePlaybackStartIndex(songsToPlay, startSongId, startIndex)
 
         val beforeCurrent = List(currentIndex) { index ->
             buildPlaybackMediaItem(songsToPlay[index], playlistId)
@@ -3336,7 +3334,13 @@ class PlayerViewModel @Inject constructor(
             transitionSchedulerJob?.cancel()
             playbackStateHolder.updateStablePlayerState { it.copy(isShuffleEnabled = false) }
             queueStateHolder.setOriginalQueueOrder(songs, List(songs.size) { null })
-            internalPlaySongs(songs, startSong, queueName, startPositionMs = positionMs)
+            internalPlaySongs(
+                songsToPlay = songs,
+                startSong = startSong,
+                queueName = queueName,
+                startPositionMs = positionMs,
+                startIndex = startIndex
+            )
             if (requestToken == directPlaybackToken) {
                 directPlaybackJob = null
             }
@@ -3348,13 +3352,15 @@ class PlayerViewModel @Inject constructor(
         startSong: Song,
         queueName: String = "None",
         playlistId: String? = null,
-        startPositionMs: Long = 0L
+        startPositionMs: Long = 0L,
+        startIndex: Int? = null
     ) {
         if (songsToPlay.isEmpty()) {
             clearPreparingSongIfMatching()
             return
         }
-        val effectiveStartSong = songsToPlay.firstOrNull { it.id == startSong.id } ?: songsToPlay.first()
+        val resolvedStartIndex = resolvePlaybackStartIndex(songsToPlay, startSong.id, startIndex)
+        val effectiveStartSong = songsToPlay[resolvedStartIndex]
 
         if (playlistId != null && queueName != "None") {
             appShortcutManager.updateLastPlaylistShortcut(playlistId, queueName)
@@ -3395,7 +3401,8 @@ class PlayerViewModel @Inject constructor(
                     val preparedSegments = preparePlaybackQueueSegments(
                         songsToPlay = songsToPlay,
                         startSongId = effectiveStartSong.id,
-                        playlistId = playlistId
+                        playlistId = playlistId,
+                        startIndex = resolvedStartIndex
                     )
                     withContext(Dispatchers.Main.immediate) {
                         attachPreparedQueueSegmentsIfCurrent(
@@ -5518,4 +5525,22 @@ internal fun parsePersistedLyrics(rawLyrics: String?): Lyrics? {
     return parsedLyrics.takeIf {
         !it.synced.isNullOrEmpty() || !it.plain.isNullOrEmpty()
     }
+}
+
+/**
+ * Resolves the index of the starting song in [songsToPlay]. Honors [explicitStartIndex] when it
+ * points to [startSongId] so index-based play queues with repeated songs resume at the exact copy.
+ */
+internal fun resolvePlaybackStartIndex(
+    songsToPlay: List<Song>,
+    startSongId: String,
+    explicitStartIndex: Int? = null
+): Int {
+    if (explicitStartIndex != null &&
+        explicitStartIndex in songsToPlay.indices &&
+        songsToPlay[explicitStartIndex].id == startSongId
+    ) {
+        return explicitStartIndex
+    }
+    return songsToPlay.indexOfFirst { it.id == startSongId }.takeIf { it >= 0 } ?: 0
 }

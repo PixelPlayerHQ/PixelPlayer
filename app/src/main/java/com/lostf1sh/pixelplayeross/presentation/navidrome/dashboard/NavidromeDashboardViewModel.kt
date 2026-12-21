@@ -1,10 +1,12 @@
 package com.lostf1sh.pixelplayeross.presentation.navidrome.dashboard
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
@@ -13,6 +15,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -30,7 +33,8 @@ import kotlinx.coroutines.flow.map
 class NavidromeDashboardViewModel @Inject constructor(
     private val repository: NavidromeRepository,
     private val workManager: WorkManager,
-    private val playlistWriteBack: NavidromePlaylistWriteBack
+    private val playlistWriteBack: NavidromePlaylistWriteBack,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     /** Server ids of the playlists this account can't edit or delete. */
@@ -110,7 +114,7 @@ class NavidromeDashboardViewModel @Inject constructor(
                         _syncProgress.value = null
                         _syncMessage.value = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE)
                             ?: repository.lastSyncError.value
-                            ?: "Sync failed"
+                            ?: context.getString(R.string.navidrome_sync_error_generic)
                     }
                     else -> {
                         _isSyncing.value = false

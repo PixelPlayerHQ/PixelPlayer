@@ -223,10 +223,12 @@ class PlaybackStateHolderTest {
         controller: MediaController,
         autoplayOnSkip: Boolean = true,
         previousButtonBehavior: PreviousButtonBehavior = PreviousButtonBehavior.RESTART_TRACK,
-        queueStateHolder: QueueStateHolder = this@PlaybackStateHolderTest.queueStateHolder
+        queueStateHolder: QueueStateHolder = this@PlaybackStateHolderTest.queueStateHolder,
+        circularQueuePlayback: Boolean = false
     ): PlaybackStateHolder {
         // Finite flows, so the collectors started by initialize() let runTest finish.
         every { userPreferencesRepository.autoplayOnSkipFlow } returns flowOf(autoplayOnSkip)
+        every { userPreferencesRepository.circularQueuePlaybackFlow } returns flowOf(circularQueuePlayback)
         every { userPreferencesRepository.previousButtonBehaviorFlow } returns flowOf(previousButtonBehavior)
         coEvery { userPreferencesRepository.getPlaybackQueueSnapshotOnce() } returns null
         return createHolder(queueStateHolder).also { holder ->
@@ -275,6 +277,28 @@ class PlaybackStateHolderTest {
         holderFor(controller).nextSong()
 
         verify(exactly = 0) { controller.play() }
+    }
+
+    @Test
+    fun `next on the last item goes back to the first song with circular queue on`() = runTest {
+        val controller = connectedController(playWhenReady = true, hasNext = false)
+
+        holderFor(controller, circularQueuePlayback = true).nextSong()
+
+        verify { controller.seekTo(0, 0L) }
+        verify(exactly = 0) { controller.seekToNext() }
+    }
+
+    @Test
+    fun `circular next from a paused last song follows auto-play on skip`() = runTest {
+        val controller = connectedController(hasNext = false)
+
+        holderFor(controller, circularQueuePlayback = true).nextSong()
+
+        verifyOrder {
+            controller.seekTo(0, 0L)
+            controller.play()
+        }
     }
 
     @Test

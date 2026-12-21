@@ -888,6 +888,18 @@ object SettingsRegistry {
                 getValue = { it.showQueueHistory },
                 onToggle = { viewModel, checked -> viewModel.setShowQueueHistory(checked) }
             ),
+            SettingSpec(
+                id = "playback_circular_queue",
+                itemKey = "item_playback_circular_queue",
+                titleRes = R.string.settings_circular_queue_title,
+                subtitleRes = R.string.settings_circular_queue_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("loop queue", "circular", "infinite", "queue", "wrap", "repeat", "start over"),
+                getValue = { it.circularQueuePlayback },
+                onToggle = { viewModel, checked -> viewModel.setCircularQueuePlayback(checked) }
+            ),
 
             // --- BEHAVIOR CATEGORY ---
             SettingSpec(

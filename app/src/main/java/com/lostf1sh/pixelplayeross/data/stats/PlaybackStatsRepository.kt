@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AtomicFile
 import com.google.gson.Gson
 import com.google.gson.JsonElement
+import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -53,12 +54,16 @@ class PlaybackStatsRepository @Inject constructor(
 
     private val sessionGapThresholdMs = TimeUnit.MINUTES.toMillis(30)
 
+    /**
+     * One row of the history file. The names pin the JSON keys against R8; each `alternate` is the
+     * short key R8 gave the field in earlier release builds, and must stay so their history loads.
+     */
     data class PlaybackEvent(
-        val songId: String,
-        val timestamp: Long,
-        val durationMs: Long,
-        val startTimestamp: Long? = null,
-        val endTimestamp: Long? = null
+        @SerializedName("songId", alternate = ["a"]) val songId: String,
+        @SerializedName("timestamp", alternate = ["b"]) val timestamp: Long,
+        @SerializedName("durationMs", alternate = ["c"]) val durationMs: Long,
+        @SerializedName("startTimestamp", alternate = ["d"]) val startTimestamp: Long? = null,
+        @SerializedName("endTimestamp", alternate = ["e"]) val endTimestamp: Long? = null
     )
 
     data class PlaybackHistoryEntry(

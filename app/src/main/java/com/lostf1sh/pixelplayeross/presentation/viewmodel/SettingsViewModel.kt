@@ -115,6 +115,7 @@ data class SettingsUiState(
     val tapBackgroundClosesPlayer: Boolean = false,
     val miniPlayerSwipeToSkip: Boolean = false,
     val autoplayOnSkip: Boolean = true,
+    val circularQueuePlayback: Boolean = false,
     val previousButtonBehavior: PreviousButtonBehavior = PreviousButtonBehavior.DEFAULT,
     val swipeToQueueAction: SwipeToQueueAction = SwipeToQueueAction.DEFAULT,
     val hapticsEnabled: Boolean = true,
@@ -256,6 +257,26 @@ class SettingsViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = SyncProgress()
         )
+
+    /** Recent settings searches, newest first. */
+    val settingsSearchHistory: StateFlow<List<String>> = userPreferencesRepository.settingsSearchHistoryFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    fun recordSettingsSearch(query: String) {
+        viewModelScope.launch { userPreferencesRepository.addSettingsSearchHistory(query) }
+    }
+
+    fun removeSettingsSearch(query: String) {
+        viewModelScope.launch { userPreferencesRepository.removeSettingsSearchHistory(query) }
+    }
+
+    fun clearSettingsSearchHistory() {
+        viewModelScope.launch { userPreferencesRepository.clearSettingsSearchHistory() }
+    }
 
     private val _dataTransferEvents = Channel<String>(Channel.BUFFERED)
     val dataTransferEvents: Flow<String> = _dataTransferEvents.receiveAsFlow()
@@ -548,6 +569,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.autoplayOnSkipFlow.collect { enabled ->
                 _uiState.update { it.copy(autoplayOnSkip = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.circularQueuePlaybackFlow.collect { enabled ->
+                _uiState.update { it.copy(circularQueuePlayback = enabled) }
             }
         }
 
@@ -1193,6 +1220,12 @@ class SettingsViewModel @Inject constructor(
     fun setAutoplayOnSkip(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setAutoplayOnSkip(enabled)
+        }
+    }
+
+    fun setCircularQueuePlayback(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setCircularQueuePlayback(enabled)
         }
     }
 

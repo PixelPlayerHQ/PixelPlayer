@@ -82,6 +82,11 @@ data class AdvancedPerformanceDiagnosticsSettings(
         enabled && expiresAtEpochMs?.let { nowEpochMs < it } == true
 }
 
+const val SETTINGS_SEARCH_HISTORY_LIMIT = 6
+
+/** The search field is single-line, so a line break can never occur inside an entry. */
+private const val SEARCH_HISTORY_SEPARATOR = '\n'
+
 internal data class LocalAlbumGroupingSettings(
     val byTitle: Boolean = false,
     val indexVersion: String = "false:0",
@@ -114,7 +119,9 @@ constructor(
         PreferencesKeys.UPDATE_CHANNEL.name,
         PreferencesKeys.UPDATE_AUTO_CHECK.name,
         PreferencesKeys.UPDATE_LAST_NOTIFIED_VERSION.name,
-        PreferencesKeys.LAST_OPENED_VERSION_CODE.name
+        PreferencesKeys.LAST_OPENED_VERSION_CODE.name,
+        // What was typed into this device's settings search; personal to the device.
+        PreferencesKeys.SETTINGS_SEARCH_HISTORY.name
     )
 
     private object PreferencesKeys {
@@ -257,6 +264,8 @@ constructor(
         val TAP_BACKGROUND_CLOSES_PLAYER = booleanPreferencesKey("tap_background_closes_player")
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
+        val CIRCULAR_QUEUE_PLAYBACK = booleanPreferencesKey("circular_queue_playback")
+        val SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val PREVIOUS_BUTTON_BEHAVIOR = stringPreferencesKey("previous_button_behavior")
         val SWIPE_TO_QUEUE_ACTION = stringPreferencesKey("swipe_to_queue_action")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
@@ -1594,6 +1603,41 @@ constructor(
         }
     }
 
+    /** Most recent first; at most [SETTINGS_SEARCH_HISTORY_LIMIT] queries. */
+    val settingsSearchHistoryFlow: Flow<List<String>> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY].toSearchHistory()
+        }.distinctUntilChanged()
+
+    /** Moves [query] to the front, dropping an earlier copy of it (case-insensitively) and the overflow. */
+    suspend fun addSettingsSearchHistory(query: String) {
+        val entry = query.trim().replace(SEARCH_HISTORY_SEPARATOR, ' ')
+        if (entry.isEmpty()) return
+        dataStore.edit { preferences ->
+            val kept = preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY].toSearchHistory()
+                .filterNot { it.equals(entry, ignoreCase = true) }
+            preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY] = (listOf(entry) + kept)
+                .take(SETTINGS_SEARCH_HISTORY_LIMIT)
+                .joinToString(SEARCH_HISTORY_SEPARATOR.toString())
+        }
+    }
+
+    suspend fun removeSettingsSearchHistory(query: String) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY] =
+                preferences[PreferencesKeys.SETTINGS_SEARCH_HISTORY].toSearchHistory()
+                    .filterNot { it.equals(query, ignoreCase = true) }
+                    .joinToString(SEARCH_HISTORY_SEPARATOR.toString())
+        }
+    }
+
+    suspend fun clearSettingsSearchHistory() {
+        dataStore.edit { preferences -> preferences.remove(PreferencesKeys.SETTINGS_SEARCH_HISTORY) }
+    }
+
+    private fun String?.toSearchHistory(): List<String> =
+        this?.split(SEARCH_HISTORY_SEPARATOR)?.filter { it.isNotBlank() }.orEmpty()
+
     val libraryNavigationModeFlow: Flow<String> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LIBRARY_NAVIGATION_MODE]
@@ -2105,6 +2149,21 @@ constructor(
     suspend fun setAutoplayOnSkip(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.AUTOPLAY_ON_SKIP] = enabled
+        }
+    }
+
+    /**
+     * Whether the queue loops: Next on the last song and the end of the last song go back to
+     * the first one, as with repeat all. Off by default.
+     */
+    val circularQueuePlaybackFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.CIRCULAR_QUEUE_PLAYBACK] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setCircularQueuePlayback(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.CIRCULAR_QUEUE_PLAYBACK] = enabled
         }
     }
 

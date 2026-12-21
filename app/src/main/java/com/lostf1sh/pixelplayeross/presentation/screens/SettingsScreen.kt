@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.screens
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -67,6 +70,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -95,6 +100,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
 import com.lostf1sh.pixelplayeross.presentation.settings.search.SettingsFuzzySearchEngine
 import com.lostf1sh.pixelplayeross.presentation.settings.search.SettingsRegistry
+import com.lostf1sh.pixelplayeross.presentation.settings.search.SettingsSearchIdleContent
 import com.lostf1sh.pixelplayeross.presentation.settings.search.SettingsSearchResultsContent
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
@@ -214,6 +220,8 @@ fun SettingsScreen(
     }
     val searchQuery = searchFieldValue.text
     var isSearchActive by rememberSaveable { mutableStateOf(false) }
+    val searchHistory by settingsViewModel.settingsSearchHistory.collectAsStateWithLifecycle()
+    val keyboardController = LocalSoftwareKeyboardController.current
 
     val searchFocusRequester = remember { FocusRequester() }
     LaunchedEffect(isSearchActive) {
@@ -381,6 +389,11 @@ fun SettingsScreen(
                                     )
                                 },
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                                keyboardActions = KeyboardActions(onSearch = {
+                                    settingsViewModel.recordSettingsSearch(searchQuery)
+                                    keyboardController?.hide()
+                                }),
                                 colors = TextFieldDefaults.colors(
                                     focusedContainerColor = Color.Transparent,
                                     unfocusedContainerColor = Color.Transparent,
@@ -404,20 +417,42 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsSearchResultsContent(
-                        query = searchQuery,
-                        results = searchResults,
-                        uiState = uiState,
-                        settingsViewModel = settingsViewModel,
-                        navController = navController,
-                        contentPadding = PaddingValues(
-                            top = 16.dp,
-                            bottom = 16.dp + MiniPlayerHeight,
-                            start = 16.dp,
-                            end = 16.dp
-                        ),
-                        modifier = Modifier.weight(1f)
+                    val searchContentPadding = PaddingValues(
+                        top = 16.dp,
+                        bottom = 16.dp + MiniPlayerHeight,
+                        start = 16.dp,
+                        end = 16.dp
                     )
+                    // Nothing typed yet: the blank area offers past searches and ideas instead.
+                    Crossfade(
+                        targetState = searchQuery.isBlank(),
+                        modifier = Modifier.weight(1f),
+                        label = "settings_search_content"
+                    ) { idle ->
+                        if (idle) {
+                            SettingsSearchIdleContent(
+                                history = searchHistory,
+                                onPick = { picked ->
+                                    searchFieldValue = TextFieldValue(picked, TextRange(picked.length))
+                                    settingsViewModel.recordSettingsSearch(picked)
+                                },
+                                onRemove = settingsViewModel::removeSettingsSearch,
+                                onClearHistory = settingsViewModel::clearSettingsSearchHistory,
+                                contentPadding = searchContentPadding,
+                            )
+                        } else {
+                            SettingsSearchResultsContent(
+                                query = searchQuery,
+                                results = searchResults,
+                                uiState = uiState,
+                                settingsViewModel = settingsViewModel,
+                                navController = navController,
+                                contentPadding = searchContentPadding,
+                                modifier = Modifier.fillMaxSize(),
+                                onResultClick = { settingsViewModel.recordSettingsSearch(searchQuery) }
+                            )
+                        }
+                    }
                 }
             }
         }

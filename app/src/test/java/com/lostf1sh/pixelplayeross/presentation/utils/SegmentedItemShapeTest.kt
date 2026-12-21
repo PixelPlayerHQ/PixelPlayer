@@ -126,6 +126,50 @@ class SegmentedItemShapeTest {
     }
 
     @Test
+    fun firstItem_startHalfKeepsStartCornersAndSquaresSeam() {
+        val shape = getSegmentedItemShape(0, 3).startHalfShape()
+        assertEquals(24f, shape.topStart.toPx(dummySize, density), 0.01f)
+        assertEquals(8f, shape.bottomStart.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, shape.topEnd.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, shape.bottomEnd.toPx(dummySize, density), 0.01f)
+    }
+
+    @Test
+    fun firstItem_endHalfKeepsEndCornersAndSquaresSeam() {
+        val shape = getSegmentedItemShape(0, 3).endHalfShape()
+        assertEquals(0f, shape.topStart.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, shape.bottomStart.toPx(dummySize, density), 0.01f)
+        assertEquals(24f, shape.topEnd.toPx(dummySize, density), 0.01f)
+        assertEquals(8f, shape.bottomEnd.toPx(dummySize, density), 0.01f)
+    }
+
+    @Test
+    fun middleItem_halvesKeepInnerOuterCornersAndSquareSeam() {
+        val start = getSegmentedItemShape(1, 3).startHalfShape()
+        val end = getSegmentedItemShape(1, 3).endHalfShape()
+        assertEquals(8f, start.topStart.toPx(dummySize, density), 0.01f)
+        assertEquals(8f, start.bottomStart.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, start.topEnd.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, start.bottomEnd.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, end.topStart.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, end.bottomStart.toPx(dummySize, density), 0.01f)
+        assertEquals(8f, end.topEnd.toPx(dummySize, density), 0.01f)
+        assertEquals(8f, end.bottomEnd.toPx(dummySize, density), 0.01f)
+    }
+
+    @Test
+    fun lastItem_halvesKeepOuterBottomCornersAndSquareSeam() {
+        val start = getSegmentedItemShape(2, 3).startHalfShape()
+        val end = getSegmentedItemShape(2, 3).endHalfShape()
+        assertEquals(8f, start.topStart.toPx(dummySize, density), 0.01f)
+        assertEquals(24f, start.bottomStart.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, start.bottomEnd.toPx(dummySize, density), 0.01f)
+        assertEquals(0f, end.bottomStart.toPx(dummySize, density), 0.01f)
+        assertEquals(8f, end.topEnd.toPx(dummySize, density), 0.01f)
+        assertEquals(24f, end.bottomEnd.toPx(dummySize, density), 0.01f)
+    }
+
+    @Test
     fun singleItem_grid_returnsAllOuterCorners() {
         val shape = getSegmentedGridItemShape(
             index = 0,

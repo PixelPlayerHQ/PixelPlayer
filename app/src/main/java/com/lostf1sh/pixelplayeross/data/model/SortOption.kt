@@ -455,6 +455,22 @@ sealed class SortOption(
         methodKey = "folder_song_album_artist",
         direction = SortDirection.Descending
     )
+    object FolderSongTrackNumber : SortOption(
+        storageKey = "folder_song_track_number",
+        displayName = "Track Number",
+        methodLabel = "Track Number",
+        methodLabelRes = R.string.song_field_track_number,
+        methodKey = "folder_song_track_number",
+        direction = SortDirection.Ascending
+    )
+    object FolderSongTrackNumberDesc : SortOption(
+        storageKey = "folder_song_track_number_desc",
+        displayName = "Track Number (Highest First)",
+        methodLabel = "Track Number",
+        methodLabelRes = R.string.song_field_track_number,
+        methodKey = "folder_song_track_number",
+        direction = SortDirection.Descending
+    )
     object FolderSongDateAdded : SortOption(
         storageKey = "folder_song_date_added",
         displayName = "Date Added",
@@ -640,6 +656,8 @@ sealed class SortOption(
                 FolderSongAlbumDesc,
                 FolderSongAlbumArtist,
                 FolderSongAlbumArtistDesc,
+                FolderSongTrackNumber,
+                FolderSongTrackNumberDesc,
                 FolderSongDateAdded,
                 FolderSongDateAddedAsc,
                 FolderSongDateModified,

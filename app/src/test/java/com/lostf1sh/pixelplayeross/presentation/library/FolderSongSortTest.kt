@@ -117,6 +117,70 @@ class FolderSongSortTest {
     }
 
     @Test
+    fun `track number sort runs numbered songs first and keeps unnumbered last both ways`() {
+        val songs = listOf(
+            song(id = "t2", title = "Bravo", discNumber = 1, trackNumber = 2),
+            song(id = "d2t1", title = "Alpha", discNumber = 2, trackNumber = 1),
+            song(id = "untagged", title = "Aardvark", trackNumber = 0),
+            song(id = "d1t1", title = "Charlie", discNumber = 1, trackNumber = 1),
+            song(id = "negative", title = "Zulu", trackNumber = -1),
+            song(id = "t3", title = "Delta", discNumber = 1, trackNumber = 3)
+        )
+
+        // Playback order: all of disc 1, then disc 2; unnumbered last.
+        assertEquals(
+            listOf("d1t1", "t2", "t3", "d2t1", "untagged", "negative"),
+            ids(songs, SortOption.FolderSongTrackNumber)
+        )
+        // Descending inverts disc and track; unnumbered still last.
+        assertEquals(
+            listOf("d2t1", "t3", "t2", "d1t1", "untagged", "negative"),
+            ids(songs, SortOption.FolderSongTrackNumberDesc)
+        )
+        assertEquals(
+            ids(songs, SortOption.FolderSongTrackNumberDesc),
+            ids(songs, SortOption.FolderSongTrackNumber.flipDirection())
+        )
+    }
+
+    @Test
+    fun `track number ties fall back to album then title within a disc`() {
+        val songs = listOf(
+            song(id = "b-album", title = "Alpha", album = "Beta", discNumber = 1, trackNumber = 1),
+            song(id = "a-album-z", title = "Zulu", album = "Alpha", discNumber = 1, trackNumber = 1),
+            song(id = "disc2", title = "Aardvark", album = "Alpha", discNumber = 2, trackNumber = 1),
+            song(id = "a-album-a", title = "Alpha", album = "Alpha", discNumber = null, trackNumber = 1)
+        )
+
+        assertEquals(
+            listOf("a-album-a", "a-album-z", "b-album", "disc2"),
+            ids(songs, SortOption.FolderSongTrackNumber)
+        )
+        // Descending puts disc 2 first; ties inside disc 1 keep ascending album/title.
+        assertEquals(
+            listOf("disc2", "a-album-a", "a-album-z", "b-album"),
+            ids(songs, SortOption.FolderSongTrackNumberDesc)
+        )
+    }
+
+    @Test
+    fun `track number ties keep same-named albums apart by albumId`() {
+        val songs = listOf(
+            song(id = "b-release", title = "Alpha", album = "Greatest Hits", albumId = 20L, discNumber = 1, trackNumber = 1),
+            song(id = "a-release", title = "Zulu", album = "Greatest Hits", albumId = 10L, discNumber = 1, trackNumber = 1)
+        )
+
+        assertEquals(
+            listOf("a-release", "b-release"),
+            ids(songs, SortOption.FolderSongTrackNumber)
+        )
+        assertEquals(
+            listOf("a-release", "b-release"),
+            ids(songs, SortOption.FolderSongTrackNumberDesc)
+        )
+    }
+
+    @Test
     fun `date added defaults to newest first and ascending flips it`() {
         val songs = listOf(
             song(id = "old", title = "Old", dateAdded = 100L),

@@ -111,7 +111,8 @@ private data class LibraryToolbarContent(
     val folderRootPath: String,
     val folderRootLabel: String,
     val currentStorageFilter: StorageFilter,
-    val iconRotation: Float
+    val iconRotation: Float,
+    val showFolderPlayAllButton: Boolean
 ) {
     val mode: LibraryToolbarMode
         get() = when {
@@ -142,7 +143,9 @@ fun LibraryActionRow(
     isShuffleEnabled: Boolean = false,
     showStorageFilterButton: Boolean = false,
     currentStorageFilter: StorageFilter = StorageFilter.ALL,
-    onStorageFilterClick: () -> Unit = {}
+    onStorageFilterClick: () -> Unit = {},
+    showFolderPlayAllButton: Boolean = false,
+    onFolderPlayAllClick: () -> Unit = {}
 ) {
     // Animate complete arrangements so departing controls keep their tab's labels and width.
     AnimatedContent(
@@ -157,7 +160,8 @@ fun LibraryActionRow(
             folderRootPath = folderRootPath,
             folderRootLabel = folderRootLabel,
             currentStorageFilter = currentStorageFilter,
-            iconRotation = iconRotation
+            iconRotation = iconRotation,
+            showFolderPlayAllButton = showFolderPlayAllButton
         ),
         contentKey = { it.mode },
         contentAlignment = Alignment.CenterStart,
@@ -179,7 +183,8 @@ fun LibraryActionRow(
             onImportM3uClick = onImportM3uClick,
             onFolderClick = onFolderClick,
             onNavigateBack = onNavigateBack,
-            onStorageFilterClick = onStorageFilterClick
+            onStorageFilterClick = onStorageFilterClick,
+            onFolderPlayAllClick = onFolderPlayAllClick
         )
     }
 }
@@ -194,7 +199,8 @@ private fun LibraryActionRowContent(
     onImportM3uClick: () -> Unit,
     onFolderClick: (String) -> Unit,
     onNavigateBack: () -> Unit,
-    onStorageFilterClick: () -> Unit
+    onStorageFilterClick: () -> Unit,
+    onFolderPlayAllClick: () -> Unit
 ) {
     val isPlaylistTab = content.isPlaylistTab
     val showSortButton = content.showSortButton
@@ -214,13 +220,52 @@ private fun LibraryActionRowContent(
     ) {
         Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
             if (content.isFoldersTab) {
-                Breadcrumbs(
-                    currentFolderPath = content.currentFolderPath,
-                    rootPath = content.folderRootPath,
-                    rootLabel = content.folderRootLabel,
-                    onFolderClick = onFolderClick,
-                    onNavigateBack = onNavigateBack
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        Breadcrumbs(
+                            currentFolderPath = content.currentFolderPath,
+                            rootPath = content.folderRootPath,
+                            rootLabel = content.folderRootLabel,
+                            onFolderClick = onFolderClick,
+                            onNavigateBack = onNavigateBack
+                        )
+                    }
+                    if (content.showFolderPlayAllButton) {
+                        Spacer(modifier = Modifier.width(8.dp))
+                        FilledTonalButton(
+                            onClick = onFolderPlayAllClick,
+                            shape = RoundedCornerShape(26.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                            ),
+                            elevation = ButtonDefaults.buttonElevation(
+                                defaultElevation = 4.dp,
+                                pressedElevation = 6.dp
+                            ),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.height(genHeight)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.rounded_play_arrow_24),
+                                    contentDescription = stringResource(R.string.cd_play_all),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = stringResource(R.string.action_play_all),
+                                    overflow = TextOverflow.Ellipsis,
+                                    maxLines = 1,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
             } else {
                 val outerCorner = 26.dp
                 val innerCorner = 8.dp

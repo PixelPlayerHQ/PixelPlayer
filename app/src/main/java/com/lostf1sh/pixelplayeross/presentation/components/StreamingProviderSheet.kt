@@ -100,8 +100,8 @@ fun StreamingProviderSheet(
                     ProviderRow(
                         iconPainter = painterResource(R.drawable.ic_navidrome_md3),
                         iconTint = Color(0xFFE8A54B),
-                        title = "Subsonic",
-                        subtitle = if (isNavidromeLoggedIn) "Connected · Navidrome/Airsonic" else "Connect Navidrome & others",
+                        title = stringResource(R.string.navidrome_provider_name),
+                        subtitle = if (isNavidromeLoggedIn) "Connected" else "Connect Navidrome, gonic, LMS & others",
                         shape = providerSegmentItemShape,
                         isConnected = isNavidromeLoggedIn,
                         onClick = {

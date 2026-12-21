@@ -96,6 +96,7 @@ import kotlinx.coroutines.flow.map
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.navidrome.playqueue.ContinueFromServerMenuButton
 import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.launch
@@ -136,8 +137,10 @@ fun EmbeddedQueuePane(
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
+    keepPlayingViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.KeepPlayingViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
+    val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
     val currentSongIndex = remember(queue, currentSongId, currentMediaItemIndex) {
         if (currentMediaItemIndex in queue.indices && queue[currentMediaItemIndex].id == currentSongId) {
             currentMediaItemIndex
@@ -539,6 +542,7 @@ fun EmbeddedQueuePane(
                                     onDismissSong = { onRemoveSong(song.id) },
                                     isFromPlaylist = false,
                                     onMoreOptionsClick = { onSongInfoClick(song) },
+                                    addedByKeepPlaying = song.id in keepPlayingAddedIds,
                                     dragHandle = {
                                         IconButton(
                                             onClick = {},
@@ -771,6 +775,10 @@ fun EmbeddedQueuePane(
                                         isFabExpanded = false
                                         showSavePlaylistSheet = true
                                     }
+                                )
+                                ContinueFromServerMenuButton(
+                                    onClick = { isFabExpanded = false },
+                                    playerViewModel = playerViewModel
                                 )
                             }
                         }

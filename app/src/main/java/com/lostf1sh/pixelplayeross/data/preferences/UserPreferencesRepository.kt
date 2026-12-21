@@ -177,6 +177,7 @@ constructor(
         val JELLYFIN_SELECTED_LIBRARY_IDS =
                 stringSetPreferencesKey("jellyfin_selected_library_ids")
         val JELLYFIN_SYNC_FAVORITES = booleanPreferencesKey("jellyfin_sync_favorites")
+        val NAVIDROME_SYNC_PLAY_QUEUE = booleanPreferencesKey("navidrome_sync_play_queue")
         val FOLDER_BACK_GESTURE_NAVIGATION = booleanPreferencesKey("folder_back_gesture_navigation")
         val USE_SMOOTH_CORNERS = booleanPreferencesKey("use_smooth_corners")
         val KEEP_PLAYING_IN_BACKGROUND = booleanPreferencesKey("keep_playing_in_background")
@@ -269,6 +270,7 @@ constructor(
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
         val CIRCULAR_QUEUE_PLAYBACK = booleanPreferencesKey("circular_queue_playback")
+        val KEEP_PLAYING_SIMILAR_SONGS = booleanPreferencesKey("keep_playing_similar_songs")
         val SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val PREVIOUS_BUTTON_BEHAVIOR = stringPreferencesKey("previous_button_behavior")
         val SWIPE_TO_QUEUE_ACTION = stringPreferencesKey("swipe_to_queue_action")
@@ -2002,6 +2004,19 @@ constructor(
         }
         .distinctUntilChanged()
 
+    /** Save the queue of Navidrome/Subsonic songs to the server. Off by default. */
+    val navidromeSyncPlayQueueFlow: Flow<Boolean> = dataStore.data
+        .map { preferences ->
+            preferences[PreferencesKeys.NAVIDROME_SYNC_PLAY_QUEUE] ?: false
+        }
+        .distinctUntilChanged()
+
+    suspend fun setNavidromeSyncPlayQueue(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.NAVIDROME_SYNC_PLAY_QUEUE] = enabled
+        }
+    }
+
     val folderBackGestureNavigationFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.FOLDER_BACK_GESTURE_NAVIGATION] ?: true
@@ -2212,6 +2227,20 @@ constructor(
     suspend fun setCircularQueuePlayback(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.CIRCULAR_QUEUE_PLAYBACK] = enabled
+        }
+    }
+
+    /**
+     * Keep playing: when the queue is about to end, similar songs are added to it. Off by default.
+     */
+    val keepPlayingSimilarSongsFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.KEEP_PLAYING_SIMILAR_SONGS] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setKeepPlayingSimilarSongs(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.KEEP_PLAYING_SIMILAR_SONGS] = enabled
         }
     }
 

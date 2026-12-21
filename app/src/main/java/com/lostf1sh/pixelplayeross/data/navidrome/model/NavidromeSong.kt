@@ -28,6 +28,14 @@ import kotlinx.parcelize.Parcelize
  * @property size The file size in bytes (optional)
  * @property playCount The play count (optional)
  * @property created When the song was added to the server library, in epoch milliseconds (0 if unknown)
+ * @property starred When the user starred the song, in epoch milliseconds; null when not starred
+ * @property userRating The user's rating, 1-5, or 0 when unrated
+ * @property played When the song was last played, in epoch milliseconds (0 if unknown)
+ * @property replayGain OpenSubsonic ReplayGain values (optional)
+ * @property artists OpenSubsonic list of all track artists (empty on legacy servers)
+ * @property albumArtists OpenSubsonic list of all album artists (empty on legacy servers)
+ * @property genres OpenSubsonic list of genre names (empty on legacy servers; see [genre])
+ * @property musicBrainzId The MusicBrainz recording id (optional)
  */
 @Immutable
 @Parcelize
@@ -51,7 +59,15 @@ data class NavidromeSong(
     val path: String = "",
     val size: Long? = null,
     val playCount: Int = 0,
-    val created: Long = 0L
+    val created: Long = 0L,
+    val starred: Long? = null,
+    val userRating: Int = 0,
+    val played: Long = 0L,
+    val replayGain: NavidromeReplayGain? = null,
+    val artists: List<NavidromeArtistRef> = emptyList(),
+    val albumArtists: List<NavidromeArtistRef> = emptyList(),
+    val genres: List<String> = emptyList(),
+    val musicBrainzId: String? = null
 ) : Parcelable {
     companion object {
         fun empty() = NavidromeSong(

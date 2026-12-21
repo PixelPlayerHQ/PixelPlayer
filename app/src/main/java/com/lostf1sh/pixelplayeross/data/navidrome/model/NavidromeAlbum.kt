@@ -19,6 +19,8 @@ import kotlinx.parcelize.Parcelize
  * @property playCount The play count (optional)
  * @property year The release year (optional)
  * @property genre The genre (optional)
+ * @property starred When the user starred the album, in epoch milliseconds; null when not starred
+ * @property created When the album was added to the server library, in epoch milliseconds (0 if unknown)
  */
 @Immutable
 @Parcelize
@@ -32,7 +34,9 @@ data class NavidromeAlbum(
     val duration: Long = 0L,
     val playCount: Int = 0,
     val year: Int = 0,
-    val genre: String? = null
+    val genre: String? = null,
+    val starred: Long? = null,
+    val created: Long = 0L
 ) : Parcelable {
     companion object {
         fun empty() = NavidromeAlbum(

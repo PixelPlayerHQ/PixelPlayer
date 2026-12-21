@@ -42,10 +42,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.selectedNavidromeMusicFolderIds
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
+import com.lostf1sh.pixelplayeross.presentation.navidrome.NavidromeServerSummary
+import com.lostf1sh.pixelplayeross.presentation.navidrome.favorites.NavidromeFavoritesSyncSetting
+import com.lostf1sh.pixelplayeross.presentation.navidrome.playqueue.NavidromePlayQueueCard
+import com.lostf1sh.pixelplayeross.presentation.navidrome.streaming.NavidromeStreamingQualityCard
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.formatTimeAgo
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -58,7 +63,8 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 fun NavidromeDashboardScreen(
     viewModel: NavidromeDashboardViewModel = hiltViewModel(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenStreamingSettings: () -> Unit
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
@@ -70,6 +76,8 @@ fun NavidromeDashboardScreen(
     val musicFoldersLoadFailed by viewModel.musicFoldersLoadFailed.collectAsStateWithLifecycle()
     val selectedMusicFolderIds by viewModel.selectedMusicFolderIds.collectAsStateWithLifecycle()
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
+    val readOnlyPlaylistIds by viewModel.readOnlyPlaylistIds.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -120,13 +128,15 @@ fun NavidromeDashboardScreen(
             musicFoldersLoadFailed = musicFoldersLoadFailed,
             selectedMusicFolderIds = selectedMusicFolderIds,
             librarySelectionNeedsSync = librarySelectionNeedsSync,
-            username = viewModel.username,
+            account = account,
+            readOnlyPlaylistIds = readOnlyPlaylistIds,
             lastSyncTime = viewModel.lastSyncTime,
             onSyncAll = { viewModel.syncAllPlaylistsAndSongs() },
             onSelectMusicFolders = { viewModel.setSelectedMusicFolderIds(it) },
             onSyncPlaylist = { viewModel.syncPlaylistSongs(it) },
             onDeletePlaylist = { viewModel.deletePlaylist(it) },
             onLoadPlaylistSongs = { playlist -> viewModel.loadPlaylistSongs(playlist.id, playlist.name) },
+            onOpenStreamingSettings = onOpenStreamingSettings,
             onLogout = {
                 viewModel.logout()
                 onBack()
@@ -150,17 +160,42 @@ private fun DashboardContent(
     musicFoldersLoadFailed: Boolean,
     selectedMusicFolderIds: Set<String>,
     librarySelectionNeedsSync: Boolean,
-    username: String?,
+    account: NavidromeAccountSummary?,
+    readOnlyPlaylistIds: Set<String>,
     lastSyncTime: Long,
     onSyncAll: () -> Unit,
     onSelectMusicFolders: (Set<String>) -> Unit,
     onSyncPlaylist: (String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
     onLoadPlaylistSongs: (NavidromePlaylistEntity) -> Unit,
+    onOpenStreamingSettings: () -> Unit,
     onLogout: () -> Unit,
     cardShape: AbsoluteSmoothCornerShape,
     paddingValues: PaddingValues
 ) {
+    // Deleting removes the playlist from the server too, so it is confirmed first.
+    var playlistPendingDelete by remember { mutableStateOf<NavidromePlaylistEntity?>(null) }
+    playlistPendingDelete?.let { playlist ->
+        AlertDialog(
+            onDismissRequest = { playlistPendingDelete = null },
+            title = { Text(stringResource(R.string.presentation_batch_b_delete_playlist_confirm_title)) },
+            text = { Text(stringResource(R.string.subsonic_playlist_delete_confirm_body, playlist.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeletePlaylist(playlist.id)
+                    playlistPendingDelete = null
+                }) {
+                    Text(stringResource(R.string.delete_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { playlistPendingDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -228,7 +263,7 @@ private fun DashboardContent(
             }
         }
 
-        username?.let { name ->
+        account?.let { signedIn ->
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -261,7 +296,7 @@ private fun DashboardContent(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = name,
+                            text = signedIn.displayName,
                             style = MaterialTheme.typography.titleMedium,
                             fontFamily = RoundedSans,
                             fontWeight = FontWeight.Bold
@@ -277,6 +312,10 @@ private fun DashboardContent(
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = RoundedSans,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        )
+                        NavidromeServerSummary(
+                            capabilities = signedIn.capabilities,
+                            modifier = Modifier.padding(top = 8.dp)
                         )
                     }
                 }
@@ -294,6 +333,9 @@ private fun DashboardContent(
             onLogout = onLogout,
             cardShape = cardShape
         )
+
+        NavidromePlayQueueCard(shape = cardShape)
+        NavidromeStreamingQualityCard(onClick = onOpenStreamingSettings, shape = cardShape)
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -365,15 +407,16 @@ private fun DashboardContent(
                     items = playlists,
                     key = { "playlist_${it.id}" }
                 ) { playlist ->
-                    val isLibraryFallback = playlist.id == NavidromeRepository.LIBRARY_PLAYLIST_ID
+                    val canDelete = playlist.id != NavidromeRepository.LIBRARY_PLAYLIST_ID &&
+                        playlist.id !in readOnlyPlaylistIds
                     PlaylistCard(
                         playlist = playlist,
                         onSyncClick = { onSyncPlaylist(playlist.id) },
-                        onDeleteClick = { if (!isLibraryFallback) onDeletePlaylist(playlist.id) },
+                        onDeleteClick = { if (canDelete) playlistPendingDelete = playlist },
                         onClick = { onLoadPlaylistSongs(playlist) },
                         cardShape = cardShape,
                         isSyncing = isSyncing,
-                        canDelete = !isLibraryFallback
+                        canDelete = canDelete
                     )
                 }
 
@@ -477,6 +520,8 @@ private fun SubsonicMenuCard(
                 enabled = !isSyncing && musicFolders.size > 1,
                 onClick = { showLibrarySelector = true }
             )
+            Spacer(modifier = Modifier.height(10.dp))
+            NavidromeFavoritesSyncSetting(enabled = !isSyncing)
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

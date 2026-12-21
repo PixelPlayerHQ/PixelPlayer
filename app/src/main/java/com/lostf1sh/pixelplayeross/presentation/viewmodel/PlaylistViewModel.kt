@@ -13,6 +13,7 @@ import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.fromPlaylistSource
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylist
 import com.lostf1sh.pixelplayeross.data.model.toPlaylistSource
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.playlist.M3uManager
 import com.lostf1sh.pixelplayeross.data.playlist.SmartPlaylistBuilder
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
@@ -73,8 +74,15 @@ class PlaylistViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val dailyMixManager: DailyMixManager,
     private val m3uManager: M3uManager,
+    private val serverPlaylists: NavidromePlaylistWriteBack,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
+
+    /** App ids of Navidrome/Subsonic playlists this account can't edit (not its own, or smart). */
+    val readOnlyServerPlaylistIds: StateFlow<Set<String>> = serverPlaylists.readOnlyPlaylistIds
+
+    /** Whether playlists can be created on a Navidrome/Subsonic server. */
+    val canCreateServerPlaylists: StateFlow<Boolean> = serverPlaylists.isAvailable
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()
@@ -290,7 +298,8 @@ class PlaylistViewModel @Inject constructor(
         coverShapeDetail3: Float? = null,
         coverShapeDetail4: Float? = null,
         source: String = "LOCAL",
-        smartRuleKey: String? = null
+        smartRuleKey: String? = null,
+        onServer: Boolean = false
     ) {
         viewModelScope.launch {
             var savedCoverPath: String? = null
@@ -315,11 +324,20 @@ class PlaylistViewModel @Inject constructor(
             } else {
                 songIds
             }
-            val resolvedSource = resolvedSmartRule?.toPlaylistSource() ?: source
+            // A smart playlist is rebuilt here, so it can't live on the server.
+            val createOnServer = onServer && resolvedSmartRule == null && serverPlaylists.isAvailable.value
+            val serverSongIds = if (createOnServer) serverPlaylists.serverSongsOnly(resolvedSongIds) else resolvedSongIds
+            val resolvedSource = when {
+                resolvedSmartRule != null -> resolvedSmartRule.toPlaylistSource()
+                createOnServer -> NavidromePlaylistWriteBack.PLAYLIST_SOURCE
+                else -> source
+            }
+            val customId = if (createOnServer) serverPlaylists.newPendingPlaylistId() else null
 
             playlistPreferencesRepository.createPlaylist(
                 name = name,
-                songIds = resolvedSongIds,
+                songIds = serverSongIds,
+                customId = customId,
                 isQueueGenerated = isQueueGenerated,
                 coverImageUri = savedCoverPath,
                 coverColorArgb = coverColor,
@@ -331,8 +349,29 @@ class PlaylistViewModel @Inject constructor(
                 coverShapeDetail4 = coverShapeDetail4,
                 source = resolvedSource
             )
+            if (customId != null) {
+                serverPlaylists.enqueueCreate(customId)
+                showSongsNotOnServer(resolvedSongIds.size - serverSongIds.size)
+            }
             _playlistCreationEvent.emit(true)
         }
+    }
+
+    /** Whether the user can change [playlist]'s songs: not smart, and not read-only on its server. */
+    private fun isSongListEditable(playlist: Playlist): Boolean =
+        !playlist.isSmartPlaylist && serverPlaylists.canEdit(playlist.id)
+
+    private fun showSongsNotOnServer(count: Int) {
+        if (count <= 0) return
+        Toast.makeText(
+            context,
+            context.resources.getQuantityString(R.plurals.subsonic_playlist_songs_not_on_server, count, count),
+            Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun showReadOnlyServerPlaylist() {
+        Toast.makeText(context, context.getString(R.string.subsonic_playlist_read_only), Toast.LENGTH_SHORT).show()
     }
 
     private suspend fun buildSmartPlaylistSongIds(
@@ -450,8 +489,17 @@ class PlaylistViewModel @Inject constructor(
     fun deletePlaylist(playlistId: String) {
         if (isFolderPlaylistId(playlistId)) return
         viewModelScope.launch {
-            playlistPreferencesRepository.deletePlaylist(playlistId)
+            deletePlaylistHereAndOnServer(playlistId)
         }
+    }
+
+    /** @return false when [playlistId] is a read-only server playlist, which stays. */
+    private suspend fun deletePlaylistHereAndOnServer(playlistId: String): Boolean {
+        if (serverPlaylists.isServerPlaylist(playlistId)) {
+            return serverPlaylists.deletePlaylist(playlistId)
+        }
+        playlistPreferencesRepository.deletePlaylist(playlistId)
+        return true
     }
 
     fun importM3u(uri: Uri) {
@@ -485,8 +533,14 @@ class PlaylistViewModel @Inject constructor(
 
     fun renamePlaylist(playlistId: String, newName: String) {
         if (isFolderPlaylistId(playlistId)) return
+        if (!serverPlaylists.canEdit(playlistId)) {
+            showReadOnlyServerPlaylist()
+            return
+        }
         viewModelScope.launch {
-            playlistPreferencesRepository.renamePlaylist(playlistId, newName)
+            serverPlaylists.trackEdits(listOf(playlistId)) {
+                playlistPreferencesRepository.renamePlaylist(playlistId, newName)
+            }
             if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
                 _uiState.update {
                     it.copy(
@@ -552,7 +606,8 @@ class PlaylistViewModel @Inject constructor(
 
 
             val updatedPlaylist = currentPlaylist.copy(
-                name = name,
+                // A read-only server playlist keeps the server's name; its cover is ours to change.
+                name = if (serverPlaylists.canEdit(playlistId)) name else currentPlaylist.name,
                 coverImageUri = savedCoverPath,
                 coverColorArgb = coverColor,
                 coverIconName = coverIcon,
@@ -567,17 +622,22 @@ class PlaylistViewModel @Inject constructor(
                 it.copy(currentPlaylistDetails = updatedPlaylist)
             }
 
-            playlistPreferencesRepository.updatePlaylist(updatedPlaylist)
+            serverPlaylists.trackEdits(listOf(playlistId)) {
+                playlistPreferencesRepository.updatePlaylist(updatedPlaylist)
+            }
         }
     }
 
     fun addSongsToPlaylist(playlistId: String, songIdsToAdd: List<String>) {
         if (isFolderPlaylistId(playlistId)) return
         viewModelScope.launch {
-            if (playlistPreferencesRepository.getPlaylistsOnce().any { it.id == playlistId && it.isSmartPlaylist }) {
+            if (playlistPreferencesRepository.getPlaylistsOnce().any { it.id == playlistId && !isSongListEditable(it) }) {
                 return@launch
             }
-            playlistPreferencesRepository.addSongsToPlaylist(playlistId, songIdsToAdd)
+            val notOnServer = serverPlaylists.trackEdits(listOf(playlistId)) {
+                playlistPreferencesRepository.addSongsToPlaylist(playlistId, songIdsToAdd)
+            }
+            showSongsNotOnServer(notOnServer)
             if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
                 loadPlaylistDetails(playlistId)
             }
@@ -593,13 +653,19 @@ class PlaylistViewModel @Inject constructor(
         currentPlaylistId: String?
     ) {
         viewModelScope.launch {
-            val smartPlaylistIds = playlistPreferencesRepository.getPlaylistsOnce()
-                .filter { it.isSmartPlaylist }
+            val playlists = playlistPreferencesRepository.getPlaylistsOnce()
+            val lockedPlaylistIds = playlists.filterNot { isSongListEditable(it) }.map { it.id }.toSet()
+            // Read-only server playlists aren't offered, so they'd count as "remove": keep their song.
+            val keptReadOnlyIds = playlists
+                .filter { !it.isSmartPlaylist && !serverPlaylists.canEdit(it.id) && songId in it.songIds }
                 .map { it.id }
-                .toSet()
-            val editablePlaylistIds = playlistIds.filterNot { it in smartPlaylistIds }
-            val removedFromPlaylists =
-                playlistPreferencesRepository.addOrRemoveSongFromPlaylists(songId, editablePlaylistIds)
+            val editablePlaylistIds = playlistIds.filterNot { it in lockedPlaylistIds } + keptReadOnlyIds
+            var removedFromPlaylists: List<String> = emptyList()
+            val notOnServer = serverPlaylists.trackEdits(null) {
+                removedFromPlaylists =
+                    playlistPreferencesRepository.addOrRemoveSongFromPlaylists(songId, editablePlaylistIds)
+            }
+            showSongsNotOnServer(notOnServer)
             if (currentPlaylistId != null && removedFromPlaylists.contains (currentPlaylistId)) {
                 removeSongFromPlaylist(currentPlaylistId, songId)
             }
@@ -608,23 +674,29 @@ class PlaylistViewModel @Inject constructor(
 
     fun addSongsToPlaylists(songIds: List<String>, playlistIds: List<String>) {
         viewModelScope.launch {
-            val smartPlaylistIds = playlistPreferencesRepository.getPlaylistsOnce()
-                .filter { it.isSmartPlaylist }
+            val lockedPlaylistIds = playlistPreferencesRepository.getPlaylistsOnce()
+                .filterNot { isSongListEditable(it) }
                 .map { it.id }
                 .toSet()
-            playlistIds.filterNot { it in smartPlaylistIds }.forEach { playlistId ->
-                playlistPreferencesRepository.addSongsToPlaylist(playlistId, songIds)
+            val targetIds = playlistIds.filterNot { it in lockedPlaylistIds }
+            val notOnServer = serverPlaylists.trackEdits(targetIds) {
+                targetIds.forEach { playlistId ->
+                    playlistPreferencesRepository.addSongsToPlaylist(playlistId, songIds)
+                }
             }
+            showSongsNotOnServer(notOnServer)
         }
     }
 
     fun removeSongFromPlaylist(playlistId: String, songIdToRemove: String) {
         if (isFolderPlaylistId(playlistId)) return
         viewModelScope.launch {
-            if (playlistPreferencesRepository.getPlaylistsOnce().any { it.id == playlistId && it.isSmartPlaylist }) {
+            if (playlistPreferencesRepository.getPlaylistsOnce().any { it.id == playlistId && !isSongListEditable(it) }) {
                 return@launch
             }
-            playlistPreferencesRepository.removeSongFromPlaylist(playlistId, songIdToRemove)
+            serverPlaylists.trackEdits(listOf(playlistId)) {
+                playlistPreferencesRepository.removeSongFromPlaylist(playlistId, songIdToRemove)
+            }
             if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
                 _uiState.update {
                     it.copy(
@@ -641,7 +713,7 @@ class PlaylistViewModel @Inject constructor(
     fun reorderSongsInPlaylist(playlistId: String, fromIndex: Int, toIndex: Int) {
         if (isFolderPlaylistId(playlistId)) return
         val currentPlaylist = _uiState.value.currentPlaylistDetails ?: return
-        if (currentPlaylist.id != playlistId || currentPlaylist.isSmartPlaylist) return
+        if (currentPlaylist.id != playlistId || !isSongListEditable(currentPlaylist)) return
         viewModelScope.launch {
             val currentSongs = _uiState.value.currentPlaylistSongs.toMutableList()
             if (fromIndex in currentSongs.indices && toIndex in currentSongs.indices) {
@@ -649,10 +721,14 @@ class PlaylistViewModel @Inject constructor(
                 currentSongs.add(toIndex, item)
                 // The repository merges the visible order into the stored one, so songs that
                 // are unavailable right now keep their place instead of being dropped.
-                val fullOrder = playlistPreferencesRepository.reorderSongsInPlaylist(
-                    playlistId,
-                    currentSongs.map { it.id }
-                )
+                var savedOrder: List<String>? = null
+                serverPlaylists.trackEdits(listOf(playlistId)) {
+                    savedOrder = playlistPreferencesRepository.reorderSongsInPlaylist(
+                        playlistId,
+                        currentSongs.map { it.id }
+                    )
+                }
+                val fullOrder = savedOrder
                 if (fullOrder == null) {
                     Timber.tag("PlaylistVM").w("Reorder of playlist $playlistId rejected; reloading it.")
                     if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
@@ -888,11 +964,13 @@ class PlaylistViewModel @Inject constructor(
      */
     fun deletePlaylistsInBatch(playlistIds: List<String>) {
         viewModelScope.launch {
+            var keptReadOnly = 0
             playlistIds.forEach { playlistId ->
-                if (!isFolderPlaylistId(playlistId)) {
-                    playlistPreferencesRepository.deletePlaylist(playlistId)
+                if (!isFolderPlaylistId(playlistId) && !deletePlaylistHereAndOnServer(playlistId)) {
+                    keptReadOnly++
                 }
             }
+            if (keptReadOnly > 0) showReadOnlyServerPlaylist()
         }
     }
 

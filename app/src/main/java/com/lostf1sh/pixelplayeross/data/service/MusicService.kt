@@ -50,6 +50,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.lostf1sh.pixelplayeross.data.model.PlayerInfo
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
+import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromePlaybackReporter
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueItemSnapshot
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueSnapshot
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -106,7 +107,8 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemePair
 import com.lostf1sh.pixelplayeross.utils.ArtworkTransportSanitizer
 import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
 import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.playqueue.NavidromePlayQueueSync
+import com.lostf1sh.pixelplayeross.data.navidrome.playqueue.navidromeSongId
 import com.lostf1sh.pixelplayeross.di.AppScope
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ListeningStatsTracker
 import kotlin.math.abs
@@ -219,13 +221,17 @@ class MusicService : MediaLibraryService() {
     @Inject
     lateinit var replayGainManager: com.lostf1sh.pixelplayeross.data.media.ReplayGainManager
     @Inject
-    lateinit var navidromeRepository: NavidromeRepository
+    lateinit var navidromePlayQueueSync: NavidromePlayQueueSync
+    @Inject
+    lateinit var navidromePlaybackReporter: NavidromePlaybackReporter
     @Inject
     lateinit var listeningStatsTracker: ListeningStatsTracker
     @Inject
     lateinit var sleepTimerSession: SleepTimerSession
     @Inject
     lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
+    @Inject
+    lateinit var keepPlayingController: com.lostf1sh.pixelplayeross.data.keepplaying.KeepPlayingController
     @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
@@ -362,6 +368,7 @@ class MusicService : MediaLibraryService() {
 
     private val transitionFinishedListener: () -> Unit = {
         replayGainProcessor.onTransitionFinished()
+        keepPlayingController.onPlaybackChanged()
     }
 
     private fun Player.unwrapCircularQueuePlayer(): Player {
@@ -502,6 +509,7 @@ class MusicService : MediaLibraryService() {
 
         controller.initialize()
         sleepTimerController.attach()
+        keepPlayingController.attach(engine, serviceScope)
         registerHeadsetReconnectMonitor()
 
         serviceScope.launch { equalizerManager.restoreFromPreferences() }
@@ -1008,6 +1016,7 @@ class MusicService : MediaLibraryService() {
             it.addListener(playerListener)
         }
         mediaSession = buildMediaLibrarySession(initialSessionPlayer, callback)
+        navidromePlayQueueSync.attach(serviceScope, engine)
 
         val localOnlyProvider = LocalOnlyMediaNotificationProvider(this).also {
             it.setSmallIcon(R.drawable.monochrome_player)
@@ -1294,7 +1303,11 @@ class MusicService : MediaLibraryService() {
             runDestroyStep("finalize listening session") {
                 listeningStatsTracker.finalizeCurrentSession(forceSynchronousPersistence = true)
             }
-            runDestroyStep("report Navidrome stop") { reportNavidromePlayback("stopped") }
+            runDestroyStep("report Navidrome stop") {
+                val player = engine.masterPlayer
+                navidromePlaybackReporter.onPlaybackStopped(player.currentPosition, player.playbackParameters.speed)
+            }
+            runDestroyStep("save Navidrome play queue") { navidromePlayQueueSync.detach() }
             stopNavidromePlaybackReporting()
             runDestroyStep("flush playback snapshot") { flushPendingPlaybackSnapshotOnDestroy() }
             playbackSnapshotPersistJob?.cancel()
@@ -1305,6 +1318,7 @@ class MusicService : MediaLibraryService() {
             replayGainProcessor.cancel()
 
             runDestroyStep("release sleep timer") { sleepTimerController.release() }
+            runDestroyStep("detach Keep playing") { keepPlayingController.detach() }
             engine.removePlayerSwapListener(playerSwapListener)
             engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
             engine.removeTransitionFinishedListener(transitionFinishedListener)
@@ -1344,51 +1358,33 @@ class MusicService : MediaLibraryService() {
         }
     }
 
-    private fun getNavidromeId(mediaItem: MediaItem?): String? {
-        if (mediaItem == null) return null
-        return mediaItem.mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_NAVIDROME_ID)
-            ?: mediaItem.mediaId.let { if (it.startsWith("navidrome_")) it.substringAfter("navidrome_") else null }
-            ?: mediaItem.mediaMetadata.extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)?.let {
-                NavidromeSongUri.parseId(it)
-            }
-    }
+    private fun getNavidromeId(mediaItem: MediaItem?): String? = mediaItem?.navidromeSongId()
 
     private fun isNavidromeMediaItem(mediaItem: MediaItem?): Boolean {
         return getNavidromeId(mediaItem) != null
     }
 
-    private fun reportNavidromePlayback(state: String, mediaItem: MediaItem? = engine.masterPlayer.currentMediaItem) {
-        val player = engine.masterPlayer
-        val targetItem = mediaItem ?: return
-        val navidromeId = getNavidromeId(targetItem) ?: return
-
-        val positionMs = if (targetItem === player.currentMediaItem) {
-            player.currentPosition
-        } else {
-            targetItem.mediaMetadata.extras?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_DURATION) ?: 0L
-        }
-        val playbackRate = player.playbackParameters.speed
-
-        appScope.launch(Dispatchers.IO) {
-            navidromeRepository.reportPlayback(
-                navidromeId = navidromeId,
-                positionMs = positionMs,
-                state = state,
-                playbackRate = playbackRate
-            )
-        }
-    }
+    /** The player's duration, or the item's stored one while the player doesn't know it yet. */
+    private fun navidromeDurationMs(player: Player, mediaItem: MediaItem?): Long =
+        player.duration.takeIf { it != C.TIME_UNSET && it > 0 }
+            ?: mediaItem?.mediaMetadata?.extras?.getLong(MediaItemBuilder.EXTERNAL_EXTRA_DURATION)
+            ?: 0L
 
     private var navidromePlaybackReportJob: Job? = null
 
+    /** Periodic "now playing" refresh, also waking up when the current play reaches its threshold. */
     private fun startNavidromePlaybackReporting() {
         navidromePlaybackReportJob?.cancel()
         navidromePlaybackReportJob = serviceScope.launch {
             while (true) {
-                delay(30_000)
+                delay(navidromePlaybackReporter.nextTickDelayMs())
                 val player = engine.masterPlayer
                 if (player.isPlaying && isNavidromeMediaItem(player.currentMediaItem)) {
-                    reportNavidromePlayback("playing")
+                    navidromePlaybackReporter.onTick(
+                        positionMs = player.currentPosition,
+                        playbackRate = player.playbackParameters.speed,
+                        durationMs = navidromeDurationMs(player, player.currentMediaItem)
+                    )
                 }
             }
         }
@@ -1412,13 +1408,20 @@ class MusicService : MediaLibraryService() {
             Timber.tag(TAG).d("onIsPlayingChanged: $isPlaying. Duration: ${player.duration}, Seekable: ${player.isCurrentMediaItemSeekable}")
             PlaybackActivityTracker.setPlaybackActive(isPlaying)
             syncLocalListeningStatsFromPlayer(player)
+            navidromePlayQueueSync.onIsPlayingChanged(isPlaying)
 
+            if (player.playbackState != Player.STATE_ENDED) {
+                navidromePlaybackReporter.onPlayingChanged(
+                    isPlaying = isPlaying,
+                    positionMs = player.currentPosition,
+                    playbackRate = player.playbackParameters.speed,
+                    durationMs = navidromeDurationMs(player, player.currentMediaItem),
+                    songId = getNavidromeId(player.currentMediaItem)
+                )
+            }
             if (isPlaying) {
-                reportNavidromePlayback("playing")
                 startNavidromePlaybackReporting()
             } else {
-                val state = if (player.playbackState == Player.STATE_ENDED) "stopped" else "paused"
-                reportNavidromePlayback(state)
                 stopNavidromePlaybackReporting()
             }
 
@@ -1459,15 +1462,13 @@ class MusicService : MediaLibraryService() {
             }
             if (playbackState == Player.STATE_ENDED) {
                 listeningStatsTracker.finalizeCurrentSession()
-                val mediaItem = (mediaSession?.player ?: engine.masterPlayer).currentMediaItem
-                getNavidromeId(mediaItem)?.let { navidromeId ->
-                    appScope.launch(Dispatchers.IO) {
-                        navidromeRepository.scrobble(navidromeId, submission = true)
-                    }
-                }
+                val endedPlayer = mediaSession?.player ?: engine.masterPlayer
+                navidromePlaybackReporter.onPlaybackStopped(
+                    endedPlayer.currentPosition,
+                    endedPlayer.playbackParameters.speed
+                )
 
                 sleepTimerController.onPlaybackEnded()
-                reportNavidromePlayback("stopped")
                 stopNavidromePlaybackReporting()
             } else {
                 syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer)
@@ -1482,6 +1483,8 @@ class MusicService : MediaLibraryService() {
             // puts the same work back on the next/previous transition hot path.
             if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                 playbackSnapshotItemCache.invalidate()
+                keepPlayingController.onPlaybackChanged()
+                navidromePlayQueueSync.onQueueChanged()
             }
             requestWidgetFullUpdate(force = true)
             schedulePlaybackSnapshotPersist(immediate = timeline.isEmpty)
@@ -1498,21 +1501,13 @@ class MusicService : MediaLibraryService() {
             reason: Int
         ) {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
-                val state = if (engine.masterPlayer.isPlaying) "playing" else "paused"
-                reportNavidromePlayback(state)
+                navidromePlayQueueSync.onQueueChanged()
             }
-
-            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                val finishedItem = oldPosition.mediaItem
-                if (isNavidromeMediaItem(finishedItem)) {
-                    val prevId = getNavidromeId(finishedItem)
-                    reportNavidromePlayback("stopped", finishedItem)
-                    if (prevId != null) {
-                        appScope.launch(Dispatchers.IO) {
-                            navidromeRepository.scrobble(prevId, submission = true)
-                        }
-                    }
-                }
+            if (reason == Player.DISCONTINUITY_REASON_SEEK &&
+                oldPosition.mediaItemIndex == newPosition.mediaItemIndex
+            ) {
+                val player = engine.masterPlayer
+                navidromePlaybackReporter.onSeek(newPosition.positionMs, player.isPlaying, player.playbackParameters.speed)
             }
 
             if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION ||
@@ -1539,16 +1534,25 @@ class MusicService : MediaLibraryService() {
             }
             mediaItem?.let(::grantArtworkUriPermissionsToConnectedControllers)
             syncLocalListeningStatsFromPlayer(mediaSession?.player ?: engine.masterPlayer, forceNewSession = true)
-            if (isNavidromeMediaItem(mediaItem)) {
-                reportNavidromePlayback("starting")
-                if (engine.masterPlayer.isPlaying) {
-                    startNavidromePlaybackReporting()
-                }
-            } else {
+            navidromePlayQueueSync.onQueueChanged()
+            // Every transition (skip, auto-advance, repeat of the same song) ends the previous
+            // play, which still counts if it was listened to long enough.
+            val transitionPlayer = engine.masterPlayer
+            navidromePlaybackReporter.onTrackChanged(
+                songId = getNavidromeId(mediaItem),
+                durationMs = navidromeDurationMs(transitionPlayer, mediaItem),
+                positionMs = transitionPlayer.currentPosition,
+                isPlaying = transitionPlayer.isPlaying,
+                playbackRate = transitionPlayer.playbackParameters.speed
+            )
+            if (isNavidromeMediaItem(mediaItem) && transitionPlayer.isPlaying) {
+                startNavidromePlaybackReporting()
+            } else if (!isNavidromeMediaItem(mediaItem)) {
                 stopNavidromePlaybackReporting()
             }
 
             sleepTimerController.onMediaItemTransition(mediaItem, reason)
+            keepPlayingController.onPlaybackChanged()
             val hadOverride = songPlaybackSpeedOverride != null
             clearStaleSongPlaybackSpeedOverride(mediaItem?.mediaId)
             if (hadOverride) {
@@ -1586,6 +1590,7 @@ class MusicService : MediaLibraryService() {
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             sleepTimerController.onRepeatModeChanged(repeatMode)
+            keepPlayingController.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             schedulePlaybackSnapshotPersist()

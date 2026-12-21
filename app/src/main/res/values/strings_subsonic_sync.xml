@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Playlists on a Navidrome / Subsonic server -->
+    <string name="subsonic_playlist_create_title">Navidrome / Subsonic playlist</string>
+    <string name="subsonic_playlist_create_subtitle">Saved on your server, so it shows up in your other apps too.</string>
+    <string name="subsonic_playlist_read_only">This server playlist is read-only, so it can\'t be changed here.</string>
+    <string name="subsonic_playlist_delete_confirm_body">“%1$s” will also be deleted from your Navidrome / Subsonic server.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d song isn\'t on your server, so it wasn\'t added.</item>
+        <item quantity="other">%d songs aren\'t on your server, so they weren\'t added.</item>
+    </plurals>
+
+    <!-- Play queue on a Navidrome / Subsonic server -->
+    <string name="subsonic_play_queue_sync_title">Save play queue to server</string>
+    <string name="subsonic_play_queue_sync_subtitle">While the queue holds only songs from your server, save it there so you can continue on another device.</string>
+    <string name="subsonic_play_queue_continue">Continue from server</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">There\'s no queue saved on your server.</string>
+    <string name="subsonic_play_queue_load_failed">Couldn\'t load the queue from your server. Check your connection and try again.</string>
+</resources>

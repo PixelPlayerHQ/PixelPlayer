@@ -7,6 +7,7 @@ import com.lostf1sh.pixelplayeross.data.listenbrainz.InvalidServerUrlException
 import com.lostf1sh.pixelplayeross.data.listenbrainz.ListenBrainzProfileStats
 import com.lostf1sh.pixelplayeross.data.listenbrainz.ListenBrainzRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
 import com.lostf1sh.pixelplayeross.data.preferences.ListenBrainzPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
@@ -42,7 +43,9 @@ data class ExternalAccountUiModel(
     val title: String,
     val accountLabel: String,
     val syncedContentLabel: String,
-    val isLoggingOut: Boolean
+    val isLoggingOut: Boolean,
+    /** Navidrome / Subsonic only: server type, version and extensions; null until known. */
+    val serverCapabilities: ServerCapabilities? = null
 )
 
 data class ListenBrainzUiModel(
@@ -90,10 +93,10 @@ class AccountsViewModel @Inject constructor(
     private val loggingOutServices = MutableStateFlow<Set<ExternalServiceAccount>>(emptySet())
 
     private val navidromeStateFlow = combine(
-        navidromeRepository.isLoggedInFlow,
+        navidromeRepository.accountFlow,
         navidromeRepository.getPlaylists().map { it.size }
-    ) { connected, playlistCount ->
-        connected to playlistCount
+    ) { account, playlistCount ->
+        account to playlistCount
     }
 
     private val jellyfinStateFlow = combine(
@@ -166,33 +169,29 @@ class AccountsViewModel @Inject constructor(
         _listenBrainzConnectState.asStateFlow()
 
     val uiState: StateFlow<AccountsUiState> = combine(
-        combine(
-            listOf(
-                navidromeStateFlow,
-                jellyfinStateFlow
-            )
-        ) { it.toList() },
+        navidromeStateFlow,
+        jellyfinStateFlow,
         listenBrainzStateFlow,
         loggingOutServices
-    ) { states, listenBrainz, activeLogouts ->
-        val (navidromeConnected, navidromePlaylistCount) = states[0]
-        val (jellyfinConnected, jellyfinPlaylistCount) = states[1]
+    ) { navidromeState, jellyfinState, listenBrainz, activeLogouts ->
+        val (navidromeAccount, navidromePlaylistCount) = navidromeState
+        val navidromeConnected = navidromeAccount != null
+        val (jellyfinConnected, jellyfinPlaylistCount) = jellyfinState
 
         val connectedAccounts = buildList {
-            if (navidromeConnected) {
+            if (navidromeAccount != null) {
                 add(
                     ExternalAccountUiModel(
                         service = ExternalServiceAccount.NAVIDROME,
-                        title = "Subsonic",
-                        accountLabel = navidromeRepository.username
-                            ?.takeIf { it.isNotBlank() }
-                            ?: "Subsonic account connected",
+                        title = "Navidrome / Subsonic",
+                        accountLabel = navidromeAccount.displayName,
                         syncedContentLabel = formatCount(
                             count = navidromePlaylistCount,
                             singular = "synced playlist",
                             plural = "synced playlists"
                         ),
-                        isLoggingOut = ExternalServiceAccount.NAVIDROME in activeLogouts
+                        isLoggingOut = ExternalServiceAccount.NAVIDROME in activeLogouts,
+                        serverCapabilities = navidromeAccount.capabilities
                     )
                 )
             }

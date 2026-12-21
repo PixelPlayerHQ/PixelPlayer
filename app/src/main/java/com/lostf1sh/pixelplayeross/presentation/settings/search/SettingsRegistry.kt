@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.settings.search
 
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
+import com.lostf1sh.pixelplayeross.presentation.navidrome.streaming.NavidromeStreamingSettingKeys
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
@@ -374,6 +375,59 @@ object SettingsRegistry {
                 keywordsStatic = listOf(
                     "accounts", "navidrome", "jellyfin", "subsonic", "streaming",
                     "server", "login", "favorites", "favourites", "sync"
+                )
+            ),
+            // An action because the Navidrome dashboard declares no highlightKey argument.
+            SettingSpec(
+                id = "navidrome_play_queue_sync",
+                itemKey = "item_navidrome_play_queue_sync",
+                titleRes = R.string.subsonic_play_queue_sync_title,
+                subtitleRes = R.string.subsonic_play_queue_sync_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeDashboard.route,
+                type = SettingType.ACTION,
+                keywordsStatic = listOf(
+                    "play queue", "queue", "resume", "continue", "navidrome", "subsonic", "server", "sync"
+                ),
+                onAction = { it.navigateSafely(Screen.NavidromeDashboard.route) }
+            ),
+            // Rows of the Navidrome / Subsonic streaming quality page.
+            SettingSpec(
+                id = "navidrome_streaming_unmetered",
+                itemKey = NavidromeStreamingSettingKeys.UNMETERED,
+                titleRes = R.string.navidrome_streaming_unmetered_section,
+                subtitleRes = R.string.navidrome_streaming_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeStreamingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "streaming quality", "transcoding", "transcode", "bitrate", "wifi", "wi-fi",
+                    "opus", "mp3", "aac", "navidrome", "subsonic", "original quality"
+                )
+            ),
+            SettingSpec(
+                id = "navidrome_streaming_metered",
+                itemKey = NavidromeStreamingSettingKeys.METERED,
+                titleRes = R.string.navidrome_streaming_metered_section,
+                subtitleRes = R.string.navidrome_streaming_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeStreamingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "mobile data", "cellular", "metered", "data saver", "transcoding", "bitrate",
+                    "opus", "streaming quality", "navidrome", "subsonic"
+                )
+            ),
+            SettingSpec(
+                id = "navidrome_streaming_download",
+                itemKey = NavidromeStreamingSettingKeys.DOWNLOAD,
+                titleRes = R.string.navidrome_streaming_download_section,
+                subtitleRes = R.string.navidrome_streaming_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeStreamingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "download quality", "offline", "transcoding", "bitrate", "navidrome", "subsonic"
                 )
             ),
             SettingSpec(
@@ -909,6 +963,21 @@ object SettingsRegistry {
                 keywordsStatic = listOf("loop queue", "circular", "infinite", "queue", "wrap", "repeat", "start over"),
                 getValue = { it.circularQueuePlayback },
                 onToggle = { viewModel, checked -> viewModel.setCircularQueuePlayback(checked) }
+            ),
+            SettingSpec(
+                id = "playback_keep_playing_similar",
+                itemKey = "item_playback_keep_playing_similar",
+                titleRes = R.string.settings_keep_playing_title,
+                subtitleRes = R.string.settings_keep_playing_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf(
+                    "keep playing", "autoplay", "radio", "similar songs", "endless", "continue",
+                    "end of queue", "navidrome", "subsonic", "mix",
+                ),
+                getValue = { it.keepPlayingSimilarSongs },
+                onToggle = { viewModel, checked -> viewModel.setKeepPlayingSimilarSongs(checked) }
             ),
 
             // --- BEHAVIOR CATEGORY ---

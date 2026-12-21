@@ -191,6 +191,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.LibrarySortBottomShee
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.PlaylistShapeType
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylist
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -250,14 +251,22 @@ fun PlaylistDetailScreen(
     val downloadPlaylistLabel = stringResource(R.string.cloud_playlist_download)
     val playlistEqPresetLabel = stringResource(R.string.playlist_action_eq_preset)
     val deletePlaylistConfirmTitle = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_title)
-    val deletePlaylistConfirmBody = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_body)
+    val localDeleteConfirmBody = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_body)
     val sortSheetTitle = stringResource(R.string.presentation_batch_b_sort_songs)
     val toastAddedToQueue = stringResource(R.string.toast_added_to_queue)
     val toastPlayingNext = stringResource(R.string.toast_playing_next)
     val currentPlaylist = uiState.currentPlaylistDetails
     val isFolderPlaylist = currentPlaylist?.id?.startsWith(FOLDER_PLAYLIST_PREFIX) == true
     val isSmartPlaylist = currentPlaylist?.isSmartPlaylist == true
-    val isEditablePlaylist = !isFolderPlaylist && !isSmartPlaylist
+    val readOnlyServerPlaylistIds by playlistViewModel.readOnlyServerPlaylistIds.collectAsStateWithLifecycle()
+    // Navidrome/Subsonic playlists of other users, and server smart playlists.
+    val isReadOnlyServerPlaylist = currentPlaylist?.id in readOnlyServerPlaylistIds
+    val isEditablePlaylist = !isFolderPlaylist && !isSmartPlaylist && !isReadOnlyServerPlaylist
+    val deletePlaylistConfirmBody = if (currentPlaylist?.id?.startsWith(NavidromePlaylistWriteBack.APP_PLAYLIST_PREFIX) == true) {
+        stringResource(R.string.subsonic_playlist_delete_confirm_body, currentPlaylist.name)
+    } else {
+        localDeleteConfirmBody
+    }
     val songsInPlaylist = uiState.currentPlaylistSongs
     val cloudSongsInPlaylist = remember(songsInPlaylist) {
         CloudOfflineRepository.downloadCandidates(songsInPlaylist)
@@ -1174,7 +1183,10 @@ fun PlaylistDetailScreen(
                     }
                 }
                 // One segmented group: 4dp apart, only the group's outer corners round.
-                val optionCount = if (cloudSongsInPlaylist.isNotEmpty()) 6 else 5
+                // A read-only server playlist can't be deleted; the rows after Delete move up.
+                val canDeletePlaylist = !isReadOnlyServerPlaylist
+                val deleteSlots = if (canDeletePlaylist) 1 else 0
+                val optionCount = (if (cloudSongsInPlaylist.isNotEmpty()) 5 else 4) + deleteSlots
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1190,19 +1202,21 @@ fun PlaylistDetailScreen(
                             showEditPlaylistDialog = true
                         }
                     )
-                    PlaylistActionItem(
-                        icon = painterResource(R.drawable.rounded_delete_24),
-                        label = deletePlaylistLabel,
-                        shape = getSegmentedItemShape(1, optionCount),
-                        onClick = {
-                            showPlaylistOptionsSheet = false
-                            showDeleteConfirmation = true
-                        }
-                    )
+                    if (canDeletePlaylist) {
+                        PlaylistActionItem(
+                            icon = painterResource(R.drawable.rounded_delete_24),
+                            label = deletePlaylistLabel,
+                            shape = getSegmentedItemShape(1, optionCount),
+                            onClick = {
+                                showPlaylistOptionsSheet = false
+                                showDeleteConfirmation = true
+                            }
+                        )
+                    }
                     PlaylistActionItem(
                         icon = painterResource(R.drawable.outline_graph_1_24),
                         label = setDefaultTransitionLabel,
-                        shape = getSegmentedItemShape(2, optionCount),
+                        shape = getSegmentedItemShape(1 + deleteSlots, optionCount),
                         onClick = {
                             showPlaylistOptionsSheet = false
                             navController.navigateSafely(Screen.EditTransition.createRoute(playlistId))
@@ -1211,7 +1225,7 @@ fun PlaylistDetailScreen(
                     PlaylistActionItem(
                         icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
                         label = playlistEqPresetLabel,
-                        shape = getSegmentedItemShape(3, optionCount),
+                        shape = getSegmentedItemShape(2 + deleteSlots, optionCount),
                         onClick = {
                             showPlaylistOptionsSheet = false
                             showPlaylistEqSheet = true
@@ -1221,7 +1235,7 @@ fun PlaylistDetailScreen(
                         PlaylistActionItem(
                             icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
                             label = downloadPlaylistLabel,
-                            shape = getSegmentedItemShape(4, optionCount),
+                            shape = getSegmentedItemShape(3 + deleteSlots, optionCount),
                             onClick = {
                                 showPlaylistOptionsSheet = false
                                 cloudDownloadsViewModel.downloadSelected(cloudSongsInPlaylist)

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Sync liked songs with Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer can keep your liked songs and the stars on %1$s in sync, both ways. Choose how to combine them this first time.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer can keep your liked songs and the stars on your server in sync, both ways. Choose how to combine them this first time.</string>
+
+    <string name="navidrome_favorites_mode_merge_title">Merge both</string>
+    <string name="navidrome_favorites_mode_merge_body">Songs you liked in the app get starred on the server, and songs starred on the server become liked in the app. Nothing is removed.</string>
+    <string name="navidrome_favorites_mode_server_title">Use server stars</string>
+    <string name="navidrome_favorites_mode_server_body">Liked songs from this server will match its stars. Likes in the app that aren\'t starred on the server are removed.</string>
+    <string name="navidrome_favorites_mode_app_title">Keep app likes</string>
+    <string name="navidrome_favorites_mode_app_body">The server will match your likes in the app. Stars on songs you haven\'t liked in the app are removed from the server.</string>
+
+    <!-- Change counts under each option: "+" songs added, "−" songs removed. -->
+    <string name="navidrome_favorites_counts_merge">App: +%1$d · Server: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">App: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Server: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Checking your liked songs and stars…</string>
+    <string name="navidrome_favorites_counts_library_pending">Songs from this server are still being added to your library. Your choice applies once that finishes.</string>
+    <string name="navidrome_favorites_counts_failed">Couldn\'t reach the server to count the changes. Your choice applies on the next sync.</string>
+
+    <!-- Shown under an option that can't be picked. -->
+    <string name="navidrome_favorites_unavailable_no_app_likes">You haven\'t liked any songs from this server in the app, so this would only remove stars.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Available once the changes can be counted.</string>
+
+    <!-- Second step before an option that removes likes or stars. -->
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">Unlike %1$d song in the app?</item>
+        <item quantity="other">Unlike %1$d songs in the app?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d song you liked in the app isn\'t starred on the server. It will be removed from your liked songs in PixelPlayer.</item>
+        <item quantity="other">%1$d songs you liked in the app aren\'t starred on the server. They will be removed from your liked songs in PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">Remove %1$d star from the server?</item>
+        <item quantity="other">Remove %1$d stars from the server?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d song starred on the server isn\'t liked in the app. Its star will be removed from the server.</item>
+        <item quantity="other">%1$d songs starred on the server aren\'t liked in the app. Their stars will be removed from the server.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Remove %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Back</string>
+
+    <string name="navidrome_favorites_link_footer">Only songs are synced, not albums or artists. You can turn this off any time in the Navidrome / Subsonic dashboard.</string>
+    <string name="navidrome_favorites_link_confirm">Continue</string>
+    <string name="navidrome_favorites_link_decline">Don\'t sync</string>
+    <string name="navidrome_favorites_link_cancel">Cancel</string>
+
+    <string name="navidrome_favorites_setting_title">Sync liked songs</string>
+    <string name="navidrome_favorites_setting_subtitle">Two-way sync of liked songs with server stars</string>
+</resources>

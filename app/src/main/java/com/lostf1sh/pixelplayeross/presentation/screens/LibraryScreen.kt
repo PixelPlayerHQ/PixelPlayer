@@ -408,6 +408,8 @@ fun LibraryScreen(
     }.collectAsStateWithLifecycle(initialValue = false)
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
+    var createPlaylistOnServer by remember { mutableStateOf(false) }
+    val canCreateServerPlaylists by playlistViewModel.canCreateServerPlaylists.collectAsStateWithLifecycle()
 
     val m3uImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1821,11 +1823,21 @@ fun LibraryScreen(
         onDismiss = { showPlaylistCreationTypeDialog = false },
         onManualSelected = {
             showPlaylistCreationTypeDialog = false
+            createPlaylistOnServer = false
             showCreatePlaylistDialog = true
         },
         onSmartMixSelected = {
             showPlaylistCreationTypeDialog = false
             smartMixViewModel.open(SmartMixTarget.Library)
+        },
+        onServerSelected = if (canCreateServerPlaylists) {
+            {
+                showPlaylistCreationTypeDialog = false
+                createPlaylistOnServer = true
+                showCreatePlaylistDialog = true
+            }
+        } else {
+            null
         }
     )
 
@@ -1848,7 +1860,8 @@ fun LibraryScreen(
                 coverShapeDetail2 = d2,
                 coverShapeDetail3 = d3,
                 coverShapeDetail4 = d4,
-                smartRuleKey = smartRuleKey
+                smartRuleKey = smartRuleKey,
+                onServer = createPlaylistOnServer
             )
         }
     )

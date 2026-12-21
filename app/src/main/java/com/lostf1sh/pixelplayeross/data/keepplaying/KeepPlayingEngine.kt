@@ -1,0 +1,145 @@
+package com.lostf1sh.pixelplayeross.data.keepplaying
+
+import com.lostf1sh.pixelplayeross.data.DailyMixManager
+import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.model.StorageFilter
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
+import com.lostf1sh.pixelplayeross.data.playlist.NlpPlaylistGenerator
+import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import com.lostf1sh.pixelplayeross.utils.GenreParser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Chooses the songs Keep playing and Start radio add: library songs similar to the end of a
+ * queue, from the same source as the queue's last song.
+ *
+ * - Navidrome / Subsonic songs: the server's similar songs, then its top and random songs
+ *   ([SubsonicRadioSource]), topped up offline from the synced library when the server has too
+ *   few or cannot be reached.
+ * - Local and Jellyfin songs: the offline Smart Mix engine ([NlpPlaylistGenerator.similarSongs]).
+ *
+ * Only songs the library shows are used: excluded folders are left out by
+ * [MusicRepository.getAllSongsOnce], and nothing is added when the storage filter hides the
+ * source. Songs played in the last few hours come last.
+ */
+@Singleton
+class KeepPlayingEngine @Inject constructor(
+    private val musicRepository: MusicRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val navidromeRepository: NavidromeRepository,
+    private val navidromeDao: NavidromeDao,
+    private val subsonicRadioSource: SubsonicRadioSource,
+    private val nlpPlaylistGenerator: NlpPlaylistGenerator,
+    private val dailyMixManager: DailyMixManager,
+) {
+
+    /**
+     * Up to [count] songs to play after [tailIds] (the end of the queue, its last song last),
+     * none of them in [excludedIds].
+     */
+    suspend fun continuationFor(
+        tailIds: List<String>,
+        excludedIds: Set<String>,
+        count: Int,
+    ): List<Song> = withContext(Dispatchers.IO) {
+        if (tailIds.isEmpty() || count <= 0) return@withContext emptyList()
+        val library = musicRepository.getAllSongsOnce()
+        val tailSet = tailIds.toHashSet()
+        val tailById = HashMap<String, Song>(tailSet.size)
+        for (song in library) if (song.id in tailSet) tailById[song.id] = song
+        val anchor = tailById[tailIds.last()] ?: return@withContext emptyList()
+        val source = KeepPlayingSource.of(anchor)
+        if (!source.isShownBy(currentStorageFilter())) return@withContext emptyList()
+
+        val engagements = loadEngagements()
+        val recentlyPlayed = KeepPlayingPolicy.recentlyPlayedIds(engagements, System.currentTimeMillis())
+        val result = AppendableSongs(count, excludedIds)
+        val seedIds = tailIds.filter { it in tailById }
+
+        val server = if (source == KeepPlayingSource.NAVIDROME) {
+            fromSubsonic(anchor, library, result, recentlyPlayed, count)
+        } else {
+            emptyList()
+        }
+        result.offer(server.filter { it.id !in recentlyPlayed })
+        if (!result.isFull) {
+            result.offer(similarFromLibrary(library, seedIds, source, result, engagements) { it !in recentlyPlayed })
+        }
+        if (!result.isFull) result.offer(server)
+        if (!result.isFull) {
+            result.offer(similarFromLibrary(library, seedIds, source, result, engagements) { it in recentlyPlayed })
+        }
+        result.toList()
+    }
+
+    /** Library songs the server suggests after [anchor], in the server's order. */
+    private suspend fun fromSubsonic(
+        anchor: Song,
+        library: List<Song>,
+        result: AppendableSongs,
+        recentlyPlayed: Set<String>,
+        count: Int,
+    ): List<Song> {
+        val navidromeId = anchor.navidromeId ?: return emptyList()
+        if (!navidromeRepository.isLoggedIn) return emptyList()
+        // Songs outside the selected music folders are not in the library and are skipped.
+        val byNavidromeId = HashMap<String, Song>()
+        for (song in library) song.navidromeId?.let { byNavidromeId[it] = song }
+        val entity = navidromeDao.getSongByNavidromeId(navidromeId)
+        val seed = SubsonicRadioSeed(
+            songId = navidromeId,
+            artistId = entity?.artistId?.takeIf { it.isNotBlank() },
+            artistName = anchor.primaryArtist.name.takeIf { it.isNotBlank() },
+            genre = (entity?.genre ?: anchor.genre)
+                ?.takeIf { it.isNotBlank() && it !in GenreParser.SOURCE_PLACEHOLDERS },
+        )
+        val songs = subsonicRadioSource.similarTo(
+            seed = seed,
+            accept = { song: NavidromeSong -> byNavidromeId[song.id]?.let { result.accepts(it.id) } == true },
+            isEnough = { songs -> songs.count { byNavidromeId[it.id]?.id !in recentlyPlayed } >= count },
+        )
+        return songs.mapNotNull { byNavidromeId[it.id] }
+    }
+
+    private suspend fun similarFromLibrary(
+        library: List<Song>,
+        seedIds: List<String>,
+        source: KeepPlayingSource,
+        result: AppendableSongs,
+        engagements: Map<String, DailyMixManager.SongEngagementStats>,
+        idFilter: (String) -> Boolean,
+    ): List<Song> = nlpPlaylistGenerator.similarSongs(
+        songs = library,
+        seedIds = seedIds,
+        engagements = engagements,
+        count = result.missing,
+    ) { song -> KeepPlayingSource.of(song) == source && result.accepts(song.id) && idFilter(song.id) }
+
+    private suspend fun currentStorageFilter(): StorageFilter =
+        if (userPreferencesRepository.hideLocalMediaFlow.first()) {
+            StorageFilter.ONLINE
+        } else {
+            userPreferencesRepository.lastStorageFilterFlow.first()
+        }
+
+    private suspend fun loadEngagements(): Map<String, DailyMixManager.SongEngagementStats> = try {
+        dailyMixManager.getAllEngagementStats()
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        Timber.tag(TAG).w(e, "Engagement stats unavailable")
+        emptyMap()
+    }
+
+    private companion object {
+        const val TAG = "KeepPlaying"
+    }
+}

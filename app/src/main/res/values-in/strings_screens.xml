@@ -144,16 +144,11 @@
     <string name="dash_quick_actions_jellyfin_subtitle">Kelola koneksi server Jellyfin Anda.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Kelola Navidrome, Airsonic, dan server lain yang kompatibel dengan Subsonic.</string>
     <string name="dash_song_count">%1$d lagu</string>
-    <string name="dash_status_fetching_albums">Mengambil daftar album...</string>
     <string name="dash_status_fetching_playlists">Mengambil playlist...</string>
-    <string name="dash_status_fetching_songs_from_format">Mengambil lagu dari %1$s...</string>
     <string name="dash_status_library_sync_complete">Sinkronisasi pustaka selesai</string>
-    <string name="dash_status_no_songs_found">Tidak ada lagu pustaka ditemukan</string>
-    <string name="dash_status_saving_songs_format">Menyimpan %1$d lagu ke database...</string>
     <string name="dash_status_sync_complete">Sinkronisasi selesai</string>
     <string name="dash_status_syncing">Menyinkronkan</string>
     <string name="dash_status_syncing_library">Menyinkronkan pustaka...</string>
-    <string name="dash_status_syncing_playlist_format">Menyinkronkan playlist: %1$s</string>
     <string name="dash_status_updating_local">Memperbarui pustaka lokal...</string>
     <string name="dash_title_playlists">Playlist</string>
     <string name="delimiter_add_title">Tambah Pemisah Baru</string>

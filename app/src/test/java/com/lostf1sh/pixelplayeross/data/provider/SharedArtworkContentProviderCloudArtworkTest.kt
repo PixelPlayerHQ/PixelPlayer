@@ -47,6 +47,7 @@ class SharedArtworkContentProviderCloudArtworkTest {
         }
         val repository = mockk<NavidromeRepository> {
             every { isLoggedIn } returns true
+            every { serverUrl } returns "https://navidrome.example"
             every { getCoverArtUrl("al-12", 500) } returns "https://navidrome.example/rest/getCoverArt.view?id=al-12&size=500"
         }
         NavidromeCoilFetcher(coverUri, repository, clientReturning(pngBytes), cacheDir).fetch()

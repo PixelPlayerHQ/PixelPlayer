@@ -275,13 +275,8 @@
     <string name="dash_action_disconnect">断开连接</string>
     <string name="dash_status_syncing_library">正在同步媒体库…</string>
     <string name="dash_status_fetching_playlists">正在获取歌单…</string>
-    <string name="dash_status_syncing_playlist_format">正在同步歌单：%1$s</string>
     <string name="dash_status_updating_local">正在更新本地音乐库…</string>
     <string name="dash_status_sync_complete">同步完成</string>
-    <string name="dash_status_fetching_albums">正在获取专辑列表…</string>
-    <string name="dash_status_fetching_songs_from_format">正在从 %1$s 获取歌曲…</string>
-    <string name="dash_status_saving_songs_format">正在向数据库保存 %1$d 首歌曲…</string>
-    <string name="dash_status_no_songs_found">未找到库内歌曲</string>
     <string name="dash_status_library_sync_complete">媒体库同步完成</string>
     <string name="dash_song_count">%1$d 首歌曲</string>
     <string name="cd_sync">同步</string>

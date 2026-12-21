@@ -144,16 +144,11 @@
     <string name="dash_quick_actions_jellyfin_subtitle">Administrer din Jellyfin-tilkobling.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Administrer Navidrome, Airsonic og andre Subsonic-kompatible servere.</string>
     <string name="dash_song_count">%1$d sanger</string>
-    <string name="dash_status_fetching_albums">Henter albumliste…</string>
     <string name="dash_status_fetching_playlists">Henter spillelister…</string>
-    <string name="dash_status_fetching_songs_from_format">Henter sanger fra %1$s…</string>
     <string name="dash_status_library_sync_complete">Biblioteksynkronisering fullført</string>
-    <string name="dash_status_no_songs_found">Ingen biblioteksanger funnet</string>
-    <string name="dash_status_saving_songs_format">Lagrer %1$d sanger i databasen…</string>
     <string name="dash_status_sync_complete">Synkronisering fullført</string>
     <string name="dash_status_syncing">Synkroniserer</string>
     <string name="dash_status_syncing_library">Synkroniserer bibliotek…</string>
-    <string name="dash_status_syncing_playlist_format">Synkroniserer spilleliste: %1$s</string>
     <string name="dash_status_updating_local">Oppdaterer lokalt bibliotek…</string>
     <string name="dash_title_playlists">Spillelister</string>
     <string name="delimiter_add_title">Legg til ny delimiter</string>

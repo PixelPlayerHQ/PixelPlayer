@@ -92,6 +92,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.LibraryAdd
+import com.lostf1sh.pixelplayeross.presentation.navidrome.playqueue.ContinueFromServerMenuButton
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -184,6 +185,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MyLocation
+import androidx.compose.material.icons.rounded.AutoAwesome
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.KeepPlayingViewModel
 import androidx.compose.material3.Button
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -233,6 +236,7 @@ fun QueueBottomSheet(
     viewModel: PlayerViewModel = sharedPlayerViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
+    keepPlayingViewModel: KeepPlayingViewModel = hiltViewModel(),
     queue: ImmutableList<Song>,
     currentQueueSourceName: String,
     currentSongId: String?,
@@ -303,6 +307,7 @@ fun QueueBottomSheet(
 
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val showQueueHistory = settingsState.showQueueHistory
+    val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
     // Kept as State and read only where it is shown, so a speed change does not recompose
     // the whole sheet.
     val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
@@ -868,6 +873,7 @@ fun QueueBottomSheet(
                                         onDismissSong = { onRemoveSong(song.id) },
                                         isFromPlaylist = true,
                                         onMoreOptionsClick = { onSongInfoClick(song) },
+                                        addedByKeepPlaying = song.id in keepPlayingAddedIds,
                                         dragHandle = {
                                             IconButton(
                                                 onClick = {},
@@ -1055,6 +1061,18 @@ fun QueueBottomSheet(
                                     }
                                 )
                             }
+                            if (hasUpcomingKeepPlayingSong(displaySongs, currentSongDisplayIndex, keepPlayingAddedIds)) {
+                                QueueToolbarMenuButton(
+                                    text = stringResource(R.string.keep_playing_clear_action),
+                                    icon = Icons.Rounded.AutoAwesome,
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    onClick = {
+                                        isFabExpanded = false
+                                        keepPlayingViewModel.clearAddedSongs()
+                                    }
+                                )
+                            }
                             QueueToolbarMenuButton(
                                 text = stringResource(R.string.presentation_batch_e_action_clear_queue),
                                 icon = Icons.Filled.ClearAll,
@@ -1097,6 +1115,10 @@ fun QueueBottomSheet(
                                         }
                                     }
                                 }
+                            )
+                            ContinueFromServerMenuButton(
+                                onClick = { isFabExpanded = false },
+                                playerViewModel = viewModel
                             )
                         }
                     }
@@ -1212,6 +1234,19 @@ fun QueueBottomSheet(
             )
         }
     }
+}
+
+/** Whether a song Keep playing added is still ahead of the current one. */
+private fun hasUpcomingKeepPlayingSong(
+    displaySongs: List<Song>,
+    currentSongDisplayIndex: Int,
+    addedIds: Set<String>,
+): Boolean {
+    if (addedIds.isEmpty()) return false
+    for (index in (currentSongDisplayIndex + 1).coerceAtLeast(0) until displaySongs.size) {
+        if (displaySongs[index].id in addedIds) return true
+    }
+    return false
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -1939,7 +1974,8 @@ fun QueuePlaylistSongItem(
     swipeStateIdentity: Long = 0L,
     onDismissSong: () -> Unit = {},
     isFromPlaylist: Boolean,
-    selectionChecked: Boolean? = null
+    selectionChecked: Boolean? = null,
+    addedByKeepPlaying: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -2141,6 +2177,27 @@ fun QueuePlaylistSongItem(
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (isCurrentSong) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant
                         )
+                        if (addedByKeepPlaying) {
+                            Row(
+                                modifier = Modifier.padding(top = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp),
+                                    tint = colors.tertiary
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = stringResource(R.string.keep_playing_added_label),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = colors.tertiary
+                                )
+                            }
+                        }
                     }
 
                     if (isCurrentSong && selectionChecked == null) {

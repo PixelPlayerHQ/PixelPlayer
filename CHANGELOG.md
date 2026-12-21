@@ -24,6 +24,13 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Settings search remembers your last six searches and suggests settings before you type.
 - "Circular queue playback": when the queue ends, or you press Next on the last song, playback continues from the first song, with crossfade if it's on.
 - Predictive back follows your finger: the screen shrinks toward the edge you swipe from while the screen behind zooms in under a tint. With system animations off, screens fade in place.
+- Navidrome / Subsonic works with any Subsonic-compatible server (Navidrome, gonic, LMS, Nextcloud Music, Airsonic, Subsonic). Sign-in checks the server first, picks token, password or API-key sign-in to match it, and the account screen shows the server type and version.
+- Liked songs sync both ways with server stars. When you add a server (or first open this version), choose how to combine likes: merge both, use server stars, keep app likes, or don't sync. Options that would remove likes or stars ask you to confirm the exact number first. Likes made offline are sent later. Turn sync off on the Navidrome / Subsonic account screen.
+- Lyrics for Navidrome / Subsonic and Jellyfin songs come from your server, including synced lines and word timing when the server has them, and count as embedded lyrics for "Embedded First".
+- Streaming quality for Navidrome / Subsonic: choose Original or Opus/MP3/AAC at 64–320 kbps separately for Wi-Fi, mobile data and offline downloads. Seeking works in transcoded songs on servers that support it.
+- Keep playing (Settings › Playback, off by default) adds similar songs when the queue is about to end. Navidrome / Subsonic songs use your server's similar, top and random songs; local and Jellyfin songs use the offline Smart Mix engine. Added songs are labelled in the queue, and "Clear Keep playing songs" removes them. "Start radio" in song options plays a song and keeps adding similar songs after it.
+- Navidrome / Subsonic playlists: creating, renaming, adding, removing, reordering and deleting songs updates the server, also when you were offline. Read-only server playlists (smart playlists and other users' playlists) can't be edited.
+- "Save play queue to server" (off by default) and "Continue from server" in the queue menu and on the Navidrome / Subsonic account screen.
 
 ### Changed
 - New default artist separators are `;`, `,` and `&`; word separators drop "with" and "prod" and add "x". Unchanged old defaults are upgraded and custom lists are kept. "Group by album artist" is on unless you turned it off.
@@ -31,6 +38,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - PixelPlayer continues as one free, open-source Android app (`com.pixel.player`). Install it alongside PixelPlayerOSS, export a `.pxpl` backup and restore it before removing the old app.
 - Both Stable and Alpha now come from PixelPlayer on GitHub. Automatic update checks are opt-in. A channel switch waits for a newer compatible build and never requires uninstalling a signed release.
 - On the first launch after an upgrade, PixelPlayer shows the installed version and a link to its release notes.
+- Navidrome / Subsonic sync is much faster: it skips the library when the server reports no changes, reads the whole library in a few large requests where the server supports it, and only re-downloads playlists that changed. Long syncs show a progress notification.
 
 ### Fixed
 - Playback no longer stops or skips when the audio output fails briefly (Bluetooth disconnect, audio route change, offload error); the track continues where it was. The 32-bit float output switches to standard output if it fails, and while speed or pitch is changed, so speed changes work in that mode.
@@ -50,6 +58,11 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Restore warnings are grouped by problem, with the backup section and number of affected entries, instead of one line per entry.
 - Albums whose tracks all share one credit keep the full credit (for example a collaboration single), and untagged compilations show "Various Artists". Editing one track of an album no longer relabels the whole album after a rescan.
 - Navidrome/Subsonic and Jellyfin streams and offline downloads check every redirect: they never follow a redirect from HTTPS to HTTP, to a host other than your server, or to a loopback or cloud-metadata address, and sign-in headers are not sent to another host.
+- A Navidrome / Subsonic sync that fails partway no longer drops albums, or their favourites, lyrics and playlist entries; the previous library is kept and the account screen shows the error.
+- Navidrome / Subsonic songs without a genre no longer appear under a "Navidrome" genre; servers that send several genres per song are used.
+- Navidrome / Subsonic plays are no longer counted twice. A play counts after half the song or 4 minutes (also when you skip), and plays made offline are sent later with their original time.
+- Navidrome / Subsonic list covers download smaller images, at most 4 at a time, avoiding "too many requests" errors. Album covers use the album's own cover.
+- Downloaded Navidrome / Subsonic and Jellyfin songs show the lyrics stored in their files. Deleted server playlists no longer come back after a sync.
 - Navidrome/Subsonic (including Gonic) and Jellyfin covers no longer hold up other artwork while a slow server answers. A cover download kept one of the threads that decode every image in the app until the server replied, even after its list item had scrolled away, so a burst of slow covers left the rest of the library on placeholders. Downloads now run off those threads and stop as soon as their cover leaves the screen, and a cover shown in several places at once is downloaded once instead of once per place ([#118](https://github.com/PixelPlayerHQ/PixelPlayerOSS/issues/118)).
 
 ## [0.4.0] - 2026-10-17

@@ -365,8 +365,17 @@ interface MusicDao {
     @Query("SELECT id FROM songs WHERE source_type = 5")
     suspend fun getAllNavidromeSongIds(): List<Long>
 
+    @Query("SELECT COUNT(*) FROM songs WHERE source_type = 5")
+    suspend fun getNavidromeSongCount(): Int
+
     @Query("SELECT id FROM songs WHERE source_type = 6")
     suspend fun getAllJellyfinSongIds(): List<Long>
+
+    @Query("SELECT id, content_uri_string AS contentUriString FROM songs WHERE source_type = 5")
+    suspend fun getAllNavidromeSongUriMappings(): List<SongIdUriMapping>
+
+    @Query("SELECT content_uri_string FROM songs WHERE id = :songId AND source_type = 5 LIMIT 1")
+    suspend fun getNavidromeContentUriBySongId(songId: Long): String?
 
     @Query("SELECT id, content_uri_string AS contentUriString FROM songs WHERE source_type = 6")
     suspend fun getAllJellyfinSongUriMappings(): List<SongIdUriMapping>

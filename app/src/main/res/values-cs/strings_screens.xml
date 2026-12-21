@@ -246,13 +246,8 @@
     <string name="dash_action_disconnect">Odpojit</string>
     <string name="dash_status_syncing_library">Synchronizace knihovny…</string>
     <string name="dash_status_fetching_playlists">Načítání playlistů…</string>
-    <string name="dash_status_syncing_playlist_format">Synchronizace playlistu: %1$s</string>
     <string name="dash_status_updating_local">Aktualizace místní knihovny…</string>
     <string name="dash_status_sync_complete">Synchronizace dokončena</string>
-    <string name="dash_status_fetching_albums">Načítání seznamu alb…</string>
-    <string name="dash_status_fetching_songs_from_format">Načítání skladeb ze zdroje %1$s…</string>
-    <string name="dash_status_saving_songs_format">Ukládání skladeb do databáze: %1$d…</string>
-    <string name="dash_status_no_songs_found">V knihovně nejsou žádné skladby</string>
     <string name="dash_status_library_sync_complete">Synchronizace knihovny dokončena</string>
     <string name="dash_song_count">Počet skladeb: %1$d</string>
     <string name="cd_sync">Synchronizovat</string>

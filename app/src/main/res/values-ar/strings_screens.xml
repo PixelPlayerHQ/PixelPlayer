@@ -156,16 +156,11 @@
     <string name="dash_quick_actions_jellyfin_subtitle">إدارة اتصال خادم Jellyfin الخاص بك.</string>
     <string name="dash_quick_actions_subsonic_subtitle">إدارة خوادم Navidrome وAirsonic والخوادم الأخرى المتوافقة مع Subsonic.</string>
     <string name="dash_song_count">%1$d أغانٍ</string>
-    <string name="dash_status_fetching_albums">جاري جلب قائمة الألبومات…</string>
     <string name="dash_status_fetching_playlists">جاري جلب قوائم التشغيل…</string>
-    <string name="dash_status_fetching_songs_from_format">جاري جلب الأغاني من %1$s…</string>
     <string name="dash_status_library_sync_complete">اكتملت مزامنة المكتبة</string>
-    <string name="dash_status_no_songs_found">لم يتم العثور على أغانٍ في المكتبة</string>
-    <string name="dash_status_saving_songs_format">جاري حفظ %1$d أغانٍ في قاعدة البيانات…</string>
     <string name="dash_status_sync_complete">اكتملت المزامنة</string>
     <string name="dash_status_syncing">جاري المزامنة</string>
     <string name="dash_status_syncing_library">جاري مزامنة المكتبة…</string>
-    <string name="dash_status_syncing_playlist_format">جاري مزامنة قائمة التشغيل: %1$s</string>
     <string name="dash_status_updating_local">جاري تحديث المكتبة المحلية…</string>
     <string name="dash_title_playlists">قوائم التشغيل</string>
     <string name="delimiter_add_title">إضافة محدد جديد</string>

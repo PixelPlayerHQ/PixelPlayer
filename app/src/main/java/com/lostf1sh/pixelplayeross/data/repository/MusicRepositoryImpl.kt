@@ -83,7 +83,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
+import com.lostf1sh.pixelplayeross.data.favorites.CloudFavoriteSync
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import timber.log.Timber
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -100,7 +103,8 @@ class MusicRepositoryImpl @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
-    private val jellyfinRepository: JellyfinRepository? = null
+    private val jellyfinRepository: JellyfinRepository? = null,
+    private val navidromeRepository: NavidromeRepository? = null
 ) : MusicRepository {
 
     companion object {
@@ -869,16 +873,25 @@ class MusicRepositoryImpl @Inject constructor(
         ).first().map { it.toArtist().withFolderArtwork() }
     }
 
-    override suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
-        val id = songId.toLongOrNull() ?: return@withContext
-        val repo = jellyfinRepository
-        val jellyfinId = if (id < 0L && repo != null) {
-            val contentUri = musicDao.getJellyfinContentUriBySongId(id)
+    /** The server favourite sync and server song id behind a cloud song, or null for local songs. */
+    private suspend fun cloudFavoriteTarget(songId: Long): Pair<CloudFavoriteSync, String>? {
+        if (songId >= 0L) return null
+        jellyfinRepository?.let { repo ->
+            val contentUri = musicDao.getJellyfinContentUriBySongId(songId)
             contentUri?.removePrefix("jellyfin://")
                 ?.takeIf { it.isNotBlank() && it != contentUri }
-        } else {
-            null
+                ?.let { return repo.favoriteSync to it }
         }
+        navidromeRepository?.let { repo ->
+            NavidromeSongUri.parseId(musicDao.getNavidromeContentUriBySongId(songId))
+                ?.let { return repo.favoriteSync.engine to it }
+        }
+        return null
+    }
+
+    override suspend fun setFavoriteStatus(songId: String, isFavorite: Boolean) = withContext(Dispatchers.IO) {
+        val id = songId.toLongOrNull() ?: return@withContext
+        val cloudTarget = cloudFavoriteTarget(id)
 
         val writeLocalFavorite: suspend () -> Unit = {
             if (isFavorite) {
@@ -893,24 +906,25 @@ class MusicRepositoryImpl @Inject constructor(
             }
         }
 
-        if (jellyfinId != null && repo != null) {
+        if (cloudTarget != null) {
+            val (favoriteSync, remoteId) = cloudTarget
             // Record the account-bound mutation, update Room, and launch the push atomically under
-            // localFavoritesMutex; if the Room write fails or is cancelled, clean up immediately so
+            // the sync's local lock; if the Room write fails or is cancelled, clean up immediately so
             // later sync passes are never blocked for this song.
-            repo.withLocalFavoriteLock {
-                val token = repo.recordLocalFavoriteMutation(jellyfinId, isFavorite)
+            favoriteSync.withLocalLock {
+                val token = favoriteSync.recordLocalMutation(remoteId, isFavorite)
                 var pushLaunched = false
                 try {
                     writeLocalFavorite()
                     if (token != null) {
                         repositoryScope.launch {
-                            repo.pushFavoriteChange(jellyfinId, isFavorite, token)
+                            favoriteSync.pushChange(remoteId, isFavorite, token)
                         }
                         pushLaunched = true
                     }
                 } finally {
                     if (token != null && !pushLaunched) {
-                        repo.clearLocalFavoriteMutation(jellyfinId, isFavorite, token)
+                        favoriteSync.clearLocalMutation(remoteId, isFavorite, token)
                     }
                 }
             }

@@ -19,6 +19,17 @@ interface FavoritesDao {
     @Query("DELETE FROM favorites WHERE songId = :songId")
     suspend fun removeFavorite(songId: Long)
 
+    @Query("DELETE FROM favorites WHERE songId IN (:songIds)")
+    suspend fun removeFavorites(songIds: List<Long>)
+
+    /** Applies a server sync's local changes in one transaction, so the Liked list updates once. */
+    @Transaction
+    suspend fun applyFavoriteChanges(adds: List<FavoritesEntity>, removes: List<Long>) {
+        if (adds.isNotEmpty()) insertAll(adds)
+        // Chunked under SQLite's 999 bound-variable limit.
+        removes.chunked(900).forEach { removeFavorites(it) }
+    }
+
     @Query("SELECT isFavorite FROM favorites WHERE songId = :songId")
     suspend fun isFavorite(songId: Long): Boolean?
 

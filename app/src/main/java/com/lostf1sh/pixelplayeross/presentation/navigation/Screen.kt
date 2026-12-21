@@ -100,6 +100,10 @@ sealed class Screen(val route: String) {
             if (highlightKey != null) "device_capabilities?highlightKey=$highlightKey" else "device_capabilities"
     }
     object NavidromeDashboard : Screen("navidrome_dashboard")
+    object NavidromeStreamingSettings : Screen("navidrome_streaming_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "navidrome_streaming_settings?highlightKey=$highlightKey" else "navidrome_streaming_settings"
+    }
     object JellyfinDashboard : Screen("jellyfin_dashboard")
     object CloudDownloads : Screen("cloud_downloads")
     object Updates : Screen("updates")

@@ -7,6 +7,8 @@ import coil.fetch.SourceResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -41,13 +43,27 @@ internal object RemoteArtworkCache {
     /** Cover size the fetchers request when the cover URI carries no `size` parameter. */
     const val DEFAULT_COVER_SIZE_PX = 500
 
-    private val COVER_SCHEMES = setOf("navidrome_cover", "jellyfin_cover")
+    private const val NAVIDROME_SCHEME = "navidrome_cover"
+    private val COVER_SCHEMES = setOf(NAVIDROME_SCHEME, "jellyfin_cover")
 
     private val downloadLocks = HashMap<String, DownloadLock>()
 
+    /**
+     * Digest of the signed-in Navidrome / Subsonic server, set by the repository. Navidrome covers
+     * are cached per server: another server can use the same cover id for a different image.
+     */
+    @Volatile
+    var navidromeCachePartition: String? = null
+
     /** Name of the file the [scheme] fetcher caches cover [coverId] at [sizePx] in. */
-    fun cacheFileName(scheme: String, coverId: String, sizePx: Int): String =
-        "${scheme}_${coverId}_$sizePx.jpg"
+    fun cacheFileName(scheme: String, coverId: String, sizePx: Int): String {
+        val partition = navidromeCachePartition?.takeIf { scheme == NAVIDROME_SCHEME }
+        return if (partition != null) {
+            "${scheme}_${partition}_${coverId}_$sizePx.jpg"
+        } else {
+            "${scheme}_${coverId}_$sizePx.jpg"
+        }
+    }
 
     /**
      * The cache file the Navidrome/Jellyfin fetcher writes for [rawArtworkUri]
@@ -94,12 +110,22 @@ internal object RemoteArtworkCache {
      * A cover often shows in several places at once (a song row per track of an album, the
      * album grid), and each one fetches it. Only one fetch downloads a given cover at a time;
      * the others wait and then read the file it cached. If the downloading fetch is cancelled,
-     * the next one in line downloads the cover itself.
+     * the next one in line downloads the cover itself. With a [limiter], the network request
+     * also waits for one of its permits (servers rate-limit parallel cover requests).
      */
     @Throws(IOException::class)
-    suspend fun download(client: OkHttpClient, request: Request, file: File): SourceResult =
+    suspend fun download(
+        client: OkHttpClient,
+        request: Request,
+        file: File,
+        limiter: Semaphore? = null
+    ): SourceResult =
         withDownloadLock(file) {
-            cachedResult(file) ?: fetchAndCache(client, request, file)
+            cachedResult(file) ?: if (limiter == null) {
+                fetchAndCache(client, request, file)
+            } else {
+                limiter.withPermit { fetchAndCache(client, request, file) }
+            }
         }
 
     private class DownloadLock {

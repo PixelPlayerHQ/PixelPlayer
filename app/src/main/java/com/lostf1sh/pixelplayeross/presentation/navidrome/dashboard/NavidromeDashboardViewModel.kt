@@ -1,16 +1,21 @@
 package com.lostf1sh.pixelplayeross.presentation.navidrome.dashboard
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -27,8 +32,15 @@ import kotlinx.coroutines.flow.map
 @HiltViewModel
 class NavidromeDashboardViewModel @Inject constructor(
     private val repository: NavidromeRepository,
-    private val workManager: WorkManager
+    private val workManager: WorkManager,
+    private val playlistWriteBack: NavidromePlaylistWriteBack,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
+
+    /** Server ids of the playlists this account can't edit or delete. */
+    val readOnlyPlaylistIds: StateFlow<Set<String>> = playlistWriteBack.readOnlyPlaylistIds
+        .map { appIds -> appIds.mapTo(HashSet()) { it.removePrefix(NavidromePlaylistWriteBack.APP_PLAYLIST_PREFIX) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val playlists: StateFlow<ImmutableList<NavidromePlaylistEntity>> = repository.getPlaylists()
         .map { it.toImmutableList() }
@@ -63,18 +75,20 @@ class NavidromeDashboardViewModel @Inject constructor(
 
     private var selectedPlaylistJob: Job? = null
 
-    val username: String? get() = repository.username
-    val serverUrl: String? get() = repository.serverUrl
+    /** Signed-in account with server type and capabilities, updated when they are re-read. */
+    val account: StateFlow<NavidromeAccountSummary?> = repository.accountFlow
     val isLoggedIn: StateFlow<Boolean> = repository.isLoggedInFlow
     val lastSyncTime: Long get() = repository.lastFullSyncTime
 
     init {
         observeSyncWorker()
         loadMusicFolders()
+        viewModelScope.launch { repository.loadServerCapabilitiesIfMissing() }
         val lastSync = repository.lastFullSyncTime
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastSync > NavidromeRepository.SYNC_THRESHOLD_MS) {
-            syncAllPlaylistsAndSongs()
+            // Automatic: skips the catalog pass when the server reports the library unchanged.
+            NavidromeSyncWorker.enqueueAllSync(workManager)
         }
     }
 
@@ -98,23 +112,26 @@ class NavidromeDashboardViewModel @Inject constructor(
                     WorkInfo.State.FAILED -> {
                         _isSyncing.value = false
                         _syncProgress.value = null
-                        _syncMessage.value = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE) ?: "Sync failed"
+                        _syncMessage.value = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE)
+                            ?: repository.lastSyncError.value
+                            ?: context.getString(R.string.navidrome_sync_error_generic)
                     }
                     else -> {
                         _isSyncing.value = false
                         _syncProgress.value = null
+                        if (workInfo.state == WorkInfo.State.ENQUEUED && workInfo.runAttemptCount > 0) {
+                            // A failed attempt waiting to retry: show why it failed.
+                            _syncMessage.value = repository.lastSyncError.value
+                        }
                     }
                 }
             }
         }
     }
 
+    /** The sync button: always reads the whole catalog, and starts right away when it can. */
     fun syncAllPlaylistsAndSongs() {
-        workManager.enqueueUniqueWork(
-            WORK_NAME_SYNC_ALL,
-            ExistingWorkPolicy.KEEP,
-            NavidromeSyncWorker.startAllSync()
-        )
+        NavidromeSyncWorker.enqueueAllSync(workManager, force = true, expedited = true)
     }
 
     fun loadMusicFolders() {

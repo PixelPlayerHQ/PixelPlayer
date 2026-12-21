@@ -2,15 +2,32 @@ package com.lostf1sh.pixelplayeross.data.worker
 
 import android.content.Context
 import androidx.hilt.work.HiltWorker
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeSyncProgress
+import com.lostf1sh.pixelplayeross.data.navidrome.sync.isTransientNavidromeSyncError
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.concurrent.atomic.AtomicReference
 
+/**
+ * The single entry point for Navidrome / Subsonic server syncs. Fails (or retries transient
+ * errors) when the sync fails, so the dashboard can show it.
+ */
 @HiltWorker
 class NavidromeSyncWorker @AssistedInject constructor(
     @Assisted appContext: Context,
@@ -19,37 +36,71 @@ class NavidromeSyncWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
+        if (!repository.isLoggedIn) return Result.success()
         val syncType = inputData.getString(KEY_SYNC_TYPE) ?: SYNC_TYPE_ALL
         val playlistId = inputData.getString(KEY_PLAYLIST_ID)
+        val force = inputData.getBoolean(KEY_FORCE, false)
 
-        Timber.d("NavidromeSyncWorker: Starting sync (type=$syncType, playlistId=$playlistId)")
+        val latestProgress = AtomicReference<NavidromeSyncProgress?>(null)
+        val result = coroutineScope {
+            val reporter = launch { reportProgress(latestProgress) }
+            try {
+                when (syncType) {
+                    SYNC_TYPE_ALL -> repository.syncAllPlaylistsAndSongs(force) { latestProgress.set(it) }.map { }
+                    SYNC_TYPE_PLAYLIST_SONGS -> playlistId
+                        ?.let { repository.syncPlaylistSongs(it).map { } }
+                        ?: kotlin.Result.success(Unit)
+                    else -> kotlin.Result.success(Unit)
+                }
+            } finally {
+                reporter.cancel()
+            }
+        }
 
-        return try {
-            when (syncType) {
-                SYNC_TYPE_ALL -> {
-                    repository.syncAllPlaylistsAndSongs { progress, message ->
-                        setProgressAsync(
-                            workDataOf(
-                                PROGRESS_VALUE to progress,
-                                PROGRESS_MESSAGE to message
-                            )
-                        )
-                    }
-                }
-                SYNC_TYPE_PLAYLISTS -> {
-                    repository.syncPlaylists()
-                }
-                SYNC_TYPE_PLAYLIST_SONGS -> {
-                    if (playlistId != null) {
-                        repository.syncPlaylistSongs(playlistId)
-                        repository.syncUnifiedLibrarySongsFromNavidrome()
-                    }
+        return result.fold(
+            onSuccess = { Result.success() },
+            onFailure = { error ->
+                if (isTransientNavidromeSyncError(error) && runAttemptCount < MAX_RETRIES) {
+                    Timber.w(error, "NavidromeSyncWorker: Sync failed, retrying later")
+                    Result.retry()
+                } else {
+                    Timber.e(error, "NavidromeSyncWorker: Sync failed")
+                    Result.failure(workDataOf(ERROR_MESSAGE to repository.syncErrorMessage(error)))
                 }
             }
-            Result.success()
-        } catch (e: Exception) {
-            Timber.e(e, "NavidromeSyncWorker: Sync failed")
-            Result.failure(workDataOf(ERROR_MESSAGE to e.message))
+        )
+    }
+
+    override suspend fun getForegroundInfo(): ForegroundInfo =
+        NavidromeSyncNotification.foregroundInfo(applicationContext, message = null, fraction = null)
+
+    /**
+     * Publishes the newest progress at most every [PROGRESS_INTERVAL_MS]. Once a catalog pass
+     * starts, the worker moves to the foreground with a progress notification, so a long pass isn't
+     * stopped at the background time limit. Android may refuse that while the app is in the
+     * background; the sync then continues as background work.
+     */
+    private suspend fun reportProgress(latest: AtomicReference<NavidromeSyncProgress?>) {
+        var published: NavidromeSyncProgress? = null
+        var inForeground = false
+        var foregroundRefused = false
+        while (true) {
+            delay(PROGRESS_INTERVAL_MS)
+            val progress = latest.get() ?: continue
+            if (progress == published) continue
+            published = progress
+            setProgress(workDataOf(PROGRESS_VALUE to progress.fraction, PROGRESS_MESSAGE to progress.message))
+            if ((progress.catalogPass || inForeground) && !foregroundRefused) {
+                try {
+                    setForeground(
+                        NavidromeSyncNotification.foregroundInfo(applicationContext, progress.message, progress.fraction)
+                    )
+                    inForeground = true
+                } catch (e: IllegalStateException) {
+                    Timber.w(e, "NavidromeSyncWorker: Could not move the sync to the foreground")
+                    foregroundRefused = true
+                }
+            }
         }
     }
 
@@ -58,26 +109,46 @@ class NavidromeSyncWorker @AssistedInject constructor(
 
         const val KEY_SYNC_TYPE = "sync_type"
         const val KEY_PLAYLIST_ID = "playlist_id"
-        
+        const val KEY_FORCE = "force"
+
         const val SYNC_TYPE_ALL = "all"
-        const val SYNC_TYPE_PLAYLISTS = "playlists"
         const val SYNC_TYPE_PLAYLIST_SONGS = "playlist_songs"
 
         const val PROGRESS_VALUE = "progress_value"
         const val PROGRESS_MESSAGE = "progress_message"
         const val ERROR_MESSAGE = "error_message"
 
-        fun startAllSync() = OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
-            .setInputData(workDataOf(KEY_SYNC_TYPE to SYNC_TYPE_ALL))
+        private const val PROGRESS_INTERVAL_MS = 500L
+        private const val MAX_RETRIES = 3
+
+        private val networkConstraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
-            
-        fun startPlaylistSync(playlistId: String) = OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
+
+        /**
+         * A full sync. [force] runs the catalog pass even when the server reports the library
+         * unchanged; user-started syncs ([expedited]) start right away when the quota allows.
+         */
+        fun startAllSync(force: Boolean = false, expedited: Boolean = false): OneTimeWorkRequest =
+            OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
+                .setInputData(workDataOf(KEY_SYNC_TYPE to SYNC_TYPE_ALL, KEY_FORCE to force))
+                .setConstraints(networkConstraints)
+                .apply { if (expedited) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
+                .build()
+
+        /** Queues a full sync unless one is already queued or running. */
+        fun enqueueAllSync(workManager: WorkManager, force: Boolean = false, expedited: Boolean = false) {
+            workManager.enqueueUniqueWork(WORK_NAME_ALL, ExistingWorkPolicy.KEEP, startAllSync(force, expedited))
+        }
+
+        fun startPlaylistSync(playlistId: String): OneTimeWorkRequest = OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
             .setInputData(
                 workDataOf(
                     KEY_SYNC_TYPE to SYNC_TYPE_PLAYLIST_SONGS,
                     KEY_PLAYLIST_ID to playlistId
                 )
             )
+            .setConstraints(networkConstraints)
             .build()
     }
 }

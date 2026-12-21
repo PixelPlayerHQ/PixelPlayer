@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,8 +77,11 @@ fun PlaylistBottomSheet(
 
     var searchQuery by remember { mutableStateOf("") }
     var isGridView by rememberSaveable { mutableStateOf(false) }
-    val editablePlaylists = remember(playlistUiState.playlists) {
-        playlistUiState.playlists.filterNot { it.isSmartPlaylist }.toImmutableList()
+    val readOnlyServerPlaylistIds by playlistViewModel.readOnlyServerPlaylistIds.collectAsStateWithLifecycle()
+    val editablePlaylists = remember(playlistUiState.playlists, readOnlyServerPlaylistIds) {
+        playlistUiState.playlists
+            .filterNot { it.isSmartPlaylist || it.id in readOnlyServerPlaylistIds }
+            .toImmutableList()
     }
     val filteredPlaylists = remember(searchQuery, editablePlaylists) {
         if (searchQuery.isBlank()) editablePlaylists

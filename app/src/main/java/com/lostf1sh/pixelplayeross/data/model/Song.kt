@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.model
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
+import com.lostf1sh.pixelplayeross.utils.formatArtistCredit
 
 @Immutable
 @Parcelize
@@ -10,9 +11,8 @@ data class Song(
     val id: String,
     val title: String,
     /**
-     * Legacy artist display string.
-     * - With multi-artist parsing enabled by default, this typically contains only the primary artist for backward compatibility.
-     * For accurate display of all artists, use the [artists] list and [displayArtist] property.
+     * Original artist credit. Some older or remote sources supply only the primary
+     * artist; [displayArtist] adds any missing credits from [artists].
      */
     val artist: String,
     val artistId: Long,
@@ -40,16 +40,11 @@ data class Song(
 ) : Parcelable {
     /**
      * Returns the display string for artists.
-     * If multiple artists exist (populated during sync), joins them with ", ".
-     * Falls back to the raw artist field (splitting is done at sync time, not display time).
+     * Preserves the original credit and adds guests extracted during sync.
+     * Artist page membership is independent of this display string.
      */
     val displayArtist: String
-        get() {
-            if (artists.isNotEmpty()) {
-                return artists.sortedByDescending { it.isPrimary }.joinToString(", ") { it.name }
-            }
-            return artist
-        }
+        get() = formatArtistCredit(artist, artists.sortedByDescending { it.isPrimary }.map { it.name })
 
     /**
      * Returns the primary artist from the artists list,

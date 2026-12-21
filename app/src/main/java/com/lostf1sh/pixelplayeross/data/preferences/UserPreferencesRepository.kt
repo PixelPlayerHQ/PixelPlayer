@@ -217,6 +217,7 @@ constructor(
                 booleanPreferencesKey("artist_albums_collapsed_by_default")
         val ARTIST_SETTINGS_RESCAN_REQUIRED =
                 booleanPreferencesKey("artist_settings_rescan_required")
+        val ARTIST_PARSING_VERSION = intPreferencesKey("artist_parsing_version")
 
         val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
         val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
@@ -537,16 +538,11 @@ constructor(
 
     val artistDelimitersFlow: Flow<List<String>> =
             dataStore.data.map { preferences ->
-                val stored = preferences[PreferencesKeys.ARTIST_DELIMITERS]
-                if (stored != null) {
-                    try {
-                        json.decodeFromString<List<String>>(stored)
-                    } catch (e: Exception) {
-                        DEFAULT_ARTIST_DELIMITERS
-                    }
-                } else {
-                    DEFAULT_ARTIST_DELIMITERS
-                }
+                decodeArtistDelimiters(
+                    preferences[PreferencesKeys.ARTIST_DELIMITERS],
+                    DEFAULT_ARTIST_DELIMITERS,
+                    LEGACY_ARTIST_DELIMITERS
+                )
             }
 
     suspend fun setArtistDelimiters(delimiters: List<String>) {
@@ -566,17 +562,28 @@ constructor(
 
     val artistWordDelimitersFlow: Flow<List<String>> =
         dataStore.data.map { preferences ->
-            val stored = preferences[PreferencesKeys.ARTIST_WORD_DELIMITERS]
-            if (stored != null) {
-                try {
-                    json.decodeFromString<List<String>>(stored)
-                } catch (e: Exception) {
-                    DEFAULT_ARTIST_WORD_DELIMITERS
-                }
-            } else {
-                DEFAULT_ARTIST_WORD_DELIMITERS
-            }
+            decodeArtistDelimiters(
+                preferences[PreferencesKeys.ARTIST_WORD_DELIMITERS],
+                DEFAULT_ARTIST_WORD_DELIMITERS,
+                LEGACY_ARTIST_WORD_DELIMITERS
+            )
         }
+
+    /** A saved copy of an earlier default list follows the current default; custom lists are kept. */
+    private fun decodeArtistDelimiters(
+        stored: String?,
+        default: List<String>,
+        legacyDefault: List<String>
+    ): List<String> {
+        val saved = stored?.let {
+            try {
+                json.decodeFromString<List<String>>(it)
+            } catch (e: Exception) {
+                null
+            }
+        } ?: return default
+        return if (saved.toSet() == legacyDefault.toSet()) default else saved
+    }
 
     suspend fun setArtistWordDelimiters(delimiters: List<String>) {
         dataStore.edit { preferences ->
@@ -603,7 +610,7 @@ constructor(
 
     val groupByAlbumArtistFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.GROUP_BY_ALBUM_ARTIST] ?: false
+                preferences[PreferencesKeys.GROUP_BY_ALBUM_ARTIST] ?: true
             }
 
     suspend fun setGroupByAlbumArtist(enabled: Boolean) {
@@ -625,14 +632,21 @@ constructor(
         }
     }
 
+    /**
+     * True after an artist setting changed, and once for a library indexed by an older artist
+     * parser, so the next sync re-reads the tags with the current rules.
+     */
     val artistSettingsRescanRequiredFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.ARTIST_SETTINGS_RESCAN_REQUIRED] ?: false
-            }
+                (preferences[PreferencesKeys.ARTIST_SETTINGS_RESCAN_REQUIRED] ?: false) ||
+                    ((preferences[PreferencesKeys.ARTIST_PARSING_VERSION] ?: 0) < ARTIST_PARSING_VERSION &&
+                        (preferences[PreferencesKeys.LAST_SYNC_TIMESTAMP] ?: 0L) > 0L)
+            }.distinctUntilChanged()
 
     suspend fun clearArtistSettingsRescanRequired() {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.ARTIST_SETTINGS_RESCAN_REQUIRED] = false
+            preferences[PreferencesKeys.ARTIST_PARSING_VERSION] = ARTIST_PARSING_VERSION
         }
     }
 
@@ -1572,9 +1586,13 @@ constructor(
 
     companion object {
         /** Default character delimiters for splitting multi-artist tags */
-        val DEFAULT_ARTIST_DELIMITERS = listOf("/", ";", ",", "+", "&")
+        val DEFAULT_ARTIST_DELIMITERS = listOf(";", ",", "&")
+        private val LEGACY_ARTIST_DELIMITERS = listOf("/", ";", ",", "+", "&")
         /** Default word-based delimiters (matched case-insensitively with whitespace boundaries) */
-        val DEFAULT_ARTIST_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "with", "prod.", "prod")
+        val DEFAULT_ARTIST_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "x")
+        private val LEGACY_ARTIST_WORD_DELIMITERS = listOf("featuring", "feat.", "feat", "ft.", "ft", "vs.", "vs", "versus", "with", "prod.", "prod")
+        /** Bumped when artist splitting changes, so existing libraries are re-parsed once. */
+        private const val ARTIST_PARSING_VERSION = 2
         const val DEFAULT_ALBUM_ART_CACHE_LIMIT_MB = 200
 
         /**

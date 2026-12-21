@@ -74,7 +74,7 @@
     <string name="sidebar_shortcuts_dialog_title">اختصارات الشريط الجانبي</string>
     <string name="sidebar_open">فتح القائمة</string>
     <string name="presentation_batch_g_artist_cd_configure">تكوين</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1/Artist2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1، Artist2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake، Rihanna</string>
@@ -363,7 +363,7 @@
     <string name="presentation_batch_g_topbar_build_stable">مستقر</string>
     <string name="presentation_batch_g_topbar_cd_changelog">سجل التغييرات</string>
     <string name="presentation_batch_g_yes">نعم</string>
-    <string name="presentation_batch_g_artist_info_body">يقسّم PixelPlayer وسوم الفنانين باستخدام محددات الأحرف (/، ;، &amp;) ومحددات الكلمات (feat.، ft.، vs.، x). تتم مطابقة محددات الكلمات دون مراعاة حالة الأحرف.
+    <string name="presentation_batch_g_artist_info_body">يقسّم PixelPlayer وسوم الفنانين باستخدام محددات الأحرف (;، ,، &amp;) ومحددات الكلمات (feat.، ft.، vs.، x). تتم مطابقة محددات الكلمات دون مراعاة حالة الأحرف.
 
 "استخراج الفنانين من العنوان" يكتشف أنماطاً مثل (feat. Artist) في عناوين الأغاني.
 

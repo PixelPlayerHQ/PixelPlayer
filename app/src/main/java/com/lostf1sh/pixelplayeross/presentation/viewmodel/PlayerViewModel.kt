@@ -4728,8 +4728,17 @@ class PlayerViewModel @Inject constructor(
         var failureCount = 0
         val previousAlbumArts = mutableSetOf<String?>()
 
-        songs.forEach { song ->
-            previousAlbumArts.add(song.albumArtUriString)
+        songs.forEach { listSong ->
+            previousAlbumArts.add(listSong.albumArtUriString)
+            // Library lists load songs without lyrics; an unchanged lyrics field must keep the
+            // stored lyrics instead of clearing the tag.
+            val song = if (lyrics != null || listSong.lyrics != null) {
+                listSong
+            } else {
+                withContext(dispatchers.io) {
+                    musicRepository.getSong(listSong.id).first()
+                } ?: listSong
+            }
 
             val result = metadataEditStateHolder.saveMetadata(
                 song = song,

@@ -1,9 +1,63 @@
 package com.lostf1sh.pixelplayeross.data.worker
 
+import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
 class ArtistParsingUtilsTest {
+
+    @Test
+    fun `unbracketed features are recognized and title extraction can be disabled`() {
+        assertEquals(listOf("Artist A", "Artist B"), collectArtistNames("Artist A", "Track feat. Artist B", listOf("&")))
+        assertEquals(listOf("Artist A"), collectArtistNames("Artist A", "Track feat. Artist B", listOf("&"), extractFromTitle = false))
+    }
+
+    @Test
+    fun `producer credits in titles are not featured artists`() {
+        assertEquals(
+            listOf("Artist A"),
+            collectArtistNames("Artist A", "Track (prod. Producer)", listOf("&"), UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS)
+        )
+    }
+
+    @Test
+    fun `embedded punctuation stays intact even with old separators`() {
+        val delimiters = listOf("/", ";", ",", "+", "&")
+        listOf("AC/DC", "+44", "R&B", "Earth, Wind & Fire", "Tyler, The Creator", "Of Mice & Men", "Simon & Garfunkel").forEach { name ->
+            assertEquals(listOf(name), collectArtistNames(name, "Track", delimiters))
+        }
+    }
+
+    @Test
+    fun `protected bands can collaborate without losing their names`() {
+        assertEquals(
+            listOf("AC/DC", "Earth, Wind & Fire", "Guest"),
+            collectArtistNames("AC/DC & Earth, Wind & Fire", "Track (feat. Guest)", listOf("/", ",", "&"))
+        )
+    }
+
+    @Test
+    fun `spaced slash and plus still work when explicitly enabled`() {
+        assertEquals(listOf("Artist A", "Artist B", "Artist C"), collectArtistNames("Artist A / Artist B + Artist C", "Track", listOf("/", "+")))
+    }
+
+    @Test
+    fun `empty separators never split a name into characters`() {
+        assertEquals(listOf("Artist"), collectArtistNames("Artist", "Track", listOf(""), listOf("")))
+    }
+
+    @Test
+    fun `defaults recognize collaborations without splitting ordinary words in names`() {
+        val chars = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS
+        val words = UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS
+        assertEquals(listOf("Man with a Mission"), collectArtistNames("Man with a Mission", "Track", chars, words))
+        assertEquals(listOf("Marshmello", "Bastille"), collectArtistNames("Marshmello x Bastille", "Track", chars, words))
+    }
+
+    @Test
+    fun `repeated credits differing only in case create one artist`() {
+        assertEquals(listOf("Drake"), collectArtistNames("Drake; DRAKE", "Track (feat. drake)", listOf(";")))
+    }
 
     @Test
     fun `literal plus signs in artist names survive while spaced plus separates artists`() {

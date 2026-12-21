@@ -129,6 +129,54 @@ class SchemaV9MigrationTest {
         }
     }
 
+    @Test
+    fun migrationEightToNineMatchesAFreshInstallAndKeepsRowsAndTriggers() {
+        migrationHelper.createDatabase(DATABASE_NAME, 8).apply {
+            PixelPlayerDatabase.installFavoriteSyncTriggers(this)
+            PixelPlayerDatabase.installSongsSearchSyncTriggers(this)
+            execSQL("INSERT INTO artists (id, name, track_count) VALUES (1, 'ABBA', 1), (2, 'abba', 1)")
+            execSQL(
+                "INSERT INTO albums (id, title, artist_name, artist_id, song_count, date_added, year) " +
+                    "VALUES (1, 'Album A', 'ABBA', 1, 2, 1700000000000, 2024)"
+            )
+            execSQL(
+                "INSERT INTO songs (id, title, artist_name, artist_id, album_name, album_id, content_uri_string, " +
+                    "duration, file_path, parent_directory_path, date_added, source_type, lyrics) VALUES " +
+                    "(10, 'Waterloo', 'ABBA', 1, 'Album A', 1, 'content://10', 180000, '/m/10.flac', '/m', 1, 0, 'text')"
+            )
+            execSQL("INSERT INTO song_artist_cross_ref (song_id, artist_id, is_primary) VALUES (10, 1, 1)")
+            close()
+        }
+
+        migrationHelper.runMigrationsAndValidate(
+            name = DATABASE_NAME,
+            version = 9,
+            validateDroppedTables = true,
+            MIGRATION_8_9,
+        ).use { db ->
+            // Same answer as a fresh v9 install, found through the index.
+            assertThat(db.longs("SELECT id FROM artists WHERE name = 'abba' ORDER BY id")).containsExactly(1L, 2L)
+            assertThat(explainPlan(db, "SELECT id FROM artists WHERE name = 'abba'")).contains("index_artists_name_id")
+
+            assertThat(db.longs("SELECT COUNT(*) FROM songs WHERE lyrics = 'text' AND title = 'waterloo'"))
+                .containsExactly(1L)
+            assertThat(db.longs("SELECT song_id FROM song_artist_cross_ref")).containsExactly(10L)
+            assertThat(db.longs("SELECT rowid FROM songs_fts WHERE songs_fts MATCH 'waterloo'")).containsExactly(10L)
+            assertThat(db.longs("PRAGMA foreign_key_check")).isEmpty()
+
+            // Both sets of triggers work on the rebuilt table.
+            db.execSQL("INSERT INTO favorites (songId, isFavorite, timestamp) VALUES (10, 1, 5)")
+            assertThat(db.longs("SELECT is_favorite FROM songs WHERE id = 10")).containsExactly(1L)
+            db.execSQL("UPDATE songs SET title = 'Fernando' WHERE id = 10")
+            assertThat(db.longs("SELECT rowid FROM songs_fts WHERE songs_fts MATCH 'fernando'")).containsExactly(10L)
+            assertThat(db.longs("SELECT rowid FROM songs_fts WHERE songs_fts MATCH 'waterloo'")).isEmpty()
+        }
+    }
+
+    private fun SupportSQLiteDatabase.longs(sql: String): List<Long> = query(sql).use { cursor ->
+        buildList { while (cursor.moveToNext()) add(cursor.getLong(0)) }
+    }
+
     private fun explainPlan(db: SupportSQLiteDatabase, sql: String): String {
         val sb = StringBuilder()
         db.query("EXPLAIN QUERY PLAN $sql").use { cursor ->

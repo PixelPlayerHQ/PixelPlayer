@@ -82,6 +82,7 @@ import com.lostf1sh.pixelplayeross.utils.QueueUtils
 import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
 import com.lostf1sh.pixelplayeross.utils.LocalArtworkUri
 import com.lostf1sh.pixelplayeross.utils.LyricsUtils
+import com.lostf1sh.pixelplayeross.utils.OnDemandIpadicTokenizer
 import com.lostf1sh.pixelplayeross.utils.StorageType
 import com.lostf1sh.pixelplayeross.utils.StorageUtils
 import com.lostf1sh.pixelplayeross.utils.traceSection
@@ -1033,6 +1034,19 @@ class PlayerViewModel @Inject constructor(
         listeningStatsTracker.initialize(viewModelScope)
         dailyMixStateHolder.initialize(viewModelScope)
         lyricsStateHolder.initialize(viewModelScope, lyricsLoadCallback, playbackStateHolder.stablePlayerState)
+        viewModelScope.launch {
+            // Lyrics parsed before the Kanji dictionary arrived have no reading for their kanji lines.
+            OnDemandIpadicTokenizer.installedNow.first { it }
+            playbackStateHolder.stablePlayerState.map { it.lyrics }.distinctUntilChanged().collectLatest { lyrics ->
+                if (lyrics == null) return@collectLatest
+                val filled = withContext(dispatchers.default) { LyricsUtils.fillJapaneseRomanization(lyrics) }
+                if (filled !== lyrics) {
+                    playbackStateHolder.updateStablePlayerState { state ->
+                        if (state.lyrics === lyrics) state.copy(lyrics = filled) else state
+                    }
+                }
+            }
+        }
         playbackStateHolder.initialize(coroutineScope = viewModelScope)
         themeStateHolder.initialize(viewModelScope)
 

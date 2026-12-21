@@ -5,12 +5,16 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.GsonBuilder
+import com.lostf1sh.pixelplayeross.data.equalizer.CrossfeedLevel
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
+import com.lostf1sh.pixelplayeross.data.equalizer.NightModePreset
+import com.lostf1sh.pixelplayeross.data.equalizer.ParametricEq
 import com.lostf1sh.pixelplayeross.data.preferences.EqualizerPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import io.mockk.coEvery
 import io.mockk.mockk
+import io.mockk.slot
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -80,5 +84,73 @@ class EqualizerModuleHandlerTest {
         // The same old backup restored again lands on the same ids.
         handler.restore(payload)
         assertEquals(listOf(legacy.copy(name = id)), equalizerPreferences.customPresetsFlow.first())
+    }
+
+    @Test
+    fun `a backup carries every equalizer setting and restores it`() = runTest {
+        equalizerPreferences.setEqualizerEnabled(true)
+        equalizerPreferences.setParametricEq(ParametricEq(enabled = true))
+        equalizerPreferences.setCrossfeed(true, CrossfeedLevel.entries.last())
+        val before = store.state.value
+        val payload = handler.export()
+
+        store.state.value = emptyPreferences()
+        equalizerPreferences.setNightMode(true, NightModePreset.entries.last())
+        handler.restore(payload)
+
+        assertEquals(before, store.state.value)
+    }
+
+    @Test
+    fun `restoring an older presets-only backup leaves the other equalizer settings alone`() = runTest {
+        equalizerPreferences.setEqualizerEnabled(true)
+
+        handler.restore(gson.toJson(listOf(PreferenceBackupEntry("pinned_presets_json", "string", stringValue = "[]"))))
+
+        assertEquals(true, equalizerPreferences.equalizerEnabledFlow.first())
+        assertEquals(emptyList<String>(), equalizerPreferences.pinnedPresetsFlow.first())
+    }
+
+    @Test
+    fun `rolling back clears settings the snapshot did not have`() = runTest {
+        val snapshot = handler.snapshot()
+        equalizerPreferences.setEqualizerEnabled(true)
+
+        handler.rollback(snapshot)
+
+        assertEquals(emptyPreferences(), store.state.value)
+    }
+
+    @Test
+    fun `equalizer settings in an older global settings backup reach the equalizer store`() = runTest {
+        val sharedEntries = slot<List<PreferenceBackupEntry>>()
+        val shared = mockk<UserPreferencesRepository>(relaxed = true) {
+            coEvery { importPreferencesFromBackup(capture(sharedEntries), any()) } returns Unit
+            coEvery { exportPreferencesForBackup() } returns emptyList()
+        }
+        val global = GlobalSettingsModuleHandler(shared, equalizerPreferences, gson)
+        equalizerPreferences.setNightMode(true, NightModePreset.entries.last())
+        val snapshot = global.snapshot()
+
+        global.restore(
+            gson.toJson(
+                listOf(
+                    PreferenceBackupEntry("equalizer_enabled", "boolean", booleanValue = true),
+                    PreferenceBackupEntry("haptics_enabled", "boolean", booleanValue = false),
+                )
+            )
+        )
+
+        assertEquals(true, equalizerPreferences.equalizerEnabledFlow.first())
+        assertEquals(false, equalizerPreferences.nightModeEnabledFlow.first())
+        assertEquals(listOf("haptics_enabled"), sharedEntries.captured.map { it.key })
+
+        global.rollback(snapshot)
+        assertEquals(false, equalizerPreferences.equalizerEnabledFlow.first())
+        assertEquals(true, equalizerPreferences.nightModeEnabledFlow.first())
+
+        // A current backup has no equalizer settings here, so restoring it must not reset them.
+        global.restore("[]")
+        assertEquals(true, equalizerPreferences.nightModeEnabledFlow.first())
     }
 }

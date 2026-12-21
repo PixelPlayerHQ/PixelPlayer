@@ -163,6 +163,7 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.PlayingEqIcon
 import com.lostf1sh.pixelplayeross.utils.MultiLangRomanizer
+import com.lostf1sh.pixelplayeross.utils.OnDemandIpadicTokenizer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -436,10 +437,12 @@ fun LyricsSheet(
     // Plain lyrics are stored without romanization; derive it off the main thread only
     // while the romanization toggle is on.
     val shouldRomanizePlainLyrics = showLyricsRomanization && hasRomanizedLyrics
+    val kanjiDictionaryInstalledNow by OnDemandIpadicTokenizer.installedNow.collectAsStateWithLifecycle()
     val plainLyricsRomanization by produceState<List<String?>?>(
         initialValue = null,
         lyrics?.plain,
-        shouldRomanizePlainLyrics
+        shouldRomanizePlainLyrics,
+        kanjiDictionaryInstalledNow
     ) {
         val plainLines = lyrics?.plain
         value = if (!shouldRomanizePlainLyrics || plainLines.isNullOrEmpty()) {

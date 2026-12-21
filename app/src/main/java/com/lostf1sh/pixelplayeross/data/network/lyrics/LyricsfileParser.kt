@@ -14,6 +14,7 @@ internal object LyricsfileParser {
     private const val MAX_LINES = 10_000
     private const val MAX_WORDS_PER_LINE = 2_000
     private const val MAX_NESTING_DEPTH = 20
+    private val BLOCK_SCALAR_INDICATORS = Regex("[|>](?:[+-]?[1-9]?|[1-9][+-])")
 
     fun toEnhancedLrc(rawLyricsfile: String?): String? {
         val source = rawLyricsfile?.takeIf { it.isNotBlank() } ?: return null
@@ -123,8 +124,8 @@ internal object LyricsfileParser {
 
     /**
      * Minimal, strict YAML block/flow parser supporting mappings, sequences, quoted scalars,
-     * empty flow collections (`[]`, `{}`), and comments while rejecting aliases, duplicate keys,
-     * unclosed quotes/brackets, and excessive nesting.
+     * block scalars (`|`, `>`), empty flow collections (`[]`, `{}`), and comments while rejecting
+     * aliases, duplicate keys, unclosed quotes/brackets, and excessive nesting.
      */
     private class MiniYamlParser(source: String) {
         private val lines: List<RawLine>
@@ -132,9 +133,10 @@ internal object LyricsfileParser {
 
         init {
             val cleaned = ArrayList<RawLine>()
-            val rawLines = source.split('\n')
-            for (raw in rawLines) {
-                val withoutCr = if (raw.endsWith('\r')) raw.dropLast(1) else raw
+            val rawLines = source.split('\n').map { it.removeSuffix("\r") }
+            var next = 0
+            while (next < rawLines.size) {
+                val withoutCr = rawLines[next++]
                 var indent = 0
                 while (indent < withoutCr.length && withoutCr[indent] == ' ') {
                     indent++
@@ -146,10 +148,79 @@ internal object LyricsfileParser {
                 if (trimmed.isEmpty() || trimmed.startsWith("#") || trimmed == "---" || trimmed == "...") {
                     continue
                 }
-                cleaned.add(RawLine(indent, trimmed))
+                val header = blockScalarHeader(trimmed)
+                if (header == null) {
+                    cleaned.add(RawLine(indent, trimmed))
+                    continue
+                }
+                // The block runs until the first non-blank line that is not indented past its
+                // parent. Its text is taken as is: `#`, `---` and `key: value` mean nothing there.
+                val parentIndent = indent + header.parentOffset
+                val block = ArrayList<String>()
+                while (next < rawLines.size &&
+                    (rawLines[next].isBlank() || indentOf(rawLines[next]) > parentIndent)
+                ) {
+                    block.add(rawLines[next++])
+                }
+                val text = decodeBlockScalar(header.indicators, block, parentIndent)
+                cleaned.add(RawLine(indent, trimmed.substring(0, header.start) + quote(text)))
             }
             lines = cleaned
         }
+
+        /** A `|` or `>` value: where it starts in the line and how far in its parent node sits. */
+        private class BlockScalarHeader(val start: Int, val parentOffset: Int, val indicators: String)
+
+        private fun blockScalarHeader(content: String): BlockScalarHeader? {
+            var parentOffset = 0
+            var nodeStart = 0
+            while (content.startsWith("- ", nodeStart)) {
+                parentOffset = nodeStart
+                nodeStart++
+                while (nodeStart < content.length && content[nodeStart] == ' ') nodeStart++
+            }
+            val separator = findKeyValueSeparator(content.substring(nodeStart))
+            var start = nodeStart
+            if (separator >= 0) {
+                parentOffset = nodeStart
+                start = nodeStart + separator + 1
+                while (start < content.length && content[start] == ' ') start++
+            } else if (nodeStart == 0) {
+                return null
+            }
+            val indicators = stripInlineComment(content.substring(start))
+            return if (BLOCK_SCALAR_INDICATORS.matches(indicators)) {
+                BlockScalarHeader(start, parentOffset, indicators)
+            } else {
+                null
+            }
+        }
+
+        private fun decodeBlockScalar(indicators: String, block: List<String>, parentIndent: Int): String {
+            val textIndent = indicators.firstOrNull(Char::isDigit)?.let { parentIndent + it.digitToInt() }
+                ?: block.firstOrNull { it.isNotBlank() }?.let(::indentOf)
+                ?: 0
+            val textLines = block.map { it.drop(minOf(textIndent, indentOf(it))) }
+            val text = if (indicators[0] == '|') {
+                textLines.joinToString("\n")
+            } else {
+                // Folded: a line break is a space, and each blank line is a line break.
+                textLines.dropLastWhile(String::isBlank)
+                    .joinToString(" ") { it.ifBlank { "\n" } }
+                    .replace(" \n ", "\n")
+                    .replace("\n ", "\n")
+            }
+            return when {
+                '+' in indicators -> text
+                '-' in indicators -> text.trimEnd('\n')
+                else -> text.trimEnd('\n').let { if (it.isEmpty()) it else it + "\n" }
+            }
+        }
+
+        private fun indentOf(line: String): Int = line.indexOfFirst { it != ' ' }.let { if (it < 0) line.length else it }
+
+        private fun quote(text: String): String =
+            "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
 
         fun parseRootMap(): Map<String, Any?> {
             if (lines.isEmpty()) throw IllegalArgumentException("Empty YAML")

@@ -185,6 +185,9 @@ object MultiLangRomanizer {
     fun romanizeJapanese(japaneseText: String): String? {
         val tokenizer = OnDemandIpadicTokenizer.getOrStartDownload()
         if (tokenizer == null) {
+            // ICU reads kanji as Mandarin ("junno mingha" for 君の名は): show no reading until the
+            // dictionary is there. LyricsUtils.fillJapaneseRomanization adds it then.
+            if (isChinese(japaneseText)) return null
             val fallback = japaneseFallbackTransliterator?.transliterate(japaneseText) ?: return null
             return WHITESPACE_RUN_REGEX.replace(
                 JAPANESE_N_BEFORE_BP_REGEX.replace(fallback, "m"),
@@ -816,18 +819,40 @@ object LyricsUtils {
             val pairedLines = pairTranslationLines(sortedSyncedLines).map { line ->
                 line.copy(romanization = MultiLangRomanizer.romanizeLine(line.line, entireLyricsHasKana))
             }
-            val plainVersion = pairedLines.map { line ->
-                buildString {
-                    // A line sung only in the background reads as its backing vocals.
-                    append(line.line.ifBlank { line.background?.text.orEmpty() })
-                    if (!line.romanization.isNullOrEmpty()) append("\n").append(line.romanization)
-                    if (!line.translation.isNullOrEmpty()) append("\n").append(line.translation)
-                }
-            }
-            Lyrics(synced = pairedLines, plain = plainVersion)
+            Lyrics(synced = pairedLines, plain = pairedLines.map(::plainTextOf))
         } else {
             Lyrics(plain = plainLines)
         }
+    }
+
+    private fun plainTextOf(line: SyncedLine): String = buildString {
+        // A line sung only in the background reads as its backing vocals.
+        append(line.line.ifBlank { line.background?.text.orEmpty() })
+        if (!line.romanization.isNullOrEmpty()) append("\n").append(line.romanization)
+        if (!line.translation.isNullOrEmpty()) append("\n").append(line.translation)
+    }
+
+    /**
+     * Romanizes the Japanese lines of [lyrics] that were parsed before the Kanji dictionary was
+     * installed. Returns the same instance when there is nothing to add.
+     */
+    internal fun fillJapaneseRomanization(
+        lyrics: Lyrics,
+        romanize: (String) -> String? = { MultiLangRomanizer.romanizeLine(it, entireLyricsHasKana = true) }
+    ): Lyrics {
+        val synced = lyrics.synced ?: return lyrics
+        val hasKana = synced.any { MultiLangRomanizer.isJapanese(it.line) }
+        if (!hasKana) return lyrics
+        val filled = synced.map { line ->
+            if (line.romanization == null && MultiLangRomanizer.isJapanese(line.line, entireLyricsHasKana = true)) {
+                line.copy(romanization = romanize(line.line))
+            } else {
+                line
+            }
+        }
+        if (filled == synced) return lyrics
+        val plainMirrorsSynced = lyrics.plain == synced.map(::plainTextOf)
+        return lyrics.copy(synced = filled, plain = if (plainMirrorsSynced) filled.map(::plainTextOf) else lyrics.plain)
     }
 
     /** Splits a leading `vN:` singer prefix off a line body, keeping a word tag that came before it. */

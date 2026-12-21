@@ -27,6 +27,15 @@ private fun SupportSQLiteDatabase.addColumnIfMissing(table: String, column: Stri
     }
 }
 
+/** Recreates [table] from [definition], keeping its rows; its indexes and triggers are gone after. */
+private fun SupportSQLiteDatabase.rebuildTable(table: String, definition: String, columns: String) {
+    execSQL("DROP TABLE IF EXISTS `${table}_rebuild`")
+    execSQL("CREATE TABLE `${table}_rebuild` $definition")
+    execSQL("INSERT INTO `${table}_rebuild` ($columns) SELECT $columns FROM `$table`")
+    execSQL("DROP TABLE `$table`")
+    execSQL("ALTER TABLE `${table}_rebuild` RENAME TO `$table`")
+}
+
 /**
  * v1 -> v2: album-artist support for the unified library (issue #8).
  *
@@ -382,8 +391,8 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
  *
  * - Normalizes any out-of-scale `songs.date_added` microsecond/millisecond*1000 values once so
  *   `ORDER BY date_added` can use an index instead of runtime `CASE` division.
- * - Replaces legacy `BINARY` single-column sort indexes with `COLLATE NOCASE` composite indexes
- *   matching `LibraryQueryBuilder`'s static `ORDER BY` clauses, drops duplicate
+ * - Rebuilds `artists`, `albums` and `songs` with `COLLATE NOCASE` text columns and composite sort
+ *   indexes matching `LibraryQueryBuilder`'s static `ORDER BY` clauses, drops duplicate
  *   `index_songs_parent_directory_path_source_type_id`, and upgrades `favorites` with a composite
  *   `(isFavorite, timestamp, songId)` index.
  * - Creates `playback_events` so recording a played song is a single WAL row insert instead of
@@ -404,30 +413,112 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
             """.trimIndent()
         )
 
-        // Drop replaced BINARY / redundant indexes on songs, albums, artists, favorites.
-        db.execSQL("DROP INDEX IF EXISTS `index_songs_title`")
-        db.execSQL("DROP INDEX IF EXISTS `index_songs_artist_name`")
-        db.execSQL("DROP INDEX IF EXISTS `index_songs_date_added`")
-        db.execSQL("DROP INDEX IF EXISTS `index_songs_duration`")
-        db.execSQL("DROP INDEX IF EXISTS `index_songs_parent_directory_path_source_type_id`")
-        db.execSQL("DROP INDEX IF EXISTS `index_albums_title`")
-        db.execSQL("DROP INDEX IF EXISTS `index_albums_artist_name`")
-        db.execSQL("DROP INDEX IF EXISTS `index_albums_album_artist`")
-        db.execSQL("DROP INDEX IF EXISTS `index_artists_name`")
-        db.execSQL("DROP INDEX IF EXISTS `index_favorites_timestamp`")
+        // SQLite cannot change a column's collation in place, so the tables are rebuilt. Their
+        // text columns become NOCASE exactly as on a fresh install; with only the indexes NOCASE,
+        // `name = ?` would match other rows after an upgrade and could not use those indexes.
+        // The favorites triggers name `songs`, and SQLite refuses a rename while a trigger points
+        // at a missing table, so they are dropped first and reinstalled below.
+        db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_insert_sync_song")
+        db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_update_sync_song")
+        db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_delete_sync_song")
+        db.rebuildTable(
+            table = "artists",
+            definition = "(`id` INTEGER NOT NULL, `name` TEXT NOT NULL COLLATE NOCASE, `track_count` INTEGER NOT NULL, " +
+                "`image_url` TEXT, `custom_image_uri` TEXT, PRIMARY KEY(`id`))",
+            columns = "`id`, `name`, `track_count`, `image_url`, `custom_image_uri`"
+        )
+        db.rebuildTable(
+            table = "albums",
+            definition = "(`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, " +
+                "`artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, " +
+                "`album_art_uri_string` TEXT, `song_count` INTEGER NOT NULL, `date_added` INTEGER NOT NULL, " +
+                "`year` INTEGER NOT NULL, `album_artist` TEXT COLLATE NOCASE, PRIMARY KEY(`id`))",
+            columns = "`id`, `title`, `artist_name`, `artist_id`, `album_art_uri_string`, `song_count`, `date_added`, " +
+                "`year`, `album_artist`"
+        )
+        db.rebuildTable(
+            table = "songs",
+            definition = "(`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, " +
+                "`artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, `album_artist` TEXT, " +
+                "`album_artist_id` INTEGER NOT NULL DEFAULT 0, `album_name` TEXT NOT NULL COLLATE NOCASE, " +
+                "`album_id` INTEGER NOT NULL, `content_uri_string` TEXT NOT NULL, `album_art_uri_string` TEXT, " +
+                "`duration` INTEGER NOT NULL, `genre` TEXT, `file_path` TEXT NOT NULL, " +
+                "`parent_directory_path` TEXT NOT NULL, `is_favorite` INTEGER NOT NULL DEFAULT 0, " +
+                "`lyrics` TEXT DEFAULT null, `track_number` INTEGER NOT NULL DEFAULT 0, " +
+                "`disc_number` INTEGER DEFAULT null, `year` INTEGER NOT NULL DEFAULT 0, " +
+                "`date_added` INTEGER NOT NULL DEFAULT 0, `mime_type` TEXT, `bitrate` INTEGER, " +
+                "`sample_rate` INTEGER, `artists_json` TEXT, `source_type` INTEGER NOT NULL DEFAULT 0, " +
+                "`media_store_date_added` INTEGER NOT NULL DEFAULT 0, " +
+                "`media_store_date_modified` INTEGER NOT NULL DEFAULT 0, " +
+                "`title_user_edited` INTEGER NOT NULL DEFAULT 0, `artist_user_edited` INTEGER NOT NULL DEFAULT 0, " +
+                "`album_user_edited` INTEGER NOT NULL DEFAULT 0, `genre_user_edited` INTEGER NOT NULL DEFAULT 0, " +
+                "`mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, PRIMARY KEY(`id`), " +
+                "FOREIGN KEY(`album_id`) REFERENCES `albums`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE, " +
+                "FOREIGN KEY(`artist_id`) REFERENCES `artists`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL)",
+            columns = "`id`, `title`, `artist_name`, `artist_id`, `album_artist`, `album_artist_id`, `album_name`, " +
+                "`album_id`, `content_uri_string`, `album_art_uri_string`, `duration`, `genre`, `file_path`, " +
+                "`parent_directory_path`, `is_favorite`, `lyrics`, `track_number`, `disc_number`, `year`, " +
+                "`date_added`, `mime_type`, `bitrate`, `sample_rate`, `artists_json`, `source_type`, " +
+                "`media_store_date_added`, `media_store_date_modified`, `title_user_edited`, `artist_user_edited`, " +
+                "`album_user_edited`, `genre_user_edited`, `mb_recording_id`, `mb_release_id`, `mb_artist_id`"
+        )
 
-        // Create COLLATE NOCASE composite sort indexes (names match Room @Index declarations).
+        // Dropping the old tables dropped their indexes and triggers; songs_fts keeps its rows.
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_artists_name_id` " +
+                "ON `artists` (`name`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_albums_title_id` " +
+                "ON `albums` (`title`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_albums_artist_id` " +
+                "ON `albums` (`artist_id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_albums_artist_name_id` " +
+                "ON `albums` (`artist_name`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_albums_album_artist_id` " +
+                "ON `albums` (`album_artist`, `id`)"
+        )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_songs_title_id` " +
-                "ON `songs` (`title` COLLATE NOCASE, `id`)"
+                "ON `songs` (`title`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_album_id` " +
+                "ON `songs` (`album_id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_artist_id` " +
+                "ON `songs` (`artist_id`)"
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_songs_artist_name_title_id` " +
-                "ON `songs` (`artist_name` COLLATE NOCASE, `title` COLLATE NOCASE, `id`)"
+                "ON `songs` (`artist_name`, `title`, `id`)"
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_songs_album_name_disc_number_track_number_id` " +
-                "ON `songs` (`album_name` COLLATE NOCASE, `disc_number`, `track_number`, `id`)"
+                "ON `songs` (`album_name`, `disc_number`, `track_number`, `id`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_genre` " +
+                "ON `songs` (`genre`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_file_path` " +
+                "ON `songs` (`file_path`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_content_uri_string` " +
+                "ON `songs` (`content_uri_string`)"
+        )
+        db.execSQL(
+            "CREATE INDEX IF NOT EXISTS `index_songs_album_art_uri_string` " +
+                "ON `songs` (`album_art_uri_string`)"
         )
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_songs_date_added_id` " +
@@ -438,21 +529,21 @@ val MIGRATION_8_9 = object : Migration(8, 9) {
                 "ON `songs` (`duration`, `id`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_albums_title_id` " +
-                "ON `albums` (`title` COLLATE NOCASE, `id`)"
+            "CREATE INDEX IF NOT EXISTS `index_songs_source_type_album_id` " +
+                "ON `songs` (`source_type`, `album_id`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_albums_artist_name_id` " +
-                "ON `albums` (`artist_name` COLLATE NOCASE, `id`)"
+            "CREATE INDEX IF NOT EXISTS `index_songs_album_artist_id` " +
+                "ON `songs` (`album_artist_id`)"
         )
         db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_albums_album_artist_id` " +
-                "ON `albums` (`album_artist` COLLATE NOCASE, `id`)"
+            "CREATE INDEX IF NOT EXISTS `index_songs_parent_directory_path_source_type_album_id` " +
+                "ON `songs` (`parent_directory_path`, `source_type`, `album_id`)"
         )
-        db.execSQL(
-            "CREATE INDEX IF NOT EXISTS `index_artists_name_id` " +
-                "ON `artists` (`name` COLLATE NOCASE, `id`)"
-        )
+        PixelPlayerDatabase.installFavoriteSyncTriggers(db)
+        PixelPlayerDatabase.installSongsSearchSyncTriggers(db)
+
+        db.execSQL("DROP INDEX IF EXISTS `index_favorites_timestamp`")
         db.execSQL(
             "CREATE INDEX IF NOT EXISTS `index_favorites_isFavorite_timestamp_songId` " +
                 "ON `favorites` (`isFavorite`, `timestamp`, `songId`)"

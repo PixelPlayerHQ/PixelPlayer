@@ -29,6 +29,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,7 +74,12 @@ class PlaybackStatsRepository private constructor(
     private val historyFile = File(context.filesDir, "playback_history.json")
     private val atomicHistoryFile = AtomicFile(historyFile)
     private val fileLock = Any()
-    private val roomMigrationMutex = Mutex()
+
+    /**
+     * Held while a Room write or load and the matching [cachedEvents] change happen, so a play
+     * recorded during the first load is neither missing from the cache nor in it twice.
+     */
+    private val roomHistoryMutex = Mutex()
     @Volatile
     private var roomMigrationChecked = false
     private var cachedEvents: MutableList<PlaybackEvent>? = null
@@ -225,24 +231,32 @@ class PlaybackStatsRepository private constructor(
         )
         val dao = playbackEventDao
         if (dao != null) {
-            ensureMigratedToRoomIfNeeded(dao)
             val cutoff = sanitizedEvent.endMillis() - MAX_HISTORY_AGE_MS
-            val inserted = runCatching {
-                dao.insert(sanitizedEvent.toEntity())
-                if (cutoff > 0L) {
-                    dao.deleteOlderThan(cutoff)
-                }
-                true
-            }.onFailure { throwable ->
-                Timber.e(throwable, "Failed to insert playback event into Room")
-            }.getOrDefault(false)
-            if (inserted) {
+            val inserted = roomHistoryMutex.withLock {
+                migrateLegacyHistoryLocked(dao)
+                val written = runCatching {
+                    dao.insert(sanitizedEvent.toEntity())
+                    if (cutoff > 0L) {
+                        dao.deleteOlderThan(cutoff)
+                    }
+                    true
+                }.onFailure { throwable ->
+                    Timber.e(throwable, "Failed to insert playback event into Room")
+                }.getOrDefault(false)
                 synchronized(fileLock) {
-                    cachedEvents?.let { cache ->
-                        if (cutoff > 0L) cache.removeAll { it.endMillis() < cutoff }
-                        cache.add(sanitizedEvent)
+                    if (written) {
+                        cachedEvents?.let { cache ->
+                            if (cutoff > 0L) cache.removeAll { it.endMillis() < cutoff }
+                            cache.add(sanitizedEvent)
+                        }
+                    } else {
+                        // The row may have been written before the failure; read it back next time.
+                        cachedEvents = null
                     }
                 }
+                written
+            }
+            if (inserted) {
                 notifyStatsChanged()
             }
             return@withContext
@@ -745,23 +759,23 @@ class PlaybackStatsRepository private constructor(
     ) = withContext(Dispatchers.IO) {
         val dao = playbackEventDao
         if (dao != null) {
-            ensureMigratedToRoomIfNeeded(dao)
-            val base = if (clearExisting) emptyList() else dao.getAllOrdered().map { it.toEvent() }
-            val merged = (base + events)
-                .map { event -> sanitizeEvent(event) }
-                .distinctBy { event ->
-                    "${event.songId}:${event.startMillis()}:${event.endMillis()}:${event.durationMs}"
-                }
-                .sortedBy { event -> event.timestamp }
-                .toMutableList()
-            val replaced = runCatching {
-                dao.replaceAll(merged.map { it.toEntity() })
-                true
-            }.onFailure { throwable ->
-                Timber.e(throwable, "Failed to import playback history into Room")
-            }.getOrDefault(false)
+            val replaced = roomHistoryMutex.withLock {
+                migrateLegacyHistoryLocked(dao)
+                val base = if (clearExisting) emptyList() else dao.getAllOrdered().map { it.toEvent() }
+                val merged = mergeEvents(base, events)
+                runCatching {
+                    dao.replaceAll(merged.map { it.toEntity() })
+                    synchronized(fileLock) { cachedEvents = merged }
+                    if (clearExisting && historyFile.exists()) {
+                        // A legacy file that could not be moved must not add the replaced history back.
+                        atomicHistoryFile.delete()
+                    }
+                    true
+                }.onFailure { throwable ->
+                    Timber.e(throwable, "Failed to import playback history into Room")
+                }.getOrDefault(false)
+            }
             if (replaced) {
-                synchronized(fileLock) { cachedEvents = merged }
                 notifyStatsChanged()
             }
             return@withContext
@@ -773,19 +787,21 @@ class PlaybackStatsRepository private constructor(
             } else {
                 existingEvents
             }
-            val merged = (base + events)
-                .map { event -> sanitizeEvent(event) }
-                .distinctBy { event ->
-                    "${event.songId}:${event.startMillis()}:${event.endMillis()}:${event.durationMs}"
-                }
-                .sortedBy { event -> event.timestamp }
-                .toMutableList()
-            merged
+            mergeEvents(base, events)
         }
         if (writeSucceeded) {
             notifyStatsChanged()
         }
     }
+
+    private fun mergeEvents(base: List<PlaybackEvent>, added: List<PlaybackEvent>): MutableList<PlaybackEvent> =
+        (base + added)
+            .map { event -> sanitizeEvent(event) }
+            .distinctBy { event ->
+                "${event.songId}:${event.startMillis()}:${event.endMillis()}:${event.durationMs}"
+            }
+            .sortedBy { event -> event.timestamp }
+            .toMutableList()
 
     fun requestRefresh() {
         notifyStatsChanged()
@@ -793,40 +809,61 @@ class PlaybackStatsRepository private constructor(
 
     private suspend fun ensureMigratedToRoomIfNeeded(dao: PlaybackEventDao) {
         if (roomMigrationChecked) return
-        roomMigrationMutex.withLock {
-            if (roomMigrationChecked) return
-            try {
-                if (historyFile.exists()) {
-                    if (dao.count() == 0) {
-                        val raw = synchronized(fileLock) { readRawHistoryLocked() }
-                        val legacyEvents = parseEvents(raw)
-                        if (legacyEvents.isNotEmpty()) {
-                            dao.replaceAll(legacyEvents.map { it.toEntity() })
-                            synchronized(fileLock) { cachedEvents = legacyEvents }
-                        }
-                    }
-                    // Legacy JSON is now persisted in SQLite WAL; remove the old file so it isn't
-                    // re-imported on future restarts.
-                    runCatching { atomicHistoryFile.delete() }
+        roomHistoryMutex.withLock { migrateLegacyHistoryLocked(dao) }
+    }
+
+    /**
+     * Moves playback_history.json into Room; the caller holds [roomHistoryMutex]. The file is
+     * deleted only once its plays are stored, so its presence is what marks the move as unfinished.
+     * Plays recorded in the meantime, or rows of a move that stopped before the delete, are merged.
+     */
+    private suspend fun migrateLegacyHistoryLocked(dao: PlaybackEventDao) {
+        if (roomMigrationChecked) return
+        try {
+            if (historyFile.exists()) {
+                val raw = synchronized(fileLock) {
+                    atomicHistoryFile.openRead().bufferedReader(Charsets.UTF_8).use { it.readText() }
                 }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed migrating legacy playback_history.json to Room")
-            } finally {
-                roomMigrationChecked = true
+                val legacyEvents = parseLegacyHistoryOrNull(raw)
+                if (legacyEvents == null) {
+                    // Keep the unreadable file, but do not parse it again on every play.
+                    roomMigrationChecked = true
+                    return
+                }
+                if (legacyEvents.isNotEmpty()) {
+                    val merged = mergeEvents(legacyEvents, dao.getAllOrdered().map { it.toEvent() })
+                    dao.replaceAll(merged.map { it.toEntity() })
+                    synchronized(fileLock) { cachedEvents = merged }
+                }
+                atomicHistoryFile.delete()
             }
+            roomMigrationChecked = true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.e(e, "Failed migrating legacy playback_history.json to Room; will retry")
         }
+    }
+
+    private fun parseLegacyHistoryOrNull(raw: String): List<PlaybackEvent>? {
+        if (raw.isBlank()) return emptyList()
+        return runCatching {
+            val element = gson.fromJson(raw, JsonElement::class.java)
+            check(element.isJsonArray) { "Playback history is not a JSON array" }
+            parseElement(element)
+        }.onFailure { Timber.e(it, "Unreadable playback_history.json left in place") }.getOrNull()
     }
 
     private suspend fun readEvents(): List<PlaybackEvent> {
         synchronized(fileLock) { cachedEvents?.toList() }?.let { return it }
         val dao = playbackEventDao
         if (dao != null) {
-            ensureMigratedToRoomIfNeeded(dao)
-            synchronized(fileLock) { cachedEvents?.toList() }?.let { return it }
-            val loaded = dao.getAllOrdered().mapTo(mutableListOf()) { it.toEvent() }
-            return synchronized(fileLock) {
-                if (cachedEvents == null) cachedEvents = loaded
-                cachedEvents!!.toList()
+            return roomHistoryMutex.withLock {
+                migrateLegacyHistoryLocked(dao)
+                synchronized(fileLock) { cachedEvents?.toList() }
+                    ?: dao.getAllOrdered().map { it.toEvent() }.also { loaded ->
+                        synchronized(fileLock) { cachedEvents = loaded.toMutableList() }
+                    }
             }
         }
         val raw = synchronized(fileLock) { readRawHistoryLocked() }

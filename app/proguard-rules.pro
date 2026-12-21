@@ -11,6 +11,11 @@
 -keep class org.jaudiotagger.tag.id3.framebody.FrameBody* {
     public <init>(...);
 }
+# ID3Tags.copyObject clones frame data through its copy constructor via reflection. Reading any
+# ID3v2.2/v2.3 tag converts it to v2.4 and hits this, so these constructors must survive too.
+-keep class org.jaudiotagger.tag.datatype.** {
+    <init>(...);
+}
 -dontwarn org.jaudiotagger.**
 
 -dontwarn java.awt.**

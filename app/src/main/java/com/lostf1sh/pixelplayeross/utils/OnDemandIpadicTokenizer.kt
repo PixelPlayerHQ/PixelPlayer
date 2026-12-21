@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.utils
 
 import android.content.Context
+import android.net.ConnectivityManager
+import android.os.SystemClock
 import com.atilika.kuromoji.TokenBase
 import com.atilika.kuromoji.TokenizerBase
 import com.atilika.kuromoji.dict.Dictionary
@@ -10,6 +12,9 @@ import com.atilika.kuromoji.viterbi.ViterbiNode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import java.io.BufferedInputStream
@@ -22,6 +27,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipInputStream
 
 internal class IpadicToken(
@@ -100,6 +106,19 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
         private val downloadInFlight = AtomicBoolean(false)
         private val downloadScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+        // The archive is 13 MB: wait after a failure, and look again soon while on a metered network.
+        internal const val RETRY_AFTER_FAILURE_MS = 15 * 60_000L
+        internal const val RECHECK_NETWORK_MS = 60_000L
+        private val nextAttemptAtMs = AtomicLong(0L)
+
+        private val _installedNow = MutableStateFlow(false)
+
+        /** Turns true when the dictionary is installed while the app runs, after lyrics were shown without it. */
+        val installedNow: StateFlow<Boolean> = _installedNow.asStateFlow()
+
+        @Volatile
+        private var connectivityManager: ConnectivityManager? = null
+
         @Volatile
         private var appFilesDir: File? = null
 
@@ -108,6 +127,7 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
 
         fun initialize(context: Context) {
             appFilesDir = context.applicationContext.filesDir
+            connectivityManager = context.applicationContext.getSystemService(ConnectivityManager::class.java)
         }
 
         internal fun dictionaryDirOrNull(): File? {
@@ -123,14 +143,18 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
         /**
          * Returns the cached full IPADIC tokenizer if its dictionary files have already been
          * downloaded to `filesDir`, or kicks off a one-time background download (verified by
-         * SHA-256, extracting only `.bin` data files) and returns `null` so callers can use the
-         * immediate zero-byte Android ICU fallback until ready.
+         * SHA-256, extracting only `.bin` data files, on unmetered networks only) and returns
+         * `null` so callers can use the immediate zero-byte Android ICU fallback until ready.
          */
         fun getOrStartDownload(): OnDemandIpadicTokenizer? {
             tokenizerRef?.get()?.let { return it }
             val dir = dictionaryDirOrNull() ?: return null
             if (!isDictionaryReady(dir)) {
-                triggerBackgroundDownload(dir)
+                val mayDownload = mayStartDownload(SystemClock.elapsedRealtime()) {
+                    // Also true without a network.
+                    connectivityManager?.isActiveNetworkMetered != false
+                }
+                if (mayDownload) triggerBackgroundDownload(dir)
                 return null
             }
             return synchronized(lock) {
@@ -143,6 +167,15 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
             }
         }
 
+        /** Called for every lyric line, so [isMetered] is only asked once per [RECHECK_NETWORK_MS]. */
+        internal fun mayStartDownload(nowMs: Long, isMetered: () -> Boolean): Boolean {
+            val dueAtMs = nextAttemptAtMs.get()
+            if (nowMs < dueAtMs || !nextAttemptAtMs.compareAndSet(dueAtMs, nowMs + RECHECK_NETWORK_MS)) return false
+            return !isMetered()
+        }
+
+        internal fun postponeDownload(nowMs: Long) = nextAttemptAtMs.set(nowMs + RETRY_AFTER_FAILURE_MS)
+
         private fun triggerBackgroundDownload(targetDir: File) {
             if (!downloadInFlight.compareAndSet(false, true)) return
             downloadScope.launch {
@@ -151,6 +184,11 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
                 } catch (t: Throwable) {
                     Timber.w(t, "On-demand Kuromoji IPADIC download failed; ICU fallback remains active")
                 } finally {
+                    if (isDictionaryReady(targetDir)) {
+                        _installedNow.value = true
+                    } else {
+                        postponeDownload(SystemClock.elapsedRealtime())
+                    }
                     downloadInFlight.set(false)
                 }
             }

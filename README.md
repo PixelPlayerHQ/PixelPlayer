@@ -79,7 +79,7 @@ PixelPlayer separates offline playback from network lookups.
 | MusicBrainz | On-demand metadata matching and identifier enrichment | Only when requested |
 | LRCLIB | Search online lyrics when local or embedded lyrics are missing | Off |
 | Deezer | Fetch missing artist artwork and cache it locally | Off |
-| Kuromoji IPADIC (Maven Central) | One-time SHA-256-verified Japanese Kanji romanization dictionary download (falls back to built-in Android ICU offline) | Only on first Japanese lyrics romanization |
+| Kuromoji IPADIC (Maven Central) | One-time SHA-256-verified Japanese Kanji romanization dictionary download (falls back to built-in Android ICU offline) | Only on first Japanese lyrics romanization, on an unmetered network |
 
 LRCLIB and Deezer can be enabled during first-run setup or later from `Settings > Music Management > Optional online services`. MusicBrainz searches run only when you choose the lookup action for a track.
 

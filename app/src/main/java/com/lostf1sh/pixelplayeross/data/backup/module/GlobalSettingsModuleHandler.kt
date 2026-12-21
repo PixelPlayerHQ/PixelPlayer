@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.backup.module
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
+import com.lostf1sh.pixelplayeross.data.preferences.EqualizerPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.di.BackupGson
@@ -14,6 +15,7 @@ import javax.inject.Singleton
 @Singleton
 class GlobalSettingsModuleHandler @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val equalizerPreferencesRepository: EqualizerPreferencesRepository,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
 
@@ -30,9 +32,16 @@ class GlobalSettingsModuleHandler @Inject constructor(
             .count { it.key !in EXCLUDED_KEYS }
     }
 
-    override suspend fun snapshot(): String = export()
+    /** Also holds the equalizer settings, which restoring an older backup can overwrite. */
+    override suspend fun snapshot(): String = withContext(Dispatchers.IO) {
+        val entries = userPreferencesRepository.exportPreferencesForBackup()
+            .filter { it.key !in EXCLUDED_KEYS }
+        gson.toJson(entries + equalizerPreferencesRepository.exportPreferencesForBackup(EqualizerModuleHandler.SOUND_KEYS))
+    }
 
-    override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
+    override suspend fun restore(payload: String) = restore(payload, resetEqualizer = false)
+
+    private suspend fun restore(payload: String, resetEqualizer: Boolean) = withContext(Dispatchers.IO) {
         val type = TypeToken.getParameterized(List::class.java, PreferenceBackupEntry::class.java).type
         val entries: List<PreferenceBackupEntry> = gson.fromJson(payload, type)
         val safeEntries = entries.filter { it.key !in EXCLUDED_KEYS }
@@ -44,9 +53,16 @@ class GlobalSettingsModuleHandler @Inject constructor(
         if (safeEntries.isNotEmpty()) {
             userPreferencesRepository.importPreferencesFromBackup(safeEntries, clearExisting = false)
         }
+
+        // Backups from before the equalizer had its own store keep its settings in this section.
+        val equalizerEntries = entries.filter { it.key in EqualizerModuleHandler.SOUND_KEYS }
+        if (equalizerEntries.isNotEmpty() || resetEqualizer) {
+            equalizerPreferencesRepository.clearPreferencesByKeys(EqualizerModuleHandler.SOUND_KEYS)
+            equalizerPreferencesRepository.importPreferencesFromBackup(equalizerEntries)
+        }
     }
 
-    override suspend fun rollback(snapshot: String) = restore(snapshot)
+    override suspend fun rollback(snapshot: String) = restore(snapshot, resetEqualizer = true)
 
     companion object {
         /** Keys managed by dedicated module handlers, excluded from global settings. */

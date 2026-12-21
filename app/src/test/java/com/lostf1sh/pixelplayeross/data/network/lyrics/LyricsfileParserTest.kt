@@ -94,4 +94,63 @@ class LyricsfileParserTest {
         assertThat(parsed.synced!!.single().words!!.map { it.time })
             .containsExactly(1200, 1800).inOrder()
     }
+
+    @Test
+    fun `lyricsfile laid out like LRCLIB's with a plain text block is parsed`() {
+        val lyricsfile = """
+            version: '1.0'
+            metadata:
+              title: Test song
+              artist: Tester
+              duration_ms: 9000
+              instrumental: false
+            lines:
+            - text: First line
+              start_ms: 1330
+              end_ms: 4270
+            - text: ''
+              start_ms: 4270
+            - text: 'Second: line'
+              start_ms: 5480
+              words:
+              - text: 'Second: '
+                start_ms: 5480
+              - text: line
+                start_ms: 6000
+            plain: |-
+              First line
+
+              Second: line
+              # not a comment
+              ---
+                indented "quoted" back\slash
+        """.trimIndent() + "\n"
+
+        assertThat(LyricsfileParser.toEnhancedLrc(lyricsfile))
+            .isEqualTo("[00:01.33]First line\n[00:05.48]<00:05.48>Second: <00:06.00>line")
+    }
+
+    @Test
+    fun `block text values keep their content and end with their indentation`() {
+        val lyricsfile = """
+            plain: |
+              ignored
+            version: "1.0"
+            lines:
+              - text: |-
+                  It's "one" \ # two
+                start_ms: 1000
+              - text: >-
+                  folded
+                  line
+                start_ms: 2000
+              - start_ms: 3000
+                text: |2-
+                    deep
+        """.trimIndent()
+
+        assertThat(LyricsfileParser.toEnhancedLrc(lyricsfile)).isEqualTo(
+            "[00:01.00]It's \"one\" \\ # two\n[00:02.00]folded line\n[00:03.00]  deep"
+        )
+    }
 }

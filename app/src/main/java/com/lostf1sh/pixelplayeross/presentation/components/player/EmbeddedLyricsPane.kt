@@ -129,6 +129,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.subcomps.LyricsMoreBo
 import com.lostf1sh.pixelplayeross.presentation.components.withLyricsFontSize
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
 import com.lostf1sh.pixelplayeross.utils.MultiLangRomanizer
+import com.lostf1sh.pixelplayeross.utils.OnDemandIpadicTokenizer
 import com.lostf1sh.pixelplayeross.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -280,10 +281,12 @@ fun EmbeddedLyricsPane(
     }
 
     val shouldRomanizePlainLyrics = showLyricsRomanization && hasRomanizedLyrics
+    val kanjiDictionaryInstalledNow by OnDemandIpadicTokenizer.installedNow.collectAsStateWithLifecycle()
     val plainLyricsRomanization by produceState<List<String?>?>(
         initialValue = null,
         lyrics?.plain,
-        shouldRomanizePlainLyrics
+        shouldRomanizePlainLyrics,
+        kanjiDictionaryInstalledNow
     ) {
         value = if (shouldRomanizePlainLyrics && lyrics?.plain != null) {
             withContext(Dispatchers.Default) {

@@ -54,6 +54,8 @@ import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromePlaybackRepo
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueItemSnapshot
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueSnapshot
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.AutoPlaySource
+import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
@@ -79,7 +81,9 @@ import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerActions
 import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerInfoStateDefinition
 import com.lostf1sh.pixelplayeross.utils.AlbumArtUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -208,6 +212,8 @@ class MusicService : MediaLibraryService() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
     @Inject
+    lateinit var playlistPreferencesRepository: PlaylistPreferencesRepository
+    @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var equalizerManager: EqualizerManager
@@ -261,6 +267,10 @@ class MusicService : MediaLibraryService() {
     private val autoSearchCache = AutoSearchCache<MediaItem>()
     private var playbackRestoreJob: Job? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private var autoPlayJob: Job? = null
+    /** An auto play start holds the temporary foreground until playback starts or it gives up. */
+    private var autoPlayHoldsForeground = false
+    private var autoPlayStartId: Int? = null
     private var keepPlayingInBackground = true
     private var isManualShuffleEnabled = false
     private var persistentShuffleEnabled = false
@@ -318,6 +328,12 @@ class MusicService : MediaLibraryService() {
         private const val WIDGET_ART_FAILURE_RETRY_MS = 30_000L
         private const val WIDGET_QUEUE_PREVIEW_LIMIT = 4
         private const val HEADSET_RECONNECT_RESUME_WINDOW_MS = 15_000L
+        /** How long Bluetooth auto play waits for Android to route audio to the device. */
+        private const val AUTO_PLAY_ROUTE_TIMEOUT_MS = 10_000L
+        private const val AUTO_PLAY_ROUTE_POLL_MS = 500L
+        /** Lets resume-on-reconnect or the device's own play command land first. */
+        private const val AUTO_PLAY_SETTLE_MS = 1_000L
+        private const val AUTO_PLAY_SHUFFLE_LIMIT = 500
 
         fun markPendingTemporaryForegroundStart() {
             pendingTemporaryForegroundStarts.incrementAndGet()
@@ -607,7 +623,8 @@ class MusicService : MediaLibraryService() {
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
                         MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER,
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED,
-                    ).map { SessionCommand(it, Bundle.EMPTY) }
+                    ).plus(AutoPlayTrigger.entries.map { it.action })
+                        .map { SessionCommand(it, Bundle.EMPTY) }
                     customCommands.forEach { sessionCommandsBuilder.add(it) }
                 }
                 val currentItem = session.player.currentMediaItem
@@ -653,6 +670,14 @@ class MusicService : MediaLibraryService() {
                     return Futures.immediateFuture(
                         SessionResult(SessionError.ERROR_PERMISSION_DENIED)
                     )
+                }
+                AutoPlayTrigger.fromAction(customCommand.customAction)?.let { trigger ->
+                    // AutoPlayStarter's fallback when a foreground start was refused.
+                    val job = launchAutoPlay(trigger, startId = null, holdsForeground = false)
+                    return serviceScope.future {
+                        job.join()
+                        SessionResult(SessionResult.RESULT_SUCCESS)
+                    }
                 }
                 when (customCommand.customAction) {
                     MusicNotificationProvider.CUSTOM_COMMAND_CLOSE_PLAYER -> {
@@ -963,7 +988,8 @@ class MusicService : MediaLibraryService() {
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
-                if (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
+                // An auto play waits for the Bluetooth route and ends the foreground itself.
+                if (!autoPlayHoldsForeground && mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     clearTemporaryForegroundNotification()
                 }
@@ -1060,7 +1086,10 @@ class MusicService : MediaLibraryService() {
         val forcedForegroundStart =
             intent?.getBooleanExtra(EXTRA_FORCE_FOREGROUND_ON_START, false) == true
         val isMediaButtonIntent = intent?.action == Intent.ACTION_MEDIA_BUTTON
-        val needsTemporaryForeground = requiresTemporaryForegroundForStart(
+        val autoPlayTrigger = AutoPlayTrigger.fromAction(intent?.action)
+        // Already playing in the foreground (e.g. the tile pausing): no placeholder flash.
+        val needsTemporaryForeground = !(autoPlayTrigger != null && isServiceAlreadyForeground()) &&
+            requiresTemporaryForegroundForStart(
             forcedForegroundStart = forcedForegroundStart,
             pendingTemporaryForegroundStart = pendingTemporaryForegroundStart,
             isMediaButtonIntent = isMediaButtonIntent,
@@ -1147,6 +1176,13 @@ class MusicService : MediaLibraryService() {
                 }
             }
         }
+        if (autoPlayTrigger != null) {
+            launchAutoPlay(
+                autoPlayTrigger,
+                startId = startId,
+                holdsForeground = needsTemporaryForeground || startedTemporaryForegroundInOnCreate
+            )
+        }
         val startCommandResult = try {
             super.onStartCommand(intent, flags, startId)
         } catch (e: IllegalStateException) {
@@ -1160,7 +1196,7 @@ class MusicService : MediaLibraryService() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (needsTemporaryForeground || startedTemporaryForegroundInOnCreate) {
+        if (autoPlayTrigger == null && (needsTemporaryForeground || startedTemporaryForegroundInOnCreate)) {
             if (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 clearTemporaryForegroundNotification()
@@ -1626,6 +1662,135 @@ class MusicService : MediaLibraryService() {
         headsetReconnectCallback = null
         clearHeadsetReconnectResume()
     }
+
+    /**
+     * Runs an auto play ([AutoPlayTrigger]) and, when this start [holdsForeground], keeps the
+     * temporary foreground until playback starts: Android 15+ ignores audio focus requests from
+     * background apps without a foreground service. A newer auto play replaces a running one.
+     */
+    private fun launchAutoPlay(trigger: AutoPlayTrigger, startId: Int?, holdsForeground: Boolean): Job {
+        // Media3 learns about a session when a controller connects; with the app closed none
+        // has, and without this no media notification would show.
+        mediaSession?.let { session -> if (!isSessionAdded(session)) addSession(session) }
+        if (holdsForeground) {
+            autoPlayHoldsForeground = true
+            autoPlayStartId = startId
+        }
+        autoPlayJob?.cancel()
+        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                when (trigger) {
+                    AutoPlayTrigger.BLUETOOTH -> runBluetoothAutoPlay()
+                    AutoPlayTrigger.QS_TILE -> runTileAutoPlay()
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag(TAG).w(error, "Auto play (%s) failed", trigger)
+            } finally {
+                if (autoPlayJob === coroutineContext[Job]) {
+                    autoPlayJob = null
+                    finishAutoPlayForeground()
+                }
+            }
+        }
+        autoPlayJob = job
+        job.start()
+        return job
+    }
+
+    private fun finishAutoPlayForeground() {
+        if (!autoPlayHoldsForeground) return
+        autoPlayHoldsForeground = false
+        val startId = autoPlayStartId
+        autoPlayStartId = null
+        // Playing: Media3 promotes the media notification and onUpdateNotification clears the
+        // placeholder. Otherwise drop the foreground this start took.
+        val session = mediaSession
+        if (session?.player?.hasForegroundPlaybackIntent() == true) return
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        clearTemporaryForegroundNotification()
+        // Updates held back while waiting (onUpdateNotification) catch up.
+        session?.let { refreshMediaSessionUi(it, force = true) }
+        startId?.let(::stopSelfResult)
+    }
+
+    /**
+     * Plays the Bluetooth auto play source once Android routes audio to the device (the ACL
+     * broadcast comes first), unless something already plays: resume-on-reconnect or the
+     * device's own play command win.
+     */
+    private suspend fun runBluetoothAutoPlay() {
+        val deadline = SystemClock.elapsedRealtime() + AUTO_PLAY_ROUTE_TIMEOUT_MS
+        while (!hasBluetoothAudioOutput()) {
+            if (SystemClock.elapsedRealtime() >= deadline) {
+                Timber.tag(TAG).d("Bluetooth auto play: no Bluetooth audio route")
+                return
+            }
+            delay(AUTO_PLAY_ROUTE_POLL_MS)
+        }
+        if (!userPreferencesRepository.bluetoothAutoPlayFlow.first()) return
+        delay(AUTO_PLAY_SETTLE_MS)
+        if ((mediaSession?.player ?: engine.masterPlayer).hasForegroundPlaybackIntent()) return
+        playAutoPlaySource(userPreferencesRepository.bluetoothAutoPlaySourceFlow.first())
+    }
+
+    /** The Play music tile: pauses what plays, otherwise plays the tile's source. */
+    private suspend fun runTileAutoPlay() {
+        val player = mediaSession?.player ?: engine.masterPlayer
+        if (player.hasForegroundPlaybackIntent()) {
+            player.pause()
+            return
+        }
+        playAutoPlaySource(userPreferencesRepository.qsTilePlaySourceFlow.first())
+    }
+
+    private suspend fun playAutoPlaySource(source: AutoPlaySource) {
+        val loaded = source.fallbackChain().any { candidate -> loadAutoPlaySource(candidate) }
+        if (!loaded) {
+            Timber.tag(TAG).d("Auto play: nothing to play")
+            return
+        }
+        val player = mediaSession?.player ?: engine.masterPlayer
+        when (player.playbackState) {
+            Player.STATE_IDLE -> player.prepare()
+            Player.STATE_ENDED -> player.seekToDefaultPosition()
+        }
+        player.play()
+    }
+
+    /** Puts [source] in the player; false when it has nothing to play. */
+    private suspend fun loadAutoPlaySource(source: AutoPlaySource): Boolean {
+        val songs = when (source) {
+            AutoPlaySource.LastQueue -> {
+                // The queue in the player, or the saved one (the restore started in onCreate).
+                playbackRestoreJob?.join()
+                restorePlaybackQueueSnapshotIfNeeded()
+                return engine.masterPlayer.mediaItemCount > 0
+            }
+            AutoPlaySource.ShuffleAll -> musicRepository.getRandomSongs(AUTO_PLAY_SHUFFLE_LIMIT)
+            is AutoPlaySource.Playlist -> {
+                val playlist = playlistPreferencesRepository.getPlaylistsOnce()
+                    .firstOrNull { it.id == source.playlistId } ?: return false
+                val songsById = musicRepository.getSongsByIdsOnce(playlist.songIds).associateBy { it.id }
+                playlist.songIds.mapNotNull(songsById::get)
+            }
+        }
+        if (songs.isEmpty()) return false
+        val playlistId = (source as? AutoPlaySource.Playlist)?.playlistId
+        val items = songs.mapTo(ArrayList(songs.size)) { song ->
+            MediaItemBuilder.withPlaylistId(MediaItemBuilder.build(song), playlistId)
+        }
+        runCatching { engine.resolveMediaItem(items[0]) }.getOrNull()?.let { items[0] = it }
+        val player = mediaSession?.player ?: engine.masterPlayer
+        player.setMediaItems(items, 0, 0L)
+        player.prepare()
+        return true
+    }
+
+    private fun hasBluetoothAudioOutput(): Boolean =
+        audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            .any { AutoPlayPolicy.isBluetoothAudioOutput(it.type) }
 
     private fun maybeResumeAfterHeadsetReconnect() {
         if (!resumeOnHeadsetReconnectEnabled || !shouldResumeAfterHeadsetReconnect) return
@@ -2481,6 +2646,9 @@ class MusicService : MediaLibraryService() {
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
         val hasPlaybackIntent = session.player.hasForegroundPlaybackIntent()
+        // A paused update would make Media3 leave the foreground an auto play still waits in
+        // (for the Bluetooth route); finishAutoPlayForeground() settles it.
+        if (autoPlayHoldsForeground && !hasPlaybackIntent) return
 
         val shouldStartInForeground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             startInForegroundRequired || hasPlaybackIntent

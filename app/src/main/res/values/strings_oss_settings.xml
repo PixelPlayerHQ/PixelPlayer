@@ -13,4 +13,17 @@
     <string name="mix_include_song">Include in Mix</string>
     <string name="mix_exclude_album">Exclude album from Mix</string>
     <string name="mix_include_album">Include album in Mix</string>
+
+    <!-- Bluetooth auto play and the Play music tile -->
+    <string name="tile_play_music">Play music</string>
+    <string name="setcat_bluetooth_autoplay_title">Bluetooth auto play</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Starts playing music when a Bluetooth audio device connects.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Bluetooth auto play action</string>
+    <string name="setcat_bluetooth_autoplay_source_description">What to play on connect</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Resume last queue</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Shuffle all songs</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist unavailable (resumes last queue)</string>
+    <string name="setcat_qs_tile_section">Quick Settings tile</string>
+    <string name="setcat_qs_tile_source_title">What the Play music tile starts</string>
+    <string name="setcat_qs_tile_hint">Add the \"Play music\" tile from the Quick Settings edit menu. Tap it to play, tap again to pause.</string>
 </resources>

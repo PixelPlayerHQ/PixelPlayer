@@ -846,6 +846,27 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setResumeOnHeadsetReconnect(checked) }
             ),
             SettingSpec(
+                // A card, not a switch: turning it on may need the Bluetooth permission prompt.
+                id = "playback_bluetooth_autoplay",
+                itemKey = "item_playback_bluetooth_autoplay",
+                titleRes = R.string.setcat_bluetooth_autoplay_title,
+                subtitleRes = R.string.setcat_bluetooth_autoplay_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("bluetooth", "autoplay", "auto play", "connect", "car", "headphones", "speaker")
+            ),
+            SettingSpec(
+                id = "playback_qs_tile_source",
+                itemKey = "item_playback_qs_tile_source",
+                titleRes = R.string.setcat_qs_tile_source_title,
+                subtitleRes = R.string.setcat_qs_tile_hint,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("quick settings", "tile", "play music", "notification shade", "shortcut")
+            ),
+            SettingSpec(
                 id = "playback_crossfade",
                 itemKey = "item_playback_crossfade",
                 titleRes = R.string.setcat_crossfade_label,

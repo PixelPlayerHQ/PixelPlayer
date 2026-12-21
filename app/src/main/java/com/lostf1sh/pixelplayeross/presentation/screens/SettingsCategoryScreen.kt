@@ -976,6 +976,11 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_headphones_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_playback_headset_resume", highlightKey)
                                 )
+                                BluetoothAutoPlaySettingItems(uiState, settingsViewModel, highlightKey)
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.setcat_qs_tile_section)) {
+                                PlayMusicTileSettingItem(uiState, settingsViewModel, highlightKey)
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_queue_transitions)) {

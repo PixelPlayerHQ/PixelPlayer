@@ -22,6 +22,8 @@ import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
 import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
+import com.lostf1sh.pixelplayeross.data.preferences.AutoPlaySource
+import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.SongTapAction
 import com.lostf1sh.pixelplayeross.data.preferences.SwipeToQueueAction
 import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
@@ -92,6 +94,9 @@ data class SettingsUiState(
     val keepPlayingInBackground: Boolean = true,
     val keepScreenAwakeWhilePlaying: Boolean = false,
     val resumeOnHeadsetReconnect: Boolean = false,
+    val bluetoothAutoPlay: Boolean = false,
+    val bluetoothAutoPlaySource: AutoPlaySource = AutoPlaySource.DEFAULT,
+    val qsTilePlaySource: AutoPlaySource = AutoPlaySource.DEFAULT,
     val showQueueHistory: Boolean = true,
     val isCrossfadeEnabled: Boolean = false,
     val smartCrossfadeEnabled: Boolean = false,
@@ -152,6 +157,9 @@ data class SettingsUiState(
     val replayGainEnabled: Boolean = false,
     val replayGainUseAlbumGain: Boolean = false
 )
+
+/** A user playlist that Bluetooth auto play or the Play music tile can start. */
+data class AutoPlayPlaylistOption(val id: String, val name: String)
 
 data class FailedSongInfo(
     val id: String,
@@ -220,6 +228,7 @@ class SettingsViewModel @Inject constructor(
     private val syncManager: SyncManager,
     private val lyricsRepository: LyricsRepository,
     private val musicRepository: MusicRepository,
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val backupManager: BackupManager,
     private val folderArtworkSettingsCoordinator: FolderArtworkSettingsCoordinator,
     @ApplicationContext private val context: Context,
@@ -607,6 +616,23 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            combine(
+                userPreferencesRepository.bluetoothAutoPlayFlow,
+                userPreferencesRepository.bluetoothAutoPlaySourceFlow,
+                userPreferencesRepository.qsTilePlaySourceFlow,
+                ::Triple
+            ).collect { (enabled, bluetoothSource, tileSource) ->
+                _uiState.update {
+                    it.copy(
+                        bluetoothAutoPlay = enabled,
+                        bluetoothAutoPlaySource = bluetoothSource,
+                        qsTilePlaySource = tileSource
+                    )
+                }
+            }
+        }
+
+        viewModelScope.launch {
             userPreferencesRepository.minSongDurationFlow.collect { duration ->
                 _uiState.update { it.copy(minSongDuration = duration) }
             }
@@ -877,6 +903,33 @@ class SettingsViewModel @Inject constructor(
     fun setResumeOnHeadsetReconnect(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setResumeOnHeadsetReconnect(enabled)
+        }
+    }
+
+    /** User playlists Bluetooth auto play and the Play music tile can start; read only while shown. */
+    val autoPlayPlaylistOptions: StateFlow<List<AutoPlayPlaylistOption>> =
+        playlistPreferencesRepository.userPlaylistsFlow
+            .map { playlists ->
+                playlists.filterNot { it.isQueueGenerated }.map { AutoPlayPlaylistOption(it.id, it.name) }
+            }
+            .distinctUntilChanged()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun setBluetoothAutoPlay(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBluetoothAutoPlay(enabled)
+        }
+    }
+
+    fun setBluetoothAutoPlaySource(source: AutoPlaySource) {
+        viewModelScope.launch {
+            userPreferencesRepository.setBluetoothAutoPlaySource(source)
+        }
+    }
+
+    fun setQsTilePlaySource(source: AutoPlaySource) {
+        viewModelScope.launch {
+            userPreferencesRepository.setQsTilePlaySource(source)
         }
     }
 

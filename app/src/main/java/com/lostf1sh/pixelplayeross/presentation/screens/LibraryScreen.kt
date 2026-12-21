@@ -418,6 +418,17 @@ fun LibraryScreen(
     val canCreateServerPlaylists by playlistViewModel.canCreateServerPlaylists.collectAsStateWithLifecycle()
     val canCreateJellyfinPlaylists by playlistViewModel.canCreateJellyfinPlaylists.collectAsStateWithLifecycle()
 
+    // Straight to the playlist editor unless a server could host the playlist instead.
+    val openNewPlaylist: () -> Unit = {
+        if (canCreateServerPlaylists || canCreateJellyfinPlaylists) {
+            showPlaylistCreationTypeDialog = true
+        } else {
+            createPlaylistOnServer = false
+            createPlaylistOnJellyfin = false
+            showCreatePlaylistDialog = true
+        }
+    }
+
     val m3uImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
@@ -696,6 +707,22 @@ fun LibraryScreen(
             }
             inlineSyncVisible = false
             inlineSyncShownAt = null
+        }
+    }
+
+    // "Library up to date" confirms a finished sync or pull-to-refresh for a moment.
+    var showLibraryUpToDate by remember { mutableStateOf(false) }
+    var libraryWasBusy by remember { mutableStateOf(false) }
+    val isLibraryBusy = inlineSyncVisible || isRefreshing
+    LaunchedEffect(isLibraryBusy) {
+        if (isLibraryBusy) {
+            libraryWasBusy = true
+            showLibraryUpToDate = false
+        } else if (libraryWasBusy) {
+            libraryWasBusy = false
+            showLibraryUpToDate = true
+            kotlinx.coroutines.delay(LIBRARY_UP_TO_DATE_VISIBLE_MS)
+            showLibraryUpToDate = false
         }
     }
 
@@ -1284,8 +1311,15 @@ fun LibraryScreen(
                             }
                         }
 
-                        LibraryInlineSyncIndicator(
-                            visible = inlineSyncVisible && !isLibraryContentEmpty,
+                        LibraryStatusChip(
+                            status = if (isLibraryContentEmpty) {
+                                LibraryStatus.Hidden
+                            } else {
+                                resolveLibraryStatus(
+                                    syncing = inlineSyncVisible,
+                                    recentlyFinished = showLibraryUpToDate
+                                )
+                            },
                             syncManager = syncManager,
                             // Drawn above the pager that follows in this Column.
                             modifier = Modifier.zIndex(1f)
@@ -1670,7 +1704,8 @@ fun LibraryScreen(
                                             onPlaylistLongPress = onPlaylistLongPress,
                                             onPlaylistSelectionToggle = onPlaylistSelectionToggle,
                                             onPlaylistOptionsClick = { showPlaylistMultiSelectionSheet = true },
-                                            isGridView = playerUiState.isPlaylistsGridView
+                                            isGridView = playerUiState.isPlaylistsGridView,
+                                            onCreatePlaylist = openNewPlaylist
                                         )
                                     }
 
@@ -1834,6 +1869,32 @@ fun LibraryScreen(
                         )
                 )
             }
+            val playlistsFabSongPresent by remember(playerViewModel) {
+                playerViewModel.stablePlayerState
+                    .map { it.currentSong != null }
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = false)
+            val hasExportablePlaylists by remember(playlistViewModel) {
+                playlistViewModel.uiState
+                    .map { state -> state.playlists.isNotEmpty() }
+                    .distinctUntilChanged()
+            }.collectAsStateWithLifecycle(initialValue = false)
+            LibraryPlaylistsFabMenu(
+                visible = visibleCurrentTabId == LibraryTabId.PLAYLISTS && !isPlaylistSelectionMode,
+                canExport = hasExportablePlaylists,
+                onNewPlaylist = openNewPlaylist,
+                onSmartMix = { smartMixViewModel.open(SmartMixTarget.Library) },
+                onImportM3u = { m3uImportLauncher.launch("audio/x-mpegurl") },
+                onExportAll = {
+                    playlistViewModel.exportPlaylistsAsM3u(playlistViewModel.uiState.value.playlists.map { it.id })
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(
+                        end = 4.dp,
+                        bottom = bottomBarHeightDp + if (playlistsFabSongPresent) MiniPlayerHeight else 0.dp
+                    )
+            )
         }
     }
 
@@ -2326,83 +2387,7 @@ private fun CompactLibraryPagerIndicator(
     }
 }
 
-/**
- * Slim, non-intrusive indicator for sync work that should not keep the list pulled
- * down: automatic startup syncs, background maintenance, and manual refreshes after
- * the short pull-to-refresh confirmation window. It floats just below
- * [LibraryActionRow] as an overlay that takes no layout space, so showing or hiding
- * it never moves the list below (moving titles caused misclicks, issue #325) and no
- * empty gap is reserved while idle. It has no pointer handling, so taps reach the list.
- *
- * Distinct from [LibrarySyncOverlay], which is reserved for initial empty-library
- * loads. The parent screen also gates this indicator off while the pull spinner is
- * visible, so the two feedback channels do not compete.
- */
-@Composable
-private fun LibraryInlineSyncIndicator(
-    visible: Boolean,
-    syncManager: com.lostf1sh.pixelplayeross.data.worker.SyncManager,
-    modifier: Modifier = Modifier
-) {
-    AnimatedVisibility(
-        visible = visible,
-        modifier = modifier
-            .fillMaxWidth()
-            // Report zero height to the parent and draw the content in place.
-            .layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints.copy(minHeight = 0))
-                layout(placeable.width, 0) { placeable.place(0, 0) }
-            },
-        enter = androidx.compose.animation.fadeIn(animationSpec = tween(180)),
-        exit = androidx.compose.animation.fadeOut(animationSpec = tween(160))
-    ) {
-        val syncProgress by syncManager.syncProgress
-            .collectAsStateWithLifecycle(initialValue = SyncProgress())
-
-        val phaseLabel = when (syncProgress.phase) {
-            SyncProgress.SyncPhase.FETCHING_MEDIASTORE ->
-                stringResource(R.string.sync_scanning)
-            SyncProgress.SyncPhase.PROCESSING_FILES,
-            SyncProgress.SyncPhase.SAVING_TO_DATABASE ->
-                stringResource(R.string.sync_processing)
-            SyncProgress.SyncPhase.SCANNING_LRC ->
-                stringResource(R.string.library_background_sync_lyrics)
-            SyncProgress.SyncPhase.CLEANING_CACHE ->
-                stringResource(R.string.library_background_sync_cache)
-            SyncProgress.SyncPhase.SYNCING_CLOUD ->
-                stringResource(R.string.library_background_sync_cloud)
-            else ->
-                stringResource(R.string.sync_in_progress)
-        }
-
-        // Plain background instead of Surface: a non-clickable Surface still swallows touches.
-        val pillShape = RoundedCornerShape(16.dp)
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 4.dp)
-                .shadow(elevation = 3.dp, shape = pillShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, pillShape)
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-        ) {
-            Text(
-                text = phaseLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            LinearWavyProgressIndicator(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(4.dp),
-                color = MaterialTheme.colorScheme.primary,
-                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-            )
-        }
-    }
-}
+private const val LIBRARY_UP_TO_DATE_VISIBLE_MS = 1_800L
 
 /**
  * P1-1: Isolated sync/loading overlay composable.
@@ -3174,7 +3159,8 @@ fun LibraryFoldersTab(
                     LibraryExpressiveEmptyState(
                         tabId = LibraryTabId.FOLDERS,
                         storageFilter = StorageFilter.OFFLINE,
-                        bottomBarHeight = bottomBarHeight
+                        bottomBarHeight = bottomBarHeight,
+                        onRescan = onRefresh
                     )
                 }
 

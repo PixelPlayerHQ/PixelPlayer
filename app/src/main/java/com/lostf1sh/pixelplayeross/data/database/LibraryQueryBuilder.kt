@@ -206,8 +206,10 @@ internal object LibraryQueryBuilder {
         val columnExpr: String,
         val descending: Boolean
     ) {
-        TITLE_AZ("song_title_az", "title COLLATE NOCASE", false),
-        TITLE_ZA("song_title_za", "title COLLATE NOCASE", true),
+        // The column is already NOCASE. Repeating COLLATE here turns the row-value seek into a
+        // scan of the whole index.
+        TITLE_AZ("song_title_az", "title", false),
+        TITLE_ZA("song_title_za", "title", true),
         DATE_ADDED_DESC("song_date_added", "date_added", true),
         DATE_ADDED_ASC("song_date_added_asc", "date_added", false),
         DURATION_DESC("song_duration", "duration", true),

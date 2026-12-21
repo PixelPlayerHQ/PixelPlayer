@@ -102,8 +102,8 @@ class LibraryQueryBuilderTest {
             forward = true,
             limit = 50
         )
-        assertThat(forward.sql).contains("WHERE (title COLLATE NOCASE, id) > (?, ?)")
-        assertThat(forward.sql).endsWith("ORDER BY title COLLATE NOCASE ASC, id ASC LIMIT ?")
+        assertThat(forward.sql).contains("WHERE (title, id) > (?, ?)")
+        assertThat(forward.sql).endsWith("ORDER BY title ASC, id ASC LIMIT ?")
         assertThat(forward.sql).doesNotContain("OFFSET")
         assertThat(forward.argCount).isEqualTo(3)
 
@@ -117,8 +117,8 @@ class LibraryQueryBuilderTest {
             forward = false,
             limit = 50
         )
-        assertThat(backward.sql).contains("WHERE source_type = 0 AND (title COLLATE NOCASE, id) < (?, ?)")
-        assertThat(backward.sql).endsWith("ORDER BY title COLLATE NOCASE DESC, id DESC LIMIT ?")
+        assertThat(backward.sql).contains("WHERE source_type = 0 AND (title, id) < (?, ?)")
+        assertThat(backward.sql).endsWith("ORDER BY title DESC, id DESC LIMIT ?")
         assertThat(backward.sql).doesNotContain("OFFSET")
 
         // Secondary sort disables keyset so composite tie-breaking stays exact.

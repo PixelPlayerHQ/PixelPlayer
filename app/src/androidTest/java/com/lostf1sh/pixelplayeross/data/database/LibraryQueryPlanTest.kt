@@ -75,21 +75,40 @@ class LibraryQueryPlanTest {
             val favoritesPlan = explainPlan(db, favoritesQuery.sql)
             assertThat(favoritesPlan).contains("index_favorites_isFavorite_timestamp_songId")
             assertThat(favoritesPlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+        }
+    }
 
-            // Verify keyset row-value seek uses index_songs_title_id B-tree SEARCH with zero temp B-tree.
-            val keysetQuery = LibraryQueryBuilder.buildSongsKeysetPageQuery(
-                spec = LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ,
-                allowedParentDirs = emptyList(),
-                applyDirectoryFilter = false,
-                filterMode = 0,
-                anchorSortValue = "alpha",
-                anchorSongId = 11L,
-                forward = true,
-                limit = 50
-            )
-            val keysetPlan = explainPlan(db, keysetQuery.sql)
-            assertThat(keysetPlan).contains("index_songs_title_id")
-            assertThat(keysetPlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+    /** A plan that names the index can still be a SCAN of all of it, so assert the SEARCH. */
+    @Test
+    fun keysetPagesSeekIntoTheirIndex() {
+        val indexes = mapOf(
+            LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ to "index_songs_title_id",
+            LibraryQueryBuilder.KeysetSortSpec.TITLE_ZA to "index_songs_title_id",
+            LibraryQueryBuilder.KeysetSortSpec.DATE_ADDED_DESC to "index_songs_date_added_id",
+            LibraryQueryBuilder.KeysetSortSpec.DATE_ADDED_ASC to "index_songs_date_added_id",
+            LibraryQueryBuilder.KeysetSortSpec.DURATION_DESC to "index_songs_duration_id",
+            LibraryQueryBuilder.KeysetSortSpec.DURATION_ASC to "index_songs_duration_id",
+        )
+        assertThat(indexes.keys).containsExactlyElementsIn(LibraryQueryBuilder.KeysetSortSpec.entries)
+
+        migrationHelper.createDatabase(DATABASE_NAME_KEYSET, 1).use { db ->
+            for ((spec, index) in indexes) {
+                for (forward in listOf(true, false)) {
+                    val query = LibraryQueryBuilder.buildSongsKeysetPageQuery(
+                        spec = spec,
+                        allowedParentDirs = emptyList(),
+                        applyDirectoryFilter = false,
+                        filterMode = 0,
+                        anchorSortValue = "alpha",
+                        anchorSongId = 11L,
+                        forward = forward,
+                        limit = 50
+                    )
+                    val plan = explainPlan(db, query.sql)
+                    assertThat(plan).containsMatch("SEARCH .*$index")
+                    assertThat(plan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+                }
+            }
         }
     }
 
@@ -112,6 +131,7 @@ class LibraryQueryPlanTest {
 
     private companion object {
         const val DATABASE_NAME = "library-query-plan-test"
+        const val DATABASE_NAME_KEYSET = "library-query-plan-keyset-test"
         const val DATABASE_NAME_ARTISTS = "library-query-plan-artists-test"
     }
 }

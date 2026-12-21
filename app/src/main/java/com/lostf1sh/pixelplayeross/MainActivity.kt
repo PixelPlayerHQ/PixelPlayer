@@ -102,7 +102,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
-import com.lostf1sh.pixelplayeross.presentation.components.BlurEffectCache
+import com.lostf1sh.pixelplayeross.presentation.components.halfResolutionBlur
 import androidx.compose.ui.draw.drawWithContent
 import kotlin.math.roundToInt
 
@@ -983,43 +983,50 @@ class MainActivity : ComponentActivity() {
                 val spacerPx = with(density) { MiniPlayerBottomSpacer.toPx() }
 
                 val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
-                val playerExpansionBlurActive = blurPreferences.playerExpansionBlurActive &&
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
                 // Read only in the draw and layer phases below, so a back gesture never
                 // recomposes this tree.
                 val playerSheetState = playerViewModel.sheetState.collectAsStateWithLifecycle()
                 val predictiveBackCollapseFraction =
                     playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
-                val expansionBlurCache = remember { BlurEffectCache() }
+                // 2px steps: the blur effect is rebuilt only when the radius crosses a step.
+                val expansionBlurRadiusPx = remember(playerViewModel, predictiveBackCollapseFraction) {
+                    derivedStateOf {
+                        val fraction = (
+                            playerViewModel.playerContentExpansionFraction.value *
+                                (1f - predictiveBackCollapseFraction.value)
+                            ).coerceIn(0f, 1f)
+                        (fraction * PlayerExpansionBlurMaxPx / 2f).roundToInt() * 2f
+                    }
+                }
+                val playerFullyCoversContent = remember(
+                    playerViewModel,
+                    playerSheetState,
+                    predictiveBackCollapseFraction
+                ) {
+                    derivedStateOf {
+                        playerSheetState.value == PlayerSheetState.EXPANDED &&
+                            predictiveBackCollapseFraction.value <= 0f &&
+                            playerViewModel.playerContentExpansionFraction.value >= 0.999f
+                    }
+                }
 
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
-                            if (playerExpansionBlurActive) {
-                                Modifier
-                                    .drawWithContent {
-                                        // Once the player is settled fully open it covers this
-                                        // tree, so skip re-running the blur for content that
-                                        // cannot be seen. Any drag or back gesture draws again.
-                                        val fullyCovered =
-                                            playerSheetState.value == PlayerSheetState.EXPANDED &&
-                                                predictiveBackCollapseFraction.value <= 0f &&
-                                                playerViewModel.playerContentExpansionFraction.value >= 0.999f
-                                        if (!fullyCovered) drawContent()
-                                    }
-                                    .graphicsLayer {
-                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                            val fraction = (
-                                                playerViewModel.playerContentExpansionFraction.value *
-                                                    (1f - predictiveBackCollapseFraction.value)
-                                                ).coerceIn(0f, 1f)
-                                            // 2px steps: the cached RenderEffect is rebuilt only
-                                            // when the blur crosses a step.
-                                            val quantizedPx = (fraction * PlayerExpansionBlurMaxPx / 2f).roundToInt() * 2f
-                                            renderEffect = expansionBlurCache.get(quantizedPx)
+                            if (blurPreferences.playerExpansionBlurActive &&
+                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                            ) {
+                                remember(expansionBlurRadiusPx, playerFullyCoversContent) {
+                                    Modifier
+                                        .drawWithContent {
+                                            // Once the player is settled fully open it covers this
+                                            // tree, so skip re-running the blur for content that
+                                            // cannot be seen. Any drag or back gesture draws again.
+                                            if (!playerFullyCoversContent.value) drawContent()
                                         }
-                                    }
+                                        .halfResolutionBlur(expansionBlurRadiusPx)
+                                }
                             } else {
                                 Modifier
                             }

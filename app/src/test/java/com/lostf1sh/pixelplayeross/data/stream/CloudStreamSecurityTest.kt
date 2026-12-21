@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.data.stream
 
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.io.IOException
+import java.net.InetAddress
+import java.net.UnknownHostException
 
 class CloudStreamSecurityTest {
 
@@ -324,6 +327,110 @@ class CloudStreamSecurityTest {
             "",
         ).forEach { host ->
             assertFalse(CloudStreamSecurity.isLocalServerHost(host), "'$host' should not be local")
+        }
+    }
+
+    @Test
+    fun `isSafeRemoteStreamUrl blocks alternate loopback metadata and ip suffix spoofing`() {
+        listOf(
+            "http://localhost.:4533/stream" to setOf("localhost."),
+            "http://sub.localhost:4533/stream" to setOf("localhost"),
+            "http://0.0.0.1:4533/stream" to setOf("0.0.0.1"),
+            "http://169.254.170.2/v2/credentials" to setOf("169.254.170.2"),
+            "http://metadata.google.internal/computeMetadata/v1/" to setOf("metadata.google.internal"),
+            "http://2130706433/stream" to setOf("2130706433"),
+            "http://0177.0.0.1/stream" to setOf("0177.0.0.1"),
+            "http://0x7f000001/stream" to setOf("0x7f000001"),
+            "https://[::ffff:0:7f00:1]/stream" to setOf("::ffff:0:7f00:1"),
+            "https://[64:ff9b::127.0.0.1]/stream" to setOf("64:ff9b::127.0.0.1"),
+            "https://evil.192.168.1.20/stream" to setOf("192.168.1.20"),
+        ).forEach { (url, allowed) ->
+            assertFalse(
+                CloudStreamSecurity.isSafeRemoteStreamUrl(url, allowed, allowHttpForAllowedHosts = true),
+                "$url should be rejected"
+            )
+        }
+    }
+
+    @Test
+    fun `createSafeStreamDns blocks dns rebinding to loopback metadata and embedded ipv6 addresses`() {
+        val forbiddenIps = listOf(
+            "127.0.0.1",
+            "127.0.0.2",
+            "0.0.0.0",
+            "0.0.0.1",
+            "169.254.169.254",
+            "169.254.170.2",
+            "224.0.0.1",
+            "::1",
+            "::",
+            "fe80::1",
+            "fd00:ec2::254",
+            "::ffff:0:7f00:1",
+            "64:ff9b::127.0.0.1",
+        )
+        for (ip in forbiddenIps) {
+            val safeDns = CloudStreamSecurity.createSafeStreamDns(
+                delegate = Dns { listOf(InetAddress.getByName(ip)) }
+            )
+            assertThrows(UnknownHostException::class.java, {
+                safeDns.lookup("rebind.music.example.com")
+            }, "Resolved IP $ip should be blocked")
+        }
+
+        // Mixed result containing both a public IP and a loopback IP must still be rejected.
+        val mixedDns = CloudStreamSecurity.createSafeStreamDns(
+            delegate = Dns {
+                listOf(
+                    InetAddress.getByName("93.184.216.34"),
+                    InetAddress.getByName("127.0.0.1")
+                )
+            }
+        )
+        assertThrows(UnknownHostException::class.java) {
+            mixedDns.lookup("rebind.music.example.com")
+        }
+
+        // Public IP and LAN IP (with allowPrivateNetwork = true) are allowed.
+        val publicAddr = InetAddress.getByName("93.184.216.34")
+        val lanAddr = InetAddress.getByName("192.168.1.20")
+        assertEquals(
+            listOf(publicAddr),
+            CloudStreamSecurity.createSafeStreamDns(delegate = Dns { listOf(publicAddr) }).lookup("music.example.com")
+        )
+        assertEquals(
+            listOf(lanAddr),
+            CloudStreamSecurity.createSafeStreamDns(
+                delegate = Dns { listOf(lanAddr) },
+                allowPrivateNetwork = true
+            ).lookup("music.example.com")
+        )
+        assertThrows(UnknownHostException::class.java) {
+            CloudStreamSecurity.createSafeStreamDns(
+                delegate = Dns { listOf(lanAddr) },
+                allowPrivateNetwork = false
+            ).lookup("music.example.com")
+        }
+    }
+
+    @Test
+    fun `executeSafeStreamCall rejects unsafe initial request and ssl-redirecting clients`() {
+        val seen = mutableListOf<Request>()
+        val client = fakeUpstream(seen) { ok(it) }
+        val unsafeInitial = Request.Builder().url("https://evil.example.org/audio.mp3").build()
+
+        assertThrows(IOException::class.java) {
+            CloudStreamSecurity.executeSafeStreamCall(client, unsafeInitial, setOf("music.example.com"))
+        }
+        assertEquals(0, seen.size)
+
+        val sslRedirectClient = OkHttpClient.Builder()
+            .followRedirects(false)
+            .followSslRedirects(true)
+            .build()
+        val safeInitial = Request.Builder().url("https://music.example.com/audio.mp3").build()
+        assertThrows(IllegalArgumentException::class.java) {
+            CloudStreamSecurity.executeSafeStreamCall(sslRedirectClient, safeInitial, setOf("music.example.com"))
         }
     }
 

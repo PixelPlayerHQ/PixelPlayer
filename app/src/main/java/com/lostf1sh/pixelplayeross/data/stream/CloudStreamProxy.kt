@@ -77,6 +77,7 @@ abstract class CloudStreamProxy<K : Any>(
             .readTimeout(STREAM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .followRedirects(false)
             .followSslRedirects(false)
+            .dns(CloudStreamSecurity.createSafeStreamDns(okHttpClient.dns))
             .build()
     }
 
@@ -338,6 +339,11 @@ abstract class CloudStreamProxy<K : Any>(
                         ) {
                         } else {
                             Timber.w(e, "$proxyTag stream failed")
+                            if (!call.response.isCommitted) {
+                                runCatching {
+                                    call.respond(HttpStatusCode.BadGateway, "Upstream stream request failed")
+                                }
+                            }
                         }
                     }
                 }

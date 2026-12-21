@@ -223,6 +223,38 @@ class AlbumGroupingUtilsTest {
         assertThat(chooseAlbumDisplayArtist(songs, true)).isEqualTo("Various Artists")
     }
 
+    @Test
+    fun `nfd and mojibake track artists are normalized before majority comparison`() {
+        val nfdSongs = listOf(
+            testSong("Beyonce\u0301", null),
+            testSong("Beyonce\u0301", null),
+            testSong("Beyonce\u0301 & Jay-Z", null)
+        )
+        assertThat(chooseAlbumDisplayArtist(nfdSongs, preferAlbumArtist = false)).isEqualTo("Beyoncé")
+
+        val mojibakeSongs = listOf(
+            testSong("Beyonc\u00C3\u00A9", null),
+            testSong("Beyonc\u00C3\u00A9", null),
+            testSong("Beyonc\u00C3\u00A9 & Guest", null)
+        )
+        assertThat(chooseAlbumDisplayArtist(mojibakeSongs, preferAlbumArtist = false)).isEqualTo("Beyoncé")
+    }
+
+    @Test
+    fun `uniform unknown track artist does not override valid album artist`() {
+        val unknownTagSongs = listOf(
+            testSong("<unknown>", "Daft Punk"),
+            testSong("<unknown>", "Daft Punk")
+        )
+        assertThat(chooseAlbumDisplayArtist(unknownTagSongs, preferAlbumArtist = true)).isEqualTo("Daft Punk")
+
+        val unknownArtistSongs = listOf(
+            testSong("Unknown Artist", "Daft Punk"),
+            testSong("Unknown Artist", "Daft Punk")
+        )
+        assertThat(chooseAlbumDisplayArtist(unknownArtistSongs, preferAlbumArtist = true)).isEqualTo("Daft Punk")
+    }
+
     private fun testSong(
         artistName: String,
         albumArtist: String?,

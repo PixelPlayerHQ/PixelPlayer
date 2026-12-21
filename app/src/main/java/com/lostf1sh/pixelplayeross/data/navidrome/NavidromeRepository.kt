@@ -46,6 +46,9 @@ import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepositor
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.stream.BulkSyncResult
 import com.lostf1sh.pixelplayeross.data.stream.CloudMusicUtils
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistCredit
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistParsingSettings
+import com.lostf1sh.pixelplayeross.data.stream.resolveCloudSongArtists
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -670,39 +673,52 @@ class NavidromeRepository @Inject constructor(
     /** Rebuilds the Navidrome part of the unified library from the cached songs. */
     suspend fun syncUnifiedLibrarySongsFromNavidrome() = withContext(Dispatchers.IO) {
         songCacheLock.mutex.withLock {
-            rebuildAndSaveState(currentServerKey(), userPreferencesRepository.groupByAlbumArtistFlow.first())
+            rebuildAndSaveState(
+                currentServerKey(),
+                userPreferencesRepository.groupByAlbumArtistFlow.first(),
+                CloudArtistParsingSettings.read(userPreferencesRepository)
+            )
         }
     }
 
     private suspend fun rebuildUnifiedLibraryIfChanged() = songCacheLock.mutex.withLock {
         val serverKey = currentServerKey()
         val groupByAlbumArtist = userPreferencesRepository.groupByAlbumArtistFlow.first()
+        val artistSettings = CloudArtistParsingSettings.read(userPreferencesRepository)
         if (serverKey != null) {
             val state = syncStateStore.read(serverKey)
             val current = unifiedNavidromeLibraryState(
                 songCacheRevision = state.songCacheRevision,
                 groupByAlbumArtist = groupByAlbumArtist,
+                artistSettings = artistSettings.stateValue(),
                 unifiedSongCount = musicDao.getNavidromeSongCount()
             )
             if (state.unifiedLibraryState == current) return@withLock
         }
-        rebuildAndSaveState(serverKey, groupByAlbumArtist)
+        rebuildAndSaveState(serverKey, groupByAlbumArtist, artistSettings)
     }
 
     /** Runs under [songCacheLock], so the revision read here describes the rows the rebuild reads. */
-    private suspend fun rebuildAndSaveState(serverKey: String?, groupByAlbumArtist: Boolean) {
+    private suspend fun rebuildAndSaveState(
+        serverKey: String?,
+        groupByAlbumArtist: Boolean,
+        artistSettings: CloudArtistParsingSettings
+    ) {
         val state = serverKey?.let(syncStateStore::read)
         rebuildUnifiedLibrary(
             groupByAlbumArtist = groupByAlbumArtist,
+            artistSettings = artistSettings,
             // Songs missing from the cache only leave the unified library (with their favourites,
             // lyrics and playlist entries) when the cached library is the server's complete catalog.
             deletionsAllowed = state?.catalogComplete == true,
-            albumCoverArt = serverKey?.let(syncStateStore::readAlbumCoverArt).orEmpty()
+            albumCoverArt = serverKey?.let(syncStateStore::readAlbumCoverArt).orEmpty(),
+            artistCredits = serverKey?.let(syncStateStore::readArtistCredits).orEmpty()
         )
         if (serverKey != null && state != null) {
             val rebuiltState = unifiedNavidromeLibraryState(
                 songCacheRevision = state.songCacheRevision,
                 groupByAlbumArtist = groupByAlbumArtist,
+                artistSettings = artistSettings.stateValue(),
                 unifiedSongCount = musicDao.getNavidromeSongCount()
             )
             syncStateStore.update(serverKey) { it.copy(unifiedLibraryState = rebuiltState) }
@@ -711,8 +727,10 @@ class NavidromeRepository @Inject constructor(
 
     private suspend fun rebuildUnifiedLibrary(
         groupByAlbumArtist: Boolean,
+        artistSettings: CloudArtistParsingSettings,
         deletionsAllowed: Boolean,
-        albumCoverArt: Map<String, String>
+        albumCoverArt: Map<String, String>,
+        artistCredits: Map<String, CloudArtistCredit>
     ) {
         val navidromeSongs = dao.getDistinctNavidromeSongs(LIBRARY_PLAYLIST_ID)
         val existingUnifiedIds = musicDao.getAllNavidromeSongIds()
@@ -731,15 +749,20 @@ class NavidromeRepository @Inject constructor(
 
         navidromeSongs.forEach { navidromeSong ->
             val songId = toUnifiedSongId(navidromeSong.navidromeId)
-            val artistNames = parseArtistNames(navidromeSong.artist)
-            val primaryArtistName = artistNames.firstOrNull() ?: "Unknown Artist"
+            val songArtists = resolveCloudSongArtists(
+                artist = navidromeSong.artist,
+                albumArtist = navidromeSong.albumArtist,
+                title = navidromeSong.title,
+                credit = artistCredits[navidromeSong.navidromeId],
+                settings = artistSettings
+            )
+            val artistNames = songArtists.artistNames
+            val primaryArtistName = artistNames.first()
             val primaryArtistId = toUnifiedArtistId(primaryArtistName)
 
             val albumArtistCredit = navidromeSong.albumArtist?.trim()?.takeIf { it.isNotBlank() }
             // The Artists tab groups under the credit's first artist; albums keep the full credit.
-            val effectiveAlbumArtistName = albumArtistCredit
-                ?.let { parseArtistNames(it).firstOrNull() ?: it }
-                ?: primaryArtistName
+            val effectiveAlbumArtistName = songArtists.albumArtistName ?: primaryArtistName
             val albumArtistId = toUnifiedArtistId(effectiveAlbumArtistName)
             artists.putIfAbsent(
                 albumArtistId,
@@ -849,9 +872,6 @@ class NavidromeRepository @Inject constructor(
             deletedSongIds = deletedUnifiedIds
         )
     }
-
-    private fun parseArtistNames(rawArtist: String): List<String> =
-        CloudMusicUtils.parseArtistNames(rawArtist)
 
     /** The unified library id of server song [navidromeId]. */
     fun unifiedSongIdFor(navidromeId: String): Long = toUnifiedSongId(navidromeId)

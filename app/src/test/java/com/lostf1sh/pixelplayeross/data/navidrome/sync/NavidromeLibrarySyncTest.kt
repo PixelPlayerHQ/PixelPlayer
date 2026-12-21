@@ -4,11 +4,13 @@ import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAlbum
+import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeArtistRef
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicArtistIndex
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicScanStatus
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistCredit
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -68,6 +70,45 @@ class NavidromeLibrarySyncTest {
         coVerify(exactly = 1) { dao.replaceLibrarySongs(any()) }
         // The unchanged index was asked for only what changed since the stored reading.
         coVerify { api.getIndexes(null, 1_000L) }
+    }
+
+    @Test
+    fun `a catalog pass records the OpenSubsonic artist lists its credits don't spell out`() = runTest {
+        val sync = librarySync()
+        val joined = song("a").copy(
+            artist = "Alice • Bob",
+            artists = listOf(NavidromeArtistRef("1", "Alice"), NavidromeArtistRef("2", "Bob"))
+        )
+        val single = song("b").copy(artists = listOf(NavidromeArtistRef("3", "Artist")))
+        coEvery { api.search3Songs(any(), any(), any(), any()) } answers {
+            Result.success(if (thirdArg<Int>() == 0) listOf(joined, single) else emptyList())
+        }
+        coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { dao.getLibrarySongCountOnce() } returns 0
+
+        sync.sync(serverKey, listOf(null), force = false)
+
+        assertThat(store.readArtistCredits(serverKey))
+            .containsExactly("a", CloudArtistCredit(artists = listOf("Alice", "Bob")))
+    }
+
+    @Test
+    fun `a cache without recorded artist lists runs one catalog pass to record them`() = runTest {
+        val sync = librarySync()
+        coEvery { api.search3Songs(any(), any(), any(), any()) } answers {
+            Result.success(if (thirdArg<Int>() == 0) listOf(song("a"), song("b")) else emptyList())
+        }
+        coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        sync.sync(serverKey, listOf(null), force = false)
+        coEvery { dao.getLibrarySongCountOnce() } returns 2
+        // As an install from before artist lists were recorded has it.
+        stateDir.listFiles { file -> file.name.endsWith(".artist_credits.json") }!!.forEach { it.delete() }
+
+        assertThat(sync.sync(serverKey, listOf(null), force = false))
+            .isEqualTo(NavidromeLibrarySync.Outcome.Committed(2))
+        assertThat(sync.sync(serverKey, listOf(null), force = false))
+            .isEqualTo(NavidromeLibrarySync.Outcome.Unchanged(2))
     }
 
     @Test

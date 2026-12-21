@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.offline
 
 import com.google.common.truth.Truth.assertThat
+import com.lostf1sh.pixelplayeross.data.database.OfflineTrackEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import org.junit.jupiter.api.Test
 
@@ -25,6 +26,20 @@ class CloudOfflineRepositoryTest {
         assertThat(first).doesNotContain("private-track-id")
         assertThat(first).isNotEqualTo(CloudOfflineRepository.downloadId("navidrome://other"))
     }
+
+    private fun queuedEntity(downloadId: String) = OfflineTrackEntity(
+        downloadId = downloadId,
+        attemptId = "attempt-$downloadId",
+        songId = downloadId,
+        sourceUri = "navidrome://$downloadId",
+        provider = "navidrome",
+        title = downloadId,
+        mimeType = null,
+        localPath = null,
+        state = OfflineDownloadStatus.QUEUED.storageValue,
+        createdAt = 0L,
+        updatedAt = 0L
+    )
 
     @Test
     fun `cloud song detection uses canonical playback uri`() {
@@ -57,6 +72,31 @@ class CloudOfflineRepositoryTest {
         assertThat(first).isNotEqualTo(second)
         assertThat("$first.part").isNotEqualTo("$second.part")
         assertThat("$first.flac").isNotEqualTo("$second.flac")
+    }
+
+    @Test
+    fun `queued tracks fill only the free download slots and skip tracks already running`() {
+        val queued = (1..6).map { queuedEntity("d$it") }
+
+        val scheduled = CloudOfflineRepository.pendingDownloadsToSchedule(
+            queued = queued,
+            activeDownloadIds = setOf("d1", "x"),
+            maxActive = 4
+        )
+
+        assertThat(scheduled.map { it.downloadId }).containsExactly("d2", "d3").inOrder()
+        assertThat(
+            CloudOfflineRepository.pendingDownloadsToSchedule(queued, setOf("a", "b", "c", "d"), maxActive = 4)
+        ).isEmpty()
+    }
+
+    @Test
+    fun `running downloads are recognised by their per-track work tag`() {
+        val downloadId = CloudOfflineRepository.downloadId("jellyfin://abc")
+
+        assertThat(CloudOfflineRepository.downloadIdFromWorkName(CloudOfflineRepository.workName(downloadId)))
+            .isEqualTo(downloadId)
+        assertThat(CloudOfflineRepository.downloadIdFromWorkName("cloud_track_download")).isNull()
     }
 
     @Test

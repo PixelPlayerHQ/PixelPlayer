@@ -67,7 +67,8 @@ class CloudTrackDownloadWorkerTest {
                 ): ListenableWorker =
                     CloudTrackDownloadWorker(
                         appContext, workerParameters, dao, navidrome,
-                        mockk<NavidromeStreamProfileSelector>(relaxed = true), jellyfin, exports, OkHttpClient()
+                        mockk<NavidromeStreamProfileSelector>(relaxed = true), jellyfin, exports,
+                        mockk(relaxed = true), OkHttpClient()
                     )
             }
             fun worker() = TestListenableWorkerBuilder<CloudTrackDownloadWorker>(context)

@@ -4,15 +4,18 @@ import android.content.Context
 import android.content.SharedPreferences
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.database.AlbumEntity
+import com.lostf1sh.pixelplayeross.data.database.ArtistEntity
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
+import com.lostf1sh.pixelplayeross.data.database.SongArtistCrossRef
 import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.database.SourceType
 import com.lostf1sh.pixelplayeross.data.image.RemoteArtworkCache
 import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeSyncStateStore
 import com.lostf1sh.pixelplayeross.data.navidrome.sync.navidromeServerKey
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistCredit
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -20,6 +23,7 @@ import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
@@ -38,6 +42,9 @@ class NavidromeRepositoryUnifiedSyncTest {
     private val syncedSongs = slot<List<SongEntity>>()
     private val syncedAlbums = slot<List<AlbumEntity>>()
     private val deletedIds = slot<List<Long>>()
+    private val syncedArtists = slot<List<ArtistEntity>>()
+    private val crossRefs = slot<List<SongArtistCrossRef>>()
+    private val artistDelimiters = MutableStateFlow(UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS)
     private val store by lazy { NavidromeSyncStateStore(stateDir) }
     private val serverKey = navidromeServerKey("https://music.example", "alice")
 
@@ -48,11 +55,16 @@ class NavidromeRepositoryUnifiedSyncTest {
 
     private fun repository(signedIn: Boolean = false): NavidromeRepository {
         every { userPreferencesRepository.groupByAlbumArtistFlow } returns flowOf(true)
+        every { userPreferencesRepository.artistDelimitersFlow } returns artistDelimiters
+        every { userPreferencesRepository.artistWordDelimitersFlow } returns
+            flowOf(UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS)
+        every { userPreferencesRepository.extractArtistsFromTitleFlow } returns flowOf(false)
         coEvery { musicDao.getAllNavidromeSongIds() } returns emptyList()
         coEvery { musicDao.getNavidromeSongCount() } returns 0
         coEvery {
             musicDao.incrementalSyncMusicData(
-                capture(syncedSongs), capture(syncedAlbums), any(), any(), capture(deletedIds)
+                capture(syncedSongs), capture(syncedAlbums), capture(syncedArtists), capture(crossRefs),
+                capture(deletedIds)
             )
         } just Runs
         val context = mockk<Context>(relaxed = true)
@@ -90,6 +102,48 @@ class NavidromeRepositoryUnifiedSyncTest {
         store.update(serverKey) { it.copy(songCacheRevision = it.songCacheRevision + 1) }
         repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
         coVerify(exactly = 2) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `changing the artist delimiters rebuilds the unified library`() = runTest {
+        coEvery { navidromeDao.getDistinctNavidromeSongs(NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns
+            listOf(cachedSong("a", "A", track = 1, disc = 1))
+        val repository = repository(signedIn = true)
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
+
+        artistDelimiters.value = listOf(";")
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
+
+        coVerify(exactly = 2) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `OpenSubsonic artist lists split songs whose credit joins them with another separator`() = runTest {
+        coEvery { navidromeDao.getDistinctNavidromeSongs(NavidromeRepository.LIBRARY_PLAYLIST_ID) } returns listOf(
+            cachedSong("joined", "Joined", track = 1, disc = 1)
+                .copy(artist = "Alice • Bob", albumArtist = "Alice • Bob"),
+            cachedSong("acdc", "Thunderstruck", track = 2, disc = 1).copy(artist = "AC/DC", albumArtist = "AC/DC")
+        )
+        val repository = repository(signedIn = true)
+        store.writeArtistCredits(
+            serverKey,
+            mapOf("joined" to CloudArtistCredit(artists = listOf("Alice", "Bob"), albumArtist = "Alice"))
+        )
+
+        repository.syncUnifiedLibrarySongsFromNavidrome()
+
+        assertThat(artistNamesOf("joined")).containsExactly("Alice", "Bob").inOrder()
+        assertThat(artistNamesOf("acdc")).containsExactly("AC/DC")
+        val joined = syncedSongs.captured.single { it.contentUriString == NavidromeSongUri.build("joined") }
+        assertThat(syncedArtists.captured.single { it.id == joined.albumArtistId }.name).isEqualTo("Alice")
+        // The song keeps the server's credit for display.
+        assertThat(joined.artistName).isEqualTo("Alice • Bob")
+    }
+
+    private fun artistNamesOf(navidromeId: String): List<String> {
+        val song = syncedSongs.captured.single { it.contentUriString == NavidromeSongUri.build(navidromeId) }
+        val names = syncedArtists.captured.associate { it.id to it.name }
+        return crossRefs.captured.filter { it.songId == song.id }.map { names.getValue(it.artistId) }
     }
 
     @Test

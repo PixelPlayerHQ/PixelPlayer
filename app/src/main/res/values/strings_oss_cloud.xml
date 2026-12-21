@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Playlists on a Jellyfin server -->
+    <string name="jellyfin_playlist_create_title">Jellyfin playlist</string>
+    <string name="jellyfin_playlist_create_subtitle">Saved on your Jellyfin server, so it shows up in your other apps too.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">“%1$s” will also be deleted from your Jellyfin server.</string>
+</resources>

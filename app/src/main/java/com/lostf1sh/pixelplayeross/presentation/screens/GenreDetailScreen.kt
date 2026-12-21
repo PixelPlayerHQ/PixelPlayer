@@ -61,6 +61,12 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle
 import com.lostf1sh.pixelplayeross.presentation.components.AutoScrollingTextOnDemand
+import com.lostf1sh.pixelplayeross.presentation.components.CollectionShuffleButton
+import com.lostf1sh.pixelplayeross.presentation.components.HeroPlayState
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.CollectionPlaySplitButton
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.LocateCurrentSongButton
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionPlayMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionRadioStarter
 import com.lostf1sh.pixelplayeross.presentation.components.EditMultipleSongsSheet
 import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveTopBarContent
 import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveScrollBar
@@ -297,7 +303,8 @@ fun GenreDetailScreen(
         { index: Int ->
             genreFastScrollLabel(
                 items = uiState.flattenedItems,
-                index = index,
+                // The play actions row sits above the genre's items.
+                index = (index - GenrePlayActionsItemCount).coerceAtLeast(0),
                 sortOption = uiState.sortOption
             )
         }
@@ -310,6 +317,7 @@ fun GenreDetailScreen(
     var showSongOptionsSheet by remember { mutableStateOf<Song?>(null) }
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     var playlistSheetSongs by remember { mutableStateOf<ImmutableList<Song>>(persistentListOf()) }
+    val startCollectionRadio = rememberCollectionRadioStarter(playerViewModel)
     var showQuickFillDialog by remember { mutableStateOf(false) }
 
     val isUnknownGenre = remember(decodedGenreId) {
@@ -353,8 +361,29 @@ fun GenreDetailScreen(
             }
             // Headers, spacers and dividers share the list with the songs but are not selectable.
             val dragSelectSongAt: (Int) -> Song? = remember(displayItems) {
-                { index -> (displayItems.getOrNull(index) as? GenreDetailListItem.SongItem)?.song }
+                { index ->
+                    (displayItems.getOrNull(index - GenrePlayActionsItemCount) as? GenreDetailListItem.SongItem)?.song
+                }
             }
+            val genreSongs = uiState.sortedSongs
+            val genreSongIds = remember(genreSongs) { genreSongs.mapTo(HashSet()) { it.id } }
+            val playingSongId = stablePlayerState.currentSong?.id
+            val genrePlayState = when {
+                playingSongId == null || playingSongId !in genreSongIds -> HeroPlayState.Idle
+                stablePlayerState.isPlaying -> HeroPlayState.Playing
+                else -> HeroPlayState.Paused
+            }
+            val genreMenuActions = rememberCollectionPlayMenuActions(
+                onPlayNext = { if (genreSongs.isNotEmpty()) playerViewModel.addSelectedAsNext(genreSongs) },
+                onAddToQueue = { if (genreSongs.isNotEmpty()) playerViewModel.addSelectedToQueue(genreSongs) },
+                onStartRadio = { startCollectionRadio(genreSongs, genreDisplayName) },
+                onAddToPlaylist = {
+                    if (genreSongs.isNotEmpty()) {
+                        playlistSheetSongs = genreSongs.toImmutableList()
+                        showPlaylistBottomSheet = true
+                    }
+                }
+            )
 
             LazyColumn(
                 state = lazyListState,
@@ -386,6 +415,47 @@ fun GenreDetailScreen(
                         }
                     )
             ) {
+                item(key = "genre_play_actions", contentType = "genre_play_actions") {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val playbackEnabled = !isSelectionMode && genreSongs.isNotEmpty()
+                        CollectionShuffleButton(
+                            onClick = {
+                                if (genreSongs.isNotEmpty()) {
+                                    playerViewModel.playSongsShuffled(
+                                        songsToPlay = genreSongs,
+                                        queueName = genreShuffleLabel,
+                                        startAtZero = true
+                                    )
+                                }
+                            },
+                            enabled = playbackEnabled,
+                            modifier = Modifier
+                                .width(76.dp)
+                                .height(56.dp)
+                        )
+                        CollectionPlaySplitButton(
+                            playState = genrePlayState,
+                            onPlay = {
+                                if (genrePlayState != HeroPlayState.Idle) {
+                                    playerViewModel.playPause()
+                                } else {
+                                    genreSongs.firstOrNull()?.let { first ->
+                                        playerViewModel.showAndPlaySong(first, genreSongs, genreDisplayName)
+                                    }
+                                }
+                            },
+                            menuActions = genreMenuActions,
+                            enabled = playbackEnabled,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                }
                 items(
                     items = displayItems,
                     key = { it.key },
@@ -527,6 +597,26 @@ fun GenreDetailScreen(
                     }
                 }
             }
+
+            val playingItemIndex = remember(displayItems, playingSongId) {
+                if (playingSongId == null) {
+                    -1
+                } else {
+                    displayItems.indexOfFirst {
+                        it is GenreDetailListItem.SongItem && it.song.id == playingSongId
+                    }.let { if (it < 0) -1 else it + GenrePlayActionsItemCount }
+                }
+            }
+            LocateCurrentSongButton(
+                listState = lazyListState,
+                targetIndex = playingItemIndex,
+                enabled = !isSelectionMode,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    // Stacked over the options FAB, centred on it.
+                    .padding(bottom = fabBottomPadding + 26.dp + 80.dp + 12.dp, end = 36.dp)
+                    .zIndex(10f)
+            )
 
             if (showSortSheet) {
                 GenreSortBottomSheet(
@@ -783,6 +873,9 @@ fun GenreDetailScreen(
         }
     }
 }
+
+/** Rows above the genre's own items: the shuffle + play split button row. */
+private const val GenrePlayActionsItemCount = 1
 
 private fun genreFastScrollLabel(
     items: List<GenreDetailListItem>,

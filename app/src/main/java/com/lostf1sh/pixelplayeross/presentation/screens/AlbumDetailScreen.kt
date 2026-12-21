@@ -19,7 +19,8 @@ import com.lostf1sh.pixelplayeross.presentation.components.HeroPlayState
 import com.lostf1sh.pixelplayeross.presentation.components.MediaDetailHero
 import com.lostf1sh.pixelplayeross.presentation.components.rememberDetailHeroDock
 import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroMenuAction
-import com.lostf1sh.pixelplayeross.presentation.components.rememberSongCollectionMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionPlayMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionRadioStarter
 import com.lostf1sh.pixelplayeross.presentation.screens.search.components.GenreTypography
 import com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape
 
@@ -283,21 +284,24 @@ fun AlbumDetailScreen(
                         playerViewModel.playPause()
                     }
                 }
-                val collectionMenuActions = rememberSongCollectionMenuActions(
-                    onAddToPlaylist = { showAlbumPlaylistSheet = true },
-                    onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
-                    onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) }
-                )
+                val startCollectionRadio = rememberCollectionRadioStarter(playerViewModel)
                 val albumMixExclusionLabel = stringResource(
                     if (album.id in excludedAlbumIds) R.string.mix_include_album else R.string.mix_exclude_album
                 )
-                val albumMenuActions = remember(collectionMenuActions, albumMixExclusionLabel, album.id) {
-                    (
-                        collectionMenuActions + DetailHeroMenuAction(albumMixExclusionLabel, Icons.Rounded.Block) {
+                val albumExtraActions = remember(albumMixExclusionLabel, album.id) {
+                    listOf(
+                        DetailHeroMenuAction(albumMixExclusionLabel, Icons.Rounded.Block) {
                             viewModel.toggleAlbumMixExclusion(album.id)
                         }
-                    ).toImmutableList()
+                    )
                 }
+                val albumMenuActions = rememberCollectionPlayMenuActions(
+                    onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
+                    onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) },
+                    onStartRadio = { startCollectionRadio(songs, album.title) },
+                    onAddToPlaylist = { showAlbumPlaylistSheet = true },
+                    extra = albumExtraActions
+                )
 
                 val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val minTopBarHeight = 64.dp + statusBarHeight

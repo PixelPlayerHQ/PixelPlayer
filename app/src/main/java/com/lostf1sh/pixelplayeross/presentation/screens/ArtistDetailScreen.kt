@@ -18,7 +18,8 @@ import com.lostf1sh.pixelplayeross.presentation.components.MediaDetailHero
 import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroMenuAction
 import com.lostf1sh.pixelplayeross.presentation.components.ExpressiveDropdownMenu
 import com.lostf1sh.pixelplayeross.presentation.components.rememberDetailHeroDock
-import com.lostf1sh.pixelplayeross.presentation.components.rememberSongCollectionMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionPlayMenuActions
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.rememberCollectionRadioStarter
 import com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape
 import com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -372,10 +373,12 @@ fun ArtistDetailScreen(
                         // The bar keeps the image menu on the right.
                         collapsedTitleEndPadding = 88.dp
                     )
-                    val artistMenuActions = rememberSongCollectionMenuActions(
-                        onAddToPlaylist = { showArtistPlaylistSheet = true },
+                    val startCollectionRadio = rememberCollectionRadioStarter(playerViewModel)
+                    val artistMenuActions = rememberCollectionPlayMenuActions(
                         onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
-                        onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) }
+                        onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) },
+                        onStartRadio = { startCollectionRadio(songs, artist.name) },
+                        onAddToPlaylist = { showArtistPlaylistSheet = true }
                     )
                     val songIdsInScope = remember(songs) { songs.mapTo(HashSet()) { it.id } }
                     val currentSongId = stablePlayerState.currentSong?.id

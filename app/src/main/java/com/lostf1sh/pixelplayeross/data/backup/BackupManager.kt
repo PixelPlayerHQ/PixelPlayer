@@ -17,11 +17,13 @@ import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupTransferProgressUpdate
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupValidationResult
 import com.lostf1sh.pixelplayeross.data.backup.model.DeviceInfo
+import com.lostf1sh.pixelplayeross.data.backup.model.RestoreIssue
 import com.lostf1sh.pixelplayeross.data.backup.model.RestorePlan
 import com.lostf1sh.pixelplayeross.data.backup.model.RestoreResult
 import com.lostf1sh.pixelplayeross.data.backup.module.BackupModuleHandler
 import com.lostf1sh.pixelplayeross.data.backup.restore.RestoreExecutor
 import com.lostf1sh.pixelplayeross.data.backup.restore.RestorePlanner
+import com.lostf1sh.pixelplayeross.data.backup.restore.toRestoreIssues
 import com.lostf1sh.pixelplayeross.data.backup.validation.BackupFileValidator
 import com.lostf1sh.pixelplayeross.data.backup.validation.ValidationPipeline
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -134,12 +136,12 @@ class BackupManager @Inject constructor(
             @Suppress("NAME_SHADOWING")
             val uri = resolveReadableUri(uri, passphrase)
             val fileValidation = validationPipeline.validateFile(uri)
-            val warnings = mutableListOf<String>()
+            val warnings = mutableListOf<RestoreIssue>()
             if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
                 throw IllegalArgumentException(fileValidation.fatalErrors.first().message)
             }
             if (fileValidation is BackupValidationResult.Invalid) {
-                warnings.addAll(fileValidation.warnings.map { it.message })
+                warnings.addAll(fileValidation.warnings.map { RestoreIssue(it.message) })
             }
 
             val plan = restorePlanner.buildRestorePlan(uri).getOrThrow()
@@ -150,15 +152,18 @@ class BackupManager @Inject constructor(
                 if (manifestValidation.fatalErrors.isNotEmpty()) {
                     throw IllegalArgumentException(manifestValidation.fatalErrors.first().message)
                 }
-                warnings.addAll(manifestValidation.warnings.map { it.message })
+                warnings.addAll(manifestValidation.warnings.map { RestoreIssue(it.message) })
             }
 
             plan.availableModules.toList().sortedBy { it.key }.forEach { section ->
                 val moduleInfo = plan.manifest.modules[section.key]
                 if (moduleInfo != null && moduleInfo.sizeBytes > BackupReader.MAX_MODULE_PAYLOAD_BYTES) {
                     warnings.add(
-                        "${section.label}: payload is ${moduleInfo.sizeBytes / (1024 * 1024)}MB, " +
-                            "so preview validation was skipped to avoid running out of memory."
+                        RestoreIssue(
+                            message = "Payload is ${moduleInfo.sizeBytes / (1024 * 1024)}MB, " +
+                                "so preview validation was skipped to avoid running out of memory.",
+                            section = section
+                        )
                     )
                     return@forEach
                 }
@@ -176,11 +181,7 @@ class BackupManager @Inject constructor(
                             "${section.label}: ${moduleValidation.fatalErrors.first().message}"
                         )
                     }
-                    warnings.addAll(
-                        moduleValidation.warnings.map { warning ->
-                            "${section.label}: ${warning.message}"
-                        }
-                    )
+                    warnings.addAll(moduleValidation.warnings.toRestoreIssues(section))
                 }
             }
 

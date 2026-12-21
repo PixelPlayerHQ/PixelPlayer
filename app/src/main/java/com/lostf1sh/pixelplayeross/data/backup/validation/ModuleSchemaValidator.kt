@@ -121,7 +121,7 @@ class ModuleSchemaValidator @Inject constructor(
                 errors.add(
                     ValidationError(
                         "INVALID_PLAYLIST_ENTRY",
-                        "Playlists[$index] is not a JSON object.",
+                        "Playlists[$index]: not a JSON object",
                         module = BackupSection.PLAYLISTS.key,
                         severity = Severity.WARNING
                     )
@@ -135,7 +135,7 @@ class ModuleSchemaValidator @Inject constructor(
                 errors.add(
                     ValidationError(
                         "MISSING_PLAYLIST_ID",
-                        "Playlists[$index] is missing id.",
+                        "Playlists[$index]: missing id",
                         module = BackupSection.PLAYLISTS.key,
                         severity = Severity.WARNING
                     )
@@ -145,7 +145,7 @@ class ModuleSchemaValidator @Inject constructor(
                 errors.add(
                     ValidationError(
                         "MISSING_PLAYLIST_NAME",
-                        "Playlists[$index] is missing name.",
+                        "Playlists[$index]: missing name",
                         module = BackupSection.PLAYLISTS.key,
                         severity = Severity.WARNING
                     )

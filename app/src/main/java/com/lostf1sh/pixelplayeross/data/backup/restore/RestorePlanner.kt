@@ -4,6 +4,7 @@ import android.net.Uri
 import com.lostf1sh.pixelplayeross.data.backup.format.BackupReader
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
 import com.lostf1sh.pixelplayeross.data.backup.model.ModuleRestoreDetail
+import com.lostf1sh.pixelplayeross.data.backup.model.RestoreIssue
 import com.lostf1sh.pixelplayeross.data.backup.model.RestorePlan
 import com.lostf1sh.pixelplayeross.data.backup.module.BackupModuleHandler
 import kotlinx.coroutines.Dispatchers
@@ -38,9 +39,11 @@ class RestorePlanner @Inject constructor(
                 )
             }
 
-            val warnings = mutableListOf<String>()
+            val warnings = mutableListOf<RestoreIssue>()
             if (manifest.schemaVersion < 3) {
-                warnings.add("This is a legacy backup (v${manifest.schemaVersion}). Some new modules may not be available.")
+                warnings.add(
+                    RestoreIssue("This is a legacy backup (v${manifest.schemaVersion}). Some new modules may not be available.")
+                )
             }
 
             RestorePlan(

@@ -12,6 +12,7 @@ import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupValidationResult
 import com.lostf1sh.pixelplayeross.data.backup.model.DeviceInfo
 import com.lostf1sh.pixelplayeross.data.backup.model.ModuleRestoreDetail
+import com.lostf1sh.pixelplayeross.data.backup.model.RestoreIssue
 import com.lostf1sh.pixelplayeross.data.backup.model.RestorePlan
 import com.lostf1sh.pixelplayeross.data.backup.model.ValidationError
 import com.lostf1sh.pixelplayeross.data.backup.module.BackupModuleHandler
@@ -96,8 +97,8 @@ class BackupManagerTest {
 
         assertEquals(
             listOf(
-                "File extension is not .pxpl.",
-                "Engagement Stats: EngagementStats[0]: missing songId"
+                RestoreIssue("File extension is not .pxpl."),
+                RestoreIssue("Missing songId", BackupSection.ENGAGEMENT_STATS, entryCount = 1)
             ),
             result.warnings
         )
@@ -138,7 +139,10 @@ class BackupManagerTest {
         val result = manager.inspectBackup(backupUri).getOrThrow()
 
         assertTrue(
-            result.warnings.any { it.contains("preview validation was skipped", ignoreCase = true) }
+            result.warnings.any {
+                it.section == BackupSection.PLAYBACK_HISTORY &&
+                    it.message.contains("preview validation was skipped", ignoreCase = true)
+            }
         )
     }
 

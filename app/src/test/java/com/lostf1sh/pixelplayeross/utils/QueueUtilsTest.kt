@@ -199,6 +199,21 @@ class QueueUtilsTest {
             val libraryIndex = library.withIndex().associate { (index, song) -> song.id to index }
             assertEquals(source.map { libraryIndex.getValue(it.id) }.sorted(), source.map { libraryIndex.getValue(it.id) })
         }
+
+        @Test
+        fun `sampleLibraryIds bounds large id lists while preserving order and currentSongId`() {
+            val ids = (1..1_000).map(Int::toString)
+
+            val sampled = QueueUtils.sampleLibraryIds(ids, currentSongId = "777", limit = 100, random = Random(3))
+
+            assertEquals(100, sampled.size)
+            assertTrue("777" in sampled)
+            assertEquals(100, sampled.toSet().size)
+            assertEquals(sampled.map(String::toInt).sorted(), sampled.map(String::toInt))
+
+            val withExternal = QueueUtils.sampleLibraryIds(listOf("1", "2"), currentSongId = "external:9", limit = 10)
+            assertEquals(listOf("1", "2", "external:9"), withExternal)
+        }
     }
 
     private fun buildSongs(count: Int): List<Song> = List(count) { index ->

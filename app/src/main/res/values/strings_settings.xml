@@ -298,6 +298,8 @@
     <string name="backup_encrypted_prompt_body">This backup is protected with a password. Enter it to continue.</string>
     <string name="backup_wrong_password">Incorrect password. Try again.</string>
     <string name="backup_unlock">Unlock</string>
+    <string name="backup_warning_payload_too_large">Payload is %1$dMB, so preview validation was skipped to avoid running out of memory.</string>
+    <string name="backup_warning_legacy_schema">This is a legacy backup (v%1$d). Some new modules may not be available.</string>
 
     <string name="dialog_palette_regenerated">Palette regenerated for %1$s</string>
     <string name="dialog_palette_regenerate_failed">Could not regenerate palette for %1$s</string>

@@ -7,6 +7,7 @@ import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.text.Normalizer
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 
 private val WINDOWS_1252: Charset = Charset.forName("windows-1252")
 
@@ -167,8 +168,7 @@ fun String.splitArtistsByDelimiters(
         return listOf(this.trim()).filter { it.isNotEmpty() }
     }
 
-    val combinedPattern = patternParts.joinToString("|")
-    val regex = Regex(combinedPattern, RegexOption.IGNORE_CASE)
+    val regex = cachedArtistSplitRegex(sortedDelimiters, sortedWordDelimiters, patternParts)
 
     val parts = working.split(regex)
 
@@ -231,17 +231,10 @@ fun String.extractArtistsFromTitle(
 ): Pair<String, List<String>> {
     if (this.isBlank()) return this to emptyList()
 
-    val featureKeywords = listOf("featuring", "feat\\.", "feat", "ft\\.", "ft", "with")
-    val keywordPattern = featureKeywords.joinToString("|")
-    val bracketPattern = Regex(
-        """[\(\[]\\?\s*(?:$keywordPattern)\s+(.+?)\s*[\)\]]""",
-        RegexOption.IGNORE_CASE
-    )
-
     val extractedArtists = mutableListOf<String>()
     var cleanedTitle = this
 
-    bracketPattern.findAll(this).forEach { match ->
+    BRACKET_FEATURE_PATTERN.findAll(this).forEach { match ->
         val artistString = match.groupValues[1]
         val artists = artistString.splitArtistsByDelimiters(delimiters, wordDelimiters)
         extractedArtists.addAll(artists)
@@ -256,6 +249,29 @@ fun String.extractArtistsFromTitle(
 
     return cleanedTitle.trim() to extractedArtists.distinctBy { it.lowercase(Locale.ROOT) }
 }
+
+private const val MAX_CACHED_SPLIT_REGEXES = 32
+private val artistSplitRegexCache = ConcurrentHashMap<Pair<List<String>, List<String>>, Regex>()
+
+private fun cachedArtistSplitRegex(
+    sortedDelimiters: List<String>,
+    sortedWordDelimiters: List<String>,
+    patternParts: List<String>
+): Regex {
+    val key = sortedDelimiters to sortedWordDelimiters
+    artistSplitRegexCache[key]?.let { return it }
+    val compiled = Regex(patternParts.joinToString("|"), RegexOption.IGNORE_CASE)
+    if (artistSplitRegexCache.size >= MAX_CACHED_SPLIT_REGEXES) {
+        artistSplitRegexCache.clear()
+    }
+    artistSplitRegexCache.putIfAbsent(key, compiled)?.let { return it }
+    return compiled
+}
+
+private val BRACKET_FEATURE_PATTERN = Regex(
+    """[\(\[]\\?\s*(?:featuring|feat\.|feat|ft\.|ft|with)\s+(.+?)\s*[\)\]]""",
+    RegexOption.IGNORE_CASE
+)
 
 private val TRAILING_FEATURE_PATTERN = Regex(
     """\s+(?:featuring|feat\.?|ft\.?)\s+([^()\[\]]+)$""",

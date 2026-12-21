@@ -60,4 +60,27 @@ class PlaybackSpeedScopeTest {
         assertThat(scope.setCurrentSongOnlyEnabled(enabled = true, currentSongId = null, currentSpeed = 1.5f)).isNull()
         assertThat(scope.onSpeedChanged(null, 1.5f)).isFalse()
     }
+
+    @Test
+    fun `reconciling from service restores active per-song speed after ViewModel recreation`() {
+        val scope = PlaybackSpeedScope()
+
+        val synced = scope.syncFromService(
+            serviceSongId = "song-a",
+            serviceSpeed = 1.5f,
+            currentSongId = "song-a",
+        )
+
+        assertThat(synced).isEqualTo(1.5f)
+        // Subsequent slider changes edit the song's override rather than being ignored.
+        assertThat(scope.onSpeedChanged("song-a", 1.75f)).isTrue()
+
+        val cleared = scope.syncFromService(
+            serviceSongId = null,
+            serviceSpeed = null,
+            currentSongId = "song-a",
+        )
+        assertThat(cleared).isNull()
+        assertThat(scope.onSpeedChanged("song-a", 1.25f)).isFalse()
+    }
 }

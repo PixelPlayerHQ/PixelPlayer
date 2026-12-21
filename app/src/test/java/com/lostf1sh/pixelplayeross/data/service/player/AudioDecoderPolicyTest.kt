@@ -1,6 +1,11 @@
 package com.lostf1sh.pixelplayeross.data.service.player
 
+import android.os.Bundle
+import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlaybackException
 import com.lostf1sh.pixelplayeross.data.model.AudioOutputMode
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.AfterEach
@@ -113,6 +118,93 @@ class AudioDecoderPolicyTest {
                 MimeTypes.AUDIO_AC3, listOf("c2.dolby.ac3.decoder"), AudioOutputMode.SYSTEM_DEFAULT
             )
         ).containsExactly("c2.dolby.ac3.decoder")
+    }
+
+    @Test
+    fun fallbackToExtensionRenderer_ignoresAudioTrackSinkAndResourceReclaimErrors() {
+        val nonDecoderErrors = listOf(
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_INIT_FAILED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_WRITE_FAILED,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_OFFLOAD_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_RESOURCES_RECLAIMED
+        )
+        val mp3Decoders = listOf("c2.android.mp3.decoder")
+
+        for (code in nonDecoderErrors) {
+            val activated = AudioDecoderPolicy.fallbackToExtensionRenderer(
+                rendererName = "MediaCodecAudioRenderer",
+                mimeType = MimeTypes.AUDIO_MPEG,
+                errorCode = code,
+                extensionSupportsFormat = { true }
+            )
+            assertThat(activated).isFalse()
+        }
+
+        assertThat(
+            AudioDecoderPolicy.selectPlatformDecoders(
+                MimeTypes.AUDIO_MPEG, mp3Decoders, AudioOutputMode.SYSTEM_DEFAULT
+            )
+        ).containsExactlyElementsIn(mp3Decoders)
+    }
+
+    @Test
+    fun decoderFallbackCoordinator_recoversBeforeDownstreamListenersAndMatchesCopiedErrors() {
+        val coordinator = DecoderFallbackCoordinator(extensionSupportsFormat = { true })
+        val events = mutableListOf<String>()
+        val listeners = mutableListOf<Player.Listener>()
+
+        // Mirrors buildPlayer(): recovery listener registered first, before MusicService attaches.
+        listeners += object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                if (coordinator.tryRecover(error) != null) {
+                    events += "recover"
+                }
+            }
+        }
+        listeners += object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                if (coordinator.isRecoveringFrom(error)) return
+                events += "skip"
+            }
+        }
+
+        val error = ExoPlaybackException.createForRenderer(
+            IllegalStateException("codec failed mid-stream"),
+            "MediaCodecAudioRenderer",
+            0,
+            Format.Builder().setSampleMimeType(MimeTypes.AUDIO_E_AC3_JOC).build(),
+            androidx.media3.common.C.FORMAT_HANDLED,
+            /* isRecoverable= */ false,
+            PlaybackException.ERROR_CODE_DECODING_FAILED
+        )
+        listeners.forEach { it.onPlayerError(error) }
+
+        assertThat(events).containsExactly("recover")
+        assertThat(coordinator.isRecoveringFrom(error)).isTrue()
+        // MediaController delivers a copy with matching errorCode and timestampMs.
+        val controllerCopy = object : PlaybackException("copy", null, error.errorCode, Bundle(), error.timestampMs) {}
+        assertThat(coordinator.isRecoveringFrom(controllerCopy)).isTrue()
+
+        coordinator.clear()
+        assertThat(coordinator.isRecoveringFrom(error)).isFalse()
+    }
+
+    @Test
+    fun decoderFallbackCoordinator_doesNotSwallowAudioTrackErrors() {
+        val coordinator = DecoderFallbackCoordinator(extensionSupportsFormat = { true })
+        val sinkError = ExoPlaybackException.createForRenderer(
+            IllegalStateException("audio track write failed"),
+            "MediaCodecAudioRenderer",
+            0,
+            Format.Builder().setSampleMimeType(MimeTypes.AUDIO_FLAC).build(),
+            androidx.media3.common.C.FORMAT_HANDLED,
+            /* isRecoverable= */ false,
+            PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED
+        )
+
+        assertThat(coordinator.tryRecover(sinkError)).isNull()
+        assertThat(coordinator.isRecoveringFrom(sinkError)).isFalse()
     }
 
     @Test

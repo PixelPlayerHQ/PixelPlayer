@@ -1,10 +1,16 @@
 package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.model.SortOption
+import com.lostf1sh.pixelplayeross.data.model.StorageFilter
+import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
 class QueueStateHolderTest {
@@ -53,5 +59,20 @@ class QueueStateHolderTest {
 
         assertEquals(songs, holder.originalQueueOrder)
         assertEquals(listOf("p", "p", "p"), holder.originalQueuePlaylistIds)
+    }
+
+    @Test
+    fun `libraryShuffleSource loads sampled song ids without materializing getAllSongsOnce`() = runTest {
+        val repository = mockk<MusicRepository>()
+        val playing = song("2")
+        coEvery { repository.getSongIdsSorted(SortOption.SongDefaultOrder, StorageFilter.ALL) } returns listOf(1L, 2L, 3L)
+        coEvery { repository.getSongsByIdsOnce(listOf("1", "3")) } returns listOf(song("3"), song("1"))
+        val holder = QueueStateHolder(repository)
+
+        val result = holder.libraryShuffleSource(playing)
+
+        assertEquals(listOf("1", "2", "3"), result.map { it.id })
+        assertSame(playing, result[1])
+        coVerify(exactly = 0) { repository.getAllSongsOnce() }
     }
 }

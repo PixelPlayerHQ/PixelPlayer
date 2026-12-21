@@ -107,6 +107,17 @@ internal fun SongEntity.withMusicBrainzIdsFallback(stored: SongEntity): SongEnti
         )
     }
 
+/**
+ * Clears the artist-rescan flag and stamps the current artist parser version whenever a sync
+ * already processed the full library (including a fresh install), so a brand-new install does
+ * not immediately trip the parser-upgrade flag right after recording `LAST_SYNC_TIMESTAMP`.
+ */
+internal fun shouldClearArtistSettingsRescan(
+    rescanRequired: Boolean,
+    forceProcessAll: Boolean,
+    isFreshInstall: Boolean
+): Boolean = rescanRequired || forceProcessAll || isFreshInstall
+
 private fun isDefaultMetadata(value: String): Boolean {
     val lower = value.trim().lowercase(Locale.ROOT)
     return lower.isEmpty() ||
@@ -382,7 +393,7 @@ constructor(
                         return@withContext Result.retry()
                     }
 
-                    if (rescanRequired) {
+                    if (shouldClearArtistSettingsRescan(rescanRequired, syncPlan.forceProcessAll, isFreshInstall)) {
                         userPreferencesRepository.clearArtistSettingsRescanRequired()
                     }
 

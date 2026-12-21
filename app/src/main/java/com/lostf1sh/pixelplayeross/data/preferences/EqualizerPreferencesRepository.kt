@@ -307,6 +307,40 @@ class EqualizerPreferencesRepository @Inject constructor(
         }
     }
 
+    /**
+     * Atomically saves [preset], pins it, optionally flushes [customDraft], and activates it in a
+     * single DataStore edit so observers never see a half-applied intermediate state.
+     *
+     * @throws IllegalArgumentException when its label is blank or another saved preset already
+     * uses its id or label (ignoring case).
+     */
+    suspend fun savePinAndActivateCustomPreset(
+        preset: EqualizerPreset,
+        customDraft: List<Int>? = null
+    ) {
+        dataStore.edit { preferences ->
+            val current = decodeCustomPresets(preferences)
+            val label = preset.displayName.trim()
+            require(label.isNotEmpty()) { "Preset name is blank" }
+            require(current.none { it.name == preset.name }) { "Preset id ${preset.name} already exists" }
+            require(!EqualizerPreset.isLabelTaken(current, label)) { "A preset named $label already exists" }
+            preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current + preset.copy(displayName = label))
+            val pinned = decodePinnedPresets(preferences) ?: EqualizerPreset.ALL_PRESETS.map { it.name }
+            if (preset.name !in pinned) {
+                preferences[Keys.PINNED_PRESETS] = json.encodeToString(pinned + preset.name)
+            }
+            customDraft?.let { bands ->
+                val normalized = when {
+                    bands.size >= 10 -> bands.take(10)
+                    bands.isEmpty() -> List(10) { 0 }
+                    else -> bands + List(10 - bands.size) { 0 }
+                }
+                preferences[Keys.EQUALIZER_CUSTOM_BANDS] = json.encodeToString(normalized)
+            }
+            preferences[Keys.EQUALIZER_PRESET] = preset.name
+        }
+    }
+
     /** Deletes a saved preset with its pins and playlist assignments. */
     suspend fun deleteCustomPreset(presetId: String) {
         dataStore.edit { preferences ->

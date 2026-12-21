@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.jellyfin
 import android.content.Context
 import android.content.SharedPreferences
 import com.google.common.truth.Truth.assertThat
+import com.lostf1sh.pixelplayeross.data.database.ArtistEntity
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.JellyfinDao
 import com.lostf1sh.pixelplayeross.data.database.JellyfinSongEntity
@@ -35,6 +36,7 @@ class JellyfinRepositoryUnifiedSyncTest {
     private val favoritesDao: FavoritesDao = mockk(relaxed = true)
     private val userPreferencesRepository: UserPreferencesRepository = mockk(relaxed = true)
     private val syncedSongs = slot<List<SongEntity>>()
+    private val syncedArtists = slot<List<ArtistEntity>>()
     private val groupByAlbumArtist = MutableStateFlow(true)
     private val api: JellyfinApiService = mockk(relaxed = true)
 
@@ -52,7 +54,7 @@ class JellyfinRepositoryUnifiedSyncTest {
         coEvery { musicDao.getAllJellyfinSongIds() } returns emptyList()
         coEvery { musicDao.getJellyfinSongCount() } answers { unifiedSongCount }
         coEvery {
-            musicDao.incrementalSyncMusicData(capture(syncedSongs), any(), any(), any(), any())
+            musicDao.incrementalSyncMusicData(capture(syncedSongs), any(), capture(syncedArtists), any(), any())
         } answers { unifiedSongCount = syncedSongs.captured.size }
         return JellyfinRepository(
             api = api,
@@ -124,6 +126,32 @@ class JellyfinRepositoryUnifiedSyncTest {
         repository().syncUnifiedLibrarySongsFromJellyfin()
 
         assertThat(syncedSongs.captured.single().discNumber).isNull()
+    }
+
+    @Test
+    fun `unified library sync groups word-delimited album artists and protects band names`() = runTest {
+        coEvery { jellyfinDao.getDistinctJellyfinSongs(any()) } returns listOf(
+            cachedSong("s1", "Collab", track = 1, disc = 1).copy(
+                artist = "1tbsp feat. Beaks",
+                albumArtist = "1tbsp feat. Beaks"
+            ),
+            cachedSong("s2", "Thunderstruck", track = 2, disc = 1).copy(
+                artist = "AC/DC",
+                albumArtist = "AC/DC"
+            ),
+            cachedSong("s3", "September", track = 3, disc = 1).copy(
+                artist = "Earth, Wind & Fire",
+                albumArtist = "Earth, Wind & Fire"
+            )
+        )
+
+        repository().syncUnifiedLibrarySongsFromJellyfin()
+
+        val artistNames = syncedArtists.captured.map { it.name }
+        assertThat(artistNames).containsAtLeast("1tbsp", "Beaks", "AC/DC", "Earth, Wind & Fire")
+        assertThat(artistNames).doesNotContain("1tbsp feat. Beaks")
+        assertThat(artistNames).doesNotContain("AC")
+        assertThat(artistNames).doesNotContain("Earth")
     }
 
     @Test

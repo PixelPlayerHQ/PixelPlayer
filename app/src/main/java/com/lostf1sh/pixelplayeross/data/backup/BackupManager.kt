@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.backup
 import android.content.Context
 import android.net.Uri
 import android.os.Build
+import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.backup.format.BackupCrypto
 import com.lostf1sh.pixelplayeross.data.backup.format.BackupEncryptedException
 import com.lostf1sh.pixelplayeross.data.backup.format.BackupFormatDetector
@@ -160,8 +161,10 @@ class BackupManager @Inject constructor(
                 if (moduleInfo != null && moduleInfo.sizeBytes > BackupReader.MAX_MODULE_PAYLOAD_BYTES) {
                     warnings.add(
                         RestoreIssue(
-                            message = "Payload is ${moduleInfo.sizeBytes / (1024 * 1024)}MB, " +
-                                "so preview validation was skipped to avoid running out of memory.",
+                            message = context.getString(
+                                R.string.backup_warning_payload_too_large,
+                                moduleInfo.sizeBytes / (1024 * 1024)
+                            ),
                             section = section
                         )
                     )

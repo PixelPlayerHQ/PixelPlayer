@@ -959,7 +959,8 @@ fun FullPlayerContent(
                                         onRepeatToggle = onRepeatToggle,
                                         onFavoriteToggle = onFavoriteToggle,
                                         isPlayerExpanded = currentSheetState == PlayerSheetState.EXPANDED,
-                                        modifier = rightPaneModifier
+                                        modifier = rightPaneModifier,
+                                        currentSongPlaybackSpeedFlow = playerViewModel.currentSongPlaybackSpeed
                                     )
                                 }
                                 null -> Unit
@@ -1031,7 +1032,8 @@ fun FullPlayerContent(
             isFavoriteProvider = isFavoriteProvider,
             onShuffleToggle = onShuffleToggle,
             onRepeatToggle = onRepeatToggle,
-            onFavoriteToggle = onFavoriteToggle
+            onFavoriteToggle = onFavoriteToggle,
+            currentSongPlaybackSpeedFlow = playerViewModel.currentSongPlaybackSpeed
         )
     }
 

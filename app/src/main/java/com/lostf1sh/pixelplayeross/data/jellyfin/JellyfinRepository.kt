@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -729,6 +730,11 @@ class JellyfinRepository @Inject constructor(
             return
         }
 
+        val artistDelimiters = userPreferencesRepository.artistDelimitersFlow.firstOrNull()
+            ?: UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS
+        val wordDelimiters = userPreferencesRepository.artistWordDelimitersFlow.firstOrNull()
+            ?: UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS
+
         val songs = ArrayList<SongEntity>(jellyfinSongs.size)
         val favoriteSongIds = favoritesDao.getFavoriteSongIdsOnce().toHashSet()
         val artists = LinkedHashMap<Long, ArtistEntity>()
@@ -737,15 +743,23 @@ class JellyfinRepository @Inject constructor(
 
         jellyfinSongs.forEach { jellyfinSong ->
             val songId = toUnifiedSongId(jellyfinSong.jellyfinId)
-            val artistNames = parseArtistNames(jellyfinSong.artist)
+            val artistNames = CloudMusicUtils.parseArtistNames(
+                rawArtist = jellyfinSong.artist,
+                artistDelimiters = artistDelimiters,
+                wordDelimiters = wordDelimiters
+            )
             val primaryArtistName = artistNames.firstOrNull() ?: "Unknown Artist"
             val primaryArtistId = toUnifiedArtistId(primaryArtistName)
 
             val albumArtistCredit = jellyfinSong.albumArtist?.trim()?.takeIf { it.isNotBlank() }
             // The Artists tab groups under the credit's first artist; albums keep the full credit.
-            val effectiveAlbumArtistName = albumArtistCredit
-                ?.let { parseArtistNames(it).firstOrNull() ?: it }
-                ?: primaryArtistName
+            val effectiveAlbumArtistName = CloudMusicUtils.resolveAlbumArtistGroupName(
+                rawAlbumArtist = albumArtistCredit,
+                trackArtists = artistNames,
+                primaryArtistName = primaryArtistName,
+                artistDelimiters = artistDelimiters,
+                wordDelimiters = wordDelimiters
+            )
             val albumArtistId = toUnifiedArtistId(effectiveAlbumArtistName)
             artists.putIfAbsent(
                 albumArtistId,

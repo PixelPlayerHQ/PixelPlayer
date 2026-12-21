@@ -97,6 +97,9 @@ class SetupViewModel @Inject constructor(
      */
     val isSyncing = syncManager.isSyncing
 
+    /** Library scan progress, for the setup backdrop's petals. */
+    val syncProgress = syncManager.syncProgress
+
     private val fileExplorerStateHolder = FileExplorerStateHolder(userPreferencesRepository, viewModelScope, context)
 
     val currentPath = fileExplorerStateHolder.currentPath

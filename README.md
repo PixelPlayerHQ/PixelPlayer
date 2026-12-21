@@ -48,6 +48,21 @@ This repository continues the PixelPlayerOSS codebase as one free, open-source e
 | Metadata | On-demand MusicBrainz matching for recording, release, and artist identifiers |
 | UI | Jetpack Compose, Material 3, dynamic color, light/dark themes, Glance widgets, animated player surfaces |
 | Backup | Preferences, playlists, favorites, lyrics, stats, and app state backup/restore |
+| Android Auto | Browse Recently played, Liked Songs, playlists, albums, artists and songs, search, and voice requests in the car |
+
+## Android Auto
+
+Android Auto works in this build without Google Play Services inside PixelPlayer. Your library, including Navidrome/Subsonic and Jellyfin songs, appears in the car with search and "play …" voice requests.
+
+Only Android Auto, the Android Automotive media apps, system-trusted controllers such as Bluetooth, and PixelPlayer itself can browse or search your library; other apps can still use the standard playback controls.
+
+Android Auto hides media apps that were not installed from Google Play until you allow them:
+
+1. On GrapheneOS, install Android Auto from the GrapheneOS App Store, then grant its permissions in **Settings → Apps → Sandboxed Google Play → Android Auto**.
+2. Open Android Auto's settings and tap **Version** ten times to turn on developer settings.
+3. In the overflow menu, open **Developer settings** and turn on **Unknown sources**.
+
+Steps 2 and 3 are the same on stock Android.
 
 ## Online Services
 

@@ -1,6 +1,9 @@
 package com.lostf1sh.pixelplayeross.presentation.settings.icons
 
+import android.app.Activity
+import android.app.ActivityManager
 import android.content.pm.PackageManager
+import android.os.Build
 import androidx.annotation.StringRes
 import com.lostf1sh.pixelplayeross.R
 
@@ -12,54 +15,71 @@ import com.lostf1sh.pixelplayeross.R
  * it has shipped: PackageManager keeps the explicit state it was given, so dropping the alias
  * a user picked would leave the default explicitly disabled and the app with no launcher entry.
  *
- * [backgroundRes] and [foregroundRes] are the adaptive icon's layers, drawn by the picker
- * (drawables, or mipmaps for the default icon's bitmap layers).
+ * [iconRes] is the alias's adaptive icon; [backgroundRes] and [foregroundRes] are its layers,
+ * drawn by the picker (drawables, or mipmaps for the default icon's bitmap layers).
  */
 enum class AppIcon(
     val className: String,
     @StringRes val labelRes: Int,
+    val iconRes: Int,
     val backgroundRes: Int,
     val foregroundRes: Int,
 ) {
     DEFAULT(
         className = "com.lostf1sh.pixelplayeross.AppIconDefault",
         labelRes = R.string.app_icon_default,
+        iconRes = R.mipmap.ic_launcher,
         backgroundRes = R.mipmap.ic_launcher_background,
         foregroundRes = R.mipmap.ic_launcher_foreground,
     ),
     MONOCHROME(
         className = "com.lostf1sh.pixelplayeross.AppIconMonochrome",
         labelRes = R.string.app_icon_monochrome,
+        iconRes = R.mipmap.ic_launcher_monochrome,
         backgroundRes = R.drawable.ic_launcher_monochrome_background,
         foregroundRes = R.drawable.ic_launcher_monochrome_foreground,
     ),
     MIDNIGHT(
         className = "com.lostf1sh.pixelplayeross.AppIconMidnight",
         labelRes = R.string.app_icon_midnight,
+        iconRes = R.mipmap.ic_launcher_midnight,
         backgroundRes = R.drawable.ic_launcher_midnight_background,
         foregroundRes = R.drawable.ic_launcher_midnight_foreground,
     ),
     AMOLED(
         className = "com.lostf1sh.pixelplayeross.AppIconAmoled",
         labelRes = R.string.app_icon_amoled,
+        iconRes = R.mipmap.ic_launcher_amoled,
         backgroundRes = R.drawable.ic_launcher_amoled_background,
         foregroundRes = R.drawable.ic_launcher_amoled_foreground,
     ),
     RETRO(
         className = "com.lostf1sh.pixelplayeross.AppIconRetro",
         labelRes = R.string.app_icon_retro,
+        iconRes = R.mipmap.ic_launcher_retro,
         backgroundRes = R.drawable.ic_launcher_retro_background,
         foregroundRes = R.drawable.ic_launcher_retro_foreground,
     ),
     VINYL(
         className = "com.lostf1sh.pixelplayeross.AppIconVinyl",
         labelRes = R.string.app_icon_vinyl,
+        iconRes = R.mipmap.ic_launcher_vinyl,
         backgroundRes = R.drawable.ic_launcher_vinyl_background,
         foregroundRes = R.drawable.ic_launcher_vinyl_foreground,
     );
 
     /** Whether the manifest declares this alias enabled. */
     val enabledInManifest: Boolean get() = this == DEFAULT
+
+    /**
+     * Recents draws the task root's icon, and the root is always MainActivity (the default
+     * icon); point the task description at this icon instead. Android 13+ only, where a
+     * resource icon can be set without a deprecated constructor.
+     */
+    fun showInRecents(activity: Activity) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        activity.setTaskDescription(ActivityManager.TaskDescription.Builder().setIcon(iconRes).build())
+    }
 }
 
 /**

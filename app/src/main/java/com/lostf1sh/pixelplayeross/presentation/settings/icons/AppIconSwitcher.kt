@@ -7,7 +7,9 @@ import android.os.Build
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.utils.AppShortcutManager
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,7 +23,7 @@ import javax.inject.Singleton
  * they are. Every other entry point (notifications, widgets, tiles, shortcuts, Android Auto,
  * media buttons) names MainActivity or a service directly and is unaffected by the switch.
  *
- * Both calls do binder IPC; run them off the main thread.
+ * [apply] does binder IPC; call it off the main thread.
  */
 @Singleton
 class AppIconSwitcher @Inject constructor(
@@ -31,8 +33,8 @@ class AppIconSwitcher @Inject constructor(
 ) {
     private val packageManager: PackageManager get() = context.packageManager
 
-    fun current(): AppIcon = resolveAppIcon { icon ->
-        packageManager.getComponentEnabledSetting(componentOf(icon))
+    suspend fun current(): AppIcon = withContext(Dispatchers.IO) {
+        resolveAppIcon { icon -> packageManager.getComponentEnabledSetting(componentOf(icon)) }
     }
 
     suspend fun apply(icon: AppIcon) {

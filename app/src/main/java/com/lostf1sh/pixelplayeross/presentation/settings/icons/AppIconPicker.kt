@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.settings.icons
 
 import android.widget.Toast
+import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -66,15 +67,19 @@ fun AppIconSelectorItem(
     viewModel: AppIconViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val activity = LocalActivity.current
     val selected by viewModel.selected.collectAsStateWithLifecycle()
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             val message = when (event) {
-                is AppIconEvent.Changed -> context.getString(
-                    R.string.app_icon_changed_toast,
-                    context.getString(event.icon.labelRes)
-                )
+                is AppIconEvent.Changed -> {
+                    activity?.let(event.icon::showInRecents)
+                    context.getString(
+                        R.string.app_icon_changed_toast,
+                        context.getString(event.icon.labelRes)
+                    )
+                }
                 AppIconEvent.Failed -> context.getString(R.string.app_icon_change_failed_toast)
             }
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()

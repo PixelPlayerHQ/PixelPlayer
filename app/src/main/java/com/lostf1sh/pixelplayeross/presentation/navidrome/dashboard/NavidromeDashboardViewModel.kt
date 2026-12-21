@@ -76,7 +76,8 @@ class NavidromeDashboardViewModel @Inject constructor(
         val lastSync = repository.lastFullSyncTime
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastSync > NavidromeRepository.SYNC_THRESHOLD_MS) {
-            syncAllPlaylistsAndSongs()
+            // Automatic: skips the catalog pass when the server reports the library unchanged.
+            NavidromeSyncWorker.enqueueAllSync(workManager)
         }
     }
 
@@ -100,23 +101,26 @@ class NavidromeDashboardViewModel @Inject constructor(
                     WorkInfo.State.FAILED -> {
                         _isSyncing.value = false
                         _syncProgress.value = null
-                        _syncMessage.value = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE) ?: "Sync failed"
+                        _syncMessage.value = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE)
+                            ?: repository.lastSyncError.value
+                            ?: "Sync failed"
                     }
                     else -> {
                         _isSyncing.value = false
                         _syncProgress.value = null
+                        if (workInfo.state == WorkInfo.State.ENQUEUED && workInfo.runAttemptCount > 0) {
+                            // A failed attempt waiting to retry: show why it failed.
+                            _syncMessage.value = repository.lastSyncError.value
+                        }
                     }
                 }
             }
         }
     }
 
+    /** The sync button: always reads the whole catalog, and starts right away when it can. */
     fun syncAllPlaylistsAndSongs() {
-        workManager.enqueueUniqueWork(
-            WORK_NAME_SYNC_ALL,
-            ExistingWorkPolicy.KEEP,
-            NavidromeSyncWorker.startAllSync()
-        )
+        NavidromeSyncWorker.enqueueAllSync(workManager, force = true, expedited = true)
     }
 
     fun loadMusicFolders() {

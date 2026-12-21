@@ -1,7 +1,9 @@
 package com.lostf1sh.pixelplayeross.data.worker
 
+import androidx.work.WorkManager
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 import javax.inject.Singleton
 import timber.log.Timber
@@ -9,7 +11,8 @@ import timber.log.Timber
 @Singleton
 class CloudSyncCoordinator @Inject constructor(
     private val navidromeRepository: NavidromeRepository,
-    private val jellyfinRepository: JellyfinRepository
+    private val jellyfinRepository: JellyfinRepository,
+    private val workManager: WorkManager
 ) {
     val needsActiveCloudSync: Boolean
         get() = navidromeRepository.isLoggedIn &&
@@ -20,37 +23,28 @@ class CloudSyncCoordinator @Inject constructor(
         syncJellyfinCache()
     }
 
+    /**
+     * Refreshes the unified library from the cached Navidrome songs when they changed, and queues
+     * the unique Navidrome sync job when a server sync is due. The server sync never runs here: the
+     * job is the one entry point, so a local scan can't start a second sync next to it.
+     */
     private suspend fun syncNavidromeData() {
         if (!navidromeRepository.isLoggedIn) return
 
-        val lastSync = navidromeRepository.lastFullSyncTime
-        val currentTime = System.currentTimeMillis()
-
-        if (currentTime - lastSync < NavidromeRepository.SYNC_THRESHOLD_MS) {
-            Timber.tag(TAG).d("Skipping Navidrome server sync - last sync was recent.")
-            navidromeRepository.syncUnifiedLibrarySongsFromNavidrome()
-            navidromeRepository.syncFavorites()
-            return
+        try {
+            navidromeRepository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
+        } catch (error: Exception) {
+            if (error is CancellationException) throw error
+            Timber.tag(TAG).e(error, "Failed to update the unified library from cached Navidrome songs")
         }
 
-        Timber.tag(TAG).i("Syncing Navidrome data from server...")
-        try {
-            val result = navidromeRepository.syncAllPlaylistsAndSongs()
-            result.fold(
-                onSuccess = { summary ->
-                    Timber.tag(TAG).i(
-                        "Navidrome sync complete: ${summary.playlistCount} playlists, " +
-                            "${summary.syncedSongCount} songs synced (${summary.failedPlaylistCount} failed)"
-                    )
-                },
-                onFailure = { error ->
-                    Timber.tag(TAG).w(error, "Navidrome server sync failed, falling back to local cache sync")
-                    navidromeRepository.syncUnifiedLibrarySongsFromNavidrome()
-                    navidromeRepository.syncFavorites()
-                }
-            )
-        } catch (error: Exception) {
-            Timber.tag(TAG).e(error, "Failed to sync Navidrome data")
+        if (needsActiveCloudSync) {
+            Timber.tag(TAG).i("Navidrome server sync due; queueing the sync job")
+            NavidromeSyncWorker.enqueueAllSync(workManager)
+        } else {
+            // The job syncs stars after its rebuild; between jobs, push queued likes and pull stars.
+            navidromeRepository.syncFavorites()
+                .onFailure { Timber.tag(TAG).w(it, "Navidrome favourite sync failed") }
         }
     }
 

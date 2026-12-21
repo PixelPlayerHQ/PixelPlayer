@@ -365,6 +365,9 @@ interface MusicDao {
     @Query("SELECT id FROM songs WHERE source_type = 5")
     suspend fun getAllNavidromeSongIds(): List<Long>
 
+    @Query("SELECT COUNT(*) FROM songs WHERE source_type = 5")
+    suspend fun getNavidromeSongCount(): Int
+
     @Query("SELECT id FROM songs WHERE source_type = 6")
     suspend fun getAllJellyfinSongIds(): List<Long>
 

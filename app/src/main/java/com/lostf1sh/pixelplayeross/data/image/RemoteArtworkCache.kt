@@ -41,13 +41,27 @@ internal object RemoteArtworkCache {
     /** Cover size the fetchers request when the cover URI carries no `size` parameter. */
     const val DEFAULT_COVER_SIZE_PX = 500
 
-    private val COVER_SCHEMES = setOf("navidrome_cover", "jellyfin_cover")
+    private const val NAVIDROME_SCHEME = "navidrome_cover"
+    private val COVER_SCHEMES = setOf(NAVIDROME_SCHEME, "jellyfin_cover")
 
     private val downloadLocks = HashMap<String, DownloadLock>()
 
+    /**
+     * Digest of the signed-in Navidrome / Subsonic server, set by the repository. Navidrome covers
+     * are cached per server: another server can use the same cover id for a different image.
+     */
+    @Volatile
+    var navidromeCachePartition: String? = null
+
     /** Name of the file the [scheme] fetcher caches cover [coverId] at [sizePx] in. */
-    fun cacheFileName(scheme: String, coverId: String, sizePx: Int): String =
-        "${scheme}_${coverId}_$sizePx.jpg"
+    fun cacheFileName(scheme: String, coverId: String, sizePx: Int): String {
+        val partition = navidromeCachePartition?.takeIf { scheme == NAVIDROME_SCHEME }
+        return if (partition != null) {
+            "${scheme}_${partition}_${coverId}_$sizePx.jpg"
+        } else {
+            "${scheme}_${coverId}_$sizePx.jpg"
+        }
+    }
 
     /**
      * The cache file the Navidrome/Jellyfin fetcher writes for [rawArtworkUri]

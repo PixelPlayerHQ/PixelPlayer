@@ -697,7 +697,7 @@ class PlayerViewModelTest {
                 )
             }
             coEvery { mockMusicRepository.getRandomSongs(any()) } answers { songs.take(firstArg()) }
-            val queueStateHolder = QueueStateHolder(mockk(relaxed = true))
+            val queueStateHolder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
             coEvery { mockQueueStateHolder.prepareShuffledQueueSuspending(any(), any(), any()) } coAnswers {
                 queueStateHolder.prepareShuffledQueueSuspending(firstArg(), secondArg(), thirdArg())
             }

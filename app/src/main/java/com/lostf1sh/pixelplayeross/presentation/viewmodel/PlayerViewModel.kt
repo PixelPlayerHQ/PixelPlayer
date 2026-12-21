@@ -2079,7 +2079,8 @@ class PlayerViewModel @Inject constructor(
         isVoluntaryPlay: Boolean = true,
         cancelPendingQueueBuild: Boolean = true,
         playlistId: String? = null,
-        indexInQueue: Int? = null
+        indexInQueue: Int? = null,
+        source: PlaybackQueueSource? = null
     ) {
         if (cancelPendingQueueBuild) {
             cancelPendingFullQueuePlayback()
@@ -2117,7 +2118,7 @@ class PlayerViewModel @Inject constructor(
             }
         } else {
             if (isVoluntaryPlay) incrementSongScore(song)
-            playSongs(playbackContext, song, queueName, playlistId)
+            playSongs(playbackContext, song, queueName, playlistId, source = source)
         }
         resetPredictiveBackState()
     }
@@ -2210,7 +2211,13 @@ class PlayerViewModel @Inject constructor(
                             .thenBy { it.title.lowercase() }
                     )
 
-                    playSongs(sortedSongs, sortedSongs.first(), album.title, null)
+                    playSongs(
+                        sortedSongs,
+                        sortedSongs.first(),
+                        album.title,
+                        null,
+                        source = PlaybackQueueSource.Album(album.id)
+                    )
                     _isSheetVisible.value = true
                 } else {
                     Timber.tag("PlayerViewModel").w("Album '${album.title}' has no playable songs.")
@@ -2230,7 +2237,13 @@ class PlayerViewModel @Inject constructor(
                 }
 
                 if (songsList.isNotEmpty()) {
-                    playSongs(songsList, songsList.first(), artist.name, null)
+                    playSongs(
+                        songsList,
+                        songsList.first(),
+                        artist.name,
+                        null,
+                        source = PlaybackQueueSource.Artist(artist.id)
+                    )
                     _isSheetVisible.value = true
                 } else {
                     Timber.tag("PlayerViewModel").w("Artist '${artist.name}' has no playable songs.")
@@ -3010,7 +3023,8 @@ class PlayerViewModel @Inject constructor(
         startSong: Song,
         queueName: String = "None",
         playlistId: String? = null,
-        searchPlayback: Boolean = false
+        searchPlayback: Boolean = false,
+        source: PlaybackQueueSource? = null
     ) {
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
@@ -3082,30 +3096,36 @@ class PlayerViewModel @Inject constructor(
                 null
             }
             throwIfDirectPlaybackRequestIsStale(requestToken)
-            val source = librarySource ?: validSongs
+            val sourceSongs = librarySource ?: validSongs
             val effectiveQueueName =
                 if (librarySource != null) context.getString(R.string.shuffle_mode_library_queue_name) else queueName
             val effectivePlaylistId = if (librarySource != null) null else playlistId
 
             // Every entry is queued from playlistId, so shuffle off can put each tag back in place.
-            queueStateHolder.setOriginalQueueOrder(source, List(source.size) { effectivePlaylistId })
+            queueStateHolder.setOriginalQueueOrder(sourceSongs, List(sourceSongs.size) { effectivePlaylistId })
 
             val finalSongsToPlay = if (isPersistent && isShuffleOn) {
                 val rules = queueStateHolder.shuffleRules()
                 withContext(dispatchers.default) {
                     QueueUtils.buildAnchoredShuffleQueueSuspending(
-                        source,
-                        source.indexOfFirst { it.id == validStartSong.id }.coerceAtLeast(0),
+                        sourceSongs,
+                        sourceSongs.indexOfFirst { it.id == validStartSong.id }.coerceAtLeast(0),
                         startAtZero = librarySource != null,
                         rules = rules
                     )
                 }
             } else {
-                source
+                sourceSongs
             }
             throwIfDirectPlaybackRequestIsStale(requestToken)
 
-            internalPlaySongs(finalSongsToPlay, validStartSong, effectiveQueueName, effectivePlaylistId)
+            internalPlaySongs(
+                finalSongsToPlay,
+                validStartSong,
+                effectiveQueueName,
+                effectivePlaylistId,
+                source = queueSourceFor(librarySource != null, source, playlistId)
+            )
             if (requestToken == directPlaybackToken) {
                 directPlaybackJob = null
             }
@@ -3116,7 +3136,8 @@ class PlayerViewModel @Inject constructor(
         songsToPlay: List<Song>, 
         queueName: String = "None", 
         playlistId: String? = null,
-        startAtZero: Boolean = false
+        startAtZero: Boolean = false,
+        source: PlaybackQueueSource? = null
     ) {
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
@@ -3148,7 +3169,13 @@ class PlayerViewModel @Inject constructor(
             playbackStateHolder.updateStablePlayerState { it.copy(isShuffleEnabled = true) }
             launch { userPreferencesRepository.setShuffleOn(true) }
 
-            internalPlaySongs(shuffledQueue, startSong, effectiveQueueName, effectivePlaylistId)
+            internalPlaySongs(
+                shuffledQueue,
+                startSong,
+                effectiveQueueName,
+                effectivePlaylistId,
+                source = queueSourceFor(librarySource != null, source, playlistId)
+            )
             if (requestToken == directPlaybackToken) {
                 directPlaybackJob = null
             }
@@ -3228,7 +3255,7 @@ class PlayerViewModel @Inject constructor(
                 state.copy(
                     currentPlaybackQueue = immutableQueue,
                     currentQueueSourceName = context.getString(R.string.external_queue_label),
-                    currentQueuePlaylistId = null,
+                    currentQueueSource = null,
                     showDismissUndoBar = false,
                     dismissedSong = null,
                     dismissedQueue = persistentListOf(),
@@ -3389,12 +3416,24 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /** A queue padded with the whole library no longer comes from one page. */
+    private fun queueSourceFor(
+        mixedWithLibrary: Boolean,
+        source: PlaybackQueueSource?,
+        playlistId: String?
+    ): PlaybackQueueSource? = when {
+        mixedWithLibrary -> null
+        source != null -> source
+        else -> playlistId?.let(PlaybackQueueSource::Playlist)
+    }
+
     private suspend fun internalPlaySongs(
         songsToPlay: List<Song>,
         startSong: Song,
         queueName: String = "None",
         playlistId: String? = null,
-        startPositionMs: Long = 0L
+        startPositionMs: Long = 0L,
+        source: PlaybackQueueSource? = playlistId?.let(PlaybackQueueSource::Playlist)
     ) {
         if (songsToPlay.isEmpty()) {
             clearPreparingSongIfMatching()
@@ -3411,7 +3450,7 @@ class PlayerViewModel @Inject constructor(
             it.copy(
                 currentPlaybackQueue = songsToPlay.toPlaybackQueue(),
                 currentQueueSourceName = queueName,
-                currentQueuePlaylistId = playlistId
+                currentQueueSource = source
             )
         }
         playbackStateHolder.updateStablePlayerState {
@@ -3664,10 +3703,18 @@ class PlayerViewModel @Inject constructor(
         contextSongs: List<Song>,
         queueName: String = "Current Context",
         isVoluntaryPlay: Boolean = true,
-        playlistId: String? = null
+        playlistId: String? = null,
+        source: PlaybackQueueSource? = null
     ) {
         handleSongListTap(song) {
-            showAndPlaySong(song, contextSongs, queueName, isVoluntaryPlay, playlistId = playlistId)
+            showAndPlaySong(
+                song,
+                contextSongs,
+                queueName,
+                isVoluntaryPlay,
+                playlistId = playlistId,
+                source = source
+            )
         }
     }
 
@@ -4377,7 +4424,7 @@ class PlayerViewModel @Inject constructor(
             currentState.copy(
                 currentPlaybackQueue = currentState.currentPlaybackQueue.removeSongById(song.id),
                 currentQueueSourceName = "",
-                currentQueuePlaylistId = null
+                currentQueueSource = null
             )
         }
         _isSheetVisible.value = false

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -62,7 +63,7 @@ internal fun PlayerControlsToolbar(
     modifier: Modifier = Modifier
 ) {
     if (actions.isEmpty()) return
-    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val gap = ButtonGroupDefaults.ConnectedSpaceBetween
         val itemWidth = ((maxWidth - gap * (actions.size - 1)) / actions.size)
             .coerceIn(ToolbarMinItemWidth, ToolbarMaxItemWidth)
@@ -79,7 +80,9 @@ internal fun PlayerControlsToolbar(
                     )
                 )
             },
-            modifier = Modifier.fillMaxWidth(),
+            // Not fillMaxWidth: a group whose minWidth equals its maxWidth hands its items
+            // minWidth > maxWidth once it reserves room for the overflow indicator (crash).
+            modifier = Modifier.widthIn(max = maxWidth),
             horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically
         ) {

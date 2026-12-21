@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.components.player
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.model.ArtistRef
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import org.junit.jupiter.api.Test
 
 class QueueSourceTest {
@@ -33,16 +34,56 @@ class QueueSourceTest {
         sampleRate = null
     )
 
+    // Recorded sources
+
     @Test
-    fun `a playlist queue links to its playlist under the playlist name`() {
+    fun `a recorded source is used even when the songs suggest another one`() {
+        // An artist page queue whose songs all happen to come from one album.
+        val queue = listOf(song("1"), song("2"))
+
+        val source = resolveQueueSource("Joni Mitchell", PlaybackQueueSource.Artist(7L), queue, queue.first())
+
+        assertThat(source).isEqualTo(QueueSource("Joni Mitchell", PlaybackQueueSource.Artist(7L)))
+    }
+
+    @Test
+    fun `a recorded playlist links back under the playlist name`() {
         val queue = listOf(song("1"), song("2", albumId = 11L, album = "Court and Spark"))
 
-        val source = resolveQueueSource("Road trip", "pl-42", queue, queue.first())
+        val source = resolveQueueSource("Road trip", PlaybackQueueSource.Playlist("pl-42"), queue, queue.first())
 
-        assertThat(source).isEqualTo(
-            QueueSource("Road trip", QueueSourceTarget.Playlist("pl-42"))
-        )
+        assertThat(source).isEqualTo(QueueSource("Road trip", PlaybackQueueSource.Playlist("pl-42")))
     }
+
+    @Test
+    fun `an unnamed recorded album is named after the current song's album`() {
+        val queue = listOf(song("1"))
+
+        val source = resolveQueueSource("Current Context", PlaybackQueueSource.Album(10L), queue, queue.first())
+
+        assertThat(source).isEqualTo(QueueSource("Blue", PlaybackQueueSource.Album(10L)))
+    }
+
+    @Test
+    fun `an unnamed recorded artist is named from the current song's credits`() {
+        val guest = ArtistRef(id = 9L, name = "Herbie Hancock")
+        val queue = listOf(song("1", artists = listOf(guest)))
+
+        val source = resolveQueueSource("None", PlaybackQueueSource.Artist(9L), queue, queue.first())
+
+        assertThat(source.label).isEqualTo("Herbie Hancock")
+    }
+
+    @Test
+    fun `an unnamed recorded folder is named after its last path segment`() {
+        val queue = listOf(song("1"))
+
+        val source = resolveQueueSource("", PlaybackQueueSource.Folder("/storage/Music/Jazz/"), queue, queue.first())
+
+        assertThat(source).isEqualTo(QueueSource("Jazz", PlaybackQueueSource.Folder("/storage/Music/Jazz/")))
+    }
+
+    // Fallback for queues without a recorded source
 
     @Test
     fun `an unnamed queue of one album is recognised as that album`() {
@@ -50,7 +91,9 @@ class QueueSourceTest {
 
         val source = resolveQueueSource("Current Context", null, queue, queue[1])
 
-        assertThat(source).isEqualTo(QueueSource("Blue", QueueSourceTarget.Album(10L, "2")))
+        assertThat(source).isEqualTo(
+            QueueSource("Blue", PlaybackQueueSource.Album(10L, songIdHint = "2"))
+        )
     }
 
     @Test
@@ -59,7 +102,7 @@ class QueueSourceTest {
 
         val source = resolveQueueSource("None", null, queue, queue.first())
 
-        assertThat(source).isEqualTo(QueueSource(null, QueueSourceTarget.None))
+        assertThat(source).isEqualTo(QueueSource(null, null))
     }
 
     @Test
@@ -68,9 +111,7 @@ class QueueSourceTest {
 
         val source = resolveQueueSource("Current Context", null, queue, queue.first())
 
-        assertThat(source).isEqualTo(
-            QueueSource("Joni Mitchell", QueueSourceTarget.Artist(7L))
-        )
+        assertThat(source).isEqualTo(QueueSource("Joni Mitchell", PlaybackQueueSource.Artist(7L)))
     }
 
     @Test
@@ -83,7 +124,7 @@ class QueueSourceTest {
 
         val source = resolveQueueSource("herbie hancock", null, queue, queue.first())
 
-        assertThat(source.target).isEqualTo(QueueSourceTarget.Artist(9L))
+        assertThat(source.target).isEqualTo(PlaybackQueueSource.Artist(9L))
         assertThat(source.label).isEqualTo("herbie hancock")
     }
 
@@ -96,7 +137,7 @@ class QueueSourceTest {
 
         val source = resolveQueueSource("Jazz", null, queue, queue.first())
 
-        assertThat(source).isEqualTo(QueueSource("Jazz", QueueSourceTarget.Genre("Jazz")))
+        assertThat(source).isEqualTo(QueueSource("Jazz", PlaybackQueueSource.Genre("Jazz")))
     }
 
     @Test
@@ -105,6 +146,6 @@ class QueueSourceTest {
 
         val source = resolveQueueSource("Daily Mix", null, queue, queue.first())
 
-        assertThat(source).isEqualTo(QueueSource("Daily Mix", QueueSourceTarget.None))
+        assertThat(source).isEqualTo(QueueSource("Daily Mix", null))
     }
 }

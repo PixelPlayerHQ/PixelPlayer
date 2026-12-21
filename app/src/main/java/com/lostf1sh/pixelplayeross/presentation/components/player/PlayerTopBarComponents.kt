@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -66,6 +67,8 @@ internal fun PlayingFromHeader(
     val openLabel = stringResource(R.string.player_playing_from_open_cd, label)
     Column(
         modifier = modifier
+            // At least 48 dp to tap; the two short lines alone are about 36 dp tall.
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(12.dp))
             .then(
                 if (onClick != null) {
@@ -106,8 +109,9 @@ internal fun PlayingFromHeader(
 
 /**
  * Tonal chip naming where playback is heard, as on the Android 16 media card; opens the output
- * picker. Follows device changes only while [watching] (the full player is on screen); until
- * the device list arrives it falls back to the known Bluetooth device or this phone.
+ * picker. The clickable [Surface] keeps a 48 dp touch target around the 36 dp pill.
+ * Follows device changes only while [watching] (the full player is on screen); until the
+ * device list arrives it falls back to the known Bluetooth device or this phone.
  */
 @Composable
 internal fun OutputDeviceChip(

@@ -2,20 +2,14 @@ package com.lostf1sh.pixelplayeross.presentation.components.player
 
 import androidx.compose.runtime.Immutable
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 
-/** Where the "Playing from" header leads when tapped. */
+/**
+ * The "Playing from" header: [label] is null when the queue has no source worth naming;
+ * [target] is the page a tap opens, null when there is none.
+ */
 @Immutable
-sealed interface QueueSourceTarget {
-    data class Playlist(val playlistId: String) : QueueSourceTarget
-    data class Album(val albumId: Long, val songId: String) : QueueSourceTarget
-    data class Artist(val artistId: Long) : QueueSourceTarget
-    data class Genre(val genreName: String) : QueueSourceTarget
-    data object None : QueueSourceTarget
-}
-
-/** [label] is null when the queue has no source worth naming. */
-@Immutable
-data class QueueSource(val label: String?, val target: QueueSourceTarget)
+data class QueueSource(val label: String?, val target: PlaybackQueueSource?)
 
 /**
  * Names that playback paths use when the caller gave the queue no name; they describe nothing
@@ -24,15 +18,17 @@ data class QueueSource(val label: String?, val target: QueueSourceTarget)
 private val PLACEHOLDER_QUEUE_NAMES = setOf("none", "current context")
 
 /**
- * Resolves what the queue is playing from. The view model only tracks the queue's display name
- * (and the playlist id when started from one), so album, artist and genre sources are recognised
- * from the name together with what every queued song shares. Album and artist pages start
- * playback without a name; their queues are recognised from the songs alone when there are
- * at least two of them (a lone song shares everything with itself).
+ * Resolves what the queue is playing from. Album, artist, genre, folder and playlist pages
+ * record their source when they start playback ([recordedSource]); it is used as is.
+ *
+ * Queues without one (restored from an older session, or started from a surface that does not
+ * record one) fall back to recognising the source from the queue's name and what every queued
+ * song shares. An unnamed queue needs at least two songs for that, since a lone song shares
+ * everything with itself.
  */
 fun resolveQueueSource(
     queueName: String,
-    playlistId: String?,
+    recordedSource: PlaybackQueueSource?,
     queue: List<Song>,
     currentSong: Song?
 ): QueueSource {
@@ -40,16 +36,38 @@ fun resolveQueueSource(
     val isPlaceholder = name.isEmpty() || name.lowercase() in PLACEHOLDER_QUEUE_NAMES
     val label = name.takeUnless { isPlaceholder }
 
-    if (!playlistId.isNullOrBlank()) {
-        return QueueSource(label, QueueSourceTarget.Playlist(playlistId))
+    if (recordedSource != null) {
+        return QueueSource(label ?: fallbackLabel(recordedSource, currentSong), recordedSource)
     }
-    val song = currentSong ?: return QueueSource(label, QueueSourceTarget.None)
+    return guessQueueSource(name, isPlaceholder, label, queue, currentSong)
+}
+
+/** Names an unnamed recorded source from the current song when it belongs to it. */
+private fun fallbackLabel(source: PlaybackQueueSource, song: Song?): String? = when (source) {
+    is PlaybackQueueSource.Album -> song?.album?.takeIf { song.albumId == source.albumId }
+    is PlaybackQueueSource.Artist -> song?.let { current ->
+        if (current.artistId == source.artistId) current.artist
+        else current.artists.firstOrNull { it.id == source.artistId }?.name
+    }
+    is PlaybackQueueSource.Genre -> source.genreName
+    is PlaybackQueueSource.Folder -> source.path.trimEnd('/').substringAfterLast('/').ifEmpty { null }
+    is PlaybackQueueSource.Playlist -> null
+}
+
+private fun guessQueueSource(
+    name: String,
+    isPlaceholder: Boolean,
+    label: String?,
+    queue: List<Song>,
+    currentSong: Song?
+): QueueSource {
+    val song = currentSong ?: return QueueSource(label, null)
     val inferFromSongs = isPlaceholder && queue.size >= 2
 
     if (song.albumId > 0 && song.album.isNotBlank()) {
         val namesAlbum = !isPlaceholder && name.equals(song.album, ignoreCase = true)
         if ((namesAlbum || inferFromSongs) && queue.all { it.albumId == song.albumId }) {
-            return QueueSource(song.album, QueueSourceTarget.Album(song.albumId, song.id))
+            return QueueSource(song.album, PlaybackQueueSource.Album(song.albumId, songIdHint = song.id))
         }
     }
 
@@ -67,7 +85,7 @@ fun resolveQueueSource(
             queued.artistId == artistId || queued.artists.any { it.id == artistId }
         }
         if (everySongHasArtist) {
-            return QueueSource(label ?: artistName, QueueSourceTarget.Artist(artistId))
+            return QueueSource(label ?: artistName, PlaybackQueueSource.Artist(artistId))
         }
     }
 
@@ -77,11 +95,11 @@ fun resolveQueueSource(
             ?.map { it.trim() }
             ?.firstOrNull { it.equals(name, ignoreCase = true) }
         if (genreMatch != null) {
-            return QueueSource(label, QueueSourceTarget.Genre(genreMatch))
+            return QueueSource(label, PlaybackQueueSource.Genre(genreMatch))
         }
     }
 
-    return QueueSource(label, QueueSourceTarget.None)
+    return QueueSource(label, null)
 }
 
 private val GENRE_SEPARATORS = Regex("[;/,]")

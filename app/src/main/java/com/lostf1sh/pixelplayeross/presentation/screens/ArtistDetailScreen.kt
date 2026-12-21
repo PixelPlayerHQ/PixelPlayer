@@ -114,6 +114,7 @@ import com.lostf1sh.pixelplayeross.presentation.selection.DetailSongSelection
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ArtistDetailViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ArtistAlbumSection
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.collapseKey
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.isAlbumSectionExpanded
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.isAnyAlbumSectionExpanded
@@ -389,12 +390,24 @@ fun ArtistDetailScreen(
                     }
                     val onHeroShuffle: () -> Unit = {
                         if (songs.isNotEmpty()) {
-                            playerViewModel.playSongsShuffled(songs, artist.name, startAtZero = true)
+                            playerViewModel.playSongsShuffled(
+                                songs,
+                                artist.name,
+                                startAtZero = true,
+                                source = PlaybackQueueSource.Artist(artist.id)
+                            )
                         }
                     }
                     val onHeroPlay: () -> Unit = {
                         if (heroPlayState == HeroPlayState.Idle) {
-                            songs.firstOrNull()?.let { first -> playerViewModel.showAndPlaySong(first, songs) }
+                            songs.firstOrNull()?.let { first ->
+                                playerViewModel.showAndPlaySong(
+                                    first,
+                                    songs,
+                                    artist.name,
+                                    source = PlaybackQueueSource.Artist(artist.id)
+                                )
+                            }
                         } else {
                             playerViewModel.playPause()
                         }
@@ -528,7 +541,12 @@ fun ArtistDetailScreen(
                                     },
                                     onPlayAlbum = {
                                         section.songs.firstOrNull()?.let { firstSong ->
-                                            playerViewModel.showAndPlaySong(firstSong, section.songs)
+                                            playerViewModel.showAndPlaySong(
+                                                firstSong,
+                                                section.songs,
+                                                firstSong.album,
+                                                source = PlaybackQueueSource.Album(section.albumId)
+                                            )
                                         }
                                     }
                                 )
@@ -579,7 +597,12 @@ fun ArtistDetailScreen(
                                             selection.toggle(song.id)
                                         },
                                         onSongClick = {
-                                            playerViewModel.onSongListTap(song, section.songs)
+                                            playerViewModel.onSongListTap(
+                                                song,
+                                                section.songs,
+                                                artist.name,
+                                                source = PlaybackQueueSource.Artist(artist.id)
+                                            )
                                         },
                                         onSwipeToQueue = swipeToQueue?.let { { it(song) } },
                                         onMoreOptionsClick = {
@@ -722,7 +745,8 @@ fun ArtistDetailScreen(
                                         playerViewModel.playSongsShuffled(
                                             songs,
                                             artist.name,
-                                            startAtZero = true
+                                            startAtZero = true,
+                                            source = PlaybackQueueSource.Artist(artist.id)
                                         )
                                     }
                                 },

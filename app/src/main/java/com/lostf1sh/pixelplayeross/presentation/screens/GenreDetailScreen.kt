@@ -91,6 +91,7 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.SortOption
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SectionData
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.AlbumData
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.UNKNOWN_GENRE_ID
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
@@ -470,7 +471,12 @@ fun GenreDetailScreen(
                                 album = item.album,
                                 useArtistStyle = item.useArtistStyle,
                                 onSongClick = { song ->
-                                    playerViewModel.onSongListTap(song, uiState.sortedSongs, genreDisplayName)
+                                    playerViewModel.onSongListTap(
+                                        song,
+                                        uiState.sortedSongs,
+                                        genreDisplayName,
+                                        source = PlaybackQueueSource.Genre(decodedGenreId)
+                                    )
                                 }
                             )
                         }
@@ -479,7 +485,12 @@ fun GenreDetailScreen(
                                 item = item,
                                 stablePlayerState = stablePlayerState,
                                 onSongClick = { song ->
-                                    playerViewModel.onSongListTap(song, uiState.sortedSongs, genreDisplayName)
+                                    playerViewModel.onSongListTap(
+                                        song,
+                                        uiState.sortedSongs,
+                                        genreDisplayName,
+                                        source = PlaybackQueueSource.Genre(decodedGenreId)
+                                    )
                                 },
                                 onMoreOptionsClick = { song -> showSongOptionsSheet = song },
                                 onSwipeToQueue = swipeToQueue,
@@ -631,7 +642,8 @@ fun GenreDetailScreen(
                             playerViewModel.playSongsShuffled(
                                 songsToPlay = uiState.sortedSongs,
                                 queueName = genreShuffleLabel,
-                                startAtZero = true
+                                startAtZero = true,
+                                source = PlaybackQueueSource.Genre(decodedGenreId)
                             )
                             showSortSheet = false
                         }
@@ -696,7 +708,12 @@ fun GenreDetailScreen(
                         },
                         onDismiss = { showSongOptionsSheet = null },
                         onPlaySong = {
-                            playerViewModel.showAndPlaySong(song, uiState.sortedSongs, genreDisplayName)
+                            playerViewModel.showAndPlaySong(
+                                song,
+                                uiState.sortedSongs,
+                                genreDisplayName,
+                                source = PlaybackQueueSource.Genre(decodedGenreId)
+                            )
                             showSongOptionsSheet = null
                         },
                         onAddToQueue = {

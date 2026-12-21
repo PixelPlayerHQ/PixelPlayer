@@ -92,6 +92,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.scoped.rememberSheetV
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.sheetHorizontalPaddingPx
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StablePlayerState
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerAmoledTheme
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
@@ -104,7 +105,7 @@ import kotlin.math.roundToInt
 
 private data class PlayerUiSheetSliceV2(
     val currentQueueSourceName: String = "",
-    val currentQueuePlaylistId: String? = null,
+    val currentQueueSource: PlaybackQueueSource? = null,
     val preparingSongId: String? = null
 )
 
@@ -187,14 +188,14 @@ fun UnifiedPlayerSheetV2(
             .map { state ->
                 PlayerUiSheetSliceV2(
                     currentQueueSourceName = state.currentQueueSourceName,
-                    currentQueuePlaylistId = state.currentQueuePlaylistId,
+                    currentQueueSource = state.currentQueueSource,
                     preparingSongId = state.preparingSongId
                 )
             }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = PlayerUiSheetSliceV2())
     val currentQueueSourceName = playerUiSheetSlice.currentQueueSourceName
-    val currentQueuePlaylistId = playerUiSheetSlice.currentQueuePlaylistId
+    val currentQueueSource = playerUiSheetSlice.currentQueueSource
     val nowPlayingControls by playerViewModel.nowPlayingControls.collectAsStateWithLifecycle()
     val preparingSongId = playerUiSheetSlice.preparingSongId
 
@@ -782,7 +783,7 @@ fun UnifiedPlayerSheetV2(
                                 fullPlayerVisualState = fullPlayerVisualState,
                                 containerHeight = containerHeight,
                                 currentQueueSourceName = currentQueueSourceName,
-                                currentQueuePlaylistId = currentQueuePlaylistId,
+                                currentQueueSource = currentQueueSource,
                                 nowPlayingControls = nowPlayingControls,
                                 currentSheetContentState = currentSheetContentState,
                                 carouselStyle = carouselStyle,
@@ -812,7 +813,7 @@ fun UnifiedPlayerSheetV2(
                     containerHeight = containerHeight,
                     albumColorScheme = albumColorScheme,
                     currentQueueSourceName = currentQueueSourceName,
-                    currentQueuePlaylistId = currentQueuePlaylistId,
+                    currentQueueSource = currentQueueSource,
                     nowPlayingControls = nowPlayingControls,
                     infrequentPlayerState = infrequentPlayerState,
                     carouselStyle = carouselStyle,

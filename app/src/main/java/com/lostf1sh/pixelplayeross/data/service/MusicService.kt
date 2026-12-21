@@ -54,6 +54,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromePlaybackRepo
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueItemSnapshot
 import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueSnapshot
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
@@ -265,6 +266,7 @@ class MusicService : MediaLibraryService() {
     private var isManualShuffleEnabled = false
     private var persistentShuffleEnabled = false
     private var previousButtonBehavior = PreviousButtonBehavior.DEFAULT
+    private var playPauseFadeDurationMs = DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
     private var previousMainThreadExceptionHandler: Thread.UncaughtExceptionHandler? = null
     private val sleepTimerController by lazy {
         SleepTimerController(
@@ -381,6 +383,7 @@ class MusicService : MediaLibraryService() {
         val fadingPlayer = FadingPlayer(
             innerPlayer = player,
             scope = appScope,
+            fadeDurationMsProvider = { playPauseFadeDurationMs },
             // The session presents only one of the engine's players during a crossfade;
             // a pause/stop must cancel the transition so the other one stops too.
             onPauseOrStopRequested = { engine.cancelTransitionOnPauseOrStop() }
@@ -545,6 +548,12 @@ class MusicService : MediaLibraryService() {
         serviceScope.launch {
             userPreferencesRepository.previousButtonBehaviorFlow.collect { behavior ->
                 previousButtonBehavior = behavior
+            }
+        }
+
+        serviceScope.launch {
+            userPreferencesRepository.playPauseFadeDurationMsFlow.collect { durationMs ->
+                playPauseFadeDurationMs = durationMs
             }
         }
 

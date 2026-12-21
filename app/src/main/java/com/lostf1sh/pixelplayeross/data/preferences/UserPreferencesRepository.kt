@@ -60,6 +60,16 @@ internal fun sanitizeNavBarCornerRadius(radius: Int): Int =
         radius.coerceIn(MIN_NAV_BAR_CORNER_RADIUS, MAX_NAV_BAR_CORNER_RADIUS)
 
 /**
+ * Length of the volume fade on play/pause. The default keeps the fade the app has always
+ * had; 0 disables it, so play and pause cut the audio instantly.
+ */
+const val DEFAULT_PLAY_PAUSE_FADE_DURATION_MS = 500
+const val MAX_PLAY_PAUSE_FADE_DURATION_MS = 2000
+
+internal fun sanitizePlayPauseFadeDurationMs(durationMs: Int): Int =
+        durationMs.coerceIn(0, MAX_PLAY_PAUSE_FADE_DURATION_MS)
+
+/**
  * Album art quality settings for developer options.
  * Controls maximum resolution for album artwork in player view.
  * Thumbnails in lists always use low resolution for performance.
@@ -188,6 +198,7 @@ constructor(
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
         val HI_FI_MODE_ENABLED = booleanPreferencesKey("hi_fi_mode_enabled")
         val CROSSFADE_DURATION = intPreferencesKey("crossfade_duration")
+        val PLAY_PAUSE_FADE_DURATION = intPreferencesKey("play_pause_fade_duration_ms")
         val PLAYBACK_SPEED = androidx.datastore.preferences.core.floatPreferencesKey("playback_speed")
         val CUSTOM_GENRES = androidx.datastore.preferences.core.stringSetPreferencesKey("custom_genres")
         val CUSTOM_GENRE_ICONS = stringPreferencesKey("custom_genre_icons")
@@ -418,6 +429,21 @@ constructor(
     suspend fun setCrossfadeDuration(duration: Int) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.CROSSFADE_DURATION] = duration.coerceIn(1000, 12000)
+        }
+    }
+
+    val playPauseFadeDurationMsFlow: Flow<Int> =
+            dataStore.data.map { preferences ->
+                sanitizePlayPauseFadeDurationMs(
+                    preferences[PreferencesKeys.PLAY_PAUSE_FADE_DURATION]
+                        ?: DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setPlayPauseFadeDurationMs(durationMs: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAY_PAUSE_FADE_DURATION] =
+                sanitizePlayPauseFadeDurationMs(durationMs)
         }
     }
 

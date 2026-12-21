@@ -31,6 +31,16 @@ internal class QueueSheetController(
     private var dragOffsetCache: Float? = null
     private var pendingDragTarget: Float? = null
     private var dragSnapJob: Job? = null
+    private var animationJob: Job? = null
+
+    // Bumped by every animation request and drag start, so a superseded animation's
+    // cleanup cannot overwrite the visibility chosen by the newer operation.
+    private var operationToken = 0
+
+    private fun nextOperationToken(): Int {
+        operationToken += 1
+        return operationToken
+    }
 
     private fun resetDragPipeline() {
         dragOffsetCache = null
@@ -86,10 +96,19 @@ internal class QueueSheetController(
     }
 
     suspend fun animateTo(targetExpanded: Boolean) {
+        val token = nextOperationToken()
+        animationJob?.cancel()
+        animationJob = null
+        animateTo(targetExpanded, token)
+    }
+
+    private suspend fun animateTo(targetExpanded: Boolean, token: Int) {
         resetDragPipeline()
         val hiddenOffset = hiddenOffsetProvider()
         if (hiddenOffset == 0f) {
-            onShowQueueSheetChange(targetExpanded)
+            if (token == operationToken) {
+                onShowQueueSheetChange(targetExpanded)
+            }
             return
         }
         val target = if (targetExpanded) 0f else hiddenOffset
@@ -113,24 +132,42 @@ internal class QueueSheetController(
         } else {
             (190f + (110f * travelFraction)).toInt()
         }
-        queueSheetOffset.animateTo(
-            targetValue = target,
-            animationSpec = tween(
-                durationMillis = durationMillis,
-                easing = FastOutSlowInEasing
+        try {
+            queueSheetOffset.animateTo(
+                targetValue = target,
+                animationSpec = tween(
+                    durationMillis = durationMillis,
+                    easing = FastOutSlowInEasing
+                )
             )
-        )
-        onShowQueueSheetChange(targetExpanded)
+        } finally {
+            if (token == operationToken) {
+                onShowQueueSheetChange(targetExpanded)
+            }
+        }
     }
 
     fun animate(targetExpanded: Boolean) {
         if (!allowInteractionProvider() && targetExpanded) return
-        scope.launch { animateTo(targetExpanded && allowInteractionProvider()) }
+        val token = nextOperationToken()
+        animationJob?.cancel()
+        animationJob = scope.launch {
+            try {
+                animateTo(targetExpanded && allowInteractionProvider(), token)
+            } finally {
+                if (token == operationToken) {
+                    animationJob = null
+                }
+            }
+        }
     }
 
     fun beginDrag() {
         val hiddenOffset = hiddenOffsetProvider()
         if (hiddenOffset == 0f || !allowInteractionProvider()) return
+        nextOperationToken()
+        animationJob?.cancel()
+        animationJob = null
         resetDragPipeline()
         dragOffsetCache = queueSheetOffset.value
         onShowQueueSheetChange(true)

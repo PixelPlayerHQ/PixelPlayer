@@ -8,7 +8,34 @@ import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplaci
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.offset
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material3.MotionScheme
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.offset
+import com.lostf1sh.pixelplayeross.data.playlist.PlaylistSongSearch
+import com.lostf1sh.pixelplayeross.presentation.components.ExpandingSearchFab
+import com.lostf1sh.pixelplayeross.presentation.components.ExpandingSearchFabSize
+import com.lostf1sh.pixelplayeross.presentation.components.LibrarySheetToggleCard
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -284,8 +311,31 @@ fun PlaylistDetailScreen(
     val localReorderableSongs = remember(localReorderableEntries) {
         localReorderableEntries.map { it.value }
     }
-    val visibleSongs = remember(localReorderableEntries) {
-        derivedStateOf { localReorderableEntries.associate { (it.index to it.value.id) to it.value } }
+
+    // In-playlist search. The list filters only while the bar is open and holds text; rows keep
+    // their keys, so selection and playback work on the results as on the full list.
+    var isSearchVisible by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val isFiltering = isSearchVisible && searchQuery.isNotBlank()
+    val searchHaystacks = remember(songsInPlaylist, isSearchVisible) {
+        if (!isSearchVisible) {
+            emptyMap()
+        } else {
+            songsInPlaylist.associate { song -> song.id to PlaylistSongSearch.haystackOf(song) }
+        }
+    }
+    val displayedEntries = remember(localReorderableEntries, searchHaystacks, searchQuery, isFiltering) {
+        if (!isFiltering) {
+            localReorderableEntries
+        } else {
+            PlaylistSongSearch.filter(localReorderableEntries, searchQuery) { entry ->
+                searchHaystacks[entry.value.id].orEmpty()
+            }
+        }
+    }
+
+    val visibleSongs = remember(displayedEntries) {
+        derivedStateOf { displayedEntries.associate { (it.index to it.value.id) to it.value } }
     }
     LaunchedEffect(localReorderableEntries.isEmpty()) {
         if (localReorderableEntries.isEmpty()) selection.clear()
@@ -324,7 +374,62 @@ fun PlaylistDetailScreen(
         }
     }
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(rememberTopAppBarState())
+    // While searching the bar stays collapsed: the results need the room.
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        state = rememberTopAppBarState(),
+        canScroll = { !isSearchVisible }
+    )
+    val searchMotion = remember { MotionScheme.expressive() }
+    val focusManager = LocalFocusManager.current
+    val closeSearch: () -> Unit = {
+        focusManager.clearFocus()
+        isSearchVisible = false
+        searchQuery = ""
+    }
+    // Opening the search collapses the top bar and leaves reorder mode; closing it brings the
+    // bar back. Coming back to the screen must not replay either.
+    var appliedSearchVisibility by rememberSaveable { mutableStateOf(isSearchVisible) }
+    LaunchedEffect(isSearchVisible) {
+        if (appliedSearchVisibility == isSearchVisible) return@LaunchedEffect
+        appliedSearchVisibility = isSearchVisible
+        if (isSearchVisible) isReorderModeEnabled = false
+        val appBarState = scrollBehavior.state
+        // Not laid out yet: there is no collapsed height to travel to.
+        if (appBarState.heightOffsetLimit == -Float.MAX_VALUE) return@LaunchedEffect
+        val target = if (isSearchVisible) appBarState.heightOffsetLimit else 0f
+        animate(
+            initialValue = appBarState.heightOffset,
+            targetValue = target,
+            animationSpec = searchMotion.defaultSpatialSpec()
+        ) { value, _ -> appBarState.heightOffset = value }
+    }
+    LaunchedEffect(searchQuery, isFiltering) {
+        if (isFiltering && (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0)) {
+            listState.scrollToItem(0)
+        }
+    }
+    val isSearchEnabled = uiState.isPlaylistSearchEnabled
+    val hasSongs = localReorderableEntries.isNotEmpty()
+    // Turning the feature off from the options sheet, or emptying the playlist, takes an open
+    // search bar down with it.
+    LaunchedEffect(isSearchEnabled, hasSongs) {
+        if ((!isSearchEnabled || !hasSongs) && isSearchVisible) closeSearch()
+    }
+    // Registered after the selection handler: while selecting, back clears the selection first.
+    PlayerSheetAwareBackHandler(
+        coordinator = playerViewModel.playerSheetBackCoordinator,
+        enabled = isSearchVisible && !isSelectionMode,
+        onBack = closeSearch
+    )
+    val showSearchControl = isSearchEnabled && hasSongs && !isSelectionMode
+    val imeInsets = WindowInsets.ime
+    val density = LocalDensity.current
+    // Level with the space above the mini player, or just above the keyboard while it is up.
+    // Read only in layout, so the keyboard animation relayouts instead of recomposing.
+    val searchControlBottomPadding: () -> Dp = {
+        val imeBottom = with(density) { imeInsets.getBottom(density).toDp() }
+        maxOf(selectionBottomPadding, imeBottom + SearchControlGap)
+    }
     // The cover would leave no room for the songs on short (landscape phone) windows.
     val hasRoomForCover = LocalWindowInfo.current.containerDpSize.height >= 560.dp
     // The same first songs the library thumbnail uses, so the collage matches it.
@@ -557,7 +662,13 @@ fun PlaylistDetailScreen(
                     }
                 }
 
-                if (isEditablePlaylist) {
+                // Editing actions step aside while searching: reordering a filtered subset is
+                // ambiguous, and the results need the room.
+                AnimatedVisibility(
+                    visible = isEditablePlaylist && !isSearchVisible,
+                    enter = expandVertically(searchMotion.defaultSpatialSpec()) + fadeIn(searchMotion.defaultEffectsSpec()),
+                    exit = shrinkVertically(searchMotion.defaultSpatialSpec()) + fadeOut(searchMotion.fastEffectsSpec())
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -814,16 +925,33 @@ fun PlaylistDetailScreen(
                                     24.dp,
                                     0.dp
                                 )
-                                PaddingValues(
+                                DeferredBottomPaddingValues(
                                     top = 12.dp,
-                                    bottom = listBottomPadding +
-                                        if (isSelectionMode) DetailSongSelectionControlsHeight else 0.dp,
-                                    end = scrollbarEnd
+                                    end = scrollbarEnd,
+                                    bottom = {
+                                        when {
+                                            isSelectionMode -> listBottomPadding + DetailSongSelectionControlsHeight
+                                            showSearchControl -> searchControlBottomPadding() + ExpandingSearchFabSize + 16.dp
+                                            else -> listBottomPadding
+                                        }
+                                    }
                                 )
                             }
                         ) {
+                            if (isFiltering && displayedEntries.isEmpty()) {
+                                item(key = "playlist_search_no_results", contentType = "search_empty") {
+                                    PlaylistSearchNoResults(
+                                        query = searchQuery.trim(),
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = searchMotion.defaultEffectsSpec(),
+                                            placementSpec = searchMotion.defaultSpatialSpec(),
+                                            fadeOutSpec = searchMotion.fastEffectsSpec(),
+                                        )
+                                    )
+                                }
+                            }
                             items(
-                                localReorderableEntries,
+                                displayedEntries,
                                 key = { it.index },
                                 contentType = { "playlist_song" }) { entry ->
                                 val song = entry.value
@@ -842,6 +970,8 @@ fun PlaylistDetailScreen(
                                 ReorderableItem(
                                     state = reorderableState,
                                     key = entry.index,
+                                    // Drag indices refer to the full list, never to search results.
+                                    enabled = !isFiltering,
                                 ) { isDragging ->
                                     val scale by animateFloatAsState(
                                         if (isDragging) 1.05f else 1f,
@@ -934,12 +1064,15 @@ fun PlaylistDetailScreen(
                             listState = listState,
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .padding(
-                                    bottom = selectionBottomPadding +
-                                        if (isSelectionMode) DetailSongSelectionControlsHeight else if (hasCurrentSong) 4.dp else 0.dp,
-                                    end = 14.dp,
-                                    top = 18.dp
-                                )
+                                .padding(end = 14.dp, top = 18.dp)
+                                // Ends above the search control, never behind it.
+                                .deferredBottomPadding {
+                                    when {
+                                        isSelectionMode -> selectionBottomPadding + DetailSongSelectionControlsHeight
+                                        showSearchControl -> searchControlBottomPadding() + ExpandingSearchFabSize + 12.dp
+                                        else -> selectionBottomPadding + if (hasCurrentSong) 4.dp else 0.dp
+                                    }
+                                }
                         )
                         DetailSongSelectionControls(
                             selection = selection,
@@ -954,6 +1087,33 @@ fun PlaylistDetailScreen(
                                 .align(Alignment.BottomCenter)
                                 .padding(bottom = selectionBottomPadding)
                         )
+                        // Qualified: inside this Box the Column's scoped overload is out of reach.
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = showSearchControl,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(horizontal = 16.dp)
+                                .offset { IntOffset(0, -searchControlBottomPadding().roundToPx()) },
+                            enter = scaleIn(searchMotion.defaultSpatialSpec(), initialScale = 0.4f, transformOrigin = TransformOrigin(1f, 1f)) +
+                                fadeIn(searchMotion.defaultEffectsSpec()),
+                            exit = scaleOut(searchMotion.defaultSpatialSpec(), targetScale = 0.4f, transformOrigin = TransformOrigin(1f, 1f)) +
+                                fadeOut(searchMotion.defaultEffectsSpec())
+                        ) {
+                            ExpandingSearchFab(
+                                expanded = isSearchVisible,
+                                query = searchQuery,
+                                onQueryChange = { searchQuery = it },
+                                onExpand = {
+                                    performAppCompatHapticFeedback(view, appHapticsConfig, HapticFeedbackConstantsCompat.CONTEXT_CLICK)
+                                    isSearchVisible = true
+                                },
+                                onCollapse = closeSearch,
+                                placeholder = stringResource(R.string.playlist_search_placeholder),
+                                searchContentDescription = stringResource(R.string.playlist_search_open_cd),
+                                closeContentDescription = stringResource(R.string.playlist_search_close_cd),
+                                clearContentDescription = stringResource(R.string.cd_clear_search),
+                            )
+                        }
                     }
                 }
             }
@@ -1081,6 +1241,29 @@ fun PlaylistDetailScreen(
                             )
                             m3uExportLauncher.launch("$sanitizedName.m3u")
                         }
+                    )
+                }
+                // Same card as the library's view toggles: tertiary and squarer while on.
+                val searchToggleOn = uiState.isPlaylistSearchEnabled
+                val searchToggleColor by animateColorAsState(
+                    targetValue = if (searchToggleOn) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
+                    label = "playlistSearchToggleColor"
+                )
+                val searchToggleCorner by animateDpAsState(
+                    targetValue = if (searchToggleOn) 18.dp else 50.dp,
+                    label = "playlistSearchToggleCorner"
+                )
+                Box(modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp)) {
+                    LibrarySheetToggleCard(
+                        label = stringResource(R.string.playlist_search_toggle_label),
+                        checked = searchToggleOn,
+                        boxBackgroundColor = searchToggleColor,
+                        boxCornerRadius = searchToggleCorner,
+                        onCheckedChange = playlistViewModel::setPlaylistSearchEnabled
                     )
                 }
             }
@@ -1388,4 +1571,68 @@ fun RenamePlaylistDialog(currentName: String, onDismiss: () -> Unit, onRename: (
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis) } }
     )
+}
+
+/** Gap between the search control and the space it sits on: the mini player or the keyboard. */
+private val SearchControlGap = 8.dp
+
+/**
+ * Content padding whose bottom is read at measure time (lazy lists read their padding while
+ * measuring), so an inset that moves every frame relayouts the list instead of recomposing it.
+ */
+@Stable
+private class DeferredBottomPaddingValues(
+    private val top: Dp,
+    private val end: Dp,
+    private val bottom: () -> Dp,
+) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp =
+        if (layoutDirection == LayoutDirection.Ltr) 0.dp else end
+    override fun calculateTopPadding(): Dp = top
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp =
+        if (layoutDirection == LayoutDirection.Ltr) end else 0.dp
+    override fun calculateBottomPadding(): Dp = bottom().coerceAtLeast(0.dp)
+}
+
+/** Bottom padding read in the layout phase, for insets that change every frame. */
+private fun Modifier.deferredBottomPadding(bottom: () -> Dp): Modifier = layout { measurable, constraints ->
+    val bottomPx = bottom().roundToPx().coerceAtLeast(0)
+    val placeable = measurable.measure(constraints.offset(vertical = -bottomPx))
+    layout(placeable.width, constraints.constrainHeight(placeable.height + bottomPx)) {
+        placeable.place(0, 0)
+    }
+}
+
+@Composable
+private fun PlaylistSearchNoResults(query: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 48.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.SearchOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(28.dp)
+            )
+        }
+        Text(
+            text = stringResource(R.string.playlist_search_no_results, query),
+            style = MaterialTheme.typography.bodyLarge.copy(fontFamily = RoundedSans),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }

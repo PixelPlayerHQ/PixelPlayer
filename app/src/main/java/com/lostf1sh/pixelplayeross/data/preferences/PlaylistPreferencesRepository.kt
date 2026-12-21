@@ -42,6 +42,7 @@ class PlaylistPreferencesRepository @Inject constructor(
     val playlistSongOrderModesFlow: Flow<Map<String, String>> =
         userPreferencesRepository.playlistSongOrderModesFlow
     val playlistsSortOptionFlow: Flow<String> = userPreferencesRepository.playlistsSortOptionFlow
+    val playlistSearchEnabledFlow: Flow<Boolean> = userPreferencesRepository.playlistSearchEnabledFlow
 
     suspend fun createPlaylist(
         name: String,
@@ -192,6 +193,9 @@ class PlaylistPreferencesRepository @Inject constructor(
 
     suspend fun setPlaylistsSortOption(optionKey: String) =
         userPreferencesRepository.setPlaylistsSortOption(optionKey)
+
+    suspend fun setPlaylistSearchEnabled(enabled: Boolean) =
+        userPreferencesRepository.setPlaylistSearchEnabled(enabled)
 
     suspend fun getPlaylistsOnce(): List<Playlist> {
         ensureMigratedIfNeeded()

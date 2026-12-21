@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Collage style</string>
+    <string name="collage_settings_styles_section">Style</string>
+    <string name="collage_settings_styles_summary">The arrangement of shapes in the Your Mix collage.</string>
+    <string name="collage_settings_motion_section">Motion</string>
+    <string name="collage_settings_spacing_section">Spacing</string>
+    <string name="collage_settings_options_section">Options</string>
+    <string name="collage_settings_classic_note">Classic keeps its own fixed layout, so spacing only applies to the shape styles.</string>
+    <string name="collage_settings_note">Shapes never touch, and a tap only plays the song on the shape you touch.</string>
+
+    <string name="collage_style_classic">Classic</string>
+    <string name="collage_style_cookie_garden">Cookie Garden</string>
+    <string name="collage_style_orbit">Orbit</string>
+    <string name="collage_style_pyramid">Pyramid</string>
+    <string name="collage_style_playground">Playground</string>
+    <string name="collage_style_cascade">Cascade</string>
+    <string name="collage_style_gallery">Gallery</string>
+    <string name="collage_style_confetti">Confetti</string>
+    <string name="collage_style_shapeshift">Shapeshift</string>
+    <string name="collage_style_flux">Flux</string>
+    <string name="collage_style_seesaw">Seesaw</string>
+
+    <string name="collage_motion_still">Still</string>
+    <string name="collage_motion_gentle">Gentle</string>
+    <string name="collage_motion_lively">Lively</string>
+    <string name="collage_motion_summary">Round shapes turn, others rock, breathe or morph, and Flux and Seesaw resize their grid as they move. Pauses when the app is in the background and stays still while system animations are off.</string>
+
+    <string name="collage_spacing_snug">Snug</string>
+    <string name="collage_spacing_balanced">Balanced</string>
+    <string name="collage_spacing_airy">Airy</string>
+    <string name="collage_spacing_summary">How much room sits between the shapes.</string>
+</resources>

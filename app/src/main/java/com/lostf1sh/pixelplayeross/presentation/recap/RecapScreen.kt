@@ -91,6 +91,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.presentation.utils.rememberSystemAnimationsEnabled
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapViewModel
 import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
@@ -198,7 +199,7 @@ private fun RecapStory(
     val scope = rememberCoroutineScope()
     val haptics = LocalHapticFeedback.current
 
-    val motionEnabled = rememberRecapMotionEnabled()
+    val motionEnabled = rememberSystemAnimationsEnabled()
     val touchExploration = rememberTouchExplorationEnabled()
     val autoAdvance = motionEnabled && !touchExploration
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()

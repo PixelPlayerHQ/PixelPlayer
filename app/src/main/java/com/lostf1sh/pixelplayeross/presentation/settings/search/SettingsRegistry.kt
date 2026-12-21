@@ -512,7 +512,39 @@ object SettingsRegistry {
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("collage", "home", "your mix", "pattern", "grid")
+                keywordsStatic = listOf("collage", "home", "your mix", "pattern", "grid", "shapes")
+            ),
+            // Rows of the collage page. createRoute(), not .route: the raw route already ends
+            // in "?highlightKey={highlightKey}".
+            SettingSpec(
+                id = "collage_style",
+                itemKey = "item_collage_style",
+                titleRes = R.string.collage_settings_styles_section,
+                subtitleRes = R.string.collage_settings_styles_summary,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.CollageSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("collage style", "shapes", "cookie", "orbit", "flux", "seesaw", "your mix")
+            ),
+            SettingSpec(
+                id = "collage_motion",
+                itemKey = "item_collage_motion",
+                titleRes = R.string.collage_settings_motion_section,
+                subtitleRes = R.string.collage_motion_summary,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.CollageSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("collage motion", "animation", "spin", "still", "lively", "gentle")
+            ),
+            SettingSpec(
+                id = "collage_spacing",
+                itemKey = "item_collage_spacing",
+                titleRes = R.string.collage_settings_spacing_section,
+                subtitleRes = R.string.collage_spacing_summary,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.CollageSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("collage spacing", "gap", "snug", "balanced", "airy")
             ),
             SettingSpec(
                 id = "appearance_collage_auto_rotate",
@@ -520,7 +552,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_auto_rotate_patterns_title,
                 subtitleRes = R.string.setcat_auto_rotate_patterns_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.CollageSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("rotate", "collage", "cycle", "shuffle patterns"),
                 getValue = { it.collageAutoRotate },

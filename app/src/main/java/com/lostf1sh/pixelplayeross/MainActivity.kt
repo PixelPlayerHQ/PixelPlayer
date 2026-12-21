@@ -783,6 +783,7 @@ class MainActivity : ComponentActivity() {
                 Screen.NowPlayingSettings.route,
                 Screen.BlurSettings.route,
                 Screen.ShuffleModeSettings.route,
+                Screen.PlaylistImport.route,
                 Screen.About.route,
                 Screen.Licenses.route,
                 Screen.Stats.route,

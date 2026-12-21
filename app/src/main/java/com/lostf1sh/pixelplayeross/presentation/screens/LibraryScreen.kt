@@ -1852,6 +1852,10 @@ fun LibraryScreen(
             showPlaylistCreationTypeDialog = false
             smartMixViewModel.open(SmartMixTarget.Library)
         },
+        onImportListSelected = {
+            showPlaylistCreationTypeDialog = false
+            navController.navigateSafely(Screen.PlaylistImport.route)
+        },
         onServerSelected = if (canCreateServerPlaylists) {
             {
                 showPlaylistCreationTypeDialog = false

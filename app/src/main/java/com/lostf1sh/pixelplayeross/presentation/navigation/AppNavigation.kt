@@ -507,6 +507,11 @@ fun AppNavigation(
                     }
                 }
             }
+            composable(route = Screen.PlaylistImport.route) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    com.lostf1sh.pixelplayeross.presentation.importer.PlaylistImportScreen(navController = navController)
+                }
+            }
             composable(route = Screen.ShuffleModeSettings.route) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
                     com.lostf1sh.pixelplayeross.presentation.screens.ShuffleModeSettingsScreen(

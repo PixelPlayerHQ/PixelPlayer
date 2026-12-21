@@ -508,6 +508,19 @@ fun AppNavigation(
                 }
             }
             composable(
+                route = Screen.ShuffleModeSettings.route,
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    com.lostf1sh.pixelplayeross.presentation.screens.ShuffleModeSettingsScreen(
+                        onBackClick = { navController.popBackStack() }
+                    )
+                }
+            }
+            composable(
                 route = Screen.EditTransition.route,
                 arguments = listOf(navArgument("playlistId") {
                     type = NavType.StringType

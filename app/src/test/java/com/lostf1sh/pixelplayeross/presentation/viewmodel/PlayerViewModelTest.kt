@@ -16,6 +16,7 @@ import com.lostf1sh.pixelplayeross.data.model.LibraryTabId
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
+import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
@@ -151,6 +152,8 @@ class PlayerViewModelTest {
         coEvery { mockUserPreferencesRepository.folderSongsSortOptionFlow } returns flowOf(SortOption.FolderSongTitleAZ.storageKey)
         coEvery { mockUserPreferencesRepository.persistentShuffleEnabledFlow } returns flowOf(false)
         coEvery { mockUserPreferencesRepository.isShuffleOnFlow } returns flowOf(false)
+        every { mockUserPreferencesRepository.shuffleModeFlow } returns flowOf(ShuffleMode.CURRENT_QUEUE)
+        every { mockUserPreferencesRepository.searchContinuousPlaybackFlow } returns flowOf(false)
         every { mockUserPreferencesRepository.repeatModeFlow } returns _repeatModeFlow
         coEvery { mockThemePreferencesRepository.playerThemePreferenceFlow } returns flowOf("Global")
         every { mockSyncManager.isSyncing } returns isSyncingFlow
@@ -600,7 +603,7 @@ class PlayerViewModelTest {
                 )
             }
             coEvery { mockMusicRepository.getRandomSongs(any()) } answers { songs.take(firstArg()) }
-            val queueStateHolder = QueueStateHolder()
+            val queueStateHolder = QueueStateHolder(mockk(relaxed = true))
             coEvery { mockQueueStateHolder.prepareShuffledQueueSuspending(any(), any(), any()) } coAnswers {
                 queueStateHolder.prepareShuffledQueueSuspending(firstArg(), secondArg(), thirdArg())
             }
@@ -805,6 +808,86 @@ class PlayerViewModelTest {
 
             assertEquals("音乐库", state.currentQueueSourceName)
             assertEquals(librarySongs.map { it.id }, state.currentPlaybackQueue.map { it.id })
+        }
+
+        @Test
+        fun `continuous search playback queues the results then the rest of the library once`() = runTest {
+            val song4 = song1.copy(id = "4", title = "Song 4")
+            val librarySongs = listOf(song1, song2, song3, song4)
+            every { mockLibraryStateHolder.allSongsById } returns MutableStateFlow(librarySongs.associateBy { it.id })
+            coEvery { mockMusicRepository.getSongIdsSorted(any(), any()) } returns listOf(1L, 2L, 3L, 4L)
+            every { mockUserPreferencesRepository.searchContinuousPlaybackFlow } returns flowOf(true)
+            // Even with shuffle kept on, the results play first, in search order.
+            every { mockUserPreferencesRepository.persistentShuffleEnabledFlow } returns flowOf(true)
+            stablePlayerStateFlow.value = StablePlayerState(isShuffleEnabled = true)
+            stubShuffledPlayback(librarySongs)
+            advanceUntilIdle()
+
+            playerViewModel.showAndPlaySearchSong(song2, listOf(song3, song2), "Search: song")
+            advanceUntilIdle()
+
+            val state = playerViewModel.playerUiState.value
+            assertEquals(listOf("3", "2", "1", "4"), state.currentPlaybackQueue.map { it.id })
+            assertEquals("Search: song", state.currentQueueSourceName)
+            verify { mockQueueStateHolder.setOriginalQueueOrder(listOf(song3, song2, song1, song4), any()) }
+        }
+
+        @Test
+        fun `search playback without continuation does not load the library`() = runTest {
+            stubShuffledPlayback(listOf(song1, song2))
+            advanceUntilIdle()
+
+            playerViewModel.showAndPlaySearchSong(song2, listOf(song1, song2), "Search: song")
+            advanceUntilIdle()
+
+            assertEquals(listOf("1", "2"), playerViewModel.playerUiState.value.currentPlaybackQueue.map { it.id })
+            coVerify(exactly = 0) { mockMusicRepository.getSongIdsSorted(any(), any()) }
+        }
+
+        @Test
+        fun `continuous search playback still plays the results when the library cannot load`() = runTest {
+            every { mockUserPreferencesRepository.searchContinuousPlaybackFlow } returns flowOf(true)
+            coEvery { mockMusicRepository.getSongIdsSorted(any(), any()) } throws IllegalStateException("Unavailable")
+            stubShuffledPlayback(listOf(song1, song2))
+            advanceUntilIdle()
+
+            playerViewModel.showAndPlaySearchSong(song1, listOf(song1, song2), "Search: song")
+            advanceUntilIdle()
+
+            assertEquals(listOf("1", "2"), playerViewModel.playerUiState.value.currentPlaybackQueue.map { it.id })
+        }
+
+        @Test
+        fun `other playback does not continue into the library`() = runTest {
+            every { mockUserPreferencesRepository.searchContinuousPlaybackFlow } returns flowOf(true)
+            stubShuffledPlayback(listOf(song1, song2))
+            advanceUntilIdle()
+
+            playerViewModel.playSongs(listOf(song1, song2), song1, "Album")
+            advanceUntilIdle()
+
+            assertEquals(listOf("1", "2"), playerViewModel.playerUiState.value.currentPlaybackQueue.map { it.id })
+            coVerify(exactly = 0) { mockMusicRepository.getSongIdsSorted(any(), any()) }
+        }
+
+        @Test
+        fun `whole library mode shuffles the library starting with a song of the list`() = runTest {
+            val library = listOf(song1, song2, song3)
+            every { mockUserPreferencesRepository.shuffleModeFlow } returns flowOf(ShuffleMode.WHOLE_LIBRARY)
+            coEvery { mockQueueStateHolder.libraryShuffleSource(song2) } returns library
+            coEvery {
+                mockQueueStateHolder.prepareShuffledQueueSuspending(library, true, null, song2)
+            } returns Pair(listOf(song2, song3, song1), song2)
+            every { mockContext.getString(R.string.shuffle_mode_library_queue_name) } returns "All songs"
+            stubShuffledPlayback(library)
+            advanceUntilIdle()
+
+            playerViewModel.playSongsShuffled(listOf(song2), "Album", playlistId = "album-playlist")
+            advanceUntilIdle()
+
+            val state = playerViewModel.playerUiState.value
+            assertEquals("All songs", state.currentQueueSourceName)
+            assertEquals(listOf("2", "3", "1"), state.currentPlaybackQueue.map { it.id })
         }
     }
 

@@ -184,7 +184,11 @@ fun EmbeddedQueuePane(
     val activeTimerDurationMinutes = playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
     val playCount = playerViewModel.playCount.collectAsStateWithLifecycle()
     val isEndOfTrackTimerActive = playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
-    val playbackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val currentSongPlaybackSpeed = playerViewModel.currentSongPlaybackSpeed.collectAsStateWithLifecycle()
+    val playbackSpeed = remember {
+        derivedStateOf { currentSongPlaybackSpeed.value ?: defaultPlaybackSpeed.value }
+    }
 
     BackHandler(enabled = isFabExpanded) {
         isFabExpanded = false
@@ -794,7 +798,11 @@ fun EmbeddedQueuePane(
         if (showSpeedSheet) {
             PlaybackSpeedBottomSheet(
                 speed = playbackSpeed.value,
-                onSpeedChange = settingsViewModel::setPlaybackSpeed,
+                currentSongOnly = currentSongPlaybackSpeed.value != null,
+                onSpeedChange = playerViewModel::setPlaybackSpeed,
+                onCurrentSongOnlyChange = { enabled ->
+                    playerViewModel.setPlaybackSpeedCurrentSongOnly(enabled, playbackSpeed.value)
+                },
                 onDismiss = { showSpeedSheet = false }
             )
         }

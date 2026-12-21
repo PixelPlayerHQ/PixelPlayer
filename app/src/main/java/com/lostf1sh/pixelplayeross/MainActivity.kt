@@ -728,6 +728,7 @@ class MainActivity : ComponentActivity() {
                 Screen.ArtistDetail.route,
                 Screen.DJSpace.route,
                 Screen.NavBarCrRad.route,
+                Screen.ShuffleModeSettings.route,
                 Screen.About.route,
                 Screen.Licenses.route,
                 Screen.Stats.route,

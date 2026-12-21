@@ -66,7 +66,7 @@ class NavidromeAccountsMigrationTest {
     }
 
     @Test
-    fun v1RuntimeArtifactsInstallTriggersFtsAndPragmas() = runBlocking {
+    fun v1RuntimeArtifactsInstallTriggersFtsAndPragmas(): Unit = runBlocking {
         val context: Context = ApplicationProvider.getApplicationContext()
         val database = Room.inMemoryDatabaseBuilder(context, PixelPlayerDatabase::class.java)
             .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())

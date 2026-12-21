@@ -169,9 +169,9 @@ sealed interface RecapSlide {
 
 /**
  * The story for [recap]: intro, minutes and summary always, every other slide only when it has
- * something to show and is not in [hiddenChapters]. The repository's "unknown" buckets are
- * grouping keys, never shown, and neither are the cloud source placeholders
- * ([GenreParser.isSourcePlaceholder]) among genres.
+ * something to show and is not in [hiddenChapters]. The repository already keeps its "unknown"
+ * buckets out of the rankings; the cloud source placeholders
+ * ([GenreParser.isSourcePlaceholder]) are dropped from genres here.
  *
  * @param artistImages picture per artist name, see [RecapArtistItem.imageUri].
  * @param hasMix whether the recap mix has any song still in the library.
@@ -188,7 +188,7 @@ internal fun buildRecapSlides(
     val totalMs = summary.totalDurationMs
 
     val artists = summary.topArtists
-        .filter { it.artist != PlaybackStatsRepository.UNKNOWN_ARTIST && it.totalDurationMs > 0L }
+        .filter { it.totalDurationMs > 0L }
         .take(RECAP_RANKING_SIZE)
         .map {
             RecapArtistItem(
@@ -199,7 +199,7 @@ internal fun buildRecapSlides(
             )
         }
     val albums = summary.topAlbums
-        .filter { it.album != PlaybackStatsRepository.UNKNOWN_ALBUM && it.totalDurationMs > 0L }
+        .filter { it.totalDurationMs > 0L }
         .take(RECAP_RANKING_SIZE)
         .map {
             RecapAlbumItem(
@@ -211,11 +211,7 @@ internal fun buildRecapSlides(
         }
     // Jellyfin and Navidrome songs without a genre are stored under the source's name.
     val genres = summary.topGenres
-        .filter {
-            it.genre != PlaybackStatsRepository.UNKNOWN_GENRE &&
-                !GenreParser.isSourcePlaceholder(it.genre) &&
-                it.totalDurationMs > 0L
-        }
+        .filter { !GenreParser.isSourcePlaceholder(it.genre) && it.totalDurationMs > 0L }
         .take(RECAP_RANKING_SIZE)
         .map {
             RecapGenreItem(

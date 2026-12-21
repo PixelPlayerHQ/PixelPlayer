@@ -126,6 +126,9 @@ class LyricsStateHolder @Inject constructor(
     fun loadLyricsForSong(song: Song, sourcePreference: LyricsSourcePreference) {
         loadingJob?.cancel()
         val targetSongId = song.id
+        if (_embeddedLyricsIssue.value?.songId != targetSongId) {
+            _embeddedLyricsIssue.value = null
+        }
         val request = song to sourcePreference
         pendingLoad = request
         lastLoadRequest = request
@@ -182,9 +185,11 @@ class LyricsStateHolder @Inject constructor(
 
         scope?.launch {
             userPreferencesRepository.setEmbeddedLyricsFallbackPolicy(choice)
-            lastLoadRequest
-                ?.takeIf { (song, _) -> song.id == issue.songId }
-                ?.let { (song, preference) -> loadLyricsForSong(song, preference) }
+            if (choice == EmbeddedLyricsFallbackPolicy.GO_ONLINE) {
+                lastLoadRequest
+                    ?.takeIf { (song, _) -> song.id == issue.songId }
+                    ?.let { (song, preference) -> loadLyricsForSong(song, preference) }
+            }
         }
     }
 

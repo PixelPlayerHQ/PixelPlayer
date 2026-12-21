@@ -69,6 +69,7 @@ import com.lostf1sh.pixelplayeross.data.service.player.AudioDecoderPolicy
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
 import com.lostf1sh.pixelplayeross.data.service.player.FadingPlayer
 import com.lostf1sh.pixelplayeross.data.service.player.MappingPlayer
+import com.lostf1sh.pixelplayeross.data.service.player.CircularQueuePlayer
 import com.lostf1sh.pixelplayeross.data.service.player.PreviousButtonPlayer
 import com.lostf1sh.pixelplayeross.data.service.player.TransitionController
 import com.lostf1sh.pixelplayeross.data.service.player.selectCanonicalCloudPlaybackUri
@@ -259,6 +260,8 @@ class MusicService : MediaLibraryService() {
     private var isManualShuffleEnabled = false
     private var persistentShuffleEnabled = false
     private var previousButtonBehavior = PreviousButtonBehavior.DEFAULT
+    @Volatile
+    private var circularQueuePlayback = false
     private var previousMainThreadExceptionHandler: Thread.UncaughtExceptionHandler? = null
     private val sleepTimerController by lazy {
         SleepTimerController(
@@ -357,6 +360,10 @@ class MusicService : MediaLibraryService() {
         replayGainProcessor.onTransitionFinished()
     }
 
+    private fun Player.unwrapCircularQueuePlayer(): Player {
+        return (this as? CircularQueuePlayer)?.innerPlayer ?: this
+    }
+
     private fun Player.unwrapPreviousButtonPlayer(): Player {
         return (this as? PreviousButtonPlayer)?.innerPlayer ?: this
     }
@@ -379,14 +386,18 @@ class MusicService : MediaLibraryService() {
             innerPlayer = fadingPlayer,
             context = this
         )
-        return PreviousButtonPlayer(
+        val previousButtonPlayer = PreviousButtonPlayer(
             innerPlayer = mappingPlayer,
             behaviorProvider = { previousButtonBehavior }
+        )
+        return CircularQueuePlayer(
+            innerPlayer = previousButtonPlayer,
+            enabledProvider = { circularQueuePlayback }
         )
     }
 
     private fun Player.unwrapSessionPlayer(): Player =
-        unwrapPreviousButtonPlayer().unwrapMappingPlayer().unwrapFadingPlayer()
+        unwrapCircularQueuePlayer().unwrapPreviousButtonPlayer().unwrapMappingPlayer().unwrapFadingPlayer()
 
     private fun publishMediaSessionPlayer(player: Player, logMessage: String) {
         val session = mediaSession ?: return
@@ -512,7 +523,9 @@ class MusicService : MediaLibraryService() {
 
         serviceScope.launch {
             userPreferencesRepository.circularQueuePlaybackFlow.collect { enabled ->
+                circularQueuePlayback = enabled
                 engine.circularQueuePlayback = enabled
+                mediaSession?.let { refreshMediaSessionUi(it) }
             }
         }
 

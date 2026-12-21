@@ -352,6 +352,88 @@ internal fun effectiveAudioOutputModeFor(
     else -> requested
 }
 
+internal enum class PlaybackRecoveryAction {
+    NONE,
+    FLOAT_FALLBACK,
+    FFMPEG_FALLBACK,
+    OFFLOAD_FALLBACK,
+    TRANSIENT_AUDIO_TRACK
+}
+
+/**
+ * Coordinates float-output fallback, decoder fallback, offload fallback, and transient AudioTrack
+ * retry state so a 16-bit fallback never immediately rebounds into failed float output, and
+ * transient retries reset once playback recovers or advances to a different track.
+ */
+internal class PlaybackErrorRecoveryState {
+    var floatOutputFailed: Boolean = false
+        private set
+    var floatFailureMediaId: String? = null
+        private set
+    var transientRecoveryMediaId: String? = null
+        private set
+
+    fun decideRecovery(
+        mediaId: String?,
+        builtOutputMode: AudioOutputMode,
+        error: PlaybackException,
+        audioOffloadActive: Boolean,
+        transitionRunning: Boolean,
+        tryFallbackToFfmpeg: () -> Boolean
+    ): PlaybackRecoveryAction {
+        if (builtOutputMode.usesFloatOutput && isFloatOutputRecoverableError(error.errorCode)) {
+            floatOutputFailed = true
+            floatFailureMediaId = mediaId
+            return PlaybackRecoveryAction.FLOAT_FALLBACK
+        }
+
+        val shouldClearFloatBlame =
+            floatOutputFailed && mediaId != null && mediaId == floatFailureMediaId
+
+        if (tryFallbackToFfmpeg()) {
+            return PlaybackRecoveryAction.FFMPEG_FALLBACK
+        }
+
+        if (audioOffloadActive && !transitionRunning && isOffloadRecoverableError(error.errorCode)) {
+            return PlaybackRecoveryAction.OFFLOAD_FALLBACK
+        }
+
+        if (mediaId != null && mediaId != transientRecoveryMediaId &&
+            isTransientAudioTrackRecoverableError(error)
+        ) {
+            transientRecoveryMediaId = mediaId
+            return PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK
+        }
+
+        if (shouldClearFloatBlame) {
+            // The standard path failed too and no recovery rebuild is running right now;
+            // clear float of blame so the next rebuild restores float instead of replaying now.
+            floatOutputFailed = false
+            floatFailureMediaId = null
+        }
+        return PlaybackRecoveryAction.NONE
+    }
+
+    fun onPlaybackStarted() {
+        transientRecoveryMediaId = null
+    }
+
+    fun onTrackChanged(newMediaId: String?) {
+        if (transientRecoveryMediaId != null && newMediaId != transientRecoveryMediaId) {
+            transientRecoveryMediaId = null
+        }
+    }
+
+    fun onOutputModeSelected() {
+        floatOutputFailed = false
+        floatFailureMediaId = null
+    }
+
+    fun resetTransient() {
+        transientRecoveryMediaId = null
+    }
+}
+
 /**
  * Manages two ExoPlayer instances (A and B) to enable seamless transitions.
  *
@@ -474,17 +556,17 @@ class DualPlayerEngine @Inject constructor(
     /** Output mode the master player was built with; see [effectiveAudioOutputModeFor]. */
     private var builtOutputMode = AudioOutputMode.SYSTEM_DEFAULT
     private var auxiliaryOutputMode = AudioOutputMode.SYSTEM_DEFAULT
-    private var floatOutputFailed = false
-    /** Track whose float playback failed; an error on it after the fallback clears float of blame. */
-    private var floatFailureMediaId: String? = null
-    /** Track already retried once after a transient AudioTrack error. */
-    private var transientRecoveryMediaId: String? = null
+    private val errorRecoveryState = PlaybackErrorRecoveryState()
     private var timeStretchRequested = false
     /** Speed/pitch a float player was asked for and could not play; its replacement starts with it. */
     private var pendingTimeStretch: PlaybackParameters? = null
     private var outputModeJob: Job? = null
     private val effectiveAudioOutputMode: AudioOutputMode
-        get() = effectiveAudioOutputModeFor(audioOutputMode, floatOutputFailed, timeStretchRequested)
+        get() = effectiveAudioOutputModeFor(
+            audioOutputMode,
+            errorRecoveryState.floatOutputFailed,
+            timeStretchRequested
+        )
 
     private data class PlayerRebuildState(
         val mediaItems: List<MediaItem>,
@@ -623,69 +705,74 @@ class DualPlayerEngine @Inject constructor(
             if (isPlaying) {
                 lastPlayingAtMs = SystemClock.elapsedRealtime()
                 cancelAudioOffloadFallback()
+                errorRecoveryState.onPlaybackStarted()
             }
         }
 
         override fun onPlayerError(error: PlaybackException) {
             val mediaId = playerA.currentMediaItem?.mediaId
-            if (builtOutputMode.usesFloatOutput && isFloatOutputRecoverableError(error.errorCode)) {
-                // Float output must never be the reason a track does not play.
-                Timber.tag("DualPlayerEngine").w(
-                    error,
-                    "Float output failed (%s); using the standard output for this session",
-                    error.errorCodeName
-                )
-                floatOutputFailed = true
-                floatFailureMediaId = mediaId
-                recoverByRebuilding(error, "Float output fallback (${error.errorCodeName})")
-                return
-            }
-            if (floatOutputFailed && mediaId != null && mediaId == floatFailureMediaId) {
-                // The standard path fails on it too, so the file is at fault. Float output comes
-                // back with the next rebuild rather than now, which would replay this error.
-                floatOutputFailed = false
-                floatFailureMediaId = null
-            }
-
-            if (error is ExoPlaybackException && error.type == ExoPlaybackException.TYPE_RENDERER) {
-                val mimeType = error.rendererFormat?.sampleMimeType
-                if (AudioDecoderPolicy.fallbackToExtensionRenderer(error.rendererName, mimeType)) {
+            var fallbackRendererName: String? = null
+            var fallbackMimeType: String? = null
+            val action = errorRecoveryState.decideRecovery(
+                mediaId = mediaId,
+                builtOutputMode = builtOutputMode,
+                error = error,
+                audioOffloadActive = audioOffloadEnabledForCurrentMode,
+                transitionRunning = transitionRunning,
+                tryFallbackToFfmpeg = {
+                    if (error is ExoPlaybackException && error.type == ExoPlaybackException.TYPE_RENDERER) {
+                        val mimeType = error.rendererFormat?.sampleMimeType
+                        if (AudioDecoderPolicy.fallbackToExtensionRenderer(error.rendererName, mimeType)) {
+                            fallbackRendererName = error.rendererName
+                            fallbackMimeType = mimeType
+                            true
+                        } else {
+                            false
+                        }
+                    } else {
+                        false
+                    }
+                }
+            )
+            when (action) {
+                PlaybackRecoveryAction.FLOAT_FALLBACK -> {
+                    // Float output must never be the reason a track does not play.
+                    Timber.tag("DualPlayerEngine").w(
+                        error,
+                        "Float output failed (%s); using the standard output for this session",
+                        error.errorCodeName
+                    )
+                    recoverByRebuilding(error, "Float output fallback (${error.errorCodeName})")
+                }
+                PlaybackRecoveryAction.FFMPEG_FALLBACK -> {
                     // The platform codec started and then failed, which Media3's decoder fallback
                     // does not cover. Rebuild at the same position so FFmpeg decodes this format
                     // from now on.
                     Timber.tag("DualPlayerEngine").w(
                         error,
                         "Platform decoder (%s) failed for %s; falling back to FFmpeg",
-                        error.rendererName,
-                        mimeType
+                        fallbackRendererName,
+                        fallbackMimeType
                     )
-                    recoverByRebuilding(error, "Platform decoder fallback to FFmpeg for $mimeType")
-                    return
+                    recoverByRebuilding(error, "Platform decoder fallback to FFmpeg for $fallbackMimeType")
                 }
-            }
-
-            if (audioOffloadEnabledForCurrentMode && !transitionRunning &&
-                isOffloadRecoverableError(error.errorCode)
-            ) {
-                Timber.tag("DualPlayerEngine").w(error, "Audio offload failed (%s); falling back", error.errorCodeName)
-                recoveredError = error
-                scope.launch {
-                    if (!isReleased) {
-                        disableAudioOffloadForSession(
-                            reason = "Playback error (${error.errorCodeName})",
-                            preserveExactPosition = true
-                        )
+                PlaybackRecoveryAction.OFFLOAD_FALLBACK -> {
+                    Timber.tag("DualPlayerEngine").w(error, "Audio offload failed (%s); falling back", error.errorCodeName)
+                    recoveredError = error
+                    scope.launch {
+                        if (!isReleased) {
+                            disableAudioOffloadForSession(
+                                reason = "Playback error (${error.errorCodeName})",
+                                preserveExactPosition = true
+                            )
+                        }
                     }
                 }
-                return
-            }
-
-            if (mediaId != null && mediaId != transientRecoveryMediaId &&
-                isTransientAudioTrackRecoverableError(error)
-            ) {
-                Timber.tag("DualPlayerEngine").w(error, "Transient AudioTrack error (%s); retrying", error.errorCodeName)
-                transientRecoveryMediaId = mediaId
-                recoverByRebuilding(error, "Transient AudioTrack recovery (${error.errorCodeName})")
+                PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK -> {
+                    Timber.tag("DualPlayerEngine").w(error, "Transient AudioTrack error (%s); retrying", error.errorCodeName)
+                    recoverByRebuilding(error, "Transient AudioTrack recovery (${error.errorCodeName})")
+                }
+                PlaybackRecoveryAction.NONE -> Unit
             }
         }
 
@@ -738,6 +825,7 @@ class DualPlayerEngine @Inject constructor(
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             lastMediaItemTransitionAtMs = SystemClock.elapsedRealtime()
             cancelAudioOffloadFallback()
+            errorRecoveryState.onTrackChanged(mediaItem?.mediaId)
             
             if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 cancelNext()
@@ -965,6 +1053,7 @@ class DualPlayerEngine @Inject constructor(
         outputModeJob?.cancel()
         timeStretchRequested = false
         pendingTimeStretch = null
+        errorRecoveryState.resetTransient()
 
         builtOutputMode = effectiveAudioOutputMode
         playerA = buildPlayer()
@@ -1781,8 +1870,7 @@ class DualPlayerEngine @Inject constructor(
         if (audioOutputMode == resolvedMode) return
         audioOutputMode = resolvedMode
         // Choosing a mode again is how the user retries float output after it failed.
-        floatOutputFailed = false
-        floatFailureMediaId = null
+        errorRecoveryState.onOutputModeSelected()
         rebuildPlayersPreservingMasterState("Audio output mode set to ${resolvedMode.storageKey}")
     }
 

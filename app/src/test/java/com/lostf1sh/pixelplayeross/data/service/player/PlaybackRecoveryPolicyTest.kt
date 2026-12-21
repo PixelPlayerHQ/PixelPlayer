@@ -80,6 +80,122 @@ class PlaybackRecoveryPolicyTest {
         assertThat(isTimeStretched(PlaybackParameters(1f, 0.9f))).isTrue()
     }
 
+    @Test
+    fun floatFallback_doesNotReboundBackToFloatWhenStandardRetryAlsoFails() {
+        val state = PlaybackErrorRecoveryState()
+        val writeError = error(PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED)
+
+        // Pass 1: float fails -> fall back to 16-bit.
+        assertThat(
+            state.decideRecovery(
+                mediaId = "track-1",
+                builtOutputMode = AudioOutputMode.PCM_FLOAT,
+                error = writeError,
+                audioOffloadActive = false,
+                transitionRunning = false,
+                tryFallbackToFfmpeg = { false }
+            )
+        ).isEqualTo(PlaybackRecoveryAction.FLOAT_FALLBACK)
+        assertThat(state.floatOutputFailed).isTrue()
+
+        // Pass 2: 16-bit fails with transient AudioTrack error -> retry stays on 16-bit, NOT float.
+        assertThat(
+            state.decideRecovery(
+                mediaId = "track-1",
+                builtOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
+                error = writeError,
+                audioOffloadActive = false,
+                transitionRunning = false,
+                tryFallbackToFfmpeg = { false }
+            )
+        ).isEqualTo(PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK)
+        assertThat(state.floatOutputFailed).isTrue()
+        assertThat(
+            effectiveAudioOutputModeFor(AudioOutputMode.PCM_FLOAT, state.floatOutputFailed, timeStretched = false)
+        ).isEqualTo(AudioOutputMode.SYSTEM_DEFAULT)
+
+        // Pass 3: 16-bit retry fails again -> no further recovery rebuild, float is now cleared of blame.
+        assertThat(
+            state.decideRecovery(
+                mediaId = "track-1",
+                builtOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
+                error = writeError,
+                audioOffloadActive = false,
+                transitionRunning = false,
+                tryFallbackToFfmpeg = { false }
+            )
+        ).isEqualTo(PlaybackRecoveryAction.NONE)
+        assertThat(state.floatOutputFailed).isFalse()
+    }
+
+    @Test
+    fun floatFallback_keepsStandardModeDuringFfmpegFallback() {
+        val state = PlaybackErrorRecoveryState()
+        val decodeError = error(PlaybackException.ERROR_CODE_DECODING_FAILED)
+
+        assertThat(
+            state.decideRecovery(
+                mediaId = "track-2",
+                builtOutputMode = AudioOutputMode.PCM_FLOAT,
+                error = decodeError,
+                audioOffloadActive = false,
+                transitionRunning = false,
+                tryFallbackToFfmpeg = { error("must not run on float fallback") }
+            )
+        ).isEqualTo(PlaybackRecoveryAction.FLOAT_FALLBACK)
+        assertThat(state.floatOutputFailed).isTrue()
+
+        assertThat(
+            state.decideRecovery(
+                mediaId = "track-2",
+                builtOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
+                error = decodeError,
+                audioOffloadActive = false,
+                transitionRunning = false,
+                tryFallbackToFfmpeg = { true }
+            )
+        ).isEqualTo(PlaybackRecoveryAction.FFMPEG_FALLBACK)
+        assertThat(state.floatOutputFailed).isTrue()
+
+        assertThat(
+            state.decideRecovery(
+                mediaId = "track-2",
+                builtOutputMode = AudioOutputMode.SYSTEM_DEFAULT,
+                error = decodeError,
+                audioOffloadActive = false,
+                transitionRunning = false,
+                tryFallbackToFfmpeg = { false }
+            )
+        ).isEqualTo(PlaybackRecoveryAction.NONE)
+        assertThat(state.floatOutputFailed).isFalse()
+    }
+
+    @Test
+    fun transientRecovery_resetsAfterPlaybackResumesOrTrackChanges() {
+        val state = PlaybackErrorRecoveryState()
+        val writeError = error(PlaybackException.ERROR_CODE_AUDIO_TRACK_WRITE_FAILED)
+
+        assertThat(
+            state.decideRecovery("track-1", AudioOutputMode.SYSTEM_DEFAULT, writeError, false, false) { false }
+        ).isEqualTo(PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK)
+        // Immediate repeated failure before playback resumes does not loop.
+        assertThat(
+            state.decideRecovery("track-1", AudioOutputMode.SYSTEM_DEFAULT, writeError, false, false) { false }
+        ).isEqualTo(PlaybackRecoveryAction.NONE)
+
+        // Once playback actually resumes, a later Bluetooth disconnect / route change recovers again.
+        state.onPlaybackStarted()
+        assertThat(
+            state.decideRecovery("track-1", AudioOutputMode.SYSTEM_DEFAULT, writeError, false, false) { false }
+        ).isEqualTo(PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK)
+
+        // Moving to another track and returning also clears the per-track latch.
+        state.onTrackChanged("track-2")
+        assertThat(
+            state.decideRecovery("track-1", AudioOutputMode.SYSTEM_DEFAULT, writeError, false, false) { false }
+        ).isEqualTo(PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK)
+    }
+
     private fun error(errorCode: Int, cause: Throwable? = null) =
         PlaybackException("playback failed", cause, errorCode)
 

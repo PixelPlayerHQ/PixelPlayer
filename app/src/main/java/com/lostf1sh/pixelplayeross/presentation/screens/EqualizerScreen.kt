@@ -350,6 +350,10 @@ fun EqualizerScreen(
                     editingPresetLabel = uiState.editingPresetLabel,
                     canUndo = uiState.canUndo,
                     isComparingOriginal = uiState.isComparingOriginal,
+                    anyEffectEnabled = uiState.isEnabled ||
+                        uiState.bassBoostEnabled ||
+                        uiState.virtualizerEnabled ||
+                        uiState.loudnessEnhancerEnabled,
                     onEnableEqualizer = { equalizerViewModel.setEnabled(true) },
                     onBandLevelChanged = { bandId, level ->
                         equalizerViewModel.setBandLevel(bandId, level)
@@ -605,6 +609,7 @@ private fun BandSlidersSection(
     editingPresetLabel: String?,
     canUndo: Boolean,
     isComparingOriginal: Boolean,
+    anyEffectEnabled: Boolean,
     onEnableEqualizer: () -> Unit,
     onBandLevelChanged: (Int, Int) -> Unit,
     onBandEditFinished: () -> Unit,
@@ -751,6 +756,8 @@ private fun BandSlidersSection(
             Spacer(modifier = Modifier.height(10.dp))
 
             EditorToolsRow(
+                isEnabled = isEnabled,
+                anyEffectEnabled = anyEffectEnabled,
                 canUndo = canUndo,
                 isComparingOriginal = isComparingOriginal,
                 onUndo = onUndo,
@@ -845,6 +852,8 @@ private fun BandSlidersSection(
 /** Undo, reset curve and hold-to-compare for the curve being edited. */
 @Composable
 private fun EditorToolsRow(
+    isEnabled: Boolean,
+    anyEffectEnabled: Boolean,
     canUndo: Boolean,
     isComparingOriginal: Boolean,
     onUndo: () -> Unit,
@@ -856,10 +865,10 @@ private fun EditorToolsRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FilledTonalIconButton(onClick = onUndo, enabled = canUndo) {
+        FilledTonalIconButton(onClick = onUndo, enabled = isEnabled && canUndo) {
             Icon(Icons.AutoMirrored.Rounded.Undo, contentDescription = stringResource(R.string.eq_editor_undo))
         }
-        FilledTonalIconButton(onClick = onResetCurve) {
+        FilledTonalIconButton(onClick = onResetCurve, enabled = isEnabled) {
             Icon(Icons.Rounded.RestartAlt, contentDescription = stringResource(R.string.eq_editor_reset_curve))
         }
 
@@ -868,15 +877,28 @@ private fun EditorToolsRow(
             if (isComparingOriginal) R.string.eq_editor_compare_state_original else R.string.eq_editor_compare_state_adjusted
         )
         val latestOnCompare by rememberUpdatedState(onCompareOriginal)
+        val latestAnyEffectEnabled by rememberUpdatedState(anyEffectEnabled)
+        val compareContainerColor = when {
+            isComparingOriginal -> MaterialTheme.colorScheme.primary
+            anyEffectEnabled -> MaterialTheme.colorScheme.secondaryContainer
+            else -> MaterialTheme.colorScheme.surfaceContainerHighest
+        }
+        val compareContentColor = when {
+            isComparingOriginal -> MaterialTheme.colorScheme.onPrimary
+            anyEffectEnabled -> MaterialTheme.colorScheme.onSecondaryContainer
+            else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+        }
         Surface(
-            color = if (isComparingOriginal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = if (isComparingOriginal) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSecondaryContainer,
+            color = compareContainerColor,
+            contentColor = compareContentColor,
             shape = CircleShape,
             modifier = Modifier
                 .heightIn(min = 40.dp)
-                .pointerInput(Unit) {
+                .pointerInput(anyEffectEnabled) {
+                    if (!anyEffectEnabled) return@pointerInput
                     detectTapGestures(
                         onPress = {
+                            if (!latestAnyEffectEnabled) return@detectTapGestures
                             latestOnCompare(true)
                             try {
                                 tryAwaitRelease()
@@ -890,9 +912,11 @@ private fun EditorToolsRow(
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     stateDescription = compareState
-                    onClick(label = compareLabel) {
-                        latestOnCompare(!isComparingOriginal)
-                        true
+                    if (anyEffectEnabled) {
+                        onClick(label = compareLabel) {
+                            latestOnCompare(!isComparingOriginal)
+                            true
+                        }
                     }
                 }
         ) {

@@ -71,9 +71,10 @@ class AudioBookmarkRepositoryImpl @Inject constructor(
 
     /**
      * The id of the library song titled [songTitle] by [artistName], or null without a confident
-     * match. Bookmarks store the display artist, which joins a multi-artist song's artists with
-     * ", " where the library's artist column keeps the tag as written ("A feat. B"). So when the
-     * title and artist match nothing, the songs with that title are checked by display artist.
+     * match. Bookmarks store the display artist at the time they were saved: the original credit
+     * plus title-only guests now, or the parsed artists joined with ", " in earlier releases,
+     * while the library's artist column keeps the tag as written ("A feat. B"). So when the title
+     * and artist match nothing, the songs with that title are checked against both forms.
      */
     private suspend fun matchSong(
         library: BackupSongResolver.Library,
@@ -86,7 +87,13 @@ class AudioBookmarkRepositoryImpl @Inject constructor(
         val titled = library.songIdsTitled(songTitle)
         if (titled.isEmpty()) return null
         return songResolver.songsFor(titled).values
-            .filter { songResolver.sameTag(it.displayArtist, artistName) }
+            .filter { song ->
+                songResolver.sameTag(song.displayArtist, artistName) ||
+                    songResolver.sameTag(
+                        song.artists.sortedByDescending { it.isPrimary }.joinToString(", ") { it.name },
+                        artistName
+                    )
+            }
             .singleOrNull()
             ?.id
     }

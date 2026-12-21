@@ -11,6 +11,8 @@ import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.LyricsSearchResult
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.repository.NoLyricsFoundException
+import com.lostf1sh.pixelplayeross.utils.EmbeddedLyricsInspector
+import com.lostf1sh.pixelplayeross.utils.EmbeddedLyricsIssueKind
 import com.lostf1sh.pixelplayeross.utils.LyricsImportSecurity
 import com.lostf1sh.pixelplayeross.utils.LyricsImportValidationResult
 import com.lostf1sh.pixelplayeross.utils.LyricsUtils
@@ -199,12 +201,12 @@ class LyricsStateHolder @Inject constructor(
             val localSourceChecks: List<suspend () -> Pair<String, Int>?> = when (sourcePreference) {
                 LyricsSourcePreference.API_FIRST -> emptyList()
                 LyricsSourcePreference.EMBEDDED_FIRST -> listOf(
-                    { readEmbeddedLyricsFromFile(song)?.let { it to R.string.lyrics_embedded_already_available } },
+                    { readEmbeddedLyrics(song, contextHelper)?.let { it to R.string.lyrics_embedded_already_available } },
                     { readLocalLyricsFile(song)?.let { it to R.string.local_lrc_already_available } }
                 )
                 LyricsSourcePreference.LOCAL_FIRST -> listOf(
                     { readLocalLyricsFile(song)?.let { it to R.string.local_lrc_already_available } },
-                    { readEmbeddedLyricsFromFile(song)?.let { it to R.string.lyrics_embedded_already_available } }
+                    { readEmbeddedLyrics(song, contextHelper)?.let { it to R.string.lyrics_embedded_already_available } }
                 )
             }
 
@@ -344,18 +346,35 @@ class LyricsStateHolder @Inject constructor(
         return !lyrics.synced.isNullOrEmpty() || !lyrics.plain.isNullOrEmpty()
     }
 
-    private fun readEmbeddedLyricsFromFile(song: Song): String? {
-        song.lyrics
-            ?.trim()
-            ?.takeIf { it.isNotBlank() }
-            ?.let { return it }
+    /**
+     * The song's usable embedded lyrics text, or null. When the tag is there but unreadable the
+     * user is told why it was skipped, instead of the search silently moving on.
+     */
+    private suspend fun readEmbeddedLyrics(song: Song, contextHelper: (Int) -> String): String? =
+        when (val inspected = inspectEmbeddedLyrics(song)) {
+            is EmbeddedLyricsInspector.Result.Usable -> inspected.rawText.trim()
+            is EmbeddedLyricsInspector.Result.Unusable -> {
+                val messageResId = if (inspected.kind == EmbeddedLyricsIssueKind.CORRUPTED) {
+                    R.string.lyrics_embedded_unreadable_damaged
+                } else {
+                    R.string.lyrics_embedded_unreadable_format
+                }
+                _messageEvents.emit(contextHelper(messageResId))
+                null
+            }
+            EmbeddedLyricsInspector.Result.Absent -> null
+        }
 
-        return runCatching {
-            AudioMetadataReader.read(File(song.path))
-                ?.lyrics
-                ?.trim()
-                ?.takeIf { it.isNotBlank() }
-        }.getOrNull()
+    /** The lyrics stored for the song from its tag, falling back to the tag fields of its file. */
+    private fun inspectEmbeddedLyrics(song: Song): EmbeddedLyricsInspector.Result {
+        val stored = song.lyrics
+            ?.takeIf { it.isNotBlank() }
+            ?.let { EmbeddedLyricsInspector.inspect(mapOf("LYRICS" to arrayOf(it))) }
+        if (stored is EmbeddedLyricsInspector.Result.Usable) return stored
+
+        val fromFile = EmbeddedLyricsInspector.inspect(AudioMetadataReader.readLyricsFields(File(song.path)))
+        // A file that can no longer be read says nothing about the stored copy being broken.
+        return if (fromFile == EmbeddedLyricsInspector.Result.Absent && stored != null) stored else fromFile
     }
 
     private fun readLocalLyricsFile(song: Song): String? {

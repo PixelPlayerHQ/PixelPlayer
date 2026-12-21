@@ -222,14 +222,20 @@ internal object TtmlLyricsParser {
 
     private fun serializeTimedSpan(element: Element, extras: ParagraphExtras?): String {
         val content = normalizeInlineText(serializeChildren(element, extras))
-        if (content.isBlank()) return ""
+        // A separator may have a (even timed) span of its own. Keep the space so the words
+        // around it stay apart, without making a timed word out of whitespace alone.
+        if (content.isBlank()) return content
         val beginMs = parseTimeExpression(element.getAttribute("begin")) ?: return content
         // The closing tag tells the highlight when this syllable stops being sung.
         val endTag = parseTimeExpression(element.getAttribute("end"))
             ?.takeIf { it > beginMs }
             ?.let { "<${formatLrcTimestamp(it)}>" }
             .orEmpty()
-        return "<${formatLrcTimestamp(beginMs)}>$content$endTag"
+        // Spaces at the edges go outside the tags, so they merge with a neighbouring separator
+        // instead of doubling once the tags are stripped for display.
+        val leading = if (content.startsWith(' ')) " " else ""
+        val trailing = if (content.endsWith(' ')) " " else ""
+        return "$leading<${formatLrcTimestamp(beginMs)}>${content.trim(' ')}$endTag$trailing"
     }
 
     private fun String.withoutRedundantEndTags(): String = replace(REDUNDANT_END_TAG_REGEX, "$2")
@@ -243,7 +249,7 @@ internal object TtmlLyricsParser {
     private fun StringBuilder.appendSegment(segment: String) {
         if (segment.isBlank()) return
         if (isNotEmpty()) append(' ')
-        append(segment)
+        append(segment.trim(' '))
     }
 
     private fun localNameOf(element: Element): String {
@@ -263,9 +269,8 @@ internal object TtmlLyricsParser {
             }
 
         if (cleaned.isEmpty()) return ""
-        if (cleaned.all { it.isWhitespace() }) {
-            return if (cleaned.any { it == '\n' || it == '\t' }) "" else " "
-        }
+        // XML line breaks and tabs between spans separate words too; dropping them joins words.
+        if (cleaned.all { it.isWhitespace() }) return " "
 
         return cleaned.replace(Regex("\\s+"), " ")
     }

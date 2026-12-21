@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">This file has lyrics saved inside it, but in a format PixelPlayer can\'t read, so they were skipped.</string>
+    <string name="lyrics_embedded_unreadable_damaged">This file has lyrics saved inside it, but the data looks damaged, so they were skipped.</string>
+</resources>

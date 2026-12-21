@@ -1,6 +1,5 @@
 package com.lostf1sh.pixelplayeross.presentation.components.subcomps
 
-import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -11,6 +10,7 @@ import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.lostf1sh.pixelplayeross.presentation.utils.rememberLoopingPhase
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -43,17 +43,8 @@ fun SineWaveLine(
     samples: Int = 400,
     cap: StrokeCap = StrokeCap.Round
 ) {
-    val animatedPhaseState: State<Float>? = if (animate == true) {
-        val infiniteTransition = rememberInfiniteTransition(label = "SineWaveAnimation")
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 2f * PI.toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = animationDurationMillis, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "phaseAnimation"
-        )
+    val animatedPhaseState: FloatState? = if (animate == true) {
+        rememberLoopingPhase(running = true, periodMillis = animationDurationMillis)
     } else {
         null
     }
@@ -87,7 +78,7 @@ fun SineWaveLine(
             onDrawBehind {
                 if (size.width <= 0f || samples < 2) return@onDrawBehind
                 if (animatedPhaseState != null) {
-                    fillWavePath(animatedPhaseState.value)
+                    fillWavePath(animatedPhaseState.floatValue * 2f * PI.toFloat())
                 }
                 drawPath(
                     path = path,

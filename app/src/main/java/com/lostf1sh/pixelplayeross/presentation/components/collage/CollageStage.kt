@@ -20,7 +20,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,6 +38,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.lostf1sh.pixelplayeross.data.preferences.CollageMotion
 import com.lostf1sh.pixelplayeross.data.preferences.CollageSpacing
+import com.lostf1sh.pixelplayeross.presentation.utils.advanceOnDecorativeFrames
 import kotlin.math.PI
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -57,7 +57,9 @@ private const val SPIN_DEGREES_PER_SECOND = 12f
 
 /**
  * One clock for everything that moves, in seconds. It only runs while [running] and the screen is
- * resumed, and accumulates its own delta, so pausing never makes a piece jump. The value is a
+ * resumed, and accumulates its own delta, so pausing never makes a piece jump. It ticks 60 times a
+ * second however fast the display is, on the same frames as the other decorative animations: a
+ * collage nobody touches must not keep the whole screen drawing at 120 fps. The value is a
  * plain state read from graphics layers and layout blocks: ticking it redraws or relays out the
  * pieces but never recomposes anything.
  */
@@ -68,11 +70,9 @@ internal fun rememberCollageClock(running: Boolean): () -> Float {
     LaunchedEffect(running, owner) {
         if (!running) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            var last = withFrameNanos { it }
-            while (true) {
-                val now = withFrameNanos { it }
-                time.floatValue += (now - last) / 1_000_000_000f
-                last = now
+            advanceOnDecorativeFrames { elapsedNanos ->
+                time.floatValue += elapsedNanos / 1_000_000_000f
+                true
             }
         }
     }

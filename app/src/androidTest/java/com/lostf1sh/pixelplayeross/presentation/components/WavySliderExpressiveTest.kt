@@ -84,9 +84,8 @@ class WavySliderExpressiveTest {
     }
 
     /**
-     * Pausing must leave the wave flat and the slider idle. When the indicator was fed the animated
-     * amplitude it settled on a tiny residual wave after a pause, and its wave offset animation then
-     * redrew the paused player on every frame.
+     * Pausing must leave the wave flat and the slider idle. A wave that settled on a tiny residual
+     * amplitude once kept redrawing the paused player on every frame.
      */
     @Test
     fun stopsRedrawingAfterPause() {
@@ -123,9 +122,8 @@ class WavySliderExpressiveTest {
     }
 
     /**
-     * A paused slider must also stop the indicator's wave offset animation. Even with the wave flat
-     * and nothing redrawn, it wrote state on every frame and kept the main thread waking at the
-     * display refresh rate.
+     * A paused slider must also stop moving its wave. Even with the wave flat and nothing redrawn,
+     * writing the phase on every frame would keep the main thread waking at the display refresh rate.
      */
     @Test
     fun stopsAnimatingAfterPauseAndResumesOnPlay() {
@@ -145,9 +143,9 @@ class WavySliderExpressiveTest {
     }
 
     /**
-     * Stopping the wave snaps its phase back to 0, so it must wait until the indicator has flattened
-     * the wave or the paused slider visibly jumps. Pausing right after resuming is the slowest case:
-     * the indicator finishes growing the wave before it starts flattening it.
+     * The wave must keep moving until it is flat, or the paused slider visibly freezes and then
+     * shrinks in place. Pausing right after resuming is the slowest case: the wave finishes growing
+     * before it starts to flatten.
      */
     @Test
     fun stopsAnimatingOnlyOnceTheWaveIsFlat() {
@@ -161,22 +159,18 @@ class WavySliderExpressiveTest {
         composeRule.runOnUiThread { isPlaying = false }
 
         var stopFrame = -1
-        var previousImage = captureSlider()
-        var lastImageBeforeStop: Bitmap? = null
+        var imageAtStop: Bitmap? = null
         for (frame in 0 until 150) {
-            val movedWave = waveOffsetWritesDuring { advanceFrames(1) } > 0
-            val image = captureSlider()
-            if (movedWave) {
+            if (waveOffsetWritesDuring { advanceFrames(1) } > 0) {
                 stopFrame = frame
-                lastImageBeforeStop = previousImage
+                imageAtStop = captureSlider()
             }
-            previousImage = image
         }
 
         // Stopped, with frames to spare to confirm it stayed stopped.
         assertThat(stopFrame).isAtLeast(1)
         assertThat(stopFrame).isAtMost(140)
-        assertThat(visiblyChangedPixels(lastImageBeforeStop!!, previousImage)).isEqualTo(0)
+        assertThat(visiblyChangedPixels(imageAtStop!!, captureSlider())).isEqualTo(0)
     }
 
     private fun setPlayingSlider(isPlaying: () -> Boolean) {
@@ -220,8 +214,8 @@ class WavySliderExpressiveTest {
     private fun stateWritesDuring(block: () -> Unit): Int = countWrites({ true }, block)
 
     /**
-     * Counts writes to the indicator's wave offset, the only float state the slider writes while
-     * its value holds still. Its amplitude animations write object states instead.
+     * Counts writes to the wave's phase, the only float state the slider writes while its value
+     * holds still. Its amplitude animations write object states instead.
      */
     private fun waveOffsetWritesDuring(block: () -> Unit): Int =
         countWrites({ it is MutableFloatState }, block)

@@ -1,8 +1,5 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,15 +27,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -55,13 +46,12 @@ import com.lostf1sh.pixelplayeross.data.preferences.PlayPauseShapeStyle
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTopBarState
 import com.lostf1sh.pixelplayeross.presentation.components.player.seekbar.SeekbarStyleViewModel
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
-import kotlin.math.roundToInt
-import kotlinx.coroutines.launch
 
 /**
  * Everything that shapes the full-screen player, split out of the Appearance page.
@@ -81,59 +71,21 @@ fun NowPlayingSettingsScreen(
     val seekbarStyle by seekbarStyleViewModel.seekbarStyle.collectAsStateWithLifecycle()
 
     val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 64.dp + statusBarHeight
     val maxTopBarHeight = 180.dp
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-
-    LaunchedEffect(minTopBarHeightPx, maxTopBarHeightPx) {
-        val clamped = topBarHeight.value.coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-        if (clamped != topBarHeight.value) topBarHeight.snapTo(clamped)
-    }
-    val collapseFraction = 1f - (
-        (topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)
-        ).coerceIn(0f, 1f)
-
-    val nestedScrollConnection = remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val scrollingUp = available.y < 0f
-                if (!scrollingUp && (
-                        lazyListState.firstVisibleItemIndex > 0 ||
-                            lazyListState.firstVisibleItemScrollOffset > 0
-                        )
-                ) return Offset.Zero
-
-                val previous = topBarHeight.value
-                val next = (previous + available.y).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = next - previous
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(next) }
-                }
-                return if (scrollingUp && next == minTopBarHeightPx) Offset.Zero else Offset(0f, consumed)
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val canExpand = lazyListState.firstVisibleItemIndex == 0 &&
-                lazyListState.firstVisibleItemScrollOffset == 0
-            val expand = canExpand && topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2f
-            topBarHeight.animateTo(
-                targetValue = if (expand) maxTopBarHeightPx else minTopBarHeightPx,
-                animationSpec = spring(stiffness = Spring.StiffnessMedium)
-            )
-        }
-    }
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = lazyListState,
+        minHeight = minTopBarHeight,
+        maxHeight = maxTopBarHeight
+    )
+    val collapseFraction = topBarState.collapseFraction
+    val nestedScrollConnection = topBarState.nestedScrollConnection
 
     Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarHeight.value.toDp() }
+        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
 
         LazyColumn(
             state = lazyListState,

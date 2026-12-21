@@ -1,9 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -48,16 +45,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -77,15 +70,14 @@ import com.lostf1sh.pixelplayeross.data.preferences.MAX_LYRICS_FONT_SIZE_SP
 import com.lostf1sh.pixelplayeross.data.preferences.MIN_LYRICS_FONT_SIZE_SP
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTopBarState
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSyncedSliderState
 import com.lostf1sh.pixelplayeross.presentation.components.withLyricsFontSize
 import com.lostf1sh.pixelplayeross.presentation.settings.search.LocalSettingsHighlightTarget
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 private const val MIN_LYRICS_BLUR_STRENGTH = 0.1f
 private const val MAX_LYRICS_BLUR_STRENGTH = 2f
@@ -106,56 +98,18 @@ fun LyricsSettingsScreen(
     var showClearLyricsDialog by remember { mutableStateOf(false) }
 
     val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
 
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val minTopBarHeight = 64.dp + statusBarHeight
     val maxTopBarHeight = 180.dp
-    val minTopBarHeightPx = with(density) { minTopBarHeight.toPx() }
-    val maxTopBarHeightPx = with(density) { maxTopBarHeight.toPx() }
-    val topBarHeight = remember { Animatable(maxTopBarHeightPx) }
-
-    LaunchedEffect(minTopBarHeightPx, maxTopBarHeightPx) {
-        val clamped = topBarHeight.value.coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-        if (clamped != topBarHeight.value) topBarHeight.snapTo(clamped)
-    }
-    val collapseFraction = 1f - (
-        (topBarHeight.value - minTopBarHeightPx) / (maxTopBarHeightPx - minTopBarHeightPx)
-        ).coerceIn(0f, 1f)
-
-    val nestedScrollConnection = remember(minTopBarHeightPx, maxTopBarHeightPx) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                val scrollingUp = available.y < 0f
-                if (!scrollingUp && (
-                        lazyListState.firstVisibleItemIndex > 0 ||
-                            lazyListState.firstVisibleItemScrollOffset > 0
-                        )
-                ) return Offset.Zero
-
-                val previous = topBarHeight.value
-                val next = (previous + available.y).coerceIn(minTopBarHeightPx, maxTopBarHeightPx)
-                val consumed = next - previous
-                if (consumed.roundToInt() != 0) {
-                    coroutineScope.launch { topBarHeight.snapTo(next) }
-                }
-                return if (scrollingUp && next == minTopBarHeightPx) Offset.Zero else Offset(0f, consumed)
-            }
-        }
-    }
-
-    LaunchedEffect(lazyListState.isScrollInProgress) {
-        if (!lazyListState.isScrollInProgress) {
-            val canExpand = lazyListState.firstVisibleItemIndex == 0 &&
-                lazyListState.firstVisibleItemScrollOffset == 0
-            val expand = canExpand && topBarHeight.value > (minTopBarHeightPx + maxTopBarHeightPx) / 2f
-            topBarHeight.animateTo(
-                targetValue = if (expand) maxTopBarHeightPx else minTopBarHeightPx,
-                animationSpec = spring(stiffness = Spring.StiffnessMedium)
-            )
-        }
-    }
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = lazyListState,
+        minHeight = minTopBarHeight,
+        maxHeight = maxTopBarHeight
+    )
+    val collapseFraction = topBarState.collapseFraction
+    val nestedScrollConnection = topBarState.nestedScrollConnection
 
     // The rows live in separate lazy items, so bring the target's item into composition
     // first; the row then scrolls itself clear of the bars. Skipped once the highlight was
@@ -175,7 +129,7 @@ fun LyricsSettingsScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarHeight.value.toDp() }
+        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),

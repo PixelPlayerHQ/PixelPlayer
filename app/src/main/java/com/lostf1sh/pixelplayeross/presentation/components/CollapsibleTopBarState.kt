@@ -76,6 +76,12 @@ fun rememberCollapsibleTopBarState(
 
     val topBarHeight = remember { Animatable(maxHeightPx) }
 
+    // A hidden status bar shrinks minHeightPx; pull the bar back into range when it returns.
+    LaunchedEffect(minHeightPx, maxHeightPx) {
+        val clamped = topBarHeight.value.coerceIn(minHeightPx, maxHeightPx)
+        if (clamped != topBarHeight.value) topBarHeight.snapTo(clamped)
+    }
+
     val nestedScrollConnection = remember(lazyListState, minHeightPx, maxHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {

@@ -46,8 +46,11 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import com.theveloper.pixelplay.presentation.viewmodel.sortSongsForFolderView
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ViewList
 import androidx.compose.material.icons.filled.Album
@@ -611,13 +614,17 @@ fun LibraryScreen(
     var isMinDelayActive by remember { mutableStateOf(false) }
     var refreshGeneration by remember { mutableStateOf(0) }
 
-    val onRefresh: () -> Unit = remember(scope, syncManager) {
-        {
+    val triggerRefresh: (String?) -> Unit = remember(scope, syncManager) {
+        { targetFolderPath ->
             val currentRefreshGeneration = refreshGeneration + 1
             refreshGeneration = currentRefreshGeneration
             isMinDelayActive = true
             isRefreshing = true
-            syncManager.incrementalSync()
+            if (!targetFolderPath.isNullOrBlank()) {
+                syncManager.syncFolder(targetFolderPath)
+            } else {
+                syncManager.incrementalSync()
+            }
             scope.launch {
                 kotlinx.coroutines.delay(PULL_REFRESH_MIN_VISIBLE_MS)
                 if (currentRefreshGeneration != refreshGeneration) return@launch
@@ -641,6 +648,10 @@ fun LibraryScreen(
                 isRefreshing = false
             }
         }
+    }
+
+    val onRefresh: () -> Unit = remember(triggerRefresh) {
+        { triggerRefresh(null) }
     }
 
     LaunchedEffect(isFetchingChanges) {
@@ -1656,17 +1667,31 @@ fun LibraryScreen(
                                                 )
                                             },
                                             onPlaySong = { song, queue ->
+                                                val folderName = currentFolder?.name ?: defaultFolderName
+                                                val folderPath = currentFolder?.path
+                                                val folderPlaylistId = folderPath?.let {
+                                                    "${PlaylistViewModel.FOLDER_PLAYLIST_PREFIX}${Uri.encode(it)}"
+                                                }
+                                                if (folderPath != null) {
+                                                    playerViewModel.setActiveFolderQueueContext(
+                                                        folderPath = folderPath,
+                                                        includeSubfolders = false,
+                                                        queueName = folderName,
+                                                        playlistId = folderPlaylistId
+                                                    )
+                                                }
                                                 playerViewModel.showAndPlaySong(
-                                                    song,
-                                                    queue,
-                                                    currentFolder?.name ?: defaultFolderName
+                                                    song = song,
+                                                    contextSongs = queue,
+                                                    queueName = folderName,
+                                                    playlistId = folderPlaylistId
                                                 )
                                             },
                                             onMoreOptionsClick = stableOnMoreOptionsClick,
                                             isPlaylistView = playerUiState.isFoldersPlaylistView,
                                             currentSortOption = playerUiState.currentFolderSortOption,
                                             isRefreshing = isRefreshing,
-                                            onRefresh = onRefresh,
+                                            onRefresh = { triggerRefresh(currentFolder?.path) },
                                             isSelectionMode = isSelectionMode,
                                             selectedSongIds = selectedSongIds,
                                             onSongLongPress = onSongLongPress,
@@ -3032,11 +3057,32 @@ fun LibraryFoldersTab(
                 }
 
                 itemsToShow.isEmpty() && songsToShow.isEmpty() -> {
-                    LibraryExpressiveEmptyState(
-                        tabId = LibraryTabId.FOLDERS,
-                        storageFilter = StorageFilter.OFFLINE,
-                        bottomBarHeight = bottomBarHeight
-                    )
+                    val emptyPullToRefreshState = rememberPullToRefreshState()
+                    PullToRefreshBox(
+                        isRefreshing = isRefreshing,
+                        onRefresh = onRefresh,
+                        state = emptyPullToRefreshState,
+                        modifier = Modifier.fillMaxSize(),
+                        indicator = {
+                            PullToRefreshDefaults.LoadingIndicator(
+                                state = emptyPullToRefreshState,
+                                isRefreshing = isRefreshing,
+                                modifier = Modifier.align(Alignment.TopCenter)
+                            )
+                        }
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState())
+                        ) {
+                            LibraryExpressiveEmptyState(
+                                tabId = LibraryTabId.FOLDERS,
+                                storageFilter = StorageFilter.OFFLINE,
+                                bottomBarHeight = bottomBarHeight
+                            )
+                        }
+                    }
                 }
 
                 else -> {
@@ -3240,21 +3286,6 @@ private fun sortMusicFoldersByOption(folders: List<MusicFolder>, sortOption: Sor
         else -> folders.sortedWith(
             compareBy<MusicFolder> { it.name.lowercase() }
                 .thenBy { it.path }
-        )
-    }
-}
-
-private fun sortSongsForFolderView(songs: List<Song>, sortOption: SortOption): List<Song> {
-    return when (sortOption) {
-        SortOption.FolderNameZA -> songs.sortedWith(
-            compareByDescending<Song> { it.title.lowercase() }
-                .thenBy { it.artist.lowercase() }
-                .thenBy { it.id }
-        )
-        else -> songs.sortedWith(
-            compareBy<Song> { it.title.lowercase() }
-                .thenBy { it.artist.lowercase() }
-                .thenBy { it.id }
         )
     }
 }

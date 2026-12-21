@@ -14,7 +14,11 @@ import com.theveloper.pixelplay.data.model.SortOption
 import com.theveloper.pixelplay.data.playlist.M3uManager
 import com.theveloper.pixelplay.data.preferences.PlaylistPreferencesRepository
 import com.theveloper.pixelplay.data.repository.MusicRepository
+import com.theveloper.pixelplay.data.worker.SyncManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -75,11 +79,16 @@ class PlaylistViewModel @Inject constructor(
     private val dailyMixManager: DailyMixManager,
     private val aiPlaylistGenerator: AiPlaylistGenerator,
     private val m3uManager: M3uManager,
+    private val syncManager: SyncManager,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()
+
+    val isFetchingFolderChanges: Flow<Boolean> = syncManager.isFetchingChanges
+
+    private var playlistDetailsJob: Job? = null
 
     private val _playlistCreationEvent = MutableSharedFlow<Boolean>(
         extraBufferCapacity = 1,
@@ -175,8 +184,16 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
+    fun refreshFolderPlaylist(playlistId: String) {
+        if (!isFolderPlaylistId(playlistId)) return
+        val folderPath = Uri.decode(playlistId.removePrefix(FOLDER_PLAYLIST_PREFIX))
+        if (folderPath.isBlank()) return
+        syncManager.syncFolder(folderPath)
+    }
+
     fun loadPlaylistDetails(playlistId: String) {
-        viewModelScope.launch {
+        playlistDetailsJob?.cancel()
+        playlistDetailsJob = viewModelScope.launch {
             val shouldKeepExisting = _uiState.value.currentPlaylistDetails?.id == playlistId
             _uiState.update {
                 it.copy(
@@ -189,42 +206,81 @@ class PlaylistViewModel @Inject constructor(
             try {
                 if (isFolderPlaylistId(playlistId)) {
                     val folderPath = Uri.decode(playlistId.removePrefix(FOLDER_PLAYLIST_PREFIX))
-                    val folders = musicRepository.getMusicFolders().first()
-                    val folder = findFolder(folderPath, folders)
+                    val fallbackFolderName = File(folderPath).name.ifBlank { folderPath }
+                    var hasLoadedFolderOnce = shouldKeepExisting
 
-                    if (folder != null) {
-                        val songsList = withContext(Dispatchers.IO) {
-                            val rawSongs = folder.collectAllSongs()
-                            if (rawSongs.any { it.contentUriString.isBlank() }) {
-                                musicRepository.getSongsByIds(rawSongs.map { it.id }).first()
-                            } else {
-                                rawSongs
+                    musicRepository.getMusicFolders().collect { folders ->
+                        val folder = findFolder(folderPath, folders)
+
+                        if (folder != null) {
+                            val songsList = withContext(Dispatchers.IO) {
+                                val rawSongs = folder.collectAllSongs()
+                                if (rawSongs.any { it.contentUriString.isBlank() }) {
+                                    val songIds = rawSongs.map { it.id }
+                                    val hydrated = if (songIds.size <= 900) {
+                                        musicRepository.getSongsByIds(songIds).first()
+                                    } else {
+                                        buildList(songIds.size) {
+                                            songIds.chunked(900).forEach { chunk ->
+                                                addAll(musicRepository.getSongsByIds(chunk).first())
+                                            }
+                                        }
+                                    }
+                                    val hydratedById = hydrated.associateBy { it.id }
+                                    rawSongs.mapNotNull { original ->
+                                        hydratedById[original.id]
+                                            ?: original.takeIf { it.contentUriString.isNotBlank() }
+                                    }
+                                } else {
+                                    rawSongs
+                                }
                             }
-                        }
-                        val pseudoPlaylist = Playlist(
-                            id = playlistId,
-                            name = folder.name,
-                            songIds = songsList.map { it.id }
-                        )
+                            val pseudoPlaylist = Playlist(
+                                id = playlistId,
+                                name = folder.name,
+                                songIds = songsList.map { it.id }
+                            )
+                            hasLoadedFolderOnce = true
 
-                        _uiState.update {
-                            it.copy(
-                                currentPlaylistDetails = pseudoPlaylist,
-                                currentPlaylistSongs = applySortToSongs(songsList, it.currentPlaylistSongsSortOption),
-                                playlistSongsOrderMode = PlaylistSongsOrderMode.Sorted(it.currentPlaylistSongsSortOption),
-                                isLoading = false,
-                                playlistNotFound = false
-                            )
-                        }
-                    } else {
-                        Log.w("PlaylistVM", "Folder playlist with path $folderPath not found.")
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                playlistNotFound = true,
-                                currentPlaylistDetails = null,
-                                currentPlaylistSongs = emptyList()
-                            )
+                            _uiState.update {
+                                it.copy(
+                                    currentPlaylistDetails = pseudoPlaylist,
+                                    currentPlaylistSongs = applySortToSongs(
+                                        songsList,
+                                        it.currentPlaylistSongsSortOption
+                                    ),
+                                    playlistSongsOrderMode = PlaylistSongsOrderMode.Sorted(
+                                        it.currentPlaylistSongsSortOption
+                                    ),
+                                    isLoading = false,
+                                    playlistNotFound = false
+                                )
+                            }
+                        } else if (hasLoadedFolderOnce) {
+                            val preservedName = _uiState.value.currentPlaylistDetails?.name
+                                ?: fallbackFolderName
+                            _uiState.update {
+                                it.copy(
+                                    currentPlaylistDetails = Playlist(
+                                        id = playlistId,
+                                        name = preservedName,
+                                        songIds = emptyList()
+                                    ),
+                                    currentPlaylistSongs = emptyList(),
+                                    isLoading = false,
+                                    playlistNotFound = false
+                                )
+                            }
+                        } else {
+                            Log.w("PlaylistVM", "Folder playlist with path $folderPath not found.")
+                            _uiState.update {
+                                it.copy(
+                                    isLoading = false,
+                                    playlistNotFound = true,
+                                    currentPlaylistDetails = null,
+                                    currentPlaylistSongs = emptyList()
+                                )
+                            }
                         }
                     }
                 } else {
@@ -272,6 +328,8 @@ class PlaylistViewModel @Inject constructor(
                         // Opcional: podrías establecer un error o un estado específico de "no encontrado"
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 Log.e("PlaylistVM", "Error loading playlist details for id $playlistId", e)
                 _uiState.update {

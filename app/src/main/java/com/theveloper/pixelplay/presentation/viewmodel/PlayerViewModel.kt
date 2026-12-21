@@ -44,6 +44,7 @@ import com.theveloper.pixelplay.data.model.FolderSource
 import com.theveloper.pixelplay.data.model.Genre
 import com.theveloper.pixelplay.data.model.Lyrics
 import com.theveloper.pixelplay.data.model.LyricsSourcePreference
+import com.theveloper.pixelplay.data.model.MusicFolder
 import com.theveloper.pixelplay.data.model.SearchFilterType
 import com.theveloper.pixelplay.data.model.Song
 import com.theveloper.pixelplay.data.model.SortOption
@@ -1821,12 +1822,76 @@ class PlayerViewModel @Inject constructor(
             ) { folders, loadingLibrary, loadingCategories ->
                 Triple(folders, loadingLibrary, loadingCategories)
             }.collect { (folders, loadingLibrary, loadingCategories) ->
-                _playerUiState.update {
-                    it.copy(
+                var updatedCurrentFolder: MusicFolder? = null
+                var folderSortOption = _playerUiState.value.currentFolderSortOption
+                _playerUiState.update { state ->
+                    folderSortOption = state.currentFolderSortOption
+                    val resolvedCurrentFolder = folderNavigationStateHolder.resolveUpdatedCurrentFolder(
+                        currentFolderPath = state.currentFolderPath,
+                        existingCurrentFolder = state.currentFolder,
+                        updatedFolders = folders
+                    )
+                    updatedCurrentFolder = resolvedCurrentFolder
+                    state.copy(
                         musicFolders = folders,
+                        currentFolder = resolvedCurrentFolder,
                         isLoadingInitialSongs = loadingLibrary,
                         isLoadingLibraryCategories = loadingCategories,
                     )
+                }
+
+                updatedCurrentFolder?.let { folder ->
+                    if (folder.songs.any { playbackDispatchStateHolder.songRequiresHydration(it) }) {
+                        folderNavigationStateHolder.hydrateCurrentFolderSongsIfNeeded(
+                            scope = viewModelScope,
+                            folderPath = folder.path,
+                            getUiState = { _playerUiState.value },
+                            updateUiState = { mutation -> _playerUiState.update(mutation) },
+                            requiresHydration = { song -> playbackDispatchStateHolder.songRequiresHydration(song) },
+                            hydrateSongs = { songs -> playbackDispatchStateHolder.hydrateSongsIfNeeded(songs) }
+                        )
+                    }
+                }
+
+                val activeFolderContext = playbackDispatchStateHolder.getActiveFolderQueueContext()
+                if (activeFolderContext != null) {
+                    val handledByPlaylistScreen =
+                        activeFolderContext.includeSubfolders &&
+                            activeFolderPlaylistScreenPath != null &&
+                            normalizeFolderPathForComparison(activeFolderContext.folderPath) ==
+                            activeFolderPlaylistScreenPath
+                    if (!handledByPlaylistScreen) {
+                        val matchingFolder = folderNavigationStateHolder.findFolder(
+                            activeFolderContext.folderPath,
+                            folders
+                        )
+                        val updatedFolderSongs = when {
+                            matchingFolder == null -> emptyList()
+                            activeFolderContext.includeSubfolders -> sortSongsForFolderView(
+                                matchingFolder.collectAllFolderSongs(),
+                                folderSortOption
+                            )
+                            else -> sortSongsForFolderView(
+                                matchingFolder.songs,
+                                folderSortOption
+                            )
+                        }
+                        playbackDispatchStateHolder.syncActivePlaybackQueueForFolder(
+                            folderPath = activeFolderContext.folderPath,
+                            updatedFolderSongs = updatedFolderSongs,
+                            queueName = activeFolderContext.queueName,
+                            includeSubfolders = activeFolderContext.includeSubfolders
+                        )
+                    }
+                } else {
+                    updatedCurrentFolder?.let { folder ->
+                        playbackDispatchStateHolder.syncActivePlaybackQueueForFolder(
+                            folderPath = folder.path,
+                            updatedFolderSongs = sortSongsForFolderView(folder.songs, folderSortOption),
+                            queueName = folder.name,
+                            includeSubfolders = false
+                        )
+                    }
                 }
             }
         }
@@ -2548,6 +2613,40 @@ class PlayerViewModel @Inject constructor(
         )
     }
 
+    private var activeFolderPlaylistScreenPath: String? = null
+
+    fun setActiveFolderPlaylistScreenPath(folderPath: String?) {
+        activeFolderPlaylistScreenPath = folderPath?.let(::normalizeFolderPathForComparison)
+    }
+
+    fun setActiveFolderQueueContext(
+        folderPath: String,
+        includeSubfolders: Boolean,
+        queueName: String,
+        playlistId: String? = null
+    ) {
+        playbackDispatchStateHolder.setActiveFolderQueueContext(
+            folderPath = folderPath,
+            includeSubfolders = includeSubfolders,
+            queueName = queueName,
+            playlistId = playlistId
+        )
+    }
+
+    fun syncActivePlaybackQueueForFolder(
+        folderPath: String,
+        updatedFolderSongs: List<Song>,
+        queueName: String,
+        includeSubfolders: Boolean
+    ) {
+        playbackDispatchStateHolder.syncActivePlaybackQueueForFolder(
+            folderPath = folderPath,
+            updatedFolderSongs = updatedFolderSongs,
+            queueName = queueName,
+            includeSubfolders = includeSubfolders
+        )
+    }
+
     fun setAlbumsListView(isList: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setAlbumsListView(isList)
@@ -2619,6 +2718,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     fun clearQueueExceptCurrent() {
+        playbackDispatchStateHolder.clearActiveFolderQueueContext()
         mediaController?.let { controller ->
             val currentSongIndex = controller.currentMediaItemIndex
             if (currentSongIndex == C.INDEX_UNSET) return@let

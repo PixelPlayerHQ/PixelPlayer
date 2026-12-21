@@ -231,9 +231,33 @@ class SyncManager @Inject constructor(
      * This is the recommended sync method for pull-to-refresh actions.
      */
     fun incrementalSync() {
-        Log.i(TAG, "Incremental sync requested - Scheduling incremental worker")
+        Log.i(TAG, "Incremental sync requested - Scheduling user-initiated incremental worker")
         enqueueSyncWork(
-            request = SyncWorker.incrementalSyncWork(runMaintenance = false),
+            request = SyncWorker.incrementalSyncWork(
+                runMaintenance = false,
+                userInitiated = true
+            ),
+            policy = ExistingWorkPolicy.REPLACE
+        )
+    }
+
+    /**
+     * Rescans [folderPath] via Android's MediaScanner and immediately runs a user-initiated
+     * incremental sync so newly added or removed files appear right away even during playback.
+     */
+    fun syncFolder(folderPath: String) {
+        val normalizedPath = folderPath.trim()
+        if (normalizedPath.isEmpty()) {
+            incrementalSync()
+            return
+        }
+        Log.i(TAG, "Folder sync requested for $normalizedPath - Scheduling user-initiated worker")
+        enqueueSyncWork(
+            request = SyncWorker.incrementalSyncWork(
+                runMaintenance = false,
+                userInitiated = true,
+                targetFolderPath = normalizedPath
+            ),
             policy = ExistingWorkPolicy.REPLACE
         )
     }
@@ -268,9 +292,12 @@ class SyncManager @Inject constructor(
      * existente. Ideal para el botón de "Refrescar Biblioteca".
      */
     fun forceRefresh() {
-        Log.i(TAG, "Force refresh requested - Scheduling incremental worker")
+        Log.i(TAG, "Force refresh requested - Scheduling user-initiated incremental worker")
         enqueueSyncWork(
-            request = SyncWorker.incrementalSyncWork(runMaintenance = false),
+            request = SyncWorker.incrementalSyncWork(
+                runMaintenance = false,
+                userInitiated = true
+            ),
             policy = ExistingWorkPolicy.REPLACE
         )
     }

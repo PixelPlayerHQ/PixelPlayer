@@ -3,10 +3,12 @@ package com.theveloper.pixelplay.presentation.viewmodel
 import android.os.Environment
 import com.theveloper.pixelplay.data.model.MusicFolder
 import com.theveloper.pixelplay.data.model.Song
+import com.theveloper.pixelplay.data.model.SortOption
 import dagger.hilt.android.scopes.ViewModelScoped
 import java.io.File
 import java.util.ArrayDeque
 import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -115,7 +117,56 @@ class FolderNavigationStateHolder @Inject constructor() {
         }
     }
 
-    private fun findFolder(path: String?, folders: List<MusicFolder>): MusicFolder? {
+    fun resolveUpdatedCurrentFolder(
+        currentFolderPath: String?,
+        existingCurrentFolder: MusicFolder?,
+        updatedFolders: List<MusicFolder>
+    ): MusicFolder? {
+        if (currentFolderPath == null) return null
+
+        val updatedFolder = findFolder(currentFolderPath, updatedFolders)
+        if (updatedFolder == null) {
+            return if (existingCurrentFolder != null && existingCurrentFolder.path == currentFolderPath) {
+                existingCurrentFolder.copy(
+                    songs = persistentListOf(),
+                    subFolders = persistentListOf()
+                )
+            } else {
+                null
+            }
+        }
+
+        val existingHydratedById = existingCurrentFolder
+            ?.takeIf { it.path == currentFolderPath }
+            ?.songs
+            ?.filter { it.contentUriString.isNotBlank() }
+            ?.associateBy { it.id }
+            .orEmpty()
+
+        if (existingHydratedById.isEmpty() || updatedFolder.songs.none { it.contentUriString.isBlank() }) {
+            return updatedFolder
+        }
+
+        val mergedSongs = updatedFolder.songs.map { updatedSong ->
+            val existingHydrated = existingHydratedById[updatedSong.id]
+            if (
+                updatedSong.contentUriString.isBlank() &&
+                existingHydrated != null &&
+                existingHydrated.title == updatedSong.title &&
+                existingHydrated.artist == updatedSong.artist &&
+                existingHydrated.duration == updatedSong.duration &&
+                existingHydrated.path == updatedSong.path
+            ) {
+                existingHydrated
+            } else {
+                updatedSong
+            }
+        }.toImmutableList()
+
+        return updatedFolder.copy(songs = mergedSongs)
+    }
+
+    fun findFolder(path: String?, folders: List<MusicFolder>): MusicFolder? {
         if (path == null) return null
         val queue = ArrayDeque(folders)
         while (queue.isNotEmpty()) {
@@ -125,4 +176,23 @@ class FolderNavigationStateHolder @Inject constructor() {
         }
         return null
     }
+}
+
+internal fun sortSongsForFolderView(songs: List<Song>, sortOption: SortOption): List<Song> {
+    return when (sortOption) {
+        SortOption.FolderNameZA -> songs.sortedWith(
+            compareByDescending<Song> { it.title.lowercase() }
+                .thenBy { it.artist.lowercase() }
+                .thenBy { it.id }
+        )
+        else -> songs.sortedWith(
+            compareBy<Song> { it.title.lowercase() }
+                .thenBy { it.artist.lowercase() }
+                .thenBy { it.id }
+        )
+    }
+}
+
+internal fun MusicFolder.collectAllFolderSongs(): List<Song> {
+    return songs + subFolders.flatMap { it.collectAllFolderSongs() }
 }

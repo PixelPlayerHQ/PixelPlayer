@@ -3,6 +3,7 @@ package com.theveloper.pixelplay.data.worker
 import android.content.ContentResolver
 import android.content.ContentUris
 import android.content.Context
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Trace // Import Trace
 import android.provider.MediaStore
@@ -45,25 +46,42 @@ import com.theveloper.pixelplay.utils.splitArtistsByDelimiters
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import java.io.File
+import java.util.ArrayDeque
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.resume
 import kotlin.math.absoluteValue // Added
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 
 enum class SyncMode {
     INCREMENTAL,
     FULL,
     REBUILD
+}
+
+internal fun shouldDeferSyncForActivePlayback(
+    syncMode: SyncMode,
+    userInitiated: Boolean,
+    isPlaybackActive: Boolean,
+    runAttemptCount: Int,
+    maxDeferrals: Int = SyncWorker.MAX_PLAYBACK_DEFERRALS
+): Boolean {
+    return syncMode == SyncMode.INCREMENTAL &&
+        !userInitiated &&
+        isPlaybackActive &&
+        runAttemptCount < maxDeferrals
 }
 
 @HiltWorker
@@ -93,6 +111,11 @@ constructor(
                     val syncMode = SyncMode.valueOf(syncModeName)
                     val forceMetadata = inputData.getBoolean(INPUT_FORCE_METADATA, false)
                     val runMaintenance = inputData.getBoolean(INPUT_RUN_MAINTENANCE, true)
+                    val userInitiated = inputData.getBoolean(INPUT_USER_INITIATED, false)
+                    val targetFolderPath = inputData.getString(INPUT_TARGET_FOLDER_PATH)
+                        ?.trim()
+                        ?.trimEnd('/')
+                        ?.takeIf { it.isNotEmpty() }
                     val workerStartedAt = System.currentTimeMillis()
                     AdvancedPerformanceDiagnostics.recordEventIfEnabled(
                         type = AdvancedPerformanceDiagnostics.EventTypes.WORKER,
@@ -102,20 +125,23 @@ constructor(
                             "mode" to syncMode.name,
                             "forceMetadata" to forceMetadata.toString(),
                             "runMaintenance" to runMaintenance.toString(),
+                            "userInitiated" to userInitiated.toString(),
+                            "targetFolder" to (targetFolderPath ?: ""),
                             "attempt" to runAttemptCount.toString()
                         )
                     }
 
-                    // Battery / thermal: defer background INCREMENTAL syncs while
-                    // music is playing. FULL and REBUILD are skipped from this
-                    // gate because they're either user-initiated from settings
-                    // (user is waiting for the result) or required for first-run
-                    // population. INCREMENTAL is opportunistic and safe to push
-                    // back until playback ends.
+                    // Battery / thermal: defer opportunistic background INCREMENTAL syncs while
+                    // music is playing. User-initiated refreshes (pull-to-refresh, folder rescan,
+                    // settings refresh), FULL, and REBUILD always run immediately so the user
+                    // sees newly added or removed files right away.
                     if (
-                        syncMode == SyncMode.INCREMENTAL &&
-                        PlaybackActivityTracker.isPlaybackActive &&
-                        runAttemptCount < MAX_PLAYBACK_DEFERRALS
+                        shouldDeferSyncForActivePlayback(
+                            syncMode = syncMode,
+                            userInitiated = userInitiated,
+                            isPlaybackActive = PlaybackActivityTracker.isPlaybackActive,
+                            runAttemptCount = runAttemptCount
+                        )
                     ) {
                         Timber.tag(TAG).d(
                             "SyncWorker deferring INCREMENTAL sync (playback active, attempt=$runAttemptCount)"
@@ -134,7 +160,7 @@ constructor(
                     }
 
                     Timber.tag(TAG)
-                        .i("Starting MediaStore synchronization (Mode: $syncMode, ForceMetadata: $forceMetadata)...")
+                        .i("Starting MediaStore synchronization (Mode: $syncMode, ForceMetadata: $forceMetadata, UserInitiated: $userInitiated, TargetFolder: $targetFolderPath)...")
                     val startTime = workerStartedAt
 
                     val artistDelimiters = userPreferencesRepository.artistDelimitersFlow.first()
@@ -169,16 +195,33 @@ constructor(
                                 "(current=$directoryRulesVersion, applied=$lastAppliedDirectoryRulesVersion)"
                         )
 
+                    // If the user explicitly pulled to refresh inside a folder, ask Android's
+                    // MediaScanner to index any newly added/modified files and verify deleted
+                    // files in that folder before querying MediaStore.
+                    if (targetFolderPath != null && syncMode != SyncMode.REBUILD) {
+                        setProgress(
+                            workDataOf(
+                                PROGRESS_CURRENT to 0,
+                                PROGRESS_TOTAL to 0,
+                                PROGRESS_PHASE to SyncProgress.SyncPhase.FETCHING_MEDIASTORE.ordinal
+                            )
+                        )
+                        scanTargetFolderWithMediaScanner(targetFolderPath)
+                    }
+
                     // --- DELETION PHASE ---
-                    // Detect and remove deleted songs efficiently using ID comparison
-                    // We do this for INCREMENTAL and FULL modes. REBUILD clears everything anyway.
+                    // Detect and remove deleted songs efficiently using ID comparison.
+                    // Also compute IDs present in MediaStore but absent from Room so newly
+                    // added files with older file modification timestamps are never missed.
+                    var missingSongIds: Set<Long> = emptySet()
                     if (syncMode != SyncMode.REBUILD) {
                         // Only compare MediaStore-backed songs; cloud sources are excluded.
                         val localSongIds = musicDao.getAllMediaStoreSongIds().toHashSet()
-                        val mediaStoreIds = fetchMediaStoreIds(directoryResolver)
+                        val mediaStoreIds = fetchMediaStoreIds(directoryResolver, targetFolderPath)
 
                         // Identify IDs that are in local DB but not in MediaStore
                         val deletedIds = localSongIds - mediaStoreIds
+                        missingSongIds = mediaStoreIds - localSongIds
 
                         if (deletedIds.isNotEmpty()) {
                             Timber.tag(TAG)
@@ -214,7 +257,7 @@ constructor(
                             }
 
                     Timber.tag(TAG)
-                        .i("Fetching music from MediaStore (since: $fetchTimestamp seconds)...")
+                        .i("Fetching music from MediaStore (since: $fetchTimestamp seconds, missingIds: ${missingSongIds.size})...")
 
                     // Update every 50 songs or ~5% of library
                     val progressBatchSize = 50
@@ -222,6 +265,7 @@ constructor(
                     val songsToInsert =
                             fetchMusicFromMediaStore(
                                     fetchTimestamp,
+                                    missingSongIds,
                                     forceMetadata,
                                     directoryResolver,
                                     syncMode == SyncMode.REBUILD,
@@ -812,6 +856,7 @@ constructor(
 
     private suspend fun fetchMusicFromMediaStore(
             sinceTimestamp: Long, // Seconds
+            missingSongIds: Set<Long>,
             forceMetadata: Boolean,
             directoryResolver: DirectoryRuleResolver,
             isRebuild: Boolean,
@@ -863,87 +908,112 @@ constructor(
         val selectionArgs = selectionArgsList.toTypedArray()
 
         // Phase 1: Fast cursor iteration to collect raw data
-        val rawDataList = mutableListOf<RawSongData>()
+        val rawDataById = LinkedHashMap<Long, RawSongData>()
 
-        contentResolver.query(
-                        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                        projection,
-                        selection,
-                        selectionArgs,
-                        null
-                )
-                ?.use { cursor ->
-                    val totalCount = cursor.count
-                    onProgress(0, totalCount, SyncProgress.SyncPhase.FETCHING_MEDIASTORE.ordinal)
-
-                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                    val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-                    val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-                    val artistIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST_ID)
-                    val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-                    val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
-                    val albumArtistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST)
-                    val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                    val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
-                    val mimeTypeCol = cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE)
-                    val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
-                    val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
-                    val dateModifiedCol =
-                            cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
-                    val genreCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
-                    } else -1
-
-                    while (cursor.moveToNext()) {
-                        try {
-                            val data = cursor.getString(dataCol) ?: continue
-                            val lastSlash = data.lastIndexOf('/')
-                            if (lastSlash > 0) {
-                                val normalizedParent = data.substring(0, lastSlash)
-                                if (directoryResolver.isBlocked(normalizedParent)) {
-                                    continue
-                                }
-                            }
-                        } catch (e: Exception) {
-                            // Proceed on error
+        suspend fun queryMediaStoreRows(
+            querySelection: String,
+            queryArgs: Array<String>,
+            reportInitialProgress: Boolean
+        ) {
+            contentResolver.query(
+                            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                            projection,
+                            querySelection,
+                            queryArgs,
+                            null
+                    )
+                    ?.use { cursor ->
+                        if (reportInitialProgress) {
+                            onProgress(0, cursor.count, SyncProgress.SyncPhase.FETCHING_MEDIASTORE.ordinal)
                         }
 
-                        rawDataList.add(
-                                RawSongData(
-                                        id = cursor.getLong(idCol),
-                                        albumId = cursor.getLong(albumIdCol),
-                                        artistId = cursor.getLong(artistIdCol),
-                                        filePath = cursor.getString(dataCol) ?: "",
-                                        mimeType = if (mimeTypeCol >= 0) cursor.getString(mimeTypeCol) else null,
-                                        title =
-                                                cursor.getString(titleCol)
-                                                        .normalizeMetadataTextOrEmpty()
-                                                        .ifEmpty { "Unknown Title" },
-                                        artist =
-                                                cursor.getString(artistCol)
-                                                        .normalizeMetadataTextOrEmpty()
-                                                        .ifEmpty { "Unknown Artist" },
-                                        album =
-                                                cursor.getString(albumCol)
-                                                        .normalizeMetadataTextOrEmpty()
-                                                        .ifEmpty { "Unknown Album" },
-                                        albumArtist =
-                                                if (albumArtistCol >= 0)
-                                                        cursor.getString(albumArtistCol)
-                                                                ?.normalizeMetadataTextOrEmpty()
-                                                                ?.takeIf { it.isNotBlank() }
-                                                else null,
-                                        duration = cursor.getLong(durationCol),
-                                        trackNumber = cursor.getInt(trackCol) % 1000,
-                                        discNumber = (cursor.getInt(trackCol) / 1000).takeIf { it > 0 },
-                                        year = cursor.getInt(yearCol),
-                                        dateModified = cursor.getLong(dateModifiedCol),
-                                        genre = if (genreCol >= 0) cursor.getString(genreCol) else null
-                                )
-                        )
-                    }
-                }
+                        val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                        val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+                        val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+                        val artistIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST_ID)
+                        val albumCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+                        val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+                        val albumArtistCol = cursor.getColumnIndex(MediaStore.Audio.Media.ALBUM_ARTIST)
+                        val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                        val dataCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+                        val mimeTypeCol = cursor.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE)
+                        val trackCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TRACK)
+                        val yearCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.YEAR)
+                        val dateModifiedCol =
+                                cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_MODIFIED)
+                        val genreCol = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                            cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
+                        } else -1
 
+                        while (cursor.moveToNext()) {
+                            val data = cursor.getString(dataCol) ?: continue
+                            try {
+                                val lastSlash = data.lastIndexOf('/')
+                                if (lastSlash > 0) {
+                                    val normalizedParent = data.substring(0, lastSlash)
+                                    if (directoryResolver.isBlocked(normalizedParent)) {
+                                        continue
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                // Proceed on error
+                            }
+
+                            val id = cursor.getLong(idCol)
+                            rawDataById[id] =
+                                    RawSongData(
+                                            id = id,
+                                            albumId = cursor.getLong(albumIdCol),
+                                            artistId = cursor.getLong(artistIdCol),
+                                            filePath = data,
+                                            mimeType = if (mimeTypeCol >= 0) cursor.getString(mimeTypeCol) else null,
+                                            title =
+                                                    cursor.getString(titleCol)
+                                                            .normalizeMetadataTextOrEmpty()
+                                                            .ifEmpty { "Unknown Title" },
+                                            artist =
+                                                    cursor.getString(artistCol)
+                                                            .normalizeMetadataTextOrEmpty()
+                                                            .ifEmpty { "Unknown Artist" },
+                                            album =
+                                                    cursor.getString(albumCol)
+                                                            .normalizeMetadataTextOrEmpty()
+                                                            .ifEmpty { "Unknown Album" },
+                                            albumArtist =
+                                                    if (albumArtistCol >= 0)
+                                                            cursor.getString(albumArtistCol)
+                                                                    ?.normalizeMetadataTextOrEmpty()
+                                                                    ?.takeIf { it.isNotBlank() }
+                                                    else null,
+                                            duration = cursor.getLong(durationCol),
+                                            trackNumber = cursor.getInt(trackCol) % 1000,
+                                            discNumber = (cursor.getInt(trackCol) / 1000).takeIf { it > 0 },
+                                            year = cursor.getInt(yearCol),
+                                            dateModified = cursor.getLong(dateModifiedCol),
+                                            genre = if (genreCol >= 0) cursor.getString(genreCol) else null
+                                    )
+                        }
+                    }
+        }
+
+        queryMediaStoreRows(selection, selectionArgs, reportInitialProgress = true)
+
+        // Also fetch any songs present in MediaStore but missing from Room (for instance files
+        // copied with an older modification timestamp or indexed right around a prior sync).
+        if (sinceTimestamp > 0 && missingSongIds.isNotEmpty()) {
+            val remainingMissingIds = missingSongIds.filterNot { it in rawDataById }
+            if (remainingMissingIds.isNotEmpty()) {
+                Log.i(TAG, "Fetching ${remainingMissingIds.size} missing MediaStore songs not caught by timestamp filter")
+                remainingMissingIds.chunked(500).forEach { idChunk ->
+                    val placeholders = idChunk.joinToString(",") { "?" }
+                    val missingSelection = "$baseSelection AND ${MediaStore.Audio.Media._ID} IN ($placeholders)"
+                    val missingArgs = (baseArgs.toList() + idChunk.map { it.toString() }).toTypedArray()
+                    queryMediaStoreRows(missingSelection, missingArgs, reportInitialProgress = false)
+                }
+            }
+        }
+
+        val rawDataList = rawDataById.values.toMutableList()
         if (rawDataList.isEmpty()) {
             Log.i(TAG, "MediaStore cursor produced 0 raw songs after directory filtering")
             Trace.endSection()
@@ -1170,12 +1240,128 @@ constructor(
     }
 
     /**
+     * Triggers Android's MediaScanner on newly added, modified, or deleted audio files inside
+     * [targetFolderPath] (as well as the folder path itself) and awaits completion up to a
+     * bounded timeout so MediaStore reflects recent filesystem changes before syncing.
+     */
+    private suspend fun scanTargetFolderWithMediaScanner(targetFolderPath: String) {
+        val normalizedFolder = targetFolderPath.trimEnd('/')
+        if (normalizedFolder.isBlank()) return
+
+        val folderDir = File(normalizedFolder)
+        val folderPrefix = "$normalizedFolder/"
+        val indexedFiles = LinkedHashMap<String, Long>()
+        val escapedPrefix = normalizedFolder
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+
+        runCatching {
+            contentResolver.query(
+                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.Audio.Media.DATA, MediaStore.Audio.Media.DATE_MODIFIED),
+                "${MediaStore.Audio.Media.DATA} LIKE ? ESCAPE '\\'",
+                arrayOf("$escapedPrefix/%"),
+                null
+            )?.use { cursor ->
+                val dataCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATA)
+                val modifiedCol = cursor.getColumnIndex(MediaStore.Audio.Media.DATE_MODIFIED)
+                if (dataCol >= 0) {
+                    while (cursor.moveToNext()) {
+                        val path = cursor.getString(dataCol) ?: continue
+                        if (path.startsWith(folderPrefix)) {
+                            val modifiedSec = if (modifiedCol >= 0) cursor.getLong(modifiedCol) else 0L
+                            indexedFiles[path] = modifiedSec
+                        }
+                    }
+                }
+            }
+        }.onFailure { error ->
+            Timber.tag(TAG).w(error, "Failed querying MediaStore index for folder %s", normalizedFolder)
+        }
+
+        val pathsToScan = LinkedHashSet<String>()
+        if (folderDir.exists()) {
+            pathsToScan.add(normalizedFolder)
+        }
+
+        val canInspectDirectory = folderDir.isDirectory && folderDir.listFiles() != null
+        if (canInspectDirectory) {
+            val queue = ArrayDeque<File>()
+            queue.add(folderDir)
+            var visitedFiles = 0
+            while (queue.isNotEmpty() && visitedFiles < MAX_FOLDER_SCAN_FILES) {
+                val dir = queue.removeFirst()
+                val children = dir.listFiles() ?: continue
+                if (children.any { it.name.equals(".nomedia", ignoreCase = true) }) continue
+
+                for (child in children) {
+                    if (child.name.startsWith(".")) continue
+                    if (child.isDirectory) {
+                        queue.addLast(child)
+                    } else if (child.isFile) {
+                        val ext = child.extension.lowercase()
+                        if (ext !in AUDIO_FILE_EXTENSIONS) continue
+                        visitedFiles++
+                        val absPath = child.absolutePath
+                        val indexedModified = indexedFiles[absPath]
+                        val diskModified = child.lastModified() / 1000L
+                        if (indexedModified == null || diskModified > indexedModified) {
+                            pathsToScan.add(absPath)
+                        }
+                        if (visitedFiles >= MAX_FOLDER_SCAN_FILES) break
+                    }
+                }
+            }
+
+            // Ask MediaScanner to verify any indexed file under this folder that no longer exists on disk.
+            for (indexedPath in indexedFiles.keys) {
+                if (!File(indexedPath).exists()) {
+                    pathsToScan.add(indexedPath)
+                }
+            }
+        }
+
+        if (pathsToScan.isEmpty()) return
+
+        Timber.tag(TAG).d(
+            "Requesting MediaScanner scan for %d path(s) in folder %s",
+            pathsToScan.size,
+            normalizedFolder
+        )
+        val pathArray = pathsToScan.toTypedArray()
+        withTimeoutOrNull(FOLDER_MEDIA_SCAN_TIMEOUT_MS) {
+            suspendCancellableCoroutine { continuation ->
+                val remaining = AtomicInteger(pathArray.size)
+                MediaScannerConnection.scanFile(
+                    applicationContext,
+                    pathArray,
+                    null
+                ) { _, _ ->
+                    if (remaining.decrementAndGet() <= 0 && continuation.isActive) {
+                        continuation.resume(Unit)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Fetches all IDs currently available in MediaStore to identify deleted songs.
      */
-    private fun fetchMediaStoreIds(directoryResolver: DirectoryRuleResolver): Set<Long> {
+    private fun fetchMediaStoreIds(
+        directoryResolver: DirectoryRuleResolver,
+        targetFolderPath: String? = null
+    ): Set<Long> {
         val ids = mutableSetOf<Long>()
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.DATA)
         val (selection, selectionArgs) = buildLocalAudioSelection(minSongDurationMs)
+        val normalizedTargetPrefix = targetFolderPath
+            ?.trimEnd('/')
+            ?.takeIf { path ->
+                path.isNotBlank() && File(path).let { it.isDirectory && it.listFiles() != null }
+            }
+            ?.let { "$it/" }
 
         contentResolver.query(
             MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
@@ -1191,6 +1377,12 @@ constructor(
                 if (data != null) {
                     val parentPath = File(data).parent
                     if (parentPath != null && directoryResolver.isBlocked(File(parentPath).absolutePath)) {
+                        continue
+                    }
+                    if (normalizedTargetPrefix != null &&
+                        data.startsWith(normalizedTargetPrefix) &&
+                        !File(data).exists()
+                    ) {
                         continue
                     }
                 }
@@ -1210,10 +1402,20 @@ constructor(
         const val INPUT_FORCE_METADATA = "input_force_metadata"
         const val INPUT_RUN_MAINTENANCE = "input_run_maintenance"
         const val INPUT_SYNC_MODE = "input_sync_mode"
+        const val INPUT_USER_INITIATED = "input_user_initiated"
+        const val INPUT_TARGET_FOLDER_PATH = "input_target_folder_path"
         // INCREMENTAL syncs back off this many times while playback is active
         // before running anyway. With WorkManager's exponential backoff
         // (30s -> 60s -> 2m -> 4m -> 8m -> ...), 5 retries cover ~16 minutes.
-        private const val MAX_PLAYBACK_DEFERRALS = 5
+        internal const val MAX_PLAYBACK_DEFERRALS = 5
+        private const val FOLDER_MEDIA_SCAN_TIMEOUT_MS = 8_000L
+        private const val MAX_FOLDER_SCAN_FILES = 2_000
+        private val AUDIO_FILE_EXTENSIONS = setOf(
+            "mp3", "flac", "m4a", "aac", "ogg", "opus", "wav", "wma",
+            "alac", "aiff", "aif", "ape", "wv", "mpc", "dsf", "dff",
+            "mka", "mid", "midi", "amr", "3gp", "mp4", "webm", "caf",
+            "ac3", "eac3", "dts"
+        )
 
         // Progress reporting constants
         const val PROGRESS_CURRENT = "progress_current"
@@ -1253,13 +1455,17 @@ constructor(
                         .build()
 
         fun incrementalSyncWork(
-            runMaintenance: Boolean = true
+            runMaintenance: Boolean = true,
+            userInitiated: Boolean = false,
+            targetFolderPath: String? = null
         ) =
                 OneTimeWorkRequestBuilder<SyncWorker>()
                         .setInputData(
                                 workDataOf(
                                         INPUT_SYNC_MODE to SyncMode.INCREMENTAL.name,
-                                        INPUT_RUN_MAINTENANCE to runMaintenance
+                                        INPUT_RUN_MAINTENANCE to runMaintenance,
+                                        INPUT_USER_INITIATED to userInitiated,
+                                        INPUT_TARGET_FOLDER_PATH to targetFolderPath
                                 )
                         )
                         .build()

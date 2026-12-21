@@ -71,6 +71,165 @@ private data class PreparedPlaybackQueueSegments(
     val currentIndex: Int
 )
 
+internal data class ActiveFolderQueueContext(
+    val folderPath: String,
+    val includeSubfolders: Boolean,
+    val queueName: String,
+    val playlistId: String? = null
+)
+
+internal data class FolderQueueSyncPlan(
+    val updatedPlaybackQueue: List<Song>,
+    val updatedOriginalQueueOrder: List<Song>,
+    val targetCurrentIndex: Int,
+    val currentSongRemoved: Boolean
+)
+
+internal fun normalizeFolderPathForComparison(path: String): String {
+    val trimmed = path.trim()
+    return if (trimmed.length > 1) trimmed.trimEnd('/') else trimmed
+}
+
+internal fun doesSongBelongToFolder(
+    songPath: String,
+    folderPath: String,
+    includeSubfolders: Boolean
+): Boolean {
+    val normalizedSongPath = songPath.trim()
+    if (normalizedSongPath.isEmpty()) return false
+    val normalizedFolder = normalizeFolderPathForComparison(folderPath)
+    if (normalizedFolder.isEmpty()) return false
+    val lastSlash = normalizedSongPath.lastIndexOf('/')
+    if (lastSlash <= 0) return false
+    val parentDir = normalizeFolderPathForComparison(normalizedSongPath.substring(0, lastSlash))
+    return if (includeSubfolders) {
+        parentDir == normalizedFolder || parentDir.startsWith("$normalizedFolder/")
+    } else {
+        parentDir == normalizedFolder
+    }
+}
+
+internal fun doesQueueMatchFolder(
+    activeContext: ActiveFolderQueueContext?,
+    currentPlaybackQueue: List<Song>,
+    currentQueueSourceName: String,
+    folderPath: String,
+    queueName: String,
+    includeSubfolders: Boolean
+): Boolean {
+    val normalizedTarget = normalizeFolderPathForComparison(folderPath)
+    if (normalizedTarget.isEmpty()) return false
+
+    if (activeContext != null) {
+        return normalizeFolderPathForComparison(activeContext.folderPath) == normalizedTarget &&
+            activeContext.includeSubfolders == includeSubfolders
+    }
+
+    if (currentPlaybackQueue.isEmpty()) return false
+    if (queueName.isNotBlank() && currentQueueSourceName != queueName) return false
+
+    return currentPlaybackQueue.all { song ->
+        doesSongBelongToFolder(song.path, normalizedTarget, includeSubfolders)
+    }
+}
+
+internal fun computeUpdatedFolderPlaybackQueue(
+    currentPlaybackQueue: List<Song>,
+    originalQueueOrder: List<Song>,
+    currentSongId: String?,
+    updatedFolderSongs: List<Song>,
+    isShuffleEnabled: Boolean
+): FolderQueueSyncPlan? {
+    if (currentPlaybackQueue.isEmpty()) return null
+
+    val updatedById = updatedFolderSongs.associateBy { it.id }
+    val currentIds = currentPlaybackQueue.map { it.id }.toSet()
+    val addedSongs = updatedFolderSongs.filter { it.id !in currentIds }
+    val removedIds = currentIds - updatedById.keys
+
+    val newPlaybackQueue = if (addedSongs.isEmpty() && removedIds.isEmpty()) {
+        // No files added or removed; only propagate metadata/URI changes without disturbing order.
+        currentPlaybackQueue.map { updatedById[it.id] ?: it }
+    } else if (isShuffleEnabled) {
+        val surviving = currentPlaybackQueue.mapNotNull { updatedById[it.id] }
+        surviving + addedSongs
+    } else {
+        updatedFolderSongs
+    }
+
+    val hasStructuralOrMetadataChange =
+        addedSongs.isNotEmpty() ||
+            removedIds.isNotEmpty() ||
+            newPlaybackQueue.size != currentPlaybackQueue.size ||
+            newPlaybackQueue.indices.any { index ->
+                val oldSong = currentPlaybackQueue[index]
+                val newSong = newPlaybackQueue[index]
+                oldSong.id != newSong.id ||
+                    oldSong.title != newSong.title ||
+                    oldSong.artist != newSong.artist ||
+                    oldSong.duration != newSong.duration ||
+                    oldSong.contentUriString != newSong.contentUriString ||
+                    oldSong.albumArtUriString != newSong.albumArtUriString
+            }
+
+    if (!hasStructuralOrMetadataChange) {
+        return null
+    }
+
+    if (newPlaybackQueue.isEmpty()) {
+        return FolderQueueSyncPlan(
+            updatedPlaybackQueue = emptyList(),
+            updatedOriginalQueueOrder = emptyList(),
+            targetCurrentIndex = -1,
+            currentSongRemoved = true
+        )
+    }
+
+    val newOriginalOrder = if (addedSongs.isEmpty() && removedIds.isEmpty() && originalQueueOrder.isNotEmpty()) {
+        originalQueueOrder.map { updatedById[it.id] ?: it }
+    } else {
+        updatedFolderSongs
+    }
+
+    val newCurrentIndex = currentSongId?.let { id ->
+        newPlaybackQueue.indexOfFirst { it.id == id }
+    } ?: -1
+
+    if (newCurrentIndex >= 0) {
+        return FolderQueueSyncPlan(
+            updatedPlaybackQueue = newPlaybackQueue,
+            updatedOriginalQueueOrder = newOriginalOrder,
+            targetCurrentIndex = newCurrentIndex,
+            currentSongRemoved = false
+        )
+    }
+
+    // Current song was removed (or no current song ID). Pick the nearest surviving next track.
+    val oldCurrentIndex = currentSongId?.let { id ->
+        currentPlaybackQueue.indexOfFirst { it.id == id }
+    } ?: -1
+    val nextSurvivingId = if (oldCurrentIndex >= 0) {
+        currentPlaybackQueue
+            .drop(oldCurrentIndex + 1)
+            .firstOrNull { it.id in updatedById }
+            ?.id
+    } else {
+        null
+    }
+    val fallbackIndex = when {
+        nextSurvivingId != null -> newPlaybackQueue.indexOfFirst { it.id == nextSurvivingId }.coerceAtLeast(0)
+        oldCurrentIndex >= 0 -> oldCurrentIndex.coerceIn(0, newPlaybackQueue.lastIndex)
+        else -> 0
+    }
+
+    return FolderQueueSyncPlan(
+        updatedPlaybackQueue = newPlaybackQueue,
+        updatedOriginalQueueOrder = newOriginalOrder,
+        targetCurrentIndex = fallbackIndex,
+        currentSongRemoved = currentSongId != null
+    )
+}
+
 /**
  * Owns the deep playback dispatch core extracted from [PlayerViewModel]: turning a
  * song selection into a controller/cast queue and starting playback. Covers the
@@ -111,6 +270,8 @@ class PlaybackDispatchStateHolder @Inject constructor(
     private var directPlaybackToken: Long = 0L
     private var pendingQueueSegmentsJob: Job? = null
     private var remoteQueueLoadJob: Job? = null
+    private var folderQueueSyncJob: Job? = null
+    private var activeFolderQueueContext: ActiveFolderQueueContext? = null
 
     // Playback action parked until the MediaController finishes connecting.
     private var pendingPlaybackAction: (() -> Unit)? = null
@@ -123,6 +284,202 @@ class PlaybackDispatchStateHolder @Inject constructor(
 
     fun onCleared() {
         remoteQueueLoadJob?.cancel()
+        folderQueueSyncJob?.cancel()
+    }
+
+    internal fun getActiveFolderQueueContext(): ActiveFolderQueueContext? = activeFolderQueueContext
+
+    fun setActiveFolderQueueContext(
+        folderPath: String,
+        includeSubfolders: Boolean,
+        queueName: String,
+        playlistId: String? = null
+    ) {
+        activeFolderQueueContext = ActiveFolderQueueContext(
+            folderPath = normalizeFolderPathForComparison(folderPath),
+            includeSubfolders = includeSubfolders,
+            queueName = queueName,
+            playlistId = playlistId
+        )
+    }
+
+    fun clearActiveFolderQueueContext() {
+        activeFolderQueueContext = null
+    }
+
+    fun syncActivePlaybackQueueForFolder(
+        folderPath: String,
+        updatedFolderSongs: List<Song>,
+        queueName: String,
+        includeSubfolders: Boolean
+    ) {
+        val normalizedFolderPath = normalizeFolderPathForComparison(folderPath)
+        if (normalizedFolderPath.isEmpty()) return
+
+        // Avoid mutating local ExoPlayer directly while a Cast session owns playback.
+        if (castStateHolder.castSession.value?.remoteMediaClient != null) return
+
+        val uiState = cb.getUiState()
+        val currentQueue = uiState.currentPlaybackQueue.toList()
+        if (currentQueue.isEmpty()) return
+
+        if (
+            !doesQueueMatchFolder(
+                activeContext = activeFolderQueueContext,
+                currentPlaybackQueue = currentQueue,
+                currentQueueSourceName = uiState.currentQueueSourceName,
+                folderPath = normalizedFolderPath,
+                queueName = queueName,
+                includeSubfolders = includeSubfolders
+            )
+        ) {
+            return
+        }
+
+        folderQueueSyncJob?.cancel()
+        folderQueueSyncJob = cb.scope.launch {
+            val hydratedUpdatedSongs = hydrateSongsIfNeeded(updatedFolderSongs)
+
+            withContext(Dispatchers.Main.immediate) {
+                if (castStateHolder.castSession.value?.remoteMediaClient != null) return@withContext
+
+                val latestUiState = cb.getUiState()
+                val latestQueue = latestUiState.currentPlaybackQueue.toList()
+                if (latestQueue.isEmpty()) return@withContext
+
+                if (
+                    !doesQueueMatchFolder(
+                        activeContext = activeFolderQueueContext,
+                        currentPlaybackQueue = latestQueue,
+                        currentQueueSourceName = latestUiState.currentQueueSourceName,
+                        folderPath = normalizedFolderPath,
+                        queueName = queueName,
+                        includeSubfolders = includeSubfolders
+                    )
+                ) {
+                    return@withContext
+                }
+
+                val stableState = playbackStateHolder.stablePlayerState.value
+                val enginePlayer = dualPlayerEngine.masterPlayer
+                val currentSongId = enginePlayer.currentMediaItem?.mediaId
+                    ?: stableState.currentSong?.id
+
+                val plan = computeUpdatedFolderPlaybackQueue(
+                    currentPlaybackQueue = latestQueue,
+                    originalQueueOrder = queueStateHolder.originalQueueOrder,
+                    currentSongId = currentSongId,
+                    updatedFolderSongs = hydratedUpdatedSongs,
+                    isShuffleEnabled = stableState.isShuffleEnabled
+                ) ?: return@withContext
+
+                pendingQueueSegmentsJob?.cancel()
+                pendingQueueSegmentsJob = null
+                cb.cancelTransitionScheduler()
+                dualPlayerEngine.cancelNext()
+
+                val playlistId = activeFolderQueueContext?.playlistId
+                    ?: "${PlaylistViewModel.FOLDER_PLAYLIST_PREFIX}${Uri.encode(normalizedFolderPath)}"
+
+                if (plan.updatedPlaybackQueue.isEmpty()) {
+                    enginePlayer.stop()
+                    enginePlayer.clearMediaItems()
+                    queueStateHolder.clearOriginalQueue()
+                    activeFolderQueueContext = null
+                    cb.updateUiState {
+                        it.copy(currentPlaybackQueue = persistentListOf())
+                    }
+                    playbackStateHolder.updateStablePlayerState {
+                        it.copy(
+                            currentSong = null,
+                            currentMediaItemIndex = -1,
+                            isPlaying = false,
+                            playWhenReady = false,
+                            totalDuration = 0L
+                        )
+                    }
+                    return@withContext
+                }
+
+                if (!plan.currentSongRemoved && currentSongId != null) {
+                    val oldCurrentIndex = enginePlayer.currentMediaItemIndex
+                    val playingItemMatches =
+                        oldCurrentIndex in 0 until enginePlayer.mediaItemCount &&
+                            enginePlayer.getMediaItemAt(oldCurrentIndex).mediaId == currentSongId
+
+                    if (playingItemMatches) {
+                        val beforeItems = List(plan.targetCurrentIndex) { index ->
+                            buildPlaybackMediaItem(plan.updatedPlaybackQueue[index], playlistId)
+                        }
+                        val afterStartInPlan = plan.targetCurrentIndex + 1
+                        val afterItems = List(
+                            (plan.updatedPlaybackQueue.size - afterStartInPlan).coerceAtLeast(0)
+                        ) { offset ->
+                            buildPlaybackMediaItem(
+                                plan.updatedPlaybackQueue[afterStartInPlan + offset],
+                                playlistId
+                            )
+                        }
+
+                        if (oldCurrentIndex > 0 || beforeItems.isNotEmpty()) {
+                            enginePlayer.replaceMediaItems(0, oldCurrentIndex, beforeItems)
+                        }
+                        val newCurrentIndex = beforeItems.size
+                        val afterStartInPlayer = newCurrentIndex + 1
+                        val currentPlayerCount = enginePlayer.mediaItemCount
+                        if (afterStartInPlayer < currentPlayerCount || afterItems.isNotEmpty()) {
+                            enginePlayer.replaceMediaItems(
+                                afterStartInPlayer,
+                                currentPlayerCount,
+                                afterItems
+                            )
+                        }
+
+                        queueStateHolder.setOriginalQueueOrder(plan.updatedOriginalQueueOrder)
+                        cb.updateUiState {
+                            it.copy(currentPlaybackQueue = plan.updatedPlaybackQueue.toPlaybackQueue())
+                        }
+                        playbackStateHolder.updateStablePlayerState {
+                            it.copy(
+                                currentSong = plan.updatedPlaybackQueue[newCurrentIndex],
+                                currentMediaItemIndex = newCurrentIndex
+                            )
+                        }
+                        return@withContext
+                    }
+                }
+
+                // Current song was removed (or player timeline didn't match); load synced queue cleanly.
+                val wasPlaying = enginePlayer.playWhenReady || enginePlayer.isPlaying
+                val allItems = plan.updatedPlaybackQueue.map { song ->
+                    buildPlaybackMediaItem(song, playlistId)
+                }
+                val targetIndex = plan.targetCurrentIndex.coerceIn(0, allItems.lastIndex)
+                val targetSong = plan.updatedPlaybackQueue[targetIndex]
+
+                enginePlayer.setMediaItems(allItems, targetIndex, 0L)
+                enginePlayer.prepare()
+                if (wasPlaying) {
+                    enginePlayer.play()
+                } else {
+                    enginePlayer.pause()
+                }
+
+                queueStateHolder.setOriginalQueueOrder(plan.updatedOriginalQueueOrder)
+                cb.updateUiState {
+                    it.copy(currentPlaybackQueue = plan.updatedPlaybackQueue.toPlaybackQueue())
+                }
+                playbackStateHolder.updateStablePlayerState {
+                    it.copy(
+                        currentSong = targetSong,
+                        currentMediaItemIndex = targetIndex,
+                        isPlaying = wasPlaying,
+                        playWhenReady = wasPlaying,
+                        totalDuration = targetSong.duration.coerceAtLeast(0L)
+                    )
+                }
+            }
+        }
     }
 
     fun showAndPlaySongFromLibrary(
@@ -239,6 +596,8 @@ class PlaybackDispatchStateHolder @Inject constructor(
         directPlaybackJob = null
         pendingQueueSegmentsJob?.cancel()
         pendingQueueSegmentsJob = null
+        folderQueueSyncJob?.cancel()
+        folderQueueSyncJob = null
         return directPlaybackToken
     }
 
@@ -416,6 +775,7 @@ class PlaybackDispatchStateHolder @Inject constructor(
 
         if (controller != null && reusableTargetIndex != null) {
             cancelPendingDirectPlaybackBuild()
+            updateFolderContextForPlaybackStart(queueName = queueName, playlistId = playlistId)
             playLoadedControllerItem(controller, reusableTargetIndex)
             if (isVoluntaryPlay) {
                 cb.incrementSongScore(song)
@@ -613,6 +973,7 @@ class PlaybackDispatchStateHolder @Inject constructor(
             }
 
             cb.cancelTransitionScheduler()
+            activeFolderQueueContext = null
 
             val queueSongs = externalMediaStateHolder.buildExternalQueue(externalResult, uri)
             val immutableQueue = queueSongs.toPlaybackQueue()
@@ -804,11 +1165,37 @@ class PlaybackDispatchStateHolder @Inject constructor(
         }
     }
 
+    private fun updateFolderContextForPlaybackStart(queueName: String, playlistId: String?) {
+        if (playlistId != null && playlistId.startsWith(PlaylistViewModel.FOLDER_PLAYLIST_PREFIX)) {
+            val decodedPath = normalizeFolderPathForComparison(
+                Uri.decode(playlistId.removePrefix(PlaylistViewModel.FOLDER_PLAYLIST_PREFIX))
+            )
+            val existing = activeFolderQueueContext
+            val includeSubfolders = if (
+                existing != null &&
+                normalizeFolderPathForComparison(existing.folderPath) == decodedPath
+            ) {
+                existing.includeSubfolders
+            } else {
+                true
+            }
+            activeFolderQueueContext = ActiveFolderQueueContext(
+                folderPath = decodedPath,
+                includeSubfolders = includeSubfolders,
+                queueName = queueName,
+                playlistId = playlistId
+            )
+        } else {
+            activeFolderQueueContext = null
+        }
+    }
+
     suspend fun internalPlaySongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null) {
         if (songsToPlay.isEmpty()) {
             clearPreparingSongIfMatching()
             return
         }
+        updateFolderContextForPlaybackStart(queueName = queueName, playlistId = playlistId)
         val effectiveStartSong = songsToPlay.firstOrNull { it.id == startSong.id } ?: songsToPlay.first()
 
         // Update dynamic shortcut for last played playlist
@@ -935,6 +1322,7 @@ class PlaybackDispatchStateHolder @Inject constructor(
 
     fun loadAndPlaySong(song: Song) {
         cancelPendingFullQueuePlayback()
+        activeFolderQueueContext = null
         beginPreparingSong(song)
         playbackStateHolder.updateStablePlayerState {
             it.copy(

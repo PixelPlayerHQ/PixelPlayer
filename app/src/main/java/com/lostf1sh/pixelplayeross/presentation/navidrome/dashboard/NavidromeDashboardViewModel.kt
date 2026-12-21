@@ -9,6 +9,7 @@ import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -27,8 +28,14 @@ import kotlinx.coroutines.flow.map
 @HiltViewModel
 class NavidromeDashboardViewModel @Inject constructor(
     private val repository: NavidromeRepository,
-    private val workManager: WorkManager
+    private val workManager: WorkManager,
+    private val playlistWriteBack: NavidromePlaylistWriteBack
 ) : ViewModel() {
+
+    /** Server ids of the playlists this account can't edit or delete. */
+    val readOnlyPlaylistIds: StateFlow<Set<String>> = playlistWriteBack.readOnlyPlaylistIds
+        .map { appIds -> appIds.mapTo(HashSet()) { it.removePrefix(NavidromePlaylistWriteBack.APP_PLAYLIST_PREFIX) } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val playlists: StateFlow<ImmutableList<NavidromePlaylistEntity>> = repository.getPlaylists()
         .map { it.toImmutableList() }

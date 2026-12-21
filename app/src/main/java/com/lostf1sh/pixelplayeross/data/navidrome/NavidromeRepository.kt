@@ -23,6 +23,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
@@ -70,6 +71,7 @@ class NavidromeRepository @Inject constructor(
     private val musicDao: MusicDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val playlistWriteBack: NavidromePlaylistWriteBack,
     @ApplicationContext private val context: Context
 ) {
     companion object {
@@ -135,6 +137,7 @@ class NavidromeRepository @Inject constructor(
             }
         }
         initFromSavedCredentials()
+        if (isLoggedIn) playlistWriteBack.onLoggedIn(serverUrl, username)
     }
 
     /**
@@ -231,6 +234,7 @@ class NavidromeRepository @Inject constructor(
                 }
 
                 _isLoggedInFlow.value = true
+                playlistWriteBack.onLoggedIn(credentials.normalizedServerUrl, username)
                 Timber.d("$TAG: Login successful for $username@$serverUrl")
                 Result.success(username)
             } catch (e: Exception) {
@@ -248,6 +252,7 @@ class NavidromeRepository @Inject constructor(
      */
     suspend fun logout() {
         Timber.d("$TAG: Logging out")
+        playlistWriteBack.onLoggedOut()
         api.clearCredentials()
         prefs.edit { clear() }
 
@@ -291,6 +296,8 @@ class NavidromeRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 Timber.d("$TAG: Syncing playlists")
+                // Local edits go first, so the list below already has them.
+                playlistWriteBack.flush()
                 val result = api.getPlaylists()
 
                 if (result.isFailure) {
@@ -300,9 +307,12 @@ class NavidromeRepository @Inject constructor(
                 }
 
                 val jsonObjects = result.getOrThrow()
-                val playlists = NavidromeResponseParser.parsePlaylists(jsonObjects)
+                val parsedPlaylists = NavidromeResponseParser.parsePlaylists(jsonObjects)
+                playlistWriteBack.onServerPlaylistsSynced(parsedPlaylists)
+                val pendingDeletes = playlistWriteBack.pendingDeletes()
+                val playlists = parsedPlaylists.filter { it.id !in pendingDeletes }
 
-                if (playlists.isEmpty() && jsonObjects.isNotEmpty()) {
+                if (parsedPlaylists.isEmpty() && jsonObjects.isNotEmpty()) {
                     Timber.w("$TAG: Parser returned empty playlists but JSON response had items. Parsing error suspected. Aborting.")
                     return@withContext Result.failure(Exception("Playlist parsing error"))
                 }
@@ -373,6 +383,10 @@ class NavidromeRepository @Inject constructor(
 
         return withContext(Dispatchers.IO) {
             try {
+                if (playlistWriteBack.hasPendingChanges(playlistId)) {
+                    Timber.d("$TAG: Playlist $playlistId has unsent edits, keeping the local copy")
+                    return@withContext Result.success(0)
+                }
                 Timber.d("$TAG: Syncing songs for playlist $playlistId")
 
                 val result = api.getPlaylist(playlistId)
@@ -900,6 +914,9 @@ class NavidromeRepository @Inject constructor(
     private fun parseArtistNames(rawArtist: String): List<String> =
         CloudMusicUtils.parseArtistNames(rawArtist)
 
+    /** The unified library id of server song [navidromeId]. */
+    fun unifiedSongIdFor(navidromeId: String): Long = toUnifiedSongId(navidromeId)
+
     private fun toUnifiedSongId(navidromeId: String): Long {
         return -(NAVIDROME_SONG_ID_OFFSET + navidromeId.hashCode().toLong().absoluteValue)
     }
@@ -997,8 +1014,10 @@ class NavidromeRepository @Inject constructor(
         return api.scrobble(id = navidromeId, submission = submission)
     }
 
+    /** Deletes the playlist here and on the server; read-only playlists stay. */
     suspend fun deletePlaylist(playlistId: String) {
         if (playlistId == LIBRARY_PLAYLIST_ID) return
+        if (!playlistWriteBack.enqueueDelete(playlistId)) return
 
         dao.deleteSongsByPlaylist(playlistId)
         dao.deletePlaylist(playlistId)

@@ -91,7 +91,9 @@ fun PlaylistCreationTypeDialog(
     visible: Boolean,
     onDismiss: () -> Unit,
     onManualSelected: () -> Unit,
-    onSmartMixSelected: () -> Unit
+    onSmartMixSelected: () -> Unit,
+    /** Shown when a Navidrome/Subsonic server is connected: a playlist saved on the server. */
+    onServerSelected: (() -> Unit)? = null
 ) {
     if (!visible) return
 
@@ -175,6 +177,24 @@ fun PlaylistCreationTypeDialog(
                     containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                 )
+
+                if (onServerSelected != null) {
+                    CreationModeCard(
+                        title = stringResource(R.string.subsonic_playlist_create_title),
+                        subtitle = stringResource(R.string.subsonic_playlist_create_subtitle),
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_navidrome),
+                                contentDescription = null,
+                                tint = Color.Unspecified
+                            )
+                        },
+                        onClick = onServerSelected,
+                        enabled = true,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
             }
         }
     }

@@ -92,6 +92,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ClearAll
 import androidx.compose.material.icons.filled.LibraryAdd
+import com.lostf1sh.pixelplayeross.presentation.navidrome.playqueue.ContinueFromServerMenuButton
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -1097,6 +1098,10 @@ fun QueueBottomSheet(
                                         }
                                     }
                                 }
+                            )
+                            ContinueFromServerMenuButton(
+                                onClick = { isFabExpanded = false },
+                                playerViewModel = viewModel
                             )
                         }
                     }

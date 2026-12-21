@@ -3324,7 +3324,32 @@ class PlayerViewModel @Inject constructor(
 
 
 
-    private suspend fun internalPlaySongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null) {
+    /**
+     * Replaces the queue with [songs] and plays from [startIndex] at [positionMs], unshuffled:
+     * "Continue from server" for a play queue saved on a Navidrome/Subsonic server.
+     */
+    fun resumeQueue(songs: List<Song>, startIndex: Int, positionMs: Long, queueName: String) {
+        val startSong = songs.getOrNull(startIndex) ?: return
+        cancelPendingFullQueuePlayback()
+        val requestToken = beginDirectPlaybackRequest()
+        directPlaybackJob = viewModelScope.launch {
+            transitionSchedulerJob?.cancel()
+            playbackStateHolder.updateStablePlayerState { it.copy(isShuffleEnabled = false) }
+            queueStateHolder.setOriginalQueueOrder(songs, List(songs.size) { null })
+            internalPlaySongs(songs, startSong, queueName, startPositionMs = positionMs)
+            if (requestToken == directPlaybackToken) {
+                directPlaybackJob = null
+            }
+        }
+    }
+
+    private suspend fun internalPlaySongs(
+        songsToPlay: List<Song>,
+        startSong: Song,
+        queueName: String = "None",
+        playlistId: String? = null,
+        startPositionMs: Long = 0L
+    ) {
         if (songsToPlay.isEmpty()) {
             clearPreparingSongIfMatching()
             return
@@ -3359,7 +3384,7 @@ class PlayerViewModel @Inject constructor(
             dualPlayerEngine.cancelNext()
             val enginePlayer = dualPlayerEngine.masterPlayer
 
-            enginePlayer.setMediaItem(startMediaItem, 0L)
+            enginePlayer.setMediaItem(startMediaItem, startPositionMs.coerceAtLeast(0L))
             enginePlayer.prepare()
             enginePlayer.play()
             _playerUiState.update { it.copy(isLoadingInitialSongs = false) }

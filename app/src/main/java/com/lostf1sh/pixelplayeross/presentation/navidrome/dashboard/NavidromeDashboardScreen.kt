@@ -46,6 +46,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.selectedNavidromeMusicFolderIds
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
+import com.lostf1sh.pixelplayeross.presentation.navidrome.playqueue.NavidromePlayQueueCard
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.formatTimeAgo
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -70,6 +71,7 @@ fun NavidromeDashboardScreen(
     val musicFoldersLoadFailed by viewModel.musicFoldersLoadFailed.collectAsStateWithLifecycle()
     val selectedMusicFolderIds by viewModel.selectedMusicFolderIds.collectAsStateWithLifecycle()
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
+    val readOnlyPlaylistIds by viewModel.readOnlyPlaylistIds.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -120,6 +122,7 @@ fun NavidromeDashboardScreen(
             musicFoldersLoadFailed = musicFoldersLoadFailed,
             selectedMusicFolderIds = selectedMusicFolderIds,
             librarySelectionNeedsSync = librarySelectionNeedsSync,
+            readOnlyPlaylistIds = readOnlyPlaylistIds,
             username = viewModel.username,
             lastSyncTime = viewModel.lastSyncTime,
             onSyncAll = { viewModel.syncAllPlaylistsAndSongs() },
@@ -150,6 +153,7 @@ private fun DashboardContent(
     musicFoldersLoadFailed: Boolean,
     selectedMusicFolderIds: Set<String>,
     librarySelectionNeedsSync: Boolean,
+    readOnlyPlaylistIds: Set<String>,
     username: String?,
     lastSyncTime: Long,
     onSyncAll: () -> Unit,
@@ -161,6 +165,29 @@ private fun DashboardContent(
     cardShape: AbsoluteSmoothCornerShape,
     paddingValues: PaddingValues
 ) {
+    // Deleting removes the playlist from the server too, so it is confirmed first.
+    var playlistPendingDelete by remember { mutableStateOf<NavidromePlaylistEntity?>(null) }
+    playlistPendingDelete?.let { playlist ->
+        AlertDialog(
+            onDismissRequest = { playlistPendingDelete = null },
+            title = { Text(stringResource(R.string.presentation_batch_b_delete_playlist_confirm_title)) },
+            text = { Text(stringResource(R.string.subsonic_playlist_delete_confirm_body, playlist.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeletePlaylist(playlist.id)
+                    playlistPendingDelete = null
+                }) {
+                    Text(stringResource(R.string.delete_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { playlistPendingDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -295,6 +322,8 @@ private fun DashboardContent(
             cardShape = cardShape
         )
 
+        NavidromePlayQueueCard(shape = cardShape)
+
         Spacer(modifier = Modifier.height(8.dp))
 
         Row(
@@ -365,15 +394,16 @@ private fun DashboardContent(
                     items = playlists,
                     key = { "playlist_${it.id}" }
                 ) { playlist ->
-                    val isLibraryFallback = playlist.id == NavidromeRepository.LIBRARY_PLAYLIST_ID
+                    val canDelete = playlist.id != NavidromeRepository.LIBRARY_PLAYLIST_ID &&
+                        playlist.id !in readOnlyPlaylistIds
                     PlaylistCard(
                         playlist = playlist,
                         onSyncClick = { onSyncPlaylist(playlist.id) },
-                        onDeleteClick = { if (!isLibraryFallback) onDeletePlaylist(playlist.id) },
+                        onDeleteClick = { if (canDelete) playlistPendingDelete = playlist },
                         onClick = { onLoadPlaylistSongs(playlist) },
                         cardShape = cardShape,
                         isSyncing = isSyncing,
-                        canDelete = !isLibraryFallback
+                        canDelete = canDelete
                     )
                 }
 

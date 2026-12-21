@@ -305,7 +305,9 @@ object NavidromeResponseParser {
             coverArt = json.optString("coverArt").takeIf { it.isNotEmpty() },
             public = json.optBoolean("public", false),
             created = parseTimestamp(json.optString("created")),
-            changed = parseTimestamp(json.optString("changed"))
+            changed = parseTimestamp(json.optString("changed")),
+            // OpenSubsonic `readonly`; smart playlists (Navidrome .nsp) carry `validUntil` instead.
+            readOnly = json.optBoolean("readonly", false) || json.has("validUntil")
         )
     }
 

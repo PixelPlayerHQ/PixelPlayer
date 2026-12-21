@@ -237,4 +237,14 @@ class NavidromeResponseParserTest {
         assertThat(queue?.changed).isEqualTo(0L)
         assertThat(queue?.songs?.single()?.id).isEqualTo("song-1")
     }
+
+    @Test
+    fun `readonly and smart playlists are parsed as read-only`() {
+        fun playlist(fill: JSONObject.() -> Unit) =
+            NavidromeResponseParser.parsePlaylist(JSONObject().put("id", "p").put("name", "P").apply(fill))
+
+        assertThat(playlist { put("readonly", true) }.readOnly).isTrue()
+        assertThat(playlist { put("validUntil", "2026-12-21T10:00:00Z") }.readOnly).isTrue()
+        assertThat(playlist { put("owner", "alice") }.readOnly).isFalse()
+    }
 }

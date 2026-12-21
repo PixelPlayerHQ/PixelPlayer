@@ -137,6 +137,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
+@androidx.compose.runtime.Immutable
+private data class EmbeddedLyricsPlayerSlice(
+    val currentSong: Song? = null,
+    val lyrics: Lyrics? = null,
+    val isLoadingLyrics: Boolean = false,
+    val isPlaying: Boolean = false
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EmbeddedLyricsPane(
@@ -167,14 +175,34 @@ fun EmbeddedLyricsPane(
     autoscrollAnimationSpec: AnimationSpec<Float>? = null,
     currentSongPlaybackSpeedFlow: StateFlow<Float?>? = null
 ) {
-    val stablePlayerState by stablePlayerStateFlow.collectAsStateWithLifecycle()
+    val initialPlayerSlice = remember(stablePlayerStateFlow) {
+        val initial = stablePlayerStateFlow.value
+        EmbeddedLyricsPlayerSlice(
+            currentSong = initial.currentSong,
+            lyrics = initial.lyrics,
+            isLoadingLyrics = initial.isLoadingLyrics,
+            isPlaying = initial.isPlaying
+        )
+    }
+    val playerSlice by remember(stablePlayerStateFlow) {
+        stablePlayerStateFlow
+            .map { state ->
+                EmbeddedLyricsPlayerSlice(
+                    currentSong = state.currentSong,
+                    lyrics = state.lyrics,
+                    isLoadingLyrics = state.isLoadingLyrics,
+                    isPlaying = state.isPlaying
+                )
+            }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = initialPlayerSlice)
     val sheetColors = remember(colorScheme) { lyricsSheetColors(colorScheme) }
     val lyricHighlightColor = sheetColors.lyricHighlight
     val contentColor = sheetColors.content
 
-    val isLoadingLyrics = stablePlayerState.isLoadingLyrics
-    val lyrics: Lyrics? = stablePlayerState.lyrics
-    val isPlaying = stablePlayerState.isPlaying
+    val isLoadingLyrics = playerSlice.isLoadingLyrics
+    val lyrics: Lyrics? = playerSlice.lyrics
+    val isPlaying = playerSlice.isPlaying
 
     val hasSyncedLyrics = lyrics?.synced?.isNotEmpty() == true
     val hasPlainLyrics = lyrics?.plain?.isNotEmpty() == true
@@ -644,7 +672,8 @@ fun EmbeddedLyricsPane(
                                     ) {
                                         itemsIndexed(
                                             items = plain,
-                                            key = { index: Int, line: String -> "$index-$line" }
+                                            key = { index: Int, line: String -> "$index-$line" },
+                                            contentType = { _, _ -> "plain_lyric_line" }
                                         ) { index: Int, line: String ->
                                             PlainLyricsLine(
                                                 line = line,
@@ -781,10 +810,10 @@ fun EmbeddedLyricsPane(
         }
     }
 
-    if (showSaveLyricsDialog && lyrics != null && stablePlayerState.currentSong != null) {
+    val songToSave = playerSlice.currentSong
+    if (showSaveLyricsDialog && lyrics != null && songToSave != null) {
         val hasSynced = !lyrics.synced.isNullOrEmpty()
         val hasPlain = !lyrics.plain.isNullOrEmpty()
-        val songToSave = stablePlayerState.currentSong!!
         AlertDialog(
             onDismissRequest = { showSaveLyricsDialog = false },
             title = { Text(stringResource(R.string.save_lyrics_dialog_title)) },

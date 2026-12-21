@@ -164,7 +164,7 @@ fun LibraryAlbumsTab(
                                 album?.albumArtUriString?.let { uri ->
                                     val request = ImageRequest.Builder(context)
                                         .data(uri)
-                                        .size(Size(256, 256))
+                                        .size(Size(512, 512))
                                         .build()
                                     imageLoader.enqueue(request)
                                 }
@@ -193,7 +193,7 @@ fun LibraryAlbumsTab(
                                 album?.albumArtUriString?.let { uri ->
                                     val request = ImageRequest.Builder(context)
                                         .data(uri)
-                                        .size(Size(256, 256))
+                                        .size(Size(512, 512))
                                         .build()
                                     imageLoader.enqueue(request)
                                 }
@@ -242,7 +242,7 @@ fun LibraryAlbumsTab(
                     contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    items(8, key = { "skeleton_album_list_$it" }) { index ->
+                    items(8, key = { "skeleton_album_list_$it" }, contentType = { "skeleton_album_list" }) { index ->
                         AlbumListItem(
                             album = Album.empty(),
                             albumColorSchemePairFlow = EmptyColorSchemePairFlow,
@@ -263,7 +263,7 @@ fun LibraryAlbumsTab(
                     verticalArrangement = Arrangement.spacedBy(AlbumGridSpacing),
                     horizontalArrangement = Arrangement.spacedBy(AlbumGridSpacing)
                 ) {
-                    items(8, key = { "skeleton_album_grid_$it" }) { index ->
+                    items(8, key = { "skeleton_album_grid_$it" }, contentType = { "skeleton_album_grid" }) { index ->
                         val itemShape = remember(index) {
                             getSegmentedGridItemShape(
                                 index = index,

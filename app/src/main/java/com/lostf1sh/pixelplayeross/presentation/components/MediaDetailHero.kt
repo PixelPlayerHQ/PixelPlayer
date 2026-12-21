@@ -115,6 +115,7 @@ enum class HeroPlayState {
 }
 
 /** A secondary action offered from the hero's "Play ▾" split-button menu. */
+@androidx.compose.runtime.Immutable
 data class DetailHeroMenuAction(
     val label: String,
     val icon: ImageVector,

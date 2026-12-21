@@ -146,6 +146,9 @@ fun EnhancedSongListItem(
     onClick: () -> Unit
 ) {
     val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
+    val albumArtTargetSize = remember(albumArtTargetSizePx) {
+        Size(albumArtTargetSizePx, albumArtTargetSizePx)
+    }
     val isHighlighted = isCurrentSong && !isLoading
     val transition = updateTransition(
         targetState = EnhancedSongAnimationTarget(
@@ -355,7 +358,7 @@ fun EnhancedSongListItem(
                             model = song.albumArtUriString,
                             contentDescription = null,
                             shape = albumShape,
-                            targetSize = Size(albumArtTargetSizePx, albumArtTargetSizePx),
+                            targetSize = albumArtTargetSize,
                             modifier = Modifier.fillMaxSize()
                         )
 

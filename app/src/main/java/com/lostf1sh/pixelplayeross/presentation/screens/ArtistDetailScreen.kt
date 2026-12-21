@@ -1389,13 +1389,17 @@ private fun CustomCollapsingTopBar(
             if (showExpandedArtwork) {
                 val displayUrl = effectiveImageUrl?.takeIf { it.isNotBlank() }
                 if (!displayUrl.isNullOrEmpty()) {
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
+                    val context = LocalContext.current
+                    val headerImageRequest = remember(context, displayUrl, headerImageRequestSize) {
+                        ImageRequest.Builder(context)
                             .data(displayUrl)
                             .size(headerImageRequestSize)
                             .allowHardware(true)
                             .crossfade(false)
-                            .build(),
+                            .build()
+                    }
+                    AsyncImage(
+                        model = headerImageRequest,
                         contentDescription = artist.name,
                         contentScale = ContentScale.Crop,
                         alpha = headerContentAlpha,

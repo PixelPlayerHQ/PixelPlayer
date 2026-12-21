@@ -457,6 +457,12 @@ private fun ExpressiveDailyMixHeader(
                         else -> 0f
                     }
                     val shape = threeShapeSwitch(index, thirdShapeCornerRadius = 30.dp)
+                    val artTargetSizePx = with(androidx.compose.ui.platform.LocalDensity.current) {
+                        size.roundToPx().coerceIn(256, 640)
+                    }
+                    val artTargetSize = remember(artTargetSizePx) {
+                        coil.size.Size(artTargetSizePx, artTargetSizePx)
+                    }
 
                     if (index == 2) {
                         Box(
@@ -479,6 +485,7 @@ private fun ExpressiveDailyMixHeader(
                                     model = artUrl ?: R.drawable.rounded_album_24,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
+                                    targetSize = artTargetSize,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -494,6 +501,7 @@ private fun ExpressiveDailyMixHeader(
                                 model = artUrl ?: R.drawable.rounded_album_24,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
+                                targetSize = artTargetSize,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }

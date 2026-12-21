@@ -887,11 +887,15 @@ private fun ContributorAvatar(
                 )
             }
             !avatarUrl.isNullOrBlank() -> {
-                SmartImage(
-                    model = ImageRequest.Builder(LocalContext.current)
+                val context = LocalContext.current
+                val avatarRequest = remember(context, avatarUrl) {
+                    ImageRequest.Builder(context)
                         .data(avatarUrl)
                         .crossfade(true)
-                        .build(),
+                        .build()
+                }
+                SmartImage(
+                    model = avatarRequest,
                     contentDescription = stringResource(R.string.cd_contributor_avatar, name),
                     modifier = Modifier.fillMaxSize(),
                     shape = CircleShape,

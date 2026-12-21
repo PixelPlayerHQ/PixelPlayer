@@ -61,11 +61,22 @@ import com.lostf1sh.pixelplayeross.data.preferences.sanitizeNavBarCornerRadius
 import com.lostf1sh.pixelplayeross.presentation.components.OptimizedAlbumArt
 import com.lostf1sh.pixelplayeross.presentation.components.WavySliderExpressive
 import com.lostf1sh.pixelplayeross.presentation.components.player.AnimatedPlaybackControls
+import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.utils.formatDuration
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+
+@androidx.compose.runtime.Immutable
+private data class ExternalPlayerSlice(
+    val currentSong: Song? = null,
+    val totalDuration: Long = 0L,
+    val isPlaying: Boolean = false
+)
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -75,11 +86,28 @@ fun ExternalPlayerOverlay(
     onDismiss: () -> Unit,
     onOpenFullPlayer: () -> Unit
 ) {
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    val playbackPosition by playerViewModel.currentPlaybackPosition.collectAsStateWithLifecycle()
+    val initialSlice = remember(playerViewModel) {
+        val s = playerViewModel.stablePlayerState.value
+        ExternalPlayerSlice(
+            currentSong = s.currentSong,
+            totalDuration = s.totalDuration,
+            isPlaying = s.isPlaying
+        )
+    }
+    val playerSlice by remember(playerViewModel) {
+        playerViewModel.stablePlayerState
+            .map { s ->
+                ExternalPlayerSlice(
+                    currentSong = s.currentSong,
+                    totalDuration = s.totalDuration,
+                    isPlaying = s.isPlaying
+                )
+            }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = initialSlice)
     val navBarCornerRadiusRaw by playerViewModel.navBarCornerRadius.collectAsStateWithLifecycle()
     val navBarCornerRadius = sanitizeNavBarCornerRadius(navBarCornerRadiusRaw)
-    val currentSong = stablePlayerState.currentSong
+    val currentSong = playerSlice.currentSong
 
     var sheetVisible by remember { mutableStateOf(true) }
     var awaitingSong by remember { mutableStateOf(true) }
@@ -166,41 +194,13 @@ fun ExternalPlayerOverlay(
                         ContainedLoadingIndicator()
                     }
                 } else {
-                    val totalDuration = stablePlayerState.totalDuration.coerceAtLeast(0L)
-                    val position = playbackPosition.coerceIn(0L, totalDuration)
-                    val progressFraction = if (totalDuration > 0) position.toFloat() / totalDuration else 0f
+                    val totalDuration = playerSlice.totalDuration.coerceAtLeast(0L)
                     val colorScheme = MaterialTheme.colorScheme
                     val skipContainer = colorScheme.secondaryFixedDim
                     val skipContent = colorScheme.onSecondaryFixed
                     val playPauseContainer = colorScheme.tertiaryFixedDim
                     val playPauseContent = colorScheme.onTertiaryFixed
                     val progressColor = colorScheme.primary
-
-                    // Keep this state identity stable: WavySliderExpressive tracks the value it is
-                    // given, so replacing the state object mid-playback would strand the slider.
-                    var sliderPosition by remember { mutableStateOf(progressFraction) }
-                    var isUserScrubbing by remember { mutableStateOf(false) }
-                    var pendingSeekFraction by remember { mutableFloatStateOf(-1f) }
-                    var pendingSeekAtMs by remember { mutableLongStateOf(0L) }
-
-                    LaunchedEffect(currentSong.id) {
-                        isUserScrubbing = false
-                        pendingSeekFraction = -1f
-                        sliderPosition = progressFraction
-                    }
-
-                    LaunchedEffect(progressFraction, isUserScrubbing) {
-                        if (isUserScrubbing) return@LaunchedEffect
-                        if (pendingSeekFraction >= 0f) {
-                            // Hold the committed position until playback reports it, so the slider
-                            // does not jump back to the pre-seek spot for a tick.
-                            val settled = abs(progressFraction - pendingSeekFraction) < 0.04f ||
-                                System.currentTimeMillis() - pendingSeekAtMs > 5000L
-                            if (!settled) return@LaunchedEffect
-                            pendingSeekFraction = -1f
-                        }
-                        sliderPosition = progressFraction
-                    }
 
                     Column(
                         modifier = Modifier
@@ -276,50 +276,14 @@ fun ExternalPlayerOverlay(
 
                         Spacer(modifier = Modifier.height(24.dp))
 
-                        WavySliderExpressive(
-                            value = { sliderPosition },
-                            enabled = totalDuration > 0,
-                            onValueChange = { newValue ->
-                                isUserScrubbing = true
-                                sliderPosition = newValue.coerceIn(0f, 1f)
-                            },
-                            onValueCommit = { finalValue ->
-                                val finalFraction = finalValue.coerceIn(0f, 1f)
-                                sliderPosition = finalFraction
-                                val targetPosition = (finalFraction * totalDuration).roundToLong()
-                                playerViewModel.seekTo(targetPosition)
-                                pendingSeekFraction = finalFraction
-                                pendingSeekAtMs = System.currentTimeMillis()
-                                isUserScrubbing = false
-                            },
-                            activeTrackColor = progressColor,
-                            inactiveTrackColor = progressColor.copy(alpha = 0.2f),
-                            thumbColor = progressColor,
-                            wavelength = 30.dp,
-                            isPlaying = stablePlayerState.isPlaying,
-                            semanticsLabel = stringResource(R.string.cd_playback_position)
+                        ExternalPlayerProgressSection(
+                            songId = currentSong.id,
+                            totalDuration = totalDuration,
+                            isPlaying = playerSlice.isPlaying,
+                            playbackPositionFlow = playerViewModel.currentPlaybackPosition,
+                            progressColor = progressColor,
+                            onSeekTo = playerViewModel::seekTo
                         )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
-                        // Match the always-LTR seek bar above.
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = formatDuration(position),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = formatDuration(totalDuration),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
 
                         Spacer(modifier = Modifier.height(24.dp))
 
@@ -327,7 +291,7 @@ fun ExternalPlayerOverlay(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 12.dp),
-                            isPlayingProvider = { stablePlayerState.isPlaying },
+                            isPlayingProvider = { playerSlice.isPlaying },
                             onPrevious = playerViewModel::previousSong,
                             onPlayPause = playerViewModel::playPause,
                             onNext = playerViewModel::nextSong,
@@ -372,6 +336,91 @@ fun ExternalPlayerOverlay(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ExternalPlayerProgressSection(
+    songId: String,
+    totalDuration: Long,
+    isPlaying: Boolean,
+    playbackPositionFlow: StateFlow<Long>,
+    progressColor: androidx.compose.ui.graphics.Color,
+    onSeekTo: (Long) -> Unit
+) {
+    val playbackPosition by playbackPositionFlow.collectAsStateWithLifecycle()
+    val position = playbackPosition.coerceIn(0L, totalDuration)
+    val progressFraction = if (totalDuration > 0) position.toFloat() / totalDuration else 0f
+
+    // Keep this state identity stable: WavySliderExpressive tracks the value it is
+    // given, so replacing the state object mid-playback would strand the slider.
+    var sliderPosition by remember { mutableFloatStateOf(progressFraction) }
+    var isUserScrubbing by remember { mutableStateOf(false) }
+    var pendingSeekFraction by remember { mutableFloatStateOf(-1f) }
+    var pendingSeekAtMs by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(songId) {
+        isUserScrubbing = false
+        pendingSeekFraction = -1f
+        sliderPosition = progressFraction
+    }
+
+    LaunchedEffect(progressFraction, isUserScrubbing) {
+        if (isUserScrubbing) return@LaunchedEffect
+        if (pendingSeekFraction >= 0f) {
+            // Hold the committed position until playback reports it, so the slider
+            // does not jump back to the pre-seek spot for a tick.
+            val settled = abs(progressFraction - pendingSeekFraction) < 0.04f ||
+                System.currentTimeMillis() - pendingSeekAtMs > 5000L
+            if (!settled) return@LaunchedEffect
+            pendingSeekFraction = -1f
+        }
+        sliderPosition = progressFraction
+    }
+
+    WavySliderExpressive(
+        value = { sliderPosition },
+        enabled = totalDuration > 0,
+        onValueChange = { newValue ->
+            isUserScrubbing = true
+            sliderPosition = newValue.coerceIn(0f, 1f)
+        },
+        onValueCommit = { finalValue ->
+            val finalFraction = finalValue.coerceIn(0f, 1f)
+            sliderPosition = finalFraction
+            val targetPosition = (finalFraction * totalDuration).roundToLong()
+            onSeekTo(targetPosition)
+            pendingSeekFraction = finalFraction
+            pendingSeekAtMs = System.currentTimeMillis()
+            isUserScrubbing = false
+        },
+        activeTrackColor = progressColor,
+        inactiveTrackColor = progressColor.copy(alpha = 0.2f),
+        thumbColor = progressColor,
+        wavelength = 30.dp,
+        isPlaying = isPlaying,
+        semanticsLabel = stringResource(R.string.cd_playback_position)
+    )
+
+    Spacer(modifier = Modifier.height(8.dp))
+
+    // Match the always-LTR seek bar above.
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = formatDuration(position),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = formatDuration(totalDuration),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

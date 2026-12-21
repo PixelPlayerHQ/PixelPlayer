@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.MutatorMutex
+import androidx.compose.runtime.Stable
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -11,6 +12,7 @@ import kotlinx.coroutines.launch
  * Centralizes sheet motion updates so animation/snap logic lives in one place.
  * This keeps behavior stable while enabling an incremental V2 rewrite.
  */
+@Stable
 internal class SheetMotionController(
     private val translationY: Animatable<Float, AnimationVector1D>,
     private val expansionFraction: Animatable<Float, AnimationVector1D>,

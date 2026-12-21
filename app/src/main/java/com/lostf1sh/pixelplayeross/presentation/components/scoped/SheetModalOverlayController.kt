@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.scoped
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,6 +19,7 @@ import kotlinx.collections.immutable.toImmutableList
  * - save queue modal
  * - song info modal selection
  */
+@Stable
 internal class SheetModalOverlayController(
     private val scope: CoroutineScope,
     private val queueSheetControllerProvider: () -> QueueSheetController,

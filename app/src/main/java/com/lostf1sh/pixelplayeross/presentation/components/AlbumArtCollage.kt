@@ -138,10 +138,12 @@ fun AlbumArtCollage(
             slotDescription = { index -> songsToShow.getOrNull(index)?.title },
         ) { index ->
             if (songsToShow.getOrNull(index) != null) {
+                val targetSize = remember(targetArtSizePx) { coil.size.Size(targetArtSizePx, targetArtSizePx) }
                 SmartImage(
                     model = requests[index],
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    targetSize = targetSize,
                     modifier = Modifier.fillMaxSize()
                 )
             }

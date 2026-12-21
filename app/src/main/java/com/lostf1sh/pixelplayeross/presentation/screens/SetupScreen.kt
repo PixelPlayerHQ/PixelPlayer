@@ -582,6 +582,7 @@ fun DirectorySelectionPage(
     )
 }
 
+@androidx.compose.runtime.Immutable
 sealed class SetupPage {
     object Welcome : SetupPage()
     object MediaPermission : SetupPage()
@@ -2232,7 +2233,7 @@ private fun SetupRestoreDialog(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         contentPadding = PaddingValues(bottom = 12.dp)
                     ) {
-                        items(availableModules) { section ->
+                        items(availableModules, key = { it.name }, contentType = { "restore_module" }) { section ->
                             val detail = plan.moduleDetails[section]
                             val selected = section in plan.selectedModules
                             SetupRestoreSectionRow(

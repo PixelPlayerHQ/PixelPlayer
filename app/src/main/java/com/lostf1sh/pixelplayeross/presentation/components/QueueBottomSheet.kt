@@ -12,9 +12,11 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.animateDp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -2015,16 +2017,18 @@ fun QueuePlaylistSongItem(
 ) {
     val colors = MaterialTheme.colorScheme
 
-    val cornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 22.dp,
-        label = "cornerRadiusAnimation"
+    val currentSongTransition = updateTransition(
+        targetState = isCurrentSong,
+        label = "queueItemCurrentSong"
     )
+    val cornerRadius by currentSongTransition.animateDp(
+        label = "cornerRadiusAnimation"
+    ) { current -> if (current) 60.dp else 22.dp }
     val itemShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
 
-    val albumCornerRadius by animateDpAsState(
-        targetValue = if (isCurrentSong) 60.dp else 8.dp,
+    val albumCornerRadius by currentSongTransition.animateDp(
         label = "albumCornerRadiusAnimation"
-    )
+    ) { current -> if (current) 60.dp else 8.dp }
     val albumShape = remember(albumCornerRadius) { RoundedCornerShape(albumCornerRadius) }
 
     val elevation by animateDpAsState(

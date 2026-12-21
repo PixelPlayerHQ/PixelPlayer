@@ -178,7 +178,7 @@ fun GenreCategoriesGrid(
                 }
             }
         }
-        items(genres, key = { it.id }) { genre ->
+        items(genres, key = { it.id }, contentType = { "genre_card" }) { genre ->
             GenreCard(
                 genre = genre,
                 customIcons = customGenreIcons,
@@ -293,6 +293,7 @@ private fun GenreCard(
                 SmartImage(
                     model = GenreIconProvider.getGenreImageResource(genre.name, customIcons),
                     contentDescription = stringResource(R.string.cd_genre_illustration),
+                    targetSize = coil.size.Size(256, 256),
                     modifier = Modifier
                         .fillMaxSize()
                         .alpha(0.55f),

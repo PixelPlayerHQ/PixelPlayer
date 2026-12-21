@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.MonotonicFrameClock
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -18,6 +19,7 @@ import kotlin.math.abs
  * Controls queue sheet visibility, drag and snapping decisions.
  * Behavior mirrors the previous inline logic in UnifiedPlayerSheet.
  */
+@Stable
 internal class QueueSheetController(
     private val scope: CoroutineScope,
     private val queueSheetOffset: Animatable<Float, AnimationVector1D>,

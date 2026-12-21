@@ -47,7 +47,9 @@ import com.lostf1sh.pixelplayeross.presentation.components.sanitizeLyricLineText
 /** Most lines one lyrics card holds; more stops reading as a quote. */
 internal const val MAX_SHARE_LYRIC_LINES = 6
 
+@androidx.compose.runtime.Immutable
 internal sealed interface LyricLineToggle {
+    @androidx.compose.runtime.Immutable
     data class Updated(val selection: Set<Int>) : LyricLineToggle
     data object LimitReached : LyricLineToggle
     data object NotSelectable : LyricLineToggle

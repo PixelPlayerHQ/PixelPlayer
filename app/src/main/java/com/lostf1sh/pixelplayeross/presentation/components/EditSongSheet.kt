@@ -1044,6 +1044,7 @@ private fun CoverArtEditorCard(
                                 contentDescription = stringResource(R.string.cd_current_song_cover_art),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop,
+                                targetSize = coil.size.Size(512, 512),
                                 placeholderResId = R.drawable.rounded_music_note_24,
                                 // Songs without embedded art can still carry a stale MediaStore
                                 // album-art URI. Show the same neutral note as the other no-art
@@ -1126,6 +1127,7 @@ private fun CoverArtEditorCard(
     }
 }
 
+@androidx.compose.runtime.Immutable
 data class CoverArtCropResult(
     val preview: ImageBitmap,
     val update: CoverArtUpdate,

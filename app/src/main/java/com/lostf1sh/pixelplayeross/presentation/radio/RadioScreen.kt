@@ -370,7 +370,7 @@ private fun LazyListScope.stationTilesSection(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(stations, key = { it.uuid }) { station ->
+            items(stations, key = { it.uuid }, contentType = { "radio_station_tile" }) { station ->
                 RadioStationTile(
                     station = station,
                     isCurrent = station.uuid == currentStationUuid,
@@ -397,7 +397,7 @@ private fun LazyListScope.tagSection(
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            items(ready.value, key = { it.name }) { tag ->
+            items(ready.value, key = { it.name }, contentType = { "radio_tag_chip" }) { tag ->
                 FilterChip(
                     selected = tag.name == selectedTag,
                     onClick = { onSelect(tag.name) },

@@ -40,7 +40,6 @@
     <string name="recap_hub_empty_title">No recaps yet</string>
     <string name="recap_hub_empty_body">Keep listening. A recap shows up here once a year or month has enough music in it.</string>
     <string name="recap_hub_privacy">Recaps are made on this device from your listening history. Nothing is uploaded.</string>
-    <string name="recap_hub_section_recaps">Your recaps</string>
     <string name="recap_hub_section_story">Story</string>
     <string name="recap_settings_auto_advance">Advance automatically</string>
     <string name="recap_settings_auto_advance_body">Move to the next slide after a few seconds</string>

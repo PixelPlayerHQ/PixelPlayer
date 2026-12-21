@@ -72,6 +72,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -666,11 +667,23 @@ private fun ShuffleCaption(step: Int, plan: ShufflePreviewPlan, motion: MotionSc
                 )
                 Text(
                     when {
-                        caption == 0 -> stringResource(R.string.shuffle_mode_preview_before, PREVIEW_QUEUE_SIZE)
+                        caption == 0 -> pluralStringResource(
+                            R.plurals.shuffle_mode_preview_before,
+                            PREVIEW_QUEUE_SIZE,
+                            PREVIEW_QUEUE_SIZE
+                        )
                         caption / 2 == 1 && libraryMode -> stringResource(R.string.shuffle_mode_preview_apply_library)
                         caption / 2 == 1 -> stringResource(R.string.shuffle_mode_preview_apply_current_queue)
-                        libraryMode -> stringResource(R.string.shuffle_mode_preview_after_library, PREVIEW_LIBRARY_SIZE)
-                        else -> stringResource(R.string.shuffle_mode_preview_after_current_queue, PREVIEW_QUEUE_SIZE)
+                        libraryMode -> pluralStringResource(
+                            R.plurals.shuffle_mode_preview_after_library,
+                            PREVIEW_LIBRARY_SIZE,
+                            PREVIEW_LIBRARY_SIZE
+                        )
+                        else -> pluralStringResource(
+                            R.plurals.shuffle_mode_preview_after_current_queue,
+                            PREVIEW_QUEUE_SIZE,
+                            PREVIEW_QUEUE_SIZE
+                        )
                     },
                     style = MaterialTheme.typography.bodyMedium,
                 )

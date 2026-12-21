@@ -1,32 +1,21 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.LibraryTabId
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
-import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.ExpressiveEmptyState
 
 private data class LibraryEmptySpec(
     val iconRes: Int,
@@ -131,14 +120,25 @@ private fun libraryEmptySpec(
     }
 }
 
+/**
+ * Empty library tab. [onRescan] adds a "Scan library" action on tabs whose content comes from
+ * the device library; it is left out where a scan can't help (favorites, filtered views).
+ */
 @Composable
 internal fun LibraryExpressiveEmptyState(
     tabId: LibraryTabId,
     storageFilter: StorageFilter,
     bottomBarHeight: Dp,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onRescan: (() -> Unit)? = null,
 ) {
     val spec = remember(tabId, storageFilter) { libraryEmptySpec(tabId, storageFilter) }
+    // Folders always list local storage, so a scan helps whatever the filter says.
+    val offersRescan = when (tabId) {
+        LibraryTabId.LIKED, LibraryTabId.PLAYLISTS -> false
+        LibraryTabId.FOLDERS -> true
+        else -> storageFilter == StorageFilter.ALL
+    }
 
     Box(
         modifier = modifier
@@ -150,47 +150,12 @@ internal fun LibraryExpressiveEmptyState(
             ),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                tonalElevation = 2.dp
-            ) {
-                Box(
-                    modifier = Modifier.size(56.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(id = spec.iconRes),
-                        contentDescription = null,
-                        modifier = Modifier.size(24.dp),
-                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                }
-            }
-
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text(
-                    text = stringResource(spec.titleRes),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-                Text(
-                    text = stringResource(spec.subtitleRes),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
-            }
-        }
+        ExpressiveEmptyState(
+            icon = painterResource(id = spec.iconRes),
+            title = stringResource(spec.titleRes),
+            body = stringResource(spec.subtitleRes),
+            actionLabel = stringResource(R.string.library_m3e_scan_library).takeIf { offersRescan },
+            onAction = onRescan?.takeIf { offersRescan }
+        )
     }
 }

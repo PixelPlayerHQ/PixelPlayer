@@ -93,7 +93,8 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.SortOption
-import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SineWaveLine
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.ExpressiveEmptyState
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.utils.SegmentedItemShapeDefaults
 import com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape
@@ -128,7 +129,8 @@ fun PlaylistContainer(
     onPlaylistLongPress: (Playlist) -> Unit = {},
     onPlaylistSelectionToggle: (Playlist) -> Unit = {},
     playlistSelectionStateHolder: PlaylistSelectionStateHolder? = null,
-    isGridView: Boolean = false
+    isGridView: Boolean = false,
+    onCreatePlaylist: (() -> Unit)? = null
 ) {
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -143,44 +145,17 @@ fun PlaylistContainer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.TopCenter
+                    .padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = bottomBarHeight + MiniPlayerHeight),
+                contentAlignment = if (isAddingToPlaylist) Alignment.TopCenter else Alignment.Center
             ) {
-                Column(
-                    modifier = Modifier.padding(top = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    SineWaveLine(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(32.dp)
-                            .padding(horizontal = 8.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
-                        alpha = 0.95f,
-                        strokeWidth = 3.dp,
-                        amplitude = 4.dp,
-                        waves = 7.6f,
-                        phase = 0f
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    Icon(
-                        Icons.AutoMirrored.Rounded.PlaylistPlay,
-                        contentDescription = null,
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.presentation_batch_e_no_playlist_created),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Text(
-                        stringResource(R.string.presentation_batch_e_new_playlist_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                ExpressiveEmptyState(
+                    icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistPlay),
+                    title = stringResource(R.string.lib_empty_playlists_title),
+                    body = stringResource(R.string.presentation_batch_e_new_playlist_hint),
+                    iconContainerSize = if (isAddingToPlaylist) 88.dp else 112.dp,
+                    actionLabel = stringResource(R.string.library_m3e_new_playlist),
+                    onAction = onCreatePlaylist
+                )
             }
         } else {
             val playlistItems: @Composable () -> Unit = {

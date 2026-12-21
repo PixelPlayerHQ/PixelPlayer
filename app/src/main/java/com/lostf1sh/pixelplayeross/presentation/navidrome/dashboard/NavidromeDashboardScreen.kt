@@ -48,6 +48,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.selectedNavidromeMusicFolderIds
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.navidrome.NavidromeServerSummary
+import com.lostf1sh.pixelplayeross.presentation.navidrome.favorites.NavidromeFavoritesSyncSetting
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.formatTimeAgo
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -484,6 +485,8 @@ private fun SubsonicMenuCard(
                 enabled = !isSyncing && musicFolders.size > 1,
                 onClick = { showLibrarySelector = true }
             )
+            Spacer(modifier = Modifier.height(10.dp))
+            NavidromeFavoritesSyncSetting(enabled = !isSyncing)
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

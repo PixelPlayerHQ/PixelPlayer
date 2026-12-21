@@ -8,6 +8,7 @@ import androidx.security.crypto.MasterKey
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.AlbumEntity
 import com.lostf1sh.pixelplayeross.data.database.ArtistEntity
+import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
@@ -67,6 +68,7 @@ class NavidromeRepository @Inject constructor(
     private val api: NavidromeApiService,
     private val dao: NavidromeDao,
     private val musicDao: MusicDao,
+    favoritesDao: FavoritesDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     @ApplicationContext private val context: Context
@@ -174,6 +176,21 @@ class NavidromeRepository @Inject constructor(
     val isLoggedIn: Boolean
         get() = _isLoggedInFlow.value
 
+    /** Two-way sync of Liked songs with this account's server stars. */
+    val favoriteSync = NavidromeFavoriteSync(
+        api = api,
+        musicDao = musicDao,
+        favoritesDao = favoritesDao,
+        prefs = prefs,
+        currentAccountKey = {
+            navidromeAccountKey(prefs.getString(KEY_SERVER_URL, null), prefs.getString(KEY_USERNAME, null))
+        },
+        isLoggedIn = { isLoggedIn }
+    )
+
+    /** Pushes queued like/unlike changes, then pulls the server's stars. A no-op until the user chose how to link. */
+    suspend fun syncFavorites(): Result<Unit> = favoriteSync.sync()
+
     /**
      * Get the current server URL.
      */
@@ -261,6 +278,7 @@ class NavidromeRepository @Inject constructor(
                         remove(KEY_SERVER_CAPABILITIES)
                     }
                 }
+                favoriteSync.onAccountChanged()
 
                 val account = NavidromeAccountSummary(
                     serverUrl = credentials.normalizedServerUrl,
@@ -290,6 +308,7 @@ class NavidromeRepository @Inject constructor(
         api.clearCredentials()
         prefs.edit { clear() }
         _account.value = null
+        favoriteSync.onAccountChanged()
 
         val playlistsToDelete = dao.getAllPlaylistsList()
         playlistsToDelete.forEach { playlist ->
@@ -630,6 +649,7 @@ class NavidromeRepository @Inject constructor(
             val playlistResult = syncPlaylists().getOrElse {
                 try {
                     syncUnifiedLibrarySongsFromNavidrome()
+                    syncFavorites()
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
                     Timber.e(e, "$TAG: Failed to sync unified library after playlist fetch failure")
@@ -665,11 +685,16 @@ class NavidromeRepository @Inject constructor(
             }
 
             onProgress?.invoke(0.95f, context.getString(R.string.dash_status_updating_local))
-            try {
+            val unifiedLibrarySynced = try {
                 syncUnifiedLibrarySongsFromNavidrome()
+                true
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 Timber.e(e, "$TAG: Failed to sync unified library")
+                false
+            }
+            if (unifiedLibrarySynced) {
+                syncFavorites()
             }
 
             onProgress?.invoke(1f, context.getString(R.string.dash_status_sync_complete))

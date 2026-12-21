@@ -1,13 +1,13 @@
 package com.lostf1sh.pixelplayeross.data.jellyfin
 
 import android.content.Context
-import android.content.SharedPreferences
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.FavoritesEntity
 import com.lostf1sh.pixelplayeross.data.database.JellyfinDao
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.SongIdUriMapping
+import com.lostf1sh.pixelplayeross.data.favorites.mapBackedPrefs
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinApiService
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import io.mockk.coEvery
@@ -23,52 +23,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 
 class JellyfinFavoritesSyncTest {
-
-    @Test
-    fun `initial sync merges local and remote favorites without deleting either side`() {
-        val diff = computeJellyfinFavoriteSyncDiff(
-            knownJellyfinIds = setOf("a", "b", "c", "d"),
-            localFavorites = setOf("a", "b"),
-            remoteFavorites = setOf("b", "c", "outside-library"),
-            baseline = null
-        )
-
-        assertThat(diff.addLocally).containsExactly("c")
-        assertThat(diff.removeLocally).isEmpty()
-        assertThat(diff.addRemotely).containsExactly("a")
-        assertThat(diff.removeRemotely).isEmpty()
-        assertThat(diff.resultingFavorites).containsExactly("a", "b", "c")
-    }
-
-    @Test
-    fun `subsequent 3-way sync propagates remote and local additions and removals`() {
-        val diff = computeJellyfinFavoriteSyncDiff(
-            knownJellyfinIds = setOf("keep", "rem-add", "rem-del", "loc-add", "loc-del"),
-            localFavorites = setOf("keep", "rem-del", "loc-add"),
-            remoteFavorites = setOf("keep", "rem-add", "loc-del"),
-            baseline = setOf("keep", "rem-del", "loc-del")
-        )
-
-        assertThat(diff.addLocally).containsExactly("rem-add")
-        assertThat(diff.removeLocally).containsExactly("rem-del")
-        assertThat(diff.addRemotely).containsExactly("loc-add")
-        assertThat(diff.removeRemotely).containsExactly("loc-del")
-        assertThat(diff.resultingFavorites).containsExactly("keep", "rem-add", "loc-add")
-    }
-
-    @Test
-    fun `protected pending ids are not overwritten by remote state`() {
-        val diff = computeJellyfinFavoriteSyncDiff(
-            knownJellyfinIds = setOf("offline-add", "normal-del"),
-            localFavorites = setOf("offline-add", "normal-del"),
-            remoteFavorites = emptySet(),
-            baseline = setOf("offline-add", "normal-del"),
-            protectedPendingIds = setOf("offline-add")
-        )
-
-        assertThat(diff.removeLocally).containsExactly("normal-del")
-        assertThat(diff.resultingFavorites).containsExactly("offline-add")
-    }
 
     @Test
     fun `pushFavoriteChange queues offline retry and syncFavorites flushes it`() = runTest {
@@ -102,6 +56,10 @@ class JellyfinFavoritesSyncTest {
         coEvery { favoritesDao.setFavorite(any()) } answers {
             localFavorites.add(firstArg<FavoritesEntity>().songId)
         }
+        coEvery { favoritesDao.applyFavoriteChanges(any(), any()) } answers {
+            firstArg<List<FavoritesEntity>>().forEach { localFavorites.add(it.songId) }
+            localFavorites.removeAll(secondArg<List<Long>>().toSet())
+        }
         val musicDao = mockk<MusicDao>(relaxed = true) {
             coEvery { getAllJellyfinSongUriMappings() } returns listOf(
                 SongIdUriMapping(-101L, "jellyfin://jf-1"),
@@ -127,7 +85,7 @@ class JellyfinFavoritesSyncTest {
         )
 
         // First push fails offline -> queued for retry.
-        repo.pushFavoriteChange("jf-1", isFavorite = true)
+        repo.favoriteSync.pushChange("jf-1", isFavorite = true)
         @Suppress("UNCHECKED_CAST")
         assertThat(storedPrefs["pending_favorite_adds"] as Set<String>).containsExactly("jf-1")
 
@@ -168,6 +126,10 @@ class JellyfinFavoritesSyncTest {
         coEvery { favoritesDao.setFavorite(any()) } answers {
             localFavorites.add(firstArg<FavoritesEntity>().songId)
         }
+        coEvery { favoritesDao.applyFavoriteChanges(any(), any()) } answers {
+            firstArg<List<FavoritesEntity>>().forEach { localFavorites.add(it.songId) }
+            localFavorites.removeAll(secondArg<List<Long>>().toSet())
+        }
         coEvery { favoritesDao.removeFavorite(any()) } answers {
             localFavorites.remove(firstArg())
         }
@@ -198,13 +160,13 @@ class JellyfinFavoritesSyncTest {
         fetchStarted.await()
 
         // User unlikes jf-1 locally while the initial remote fetch is still in flight.
-        val token = repo.withLocalFavoriteLock {
-            val recorded = repo.recordLocalFavoriteMutation("jf-1", isFavorite = false)
+        val token = repo.favoriteSync.withLocalLock {
+            val recorded = repo.favoriteSync.recordLocalMutation("jf-1", isFavorite = false)
             localFavorites.remove(-101L)
             recorded
         }
         val pushJob = launch(Dispatchers.Default) {
-            repo.pushFavoriteChange("jf-1", isFavorite = false, recordedToken = token)
+            repo.favoriteSync.pushChange("jf-1", isFavorite = false, recordedToken = token)
         }
 
         allowFetchToFinish.complete(Unit)
@@ -262,7 +224,7 @@ class JellyfinFavoritesSyncTest {
         )
 
         val pushJob = launch(Dispatchers.Default) {
-            repo.pushFavoriteChange("old-track", isFavorite = true)
+            repo.favoriteSync.pushChange("old-track", isFavorite = true)
         }
         pushStarted.await()
 
@@ -314,7 +276,7 @@ class JellyfinFavoritesSyncTest {
         )
 
         // Toggle happens under account A, before the coroutine runs pushFavoriteChange.
-        val tokenFromAccountA = repo.recordLocalFavoriteMutation("account-a-track", isFavorite = true)
+        val tokenFromAccountA = repo.favoriteSync.recordLocalMutation("account-a-track", isFavorite = true)
         assertThat(tokenFromAccountA).isNotNull()
 
         // User logs out of account A and logs into account B before the delayed push executes.
@@ -322,7 +284,7 @@ class JellyfinFavoritesSyncTest {
         assertThat(repo.login("https://jellyfin.example.com", "account-b", "pw").isSuccess).isTrue()
 
         // Delayed push must be ignored completely and never hit account B's server.
-        repo.pushFavoriteChange("account-a-track", isFavorite = true, recordedToken = tokenFromAccountA)
+        repo.favoriteSync.pushChange("account-a-track", isFavorite = true, recordedToken = tokenFromAccountA)
         coVerify(exactly = 0) { api.markFavorite("account-a-track") }
         assertThat(storedPrefs["pending_favorite_adds"]).isNull()
     }
@@ -346,6 +308,10 @@ class JellyfinFavoritesSyncTest {
         coEvery { favoritesDao.setFavorite(any()) } answers {
             localFavorites.add(firstArg<FavoritesEntity>().songId)
         }
+        coEvery { favoritesDao.applyFavoriteChanges(any(), any()) } answers {
+            firstArg<List<FavoritesEntity>>().forEach { localFavorites.add(it.songId) }
+            localFavorites.removeAll(secondArg<List<Long>>().toSet())
+        }
         val musicDao = mockk<MusicDao>(relaxed = true) {
             coEvery { getAllJellyfinSongUriMappings() } returns listOf(
                 SongIdUriMapping(-101L, "jellyfin://jf-1")
@@ -368,43 +334,10 @@ class JellyfinFavoritesSyncTest {
             }
         )
 
-        val token = repo.recordLocalFavoriteMutation("jf-1", isFavorite = false)!!
-        repo.clearLocalFavoriteMutation("jf-1", isFavorite = false, token = token)
+        val token = repo.favoriteSync.recordLocalMutation("jf-1", isFavorite = false)!!
+        repo.favoriteSync.clearLocalMutation("jf-1", isFavorite = false, token = token)
 
         assertThat(repo.syncFavorites().isSuccess).isTrue()
         assertThat(localFavorites).containsExactly(-101L)
-    }
-
-    private fun mapBackedPrefs(map: MutableMap<String, Any?>): SharedPreferences {
-        val editor = mockk<SharedPreferences.Editor>(relaxed = true)
-        every { editor.putString(any(), any()) } answers {
-            map[firstArg()] = secondArg<String?>()
-            editor
-        }
-        every { editor.putBoolean(any(), any()) } answers {
-            map[firstArg()] = secondArg<Boolean>()
-            editor
-        }
-        every { editor.putStringSet(any(), any()) } answers {
-            map[firstArg()] = secondArg<Set<String>?>()?.toSet()
-            editor
-        }
-        every { editor.remove(any()) } answers {
-            map.remove(firstArg())
-            editor
-        }
-        every { editor.clear() } answers {
-            map.clear()
-            editor
-        }
-        return mockk(relaxed = true) {
-            every { getString(any(), any()) } answers { map[firstArg()] as? String ?: secondArg() }
-            every { getBoolean(any(), any()) } answers { map[firstArg()] as? Boolean ?: secondArg() }
-            @Suppress("UNCHECKED_CAST")
-            every { getStringSet(any(), any()) } answers {
-                (map[firstArg()] as? Set<String>) ?: secondArg()
-            }
-            every { edit() } returns editor
-        }
     }
 }

@@ -138,6 +138,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.CrashReportDialog
 import com.lostf1sh.pixelplayeross.presentation.components.DismissUndoBar
 import com.lostf1sh.pixelplayeross.presentation.components.DrawerDestination
 import com.lostf1sh.pixelplayeross.presentation.components.EmbeddedLyricsIssueDialog
+import com.lostf1sh.pixelplayeross.presentation.navidrome.favorites.NavidromeFavoriteLinkPromptHost
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerBottomSpacer
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.PlayerInternalNavigationBar
@@ -1155,6 +1156,8 @@ class MainActivity : ComponentActivity() {
                                 onDismiss = playerViewModel::dismissEmbeddedLyricsIssue
                             )
                         }
+
+                        NavidromeFavoriteLinkPromptHost()
 
                         SmartMixHost(
                             playerViewModel = playerViewModel,

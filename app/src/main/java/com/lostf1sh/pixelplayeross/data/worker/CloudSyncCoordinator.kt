@@ -29,6 +29,7 @@ class CloudSyncCoordinator @Inject constructor(
         if (currentTime - lastSync < NavidromeRepository.SYNC_THRESHOLD_MS) {
             Timber.tag(TAG).d("Skipping Navidrome server sync - last sync was recent.")
             navidromeRepository.syncUnifiedLibrarySongsFromNavidrome()
+            navidromeRepository.syncFavorites()
             return
         }
 
@@ -45,6 +46,7 @@ class CloudSyncCoordinator @Inject constructor(
                 onFailure = { error ->
                     Timber.tag(TAG).w(error, "Navidrome server sync failed, falling back to local cache sync")
                     navidromeRepository.syncUnifiedLibrarySongsFromNavidrome()
+                    navidromeRepository.syncFavorites()
                 }
             )
         } catch (error: Exception) {

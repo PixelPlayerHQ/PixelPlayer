@@ -39,7 +39,7 @@ data class AudioEffectsSettings(
     /** Any effect switched on; playback then has to stay on the PCM path (no offload). */
     val anyEnabled: Boolean
         get() = equalizerEnabled || bassBoostEnabled || virtualizerEnabled || loudnessEnabled ||
-            parametricEq.enabled || headphoneCorrection.isActive || crossfeedEnabled || nightModeEnabled
+            parametricEq.isActive || headphoneCorrection.isActive || crossfeedEnabled || nightModeEnabled
 }
 
 /**
@@ -95,7 +95,9 @@ class EqualizerDsp {
         private const val NIGHT_THRESHOLD = 4
         private const val NIGHT_SLOPE = 5
         private const val NIGHT_MAKEUP = 6
-        private const val PARAM_COUNT = 7
+        private const val CROSSFEED_LOG_HZ = 7 // log2 of the crossfeed cut frequency
+        private const val CROSSFEED_FEED = 8 // crossfeed level, dB
+        private const val PARAM_COUNT = 9
 
         /** Parameters that leave the signal unchanged at 0; the night curve only matters with [NIGHT]. */
         private val NEUTRAL_AT_ZERO = intArrayOf(GAIN, SIDE, CROSSFEED, NIGHT)
@@ -121,7 +123,6 @@ class EqualizerDsp {
     private val current = DoubleArray(PARAM_COUNT)
 
     private val crossfeed = Crossfeed()
-    private var crossfeedLevel: CrossfeedLevel? = null
     private val nightCompressor = NightCompressor()
 
     private var glideAlpha = 0.0
@@ -151,7 +152,6 @@ class EqualizerDsp {
         glideAlpha = 1 - exp(-BLOCK_FRAMES / (GLIDE_SECONDS * sampleRate))
         releaseAlpha = 1 - exp(-1 / (LIMITER_RELEASE_SECONDS * sampleRate))
         nightCompressor.configure(sampleRate)
-        crossfeedLevel = null // coefficients depend on the rate
         // Usable filters, headroom and stereo effects depend on the format.
         appliedSettings?.let(::computeTargets)
         // Jump, don't glide: a filter above the new Nyquist limit is unstable at any non-zero gain.
@@ -175,6 +175,7 @@ class EqualizerDsp {
         for (s in 0 until SLOT_COUNT) designCurrent(s)
         target.copyInto(current)
         linearGain = dbToLinear(current[GAIN])
+        configureCrossfeed()
         crossfeed.reset()
         nightCompressor.reset()
     }
@@ -226,9 +227,16 @@ class EqualizerDsp {
 
         val crossfeedOn = live && settings.crossfeedEnabled && stereo
         target[CROSSFEED] = if (crossfeedOn) 1.0 else 0.0
-        if (crossfeedOn && settings.crossfeedLevel != crossfeedLevel) {
-            crossfeedLevel = settings.crossfeedLevel
-            crossfeed.configure(sampleRate, settings.crossfeedLevel)
+        if (crossfeedOn) {
+            // Kept when switched off, so the fade-out keeps the level that was playing.
+            target[CROSSFEED_LOG_HZ] = log2(settings.crossfeedLevel.cutoffHz)
+            target[CROSSFEED_FEED] = settings.crossfeedLevel.feedDb
+            if (current[CROSSFEED] == 0.0) {
+                // Not audible yet: start at the new level and only fade the mix in.
+                current[CROSSFEED_LOG_HZ] = target[CROSSFEED_LOG_HZ]
+                current[CROSSFEED_FEED] = target[CROSSFEED_FEED]
+                configureCrossfeed()
+            }
         }
 
         val nightOn = live && settings.nightModeEnabled
@@ -343,6 +351,7 @@ class EqualizerDsp {
     }
 
     private fun glideParameters() {
+        var crossfeedLevelChanged = false
         for (p in 0 until PARAM_COUNT) {
             val t = target[p]
             val c = current[p]
@@ -353,8 +362,17 @@ class EqualizerDsp {
                 GAIN -> linearGain = dbToLinear(next)
                 CROSSFEED -> if (next == 0.0) crossfeed.reset()
                 NIGHT -> if (next == 0.0) nightCompressor.reset()
+                CROSSFEED_LOG_HZ, CROSSFEED_FEED -> crossfeedLevelChanged = true
             }
         }
+        // A new level glides like any gain: the one-pole filters keep their state while their
+        // coefficients move, so switching levels does not click.
+        if (crossfeedLevelChanged) configureCrossfeed()
+    }
+
+    private fun configureCrossfeed() {
+        if (sampleRate == 0 || current[CROSSFEED_FEED] == 0.0) return // never switched on yet
+        crossfeed.configure(sampleRate, 2.0.pow(current[CROSSFEED_LOG_HZ]), current[CROSSFEED_FEED])
     }
 
     private fun approach(current: Double, target: Double, snap: Double): Double =

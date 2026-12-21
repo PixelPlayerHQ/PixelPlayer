@@ -10,7 +10,7 @@ import kotlin.math.pow
  * (Copyright (c) 2005 Boris Mikhaylov, MIT License, http://bs2b.sourceforge.net).
  *
  * Each ear gets the other channel through a one-pole low-pass (the head shadow) at
- * [CrossfeedLevel.cutoffHz], and its own channel through a matching high boost, so a mono signal
+ * the level's cut frequency, and its own channel through a matching high boost, so a mono signal
  * stays at unity at low frequencies while hard-panned bass reaches both ears.
  *
  * Not thread-safe; owned by the playback thread through [EqualizerDsp].
@@ -31,14 +31,15 @@ internal class Crossfeed {
     private var inL = 0.0
     private var inR = 0.0
 
-    fun configure(sampleRate: Int, level: CrossfeedLevel) {
-        val gbLo = level.feedDb * -5.0 / 6.0 - 3.0
-        val gbHi = level.feedDb / 6.0 - 3.0
+    /** [cutoffHz] and [feedDb] as in [CrossfeedLevel]; may change while playing. */
+    fun configure(sampleRate: Int, cutoffHz: Double, feedDb: Double) {
+        val gbLo = feedDb * -5.0 / 6.0 - 3.0
+        val gbHi = feedDb / 6.0 - 3.0
         val gLo = 10.0.pow(gbLo / 20.0)
         val gHi = 1.0 - 10.0.pow(gbHi / 20.0)
-        val fcHi = level.cutoffHz * 2.0.pow((gbLo - 20.0 * log10(gHi)) / 12.0)
+        val fcHi = cutoffHz * 2.0.pow((gbLo - 20.0 * log10(gHi)) / 12.0)
 
-        var x = exp(-2.0 * PI * level.cutoffHz / sampleRate)
+        var x = exp(-2.0 * PI * cutoffHz / sampleRate)
         b1Lo = x
         a0Lo = gLo * (1.0 - x)
 

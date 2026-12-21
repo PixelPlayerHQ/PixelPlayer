@@ -233,12 +233,66 @@ class EqualizerDspTest {
 
     @Test
     fun eachNewEffect_keepsPlaybackOnThePcmPath() {
-        assertThat(AudioEffectsSettings(parametricEq = ParametricEq(enabled = true)).anyEnabled).isTrue()
+        assertThat(AudioEffectsSettings(parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(gainDb = -2.0)))).anyEnabled).isTrue()
+        assertThat(AudioEffectsSettings(parametricEq = ParametricEq(enabled = true, preampDb = -3.0)).anyEnabled).isTrue()
         assertThat(AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(true, profile)).anyEnabled).isTrue()
         assertThat(AudioEffectsSettings(crossfeedEnabled = true).anyEnabled).isTrue()
         assertThat(AudioEffectsSettings(nightModeEnabled = true).anyEnabled).isTrue()
         // Nothing to apply without a picked headphone.
         assertThat(AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(enabled = true)).anyEnabled).isFalse()
+    }
+
+    @Test
+    fun neutralParametricEq_doesNotKeepPlaybackOffOffload() {
+        val empty = ParametricEq(enabled = true)
+        val flat = ParametricEq(enabled = true, filters = List(3) { ParametricFilter(gainDb = 0.0, frequencyHz = 100.0 * (it + 1)) })
+
+        assertThat(AudioEffectsSettings(parametricEq = empty).anyEnabled).isFalse()
+        assertThat(AudioEffectsSettings(parametricEq = flat).anyEnabled).isFalse()
+        assertThat(dsp(AudioEffectsSettings(parametricEq = flat)).isBypassed).isTrue()
+    }
+
+    @Test
+    fun switchingCrossfeedLevel_doesNotClick() {
+        val before = AudioEffectsSettings(crossfeedEnabled = true, crossfeedLevel = CrossfeedLevel.LIGHT)
+        val after = before.copy(crossfeedLevel = CrossfeedLevel.STRONG)
+
+        assertThat(largestStepAtSwitch(before, after)).isLessThan(CLICK_THRESHOLD)
+    }
+
+    @Test
+    fun switchingNightModePreset_doesNotClick() {
+        val before = AudioEffectsSettings(nightModeEnabled = true, nightModePreset = NightModePreset.LIGHT)
+        val after = before.copy(nightModePreset = NightModePreset.STRONG)
+
+        assertThat(largestStepAtSwitch(before, after)).isLessThan(CLICK_THRESHOLD)
+    }
+
+    /**
+     * Largest second difference of the left channel after switching from [before] to [after]
+     * mid-way through a hard-panned 200 Hz sine. A smooth sine of amplitude 0.5 stays near
+     * 0.5·(2π·200/48000)² ≈ 3.4e-4 and the per-block glide steps add a few 1e-3; switching
+     * instantly jumps by 0.06 (crossfeed Light → Strong) or 0.15 (night mode Light → Strong).
+     */
+    private fun largestStepAtSwitch(before: AudioEffectsSettings, after: AudioEffectsSettings): Double {
+        val dsp = dsp(before)
+        val frames = rate / 2
+        fun chunk(offset: Int) = DoubleArray(frames * 2) { i ->
+            if (i % 2 == 0) 0.5 * sin(2 * PI * 200.0 * (offset + i / 2) / rate) else 0.0
+        }
+        val first = chunk(0)
+        dsp.process(first, frames)
+        dsp.update(after)
+        val second = chunk(frames)
+        dsp.process(second, frames)
+        val left = DoubleArray(64 + frames) { i ->
+            if (i < 64) first[(frames - 64 + i) * 2] else second[(i - 64) * 2]
+        }
+        return (1 until left.size - 1).maxOf { abs(left[it + 1] - 2 * left[it] + left[it - 1]) }
+    }
+
+    private companion object {
+        const val CLICK_THRESHOLD = 1e-2
     }
 
     private val profile = HeadphoneProfile(

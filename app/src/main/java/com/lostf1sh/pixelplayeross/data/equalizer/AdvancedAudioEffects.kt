@@ -42,6 +42,13 @@ data class ParametricEq(
     val preampDb: Double = 0.0,
     val filters: List<ParametricFilter> = emptyList(),
 ) {
+    /**
+     * Switched on and changing the signal. A neutral set (every gain and the preamp at 0 dB)
+     * counts as off, so it does not keep playback off offload.
+     */
+    val isActive: Boolean
+        get() = enabled && (preampDb != 0.0 || filters.any { it.gainDb != 0.0 })
+
     fun sanitized(): ParametricEq = copy(
         preampDb = preampDb.finiteOr(0.0).coerceIn(-MAX_PREAMP_DB, 0.0),
         filters = filters.take(MAX_FILTERS).map { it.sanitized() },

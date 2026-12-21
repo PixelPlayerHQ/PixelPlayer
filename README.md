@@ -1,18 +1,11 @@
-
 <p align="center">
   <img src="assets/PixelPlayerOSS.svg" alt="App Icon" height="250"/>
 </p>
 
 <p align="center">
-  <a href="https://github.com/PixelPlayerHQ/PixelPlayer/releases/latest">
-    <img src="https://img.shields.io/github/v/release/PixelPlayerHQ/PixelPlayer?include_prereleases&logo=github&style=for-the-badge&label=Latest%20Release" alt="Latest release">
-  </a>
-  <a href="https://github.com/PixelPlayerHQ/PixelPlayer/releases">
-    <img src="https://img.shields.io/github/downloads/PixelPlayerHQ/PixelPlayer/total?logo=github&style=for-the-badge" alt="Total downloads">
-  </a>
-  <a href="https://github.com/sponsors/lostf1sh">
-    <img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors">
-  </a>
+  <a href="https://github.com/PixelPlayerHQ/PixelPlayer/releases/latest"><img src="https://img.shields.io/github/v/release/PixelPlayerHQ/PixelPlayer?include_prereleases&logo=github&style=for-the-badge&label=Latest%20Release" alt="Latest release"></a>
+  <a href="https://github.com/PixelPlayerHQ/PixelPlayer/releases"><img src="https://img.shields.io/github/downloads/PixelPlayerHQ/PixelPlayer/total?logo=github&style=for-the-badge" alt="Total downloads"></a>
+  <a href="https://github.com/sponsors/lostf1sh"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor on GitHub Sponsors"></a>
   <img src="https://img.shields.io/badge/Android-11%2B-3DDC84?style=for-the-badge&logo=android&logoColor=white" alt="Android 11+">
   <img src="https://img.shields.io/badge/License-GPLv3-blue?style=for-the-badge" alt="GPLv3 license">
 </p>

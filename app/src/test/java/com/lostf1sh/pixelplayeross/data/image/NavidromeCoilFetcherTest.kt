@@ -18,6 +18,9 @@ import org.junit.jupiter.api.io.TempDir
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 
 class NavidromeCoilFetcherTest {
 
@@ -30,6 +33,7 @@ class NavidromeCoilFetcherTest {
     }
     private val repository = mockk<NavidromeRepository> {
         every { isLoggedIn } returns true
+        every { serverUrl } returns "https://gonic.example"
         every { getCoverArtUrl("al-12", 500) } returns "https://gonic.example/rest/getCoverArt.view?id=al-12&size=500"
     }
 
@@ -106,7 +110,8 @@ class NavidromeCoilFetcherTest {
         assertThat(resolveCloudCoverSize(explicitSizeParam = 0, requestedSize = Size(256, 256))).isEqualTo(0)
         assertThat(resolveCloudCoverSize(explicitSizeParam = 800, requestedSize = Size(1200, 1200))).isEqualTo(800)
         assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = null)).isEqualTo(500)
-        assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size(256, 256))).isEqualTo(500)
+        assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size(256, 256))).isEqualTo(300)
+        assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size(420, 420))).isEqualTo(500)
         assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size(640, 640))).isEqualTo(800)
         assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size(1200, 900))).isEqualTo(0)
         assertThat(resolveCloudCoverSize(explicitSizeParam = null, requestedSize = Size.ORIGINAL)).isEqualTo(0)
@@ -116,6 +121,58 @@ class NavidromeCoilFetcherTest {
                 requestedSize = Size(Dimension.Undefined, Dimension.Pixels(1080))
             )
         ).isEqualTo(0)
+    }
+
+    @Test
+    fun `thumbnail request is served from a larger cached cover`() = runTest {
+        File(cacheDir, "navidrome_cover_al-12_800.jpg")
+            .writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+        val unreachable = OkHttpClient.Builder()
+            .addInterceptor { throw IOException("The server must not be contacted") }
+            .build()
+
+        val result = NavidromeCoilFetcher(coverUri, repository, unreachable, cacheDir, Size(150, 150)).fetch()
+
+        assertThat((result as SourceResult).dataSource).isEqualTo(DataSource.DISK)
+    }
+
+    @Test
+    fun `no more than four cover downloads run at once per server`() = runTest {
+        val inFlight = AtomicInteger()
+        val maxInFlight = AtomicInteger()
+        val client = OkHttpClient.Builder()
+            .dispatcher(okhttp3.Dispatcher().apply { maxRequests = 64; maxRequestsPerHost = 64 })
+            .addInterceptor { chain ->
+                maxInFlight.accumulateAndGet(inFlight.incrementAndGet()) { a, b -> maxOf(a, b) }
+                Thread.sleep(100)
+                inFlight.decrementAndGet()
+                okhttp3.Response.Builder()
+                    .request(chain.request())
+                    .protocol(okhttp3.Protocol.HTTP_1_1)
+                    .code(200)
+                    .message("OK")
+                    .body(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47).toResponseBody("image/png".toMediaType()))
+                    .build()
+            }
+            .build()
+        val repository = mockk<NavidromeRepository> {
+            every { isLoggedIn } returns true
+            every { serverUrl } returns "https://limited.example"
+            every { getCoverArtUrl(any(), any()) } answers {
+                "https://limited.example/rest/getCoverArt.view?id=${firstArg<String>()}"
+            }
+        }
+
+        (1..10).map { index ->
+            val uri = mockk<Uri> {
+                every { host } returns "al-$index"
+                every { getQueryParameter("size") } returns null
+            }
+            launch(Dispatchers.Default) { NavidromeCoilFetcher(uri, repository, client, cacheDir).fetch() }
+        }.forEach { it.join() }
+
+        assertThat(maxInFlight.get()).isAtMost(4)
+        assertThat(cacheDir.listFiles()).hasLength(10)
     }
 
     @Test

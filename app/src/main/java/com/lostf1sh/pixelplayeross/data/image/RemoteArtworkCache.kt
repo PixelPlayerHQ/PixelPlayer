@@ -7,6 +7,8 @@ import coil.fetch.SourceResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
@@ -108,12 +110,22 @@ internal object RemoteArtworkCache {
      * A cover often shows in several places at once (a song row per track of an album, the
      * album grid), and each one fetches it. Only one fetch downloads a given cover at a time;
      * the others wait and then read the file it cached. If the downloading fetch is cancelled,
-     * the next one in line downloads the cover itself.
+     * the next one in line downloads the cover itself. With a [limiter], the network request
+     * also waits for one of its permits (servers rate-limit parallel cover requests).
      */
     @Throws(IOException::class)
-    suspend fun download(client: OkHttpClient, request: Request, file: File): SourceResult =
+    suspend fun download(
+        client: OkHttpClient,
+        request: Request,
+        file: File,
+        limiter: Semaphore? = null
+    ): SourceResult =
         withDownloadLock(file) {
-            cachedResult(file) ?: fetchAndCache(client, request, file)
+            cachedResult(file) ?: if (limiter == null) {
+                fetchAndCache(client, request, file)
+            } else {
+                limiter.withPermit { fetchAndCache(client, request, file) }
+            }
         }
 
     private class DownloadLock {

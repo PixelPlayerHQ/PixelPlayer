@@ -50,6 +50,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.navidrome.NavidromeServerSummary
 import com.lostf1sh.pixelplayeross.presentation.navidrome.favorites.NavidromeFavoritesSyncSetting
 import com.lostf1sh.pixelplayeross.presentation.navidrome.playqueue.NavidromePlayQueueCard
+import com.lostf1sh.pixelplayeross.presentation.navidrome.streaming.NavidromeStreamingQualityCard
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.formatTimeAgo
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -62,7 +63,8 @@ import kotlinx.collections.immutable.toImmutableList
 @Composable
 fun NavidromeDashboardScreen(
     viewModel: NavidromeDashboardViewModel = hiltViewModel(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenStreamingSettings: () -> Unit
 ) {
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
@@ -134,6 +136,7 @@ fun NavidromeDashboardScreen(
             onSyncPlaylist = { viewModel.syncPlaylistSongs(it) },
             onDeletePlaylist = { viewModel.deletePlaylist(it) },
             onLoadPlaylistSongs = { playlist -> viewModel.loadPlaylistSongs(playlist.id, playlist.name) },
+            onOpenStreamingSettings = onOpenStreamingSettings,
             onLogout = {
                 viewModel.logout()
                 onBack()
@@ -165,6 +168,7 @@ private fun DashboardContent(
     onSyncPlaylist: (String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
     onLoadPlaylistSongs: (NavidromePlaylistEntity) -> Unit,
+    onOpenStreamingSettings: () -> Unit,
     onLogout: () -> Unit,
     cardShape: AbsoluteSmoothCornerShape,
     paddingValues: PaddingValues
@@ -331,6 +335,7 @@ private fun DashboardContent(
         )
 
         NavidromePlayQueueCard(shape = cardShape)
+        NavidromeStreamingQualityCard(onClick = onOpenStreamingSettings, shape = cardShape)
 
         Spacer(modifier = Modifier.height(8.dp))
 

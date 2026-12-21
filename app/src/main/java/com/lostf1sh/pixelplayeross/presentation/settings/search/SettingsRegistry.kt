@@ -910,6 +910,21 @@ object SettingsRegistry {
                 getValue = { it.circularQueuePlayback },
                 onToggle = { viewModel, checked -> viewModel.setCircularQueuePlayback(checked) }
             ),
+            SettingSpec(
+                id = "playback_keep_playing_similar",
+                itemKey = "item_playback_keep_playing_similar",
+                titleRes = R.string.settings_keep_playing_title,
+                subtitleRes = R.string.settings_keep_playing_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf(
+                    "keep playing", "autoplay", "radio", "similar songs", "endless", "continue",
+                    "end of queue", "navidrome", "subsonic", "mix",
+                ),
+                getValue = { it.keepPlayingSimilarSongs },
+                onToggle = { viewModel, checked -> viewModel.setKeepPlayingSimilarSongs(checked) }
+            ),
 
             // --- BEHAVIOR CATEGORY ---
             SettingSpec(

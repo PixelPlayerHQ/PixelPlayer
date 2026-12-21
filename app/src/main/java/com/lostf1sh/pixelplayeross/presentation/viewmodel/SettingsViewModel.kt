@@ -117,6 +117,7 @@ data class SettingsUiState(
     val miniPlayerSwipeToSkip: Boolean = false,
     val autoplayOnSkip: Boolean = true,
     val circularQueuePlayback: Boolean = false,
+    val keepPlayingSimilarSongs: Boolean = false,
     val previousButtonBehavior: PreviousButtonBehavior = PreviousButtonBehavior.DEFAULT,
     val swipeToQueueAction: SwipeToQueueAction = SwipeToQueueAction.DEFAULT,
     val hapticsEnabled: Boolean = true,
@@ -576,6 +577,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.circularQueuePlaybackFlow.collect { enabled ->
                 _uiState.update { it.copy(circularQueuePlayback = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.keepPlayingSimilarSongsFlow.collect { enabled ->
+                _uiState.update { it.copy(keepPlayingSimilarSongs = enabled) }
             }
         }
 
@@ -1237,6 +1244,12 @@ class SettingsViewModel @Inject constructor(
     fun setCircularQueuePlayback(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setCircularQueuePlayback(enabled)
+        }
+    }
+
+    fun setKeepPlayingSimilarSongs(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setKeepPlayingSimilarSongs(enabled)
         }
     }
 

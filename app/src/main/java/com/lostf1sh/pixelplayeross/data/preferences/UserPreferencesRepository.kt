@@ -269,6 +269,7 @@ constructor(
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
         val CIRCULAR_QUEUE_PLAYBACK = booleanPreferencesKey("circular_queue_playback")
+        val KEEP_PLAYING_SIMILAR_SONGS = booleanPreferencesKey("keep_playing_similar_songs")
         val SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val PREVIOUS_BUTTON_BEHAVIOR = stringPreferencesKey("previous_button_behavior")
         val SWIPE_TO_QUEUE_ACTION = stringPreferencesKey("swipe_to_queue_action")
@@ -2212,6 +2213,20 @@ constructor(
     suspend fun setCircularQueuePlayback(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.CIRCULAR_QUEUE_PLAYBACK] = enabled
+        }
+    }
+
+    /**
+     * Keep playing: when the queue is about to end, similar songs are added to it. Off by default.
+     */
+    val keepPlayingSimilarSongsFlow: Flow<Boolean> =
+        dataStore.data.map { preferences ->
+            preferences[PreferencesKeys.KEEP_PLAYING_SIMILAR_SONGS] ?: false
+        }.distinctUntilChanged()
+
+    suspend fun setKeepPlayingSimilarSongs(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.KEEP_PLAYING_SIMILAR_SONGS] = enabled
         }
     }
 

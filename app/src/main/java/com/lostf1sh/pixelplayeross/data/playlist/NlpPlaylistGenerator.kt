@@ -9,6 +9,7 @@ import com.lostf1sh.pixelplayeross.data.playlist.nlp.MixContext
 import com.lostf1sh.pixelplayeross.data.playlist.nlp.NlpLexicon
 import com.lostf1sh.pixelplayeross.data.playlist.nlp.NlpText
 import com.lostf1sh.pixelplayeross.data.playlist.nlp.PlaylistIntentEngine
+import com.lostf1sh.pixelplayeross.data.playlist.nlp.RadioMixRanker
 import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
@@ -111,6 +112,32 @@ class NlpPlaylistGenerator @Inject constructor(
             val songsById = songs.associateBy { it.id }
             resultIds.mapNotNull { songsById[it] }
         }
+    }
+
+    /**
+     * Up to [count] songs of [songs] that carry on from [seedIds], best first, for Keep playing
+     * and Start radio. [songs] is the library as [MusicRepository.getAllSongsOnce] returns it, so
+     * the index cached for mixes is reused. Records nothing in the mix freshness memory and reads
+     * no tags: tagged tempo is used only when a mix already read it for this library.
+     */
+    suspend fun similarSongs(
+        songs: List<Song>,
+        seedIds: Collection<String>,
+        engagements: Map<String, DailyMixManager.SongEngagementStats>,
+        count: Int,
+        isEligible: (Song) -> Boolean,
+    ): List<Song> = withContext(Dispatchers.Default) {
+        if (songs.isEmpty() || seedIds.isEmpty() || count <= 0) return@withContext emptyList()
+        val index = getOrBuildIndex(songs)
+        val bpm = cachedBpm?.takeIf { (signature, _) -> signature == fileSignatureOf(songs) }?.second.orEmpty()
+        val ids = RadioMixRanker.rank(index, seedIds, isEligible, engagements, count, Random.Default, bpm)
+        if (ids.isEmpty()) return@withContext emptyList()
+        val wanted = ids.toHashSet()
+        val byId = HashMap<String, Song>(ids.size)
+        for (indexed in index.songs) {
+            if (indexed.song.id in wanted) byId[indexed.song.id] = indexed.song
+        }
+        ids.mapNotNull(byId::get)
     }
 
     /** Forgets the freshness memory and recent requests, persisted and in this process. */

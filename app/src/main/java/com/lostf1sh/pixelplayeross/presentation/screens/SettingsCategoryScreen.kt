@@ -1103,6 +1103,14 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_all_inclusive_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_playback_circular_queue", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.settings_keep_playing_title),
+                                    subtitle = stringResource(R.string.settings_keep_playing_subtitle),
+                                    checked = uiState.keepPlayingSimilarSongs,
+                                    onCheckedChange = { settingsViewModel.setKeepPlayingSimilarSongs(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_keep_playing_similar", highlightKey)
+                                )
                             }
 
                         }

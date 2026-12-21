@@ -136,8 +136,10 @@ fun EmbeddedQueuePane(
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
+    keepPlayingViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.KeepPlayingViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
+    val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
     val currentSongIndex = remember(queue, currentSongId, currentMediaItemIndex) {
         if (currentMediaItemIndex in queue.indices && queue[currentMediaItemIndex].id == currentSongId) {
             currentMediaItemIndex
@@ -539,6 +541,7 @@ fun EmbeddedQueuePane(
                                     onDismissSong = { onRemoveSong(song.id) },
                                     isFromPlaylist = false,
                                     onMoreOptionsClick = { onSongInfoClick(song) },
+                                    addedByKeepPlaying = song.id in keepPlayingAddedIds,
                                     dragHandle = {
                                         IconButton(
                                             onClick = {},

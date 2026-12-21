@@ -2407,6 +2407,11 @@ class PlayerViewModel @Inject constructor(
         lastQueueUpdateJob = viewModelScope.launch {
             delay(100)
 
+            // Playback publishes the full queue before attaching the rest of it to the player
+            // in batches. Reading the timeline before that finishes would truncate the queue.
+            pendingQueueSegmentsJob?.join()
+            if (requestId != lastQueueUpdateRequestId) return@launch
+
             val isWindowed = dualPlayerEngine.isUsingWindowedQueue()
             val mediaItems = if (isWindowed) {
                 dualPlayerEngine.getFullQueue()

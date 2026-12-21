@@ -65,6 +65,12 @@ class EqualizerManager @Inject constructor(
             virtualizerStrength = preferences.virtualizerStrengthFlow.first(),
             loudnessEnabled = preferences.loudnessEnhancerEnabledFlow.first(),
             loudnessGainMb = preferences.loudnessEnhancerStrengthFlow.first(),
+            parametricEq = preferences.parametricEqFlow.first(),
+            headphoneCorrection = preferences.headphoneCorrectionFlow.first(),
+            crossfeedEnabled = preferences.crossfeedEnabledFlow.first(),
+            crossfeedLevel = preferences.crossfeedLevelFlow.first(),
+            nightModeEnabled = preferences.nightModeEnabledFlow.first(),
+            nightModePreset = preferences.nightModePresetFlow.first(),
         )
         updatePersonal { stored }
         restored = true
@@ -97,6 +103,17 @@ class EqualizerManager @Inject constructor(
     /** Loudness gain in millibels, 0..1000 (0..10 dB). */
     fun setLoudnessEnhancerStrength(strength: Int) =
         updatePersonal { it.copy(loudnessGainMb = strength.coerceIn(0, 1000)) }
+
+    fun setParametricEq(eq: ParametricEq) = updatePersonal { it.copy(parametricEq = eq.sanitized()) }
+
+    fun setHeadphoneCorrection(correction: HeadphoneCorrection) =
+        updatePersonal { it.copy(headphoneCorrection = correction) }
+
+    fun setCrossfeed(enabled: Boolean, level: CrossfeedLevel) =
+        updatePersonal { it.copy(crossfeedEnabled = enabled, crossfeedLevel = level) }
+
+    fun setNightMode(enabled: Boolean, preset: NightModePreset) =
+        updatePersonal { it.copy(nightModeEnabled = enabled, nightModePreset = preset) }
 
     /**
      * Sets the preset assigned to the playlist that is playing, or clears it with a null
@@ -155,16 +172,7 @@ class EqualizerManager @Inject constructor(
         } else {
             personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toBands())
         }
-        _settings.value = if (comparingOriginal) {
-            effective.copy(
-                bandLevelsDb = List(EqualizerDsp.BAND_COUNT) { 0 },
-                bassBoostStrength = 0,
-                virtualizerStrength = 0,
-                loudnessGainMb = 0,
-            )
-        } else {
-            effective
-        }
+        _settings.value = if (comparingOriginal) effective.copy(comparingOriginal = true) else effective
     }
 
     /** Presets saved by older versions can have fewer bands; missing ones are flat. */

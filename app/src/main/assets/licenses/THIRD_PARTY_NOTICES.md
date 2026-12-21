@@ -41,6 +41,7 @@ The full text of every license listed here is bundled in `licenses/texts/`.
 | Compose Reorderable | Calvin Liang | Apache 2.0 |
 | Capturable | Shreyas Patil | MIT License |
 | Smooth Corner Rect Android Compose | racra · `https://github.com/racra/smooth-corner-rect-android-compose` | MIT License |
+| libbs2b (crossfeed algorithm and presets, adapted) | Boris Mikhaylov · `http://bs2b.sourceforge.net` | MIT License |
 | Bouncy Castle (bcprov, bcpkix) | The Legion of the Bouncy Castle Inc. | MIT License |
 | TagLib (native audio metadata library) | TagLib authors · `https://taglib.org` | LGPL-2.1 |
 | JAudioTagger | Paul Taylor and JAudioTagger contributors | LGPL-2.1 |
@@ -61,5 +62,6 @@ The full text of every license listed here is bundled in `licenses/texts/`.
 | --- | --- | --- |
 | Artist genres (`nlp/artist-genres.txt`) | Artist-to-genre labels derived from Wikidata, `https://www.wikidata.org` | CC0 1.0 |
 | Smart Mix concepts (`nlp/concepts.txt`) | Word-to-genre-family/mood concept table generated offline | GPL-3.0 |
+| Headphone correction profiles (`autoeq/autoeq_profiles.tsv.gz`) | AutoEq parametric EQ results, Copyright (c) 2018-2022 Jaakko Pasanen · `https://github.com/jaakkopasanen/AutoEq`; built by `tools/autoeq/build_autoeq_asset.py` | MIT License |
 
 See `THIRD_PARTY_NOTICES.md` in the source repository for the fuller dependency review notes.

@@ -16,13 +16,26 @@ internal data class AlbumGroupingKey(
 internal class LocalAlbumIndex(
     existingAlbums: List<AlbumEntity>,
     private val groupByTitle: Boolean,
-    existingFallbackSources: List<LocalAlbumGroupingSource> = emptyList(),
+    existingSources: List<LocalAlbumGroupingSource> = emptyList(),
 ) {
     private val albumIds = mutableMapOf<AlbumGroupingKey, Long>()
     private val usedIds = if (groupByTitle) existingAlbums.mapTo(hashSetOf()) { it.id } else null
     private var nextAvailableId = Long.MAX_VALUE
 
     init {
+        if (!groupByTitle && existingSources.isNotEmpty()) {
+            // The keys of an album's stored tracks are exact, so they win over the keys built from
+            // the album below. Those only know its display artist, which can differ from the album
+            // artist tag, and can't match tracks without that tag, which are grouped by directory.
+            val existingTitles = existingAlbums.associate { it.id to normalizedAlbumTitle(it.title) }
+            existingSources.sortedBy { it.albumId }.forEach { source ->
+                // A track the user moved to another album title stays under its old album until it
+                // is rescanned, and must not pull its new title into that album.
+                if (normalizedAlbumTitle(source.albumName) == existingTitles[source.albumId]) {
+                    albumIds.putIfAbsent(source.groupingKey(), source.albumId)
+                }
+            }
+        }
         existingAlbums.sortedBy { it.id }.forEach { album ->
             val keys = if (groupByTitle) listOfNotNull(buildTitleOnlyAlbumKey(album.title))
             else buildAlbumGroupingKeys(album)
@@ -31,17 +44,10 @@ internal class LocalAlbumIndex(
             }
         }
         if (groupByTitle) {
-            existingFallbackSources.groupBy { it.albumId }.toSortedMap().forEach { (albumId, sources) ->
+            existingSources.groupBy { it.albumId }.toSortedMap().forEach { (albumId, sources) ->
                 val key = sources.mapNotNull { source ->
                     if (buildTitleOnlyAlbumKey(source.albumName) != null) return@mapNotNull null
-                    buildAlbumGroupingKey(
-                        albumName = source.albumName,
-                        albumArtist = source.albumArtist,
-                        albumArtUriString = null,
-                        parentDirectoryPath = source.parentDirectoryPath,
-                        fallbackAlbumId = albumId,
-                        preferStableLocalIdentity = true,
-                    )
+                    source.groupingKey()
                 }.distinct().singleOrNull()
                 if (key != null) albumIds.putIfAbsent(key, albumId)
             }
@@ -58,6 +64,19 @@ internal class LocalAlbumIndex(
             }
         }
 }
+
+internal fun normalizedAlbumTitle(title: String): String =
+    title.normalizeMetadataTextOrEmpty().ifBlank { "Unknown Album" }.lowercase()
+
+/** The key [buildAlbumGroupingKey] gives the stored local track this row describes. */
+private fun LocalAlbumGroupingSource.groupingKey(): AlbumGroupingKey = buildAlbumGroupingKey(
+    albumName = albumName,
+    albumArtist = albumArtist,
+    albumArtUriString = null,
+    parentDirectoryPath = parentDirectoryPath,
+    fallbackAlbumId = albumId,
+    preferStableLocalIdentity = true
+)
 
 internal fun resolveAlbumArtist(
     rawAlbumArtist: String?,
@@ -98,17 +117,13 @@ internal fun buildAlbumGroupingKeys(album: AlbumEntity): List<AlbumGroupingKey> 
     )
 
     albumKeys += AlbumGroupingKey(
-        normalizedTitle = album.title.normalizeMetadataTextOrEmpty()
-            .ifBlank { "Unknown Album" }
-            .lowercase(),
+        normalizedTitle = normalizedAlbumTitle(album.title),
         identity = "media:${album.id}"
     )
 
     if (!album.albumArtUriString.isNullOrBlank()) {
         albumKeys += AlbumGroupingKey(
-            normalizedTitle = album.title.normalizeMetadataTextOrEmpty()
-                .ifBlank { "Unknown Album" }
-                .lowercase(),
+            normalizedTitle = normalizedAlbumTitle(album.title),
             identity = "art:${album.albumArtUriString.trim()}"
         )
     }
@@ -164,12 +179,15 @@ private fun isUnknownArtistPlaceholder(value: String): Boolean =
 
 /**
  * An incremental update must choose album metadata from the whole release, not only from its
- * changed tracks. Changed tracks come first and replace their [stored] rows.
+ * changed tracks. Changed tracks come first and replace their [stored] rows. Tracks that weren't
+ * stored yet come last, so adding one doesn't change the album's title, year, date or cover.
  */
 internal fun mergeAlbumTracks(updated: List<SongEntity>, stored: List<SongEntity>): List<SongEntity> {
     if (stored.isEmpty()) return updated
-    val updatedIds = updated.mapTo(HashSet(updated.size)) { it.id }
-    return updated + stored.filterNot { it.id in updatedIds }
+    val storedIds = stored.mapTo(HashSet(stored.size)) { it.id }
+    val (changed, added) = updated.partition { it.id in storedIds }
+    val changedIds = changed.mapTo(HashSet(changed.size)) { it.id }
+    return changed + stored.filterNot { it.id in changedIds }.sortedBy(SongEntity::id) + added
 }
 
 internal fun resolveAlbumDisplayArtistId(
@@ -214,9 +232,7 @@ private fun buildAlbumGroupingKey(
     fallbackAlbumId: Long,
     preferStableLocalIdentity: Boolean = false
 ): AlbumGroupingKey {
-    val normalizedTitle = albumName.normalizeMetadataTextOrEmpty()
-        .ifBlank { "Unknown Album" }
-        .lowercase()
+    val normalizedTitle = normalizedAlbumTitle(albumName)
     val stableLocalIdentity = when {
         !parentDirectoryPath.isNullOrBlank() -> {
             "dir:${parentDirectoryPath.trim().lowercase()}"

@@ -53,12 +53,54 @@ class AlbumGroupingUtilsTest {
         val index = LocalAlbumIndex(
             existingAlbums = listOf(album),
             groupByTitle = true,
-            existingFallbackSources = listOf(LocalAlbumGroupingSource(album.id, track.albumName, null, "/music/first")),
+            existingSources = listOf(LocalAlbumGroupingSource(album.id, track.albumName, null, "/music/first")),
         )
 
         assertThat(index.idFor(track)).isEqualTo(album.id)
         assertThat(index.idFor(track.copy(albumId = album.id, parentDirectoryPath = "/music/second")))
             .isNotEqualTo(album.id)
+    }
+
+    @Test
+    fun `a new track joins the album its stored tracks are grouped under`() {
+        val soundtrack = AlbumEntity(21L, "Soundtrack", "Various Artists", 0L, null, 2, 0L, 0)
+        val mixtape = AlbumEntity(31L, "Mixtape", "Various Artists", 0L, null, 2, 0L, 0)
+        val index = LocalAlbumIndex(
+            existingAlbums = listOf(soundtrack, mixtape),
+            groupByTitle = false,
+            existingSources = listOf(
+                LocalAlbumGroupingSource(soundtrack.id, soundtrack.title, "Composer", "/music/ost/cd1"),
+                LocalAlbumGroupingSource(mixtape.id, mixtape.title, null, "/music/mixtape")
+            ),
+        )
+        // MediaStore gives both tracks an album id of their own.
+        val secondDisc = testSong(
+            "Artist A", "Composer", parentDirectoryPath = "/music/ost/cd2", albumName = "Soundtrack", albumId = 22L
+        )
+        val untagged = testSong(
+            "Artist B", null, parentDirectoryPath = "/music/mixtape", albumName = "Mixtape", albumId = 32L
+        )
+
+        assertThat(index.idFor(secondDisc)).isEqualTo(21L)
+        assertThat(index.idFor(untagged)).isEqualTo(31L)
+        assertThat(index.idFor(untagged.copy(parentDirectoryPath = "/music/other"))).isEqualTo(32L)
+    }
+
+    @Test
+    fun `a track renamed to another album leaves its old album when it is rescanned`() {
+        val oldAlbum = AlbumEntity(21L, "Old Album", "Artist", 1L, null, 2, 0L, 0)
+        val index = LocalAlbumIndex(
+            existingAlbums = listOf(oldAlbum),
+            groupByTitle = false,
+            existingSources = listOf(
+                LocalAlbumGroupingSource(oldAlbum.id, "Old Album", "Artist", "/music/default"),
+                // Renamed in the tag editor, which leaves the album id as it was.
+                LocalAlbumGroupingSource(oldAlbum.id, "New Album", "Artist", "/music/default")
+            ),
+        )
+
+        assertThat(index.idFor(testSong("Artist", "Artist", albumName = "New Album", albumId = 40L))).isEqualTo(40L)
+        assertThat(index.idFor(testSong("Artist", "Artist", albumName = "Old Album", albumId = 41L))).isEqualTo(21L)
     }
 
     @Test
@@ -198,6 +240,17 @@ class AlbumGroupingUtilsTest {
         assertThat(release.first().artistName).isEqualTo("Main Artist & Guest")
         assertThat(chooseAlbumDisplayArtist(release, preferAlbumArtist = true)).isEqualTo("Main Artist")
         assertThat(chooseAlbumDisplayArtist(release, preferAlbumArtist = false)).isEqualTo("Main Artist")
+    }
+
+    @Test
+    fun `a track added to an album comes after its stored tracks`() {
+        val first = testSong("Main Artist", "Main Artist").copy(id = 1)
+        val second = first.copy(id = 2)
+        val added = first.copy(id = 3)
+
+        // The first track gives the album its title, year, date added and cover.
+        assertThat(mergeAlbumTracks(updated = listOf(added), stored = listOf(second, first)).map { it.id })
+            .containsExactly(1L, 2L, 3L).inOrder()
     }
 
     @Test

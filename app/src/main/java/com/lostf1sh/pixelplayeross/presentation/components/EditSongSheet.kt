@@ -79,6 +79,7 @@ import com.lostf1sh.pixelplayeross.data.media.AudioMetadataReader
 import com.lostf1sh.pixelplayeross.data.media.CoverArtUpdate
 import com.lostf1sh.pixelplayeross.data.media.CustomMetadataChanges
 import com.lostf1sh.pixelplayeross.data.media.CustomMetadataField
+import com.lostf1sh.pixelplayeross.data.media.MetadataCleanupSuggestion
 import com.lostf1sh.pixelplayeross.data.media.buildCustomMetadataChanges
 import dev.shreyaspatil.capturable.controller.rememberCaptureController
 import java.io.ByteArrayOutputStream
@@ -110,11 +111,14 @@ fun EditSongSheet(
         replayGainAlbumGainDb: String,
         coverArtUpdate: CoverArtUpdate?,
         customMetadataChanges: CustomMetadataChanges
-    ) -> Unit
+    ) -> Unit,
+    // Prefills the cleaned-up title, artist and album; the user reviews them and saves.
+    suggestion: MetadataCleanupSuggestion? = null,
 ) {
     MetadataEditorDialog(visible, onDismiss) {
         EditSongContent(
             song = song,
+            suggestion = suggestion,
             onDismiss = onDismiss,
             onSave = onSave
         )
@@ -125,6 +129,7 @@ fun EditSongSheet(
 @Composable
 private fun EditSongContent(
     song: Song,
+    suggestion: MetadataCleanupSuggestion?,
     onDismiss: () -> Unit,
     onSave: (
         title: String,
@@ -142,9 +147,9 @@ private fun EditSongContent(
         customMetadataChanges: CustomMetadataChanges
     ) -> Unit,
 ) {
-    var title by remember { mutableStateOf(song.title) }
-    var artist by remember { mutableStateOf(song.displayArtist) }
-    var album by remember { mutableStateOf(song.album) }
+    var title by remember { mutableStateOf(suggestion?.title ?: song.title) }
+    var artist by remember { mutableStateOf(suggestion?.artist ?: song.displayArtist) }
+    var album by remember { mutableStateOf(suggestion?.album ?: song.album) }
     var albumArtist by remember { mutableStateOf(song.albumArtist ?: "") }
     var composer by remember { mutableStateOf("") }
     var genre by remember { mutableStateOf(song.genre ?: "") }
@@ -174,10 +179,10 @@ private fun EditSongContent(
         }
     }
 
-    LaunchedEffect(song) {
-        title = song.title
-        artist = song.displayArtist
-        album = song.album
+    LaunchedEffect(song, suggestion) {
+        title = suggestion?.title ?: song.title
+        artist = suggestion?.artist ?: song.displayArtist
+        album = suggestion?.album ?: song.album
         albumArtist = song.albumArtist ?: ""
         composer = ""
         genre = song.genre ?: ""

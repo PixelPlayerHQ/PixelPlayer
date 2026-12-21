@@ -49,7 +49,9 @@ class AppReleaseSource @Inject constructor(
     companion object {
         private const val PROJECT_URL = "https://github.com/PixelPlayerHQ/PixelPlayer"
 
-        internal fun releasePageUrl(versionName: String) = "$PROJECT_URL/releases/tag/v$versionName"
+        internal const val RELEASES_URL = "$PROJECT_URL/releases"
+
+        internal fun releasePageUrl(versionName: String) = "$RELEASES_URL/tag/v$versionName"
 
         /** Release applicationId; debug builds add a suffix but should still see real releases. */
         internal const val PUBLISHED_PACKAGE = "com.pixel.player"

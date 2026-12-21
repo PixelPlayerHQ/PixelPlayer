@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Clean up title, artist and album</string>
+    <string name="metadata_cleanup_title">Suggested cleanup</string>
+    <string name="metadata_cleanup_body">Fixes extra spaces and names typed in all capitals or all lowercase. Review the changes in the editor, then save them to the file.</string>
+    <string name="metadata_cleanup_review">Review and save</string>
+    <string name="metadata_cleanup_nothing">Title, artist and album already look clean</string>
+</resources>

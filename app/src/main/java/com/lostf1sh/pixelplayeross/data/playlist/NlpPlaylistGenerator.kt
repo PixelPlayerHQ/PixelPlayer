@@ -73,7 +73,8 @@ class NlpPlaylistGenerator @Inject constructor(
         maxLength: Int = DEFAULT_MAX_LENGTH,
     ): List<Song> = withContext(Dispatchers.Default) {
         generationMutex.withLock {
-            val songs = musicRepository.getAllSongsOnce()
+            // Excluded songs and albums never enter a mix.
+            val songs = mixPreferences.mixExclusions().filter(musicRepository.getAllSongsOnce())
             if (songs.isEmpty()) return@withLock emptyList()
 
             val index = getOrBuildIndex(songs)
@@ -149,7 +150,8 @@ class NlpPlaylistGenerator @Inject constructor(
     /**
      * A side-effect-free check of which requests would produce a mix, for the composer's
      * suggestions. It records nothing and reads no tag BPM: tempo only adds information, so a
-     * request that matches without it still matches with it.
+     * request that matches without it still matches with it. [songs] must already be filtered
+     * by the mix exclusions, as [generate] filters the library, so both share one index.
      */
     suspend fun createMixProbe(songs: List<Song>): MixProbe = withContext(Dispatchers.Default) {
         val index = if (songs.isEmpty()) null else getOrBuildIndex(songs)

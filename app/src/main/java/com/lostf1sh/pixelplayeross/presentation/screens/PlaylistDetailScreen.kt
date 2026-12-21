@@ -1006,7 +1006,7 @@ fun PlaylistDetailScreen(
                                                 if (isSelectionMode) {
                                                     selection.toggle(selectionKey)
                                                 } else {
-                                                    playerViewModel.playSongs(
+                                                    playerViewModel.onSongListTapPlaySongs(
                                                         localReorderableSongs,
                                                         song,
                                                         currentPlaylist.name,

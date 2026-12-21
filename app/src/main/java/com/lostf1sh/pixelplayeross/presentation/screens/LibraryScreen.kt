@@ -1723,7 +1723,7 @@ fun LibraryScreen(
                                                 )
                                             },
                                             onPlaySong = { song, queue ->
-                                                playerViewModel.showAndPlaySong(
+                                                playerViewModel.onSongListTap(
                                                     song,
                                                     queue,
                                                     currentFolder?.name ?: defaultFolderName

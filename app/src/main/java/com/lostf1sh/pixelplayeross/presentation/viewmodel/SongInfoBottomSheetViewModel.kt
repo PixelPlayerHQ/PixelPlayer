@@ -23,6 +23,7 @@ import com.lostf1sh.pixelplayeross.data.musicbrainz.MusicBrainzMatch
 import com.lostf1sh.pixelplayeross.data.musicbrainz.MusicBrainzRepository
 import com.lostf1sh.pixelplayeross.data.offline.CloudOfflineRepository
 import com.lostf1sh.pixelplayeross.data.offline.OfflineDownload
+import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.utils.AudioMeta
 import com.lostf1sh.pixelplayeross.utils.AudioMetaUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -31,8 +32,10 @@ import java.io.File
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -47,6 +50,7 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val musicDao: MusicDao,
     private val cloudOfflineRepository: CloudOfflineRepository,
     private val musicBrainzRepository: MusicBrainzRepository,
+    private val mixPreferences: MixPreferences,
     @ApplicationContext private val appContext: Context,
 ) : ViewModel() {
 
@@ -86,6 +90,14 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     val audioMeta: StateFlow<AudioMeta?> = _audioMeta.asStateFlow()
     val offlineDownload: StateFlow<OfflineDownload?> = _offlineDownload.asStateFlow()
     val musicBrainzState: StateFlow<MusicBrainzUiState> = _musicBrainzState.asStateFlow()
+    val excludedSongIds: StateFlow<Set<String>> = mixPreferences.excludedSongIdsFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+
+    fun toggleSongMixExclusion(song: Song) {
+        viewModelScope.launch {
+            mixPreferences.toggleSongExcludedFromMix(song.id)
+        }
+    }
 
     fun bindSong(song: Song) {
         offlineObservationJob?.cancel()

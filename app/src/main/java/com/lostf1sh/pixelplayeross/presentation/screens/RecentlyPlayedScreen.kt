@@ -257,7 +257,7 @@ fun RecentlyPlayedScreen(
                                 isCurrentSong = currentSongId == item.song.id,
                                 isPlaying = currentSongId == item.song.id && isPlaying,
                                 onClick = {
-                                    playerViewModel.playSongs(
+                                    playerViewModel.onSongListTapPlaySongs(
                                         songsToPlay = queueSongs,
                                         startSong = item.song,
                                         queueName = queueRecentlyPlayed

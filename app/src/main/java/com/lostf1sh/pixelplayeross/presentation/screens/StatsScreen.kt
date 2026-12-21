@@ -322,7 +322,7 @@ fun StatsScreen(
                 RotationDimension.Tracks -> {
                     val queue = statsViewModel.resolveSongs(playedSongIds.ifEmpty { listOf(entry.key) })
                     val song = queue.firstOrNull { it.id == entry.key } ?: return@launch
-                    playerViewModel.showAndPlaySong(song, queue, queueName = heavyRotationQueueName)
+                    playerViewModel.onSongListTap(song, queue, queueName = heavyRotationQueueName)
                 }
 
                 RotationDimension.Artists -> statsViewModel.resolveArtistId(entry.title)?.let { artistId ->

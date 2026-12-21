@@ -18,6 +18,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.rememberDetailLayoutM
 import com.lostf1sh.pixelplayeross.presentation.components.HeroPlayState
 import com.lostf1sh.pixelplayeross.presentation.components.MediaDetailHero
 import com.lostf1sh.pixelplayeross.presentation.components.rememberDetailHeroDock
+import com.lostf1sh.pixelplayeross.presentation.components.DetailHeroMenuAction
 import com.lostf1sh.pixelplayeross.presentation.components.rememberSongCollectionMenuActions
 import com.lostf1sh.pixelplayeross.presentation.screens.search.components.GenreTypography
 import com.lostf1sh.pixelplayeross.presentation.utils.getSegmentedItemShape
@@ -49,6 +50,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material3.ContainedLoadingIndicator
@@ -154,6 +156,7 @@ fun AlbumDetailScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val completedOfflineUris by viewModel.completedOfflineUris.collectAsStateWithLifecycle()
+    val excludedAlbumIds by viewModel.excludedAlbumIds.collectAsStateWithLifecycle()
     val allArtists by playerViewModel.artistsFlow.collectAsStateWithLifecycle()
     var showAlbumPlaylistSheet by remember { mutableStateOf(false) }
 
@@ -280,11 +283,21 @@ fun AlbumDetailScreen(
                         playerViewModel.playPause()
                     }
                 }
-                val albumMenuActions = rememberSongCollectionMenuActions(
+                val collectionMenuActions = rememberSongCollectionMenuActions(
                     onAddToPlaylist = { showAlbumPlaylistSheet = true },
                     onPlayNext = { if (songs.isNotEmpty()) playerViewModel.addSelectedAsNext(songs) },
                     onAddToQueue = { if (songs.isNotEmpty()) playerViewModel.addSelectedToQueue(songs) }
                 )
+                val albumMixExclusionLabel = stringResource(
+                    if (album.id in excludedAlbumIds) R.string.mix_include_album else R.string.mix_exclude_album
+                )
+                val albumMenuActions = remember(collectionMenuActions, albumMixExclusionLabel, album.id) {
+                    (
+                        collectionMenuActions + DetailHeroMenuAction(albumMixExclusionLabel, Icons.Rounded.Block) {
+                            viewModel.toggleAlbumMixExclusion(album.id)
+                        }
+                    ).toImmutableList()
+                }
 
                 val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
                 val minTopBarHeight = 64.dp + statusBarHeight
@@ -482,7 +495,7 @@ fun AlbumDetailScreen(
                                     playerViewModel.selectSongForInfo(song)
                                     showSongInfoBottomSheet = true
                                 },
-                                onClick = { playerViewModel.showAndPlaySong(song, songs) }
+                                onClick = { playerViewModel.onSongListTap(song, songs) }
                             )
                         }
                     }

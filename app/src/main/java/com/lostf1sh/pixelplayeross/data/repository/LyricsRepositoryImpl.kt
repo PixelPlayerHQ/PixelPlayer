@@ -8,6 +8,7 @@ import android.provider.OpenableColumns
 import android.util.LruCache
 import androidx.core.net.toUri
 import com.google.gson.Gson
+import com.google.gson.annotations.SerializedName
 import com.kyant.taglib.TagLib
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
@@ -86,12 +87,13 @@ private fun SyncedLine.containsReplacementCharacter(): Boolean =
 private enum class LyricsSource { API, EMBEDDED, LOCAL }
 
 /**
- * LyricsData for JSON disk cache (matches Rhythm's format)
+ * LyricsData for JSON disk cache (matches Rhythm's format). `alternate` holds the short keys
+ * R8-renamed release builds wrote.
  */
-private data class LyricsData(
-    val plainLyrics: String?,
-    val syncedLyrics: String?,
-    val wordByWordLyrics: String? = null
+internal data class LyricsData(
+    @SerializedName("plainLyrics", alternate = ["a"]) val plainLyrics: String?,
+    @SerializedName("syncedLyrics", alternate = ["b"]) val syncedLyrics: String?,
+    @SerializedName("wordByWordLyrics", alternate = ["c"]) val wordByWordLyrics: String? = null
 ) {
     fun hasLyrics(): Boolean =
         !plainLyrics.isNullOrBlank() ||

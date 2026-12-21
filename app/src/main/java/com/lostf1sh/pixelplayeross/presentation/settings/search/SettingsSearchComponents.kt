@@ -59,7 +59,9 @@ fun SettingsSearchResultsContent(
     settingsViewModel: SettingsViewModel,
     navController: NavController,
     contentPadding: PaddingValues,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    /** Called when a result is opened, so the query that found it can be remembered. */
+    onResultClick: () -> Unit = {}
 ) {
     if (results.isEmpty()) {
         Box(
@@ -139,6 +141,7 @@ fun SettingsSearchResultsContent(
                                         spec.onToggle?.invoke(settingsViewModel, checked)
                                     },
                                     onCardClick = {
+                                        onResultClick()
                                         navController.navigateSafely(spec.createNavigationRoute())
                                     },
                                     shape = shape
@@ -150,6 +153,7 @@ fun SettingsSearchResultsContent(
                                     subtitle = resultItem.matchedSubtitle,
                                     accentColor = accentColor,
                                     onClick = {
+                                        onResultClick()
                                         navController.navigateSafely(spec.createNavigationRoute())
                                     },
                                     shape = shape
@@ -161,6 +165,7 @@ fun SettingsSearchResultsContent(
                                     subtitle = resultItem.matchedSubtitle,
                                     accentColor = accentColor,
                                     onClick = {
+                                        onResultClick()
                                         spec.onAction?.invoke(navController) ?: run {
                                             navController.navigateSafely(spec.createNavigationRoute())
                                         }

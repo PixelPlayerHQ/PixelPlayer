@@ -1095,6 +1095,14 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_playback_show_queue_history", highlightKey)
                                 )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.settings_circular_queue_title),
+                                    subtitle = stringResource(R.string.settings_circular_queue_subtitle),
+                                    checked = uiState.circularQueuePlayback,
+                                    onCheckedChange = { settingsViewModel.setCircularQueuePlayback(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_all_inclusive_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_circular_queue", highlightKey)
+                                )
                             }
 
                         }

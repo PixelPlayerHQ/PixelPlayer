@@ -68,6 +68,10 @@ class PlaybackStateHolder @Inject constructor(
     @Volatile
     private var autoplayOnSkip: Boolean = true
 
+    /** Mirrors the "Circular queue playback" preference. */
+    @Volatile
+    private var circularQueuePlayback: Boolean = false
+
     /** Mirrors the "Previous button" preference. */
     @Volatile
     private var previousButtonBehavior: PreviousButtonBehavior = PreviousButtonBehavior.DEFAULT
@@ -146,6 +150,11 @@ class PlaybackStateHolder @Inject constructor(
         scope?.launch {
             userPreferencesRepository.autoplayOnSkipFlow.collect { enabled ->
                 autoplayOnSkip = enabled
+            }
+        }
+        scope?.launch {
+            userPreferencesRepository.circularQueuePlaybackFlow.collect { enabled ->
+                circularQueuePlayback = enabled
             }
         }
         scope?.launch {
@@ -423,6 +432,12 @@ class PlaybackStateHolder @Inject constructor(
         // On the last item with repeat off the seek is a no-op; resuming there would only
         // unpause the song the user tried to leave.
         val hadNext = player.hasNextMediaItem()
+        if (!hadNext && circularQueuePlayback && player.mediaItemCount > 0) {
+            // Circular queue: Next on the last song goes back to the first, as repeat all does.
+            player.seekTo(player.currentTimeline.getFirstWindowIndex(player.shuffleModeEnabled), 0L)
+            resumeAfterSkip(player, wasPaused)
+            return
+        }
         player.seekToNext()
         if (hadNext) resumeAfterSkip(player, wasPaused)
     }

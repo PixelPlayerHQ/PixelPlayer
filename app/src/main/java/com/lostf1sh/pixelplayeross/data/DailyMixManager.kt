@@ -4,6 +4,7 @@ import android.content.Context
 import com.google.gson.Gson
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
+import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 import com.lostf1sh.pixelplayeross.data.database.EngagementDao
 import com.lostf1sh.pixelplayeross.data.database.SongEngagementEntity
@@ -35,10 +36,11 @@ class DailyMixManager @Inject constructor(
     @Volatile
     private var legacyMigrationComplete = false
 
+    // `alternate` holds the short keys R8-renamed release builds wrote; see PlaybackEvent.
     data class SongEngagementStats(
-        val playCount: Int = 0,
-        val totalPlayDurationMs: Long = 0L,
-        val lastPlayedTimestamp: Long = 0L
+        @SerializedName("playCount", alternate = ["a"]) val playCount: Int = 0,
+        @SerializedName("totalPlayDurationMs", alternate = ["b"]) val totalPlayDurationMs: Long = 0L,
+        @SerializedName("lastPlayedTimestamp", alternate = ["c"]) val lastPlayedTimestamp: Long = 0L
     )
 
     private suspend fun ensureLegacyDataMigrated() {

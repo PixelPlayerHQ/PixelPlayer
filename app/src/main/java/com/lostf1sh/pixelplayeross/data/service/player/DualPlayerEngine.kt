@@ -248,6 +248,48 @@ internal fun shouldDisableAudioOffloadOnEarlyBuffering(
 }
 
 /**
+ * Queue index a crossfade prepares after [currentIndex]: the same song under repeat one, else
+ * the next one. Past the last song the queue starts over when it loops (repeat all, or
+ * "Circular queue playback"); otherwise there is nothing to crossfade into.
+ */
+internal fun nextTransitionIndex(
+    currentIndex: Int,
+    queueSize: Int,
+    repeatMode: Int,
+    circularQueuePlayback: Boolean
+): Int? {
+    if (repeatMode == Player.REPEAT_MODE_ONE) return currentIndex
+    val nextIndex = currentIndex + 1
+    return when {
+        nextIndex < queueSize -> nextIndex
+        queueSize > 0 && (circularQueuePlayback || repeatMode == Player.REPEAT_MODE_ALL) -> 0
+        else -> null
+    }
+}
+
+/**
+ * Whether a queue that just played to its end starts over, as repeat all would: only with
+ * "Circular queue playback" on and repeat off (repeat one and all never reach the end), while
+ * still meant to play. A sleep-timer hold that stops at the end of the song, a running
+ * crossfade or a crossfade window standing in for the full queue keep the end as it is.
+ */
+internal fun shouldRestartEndedQueue(
+    circularQueuePlayback: Boolean,
+    repeatMode: Int,
+    playWhenReady: Boolean,
+    mediaItemCount: Int,
+    sleepTimerPausesAtEnd: Boolean,
+    transitionRunning: Boolean,
+    usesWindowedQueue: Boolean
+): Boolean = circularQueuePlayback &&
+    repeatMode == Player.REPEAT_MODE_OFF &&
+    playWhenReady &&
+    mediaItemCount > 0 &&
+    !sleepTimerPausesAtEnd &&
+    !transitionRunning &&
+    !usesWindowedQueue
+
+/**
  * Manages two ExoPlayer instances (A and B) to enable seamless transitions.
  *
  * Player A is the designated "master" player. During a crossfade the MediaSession can
@@ -287,6 +329,10 @@ class DualPlayerEngine @Inject constructor(
     private var scope = CoroutineScope(Dispatchers.Main + SupervisorJob())
     var audioOutputMode: AudioOutputMode = AudioOutputMode.SYSTEM_DEFAULT
         private set
+
+    /** Mirrors "Circular queue playback": the end of the queue leads back to its first song. */
+    @Volatile
+    var circularQueuePlayback: Boolean = false
     private val offloadHealthPrefs by lazy {
         context.getSharedPreferences(OFFLOAD_HEALTH_PREFS, Context.MODE_PRIVATE)
     }
@@ -636,7 +682,13 @@ class DualPlayerEngine @Inject constructor(
                     }
                 }
                 Player.STATE_READY -> scheduleAudioOffloadFallbackIfNeeded(playerA)
-                Player.STATE_IDLE, Player.STATE_ENDED -> cancelAudioOffloadFallback()
+                Player.STATE_IDLE -> cancelAudioOffloadFallback()
+                Player.STATE_ENDED -> {
+                    cancelAudioOffloadFallback()
+                    // Posted, so every listener still sees the song that ended (listening
+                    // stats, scrobbles) before the queue moves back to its start.
+                    if (endedQueueShouldRestart()) scope.launch { restartEndedQueue() }
+                }
             }
         }
 
@@ -1474,6 +1526,27 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
+    private fun endedQueueShouldRestart(): Boolean = shouldRestartEndedQueue(
+        circularQueuePlayback = circularQueuePlayback,
+        repeatMode = playerA.repeatMode,
+        playWhenReady = playerA.playWhenReady,
+        mediaItemCount = playerA.mediaItemCount,
+        sleepTimerPausesAtEnd = _sleepTimerHold.value.pauseAtEndOfCurrentItem,
+        transitionRunning = transitionRunning,
+        usesWindowedQueue = activePlayerUsesWindowedQueue
+    )
+
+    /** Starts the queue over from its first song, the way repeat all continues past the end. */
+    private fun restartEndedQueue() {
+        val player = playerA
+        // Anything since the end (a new queue, a seek, a stop) has already moved playback on.
+        if (player.playbackState != Player.STATE_ENDED || !endedQueueShouldRestart()) return
+        val firstIndex = player.currentTimeline.getFirstWindowIndex(player.shuffleModeEnabled)
+        if (firstIndex == C.INDEX_UNSET) return
+        Timber.tag("DualPlayerEngine").d("Queue ended with circular playback on; starting over")
+        player.seekTo(firstIndex, 0L)
+    }
+
     fun getNextTransitionTarget(currentMediaItem: MediaItem, repeatMode: Int): TransitionTarget? {
         val snapshot = ensureQueueSnapshot()
         if (snapshot.isEmpty()) return null
@@ -1481,10 +1554,12 @@ class DualPlayerEngine @Inject constructor(
         val currentAbsoluteIndex = resolveCurrentAbsoluteIndex(currentMediaItem, snapshot)
         if (currentAbsoluteIndex == C.INDEX_UNSET) return null
 
-        val targetIndex = when (repeatMode) {
-            Player.REPEAT_MODE_ONE -> currentAbsoluteIndex
-            else -> currentAbsoluteIndex + 1
-        }
+        val targetIndex = nextTransitionIndex(
+            currentIndex = currentAbsoluteIndex,
+            queueSize = snapshot.size,
+            repeatMode = repeatMode,
+            circularQueuePlayback = circularQueuePlayback
+        ) ?: return null
 
         val targetItem = snapshot.getOrNull(targetIndex) ?: return null
         return TransitionTarget(

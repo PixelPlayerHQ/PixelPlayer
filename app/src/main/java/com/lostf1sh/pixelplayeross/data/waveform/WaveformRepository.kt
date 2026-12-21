@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.waveform
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Process
 import android.provider.OpenableColumns
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -84,8 +85,8 @@ class WaveformRepository @Inject constructor(
         }
         val contentUri = song.contentUriString
         val uri = when {
-            contentUri.startsWith("content://") || contentUri.startsWith("file://") -> Uri.parse(contentUri)
-            contentUri.isBlank() && song.path.isNotBlank() -> Uri.fromFile(File(song.path))
+            contentUri.startsWith("content://") || contentUri.startsWith("file://") -> contentUri.toUri()
+            contentUri.isBlank() && song.path.isNotBlank() -> File(song.path).toUri()
             else -> return null
         }
         val file = song.path.takeIf { it.isNotBlank() }?.let(::File)?.takeIf { it.isFile }

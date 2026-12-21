@@ -44,7 +44,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.AlignmentLine
 import androidx.compose.ui.layout.FirstBaseline
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -213,8 +213,8 @@ fun rememberCollectionRadioStarter(
     playerViewModel: PlayerViewModel,
     keepPlayingViewModel: KeepPlayingViewModel = hiltViewModel(),
 ): (songs: List<Song>, collectionName: String) -> Unit {
-    val context = LocalContext.current
-    return remember(playerViewModel, keepPlayingViewModel, context) {
+    val resources = LocalResources.current
+    return remember(playerViewModel, keepPlayingViewModel, resources) {
         { songs, collectionName ->
             val seeds = collectionRadioSeeds(songs)
             seeds.firstOrNull()?.let { seed ->
@@ -222,7 +222,7 @@ fun rememberCollectionRadioStarter(
                 playerViewModel.playSongs(
                     songsToPlay = seeds,
                     startSong = seed,
-                    queueName = context.getString(R.string.keep_playing_radio_queue_name, collectionName)
+                    queueName = resources.getString(R.string.keep_playing_radio_queue_name, collectionName)
                 )
             }
         }

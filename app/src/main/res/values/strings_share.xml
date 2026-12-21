@@ -13,8 +13,6 @@
     <string name="share_card_share_failed">Couldn\'t share the image</string>
     <string name="share_card_preview_description">Preview of the card to share</string>
 
-    <string name="share_card_section_theme">Theme</string>
-    <string name="share_card_section_layout">Layout</string>
     <string name="share_card_option_cover">Cover</string>
     <string name="share_card_option_title_artist">Title &amp; artist</string>
     <string name="share_card_tone_light">Light</string>
@@ -51,8 +49,14 @@
 
     <!-- Lyrics line selection -->
     <string name="lyrics_share_as_image">Share lyrics as image</string>
-    <string name="lyrics_share_selection_count">%1$d of %2$d lines</string>
-    <string name="lyrics_share_selection_limit">You can share up to %1$d lines</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="one">%1$d of %2$d line</item>
+        <item quantity="other">%1$d of %2$d lines</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="one">You can share up to %1$d line</item>
+        <item quantity="other">You can share up to %1$d lines</item>
+    </plurals>
     <string name="lyrics_share_selection_empty">Tap lines to select them</string>
     <string name="lyrics_share_cd_exit_selection">Stop selecting lines</string>
 

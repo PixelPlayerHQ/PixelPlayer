@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">Pista anterior</string>
     <string name="sleep_timer_n_minutes_format">%1$d minutos</string>
     <string name="sleep_timer_set_for_minutes_toast">Temporizador establecido para %1$d minutos.</string>
-    <string name="sleep_timer_ui_cancel_timer">Cancelar temporizador</string>
     <string name="sleep_timer_ui_custom_time">Personalizado</string>
     <string name="sleep_timer_ui_end_of_current_track">Fin de la pista actual</string>
     <string name="sleep_timer_ui_play_count_label">Veces a reproducir: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 vez</string>
     <string name="sleep_timer_ui_set_custom_duration">Establecer duración personalizada</string>
-    <string name="sleep_timer_ui_slider_label_timer">Temporizador</string>
     <string name="sleep_timer_ui_title">Temporizador de apagado</string>
     <string name="sync_complete">Sincronización completada</string>
     <string name="sync_failed_toast">Error al sincronizar la biblioteca. Desliza hacia abajo para actualizar e inténtalo de nuevo.</string>

@@ -52,7 +52,6 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -79,6 +78,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.collage.collagePlaceh
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageHeight
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollagePadding
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageSideBySide
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeWindowWidth
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageWidth
 import com.lostf1sh.pixelplayeross.presentation.settings.search.LocalSettingsHighlightTarget
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
@@ -392,7 +392,7 @@ private fun CollagePreview(
     val placeholders = collagePlaceholderColors()
     val useNavigationRail = currentWindowAdaptiveInfo().windowSizeClass
         .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val windowWidth = LocalConfiguration.current.screenWidthDp.dp
+    val windowWidth = homeWindowWidth()
     val sideBySide = homeCollageSideBySide(windowWidth, useNavigationRail)
     val homeHeight = homeCollageHeight(sideBySide)
     val homeWidth = homeCollageWidth(windowWidth, useNavigationRail)

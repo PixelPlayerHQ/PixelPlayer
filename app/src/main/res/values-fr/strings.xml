@@ -201,13 +201,11 @@
     <string name="sleep_timer_label_previous_track">Piste précédente</string>
     <string name="sleep_timer_n_minutes_format">%1$d minutes</string>
     <string name="sleep_timer_set_for_minutes_toast">Minuteur réglé pour %1$d minutes.</string>
-    <string name="sleep_timer_ui_cancel_timer">Annuler le minuteur</string>
     <string name="sleep_timer_ui_custom_time">Temps personnalisé</string>
     <string name="sleep_timer_ui_end_of_current_track">Fin de la piste actuelle</string>
     <string name="sleep_timer_ui_play_count_label">Nombre de lectures : %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 fois</string>
     <string name="sleep_timer_ui_set_custom_duration">Définir une durée personnalisée</string>
-    <string name="sleep_timer_ui_slider_label_timer">Minuteur</string>
     <string name="sleep_timer_ui_title">Minuteur de veille</string>
     <string name="sync_complete">Synchronisation terminée</string>
     <string name="sync_failed_toast">Échec de la synchronisation de la bibliothèque. Tirez vers le bas pour actualiser et réessayez.</string>

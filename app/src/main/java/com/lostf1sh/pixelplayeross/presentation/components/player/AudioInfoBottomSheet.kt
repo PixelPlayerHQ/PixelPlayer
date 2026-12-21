@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -157,7 +158,7 @@ private fun AudioInfoRows(info: AudioQualityInfo) {
                 null, 0 -> unknown
                 1 -> stringResource(R.string.audio_info_channels_mono)
                 2 -> stringResource(R.string.audio_info_channels_stereo)
-                else -> stringResource(R.string.audio_info_channels_count, channels)
+                else -> pluralStringResource(R.plurals.audio_info_channels_count, channels, channels)
             }
         )
     }

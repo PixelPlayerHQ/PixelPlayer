@@ -1,5 +1,8 @@
 package com.lostf1sh.pixelplayeross.presentation.components.collage
 
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -46,3 +49,8 @@ internal fun homeCollageWidth(windowWidth: Dp, useNavigationRail: Boolean): Dp {
         contentWidth
     }
 }
+
+/** Width of the window Home lays out in; Home and the settings preview both size from it. */
+@Composable
+internal fun homeWindowWidth(): Dp =
+    with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }

@@ -83,7 +83,6 @@
     <string name="cd_genre_illustration">Tür görseli</string>
     <string name="cd_logout">Oturumu kapat</string>
     <string name="cd_next_step">İleri</string>
-    <string name="cd_no_search_results">Sonuç yok</string>
     <string name="cd_open_github_profile">GitHub profilini aç</string>
     <string name="cd_open_telegram_profile">Telegram profilini aç</string>
     <string name="cd_options">Seçenekler</string>
@@ -100,7 +99,6 @@
     <string name="detail_hero_play">Oynat</string>
     <string name="detail_hero_pause">Duraklat</string>
     <string name="detail_hero_resume">Devam et</string>
-    <string name="detail_hero_more_actions">Daha fazla eylem</string>
     <string name="detail_hero_add_to_playlist">Çalma listesine ekle</string>
     <string name="detail_hero_play_next">Sıradaki olarak oynat</string>
     <string name="detail_hero_add_to_queue">Kuyruğa ekle</string>

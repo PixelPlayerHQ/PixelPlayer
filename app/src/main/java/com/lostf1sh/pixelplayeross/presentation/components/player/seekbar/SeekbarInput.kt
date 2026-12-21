@@ -30,7 +30,7 @@ internal fun normalizedSeekValue(value: Float): Float = if (value.isFinite()) va
  * full width minus [edgePaddingPx] on each side; it is never mirrored.
  */
 @Composable
-internal fun seekbarInputModifier(
+internal fun Modifier.seekbarInput(
     value: () -> Float,
     enabled: Boolean,
     edgePaddingPx: Float,
@@ -48,7 +48,7 @@ internal fun seekbarInputModifier(
         derivedStateOf { (normalizedSeekValue(latestValue()) * 100f).roundToInt() / 100f }
     }
 
-    return Modifier
+    return this
         .clearAndSetSemantics {
             if (!semanticsLabel.isNullOrBlank()) contentDescription = semanticsLabel
             progressBarRangeInfo = ProgressBarRangeInfo(current = semanticValue.value, range = 0f..1f, steps = 0)

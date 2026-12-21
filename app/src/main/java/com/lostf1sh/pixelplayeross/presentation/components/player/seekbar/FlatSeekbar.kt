@@ -66,16 +66,14 @@ internal fun FlatSeekbar(
         modifier = modifier
             .fillMaxWidth()
             .height(FlatContainerHeight)
-            .then(
-                seekbarInputModifier(
-                    value = value,
-                    enabled = enabled,
-                    edgePaddingPx = edgePaddingPx,
-                    semanticsLabel = semanticsLabel,
-                    onValueChange = onValueChange,
-                    onValueCommit = onValueCommit,
-                    onInteractionChange = { isInteracting = it }
-                )
+            .seekbarInput(
+                value = value,
+                enabled = enabled,
+                edgePaddingPx = edgePaddingPx,
+                semanticsLabel = semanticsLabel,
+                onValueChange = onValueChange,
+                onValueCommit = onValueCommit,
+                onInteractionChange = { isInteracting = it }
             )
             .drawBehind {
                 if (!isVisible) return@drawBehind

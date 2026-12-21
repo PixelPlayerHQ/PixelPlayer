@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -55,6 +56,7 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
     val progress by viewModel.progress.collectAsStateWithLifecycle()
     val measuredCount by viewModel.measuredCount.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val modifier = Modifier.settingHighlight("item_playback_loudness_scan_now", highlightKey)
 
     val running = progress
@@ -82,7 +84,7 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
                 viewModel.scanNow()
                 Toast.makeText(
                     context,
-                    context.getString(R.string.engine_loudness_scan_started),
+                    resources.getString(R.string.engine_loudness_scan_started),
                     Toast.LENGTH_SHORT
                 ).show()
             }

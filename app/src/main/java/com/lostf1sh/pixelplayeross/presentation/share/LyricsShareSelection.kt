@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -132,7 +133,7 @@ fun rememberLyricsShareSelectionState(vararg keys: Any?): LyricsShareSelectionSt
 fun rememberLyricLineToggler(state: LyricsShareSelectionState): (index: Int, selectable: Boolean) -> Unit {
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    val limitMessage = stringResource(R.string.lyrics_share_selection_limit, MAX_SHARE_LYRIC_LINES)
+    val limitMessage = pluralStringResource(R.plurals.lyrics_share_selection_limit, MAX_SHARE_LYRIC_LINES, MAX_SHARE_LYRIC_LINES)
     return remember(state, context, haptics, limitMessage) {
         { index, selectable ->
             when (state.toggle(index, selectable)) {
@@ -204,7 +205,7 @@ fun LyricsShareSelectionBar(
             }
             Spacer(Modifier.width(4.dp))
             Text(
-                text = stringResource(R.string.lyrics_share_selection_count, state.selected.size, MAX_SHARE_LYRIC_LINES),
+                text = pluralStringResource(R.plurals.lyrics_share_selection_count, MAX_SHARE_LYRIC_LINES, state.selected.size, MAX_SHARE_LYRIC_LINES),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,

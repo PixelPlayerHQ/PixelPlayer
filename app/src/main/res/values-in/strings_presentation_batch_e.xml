@@ -28,12 +28,10 @@
     </plurals>
     <string name="presentation_batch_e_new_playlist_hint">Sentuh tombol \'Playlist Baru\' untuk memulai.</string>
     <string name="presentation_batch_e_next_up">Berikutnya</string>
-    <string name="presentation_batch_e_no_playlist_created">Belum ada playlist yang dibuat.</string>
     <string name="presentation_batch_e_no_songs_match_query">Tidak ada lagu yang cocok dengan \"%1$s\"</string>
     <string name="presentation_batch_e_playlist_name_label">Nama playlist</string>
     <string name="presentation_batch_e_presets_drag_hint">Tarik untuk mengurutkan ulang • Ketuk ikon mata untuk menampilkan atau menyembunyikan</string>
     <string name="presentation_batch_e_queue_current">Antrean saat ini</string>
-    <string name="presentation_batch_e_queue_empty">Antrean kosong.</string>
     <string name="presentation_batch_e_queue_named_suffix">Antrean %1$s</string>
     <string name="presentation_batch_e_queue_source_fallback">Antrean</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Antrean saat ini kosong.</string>

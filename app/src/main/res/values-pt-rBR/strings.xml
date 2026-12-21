@@ -212,10 +212,8 @@
     <string name="sleep_timer_label_previous_track">Faixa anterior</string>
     <string name="sleep_timer_label_current_track">Faixa atual</string>
     <string name="sleep_timer_ui_title">Temporizador</string>
-    <string name="sleep_timer_ui_slider_label_timer">Temporizador</string>
     <string name="sleep_timer_ui_end_of_current_track">Fim da faixa atual</string>
     <string name="sleep_timer_ui_custom_time">Tempo personalizado</string>
-    <string name="sleep_timer_ui_cancel_timer">Cancelar temporizador</string>
     <string name="sleep_timer_ui_set_custom_duration">Definir duração personalizada</string>
     <string name="sleep_timer_ui_play_count_label">Quantidade de reproduções: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 vez</string>

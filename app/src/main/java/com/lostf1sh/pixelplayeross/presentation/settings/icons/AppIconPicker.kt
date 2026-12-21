@@ -37,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -67,6 +68,7 @@ fun AppIconSelectorItem(
     viewModel: AppIconViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val activity = LocalActivity.current
     val selected by viewModel.selected.collectAsStateWithLifecycle()
 
@@ -75,12 +77,12 @@ fun AppIconSelectorItem(
             val message = when (event) {
                 is AppIconEvent.Changed -> {
                     activity?.let(event.icon::showInRecents)
-                    context.getString(
+                    resources.getString(
                         R.string.app_icon_changed_toast,
-                        context.getString(event.icon.labelRes)
+                        resources.getString(event.icon.labelRes)
                     )
                 }
-                AppIconEvent.Failed -> context.getString(R.string.app_icon_change_failed_toast)
+                AppIconEvent.Failed -> resources.getString(R.string.app_icon_change_failed_toast)
             }
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
         }

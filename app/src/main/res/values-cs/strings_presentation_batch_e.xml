@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_e_queue_empty">Fronta je prázdná.</string>
     <string name="presentation_batch_e_cd_queue_actions">Akce fronty</string>
     <string name="presentation_batch_e_action_clear_queue">Vyprázdnit frontu</string>
     <string name="presentation_batch_e_action_save_as_playlist">Uložit jako playlist</string>
@@ -26,7 +25,6 @@
     <string name="presentation_batch_e_cd_dismiss_song">Odebrat skladbu</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Odebrat z playlistu</string>
     <string name="presentation_batch_e_more_options_for_song">Další možnosti pro %1$s</string>
-    <string name="presentation_batch_e_no_playlist_created">Zatím nebyl vytvořen žádný playlist.</string>
     <string name="presentation_batch_e_new_playlist_hint">Začněte klepnutím na tlačítko „Nový playlist“.</string>
     <string name="presentation_batch_e_create_playlist_title">Vytvořit playlist</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Vyberte způsob vytvoření playlistu.</string>

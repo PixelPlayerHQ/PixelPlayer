@@ -89,7 +89,6 @@
     <string name="cd_genre_illustration">Иллюстрация жанра</string>
     <string name="cd_logout">Выйти</string>
     <string name="cd_next_step">Далее</string>
-    <string name="cd_no_search_results">Нет результатов</string>
     <string name="cd_open_github_profile">Открыть профиль GitHub</string>
     <string name="cd_open_telegram_profile">Открыть профиль Telegram</string>
     <string name="cd_options">Опции</string>
@@ -106,7 +105,6 @@
     <string name="detail_hero_play">Воспроизвести</string>
     <string name="detail_hero_pause">Пауза</string>
     <string name="detail_hero_resume">Продолжить</string>
-    <string name="detail_hero_more_actions">Другие действия</string>
     <string name="detail_hero_add_to_playlist">Добавить в плейлист</string>
     <string name="detail_hero_play_next">Воспроизвести следующим</string>
     <string name="detail_hero_add_to_queue">Добавить в очередь</string>

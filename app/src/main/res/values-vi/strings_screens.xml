@@ -155,7 +155,6 @@
     <string name="detail_hero_play">Phát</string>
     <string name="detail_hero_pause">Tạm dừng</string>
     <string name="detail_hero_resume">Tiếp tục</string>
-    <string name="detail_hero_more_actions">Tác vụ khác</string>
     <string name="detail_hero_add_to_playlist">Thêm vào danh sách phát</string>
     <string name="detail_hero_play_next">Phát tiếp theo</string>
     <string name="detail_hero_add_to_queue">Thêm vào hàng đợi</string>
@@ -183,7 +182,6 @@
     <string name="clear_all">Xóa tất cả</string>
     <string name="cd_search_history_icon">Lịch sử tìm kiếm</string>
     <string name="cd_delete_search_history_item">Xóa mục tìm kiếm này</string>
-    <string name="cd_no_search_results">Không có kết quả tìm kiếm</string>
     <string name="search_no_results_for_query">Không tìm thấy kết quả nào cho "%1$s"</string>
     <string name="search_nothing_found">Không tìm thấy kết quả</string>
     <string name="search_try_different_or_filters">Thử tìm với từ khóa khác hoặc điều chỉnh bộ lọc.</string>

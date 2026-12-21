@@ -28,12 +28,10 @@
     </plurals>
     <string name="presentation_batch_e_new_playlist_hint">Appuyez sur le bouton « Nouvelle playlist » pour commencer.</string>
     <string name="presentation_batch_e_next_up">À suivre</string>
-    <string name="presentation_batch_e_no_playlist_created">Aucune liste de lecture n\'a été créée.</string>
     <string name="presentation_batch_e_no_songs_match_query">Aucune chanson ne correspond à « %1$s »</string>
     <string name="presentation_batch_e_playlist_name_label">Nom de la liste de lecture</string>
     <string name="presentation_batch_e_presets_drag_hint">Faites glisser pour réordonner • Appuyez sur l\'œil pour afficher ou masquer</string>
     <string name="presentation_batch_e_queue_current">File d\'attente actuelle</string>
-    <string name="presentation_batch_e_queue_empty">La file d\'attente est vide.</string>
     <string name="presentation_batch_e_queue_named_suffix">File d\'attente %1$s</string>
     <string name="presentation_batch_e_queue_source_fallback">File d\'attente</string>
     <string name="presentation_batch_e_queue_subtitle_empty">La file d\'attente est vide pour le moment.</string>

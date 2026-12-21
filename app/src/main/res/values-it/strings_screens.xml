@@ -83,7 +83,6 @@
     <string name="cd_genre_illustration">Illustrazione genere</string>
     <string name="cd_logout">Disconnetti</string>
     <string name="cd_next_step">Avanti</string>
-    <string name="cd_no_search_results">Nessun risultato</string>
     <string name="cd_open_github_profile">Apri profilo GitHub</string>
     <string name="cd_open_telegram_profile">Apri profilo Telegram</string>
     <string name="cd_options">Opzioni</string>
@@ -100,7 +99,6 @@
     <string name="detail_hero_play">Riproduci</string>
     <string name="detail_hero_pause">Pausa</string>
     <string name="detail_hero_resume">Riprendi</string>
-    <string name="detail_hero_more_actions">Altre opzioni</string>
     <string name="detail_hero_add_to_playlist">Aggiungi a playlist</string>
     <string name="detail_hero_play_next">Riproduci dopo</string>
     <string name="detail_hero_add_to_queue">Aggiungi alla coda</string>

@@ -35,6 +35,4 @@
     <string name="engine_ab_loop_active">Repeating %1$s to %2$s</string>
     <string name="engine_ab_loop_b_too_close">B must be at least half a second after A.</string>
     <string name="engine_ab_loop_long_press_label">Set A-B repeat point</string>
-    <string name="engine_ab_loop_marker_a">A</string>
-    <string name="engine_ab_loop_marker_b">B</string>
 </resources>

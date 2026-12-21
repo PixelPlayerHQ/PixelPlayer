@@ -32,12 +32,10 @@
     </plurals>
     <string name="presentation_batch_e_new_playlist_hint">المس زر "قائمة تشغيل جديدة" للبدء.</string>
     <string name="presentation_batch_e_next_up">التالي في القائمة</string>
-    <string name="presentation_batch_e_no_playlist_created">لم يتم إنشاء أي قائمة تشغيل بعد.</string>
     <string name="presentation_batch_e_no_songs_match_query">لا توجد أغانٍ تطابق \"%1$s\"</string>
     <string name="presentation_batch_e_playlist_name_label">اسم قائمة التشغيل</string>
     <string name="presentation_batch_e_presets_drag_hint">اسحب لإعادة الترتيب • انقر على أيقونة العين للإظهار أو الإخفاء</string>
     <string name="presentation_batch_e_queue_current">قائمة الانتظار الحالية</string>
-    <string name="presentation_batch_e_queue_empty">قائمة الانتظار فارغة.</string>
     <string name="presentation_batch_e_queue_named_suffix">قائمة انتظار %1$s</string>
     <string name="presentation_batch_e_queue_source_fallback">قائمة الانتظار</string>
     <string name="presentation_batch_e_queue_subtitle_empty">قائمة الانتظار فارغة حالياً.</string>

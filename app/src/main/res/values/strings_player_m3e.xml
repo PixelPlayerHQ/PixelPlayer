@@ -20,7 +20,10 @@
     <string name="audio_info_channels">Channels</string>
     <string name="audio_info_channels_mono">Mono</string>
     <string name="audio_info_channels_stereo">Stereo</string>
-    <string name="audio_info_channels_count">%1$d channels</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d channel</item>
+        <item quantity="other">%1$d channels</item>
+    </plurals>
     <string name="audio_info_file">File</string>
     <string name="audio_info_unknown_value">Unknown</string>
     <string name="audio_info_copy_path">Copy file path</string>

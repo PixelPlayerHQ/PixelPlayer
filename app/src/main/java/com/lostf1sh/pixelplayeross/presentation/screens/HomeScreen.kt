@@ -63,7 +63,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -100,6 +99,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWi
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageHeight
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollagePadding
 import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageSideBySide
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeWindowWidth
 import com.lostf1sh.pixelplayeross.presentation.components.BetaInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DailyMixSection
 import com.lostf1sh.pixelplayeross.presentation.components.HomeGradientTopBar
@@ -340,7 +340,7 @@ fun HomeScreen(
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
     val useNavigationRail = windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val yourMixSideBySide = homeCollageSideBySide(LocalConfiguration.current.screenWidthDp.dp, useNavigationRail)
+    val yourMixSideBySide = homeCollageSideBySide(homeWindowWidth(), useNavigationRail)
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
 
     var showOptionsBottomSheet by remember { mutableStateOf(false) }

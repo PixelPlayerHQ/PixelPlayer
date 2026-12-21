@@ -108,16 +108,14 @@ internal fun WaveformSeekbar(
         modifier = modifier
             .fillMaxWidth()
             .height(WaveformContainerHeight)
-            .then(
-                seekbarInputModifier(
-                    value = value,
-                    enabled = enabled,
-                    edgePaddingPx = edgePaddingPx,
-                    semanticsLabel = semanticsLabel,
-                    onValueChange = onValueChange,
-                    onValueCommit = onValueCommit,
-                    onInteractionChange = { isInteracting = it }
-                )
+            .seekbarInput(
+                value = value,
+                enabled = enabled,
+                edgePaddingPx = edgePaddingPx,
+                semanticsLabel = semanticsLabel,
+                onValueChange = onValueChange,
+                onValueCommit = onValueCommit,
+                onInteractionChange = { isInteracting = it }
             )
             .drawWithCache {
                 val trackStart = edgePaddingPx.coerceIn(0f, size.width / 2f)

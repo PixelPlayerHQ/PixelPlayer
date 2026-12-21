@@ -190,10 +190,8 @@
     <string name="sleep_timer_label_previous_track">Předchozí skladba</string>
     <string name="sleep_timer_label_current_track">Aktuální skladba</string>
     <string name="sleep_timer_ui_title">Časovač vypnutí</string>
-    <string name="sleep_timer_ui_slider_label_timer">Časovač</string>
     <string name="sleep_timer_ui_end_of_current_track">Konec aktuální skladby</string>
     <string name="sleep_timer_ui_custom_time">Vlastní čas</string>
-    <string name="sleep_timer_ui_cancel_timer">Zrušit časovač</string>
     <string name="sleep_timer_ui_set_custom_duration">Nastavit vlastní dobu</string>
     <string name="sleep_timer_ui_play_count_label">Počet přehrání: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">Jednou</string>

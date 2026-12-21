@@ -143,7 +143,6 @@
     <string name="detail_hero_play">Přehrát</string>
     <string name="detail_hero_pause">Pozastavit</string>
     <string name="detail_hero_resume">Pokračovat</string>
-    <string name="detail_hero_more_actions">Další akce</string>
     <string name="detail_hero_add_to_playlist">Přidat do playlistu</string>
     <string name="detail_hero_play_next">Přehrát jako další</string>
     <string name="detail_hero_add_to_queue">Přidat do fronty</string>
@@ -169,7 +168,6 @@
     <string name="clear_all">Vymazat vše</string>
     <string name="cd_search_history_icon">Historie</string>
     <string name="cd_delete_search_history_item">Smazat položku z historie hledání</string>
-    <string name="cd_no_search_results">Žádné výsledky</string>
     <string name="search_no_results_for_query">Pro „%1$s“ se nenašly žádné výsledky</string>
     <string name="search_nothing_found">Nic se nenašlo</string>
     <string name="search_try_different_or_filters">Zkuste jiný hledaný výraz nebo zkontrolujte filtry.</string>

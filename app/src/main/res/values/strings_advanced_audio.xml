@@ -34,7 +34,6 @@
     <string name="parametric_eq_empty">No filters yet. Add one to shape a frequency range.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
-    <string name="parametric_eq_edit_filter">Edit filter</string>
     <string name="parametric_eq_delete_filter">Delete filter</string>
     <string name="parametric_eq_done">Done</string>
     <string name="parametric_eq_type_peaking">Peak</string>

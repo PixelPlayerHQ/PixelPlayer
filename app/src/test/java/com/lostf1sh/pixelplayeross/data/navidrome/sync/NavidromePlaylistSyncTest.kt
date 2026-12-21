@@ -4,14 +4,18 @@ import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
+import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
+import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
+import io.mockk.verify
 import kotlinx.coroutines.test.runTest
 import org.json.JSONObject
 import org.junit.jupiter.api.Test
@@ -125,5 +129,33 @@ class NavidromePlaylistSyncTest {
         assertThat(outcome.failures.keys).containsExactly("p1")
         coVerify(exactly = 0) { dao.applyPlaylistSync(any(), any(), any()) }
         assertThat(store.read(serverKey).playlistFingerprints).doesNotContainKey("p1")
+    }
+
+    @Test
+    fun `unsent local edits are sent first and a sync neither overwrites nor revives their playlists`() = runTest {
+        val edited = playlistJson("p1", "2026-03-01T10:00:00Z", 3)
+        val deleted = playlistJson("p2", "2026-03-01T10:00:00Z", 1)
+        val added = playlistJson("p3", "2026-03-02T10:00:00Z", 1)
+        serve(edited, deleted, added)
+        val entities = slot<List<NavidromePlaylistEntity>>()
+        coEvery { dao.applyPlaylistSync(capture(entities), capture(removed), capture(written)) } just Runs
+        coEvery { dao.getAllPlaylistsList() } returns listOf(cached(playlistJson("p1", "2026-01-01T10:00:00Z", 2)))
+        val writeBack = mockk<NavidromePlaylistWriteBack>(relaxed = true) {
+            every { pendingDeletes() } returns setOf("p2")
+            every { hasPendingChanges("p1") } returns true
+        }
+        val sync = NavidromePlaylistSync(api, dao, store, NavidromeSongCacheLock(store) { serverKey }, writeBack)
+
+        sync.syncAll(serverKey)
+
+        coVerifyOrder {
+            writeBack.flush()
+            api.getPlaylists()
+        }
+        verify { writeBack.onServerPlaylistsSynced(match { list -> list.map { it.id } == listOf("p1", "p2", "p3") }) }
+        coVerify(exactly = 0) { api.getPlaylist("p1") }
+        coVerify(exactly = 0) { api.getPlaylist("p2") }
+        assertThat(written.captured.keys).containsExactly("p3")
+        assertThat(entities.captured.map { it.id }).containsExactly("p1", "p3")
     }
 }

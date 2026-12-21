@@ -115,6 +115,8 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -1282,7 +1284,9 @@ fun LibraryScreen(
 
                         LibraryInlineSyncIndicator(
                             visible = inlineSyncVisible && !isLibraryContentEmpty,
-                            syncManager = syncManager
+                            syncManager = syncManager,
+                            // Drawn above the pager that follows in this Column.
+                            modifier = Modifier.zIndex(1f)
                         )
 
                         if (isSortSheetVisible && sanitizedSortOptions.isNotEmpty()) {
@@ -2310,8 +2314,10 @@ private fun CompactLibraryPagerIndicator(
 /**
  * Slim, non-intrusive indicator for sync work that should not keep the list pulled
  * down: automatic startup syncs, background maintenance, and manual refreshes after
- * the short pull-to-refresh confirmation window. It sits just below
- * [LibraryActionRow] and collapses to zero height when not active.
+ * the short pull-to-refresh confirmation window. It floats just below
+ * [LibraryActionRow] as an overlay that takes no layout space, so showing or hiding
+ * it never moves the list below (moving titles caused misclicks, issue #325) and no
+ * empty gap is reserved while idle. It has no pointer handling, so taps reach the list.
  *
  * Distinct from [LibrarySyncOverlay], which is reserved for initial empty-library
  * loads. The parent screen also gates this indicator off while the pull spinner is
@@ -2320,18 +2326,20 @@ private fun CompactLibraryPagerIndicator(
 @Composable
 private fun LibraryInlineSyncIndicator(
     visible: Boolean,
-    syncManager: com.lostf1sh.pixelplayeross.data.worker.SyncManager
+    syncManager: com.lostf1sh.pixelplayeross.data.worker.SyncManager,
+    modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
         visible = visible,
-        enter = androidx.compose.animation.expandVertically(
-            expandFrom = Alignment.Top,
-            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
-        ) + androidx.compose.animation.fadeIn(animationSpec = tween(180)),
-        exit = androidx.compose.animation.shrinkVertically(
-            shrinkTowards = Alignment.Top,
-            animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-        ) + androidx.compose.animation.fadeOut(animationSpec = tween(160))
+        modifier = modifier
+            .fillMaxWidth()
+            // Report zero height to the parent and draw the content in place.
+            .layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints.copy(minHeight = 0))
+                layout(placeable.width, 0) { placeable.place(0, 0) }
+            },
+        enter = androidx.compose.animation.fadeIn(animationSpec = tween(180)),
+        exit = androidx.compose.animation.fadeOut(animationSpec = tween(160))
     ) {
         val syncProgress by syncManager.syncProgress
             .collectAsStateWithLifecycle(initialValue = SyncProgress())
@@ -2352,10 +2360,15 @@ private fun LibraryInlineSyncIndicator(
                 stringResource(R.string.sync_in_progress)
         }
 
+        // Plain background instead of Surface: a non-clickable Surface still swallows touches.
+        val pillShape = RoundedCornerShape(16.dp)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .padding(horizontal = 12.dp, vertical = 4.dp)
+                .shadow(elevation = 3.dp, shape = pillShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh, pillShape)
+                .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             Text(
                 text = phaseLabel,

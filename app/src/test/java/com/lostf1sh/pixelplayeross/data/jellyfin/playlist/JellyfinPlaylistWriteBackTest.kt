@@ -5,6 +5,7 @@ import com.lostf1sh.pixelplayeross.data.database.JellyfinDao
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
+import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinCredentials
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistOp
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinApiService
@@ -17,6 +18,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Test
 import java.io.IOException
 
@@ -199,6 +201,49 @@ class JellyfinPlaylistWriteBackTest {
         assertThat(server.playlists.getValue(createdId)).containsExactly("a", "b").inOrder()
         assertThat(appPlaylists.keys).containsExactly("jellyfin_playlist:$createdId")
         assertThat(appPlaylists.getValue("jellyfin_playlist:$createdId").name).isEqualTo("Road trip")
+    }
+
+    @Test
+    fun `a refused create converts the pending playlist to local instead of leaving a zombie`() = runTest {
+        val pendingId = writeBack.newPendingPlaylistId()
+        appPlaylists[pendingId] = Playlist(
+            id = pendingId,
+            name = "Shared Attempt",
+            songIds = listOf("jellyfin_search_a"),
+            source = "JELLYFIN"
+        )
+        writeBack.enqueueCreate(pendingId)
+        server.failure = JellyfinHttpException(403, "Forbidden")
+
+        assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.DONE)
+
+        assertThat(store.ops.values.flatten()).isEmpty()
+        assertThat(appPlaylists).doesNotContainKey(pendingId)
+        val converted = appPlaylists.values.single()
+        assertThat(converted.id.startsWith(JellyfinPlaylistWriteBack.APP_PLAYLIST_PREFIX)).isFalse()
+        assertThat(converted.source).isEqualTo("LOCAL")
+        assertThat(converted.name).isEqualTo("Shared Attempt")
+        assertThat(converted.songIds).containsExactly("jellyfin_search_a")
+    }
+
+    @Test
+    fun `playlist api endpoints fail cleanly without NPE when credentials lack userId`() = runTest {
+        val api = JellyfinApiService(OkHttpClient()).apply {
+            setCredentials(
+                JellyfinCredentials(
+                    serverUrl = "https://jellyfin.example",
+                    username = "alice",
+                    password = "pw",
+                    accessToken = "tok",
+                    userId = null
+                )
+            )
+        }
+
+        assertThat(api.getPlaylistEntries("p1").isFailure).isTrue()
+        assertThat(api.createPlaylist("Mix", listOf("a")).isFailure).isTrue()
+        assertThat(api.renamePlaylist("p1", "Renamed").isFailure).isTrue()
+        assertThat(api.addToPlaylist("p1", listOf("a")).isFailure).isTrue()
     }
 
     @Test

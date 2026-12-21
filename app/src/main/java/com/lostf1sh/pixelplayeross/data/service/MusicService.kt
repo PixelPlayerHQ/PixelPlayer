@@ -163,6 +163,18 @@ internal fun requiresTemporaryForegroundForStart(
             !serviceAlreadyForeground)
 }
 
+/**
+ * Only treat the service as already foreground when the platform actually has it promoted
+ * (Media3 notification or our temporary placeholder) AND playback is active. Checking playback
+ * intent alone misclassifies bound-only playback (e.g. after [AutoPlayStarter]'s session fallback)
+ * and skips `startForeground()` on a subsequent `startForegroundService()` call, causing
+ * `ForegroundServiceDidNotStartInTimeException`.
+ */
+internal fun isServiceAlreadyForeground(
+    isForegroundServiceActive: Boolean,
+    hasForegroundPlaybackIntent: Boolean
+): Boolean = isForegroundServiceActive && hasForegroundPlaybackIntent
+
 suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
     val appContext = context.applicationContext
     val request = ImageRequest.Builder(appContext)
@@ -1081,7 +1093,10 @@ class MusicService : MediaLibraryService() {
 
     private fun isServiceAlreadyForeground(): Boolean {
         val player = mediaSession?.player ?: return false
-        return player.hasForegroundPlaybackIntent()
+        return isServiceAlreadyForeground(
+            isForegroundServiceActive = isPlaybackOngoing() || temporaryForegroundNotificationVisible,
+            hasForegroundPlaybackIntent = player.hasForegroundPlaybackIntent()
+        )
     }
 
     private fun Player.hasForegroundPlaybackIntent(): Boolean {

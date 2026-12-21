@@ -66,6 +66,7 @@ fun JellyfinDashboardScreen(
     val selectedLibraryIds by viewModel.selectedLibraryIds.collectAsStateWithLifecycle()
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
     val syncFavorites by viewModel.syncFavorites.collectAsStateWithLifecycle()
+    val readOnlyPlaylistIds by viewModel.readOnlyPlaylistIds.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -115,6 +116,7 @@ fun JellyfinDashboardScreen(
             selectedLibraryIds = selectedLibraryIds,
             librarySelectionNeedsSync = librarySelectionNeedsSync,
             syncFavorites = syncFavorites,
+            readOnlyPlaylistIds = readOnlyPlaylistIds,
             onToggleSyncFavorites = { viewModel.setSyncFavorites(it) },
             onSelectLibraries = { viewModel.setSelectedLibraryIds(it) },
             onSyncAll = { viewModel.syncAllPlaylistsAndSongs() },
@@ -143,6 +145,7 @@ private fun JellyfinDashboardContent(
     selectedLibraryIds: Set<String>,
     librarySelectionNeedsSync: Boolean,
     syncFavorites: Boolean,
+    readOnlyPlaylistIds: Set<String>,
     onToggleSyncFavorites: (Boolean) -> Unit,
     onSelectLibraries: (Set<String>) -> Unit,
     onSyncAll: () -> Unit,
@@ -153,6 +156,29 @@ private fun JellyfinDashboardContent(
     cardShape: AbsoluteSmoothCornerShape,
     paddingValues: PaddingValues
 ) {
+    // Deleting removes the playlist from the Jellyfin server too, so confirm first.
+    var playlistPendingDelete by remember { mutableStateOf<JellyfinPlaylistEntity?>(null) }
+    playlistPendingDelete?.let { playlist ->
+        AlertDialog(
+            onDismissRequest = { playlistPendingDelete = null },
+            title = { Text(stringResource(R.string.presentation_batch_b_delete_playlist_confirm_title)) },
+            text = { Text(stringResource(R.string.jellyfin_playlist_delete_confirm_body, playlist.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeletePlaylist(playlist.id)
+                    playlistPendingDelete = null
+                }) {
+                    Text(stringResource(R.string.delete_action))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { playlistPendingDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -331,13 +357,15 @@ private fun JellyfinDashboardContent(
                     items = playlists,
                     key = { it.id }
                 ) { playlist ->
+                    val canDelete = playlist.id !in readOnlyPlaylistIds
                     JellyfinPlaylistCard(
                         playlist = playlist,
                         onSyncClick = { onSyncPlaylist(playlist.id) },
-                        onDeleteClick = { onDeletePlaylist(playlist.id) },
+                        onDeleteClick = { if (canDelete) playlistPendingDelete = playlist },
                         onClick = { onLoadPlaylistSongs(playlist.id) },
                         cardShape = cardShape,
-                        isSyncing = isSyncing
+                        isSyncing = isSyncing,
+                        canDelete = canDelete
                     )
                 }
             }
@@ -807,7 +835,8 @@ private fun JellyfinPlaylistCard(
     onDeleteClick: () -> Unit,
     onClick: () -> Unit,
     cardShape: AbsoluteSmoothCornerShape,
-    isSyncing: Boolean
+    isSyncing: Boolean,
+    canDelete: Boolean
 ) {
     Card(
         modifier = Modifier
@@ -873,20 +902,22 @@ private fun JellyfinPlaylistCard(
                 )
             }
 
-            Spacer(Modifier.width(4.dp))
+            if (canDelete) {
+                Spacer(Modifier.width(4.dp))
 
-            FilledTonalIconButton(
-                onClick = onDeleteClick,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Icon(
-                    Icons.Rounded.Delete,
-                    contentDescription = stringResource(R.string.delete_action),
-                    modifier = Modifier.size(20.dp)
-                )
+                FilledTonalIconButton(
+                    onClick = onDeleteClick,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Icon(
+                        Icons.Rounded.Delete,
+                        contentDescription = stringResource(R.string.delete_action),
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }

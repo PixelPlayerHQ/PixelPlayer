@@ -152,4 +152,23 @@ class FavoritesModuleHandlerTest {
             favoritesDao.replaceAll(listOf(favorite(999L), favorite(-9_000_000_000_005L)))
         }
     }
+
+    @Test
+    fun `restore defaults omitted isFavorite to true and timestamp to positive epoch`() = runTest {
+        coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(123L, "Song"))
+        val minimalPayload = """[{"songId": 123}]"""
+
+        handler.restore(minimalPayload)
+
+        coVerify(exactly = 1) {
+            favoritesDao.replaceAll(
+                match { list ->
+                    list.size == 1 &&
+                        list[0].songId == 123L &&
+                        list[0].isFavorite &&
+                        list[0].timestamp > 0L
+                }
+            )
+        }
+    }
 }

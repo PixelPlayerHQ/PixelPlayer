@@ -34,7 +34,7 @@ fun PlaylistEqSheet(
 ) {
     val presets by viewModel.availablePresets.collectAsStateWithLifecycle()
     val presetNames by viewModel.presetNames.collectAsStateWithLifecycle()
-    val selectedName = presetNames[playlistId]
+    val selectedName = presetNames[playlistId]?.takeIf { name -> presets.any { it.name == name } }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,

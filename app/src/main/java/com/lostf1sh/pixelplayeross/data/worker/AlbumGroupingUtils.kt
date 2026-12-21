@@ -133,26 +133,34 @@ internal fun chooseAlbumDisplayArtist(
     val albumArtist = mostCommonValue(
         songs.mapNotNull { song -> resolveAlbumArtist(song.albumArtist, null) }
     )
-    val trackArtist = mostCommonValue(
-        songs.map { song ->
-            song.artistName.normalizeMetadataTextOrEmpty()
-        }
-    )
+    val normalizedTrackArtists = songs.map { song ->
+        song.artistName.normalizeMetadataTextOrEmpty().takeUnless(::isUnknownArtistPlaceholder)
+    }
+    val trackArtist = mostCommonValue(normalizedTrackArtists.filterNotNull())
+    val firstNormalizedTrackArtist = normalizedTrackArtists.firstOrNull()
 
     return when {
         // A single's full collaboration credit is more useful than a primary-only album tag.
         // This also applies to releases with the same credit on every track.
-        trackArtist != null && songs.all { it.artistName.trim() == songs.first().artistName.trim() } -> trackArtist
+        trackArtist != null &&
+            firstNormalizedTrackArtist != null &&
+            normalizedTrackArtists.all { it != null && it.equals(firstNormalizedTrackArtist, ignoreCase = true) } ->
+            trackArtist
         preferAlbumArtist && albumArtist != null -> albumArtist
         // Without album tags, avoid crediting a compilation to an arbitrary track artist.
         trackArtist != null &&
-            songs.count { it.artistName.trim().equals(trackArtist, ignoreCase = true) } * 2 <= songs.size ->
+            normalizedTrackArtists.count { it != null && it.equals(trackArtist, ignoreCase = true) } * 2 <= songs.size ->
             VARIOUS_ARTISTS
         trackArtist != null -> trackArtist
         albumArtist != null -> albumArtist
         else -> "Unknown Artist"
     }
 }
+
+private fun isUnknownArtistPlaceholder(value: String): Boolean =
+    value.isBlank() ||
+        value.equals("<unknown>", ignoreCase = true) ||
+        value.equals("Unknown Artist", ignoreCase = true)
 
 /**
  * An incremental update must choose album metadata from the whole release, not only from its

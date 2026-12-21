@@ -254,6 +254,7 @@ class MusicService : MediaLibraryService() {
     private var favoriteSongIds = emptySet<String>()
     private var mediaSession: MediaLibrarySession? = null
     private val autoSearchCache = AutoSearchCache<MediaItem>()
+    private val grantedArtworkUrisByPackage = HashMap<String, LinkedHashSet<Uri>>()
     private var playbackRestoreJob: Job? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var keepPlayingInBackground = true
@@ -315,6 +316,7 @@ class MusicService : MediaLibraryService() {
         private const val WIDGET_ART_FAILURE_RETRY_MS = 30_000L
         private const val WIDGET_QUEUE_PREVIEW_LIMIT = 4
         private const val HEADSET_RECONNECT_RESUME_WINDOW_MS = 15_000L
+        private const val MAX_GRANTED_ARTWORK_URIS_PER_PACKAGE = 256
 
         fun markPendingTemporaryForegroundStart() {
             pendingTemporaryForegroundStarts.incrementAndGet()
@@ -344,6 +346,7 @@ class MusicService : MediaLibraryService() {
     private val playerSwapListener: (Player) -> Unit = { newPlayer ->
         publishMediaSessionPlayer(newPlayer, "Swapped MediaSession player to new instance.")
         replayGainProcessor.prepareForTransition(newPlayer)
+        clearStaleSongPlaybackSpeedOverride(newPlayer.currentMediaItem?.mediaId)
         applyPlaybackSpeed(newPlayer)
     }
 
@@ -353,6 +356,7 @@ class MusicService : MediaLibraryService() {
             "Published incoming crossfade player to MediaSession."
         )
         replayGainProcessor.prepareForTransition(displayPlayer)
+        clearStaleSongPlaybackSpeedOverride(displayPlayer.currentMediaItem?.mediaId)
         applyPlaybackSpeed(displayPlayer)
     }
 
@@ -596,6 +600,17 @@ class MusicService : MediaLibraryService() {
                 val defaultResult = super.onConnect(session, controller)
                 val sessionCommandsBuilder = SessionCommands.Builder()
                     .addSessionCommands(defaultResult.availableSessionCommands.commands)
+                if (!canBrowseLibrary(controller)) {
+                    listOf(
+                        SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT,
+                        SessionCommand.COMMAND_CODE_LIBRARY_SUBSCRIBE,
+                        SessionCommand.COMMAND_CODE_LIBRARY_UNSUBSCRIBE,
+                        SessionCommand.COMMAND_CODE_LIBRARY_GET_CHILDREN,
+                        SessionCommand.COMMAND_CODE_LIBRARY_GET_ITEM,
+                        SessionCommand.COMMAND_CODE_LIBRARY_SEARCH,
+                        SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT,
+                    ).forEach { sessionCommandsBuilder.remove(it) }
+                }
                 if (isPrivilegedController(controller)) {
                     val customCommands = listOf(
                         MusicNotificationProvider.CUSTOM_COMMAND_CLOSE_PLAYER,
@@ -639,6 +654,16 @@ class MusicService : MediaLibraryService() {
                     sessionCommandsBuilder.build(),
                     availablePlayerCommands
                 )
+            }
+
+            override fun onPostConnect(
+                session: MediaSession,
+                controller: MediaSession.ControllerInfo
+            ) {
+                super.onPostConnect(session, controller)
+                if (controller.packageName == packageName) {
+                    sendSongPlaybackSpeedSync(session, controller)
+                }
             }
 
             override fun onCustomCommand(
@@ -690,7 +715,12 @@ class MusicService : MediaLibraryService() {
                     MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED -> {
                         val songId = args.getString(MusicNotificationProvider.EXTRA_SONG_ID)
                         if (songId != null) {
-                            songPlaybackSpeedOverride =
+                            if (args.containsKey(MusicNotificationProvider.EXTRA_DEFAULT_PLAYBACK_SPEED)) {
+                                userPlaybackSpeed = PlaybackSpeedUtils.normalize(
+                                    args.getFloat(MusicNotificationProvider.EXTRA_DEFAULT_PLAYBACK_SPEED)
+                                )
+                            }
+                            val nextOverride =
                                 if (args.containsKey(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)) {
                                     songId to PlaybackSpeedUtils.normalize(
                                         args.getFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)
@@ -698,6 +728,10 @@ class MusicService : MediaLibraryService() {
                                 } else {
                                     songPlaybackSpeedOverride?.takeIf { it.first != songId }
                                 }
+                            if (songPlaybackSpeedOverride != nextOverride) {
+                                songPlaybackSpeedOverride = nextOverride
+                                broadcastSongPlaybackSpeedSync(session)
+                            }
                             applyPlaybackSpeed(session.player)
                         }
                     }
@@ -878,11 +912,22 @@ class MusicService : MediaLibraryService() {
                 controller: MediaSession.ControllerInfo,
                 isForPlayback: Boolean
             ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                if (!canBrowseLibrary(controller)) {
+                    Timber.tag(TAG).w(
+                        "Rejected playback resumption from unauthorized package=%s uid=%d",
+                        controller.packageName,
+                        controller.uid
+                    )
+                    return Futures.immediateFailedFuture(
+                        SecurityException("Playback resumption denied for ${controller.packageName}")
+                    )
+                }
                 val restoreJob = playbackRestoreJob
                 return serviceScope.future {
                     // The restore started in onCreate also brings back repeat and shuffle.
                     restoreJob?.join()
-                    val resumption = buildPlaybackResumption()
+                    val liveResumption = buildLivePlaybackResumption()
+                    val resumption = liveResumption ?: buildPlaybackResumption()
                         ?: throw UnsupportedOperationException("No saved queue to resume")
                     grantArtworkUriPermissions(controller.packageName, resumption.mediaItems)
                     resumption
@@ -925,7 +970,11 @@ class MusicService : MediaLibraryService() {
                     if (libraryRequest != null) {
                         val queue = resolveLibraryQueue(libraryRequest)
                             ?: throw IllegalArgumentException("Nothing to play for this request")
-                        val queueItems = buildQueueItems(queue.songs, exposeInternalArtwork)
+                        val queueItems = buildQueueItems(
+                            songs = queue.songs,
+                            exposeInternalArtwork = exposeInternalArtwork,
+                            playlistId = queue.playlistId
+                        )
                         grantArtworkUriPermissions(controller.packageName, queueItems)
                         return@future MediaSession.MediaItemsWithStartPosition(
                             queueItems,
@@ -1500,8 +1549,9 @@ class MusicService : MediaLibraryService() {
             }
 
             sleepTimerController.onMediaItemTransition(mediaItem, reason)
-            songPlaybackSpeedOverride?.let { override ->
-                if (override.first != mediaItem?.mediaId) songPlaybackSpeedOverride = null
+            val hadOverride = songPlaybackSpeedOverride != null
+            clearStaleSongPlaybackSpeedOverride(mediaItem?.mediaId)
+            if (hadOverride) {
                 applyPlaybackSpeed(mediaSession?.player ?: engine.masterPlayer)
             }
             replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
@@ -1894,6 +1944,24 @@ class MusicService : MediaLibraryService() {
             else -> 0
         }
 
+    /** Returns the already-restored live player queue if [playbackRestoreJob] populated it. */
+    private suspend fun buildLivePlaybackResumption(): MediaSession.MediaItemsWithStartPosition? =
+        withContext(Dispatchers.Main.immediate) {
+            val player = engine.masterPlayer
+            val count = player.mediaItemCount
+            if (count <= 0) return@withContext null
+            val items = ArrayList<MediaItem>(count)
+            for (index in 0 until count) {
+                items.add(player.getMediaItemAt(index))
+            }
+            val startIndex = player.currentMediaItemIndex.coerceIn(0, count - 1)
+            MediaSession.MediaItemsWithStartPosition(
+                items,
+                startIndex,
+                player.currentPosition.coerceAtLeast(0L)
+            )
+        }
+
     /** The saved queue, for system media resumption and Play on a stopped session. */
     private suspend fun buildPlaybackResumption(): MediaSession.MediaItemsWithStartPosition? {
         val snapshot = runCatching {
@@ -1901,9 +1969,17 @@ class MusicService : MediaLibraryService() {
         }.getOrNull() ?: return null
         val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
         if (restoredItems.isEmpty()) return null
+        val startIndex = snapshotStartIndex(snapshot, restoredItems)
+        val preparedItems = restoredItems.toMutableList()
+        preparedItems.getOrNull(startIndex)?.let { currentItem ->
+            val resolvedCurrentItem = runCatching { engine.resolveMediaItem(currentItem) }.getOrNull()
+            if (resolvedCurrentItem != null && resolvedCurrentItem != currentItem) {
+                preparedItems[startIndex] = resolvedCurrentItem
+            }
+        }
         return MediaSession.MediaItemsWithStartPosition(
-            restoredItems,
-            snapshotStartIndex(snapshot, restoredItems),
+            preparedItems,
+            startIndex,
             snapshot.currentPositionMs.coerceAtLeast(0L)
         )
     }
@@ -2762,17 +2838,66 @@ class MusicService : MediaLibraryService() {
             }
         }
 
-    private fun buildQueueItems(songs: List<Song>, exposeInternalArtwork: Boolean): MutableList<MediaItem> =
+    private fun buildQueueItems(
+        songs: List<Song>,
+        exposeInternalArtwork: Boolean,
+        playlistId: String? = null,
+    ): MutableList<MediaItem> =
         songs.mapTo(ArrayList(songs.size)) { song ->
-            if (exposeInternalArtwork) {
+            val item = if (exposeInternalArtwork) {
                 MediaItemBuilder.build(song)
             } else {
                 MediaItemBuilder.buildForExternalController(this, song)
             }
+            MediaItemBuilder.withPlaylistId(item, playlistId)
         }
 
     private fun canBrowseLibrary(controller: MediaSession.ControllerInfo): Boolean =
-        AutoLibraryAccess.canBrowseLibrary(controller.packageName, controller.isTrusted, packageName)
+        AutoLibraryAccess.canBrowseLibrary(
+            context = this,
+            packageName = controller.packageName,
+            uid = controller.uid,
+            isTrusted = controller.isTrusted,
+        )
+
+    private fun clearStaleSongPlaybackSpeedOverride(currentMediaId: String?) {
+        val currentOverride = songPlaybackSpeedOverride ?: return
+        if (currentOverride.first != currentMediaId) {
+            songPlaybackSpeedOverride = null
+            mediaSession?.let(::broadcastSongPlaybackSpeedSync)
+        }
+    }
+
+    private fun buildSongPlaybackSpeedSyncArgs(): Bundle = Bundle().apply {
+        songPlaybackSpeedOverride?.let { (songId, speed) ->
+            putString(MusicNotificationProvider.EXTRA_SONG_ID, songId)
+            putFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED, speed)
+        }
+    }
+
+    private fun sendSongPlaybackSpeedSync(
+        session: MediaSession,
+        controller: MediaSession.ControllerInfo
+    ) {
+        session.sendCustomCommand(
+            controller,
+            SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_SYNC_SONG_PLAYBACK_SPEED, Bundle.EMPTY),
+            buildSongPlaybackSpeedSyncArgs()
+        )
+    }
+
+    private fun broadcastSongPlaybackSpeedSync(session: MediaSession) {
+        val command = SessionCommand(
+            MusicNotificationProvider.CUSTOM_COMMAND_SYNC_SONG_PLAYBACK_SPEED,
+            Bundle.EMPTY
+        )
+        val args = buildSongPlaybackSpeedSyncArgs()
+        session.connectedControllers
+            .filter { it.packageName == packageName }
+            .forEach { controller ->
+                session.sendCustomCommand(controller, command, args)
+            }
+    }
 
     private fun <T : Any> libraryAccessDenied(): ListenableFuture<LibraryResult<T>> =
         Futures.immediateFuture(LibraryResult.ofError<T>(SessionError.ERROR_PERMISSION_DENIED))
@@ -2797,7 +2922,11 @@ class MusicService : MediaLibraryService() {
                 ?.takeIf { it.songId != item.mediaId }
             if (browsedSong == null && isLibraryRequest(item)) {
                 val queue = resolveLibraryQueue(item) ?: return@forEach
-                val queueItems = buildQueueItems(queue.songs, exposeInternalArtwork)
+                val queueItems = buildQueueItems(
+                    songs = queue.songs,
+                    exposeInternalArtwork = exposeInternalArtwork,
+                    playlistId = queue.playlistId
+                )
                 mediaItems += queueItems
                 trustedArtworkGrantItems += queueItems
             } else {
@@ -2844,10 +2973,11 @@ class MusicService : MediaLibraryService() {
         targetPackage: String,
         mediaItems: List<MediaItem>
     ) {
-        if (targetPackage.isBlank()) return
+        if (targetPackage.isBlank() || targetPackage == packageName) return
 
         val providerAuthority = "$packageName.provider"
         val artworkAuthority = "$packageName.artwork"
+        val uniqueUris = LinkedHashSet<Uri>(mediaItems.size)
         mediaItems.forEach { mediaItem ->
             val storedArtworkUri = resolveStoredArtworkUriString(mediaItem.mediaMetadata)
             val artworkUri = MediaItemBuilder.externalControllerArtworkUri(
@@ -2860,15 +2990,54 @@ class MusicService : MediaLibraryService() {
             ) {
                 return@forEach
             }
+            uniqueUris.add(artworkUri)
+        }
+        if (uniqueUris.isEmpty()) return
 
+        val urisToGrant = ArrayList<Uri>(uniqueUris.size)
+        val urisToRevoke = ArrayList<Uri>()
+        synchronized(grantedArtworkUrisByPackage) {
+            val granted = grantedArtworkUrisByPackage.getOrPut(targetPackage) { LinkedHashSet() }
+            uniqueUris.forEach { uri ->
+                if (granted.remove(uri)) {
+                    // Refresh recency without issuing another AMS Binder IPC.
+                    granted.add(uri)
+                } else {
+                    granted.add(uri)
+                    urisToGrant.add(uri)
+                }
+            }
+            while (granted.size > MAX_GRANTED_ARTWORK_URIS_PER_PACKAGE) {
+                val eldest = granted.iterator().next()
+                granted.remove(eldest)
+                urisToRevoke.add(eldest)
+            }
+        }
+
+        urisToGrant.forEach { artworkUri ->
             runCatching {
                 grantUriPermission(targetPackage, artworkUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }.onFailure { error ->
+                synchronized(grantedArtworkUrisByPackage) {
+                    grantedArtworkUrisByPackage[targetPackage]?.remove(artworkUri)
+                }
                 Timber.tag(TAG).w(
                     error,
                     "Failed to grant artwork URI permission to package=%s uri=%s",
                     targetPackage,
                     artworkUri
+                )
+            }
+        }
+        urisToRevoke.forEach { staleUri ->
+            runCatching {
+                revokeUriPermission(targetPackage, staleUri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }.onFailure { error ->
+                Timber.tag(TAG).v(
+                    error,
+                    "Failed to revoke stale artwork URI permission for package=%s uri=%s",
+                    targetPackage,
+                    staleUri
                 )
             }
         }

@@ -485,6 +485,20 @@ class PlaybackStatsRepository @Inject constructor(
         }
     }
 
+    /** Distinct song ids played within [period], without materializing the full library. */
+    suspend fun loadRecapSongIds(
+        period: RecapPeriod,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<String> {
+        val allEvents = withContext(Dispatchers.IO) { readEvents() }
+        return withContext(Dispatchers.Default) {
+            val bounds = recapBounds(period, ZoneId.systemDefault(), nowMillis) ?: return@withContext emptyList()
+            clipEvents(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
+                .mapTo(LinkedHashSet()) { it.songId }
+                .toList()
+        }
+    }
+
     /** Listened time per recap period of [cadence] across the whole history, oldest first. */
     suspend fun loadRecapTotals(cadence: RecapCadence): List<RecapPeriodTotal> {
         val allEvents = withContext(Dispatchers.IO) { readEvents() }

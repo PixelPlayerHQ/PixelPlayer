@@ -651,6 +651,7 @@ class PlayerViewModel @Inject constructor(
 
     private val playbackSpeedScope = PlaybackSpeedScope()
     private val _currentSongPlaybackSpeed = MutableStateFlow<Float?>(null)
+    private var songPlaybackSpeedToggleJob: Job? = null
 
     /** The playing song's own speed from "this song only", or null when it plays at the default speed. */
     val currentSongPlaybackSpeed: StateFlow<Float?> = _currentSongPlaybackSpeed.asStateFlow()
@@ -1245,6 +1246,23 @@ class PlayerViewModel @Inject constructor(
                         toggleShuffle()
                     }
                 }
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (command.customAction == MusicNotificationProvider.CUSTOM_COMMAND_SYNC_SONG_PLAYBACK_SPEED) {
+                val songId = args.getString(MusicNotificationProvider.EXTRA_SONG_ID)
+                val speed = if (args.containsKey(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)) {
+                    PlaybackSpeedUtils.normalize(
+                        args.getFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)
+                    )
+                } else {
+                    null
+                }
+                val currentSongId = playbackStateHolder.stablePlayerState.value.currentSong?.id
+                _currentSongPlaybackSpeed.value = playbackSpeedScope.syncFromService(
+                    serviceSongId = songId,
+                    serviceSpeed = speed,
+                    currentSongId = currentSongId,
+                )
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
@@ -2996,8 +3014,14 @@ class PlayerViewModel @Inject constructor(
                         state.currentSongSortOption,
                         currentEffectiveLibraryStorageFilter(state)
                     )
+                    val libraryBudget = (QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT - searchSongs.size).coerceAtLeast(0)
+                    val boundedIds = if (sortedIds.size > libraryBudget) {
+                        sortedIds.take(libraryBudget)
+                    } else {
+                        sortedIds
+                    }
                     throwIfDirectPlaybackRequestIsStale(requestToken)
-                    resolvePlaybackQueueFromSortedIds(sortedIds)
+                    resolvePlaybackQueueFromSortedIds(boundedIds)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -3118,6 +3142,7 @@ class PlayerViewModel @Inject constructor(
         val normalized = PlaybackSpeedUtils.normalize(speed)
         val songId = stablePlayerState.value.currentSong?.id
         if (songId != null && playbackSpeedScope.onSpeedChanged(songId, normalized)) {
+            songPlaybackSpeedToggleJob?.cancel()
             _currentSongPlaybackSpeed.value = normalized
             sendSongPlaybackSpeed(songId, normalized)
         } else {
@@ -3131,24 +3156,32 @@ class PlayerViewModel @Inject constructor(
      */
     fun setPlaybackSpeedCurrentSongOnly(enabled: Boolean, currentSpeed: Float) {
         val songId = stablePlayerState.value.currentSong?.id ?: return
-        val songSpeed = playbackSpeedScope.setCurrentSongOnlyEnabled(enabled, songId, currentSpeed)
+        val normalized = PlaybackSpeedUtils.normalize(currentSpeed)
+        songPlaybackSpeedToggleJob?.cancel()
+        val songSpeed = playbackSpeedScope.setCurrentSongOnlyEnabled(enabled, songId, normalized)
         _currentSongPlaybackSpeed.value = songSpeed
         if (songSpeed != null) {
             sendSongPlaybackSpeed(songId, songSpeed)
         } else {
-            viewModelScope.launch {
-                // The default changes before the song's own speed is dropped, so nothing jumps.
-                userPreferencesRepository.setPlaybackSpeed(currentSpeed)
-                sendSongPlaybackSpeed(songId, null)
+            // Tell MusicService the new default speed atomically alongside dropping the override
+            // so playback never jumps while DataStore propagates the persisted default.
+            sendSongPlaybackSpeed(songId, speed = null, defaultSpeed = normalized)
+            songPlaybackSpeedToggleJob = viewModelScope.launch {
+                userPreferencesRepository.setPlaybackSpeed(normalized)
             }
         }
     }
 
-    private fun sendSongPlaybackSpeed(songId: String, speed: Float?) {
+    private fun sendSongPlaybackSpeed(
+        songId: String,
+        speed: Float?,
+        defaultSpeed: Float? = null,
+    ) {
         val controller = mediaController ?: return
         val args = Bundle().apply {
             putString(MusicNotificationProvider.EXTRA_SONG_ID, songId)
             speed?.let { putFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED, it) }
+            defaultSpeed?.let { putFloat(MusicNotificationProvider.EXTRA_DEFAULT_PLAYBACK_SPEED, it) }
         }
         controller.sendCustomCommand(
             SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED, Bundle.EMPTY),

@@ -542,15 +542,88 @@ class DualPlayerEngine @Inject constructor(
     private var onPlayerAboutToBeReleasedListener: ((Player) -> Unit)? = null
 
     /** Last player error the engine is recovering from by rebuilding the players. */
-    private var recoveredError: PlaybackException? = null
+    private val decoderFallbackCoordinator = DecoderFallbackCoordinator()
 
     /**
      * True when [error] is being recovered internally, so callers must not skip the item or
      * report it. Matches by code and timestamp because media controllers receive a copy.
      */
-    fun isRecoveringFrom(error: PlaybackException): Boolean {
-        val recovered = recoveredError ?: return false
-        return recovered.errorCode == error.errorCode && recovered.timestampMs == error.timestampMs
+    fun isRecoveringFrom(error: PlaybackException): Boolean =
+        decoderFallbackCoordinator.isRecoveringFrom(error)
+
+    /**
+     * Attempts runtime recovery (float fallback, MediaCodec -> FFmpeg, offload fallback, or
+     * transient AudioTrack retry) for [error] on an active player.
+     * Attached directly in [buildPlayer] so it always runs ahead of MusicService/MediaSession
+     * listeners on both [playerA] and crossfade-promoted/presented [playerB].
+     */
+    private fun handleActivePlayerError(player: ExoPlayer, error: PlaybackException) {
+        if (isReleased) return
+        val isActivePlayer = (::playerA.isInitialized && player === playerA) ||
+            (player === playerB && auxiliaryPlayerPresented)
+        if (!isActivePlayer) return
+        val mediaId = player.currentMediaItem?.mediaId
+        val playerOutputMode = if (player === playerB) auxiliaryOutputMode else builtOutputMode
+        var fallbackRendererName: String? = null
+        var fallbackMimeType: String? = null
+        val action = errorRecoveryState.decideRecovery(
+            mediaId = mediaId,
+            builtOutputMode = playerOutputMode,
+            error = error,
+            audioOffloadActive = audioOffloadEnabledForCurrentMode,
+            transitionRunning = transitionRunning,
+            tryFallbackToFfmpeg = {
+                val mimeType = decoderFallbackCoordinator.tryRecover(error)
+                if (mimeType != null) {
+                    fallbackRendererName = (error as? ExoPlaybackException)?.rendererName
+                    fallbackMimeType = mimeType
+                    true
+                } else {
+                    false
+                }
+            }
+        )
+        when (action) {
+            PlaybackRecoveryAction.FLOAT_FALLBACK -> {
+                // Float output must never be the reason a track does not play.
+                Timber.tag("DualPlayerEngine").w(
+                    error,
+                    "Float output failed (%s); using the standard output for this session",
+                    error.errorCodeName
+                )
+                recoverByRebuilding(error, "Float output fallback (${error.errorCodeName})")
+            }
+            PlaybackRecoveryAction.FFMPEG_FALLBACK -> {
+                // The platform codec started and then failed, which Media3's decoder fallback
+                // does not cover. Rebuild at the same position so FFmpeg decodes this format
+                // from now on.
+                Timber.tag("DualPlayerEngine").w(
+                    error,
+                    "Platform decoder (%s) failed for %s (code=%d); falling back to FFmpeg",
+                    fallbackRendererName,
+                    fallbackMimeType,
+                    error.errorCode
+                )
+                recoverByRebuilding(error, "Platform decoder fallback to FFmpeg for $fallbackMimeType")
+            }
+            PlaybackRecoveryAction.OFFLOAD_FALLBACK -> {
+                Timber.tag("DualPlayerEngine").w(error, "Audio offload failed (%s); falling back", error.errorCodeName)
+                decoderFallbackCoordinator.markRecovering(error)
+                scope.launch {
+                    if (!isReleased) {
+                        disableAudioOffloadForSession(
+                            reason = "Playback error (${error.errorCodeName})",
+                            preserveExactPosition = true
+                        )
+                    }
+                }
+            }
+            PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK -> {
+                Timber.tag("DualPlayerEngine").w(error, "Transient AudioTrack error (%s); retrying", error.errorCodeName)
+                recoverByRebuilding(error, "Transient AudioTrack recovery (${error.errorCodeName})")
+            }
+            PlaybackRecoveryAction.NONE -> Unit
+        }
     }
 
     /** Output mode the master player was built with; see [effectiveAudioOutputModeFor]. */
@@ -709,73 +782,6 @@ class DualPlayerEngine @Inject constructor(
             }
         }
 
-        override fun onPlayerError(error: PlaybackException) {
-            val mediaId = playerA.currentMediaItem?.mediaId
-            var fallbackRendererName: String? = null
-            var fallbackMimeType: String? = null
-            val action = errorRecoveryState.decideRecovery(
-                mediaId = mediaId,
-                builtOutputMode = builtOutputMode,
-                error = error,
-                audioOffloadActive = audioOffloadEnabledForCurrentMode,
-                transitionRunning = transitionRunning,
-                tryFallbackToFfmpeg = {
-                    if (error is ExoPlaybackException && error.type == ExoPlaybackException.TYPE_RENDERER) {
-                        val mimeType = error.rendererFormat?.sampleMimeType
-                        if (AudioDecoderPolicy.fallbackToExtensionRenderer(error.rendererName, mimeType)) {
-                            fallbackRendererName = error.rendererName
-                            fallbackMimeType = mimeType
-                            true
-                        } else {
-                            false
-                        }
-                    } else {
-                        false
-                    }
-                }
-            )
-            when (action) {
-                PlaybackRecoveryAction.FLOAT_FALLBACK -> {
-                    // Float output must never be the reason a track does not play.
-                    Timber.tag("DualPlayerEngine").w(
-                        error,
-                        "Float output failed (%s); using the standard output for this session",
-                        error.errorCodeName
-                    )
-                    recoverByRebuilding(error, "Float output fallback (${error.errorCodeName})")
-                }
-                PlaybackRecoveryAction.FFMPEG_FALLBACK -> {
-                    // The platform codec started and then failed, which Media3's decoder fallback
-                    // does not cover. Rebuild at the same position so FFmpeg decodes this format
-                    // from now on.
-                    Timber.tag("DualPlayerEngine").w(
-                        error,
-                        "Platform decoder (%s) failed for %s; falling back to FFmpeg",
-                        fallbackRendererName,
-                        fallbackMimeType
-                    )
-                    recoverByRebuilding(error, "Platform decoder fallback to FFmpeg for $fallbackMimeType")
-                }
-                PlaybackRecoveryAction.OFFLOAD_FALLBACK -> {
-                    Timber.tag("DualPlayerEngine").w(error, "Audio offload failed (%s); falling back", error.errorCodeName)
-                    recoveredError = error
-                    scope.launch {
-                        if (!isReleased) {
-                            disableAudioOffloadForSession(
-                                reason = "Playback error (${error.errorCodeName})",
-                                preserveExactPosition = true
-                            )
-                        }
-                    }
-                }
-                PlaybackRecoveryAction.TRANSIENT_AUDIO_TRACK -> {
-                    Timber.tag("DualPlayerEngine").w(error, "Transient AudioTrack error (%s); retrying", error.errorCodeName)
-                    recoverByRebuilding(error, "Transient AudioTrack recovery (${error.errorCodeName})")
-                }
-                PlaybackRecoveryAction.NONE -> Unit
-            }
-        }
-
         override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
             // Float players bounce speed requests back to 1x; they report through
             // onFloatTimeStretchRequested instead.
@@ -785,7 +791,6 @@ class DualPlayerEngine @Inject constructor(
             timeStretchRequested = stretched
             scheduleOutputModeRebuild()
         }
-
         /**
          * Fires when ExoPlayer believes the audio HAL is producing output via
          * offload and the renderer thread can stop polling — at that point the
@@ -1241,7 +1246,7 @@ class DualPlayerEngine @Inject constructor(
      * recovering, so the service neither skips the item nor shows it.
      */
     private fun recoverByRebuilding(error: PlaybackException, logMessage: String) {
-        recoveredError = error
+        decoderFallbackCoordinator.markRecovering(error)
         scope.launch {
             if (!isReleased) {
                 rebuildPlayersPreservingMasterState(logMessage, preserveExactPosition = true)
@@ -1627,6 +1632,13 @@ class DualPlayerEngine @Inject constructor(
                 sharedAudioSessionIdOrNull()?.let { setAudioSessionId(it) }
             }
             addListener(UnsupportedAudioListener(this))
+            // Registered at creation time so recovery always runs before MusicService/MediaSession
+            // listeners, even after crossfade promotion of playerB.
+            addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    handleActivePlayerError(this@apply, error)
+                }
+            })
             setAudioAttributes(audioAttributes, false)
             applyAudioOffloadPreferences(this)
             setHandleAudioBecomingNoisy(true)
@@ -2301,6 +2313,52 @@ class DualPlayerEngine @Inject constructor(
         }
         playerB?.release()
         playerB = null
+        decoderFallbackCoordinator.clear()
         isReleased = true
+    }
+}
+
+/**
+ * Coordinates MediaCodec -> FFmpeg runtime fallback and tracks the error currently being
+ * recovered so downstream listeners (MusicService, MediaController) know not to skip the item.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+internal class DecoderFallbackCoordinator(
+    private val extensionSupportsFormat: (String) -> Boolean = androidx.media3.decoder.ffmpeg.FfmpegLibrary::supportsFormat
+) {
+    @Volatile
+    private var recoveredError: PlaybackException? = null
+
+    fun isRecoveringFrom(error: PlaybackException): Boolean {
+        val recovered = recoveredError ?: return false
+        return recovered.errorCode == error.errorCode && recovered.timestampMs == error.timestampMs
+    }
+
+    fun markRecovering(error: PlaybackException) {
+        recoveredError = error
+    }
+
+    /**
+     * Activates FFmpeg fallback for [error] if it is a recoverable platform decoder failure.
+     * Returns the failed MIME type when recovery should proceed, or null otherwise.
+     */
+    fun tryRecover(error: PlaybackException): String? {
+        if (error !is ExoPlaybackException || error.type != ExoPlaybackException.TYPE_RENDERER) return null
+        val mimeType = error.rendererFormat?.sampleMimeType ?: return null
+        if (!AudioDecoderPolicy.fallbackToExtensionRenderer(
+                rendererName = error.rendererName,
+                mimeType = mimeType,
+                errorCode = error.errorCode,
+                extensionSupportsFormat = extensionSupportsFormat
+            )
+        ) {
+            return null
+        }
+        recoveredError = error
+        return mimeType
+    }
+
+    fun clear() {
+        recoveredError = null
     }
 }

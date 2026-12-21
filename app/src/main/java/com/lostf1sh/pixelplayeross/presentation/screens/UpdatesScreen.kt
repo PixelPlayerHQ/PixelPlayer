@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SystemUpdate
@@ -58,10 +57,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lostf1sh.pixelplayeross.BuildConfig
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.update.AppRelease
-import com.lostf1sh.pixelplayeross.data.update.AppReleaseSource
 import com.lostf1sh.pixelplayeross.data.update.UpdateChannel
 import com.lostf1sh.pixelplayeross.data.update.UpdateError
 import com.lostf1sh.pixelplayeross.data.update.UpdateStatus
@@ -69,39 +66,6 @@ import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.UpdatesUiState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.UpdatesViewModel
 import timber.log.Timber
-
-@Composable
-internal fun InstalledUpdateDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        icon = {
-            Icon(
-                Icons.Rounded.CheckCircle,
-                contentDescription = null,
-                modifier = Modifier.size(36.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        },
-        title = { Text(stringResource(R.string.updates_installed_title)) },
-        text = {
-            Text(
-                stringResource(R.string.updates_installed_version, BuildConfig.VERSION_NAME),
-                modifier = Modifier.fillMaxWidth(),
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-            )
-        },
-        confirmButton = {
-            FilledTonalButton(onClick = {
-                onDismiss()
-                context.openUrl(AppReleaseSource.releasePageUrl(BuildConfig.VERSION_NAME))
-            }) { Text(stringResource(R.string.updates_action_release_notes)) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.updates_switch_action_close)) }
-        },
-    )
-}
 
 @Composable
 fun UpdatesScreen(

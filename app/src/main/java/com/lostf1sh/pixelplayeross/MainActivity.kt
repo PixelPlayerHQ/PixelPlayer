@@ -77,6 +77,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -141,7 +142,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.resolveNavBarSurfaceH
 import com.lostf1sh.pixelplayeross.presentation.components.sanitizeNavigationBarBottomInset
 import com.lostf1sh.pixelplayeross.presentation.navigation.AppNavigation
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
-import com.lostf1sh.pixelplayeross.presentation.screens.InstalledUpdateDialog
+import com.lostf1sh.pixelplayeross.presentation.components.WhatsNewDialog
 import com.lostf1sh.pixelplayeross.presentation.screens.SetupScreen
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.MainViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
@@ -458,7 +459,15 @@ class MainActivity : ComponentActivity() {
                                     upgradedInstall = info.lastUpdateTime > info.firstInstallTime
                                 )
                             }
-                            if (showUpdate) InstalledUpdateDialog(onDismiss = { showUpdate = false })
+                            val whatsNewProgress = remember { Animatable(0f) }
+                            WhatsNewDialog(
+                                open = showUpdate,
+                                anchor = null,
+                                openProgress = whatsNewProgress,
+                                updated = true,
+                                onDismiss = { showUpdate = false },
+                                onClosed = {},
+                            )
                         }
                     }
 

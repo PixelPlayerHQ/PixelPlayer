@@ -80,6 +80,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             },
             userPreferencesRepository = userPreferencesRepository,
             artistCreditsStore = artistCredits,
+            playlistWriteBack = idleJellyfinPlaylistWriteBack(),
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }

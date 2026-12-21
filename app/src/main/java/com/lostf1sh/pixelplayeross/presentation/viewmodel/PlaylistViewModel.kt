@@ -14,6 +14,7 @@ import com.lostf1sh.pixelplayeross.data.model.fromPlaylistSource
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylist
 import com.lostf1sh.pixelplayeross.data.model.toPlaylistSource
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
+import com.lostf1sh.pixelplayeross.data.jellyfin.playlist.JellyfinPlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.playlist.M3uManager
 import com.lostf1sh.pixelplayeross.data.playlist.SmartPlaylistBuilder
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
@@ -25,7 +26,10 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -75,14 +79,29 @@ class PlaylistViewModel @Inject constructor(
     private val dailyMixManager: DailyMixManager,
     private val m3uManager: M3uManager,
     private val serverPlaylists: NavidromePlaylistWriteBack,
+    private val jellyfinPlaylists: JellyfinPlaylistWriteBack,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
-    /** App ids of Navidrome/Subsonic playlists this account can't edit (not its own, or smart). */
-    val readOnlyServerPlaylistIds: StateFlow<Set<String>> = serverPlaylists.readOnlyPlaylistIds
+    /**
+     * App ids of server playlists this account can't edit: Navidrome/Subsonic ones it doesn't
+     * own or that are smart, and Jellyfin ones the server refused to change.
+     */
+    val readOnlyServerPlaylistIds: StateFlow<Set<String>> = combine(
+        serverPlaylists.readOnlyPlaylistIds,
+        jellyfinPlaylists.readOnlyPlaylistIds
+    ) { subsonic, jellyfin -> subsonic + jellyfin }
+        .stateIn(
+            viewModelScope,
+            SharingStarted.Eagerly,
+            serverPlaylists.readOnlyPlaylistIds.value + jellyfinPlaylists.readOnlyPlaylistIds.value
+        )
 
     /** Whether playlists can be created on a Navidrome/Subsonic server. */
     val canCreateServerPlaylists: StateFlow<Boolean> = serverPlaylists.isAvailable
+
+    /** Whether playlists can be created on a Jellyfin server. */
+    val canCreateJellyfinPlaylists: StateFlow<Boolean> = jellyfinPlaylists.isAvailable
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
     val uiState: StateFlow<PlaylistUiState> = _uiState.asStateFlow()
@@ -299,7 +318,8 @@ class PlaylistViewModel @Inject constructor(
         coverShapeDetail4: Float? = null,
         source: String = "LOCAL",
         smartRuleKey: String? = null,
-        onServer: Boolean = false
+        onServer: Boolean = false,
+        onJellyfin: Boolean = false
     ) {
         viewModelScope.launch {
             var savedCoverPath: String? = null
@@ -326,13 +346,24 @@ class PlaylistViewModel @Inject constructor(
             }
             // A smart playlist is rebuilt here, so it can't live on the server.
             val createOnServer = onServer && resolvedSmartRule == null && serverPlaylists.isAvailable.value
-            val serverSongIds = if (createOnServer) serverPlaylists.serverSongsOnly(resolvedSongIds) else resolvedSongIds
+            val createOnJellyfin = !createOnServer && onJellyfin && resolvedSmartRule == null &&
+                jellyfinPlaylists.isAvailable.value
+            val serverSongIds = when {
+                createOnServer -> serverPlaylists.serverSongsOnly(resolvedSongIds)
+                createOnJellyfin -> jellyfinPlaylists.serverSongsOnly(resolvedSongIds)
+                else -> resolvedSongIds
+            }
             val resolvedSource = when {
                 resolvedSmartRule != null -> resolvedSmartRule.toPlaylistSource()
                 createOnServer -> NavidromePlaylistWriteBack.PLAYLIST_SOURCE
+                createOnJellyfin -> JellyfinPlaylistWriteBack.PLAYLIST_SOURCE
                 else -> source
             }
-            val customId = if (createOnServer) serverPlaylists.newPendingPlaylistId() else null
+            val customId = when {
+                createOnServer -> serverPlaylists.newPendingPlaylistId()
+                createOnJellyfin -> jellyfinPlaylists.newPendingPlaylistId()
+                else -> null
+            }
 
             playlistPreferencesRepository.createPlaylist(
                 name = name,
@@ -350,16 +381,34 @@ class PlaylistViewModel @Inject constructor(
                 source = resolvedSource
             )
             if (customId != null) {
-                serverPlaylists.enqueueCreate(customId)
+                if (createOnServer) serverPlaylists.enqueueCreate(customId) else jellyfinPlaylists.enqueueCreate(customId)
                 showSongsNotOnServer(resolvedSongIds.size - serverSongIds.size)
             }
             _playlistCreationEvent.emit(true)
         }
     }
 
+    /** Whether [playlistId] isn't a server playlist the account can't change. */
+    private fun canEditOnServer(playlistId: String): Boolean =
+        serverPlaylists.canEdit(playlistId) && jellyfinPlaylists.canEdit(playlistId)
+
+    /**
+     * Runs [edit] and queues the matching changes for the Navidrome/Subsonic and Jellyfin
+     * playlists among [playlistIds] (all of them when null).
+     *
+     * @return how many added songs were taken back out because they aren't on that server.
+     */
+    private suspend fun trackServerEdits(playlistIds: Collection<String>?, edit: suspend () -> Unit): Int {
+        var notOnJellyfin = 0
+        val notOnSubsonic = serverPlaylists.trackEdits(playlistIds) {
+            notOnJellyfin = jellyfinPlaylists.trackEdits(playlistIds, edit)
+        }
+        return notOnSubsonic + notOnJellyfin
+    }
+
     /** Whether the user can change [playlist]'s songs: not smart, and not read-only on its server. */
     private fun isSongListEditable(playlist: Playlist): Boolean =
-        !playlist.isSmartPlaylist && serverPlaylists.canEdit(playlist.id)
+        !playlist.isSmartPlaylist && canEditOnServer(playlist.id)
 
     private fun showSongsNotOnServer(count: Int) {
         if (count <= 0) return
@@ -498,6 +547,9 @@ class PlaylistViewModel @Inject constructor(
         if (serverPlaylists.isServerPlaylist(playlistId)) {
             return serverPlaylists.deletePlaylist(playlistId)
         }
+        if (jellyfinPlaylists.isServerPlaylist(playlistId)) {
+            return jellyfinPlaylists.deletePlaylist(playlistId)
+        }
         playlistPreferencesRepository.deletePlaylist(playlistId)
         return true
     }
@@ -533,12 +585,12 @@ class PlaylistViewModel @Inject constructor(
 
     fun renamePlaylist(playlistId: String, newName: String) {
         if (isFolderPlaylistId(playlistId)) return
-        if (!serverPlaylists.canEdit(playlistId)) {
+        if (!canEditOnServer(playlistId)) {
             showReadOnlyServerPlaylist()
             return
         }
         viewModelScope.launch {
-            serverPlaylists.trackEdits(listOf(playlistId)) {
+            trackServerEdits(listOf(playlistId)) {
                 playlistPreferencesRepository.renamePlaylist(playlistId, newName)
             }
             if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
@@ -607,7 +659,7 @@ class PlaylistViewModel @Inject constructor(
 
             val updatedPlaylist = currentPlaylist.copy(
                 // A read-only server playlist keeps the server's name; its cover is ours to change.
-                name = if (serverPlaylists.canEdit(playlistId)) name else currentPlaylist.name,
+                name = if (canEditOnServer(playlistId)) name else currentPlaylist.name,
                 coverImageUri = savedCoverPath,
                 coverColorArgb = coverColor,
                 coverIconName = coverIcon,
@@ -622,7 +674,7 @@ class PlaylistViewModel @Inject constructor(
                 it.copy(currentPlaylistDetails = updatedPlaylist)
             }
 
-            serverPlaylists.trackEdits(listOf(playlistId)) {
+            trackServerEdits(listOf(playlistId)) {
                 playlistPreferencesRepository.updatePlaylist(updatedPlaylist)
             }
         }
@@ -634,7 +686,7 @@ class PlaylistViewModel @Inject constructor(
             if (playlistPreferencesRepository.getPlaylistsOnce().any { it.id == playlistId && !isSongListEditable(it) }) {
                 return@launch
             }
-            val notOnServer = serverPlaylists.trackEdits(listOf(playlistId)) {
+            val notOnServer = trackServerEdits(listOf(playlistId)) {
                 playlistPreferencesRepository.addSongsToPlaylist(playlistId, songIdsToAdd)
             }
             showSongsNotOnServer(notOnServer)
@@ -657,11 +709,11 @@ class PlaylistViewModel @Inject constructor(
             val lockedPlaylistIds = playlists.filterNot { isSongListEditable(it) }.map { it.id }.toSet()
             // Read-only server playlists aren't offered, so they'd count as "remove": keep their song.
             val keptReadOnlyIds = playlists
-                .filter { !it.isSmartPlaylist && !serverPlaylists.canEdit(it.id) && songId in it.songIds }
+                .filter { !it.isSmartPlaylist && !canEditOnServer(it.id) && songId in it.songIds }
                 .map { it.id }
             val editablePlaylistIds = playlistIds.filterNot { it in lockedPlaylistIds } + keptReadOnlyIds
             var removedFromPlaylists: List<String> = emptyList()
-            val notOnServer = serverPlaylists.trackEdits(null) {
+            val notOnServer = trackServerEdits(null) {
                 removedFromPlaylists =
                     playlistPreferencesRepository.addOrRemoveSongFromPlaylists(songId, editablePlaylistIds)
             }
@@ -679,7 +731,7 @@ class PlaylistViewModel @Inject constructor(
                 .map { it.id }
                 .toSet()
             val targetIds = playlistIds.filterNot { it in lockedPlaylistIds }
-            val notOnServer = serverPlaylists.trackEdits(targetIds) {
+            val notOnServer = trackServerEdits(targetIds) {
                 targetIds.forEach { playlistId ->
                     playlistPreferencesRepository.addSongsToPlaylist(playlistId, songIds)
                 }
@@ -694,7 +746,7 @@ class PlaylistViewModel @Inject constructor(
             if (playlistPreferencesRepository.getPlaylistsOnce().any { it.id == playlistId && !isSongListEditable(it) }) {
                 return@launch
             }
-            serverPlaylists.trackEdits(listOf(playlistId)) {
+            trackServerEdits(listOf(playlistId)) {
                 playlistPreferencesRepository.removeSongFromPlaylist(playlistId, songIdToRemove)
             }
             if (_uiState.value.currentPlaylistDetails?.id == playlistId) {
@@ -722,7 +774,7 @@ class PlaylistViewModel @Inject constructor(
                 // The repository merges the visible order into the stored one, so songs that
                 // are unavailable right now keep their place instead of being dropped.
                 var savedOrder: List<String>? = null
-                serverPlaylists.trackEdits(listOf(playlistId)) {
+                trackServerEdits(listOf(playlistId)) {
                     savedOrder = playlistPreferencesRepository.reorderSongsInPlaylist(
                         playlistId,
                         currentSongs.map { it.id }

@@ -25,6 +25,7 @@ import com.lostf1sh.pixelplayeross.data.favorites.FavoriteRemote
 import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinCredentials
 import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinLibrary
 import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinSong
+import com.lostf1sh.pixelplayeross.data.jellyfin.playlist.JellyfinPlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinApiService
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinResponseParser
@@ -63,6 +64,7 @@ class JellyfinRepository @Inject constructor(
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
     private val artistCreditsStore: JellyfinArtistCreditsStore,
+    private val playlistWriteBack: JellyfinPlaylistWriteBack,
     @ApplicationContext private val context: Context
 ) {
     private companion object {
@@ -118,6 +120,7 @@ class JellyfinRepository @Inject constructor(
 
     init {
         initFromSavedCredentials()
+        if (isLoggedIn) playlistWriteBack.onLoggedIn(currentAccountKey())
     }
 
     private fun initFromSavedCredentials() {
@@ -240,6 +243,7 @@ class JellyfinRepository @Inject constructor(
                     ).apply()
 
                     _isLoggedInFlow.value = true
+                    playlistWriteBack.onLoggedIn(currentAccountKey())
                 }
                 Timber.d("$TAG: Login successful for $username@$serverUrl")
                 Result.success(username)
@@ -259,6 +263,7 @@ class JellyfinRepository @Inject constructor(
         // discards its result instead of persisting retries after credentials are cleared.
         favoriteSync.beginNewSession()
         _isLoggedInFlow.value = false
+        playlistWriteBack.onLoggedOut()
 
         favoriteSync.withSyncLock {
             api.clearCredentials()
@@ -370,6 +375,8 @@ class JellyfinRepository @Inject constructor(
         return withContext(Dispatchers.IO) {
             try {
                 Timber.d("$TAG: Syncing playlists")
+                // Local edits go first, so the list below already has them.
+                playlistWriteBack.flush()
                 val result = api.getPlaylists()
                 if (result.isFailure) {
                     return@withContext Result.failure(
@@ -378,12 +385,16 @@ class JellyfinRepository @Inject constructor(
                 }
 
                 val jsonObjects = result.getOrThrow()
-                val playlists = JellyfinResponseParser.parsePlaylists(jsonObjects)
+                val parsed = JellyfinResponseParser.parsePlaylists(jsonObjects)
 
-                if (playlists.isEmpty() && jsonObjects.isNotEmpty()) {
+                if (parsed.isEmpty() && jsonObjects.isNotEmpty()) {
                     Timber.w("$TAG: Parser returned empty playlists but JSON had items. Aborting.")
                     return@withContext Result.failure(Exception("Playlist parsing error"))
                 }
+                playlistWriteBack.onServerPlaylistsSynced(parsed.mapTo(HashSet()) { it.id })
+                // A deletion that couldn't be sent yet must not bring the playlist back.
+                val pendingDeletes = playlistWriteBack.pendingDeletes()
+                val playlists = parsed.filter { it.id !in pendingDeletes }
 
                 if (playlists.isEmpty()) {
                     val localCount = dao.getPlaylistCount()
@@ -421,7 +432,12 @@ class JellyfinRepository @Inject constructor(
                     }
                 }
 
-                entities.forEach { dao.insertPlaylist(it) }
+                entities.forEach { entity ->
+                    // A rename still on its way keeps its new name.
+                    val keepName = playlistWriteBack.hasPendingChanges(entity.id)
+                    val name = if (keepName) dao.getPlaylistById(entity.id)?.name ?: entity.name else entity.name
+                    dao.insertPlaylist(entity.copy(name = name))
+                }
 
                 if (stalePlaylists.isNotEmpty()) {
                     syncUnifiedLibrarySongsFromJellyfin()
@@ -440,6 +456,10 @@ class JellyfinRepository @Inject constructor(
     suspend fun syncPlaylistSongs(playlistId: String): Result<Int> {
         return withContext(Dispatchers.IO) {
             try {
+                if (playlistWriteBack.hasPendingChanges(playlistId)) {
+                    Timber.d("$TAG: Playlist $playlistId has unsent edits, keeping the local copy")
+                    return@withContext Result.success(0)
+                }
                 Timber.d("$TAG: Syncing songs for playlist $playlistId")
                 val result = api.getPlaylistItems(playlistId)
                 if (result.isFailure) {
@@ -635,9 +655,12 @@ class JellyfinRepository @Inject constructor(
         }
     }
 
+    /** Deletes the playlist here and on the server; playlists the server won't let this account change stay. */
     suspend fun deletePlaylist(playlistId: String) {
+        if (!playlistWriteBack.enqueueDelete(playlistId)) return
         writeSongCache { dao.clearSongsByPlaylist(playlistId) }
         dao.deletePlaylist(playlistId)
+        deleteAppPlaylistForJellyfinPlaylist(playlistId)
         syncUnifiedLibrarySongsFromJellyfin()
     }
 

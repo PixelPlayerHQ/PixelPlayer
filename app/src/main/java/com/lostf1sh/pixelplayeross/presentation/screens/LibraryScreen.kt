@@ -409,7 +409,9 @@ fun LibraryScreen(
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
     var createPlaylistOnServer by remember { mutableStateOf(false) }
+    var createPlaylistOnJellyfin by remember { mutableStateOf(false) }
     val canCreateServerPlaylists by playlistViewModel.canCreateServerPlaylists.collectAsStateWithLifecycle()
+    val canCreateJellyfinPlaylists by playlistViewModel.canCreateJellyfinPlaylists.collectAsStateWithLifecycle()
 
     val m3uImportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -1824,6 +1826,7 @@ fun LibraryScreen(
         onManualSelected = {
             showPlaylistCreationTypeDialog = false
             createPlaylistOnServer = false
+            createPlaylistOnJellyfin = false
             showCreatePlaylistDialog = true
         },
         onSmartMixSelected = {
@@ -1834,6 +1837,17 @@ fun LibraryScreen(
             {
                 showPlaylistCreationTypeDialog = false
                 createPlaylistOnServer = true
+                createPlaylistOnJellyfin = false
+                showCreatePlaylistDialog = true
+            }
+        } else {
+            null
+        },
+        onJellyfinSelected = if (canCreateJellyfinPlaylists) {
+            {
+                showPlaylistCreationTypeDialog = false
+                createPlaylistOnServer = false
+                createPlaylistOnJellyfin = true
                 showCreatePlaylistDialog = true
             }
         } else {
@@ -1861,7 +1875,8 @@ fun LibraryScreen(
                 coverShapeDetail3 = d3,
                 coverShapeDetail4 = d4,
                 smartRuleKey = smartRuleKey,
-                onServer = createPlaylistOnServer
+                onServer = createPlaylistOnServer,
+                onJellyfin = createPlaylistOnJellyfin
             )
         }
     )

@@ -93,7 +93,9 @@ fun PlaylistCreationTypeDialog(
     onManualSelected: () -> Unit,
     onSmartMixSelected: () -> Unit,
     /** Shown when a Navidrome/Subsonic server is connected: a playlist saved on the server. */
-    onServerSelected: (() -> Unit)? = null
+    onServerSelected: (() -> Unit)? = null,
+    /** Shown when a Jellyfin server is connected: a playlist saved on that server. */
+    onJellyfinSelected: (() -> Unit)? = null
 ) {
     if (!visible) return
 
@@ -190,6 +192,24 @@ fun PlaylistCreationTypeDialog(
                             )
                         },
                         onClick = onServerSelected,
+                        enabled = true,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                }
+
+                if (onJellyfinSelected != null) {
+                    CreationModeCard(
+                        title = stringResource(R.string.jellyfin_playlist_create_title),
+                        subtitle = stringResource(R.string.jellyfin_playlist_create_subtitle),
+                        icon = {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_jellyfin),
+                                contentDescription = null,
+                                tint = Color.Unspecified
+                            )
+                        },
+                        onClick = onJellyfinSelected,
                         enabled = true,
                         containerColor = MaterialTheme.colorScheme.secondaryContainer,
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer

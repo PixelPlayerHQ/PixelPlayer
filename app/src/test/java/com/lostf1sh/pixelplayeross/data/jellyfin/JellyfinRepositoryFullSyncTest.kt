@@ -5,14 +5,21 @@ import android.content.SharedPreferences
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.JellyfinDao
+import com.lostf1sh.pixelplayeross.data.database.JellyfinPlaylistEntity
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
+import com.lostf1sh.pixelplayeross.data.jellyfin.playlist.JellyfinPlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinApiService
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
+import io.mockk.just
 import io.mockk.mockk
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
+import org.json.JSONObject
 import org.junit.jupiter.api.Test
 
 /**
@@ -57,7 +64,9 @@ class JellyfinRepositoryFullSyncTest {
         coEvery { getAllJellyfinSongIds() } returns emptyList()
     }
 
-    private fun repository() = JellyfinRepository(
+    private fun repository(
+        playlistWriteBack: JellyfinPlaylistWriteBack = idleJellyfinPlaylistWriteBack()
+    ) = JellyfinRepository(
         api = api,
         dao = jellyfinDao,
         musicDao = musicDao,
@@ -72,6 +81,7 @@ class JellyfinRepositoryFullSyncTest {
             stubDefaultArtistParsing()
         },
         artistCreditsStore = emptyJellyfinArtistCredits(),
+        playlistWriteBack = playlistWriteBack,
         // Encrypted prefs are unavailable on the JVM, so the repository falls back to these.
         context = mockk<Context>(relaxed = true) {
             every { getSharedPreferences(any(), any()) } returns prefs
@@ -88,6 +98,35 @@ class JellyfinRepositoryFullSyncTest {
         repository.syncAllPlaylistsAndSongs()
 
         assertThat(repository.isFullSyncDue).isFalse()
+    }
+
+    @Test
+    fun `a playlist sync sends local edits first and keeps what still waits on them`() = runTest {
+        val writeBack = idleJellyfinPlaylistWriteBack().apply {
+            every { pendingDeletes() } returns setOf("deleted")
+            every { hasPendingChanges("edited") } returns true
+        }
+        coEvery { api.getPlaylists() } returns Result.success(
+            listOf("deleted", "edited", "fresh").map { JSONObject().put("Id", it).put("Name", "Server $it") }
+        )
+        coEvery { jellyfinDao.getPlaylistById("edited") } returns
+            JellyfinPlaylistEntity("edited", "Renamed here", songCount = 1, duration = 0L, lastSyncTime = 0L)
+        val inserted = mutableListOf<JellyfinPlaylistEntity>()
+        coEvery { jellyfinDao.insertPlaylist(capture(inserted)) } just Runs
+        val repository = repository(writeBack)
+
+        repository.syncPlaylists()
+        val editedSongs = repository.syncPlaylistSongs("edited")
+
+        coVerifyOrder {
+            writeBack.flush()
+            api.getPlaylists()
+        }
+        // A deletion still on its way doesn't bring the playlist back; a rename keeps its name.
+        assertThat(inserted.map { it.id to it.name })
+            .containsExactly("edited" to "Renamed here", "fresh" to "Server fresh")
+        assertThat(editedSongs.getOrThrow()).isEqualTo(0)
+        coVerify(exactly = 0) { api.getPlaylistItems("edited") }
     }
 
     @Test

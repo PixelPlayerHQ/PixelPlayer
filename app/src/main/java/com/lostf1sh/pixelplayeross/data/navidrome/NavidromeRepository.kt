@@ -18,12 +18,16 @@ import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.database.SourceType
 import com.lostf1sh.pixelplayeross.data.database.toSong
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAlbum
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
+import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
+import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicAlbumListType
+import com.lostf1sh.pixelplayeross.data.network.navidrome.preferredLyrics
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.stream.BulkSyncResult
@@ -76,6 +80,7 @@ class NavidromeRepository @Inject constructor(
         private const val KEY_USERNAME = "username"
         private const val KEY_PASSWORD = "password"
         private const val KEY_AUTH_METHOD = "auth_method"
+        private const val KEY_SERVER_CAPABILITIES = "server_capabilities"
         private const val KEY_LAST_FULL_SYNC = "last_full_sync"
 
         private const val NAVIDROME_SONG_ID_OFFSET = 9_000_000_000_000L
@@ -124,6 +129,11 @@ class NavidromeRepository @Inject constructor(
                 prefs.edit { putString(KEY_AUTH_METHOD, method.name) }
             }
         }
+        api.onCapabilitiesChanged = { capabilities ->
+            if (api.getServerUrl() == prefs.getString(KEY_SERVER_URL, null)) {
+                prefs.edit { putString(KEY_SERVER_CAPABILITIES, capabilities.toJson()) }
+            }
+        }
         initFromSavedCredentials()
     }
 
@@ -146,7 +156,8 @@ class NavidromeRepository @Inject constructor(
             }
             api.setCredentials(
                 credentials,
-                NavidromeAuthMethod.fromStorageKey(prefs.getString(KEY_AUTH_METHOD, null))
+                NavidromeAuthMethod.fromStorageKey(prefs.getString(KEY_AUTH_METHOD, null)),
+                ServerCapabilities.fromJson(prefs.getString(KEY_SERVER_CAPABILITIES, null))
             )
             _isLoggedInFlow.value = true
             Timber.d("$TAG: Restored credentials for $username@${credentials.normalizedServerUrl}")
@@ -212,6 +223,11 @@ class NavidromeRepository @Inject constructor(
                         .putString(KEY_USERNAME, username)
                         .putString(KEY_PASSWORD, password)
                         .putString(KEY_AUTH_METHOD, api.activeAuthMethod.name)
+                        .remove(KEY_SERVER_CAPABILITIES)
+                }
+                // Persisted through onCapabilitiesChanged; a failure here is retried on first use.
+                api.serverCapabilities(forceRefresh = true).onFailure { error ->
+                    Timber.w(error, "$TAG: Could not read server capabilities after login")
                 }
 
                 _isLoggedInFlow.value = true
@@ -446,7 +462,7 @@ class NavidromeRepository @Inject constructor(
                         return@withContext Result.failure(error)
                     }
                 } else {
-                    val albums = mutableListOf<JSONObject>()
+                    val albums = mutableListOf<NavidromeAlbum>()
                     for (folderId in folderFilterIds) {
                         albums += fetchAllAlbums(pageSize, musicFolderId = folderId)
                             .getOrElse { error ->
@@ -463,11 +479,11 @@ class NavidromeRepository @Inject constructor(
                 val processedCount = AtomicInteger(0)
 
                 val albumSongLists = coroutineScope {
-                    fetchedAlbums.map { albumJson ->
+                    fetchedAlbums.map { album ->
                         async {
                             semaphore.withPermit {
-                                val albumId = albumJson.optString("id", "")
-                                val albumTitle = albumJson.optString("title", "Unknown Album")
+                                val albumId = album.id
+                                val albumTitle = album.name
                                 if (albumId.isBlank()) return@withPermit emptyList()
 
                                 val songsResult = api.getAlbum(albumId)
@@ -528,24 +544,24 @@ class NavidromeRepository @Inject constructor(
      * Fetch all albums from server with pagination. A failed page request fails the
      * whole fetch — treating it as end-of-list would silently sync a partial library.
      */
-    private suspend fun fetchAllAlbums(pageSize: Int, musicFolderId: String? = null): Result<List<JSONObject>> {
-        val allAlbums = mutableListOf<JSONObject>()
+    private suspend fun fetchAllAlbums(pageSize: Int, musicFolderId: String? = null): Result<List<NavidromeAlbum>> {
+        val allAlbums = mutableListOf<NavidromeAlbum>()
         var offset = 0
 
         while (true) {
-            val albumsResult = api.getAlbumList(
-                type = "alphabeticalByName",
+            val albumsResult = api.getAlbumList2(
+                type = SubsonicAlbumListType.ALPHABETICAL_BY_NAME,
                 size = pageSize,
                 offset = offset,
                 musicFolderId = musicFolderId
             )
 
-            val albumJsons = albumsResult.getOrElse { return Result.failure(it) }
-            if (albumJsons.isEmpty()) break
+            val albums = albumsResult.getOrElse { return Result.failure(it) }
+            if (albums.isEmpty()) break
 
-            allAlbums.addAll(albumJsons)
-            offset += albumJsons.size
-            if (albumJsons.size < pageSize) break
+            allAlbums.addAll(albums)
+            offset += albums.size
+            if (albums.size < pageSize) break
         }
 
         return Result.success(allAlbums)
@@ -730,17 +746,13 @@ class NavidromeRepository @Inject constructor(
     suspend fun getLyrics(songId: String): Result<String> {
         return withContext(Dispatchers.IO) {
             try {
-                var result = api.getLyricsBySongId(songId)
-                if (result.isSuccess && !result.getOrNull().isNullOrBlank()) {
-                    return@withContext result
-                }
-
                 val songEntity = dao.getSongByNavidromeId(songId)
-                if (songEntity != null) {
-                    result = api.getLyrics(songEntity.artist, songEntity.title)
-                    if (result.isSuccess && !result.getOrNull().isNullOrBlank()) {
-                        return@withContext result
-                    }
+                val text = api.getSongLyrics(songId, songEntity?.artist, songEntity?.title)
+                    .getOrElse { return@withContext Result.failure(it) }
+                    .preferredLyrics()
+                    ?.text
+                if (!text.isNullOrBlank()) {
+                    return@withContext Result.success(text)
                 }
 
                 Result.failure(Exception("No lyrics found"))
@@ -971,19 +983,13 @@ class NavidromeRepository @Inject constructor(
         ignoreScrobble: Boolean = false
     ): Result<Unit> {
         if (!isLoggedIn) return Result.failure(Exception("Not logged in"))
-        val result = api.reportPlayback(
+        return api.reportNowPlaying(
             mediaId = navidromeId,
             positionMs = positionMs,
             state = state,
             playbackRate = playbackRate,
             ignoreScrobble = ignoreScrobble
         )
-        if (result.isFailure && result.exceptionOrNull()?.message?.contains("404") == true) {
-            if (state == "playing" || state == "starting") {
-                return api.scrobble(id = navidromeId, submission = false)
-            }
-        }
-        return result
     }
 
     suspend fun scrobble(navidromeId: String, submission: Boolean = true): Result<Unit> {

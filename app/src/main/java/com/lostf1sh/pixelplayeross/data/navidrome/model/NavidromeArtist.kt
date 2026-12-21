@@ -14,6 +14,7 @@ import kotlinx.parcelize.Parcelize
  * @property coverArt The cover art ID (used to construct artist image URL)
  * @property albumCount The number of albums by this artist
  * @property artistImageUrl Direct URL to the artist image (optional)
+ * @property starred When the user starred the artist, in epoch milliseconds; null when not starred
  */
 @Immutable
 @Parcelize
@@ -22,7 +23,8 @@ data class NavidromeArtist(
     val name: String,
     val coverArt: String? = null,
     val albumCount: Int = 0,
-    val artistImageUrl: String? = null
+    val artistImageUrl: String? = null,
+    val starred: Long? = null
 ) : Parcelable {
     companion object {
         fun empty() = NavidromeArtist(

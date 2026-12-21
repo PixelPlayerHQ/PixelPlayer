@@ -51,21 +51,21 @@ class NavidromeApiServiceAuthTest {
 
     @Test
     fun `error 41 makes a token request retry with password auth`() {
-        val error = SubsonicApiException(41, "Token-based authentication not supported")
+        val error = SubsonicException(41, "Token-based authentication not supported")
 
         assertThat(shouldFallBackToPasswordAuth(error, NavidromeAuthMethod.TOKEN)).isTrue()
     }
 
     @Test
     fun `error 41 does not loop once password auth is already in use`() {
-        val error = SubsonicApiException(41, "Token-based authentication not supported")
+        val error = SubsonicException(41, "Token-based authentication not supported")
 
         assertThat(shouldFallBackToPasswordAuth(error, NavidromeAuthMethod.PASSWORD)).isFalse()
     }
 
     @Test
     fun `wrong credentials do not trigger the password fallback`() {
-        val error = SubsonicApiException(40, "Wrong username or password")
+        val error = SubsonicException(40, "Wrong username or password")
 
         assertThat(shouldFallBackToPasswordAuth(error, NavidromeAuthMethod.TOKEN)).isFalse()
     }

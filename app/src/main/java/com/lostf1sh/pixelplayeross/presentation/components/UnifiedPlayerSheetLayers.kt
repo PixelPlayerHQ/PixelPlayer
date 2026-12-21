@@ -73,7 +73,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
-    onSongInfoClick: (Song) -> Unit = {}
+    onSongInfoClick: (Song) -> Unit = {},
+    onEqualizerClick: () -> Unit = {}
 ) {
     currentSong?.let { currentSongNonNull ->
         miniPlayerScheme?.let { readyScheme ->
@@ -255,7 +256,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onShuffleToggle = onShuffleToggle,
                         onRepeatToggle = onRepeatToggle,
                         onFavoriteToggle = onFavoriteToggle,
-                        onSongInfoClick = onSongInfoClick
+                        onSongInfoClick = onSongInfoClick,
+                        onEqualizerClick = onEqualizerClick
                     )
                 }
             }

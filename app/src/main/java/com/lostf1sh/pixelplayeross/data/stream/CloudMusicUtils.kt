@@ -39,7 +39,6 @@ object CloudMusicUtils {
             .filter { it.isNotBlank() }
         return if (parsed.isEmpty()) listOf("Unknown Artist") else parsed
     }
-
     /**
      * Primary artist a cloud album groups under in the Artists tab: splits [rawAlbumArtist]
      * using the same delimiter and band-protection rules as local sync, falling back to

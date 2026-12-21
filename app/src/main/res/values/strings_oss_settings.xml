@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Song tap action -->
+    <string name="setcat_song_tap_action_title">Tap a song</string>
+    <string name="setcat_song_tap_action_description">What tapping a song in a list does while another song is playing or paused.</string>
+    <string name="setcat_song_tap_action_play_now">Play now</string>
+    <string name="setcat_song_tap_action_play_now_description">Replaces the queue and plays the song right away.</string>
+    <string name="setcat_song_tap_action_ask">Ask me</string>
+    <string name="setcat_song_tap_action_ask_description">Shows the three choices every time you tap a song.</string>
+
+    <!-- Mix exclusions -->
+    <string name="mix_exclude_song">Exclude from Mix</string>
+    <string name="mix_include_song">Include in Mix</string>
+    <string name="mix_exclude_album">Exclude album from Mix</string>
+    <string name="mix_include_album">Include album in Mix</string>
+
+    <!-- Bluetooth auto play and the Play music tile -->
+    <string name="tile_play_music">Play music</string>
+    <string name="setcat_bluetooth_autoplay_title">Bluetooth auto play</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Starts playing music when a Bluetooth audio device connects.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Bluetooth auto play action</string>
+    <string name="setcat_bluetooth_autoplay_source_description">What to play on connect</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Resume last queue</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Shuffle all songs</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist unavailable (resumes last queue)</string>
+    <string name="setcat_qs_tile_section">Quick Settings tile</string>
+    <string name="setcat_qs_tile_source_title">What the Play music tile starts</string>
+    <string name="setcat_qs_tile_hint">Add the \"Play music\" tile from the Quick Settings edit menu. Tap it to play, tap again to pause.</string>
+</resources>

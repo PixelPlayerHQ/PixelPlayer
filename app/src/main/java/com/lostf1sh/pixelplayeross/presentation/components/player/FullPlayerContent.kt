@@ -118,6 +118,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.AudioBookmarksViewModel
@@ -244,7 +245,8 @@ fun FullPlayerContent(
     onShuffleToggle: () -> Unit,
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
-    onSongInfoClick: (Song) -> Unit = {}
+    onSongInfoClick: (Song) -> Unit = {},
+    onEqualizerClick: () -> Unit = {}
 ) {
     var retainedSong by remember { mutableStateOf(currentSong) }
     LaunchedEffect(currentSong?.id) {
@@ -799,16 +801,19 @@ fun FullPlayerContent(
                         }
                     },
                     actions = {
+                        // Four actions leave little room for the title on narrow phones; tighten them there.
+                        val compactActions = screenWidthDp < 400.dp
+                        val actionSize = if (compactActions) 40.dp else 42.dp
                         Row(
                             modifier = Modifier
-                                .padding(end = 14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                .padding(end = if (compactActions) 8.dp else 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(if (compactActions) 4.dp else 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             val bluetoothOutputName = bluetoothName?.takeIf { isBluetoothEnabled }
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(actionSize)
                                     .clip(CircleShape)
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
                                     .clickable { showAudioOutputSheet = true },
@@ -827,7 +832,7 @@ fun FullPlayerContent(
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(actionSize)
                                     .clip(CircleShape)
                                     .background(playerOnAccentColor.copy(alpha = 0.7f))
                                     .clickable { showSaveBookmarkDialog = true },
@@ -841,7 +846,21 @@ fun FullPlayerContent(
                             }
                             Box(
                                 modifier = Modifier
-                                    .size(42.dp)
+                                    .size(actionSize)
+                                    .clip(CircleShape)
+                                    .background(playerOnAccentColor.copy(alpha = 0.7f))
+                                    .clickable(onClick = onEqualizerClick),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.GraphicEq,
+                                    contentDescription = stringResource(R.string.settings_category_equalizer_title),
+                                    tint = playerAccentColor
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(actionSize)
                                     .clip(CircleShape)
                                     .background(
                                         if (isFoldableTwoPane && foldableRightPane == FoldableRightPane.QUEUE) {

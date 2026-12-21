@@ -23,12 +23,14 @@ private val APP_BUILD = "${BuildConfig.VERSION_CODE}-${BuildConfig.VERSION_NAME}
 
 /**
  * What a unified-library rebuild depends on: the cached songs (through their write count), the
- * album-artist grouping, the app build, and how many Navidrome songs the unified library holds,
- * since other code can remove them. Equal states mean a rebuild would change nothing.
+ * album-artist grouping, the artist parsing settings, the app build, and how many Navidrome songs
+ * the unified library holds, since other code can remove them. Equal states mean a rebuild would
+ * change nothing.
  */
 internal fun unifiedNavidromeLibraryState(
     songCacheRevision: Long,
     groupByAlbumArtist: Boolean,
+    artistSettings: String,
     unifiedSongCount: Int,
     appBuild: String = APP_BUILD
-): String = "$songCacheRevision|$groupByAlbumArtist|$appBuild|$unifiedSongCount"
+): String = "$songCacheRevision|$groupByAlbumArtist|$artistSettings|$appBuild|$unifiedSongCount"

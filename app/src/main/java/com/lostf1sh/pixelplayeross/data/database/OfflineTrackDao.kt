@@ -32,6 +32,15 @@ interface OfflineTrackDao {
     @Query("SELECT * FROM offline_tracks ORDER BY updated_at DESC")
     fun observeAll(): Flow<List<OfflineTrackEntity>>
 
+    @Query(
+        "SELECT * FROM offline_tracks WHERE state = 'queued' " +
+            "ORDER BY created_at ASC LIMIT :limit"
+    )
+    suspend fun getQueuedDownloads(limit: Int): List<OfflineTrackEntity>
+
+    @Query("SELECT * FROM offline_tracks WHERE state = 'downloading'")
+    suspend fun getDownloading(): List<OfflineTrackEntity>
+
     @Query("SELECT * FROM offline_tracks WHERE state = 'complete'")
     suspend fun getCompleted(): List<OfflineTrackEntity>
 

@@ -84,6 +84,34 @@ private const val SONG_LIST_PROJECTION = """
     mb_recording_id, mb_release_id, mb_artist_id
 """
 
+private const val ARTIST_SONGS_QUERY = """
+    SELECT """ + SONG_LIST_PROJECTION + """
+    FROM (
+        SELECT id AS song_id FROM songs WHERE artist_id = :artistId
+        UNION
+        SELECT id AS song_id FROM songs WHERE album_artist_id = :artistId
+        UNION
+        SELECT song_id FROM song_artist_cross_ref WHERE artist_id = :artistId
+    ) AS artist_songs
+    CROSS JOIN songs ON songs.id = artist_songs.song_id
+    ORDER BY songs.title ASC
+"""
+
+/**
+ * date_added in milliseconds for ordering. Local songs store MediaStore DATE_ADDED, which the
+ * platform sets to the time the file was first indexed, times 1000. A DATE_ADDED written in
+ * milliseconds or microseconds by an app or an OEM media provider would then sort thousands of
+ * years ahead and pin old songs at the top of "Recently added", so such values are scaled back.
+ * DATE_MODIFIED is no substitute: tag editors, including ours, rewrite it on every edit.
+ */
+private const val SONG_DATE_ADDED_MS = """
+    (CASE
+        WHEN date_added >= 100000000000000000 THEN date_added / 1000000
+        WHEN date_added >= 100000000000000 THEN date_added / 1000
+        ELSE date_added
+    END)
+"""
+
 private const val LIBRARY_SONG_ORDER = """
     CASE WHEN :sortOrder = 'song_default_order' THEN track_number END ASC,
     CASE WHEN :sortOrder = 'song_title_az' THEN title END COLLATE NOCASE ASC,
@@ -92,8 +120,8 @@ private const val LIBRARY_SONG_ORDER = """
     CASE WHEN :sortOrder = 'song_artist_desc' THEN artist_name END COLLATE NOCASE DESC,
     CASE WHEN :sortOrder = 'song_album' THEN album_name END COLLATE NOCASE ASC,
     CASE WHEN :sortOrder = 'song_album_desc' THEN album_name END COLLATE NOCASE DESC,
-    CASE WHEN :sortOrder = 'song_date_added' THEN date_added END DESC,
-    CASE WHEN :sortOrder = 'song_date_added_asc' THEN date_added END ASC,
+    CASE WHEN :sortOrder = 'song_date_added' THEN """ + SONG_DATE_ADDED_MS + """ END DESC,
+    CASE WHEN :sortOrder = 'song_date_added_asc' THEN """ + SONG_DATE_ADDED_MS + """ END ASC,
     CASE WHEN :sortOrder = 'song_date_modified' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END DESC,
     CASE WHEN :sortOrder = 'song_date_modified_asc' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END ASC,
     CASE WHEN :sortOrder = 'song_duration' THEN duration END DESC,
@@ -104,8 +132,8 @@ private const val LIBRARY_SONG_ORDER = """
     CASE WHEN :secondarySortOrder = 'song_artist_desc' THEN artist_name END COLLATE NOCASE DESC,
     CASE WHEN :secondarySortOrder = 'song_album' THEN album_name END COLLATE NOCASE ASC,
     CASE WHEN :secondarySortOrder = 'song_album_desc' THEN album_name END COLLATE NOCASE DESC,
-    CASE WHEN :secondarySortOrder = 'song_date_added' THEN date_added END DESC,
-    CASE WHEN :secondarySortOrder = 'song_date_added_asc' THEN date_added END ASC,
+    CASE WHEN :secondarySortOrder = 'song_date_added' THEN """ + SONG_DATE_ADDED_MS + """ END DESC,
+    CASE WHEN :secondarySortOrder = 'song_date_added_asc' THEN """ + SONG_DATE_ADDED_MS + """ END ASC,
     CASE WHEN :secondarySortOrder = 'song_date_modified' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END DESC,
     CASE WHEN :secondarySortOrder = 'song_date_modified_asc' THEN CASE WHEN media_store_date_modified > 0 THEN media_store_date_modified ELSE date_added / 1000 END END ASC,
     CASE WHEN :secondarySortOrder = 'song_duration' THEN duration END DESC,
@@ -469,6 +497,11 @@ interface MusicDao {
     @Query("SELECT DISTINCT parent_directory_path FROM songs")
     fun getDistinctParentDirectoriesFlow(): Flow<List<String>>
 
+    // Song-list reads that can return more rows than one CursorWindow holds carry @Transaction.
+    // Outside a transaction every window refill re-runs the query on a fresh snapshot, so a sync
+    // deleting songs in between leaves the cursor short and crashes with
+    // "Couldn't read row N from CursorWindow" (#272, #369).
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -479,9 +512,11 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs WHERE id IN (:songIds)")
     suspend fun getSongsByIdsListSimple(songIds: List<Long>): List<SongEntity>
 
+    @Transaction
     @Query("SELECT * FROM songs WHERE id IN (:songIds)")
     suspend fun getSongsByIdsForSync(songIds: List<Long>): List<SongEntity>
 
@@ -532,6 +567,7 @@ interface MusicDao {
     )
     suspend fun getSongByPath(path: String): SongEntity?
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE id IN (:songIds)
@@ -543,6 +579,7 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("""
         SELECT * FROM songs
         WHERE album_id = :albumId
@@ -555,9 +592,11 @@ interface MusicDao {
     """)
     fun getSongsByAlbumId(albumId: Long): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("SELECT * FROM songs WHERE artist_id = :artistId ORDER BY title ASC")
     fun getSongsByArtistId(artistId: Long): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
@@ -571,6 +610,7 @@ interface MusicDao {
         applyDirectoryFilter: Boolean
     ): Flow<List<SongEntity>>
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -666,6 +706,7 @@ interface MusicDao {
      * Returns random songs for efficient shuffle without loading all songs into memory.
      * Uses SQLite RANDOM() for true randomness.
      */
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -691,9 +732,7 @@ interface MusicDao {
         applyDirectoryFilter: Boolean = false
     ): SongEntity?
 
-    // A whole-library read spans several CursorWindows. Outside a transaction every window
-    // refill re-runs the query on a fresh snapshot, so a sync deleting songs in between
-    // leaves the cursor short and crashes with "Couldn't read row N" (#272).
+    // A whole-library read spans several CursorWindows, so it runs in a transaction (#272).
     // Lyrics are left out: a single long lyric can outgrow a CursorWindow, and the whole
     // library would hold every lyric in memory. Callers that need them load the song by id.
     @Transaction
@@ -707,6 +746,20 @@ interface MusicDao {
         applyDirectoryFilter: Boolean = false
     ): Flow<List<SongEntity>>
 
+    // Existence check with the same directory filter as getAllSongs, without
+    // materializing the whole library (cloud songs with negative ids pass).
+    @Query("""
+        SELECT EXISTS(
+            SELECT 1 FROM songs
+            WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
+        )
+    """)
+    fun hasAnySong(
+        allowedParentDirs: List<String> = emptyList(),
+        applyDirectoryFilter: Boolean = false
+    ): Flow<Boolean>
+
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -729,7 +782,7 @@ interface MusicDao {
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
-        ORDER BY date_added DESC, id DESC
+        ORDER BY """ + SONG_DATE_ADDED_MS + """ DESC, id DESC
         LIMIT :limit
     """)
     fun getHomeMixPreviewSongs(
@@ -852,6 +905,7 @@ interface MusicDao {
         secondarySortOrder: String? = null
     ): PagingSource<Int, SongEntity>
 
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -927,6 +981,7 @@ interface MusicDao {
     /**
      * Returns all favorite songs as a list (for playback queue when shuffling).
      */
+    @Transaction
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1
@@ -950,6 +1005,7 @@ interface MusicDao {
         filterMode: Int
     ): List<SongEntity>
 
+    @Transaction
     @Query("""
         SELECT """ + SONG_LIST_PROJECTION + """
         FROM songs
@@ -1048,6 +1104,7 @@ interface MusicDao {
     /**
      * Search songs with a result limit for non-paginated contexts (FTS).
      */
+    @Transaction
     @Query("""
         SELECT songs.* FROM songs
         INNER JOIN songs_fts ON songs_fts.rowid = songs.id
@@ -1346,6 +1403,7 @@ interface MusicDao {
     """)
     suspend fun getLocalAlbumGroupingSources(albumIds: List<Long>): List<LocalAlbumGroupingSource>
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs WHERE source_type = 0 AND album_id IN (:albumIds)")
     suspend fun getLocalSongsByAlbumIdsForSync(albumIds: List<Long>): List<SongEntity>
 
@@ -1568,6 +1626,7 @@ interface MusicDao {
      * Values holding a NUL, such as an ID3v2.4 "Rock<NUL>Pop" list, are always returned: SQLite's
      * LIKE stops reading at the first NUL, so "%Pop%" alone would miss that song.
      */
+    @Transaction
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -1586,6 +1645,7 @@ interface MusicDao {
      * or any value holding a NUL, which SQLite can neither trim nor LIKE-match past. Callers keep
      * the rows whose value splits into no genre at all.
      */
+    @Transaction
     @Query("""
         SELECT * FROM songs
         WHERE (:applyDirectoryFilter = 0 OR id < 0 OR parent_directory_path IN (:allowedParentDirs))
@@ -1768,6 +1828,7 @@ interface MusicDao {
     @Query("UPDATE songs SET lyrics = NULL")
     suspend fun resetAllLyrics()
 
+    @Transaction
     @Query("SELECT " + SONG_LIST_PROJECTION + " FROM songs")
     suspend fun getAllSongsList(): List<SongEntity>
 
@@ -1830,38 +1891,28 @@ interface MusicDao {
     suspend fun getArtistsForSongList(songId: Long): List<ArtistEntity>
 
     /**
-     * Get all songs for a specific artist using the junction table.
+     * Get all songs for a specific artist: every song the artist takes part in, whether as a
+     * track artist (junction table, or the primary [SongEntity.artistId] when no cross-ref row
+     * exists) or as the effective album artist ([SongEntity.albumArtistId]).
+     *
+     * The union is deliberate and independent of "Group by Album Artist", which only collapses
+     * the Artists tab. Filtering by album artist alone made the detail screen empty for a track
+     * artist who is nobody's album artist, and hid guest tracks of an artist who is both
+     * (issues #292/#299); filtering by the junction table alone made album-artist-only entries
+     * such as "Various Artists" empty. UNION deduplicates songs matched through several roles.
+     * Each branch resolves through an index (artist_id, album_artist_id, cross-ref artist_id)
+     * and CROSS JOIN keeps SQLite from scanning every song, as in [getLocalArtistDirectories].
+     * Lyrics are left out, as in [getAllSongs].
      */
-    @Query("""
-        SELECT songs.* FROM songs
-        INNER JOIN song_artist_cross_ref ON songs.id = song_artist_cross_ref.song_id
-        WHERE song_artist_cross_ref.artist_id = :artistId
-        ORDER BY songs.title ASC
-    """)
+    @Transaction
+    @Query(ARTIST_SONGS_QUERY)
     fun getSongsForArtist(artistId: Long): Flow<List<SongEntity>>
 
     /**
-     * Album-artist variant of [getSongsForArtist]: every song whose effective album artist is
-     * [artistId]. Used by the artist detail screen when "Group by Album Artist" is on so the
-     * detail view stays consistent with the collapsed Artists tab (tapping "Various Artists"
-     * shows the compilation tracks rather than an empty screen).
+     * Get all songs for a specific artist (one-shot). Same union as [getSongsForArtist].
      */
-    @Query("""
-        SELECT * FROM songs
-        WHERE album_artist_id = :artistId
-        ORDER BY title ASC
-    """)
-    fun getSongsForArtistByAlbumArtist(artistId: Long): Flow<List<SongEntity>>
-
-    /**
-     * Get all songs for a specific artist (one-shot).
-     */
-    @Query("""
-        SELECT songs.* FROM songs
-        INNER JOIN song_artist_cross_ref ON songs.id = song_artist_cross_ref.song_id
-        WHERE song_artist_cross_ref.artist_id = :artistId
-        ORDER BY songs.title ASC
-    """)
+    @Transaction
+    @Query(ARTIST_SONGS_QUERY)
     suspend fun getSongsForArtistList(artistId: Long): List<SongEntity>
 
     /**

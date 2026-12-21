@@ -196,13 +196,17 @@ class StatsViewModel @Inject constructor(
     /**
      * The library songs that have recorded plays. Summaries only ever look up played songs, and
      * reading the whole library instead kept a second copy of it for as long as Home lived.
-     * Read again once the history gains a song.
+     * Read again once the history gains a song, and while some played ids did not resolve: a
+     * read during a library sync (or before the first one) would otherwise pin those plays in the
+     * Unknown buckets until the next new song is played.
      */
     private suspend fun loadSongs(): List<Song> = loadSongsMutex.withLock {
         val playedSongIds = playbackStatsRepository.loadPlayedSongIds()
         if (playedSongIds.isEmpty()) return@withLock emptyList()
         cachedSongs?.let { cached ->
-            if (cached.songIds == playedSongIds && cached.songs.isNotEmpty()) return@withLock cached.songs
+            if (cached.songIds == playedSongIds && cached.songs.size == playedSongIds.size) {
+                return@withLock cached.songs
+            }
         }
         val songs = musicRepository.getSongsByIdsOnce(playedSongIds)
         cachedSongs = PlayedSongs(playedSongIds, songs)

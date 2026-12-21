@@ -8,7 +8,8 @@ import com.lostf1sh.pixelplayeross.data.model.Song
  *
  * Only the primary key follows the option's direction; equal keys always fall back to the same
  * ascending order, so a direction flip never shuffles ties. Album based sorts keep every album in
- * disc and track order. Any option outside [SortOption.FOLDER_SONGS] sorts by title (A-Z).
+ * disc and track order. Track number sorts keep songs without a track number last in both
+ * directions. Any option outside [SortOption.FOLDER_SONGS] sorts by title (A-Z).
  */
 internal fun sortFolderSongs(songs: List<Song>, option: SortOption): List<Song> {
     if (songs.size < 2) return songs
@@ -35,6 +36,8 @@ private fun folderSongComparator(option: SortOption): Comparator<Song> = when (o
     SortOption.FolderSongAlbumDesc -> albumDescending
     SortOption.FolderSongAlbumArtist -> albumArtistAscending
     SortOption.FolderSongAlbumArtistDesc -> albumArtistDescending
+    SortOption.FolderSongTrackNumber -> trackNumberAscending
+    SortOption.FolderSongTrackNumberDesc -> trackNumberDescending
     SortOption.FolderSongDateAdded -> newestFirst
     SortOption.FolderSongDateAddedAsc -> oldestFirst
     SortOption.FolderSongDateModified -> newestModifiedFirst
@@ -79,6 +82,25 @@ private val albumArtistAscending: Comparator<Song> = compareBy<Song> { it.albumA
 
 private val albumArtistDescending: Comparator<Song> = compareByDescending<Song> { it.albumArtistSortKey() }
     .then(albumTracks)
+
+// Disc before track keeps a multi-disc album in playback order instead of interleaving discs.
+// Songs without a track number (0 or negative) stay last whichever way the numbered ones run,
+// and same-named albums stay apart by albumId.
+private val trackNumberTieBreak: Comparator<Song> = compareBy<Song> { it.album.lowercase() }
+    .thenBy { it.albumId }
+    .then(titleAscending)
+
+private val trackNumberAscending: Comparator<Song> =
+    compareBy<Song> { if (it.trackNumber > 0) 0 else 1 }
+        .thenBy { if (it.trackNumber > 0) it.discNumber ?: 1 else 0 }
+        .thenBy { if (it.trackNumber > 0) it.trackNumber else 0 }
+        .then(trackNumberTieBreak)
+
+private val trackNumberDescending: Comparator<Song> =
+    compareBy<Song> { if (it.trackNumber > 0) 0 else 1 }
+        .thenByDescending { if (it.trackNumber > 0) it.discNumber ?: 1 else 0 }
+        .thenByDescending { if (it.trackNumber > 0) it.trackNumber else 0 }
+        .then(trackNumberTieBreak)
 
 private val newestFirst: Comparator<Song> = compareByDescending<Song> { it.dateAdded }
     .then(titleAscending)

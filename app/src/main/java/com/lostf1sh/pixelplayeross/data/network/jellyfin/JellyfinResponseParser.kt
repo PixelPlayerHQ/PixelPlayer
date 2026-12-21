@@ -29,6 +29,13 @@ object JellyfinResponseParser {
             }
         }
         val albumArtist = json.optString("AlbumArtist").takeIf { it.isNotBlank() }
+        val albumArtistNames = buildList {
+            json.optJSONArray("AlbumArtists")?.let { arr ->
+                for (i in 0 until arr.length()) {
+                    arr.optJSONObject(i)?.optString("Name")?.takeIf { it.isNotBlank() }?.let { add(it) }
+                }
+            }
+        }
         val artist = artistNames.joinToString(", ").ifBlank {
             albumArtist ?: "Unknown Artist"
         }
@@ -73,7 +80,9 @@ object JellyfinResponseParser {
             size = firstSource?.optLong("Size"),
             playCount = userData?.optInt("PlayCount", 0) ?: 0,
             isFavorite = userData?.optBoolean("IsFavorite", false) ?: false,
-            dateAdded = parseTimestamp(json.optString("DateCreated"))
+            dateAdded = parseTimestamp(json.optString("DateCreated")),
+            artists = artistNames,
+            albumArtists = albumArtistNames
         )
     }
 

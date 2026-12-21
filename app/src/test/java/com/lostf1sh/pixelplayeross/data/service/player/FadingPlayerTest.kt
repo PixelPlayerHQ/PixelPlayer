@@ -44,6 +44,7 @@ class FadingPlayerTest {
         var volume: Float,
         var isPlaying: Boolean,
         var playWhenReady: Boolean = isPlaying,
+        var stopped: Boolean = false,
     )
 
     private fun innerPlayer(state: InnerState): Player =
@@ -52,9 +53,18 @@ class FadingPlayerTest {
             every { player.setVolume(any()) } answers { state.volume = firstArg() }
             every { player.isPlaying } answers { state.isPlaying }
             every { player.playWhenReady } answers { state.playWhenReady }
+            every { player.setPlayWhenReady(any()) } answers {
+                state.playWhenReady = firstArg()
+                if (!state.playWhenReady) state.isPlaying = false
+            }
             every { player.pause() } answers {
                 state.isPlaying = false
                 state.playWhenReady = false
+            }
+            every { player.stop() } answers {
+                state.isPlaying = false
+                state.playWhenReady = false
+                state.stopped = true
             }
         }
 
@@ -246,6 +256,144 @@ class FadingPlayerTest {
         }
 
     @Test
+    fun `pause stop and clearing play when ready warn the engine first`() = runTest(dispatcher) {
+        // During a crossfade the session presents only one engine player; the warning is
+        // what lets the engine cancel the transition and silence the other one. It must
+        // run before the fade captures the volume, so a volume the cancellation restores
+        // is the one the fade ramps down from and returns to.
+        val state = InnerState(volume = 0.3f, isPlaying = true)
+        var warnings = 0
+        val player = FadingPlayer(
+            innerPlayer(state),
+            TestScope(dispatcher),
+            onPauseOrStopRequested = {
+                warnings++
+                state.volume = 0.8f
+            }
+        )
+
+        player.play()
+        player.playWhenReady = true
+        assertEquals(0, warnings)
+
+        player.pause()
+        assertEquals(1, warnings)
+        advanceUntilIdle()
+        assertFalse(state.isPlaying)
+        assertEquals(0.8f, state.volume)
+
+        player.playWhenReady = false
+        assertEquals(2, warnings)
+        assertFalse(state.playWhenReady)
+
+        player.stop()
+        assertEquals(3, warnings)
+        assertTrue(state.stopped)
+    }
+
+    @Test
+    fun `stop during the pause fade restores the volume and never pauses after`() =
+        runTest(dispatcher) {
+            val state = InnerState(volume = 1f, isPlaying = true)
+            val inner = innerPlayer(state)
+            val player = FadingPlayer(inner, TestScope(dispatcher))
+
+            player.pause()
+            advanceTimeBy(250)
+            assertTrue(state.volume < 1f)
+
+            player.stop()
+            assertTrue(state.stopped)
+            assertEquals(1f, state.volume)
+
+            advanceUntilIdle()
+            verify(exactly = 0) { inner.pause() }
+            assertEquals(1f, state.volume)
+        }
+
+    @Test
+    fun `play with the fade disabled starts at full volume at once`() = runTest(dispatcher) {
+        val state = InnerState(volume = 0.8f, isPlaying = false)
+        val inner = innerPlayer(state)
+        val player = FadingPlayer(inner, TestScope(dispatcher), fadeDurationMsProvider = { 0 })
+
+        player.play()
+
+        // No dip to silence and no ramp: the engine player keeps its settled volume.
+        assertEquals(0.8f, state.volume)
+        verify(exactly = 1) { inner.play() }
+        advanceUntilIdle()
+        assertEquals(0.8f, state.volume)
+    }
+
+    @Test
+    fun `pause with the fade disabled stops the engine player at once`() = runTest(dispatcher) {
+        val state = InnerState(volume = 0.8f, isPlaying = true)
+        val inner = innerPlayer(state)
+        val player = FadingPlayer(inner, TestScope(dispatcher), fadeDurationMsProvider = { 0 })
+        val listener = mockk<Player.Listener>(relaxed = true)
+        player.addListener(listener)
+
+        player.pause()
+
+        assertFalse(state.isPlaying)
+        assertFalse(player.isPlaying)
+        assertFalse(player.playWhenReady)
+        assertEquals(0.8f, state.volume)
+        verify(exactly = 1) { inner.pause() }
+        // Nothing is reported synthetically: the engine player emits the pause itself.
+        verify(exactly = 0) { listener.onIsPlayingChanged(any()) }
+        verify(exactly = 0) { listener.onPlayWhenReadyChanged(any(), any()) }
+
+        advanceUntilIdle()
+        assertEquals(0.8f, state.volume)
+    }
+
+    @Test
+    fun `play fade runs for the configured duration`() = runTest(dispatcher) {
+        val state = InnerState(volume = 1f, isPlaying = false)
+        val player = FadingPlayer(
+            innerPlayer(state),
+            TestScope(dispatcher),
+            fadeDurationMsProvider = { 1000 }
+        )
+
+        player.play()
+        advanceTimeBy(500)
+        // Halfway through a one-second fade the volume is still on its way up; the old
+        // fixed half-second fade would already have finished.
+        assertTrue(state.volume > 0f && state.volume < 1f)
+
+        advanceUntilIdle()
+        assertEquals(1f, state.volume)
+    }
+
+    @Test
+    fun `disabling the fade mid pause fade makes the next pause cut at once`() =
+        runTest(dispatcher) {
+            var fadeDurationMs = 500
+            val state = InnerState(volume = 1f, isPlaying = true)
+            val player = FadingPlayer(
+                innerPlayer(state),
+                TestScope(dispatcher),
+                fadeDurationMsProvider = { fadeDurationMs }
+            )
+
+            player.pause()
+            advanceTimeBy(250)
+            assertTrue(state.isPlaying)
+            assertTrue(state.volume < 1f)
+
+            fadeDurationMs = 0
+            player.pause()
+
+            assertFalse(state.isPlaying)
+            assertEquals(1f, state.volume)
+            advanceUntilIdle()
+            assertEquals(1f, state.volume)
+        }
+
+    @Test
     fun `removed listener is not told about a pause fade`() = runTest(dispatcher) {
         val state = InnerState(volume = 1f, isPlaying = true)
         val player = FadingPlayer(innerPlayer(state), TestScope(dispatcher))
@@ -258,4 +406,19 @@ class FadingPlayerTest {
 
         verify(exactly = 0) { listener.onIsPlayingChanged(any()) }
     }
+
+    @Test
+    fun `stop without a fade keeps the volume ReplayGain set on the inner player`() =
+        runTest(dispatcher) {
+            val state = InnerState(volume = 1f, isPlaying = true)
+            val player = FadingPlayer(innerPlayer(state), TestScope(dispatcher))
+
+            // ReplayGain writes directly to the inner player, bypassing the wrapper.
+            state.volume = 0.4f
+            player.stop()
+            advanceUntilIdle()
+
+            assertTrue(state.stopped)
+            assertEquals(0.4f, state.volume)
+        }
 }

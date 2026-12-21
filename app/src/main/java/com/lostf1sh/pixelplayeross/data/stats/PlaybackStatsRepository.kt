@@ -306,6 +306,9 @@ class PlaybackStatsRepository @Inject constructor(
                     uniqueArtists = uniqueArtists
                 )
             }
+            // Deleted or untagged songs must not fill the rankings with
+            // "Unknown Genre"; their plays still count in the totals.
+            .filterNot { isMissingTag(it.genre, UNKNOWN_GENRE) }
             .sortedWith(
                 compareByDescending<GenrePlaybackSummary> { it.totalDurationMs }
                     .thenByDescending { it.playCount }
@@ -383,6 +386,7 @@ class PlaybackStatsRepository @Inject constructor(
                     uniqueSongs = uniqueSongCount
                 )
             }
+            .filterNot { isMissingTag(it.artist, UNKNOWN_ARTIST) }
             .sortedWith(
                 compareByDescending<ArtistPlaybackSummary> { it.totalDurationMs }
                     .thenByDescending { it.playCount }
@@ -409,6 +413,7 @@ class PlaybackStatsRepository @Inject constructor(
                     uniqueSongs = uniqueSongCount
                 )
             }
+            .filterNot { isMissingTag(it.album, UNKNOWN_ALBUM) }
             .sortedWith(
                 compareByDescending<AlbumPlaybackSummary> { it.totalDurationMs }
                     .thenByDescending { it.playCount }
@@ -1312,6 +1317,21 @@ class PlaybackStatsRepository @Inject constructor(
         internal const val UNKNOWN_ARTIST = "Unknown Artist"
         internal const val UNKNOWN_ALBUM = "Unknown Album"
         internal const val UNKNOWN_GENRE = "Unknown Genre"
+
+        /** Spellings MediaStore and SyncWorker keep for missing tags, lowercased. */
+        private val MISSING_TAG_PLACEHOLDERS = setOf("unknown", "<unknown>")
+
+        /**
+         * True for [value] being the [bucket] this repository groups untagged or deleted songs
+         * under, or a placeholder MediaStore reports for a missing tag ("<unknown>"/"unknown").
+         * Such names are kept out of rankings and never get artist pictures looked up.
+         */
+        internal fun isMissingTag(value: String, bucket: String): Boolean {
+            val normalized = value.trim().lowercase(Locale.ROOT)
+            return normalized.isEmpty() ||
+                normalized in MISSING_TAG_PLACEHOLDERS ||
+                normalized == bucket.lowercase(Locale.ROOT)
+        }
 
         /** Entries in each top list of a summary. */
         private const val TOP_RANKING_LIMIT = 5

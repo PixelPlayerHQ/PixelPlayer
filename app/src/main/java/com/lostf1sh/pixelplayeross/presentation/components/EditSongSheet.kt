@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.components
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material3.*
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -38,14 +40,18 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
+import android.webkit.MimeTypeMap
+import android.widget.Toast
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
@@ -60,6 +66,8 @@ import java.net.URLEncoder
 import timber.log.Timber
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
+import com.lostf1sh.pixelplayeross.utils.AlbumArtUtils
+import com.lostf1sh.pixelplayeross.utils.deleteDocumentQuietly
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -75,6 +83,7 @@ import androidx.compose.ui.text.font.FontWeight
 import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.media3.common.Player
+import com.lostf1sh.pixelplayeross.data.media.AudioMetadataArtwork
 import com.lostf1sh.pixelplayeross.data.media.AudioMetadataReader
 import com.lostf1sh.pixelplayeross.data.media.CoverArtUpdate
 import com.lostf1sh.pixelplayeross.data.media.CustomMetadataChanges
@@ -83,7 +92,9 @@ import com.lostf1sh.pixelplayeross.data.media.MetadataCleanupSuggestion
 import com.lostf1sh.pixelplayeross.data.media.buildCustomMetadataChanges
 import dev.shreyaspatil.capturable.controller.rememberCaptureController
 import java.io.ByteArrayOutputStream
+import java.io.File
 import java.util.Locale
+import java.util.UUID
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -115,14 +126,105 @@ fun EditSongSheet(
     // Prefills the cleaned-up title, artist and album; the user reviews them and saves.
     suggestion: MetadataCleanupSuggestion? = null,
 ) {
+    // The export host lives outside the editor dialog: if Android recreates the activity while the
+    // document picker is open, the staged artwork (its cache path kept in saved state) and the
+    // result callback are registered again here instead of vanishing with the dialog.
+    val context = LocalContext.current
+    val exportScope = rememberCoroutineScope()
+    var pendingCoverExportPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var isExportingCoverArt by remember { mutableStateOf(false) }
+    val exportCoverArtLauncher = rememberLauncherForActivityResult(CreateImageDocument()) { uri ->
+        val stagedPath = pendingCoverExportPath ?: run {
+            isExportingCoverArt = false
+            return@rememberLauncherForActivityResult
+        }
+        pendingCoverExportPath = null
+        exportScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                val staged = File(stagedPath)
+                try {
+                    if (uri == null) {
+                        false
+                    } else {
+                        val wrote = runCatching {
+                            context.contentResolver.openOutputStream(uri)?.use { output ->
+                                staged.inputStream().use { input -> input.copyTo(output) }
+                            } ?: error("No output stream for $uri")
+                        }.onFailure { Timber.w(it, "Cover art export failed") }.isSuccess
+                        if (!wrote) deleteDocumentQuietly(context, uri)
+                        wrote
+                    }
+                } finally {
+                    staged.delete()
+                }
+            }
+            isExportingCoverArt = false
+            if (uri != null) {
+                Toast.makeText(
+                    context,
+                    if (saved) R.string.edit_song_cover_art_exported else R.string.edit_song_cover_art_export_failed,
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+    fun startCoverExport(artwork: AudioMetadataArtwork, baseName: String) {
+        if (isExportingCoverArt) return
+        isExportingCoverArt = true
+        exportScope.launch {
+            val staged = withContext(Dispatchers.IO) {
+                runCatching {
+                    File(context.cacheDir, "$PENDING_COVER_EXPORT_PREFIX${UUID.randomUUID()}")
+                        .apply { writeBytes(artwork.bytes) }
+                }.onFailure { Timber.w(it, "Could not stage cover art for export") }.getOrNull()
+            }
+            if (staged == null) {
+                isExportingCoverArt = false
+                Toast.makeText(context, R.string.edit_song_cover_art_export_failed, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            pendingCoverExportPath = staged.absolutePath
+            val mimeType = artwork.mimeType ?: "image/*"
+            val extension = artwork.mimeType?.let { MimeTypeMap.getSingleton().getExtensionFromMimeType(it) }
+            val fileName = if (extension != null) "$baseName.$extension" else baseName
+            try {
+                exportCoverArtLauncher.launch(ImageDocumentRequest(fileName, mimeType))
+            } catch (t: Throwable) {
+                Timber.w(t, "Could not launch cover art export picker")
+                pendingCoverExportPath = null
+                withContext(Dispatchers.IO) { staged.delete() }
+                isExportingCoverArt = false
+                Toast.makeText(context, R.string.edit_song_cover_art_export_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     MetadataEditorDialog(visible, onDismiss) {
         EditSongContent(
             song = song,
             suggestion = suggestion,
             onDismiss = onDismiss,
-            onSave = onSave
+            onSave = onSave,
+            onExportCoverArt = ::startCoverExport
         )
     }
+}
+
+private const val PENDING_COVER_EXPORT_PREFIX = "pending-cover-export-"
+private val INVALID_FILE_NAME_CHARS = Regex("[\\\\/:*?\"<>|]")
+
+private data class ImageDocumentRequest(val fileName: String, val mimeType: String)
+
+/** [ActivityResultContracts.CreateDocument] with the MIME type chosen per launch instead of per launcher. */
+private class CreateImageDocument : ActivityResultContract<ImageDocumentRequest, Uri?>() {
+    override fun createIntent(context: Context, input: ImageDocumentRequest): Intent =
+        Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType(input.mimeType)
+            .putExtra(Intent.EXTRA_TITLE, input.fileName)
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Uri? =
+        intent?.takeIf { resultCode == Activity.RESULT_OK }?.data
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -146,6 +248,7 @@ private fun EditSongContent(
         coverArtUpdate: CoverArtUpdate?,
         customMetadataChanges: CustomMetadataChanges
     ) -> Unit,
+    onExportCoverArt: (AudioMetadataArtwork, String) -> Unit,
 ) {
     var title by remember { mutableStateOf(suggestion?.title ?: song.title) }
     var artist by remember { mutableStateOf(suggestion?.artist ?: song.displayArtist) }
@@ -172,6 +275,26 @@ private fun EditSongContent(
 
     var showInfoDialog by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val exportScope = rememberCoroutineScope()
+    fun exportCoverArt() {
+        exportScope.launch {
+            // A pending edit exports the edited picture; otherwise the original file's cover.
+            val artwork = editedCoverArt?.bytes?.takeIf { it.isNotEmpty() }
+                ?.let { AudioMetadataArtwork(it, editedCoverArt?.mimeType) }
+                ?: withContext(Dispatchers.IO) { AlbumArtUtils.readOriginalAlbumArt(context, song.path) }
+            if (artwork == null || artwork.bytes.isEmpty()) {
+                Toast.makeText(context, R.string.edit_song_no_cover_art_to_export, Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val baseName = listOf(album, title)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .joinToString(" - ")
+                .replace(INVALID_FILE_NAME_CHARS, "_")
+                .ifBlank { "cover" }
+            onExportCoverArt(artwork, baseName)
+        }
+    }
     val pickCoverArtLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) {
             pendingCoverArtUri = uri
@@ -358,7 +481,8 @@ private fun EditSongContent(
                         coverArtPreview = null
                         editedCoverArt = null
                         isCoverArtDeleted = false
-                    }
+                    },
+                    onExport = ::exportCoverArt
                 )
             }
 
@@ -853,6 +977,7 @@ private fun CoverArtEditorCard(
     onPickNewArt: () -> Unit,
     onDelete: () -> Unit,
     onReset: () -> Unit,
+    onExport: () -> Unit,
 ) {
     Surface(
         modifier = modifier,
@@ -967,6 +1092,14 @@ private fun CoverArtEditorCard(
                     Icon(Icons.Rounded.Image, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(stringResource(R.string.edit_song_change_cover_art), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+
+                if (!isDeleted && (preview != null || albumArtUri != null)) {
+                    FilledTonalButton(onClick = onExport) {
+                        Icon(Icons.Rounded.FileDownload, contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(R.string.edit_song_export_cover_art), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 }
 
                 if (preview != null || isDeleted) {

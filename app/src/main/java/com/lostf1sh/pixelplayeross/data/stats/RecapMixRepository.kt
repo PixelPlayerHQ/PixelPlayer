@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.stats
 
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import java.util.Locale
@@ -14,7 +15,8 @@ import kotlinx.coroutines.withContext
 class RecapMixRepository @Inject constructor(
     private val playbackStatsRepository: PlaybackStatsRepository,
     private val musicRepository: MusicRepository,
-    private val playlistPreferencesRepository: PlaylistPreferencesRepository
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val mixPreferences: MixPreferences
 ) {
 
     /** The mix of [period]; empty when the period has no listening left in the library. */
@@ -24,9 +26,20 @@ class RecapMixRepository @Inject constructor(
         val songs = withContext(Dispatchers.IO) { musicRepository.getSongsByIdsOnce(playedSongIds) }
         if (songs.isEmpty()) return emptyList()
         val recap = playbackStatsRepository.loadRecap(period, songs) ?: return emptyList()
-        return withContext(Dispatchers.Default) {
-            RecapMix.build(recap.summary.songs, songs.associateBy { it.id })
-        }
+        return withContext(Dispatchers.Default) { mixFrom(recap.summary.songs, songs.associateBy { it.id }) }
+    }
+
+    /**
+     * The recap mix ([RecapMix.build]) of [played] from [library] (songs by id), leaving out the
+     * songs and albums excluded from mixes.
+     */
+    suspend fun mixFrom(
+        played: List<PlaybackStatsRepository.SongPlaybackSummary>,
+        library: Map<String, Song>
+    ): List<Song> {
+        val exclusions = mixPreferences.mixExclusions()
+        val eligible = if (exclusions.isEmpty) library else library.filterValues { !exclusions.excludes(it) }
+        return RecapMix.build(played, eligible)
     }
 
     /**

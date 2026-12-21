@@ -120,7 +120,7 @@ class RecapViewModel @Inject constructor(
         val settings = recapPreferencesRepository.settingsFlow.first()
 
         val songsById = songs.associateBy { it.id }
-        mix = withContext(dispatchers.default) { RecapMix.build(recap.summary.songs, songsById) }
+        mix = withContext(dispatchers.default) { recapMixRepository.mixFrom(recap.summary.songs, songsById) }
 
         // The recap ends today while the period is still running; a finished one never reads
         // "so far", even though its last day lies inside it.

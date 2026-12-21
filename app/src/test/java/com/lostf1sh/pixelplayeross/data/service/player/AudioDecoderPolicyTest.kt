@@ -1,10 +1,13 @@
 package com.lostf1sh.pixelplayeross.data.service.player
 
 import android.os.Bundle
+import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.Tracks
 import androidx.media3.exoplayer.ExoPlaybackException
 import com.lostf1sh.pixelplayeross.data.model.AudioOutputMode
 import com.google.common.truth.Truth.assertThat
@@ -295,5 +298,41 @@ class AudioDecoderPolicyTest {
         assertThat(AudioDecoderPolicy.isLikelyHardwareDecoder("c2.sec.aac.decoder")).isTrue()
         assertThat(AudioDecoderPolicy.isLikelyHardwareDecoder("c2.qti.alac.hw.decoder")).isTrue()
         assertThat(AudioDecoderPolicy.isLikelyHardwareDecoder("c2.dolby.eac3.decoder")).isTrue()
+    }
+
+    private fun audioTracks(vararg support: Int): Tracks = Tracks(
+        support.map { capability ->
+            Tracks.Group(
+                TrackGroup(Format.Builder().setSampleMimeType(MimeTypes.AUDIO_AAC).build()),
+                false,
+                intArrayOf(capability),
+                booleanArrayOf(capability != C.FORMAT_UNSUPPORTED_SUBTYPE)
+            )
+        }
+    )
+
+    @Test
+    fun hasUnsupportedAudio_trackExceedingAdvertisedCapabilitiesStillHasADecoder() {
+        // PixelPlayerOSS#293: Media3 selects and plays FORMAT_EXCEEDS_CAPABILITIES tracks, so they
+        // must not be reported as having no decoder.
+        assertThat(
+            AudioDecoderPolicy.hasUnsupportedAudio(audioTracks(C.FORMAT_EXCEEDS_CAPABILITIES))
+        ).isFalse()
+    }
+
+    @Test
+    fun hasUnsupportedAudio_trackWithNoDecoderIsUnsupported() {
+        assertThat(
+            AudioDecoderPolicy.hasUnsupportedAudio(audioTracks(C.FORMAT_UNSUPPORTED_SUBTYPE))
+        ).isTrue()
+        assertThat(
+            AudioDecoderPolicy.hasUnsupportedAudio(audioTracks(C.FORMAT_UNSUPPORTED_TYPE))
+        ).isTrue()
+    }
+
+    @Test
+    fun hasUnsupportedAudio_handledTrackAndEmptyTracksAreNotUnsupported() {
+        assertThat(AudioDecoderPolicy.hasUnsupportedAudio(audioTracks(C.FORMAT_HANDLED))).isFalse()
+        assertThat(AudioDecoderPolicy.hasUnsupportedAudio(Tracks.EMPTY)).isFalse()
     }
 }

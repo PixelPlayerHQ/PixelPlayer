@@ -10,6 +10,8 @@ import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.playlist.NlpPlaylistGenerator
+import com.lostf1sh.pixelplayeross.data.preferences.MixExclusions
+import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import io.mockk.coEvery
@@ -35,6 +37,10 @@ class KeepPlayingEngineTest {
     private val subsonic = mockk<SubsonicRadioSource>()
     private val nlp = mockk<NlpPlaylistGenerator>()
     private val dailyMix = mockk<DailyMixManager>()
+    private var excludedFromMixes = MixExclusions()
+    private val mixPreferences = mockk<MixPreferences> {
+        coEvery { mixExclusions() } answers { excludedFromMixes }
+    }
 
     /** Server suggestions by Subsonic id, in the server's order. */
     private var serverIds = emptyList<String>()
@@ -63,7 +69,33 @@ class KeepPlayingEngineTest {
             library.filter { eligible.captured(it) }.take(count.captured)
         }
         coEvery { dailyMix.getAllEngagementStats() } returns engagements
-        return KeepPlayingEngine(musicRepository, preferences, navidromeRepository, navidromeDao, subsonic, nlp, dailyMix)
+        return KeepPlayingEngine(
+            musicRepository, preferences, navidromeRepository, navidromeDao, subsonic, nlp, dailyMix, mixPreferences,
+        )
+    }
+
+    @Test
+    fun `songs and albums excluded from mixes are never added but still seed`() = runTest {
+        val library = listOf(
+            local("seed"), local("excluded"), local("l1"), local("album").copy(albumId = 7L), local("l2"),
+        )
+        excludedFromMixes = MixExclusions(songIds = setOf("seed", "excluded"), albumIds = setOf(7L))
+
+        val result = engine(library).continuationFor(listOf("seed"), excludedIds = setOf("seed"), count = 5)
+
+        assertThat(result.map { it.id }).containsExactly("l1", "l2").inOrder()
+        coVerify { nlp.similarSongs(library, match { "seed" in it }, any(), any(), any()) }
+    }
+
+    @Test
+    fun `server picks excluded from mixes are skipped`() = runTest {
+        val library = listOf(cloud("seed"), cloud("a"), cloud("b"))
+        serverIds = listOf("a", "b")
+        excludedFromMixes = MixExclusions(songIds = setOf("nd-a"))
+
+        val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed"), count = 2)
+
+        assertThat(result.map { it.id }).containsExactly("nd-b")
     }
 
     @Test

@@ -252,6 +252,7 @@ class SharedStateHolderHandoverTest {
                 dailyMixManager = mockk(relaxed = true),
                 userPreferencesRepository = preferences,
                 musicRepository = mockk(relaxed = true),
+                mixPreferences = mockk(relaxed = true),
             )
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()

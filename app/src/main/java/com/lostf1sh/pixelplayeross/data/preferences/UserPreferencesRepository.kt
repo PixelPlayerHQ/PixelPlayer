@@ -60,6 +60,16 @@ internal fun sanitizeNavBarCornerRadius(radius: Int): Int =
         radius.coerceIn(MIN_NAV_BAR_CORNER_RADIUS, MAX_NAV_BAR_CORNER_RADIUS)
 
 /**
+ * Length of the volume fade on play/pause. The default keeps the fade the app has always
+ * had; 0 disables it, so play and pause cut the audio instantly.
+ */
+const val DEFAULT_PLAY_PAUSE_FADE_DURATION_MS = 500
+const val MAX_PLAY_PAUSE_FADE_DURATION_MS = 2000
+
+internal fun sanitizePlayPauseFadeDurationMs(durationMs: Int): Int =
+        durationMs.coerceIn(0, MAX_PLAY_PAUSE_FADE_DURATION_MS)
+
+/**
  * Album art quality settings for developer options.
  * Controls maximum resolution for album artwork in player view.
  * Thumbnails in lists always use low resolution for performance.
@@ -188,6 +198,7 @@ constructor(
         val SMART_CROSSFADE_ENABLED = booleanPreferencesKey("smart_crossfade_enabled")
         val HI_FI_MODE_ENABLED = booleanPreferencesKey("hi_fi_mode_enabled")
         val CROSSFADE_DURATION = intPreferencesKey("crossfade_duration")
+        val PLAY_PAUSE_FADE_DURATION = intPreferencesKey("play_pause_fade_duration_ms")
         val PLAYBACK_SPEED = androidx.datastore.preferences.core.floatPreferencesKey("playback_speed")
         val CUSTOM_GENRES = androidx.datastore.preferences.core.stringSetPreferencesKey("custom_genres")
         val CUSTOM_GENRE_ICONS = stringPreferencesKey("custom_genre_icons")
@@ -197,6 +208,9 @@ constructor(
         val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
         val SEARCH_CONTINUOUS_PLAYBACK = booleanPreferencesKey("search_continuous_playback")
         val RESUME_ON_HEADSET_RECONNECT = booleanPreferencesKey("resume_on_headset_reconnect")
+        val BLUETOOTH_AUTOPLAY = booleanPreferencesKey("bluetooth_autoplay")
+        val BLUETOOTH_AUTOPLAY_SOURCE = stringPreferencesKey("bluetooth_autoplay_source")
+        val QS_TILE_PLAY_SOURCE = stringPreferencesKey("qs_tile_play_source")
         val SHOW_QUEUE_HISTORY = booleanPreferencesKey("show_queue_history")
         val PLAYBACK_QUEUE_SNAPSHOT = stringPreferencesKey("playback_queue_snapshot_v1")
         val FULL_PLAYER_SHOW_FILE_INFO = booleanPreferencesKey("full_player_show_file_info")
@@ -274,6 +288,7 @@ constructor(
         val SETTINGS_SEARCH_HISTORY = stringPreferencesKey("settings_search_history")
         val PREVIOUS_BUTTON_BEHAVIOR = stringPreferencesKey("previous_button_behavior")
         val SWIPE_TO_QUEUE_ACTION = stringPreferencesKey("swipe_to_queue_action")
+        val SONG_TAP_ACTION = stringPreferencesKey("song_tap_action")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val ADVANCED_PERFORMANCE_DIAGNOSTICS_ENABLED =
             booleanPreferencesKey("advanced_performance_diagnostics_enabled")
@@ -418,6 +433,21 @@ constructor(
     suspend fun setCrossfadeDuration(duration: Int) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.CROSSFADE_DURATION] = duration.coerceIn(1000, 12000)
+        }
+    }
+
+    val playPauseFadeDurationMsFlow: Flow<Int> =
+            dataStore.data.map { preferences ->
+                sanitizePlayPauseFadeDurationMs(
+                    preferences[PreferencesKeys.PLAY_PAUSE_FADE_DURATION]
+                        ?: DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+                )
+            }.distinctUntilChanged()
+
+    suspend fun setPlayPauseFadeDurationMs(durationMs: Int) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAY_PAUSE_FADE_DURATION] =
+                sanitizePlayPauseFadeDurationMs(durationMs)
         }
     }
 
@@ -1114,6 +1144,21 @@ constructor(
                 preferences[PreferencesKeys.RESUME_ON_HEADSET_RECONNECT] ?: false
             }
 
+    val bluetoothAutoPlayFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.BLUETOOTH_AUTOPLAY] ?: false
+            }.distinctUntilChanged()
+
+    val bluetoothAutoPlaySourceFlow: Flow<AutoPlaySource> =
+            dataStore.data.map { preferences ->
+                AutoPlaySource.fromStorageKey(preferences[PreferencesKeys.BLUETOOTH_AUTOPLAY_SOURCE])
+            }.distinctUntilChanged()
+
+    val qsTilePlaySourceFlow: Flow<AutoPlaySource> =
+            dataStore.data.map { preferences ->
+                AutoPlaySource.fromStorageKey(preferences[PreferencesKeys.QS_TILE_PLAY_SOURCE])
+            }.distinctUntilChanged()
+
     val showQueueHistoryFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.SHOW_QUEUE_HISTORY] ?: false
@@ -1736,6 +1781,24 @@ constructor(
         }
     }
 
+    suspend fun setBluetoothAutoPlay(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BLUETOOTH_AUTOPLAY] = enabled
+        }
+    }
+
+    suspend fun setBluetoothAutoPlaySource(source: AutoPlaySource) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.BLUETOOTH_AUTOPLAY_SOURCE] = source.storageKey
+        }
+    }
+
+    suspend fun setQsTilePlaySource(source: AutoPlaySource) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.QS_TILE_PLAY_SOURCE] = source.storageKey
+        }
+    }
+
     suspend fun setDelayAllFullPlayerContent(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.FULL_PLAYER_DELAY_ALL] = enabled
@@ -2267,6 +2330,17 @@ constructor(
     suspend fun setSwipeToQueueAction(action: SwipeToQueueAction) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.SWIPE_TO_QUEUE_ACTION] = action.storageKey
+        }
+    }
+
+    val songTapActionFlow: Flow<SongTapAction> =
+        dataStore.data.map { preferences ->
+            SongTapAction.fromStorageKey(preferences[PreferencesKeys.SONG_TAP_ACTION])
+        }.distinctUntilChanged()
+
+    suspend fun setSongTapAction(action: SongTapAction) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.SONG_TAP_ACTION] = action.storageKey
         }
     }
 

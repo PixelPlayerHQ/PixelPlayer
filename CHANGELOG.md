@@ -31,6 +31,15 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Keep playing (Settings › Playback, off by default) adds similar songs when the queue is about to end. Navidrome / Subsonic songs use your server's similar, top and random songs; local and Jellyfin songs use the offline Smart Mix engine. Added songs are labelled in the queue, and "Clear Keep playing songs" removes them. "Start radio" in song options plays a song and keeps adding similar songs after it.
 - Navidrome / Subsonic playlists: creating, renaming, adding, removing, reordering and deleting songs updates the server, also when you were offline. Read-only server playlists (smart playlists and other users' playlists) can't be edited.
 - "Save play queue to server" (off by default) and "Continue from server" in the queue menu and on the Navidrome / Subsonic account screen.
+- Play/pause fade duration setting in Playback settings (0–2000 ms; Disabled for an instant cut).
+- An Equalizer shortcut in the full player, next to audio output, bookmark and queue.
+- "Play all" in folder view plays the folder and all its subfolders, and folder songs can be sorted by track number.
+- "Tap a song" setting (Behavior › Song lists): tapping a song while another one plays can play it now, play it next, add it to the queue, or ask each time.
+- "Exclude from Mix" for songs (song info) and albums (album menu): excluded music is left out of Daily Mix, Your Mix, Smart Mix, Keep playing, Start radio and recap mixes. Your Mix's shuffle button now shuffles the mix shown on Home.
+- Bluetooth auto play (Playback › Headphones, off by default): music starts when a Bluetooth audio device connects, resuming the last queue, shuffling the library, or playing a chosen playlist. A "Play music" Quick Settings tile plays without opening the app.
+- Export a song's original cover art from the metadata editor, and pick any colour for a playlist cover (hue, saturation, brightness or hex).
+- Tap the app icon in About to preview and export a Material 3 themed icon as a PNG.
+- Jellyfin playlists sync both ways: creating, renaming, adding, removing, reordering and deleting songs reach your server, and offline edits are sent once you're back online.
 
 ### Changed
 - New default artist separators are `;`, `,` and `&`; word separators drop "with" and "prod" and add "x". Unchanged old defaults are upgraded and custom lists are kept. "Group by album artist" is on unless you turned it off.
@@ -39,6 +48,13 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Both Stable and Alpha now come from PixelPlayer on GitHub. Automatic update checks are opt-in. A channel switch waits for a newer compatible build and never requires uninstalling a signed release.
 - On the first launch after an upgrade, PixelPlayer shows the installed version and a link to its release notes.
 - Navidrome / Subsonic sync is much faster: it skips the library when the server reports no changes, reads the whole library in a few large requests where the server supports it, and only re-downloads playlists that changed. Long syncs show a progress notification.
+- Picking an equalizer preset that changes the sound turns the equalizer on; a flat curve shows a hint that the sound is unchanged.
+- Library sync progress floats over the top of the list instead of pushing the titles down.
+- Artist pages list every song the artist appears on, as track artist, featured artist or album artist, with "Group by album artist" on or off.
+- Backups restore your liked songs on another device or after a reinstall by matching title, artist and album. Restoring never removes Navidrome or Jellyfin likes.
+- Navidrome and Jellyfin libraries split artists with your artist separator settings, keep names like AC/DC whole, and use the server's own artist lists; changing the settings rebuilds the server library.
+- Downloading a whole cloud library downloads a few tracks at a time from a queue instead of starting hundreds at once.
+- Listening stats no longer rank "Unknown Artist", "Unknown Album" or "Unknown Genre"; their plays still count in the totals.
 
 ### Fixed
 - Playback no longer stops or skips when the audio output fails briefly (Bluetooth disconnect, audio route change, offload error); the track continues where it was. The 32-bit float output switches to standard output if it fails, and while speed or pitch is changed, so speed changes work in that mode.
@@ -63,6 +79,16 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Navidrome / Subsonic plays are no longer counted twice. A play counts after half the song or 4 minutes (also when you skip), and plays made offline are sent later with their original time.
 - Navidrome / Subsonic list covers download smaller images, at most 4 at a time, avoiding "too many requests" errors. Album covers use the album's own cover.
 - Downloaded Navidrome / Subsonic and Jellyfin songs show the lyrics stored in their files. Deleted server playlists no longer come back after a sync.
+- Pausing or closing the player during a crossfade stops both songs instead of leaving the outgoing one playing.
+- Songs that play fine no longer trigger a "no decoder" warning or get paused.
+- One unreadable or corrupt audio file no longer makes the whole library sync fail or leaves songs unindexed, and a sync that couldn't read some files no longer deletes those songs. Stopping or restarting a sync no longer shows "Library sync failed".
+- Fixed a crash ("Couldn't read row … from CursorWindow") when library screens loaded while a sync was removing songs.
+- The navigation rail scrolls in short windows (landscape, split screen) instead of crashing.
+- The player's file info (codec, bitrate, sample rate) updates when you switch tracks instead of keeping the previous track's values.
+- Album list rows keep their rounded corners on the title side.
+- Recently added and the Date added sort no longer pin old songs at the top when the system saved their date in the wrong unit.
+- Listening stats no longer show a random artist photo for unknown artists, and no longer lump plays into Unknown when first opened during a library scan.
+- Queued cloud downloads no longer get stuck when the phone is low on storage or after their scheduled work is lost.
 - Navidrome/Subsonic (including Gonic) and Jellyfin covers no longer hold up other artwork while a slow server answers. A cover download kept one of the threads that decode every image in the app until the server replied, even after its list item had scrolled away, so a burst of slow covers left the rest of the library on placeholders. Downloads now run off those threads and stop as soon as their cover leaves the screen, and a cover shown in several places at once is downloaded once instead of once per place ([#118](https://github.com/PixelPlayerHQ/PixelPlayerOSS/issues/118)).
 
 ## [0.4.0] - 2026-10-17

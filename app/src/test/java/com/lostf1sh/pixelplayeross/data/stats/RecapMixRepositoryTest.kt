@@ -2,6 +2,8 @@ package com.lostf1sh.pixelplayeross.data.stats
 
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.MixExclusions
+import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.PlaybackStatsSummary
@@ -36,6 +38,9 @@ class RecapMixRepositoryTest {
         val statsRepo = mockk<PlaybackStatsRepository>()
         val musicRepo = mockk<MusicRepository>()
         val playlistRepo = mockk<PlaylistPreferencesRepository>(relaxed = true)
+        val mixPreferences = mockk<MixPreferences> {
+            coEvery { mixExclusions() } returns MixExclusions()
+        }
         val songA = song("10", "Aurora")
         val songB = song("20", "Blue")
         val summary = PlaybackStatsSummary(
@@ -88,7 +93,7 @@ class RecapMixRepositoryTest {
         coEvery { musicRepo.getSongsByIdsOnce(listOf("10", "20")) } returns listOf(songA, songB)
         coEvery { statsRepo.loadRecap(period, listOf(songA, songB), any()) } returns recap
 
-        val repository = RecapMixRepository(statsRepo, musicRepo, playlistRepo)
+        val repository = RecapMixRepository(statsRepo, musicRepo, playlistRepo, mixPreferences)
         val mix = repository.mixFor(period)
 
         assertThat(mix.map { it.id }).containsExactly("10", "20").inOrder()

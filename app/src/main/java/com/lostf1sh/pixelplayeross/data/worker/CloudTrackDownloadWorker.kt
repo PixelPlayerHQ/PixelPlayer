@@ -44,6 +44,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private val navidromeStreamProfileSelector: NavidromeStreamProfileSelector,
     private val jellyfinRepository: JellyfinRepository,
     private val exports: CloudDownloadExports,
+    private val cloudOfflineRepository: CloudOfflineRepository,
     baseOkHttpClient: OkHttpClient
 ) : CoroutineWorker(appContext, workerParams) {
     // Redirects are followed hop by hop in CloudStreamSecurity.executeSafeStreamCall.
@@ -55,7 +56,18 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         .dns(CloudStreamSecurity.createSafeStreamDns(baseOkHttpClient.dns))
         .build()
 
-    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+    override suspend fun doWork(): Result {
+        val result = download()
+        // Retry reschedules the same track; filling its slot now would over-subscribe the queue.
+        if (result != Result.retry()) {
+            runCatching {
+                cloudOfflineRepository.schedulePendingDownloads(excludeWorkId = id)
+            }.onFailure { Timber.tag(TAG).w(it, "Could not start the next queued download") }
+        }
+        return result
+    }
+
+    private suspend fun download(): Result = withContext(Dispatchers.IO) {
         val downloadId = inputData.getString(KEY_DOWNLOAD_ID)
             ?: return@withContext Result.failure()
         val attemptId = inputData.getString(KEY_ATTEMPT_ID)

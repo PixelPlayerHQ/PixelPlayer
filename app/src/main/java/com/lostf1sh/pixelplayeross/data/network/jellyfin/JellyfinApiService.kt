@@ -9,6 +9,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
 import org.json.JSONObject
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -32,6 +33,12 @@ class JellyfinApiService @Inject constructor(
         private const val CLIENT_VERSION = "1.0"
         private const val DEVICE_NAME = "Android"
         private const val DEVICE_ID = "PixelPlayer-Android"
+
+        /** Ids per request, keeping query strings well inside server URL limits. */
+        private const val ID_CHUNK = 100
+
+        /** What a server answers for an endpoint it doesn't have. */
+        private val LEGACY_ENDPOINT_STATUSES = setOf(404, 405)
     }
 
     @Volatile
@@ -154,18 +161,27 @@ class JellyfinApiService @Inject constructor(
         return request(path, params).map { JSONObject(it) }
     }
 
-    private suspend fun sendMethod(method: String, path: String): Result<String> {
+    private suspend fun sendMethod(
+        method: String,
+        path: String,
+        params: Map<String, String> = emptyMap(),
+        jsonBody: JSONObject? = null
+    ): Result<String> {
         return withContext(Dispatchers.IO) {
             try {
                 val cred = credentials ?: throw IllegalStateException("No credentials configured")
-                val url = "${cred.normalizedServerUrl}$path"
+                val urlBuilder = "${cred.normalizedServerUrl}$path".toHttpUrl().newBuilder()
+                params.forEach { (key, value) -> urlBuilder.addQueryParameter(key, value) }
                 val requestBuilder = Request.Builder()
-                    .url(url)
+                    .url(urlBuilder.build())
                     .header("Authorization", buildAuthorizationHeader())
                     .header("Accept", "application/json")
 
                 when (method) {
-                    "POST" -> requestBuilder.post(ByteArray(0).toRequestBody(null))
+                    "POST" -> requestBuilder.post(
+                        jsonBody?.toString()?.toRequestBody("application/json".toMediaType())
+                            ?: ByteArray(0).toRequestBody(null)
+                    )
                     "DELETE" -> requestBuilder.delete()
                     else -> throw IllegalArgumentException("Unsupported method: $method")
                 }
@@ -178,7 +194,7 @@ class JellyfinApiService @Inject constructor(
 
                     if (!response.isSuccessful) {
                         Timber.w("$TAG: <<< HTTP $code for $method $path")
-                        return@withContext Result.failure(Exception("HTTP $code: ${response.message}"))
+                        return@withContext Result.failure(JellyfinHttpException(code, response.message))
                     }
 
                     Timber.d("$TAG: <<< HTTP $code for $method $path")
@@ -369,6 +385,97 @@ class JellyfinApiService @Inject constructor(
         }
     }
 
+    /**
+     * Every entry of a playlist in server order, whatever its media type, since entry positions
+     * count them all. Each entry has its own id, so a song listed twice has two.
+     */
+    suspend fun getPlaylistEntries(playlistId: String): Result<List<JellyfinPlaylistEntry>> {
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
+        return requestJson("/Playlists/$playlistId/Items", mapOf("UserId" to userId)).map { response ->
+            val items = response.optJSONArray("Items")
+            (0 until (items?.length() ?: 0)).mapNotNull { index ->
+                val item = items?.optJSONObject(index) ?: return@mapNotNull null
+                val entryId = item.optString("PlaylistItemId").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                JellyfinPlaylistEntry(entryId = entryId, itemId = item.optString("Id"))
+            }
+        }
+    }
+
+    /** Creates an audio playlist of [itemIds] owned by this user; returns its id, or null if the server sent none. */
+    suspend fun createPlaylist(name: String, itemIds: List<String>): Result<String?> {
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
+        val body = JSONObject()
+            .put("Name", name)
+            .put("Ids", JSONArray(itemIds))
+            .put("UserId", userId)
+            .put("MediaType", "Audio")
+        return sendMethod("POST", "/Playlists", jsonBody = body).map { response ->
+            runCatching { JSONObject(response).optString("Id") }.getOrNull()?.takeIf { it.isNotBlank() }
+        }
+    }
+
+    /**
+     * Renames a playlist through `POST /Playlists/{id}` (Jellyfin 10.9+). Older servers lack that
+     * endpoint, so they get the whole item back with the new name through `POST /Items/{id}`.
+     */
+    suspend fun renamePlaylist(playlistId: String, name: String): Result<Unit> {
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
+        val renamed = sendMethod("POST", "/Playlists/$playlistId", jsonBody = JSONObject().put("Name", name))
+        val error = renamed.exceptionOrNull() ?: return Result.success(Unit)
+        if (error !is JellyfinHttpException || error.statusCode !in LEGACY_ENDPOINT_STATUSES) {
+            return Result.failure(error)
+        }
+        return requestJson("/Users/$userId/Items/$playlistId").fold(
+            onSuccess = { item -> sendMethod("POST", "/Items/$playlistId", jsonBody = item.put("Name", name)).map { } },
+            onFailure = { Result.failure(it) }
+        )
+    }
+
+    /** Appends [itemIds] to a playlist, in order. */
+    suspend fun addToPlaylist(playlistId: String, itemIds: List<String>): Result<Unit> {
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
+        itemIds.chunked(ID_CHUNK).forEach { chunk ->
+            sendMethod(
+                "POST",
+                "/Playlists/$playlistId/Items",
+                params = mapOf("ids" to chunk.joinToString(","), "userId" to userId)
+            ).onFailure { return Result.failure(it) }
+        }
+        return Result.success(Unit)
+    }
+
+    private fun requireUserId(): Result<String> {
+        val cred = credentials ?: return Result.failure(Exception("No credentials"))
+        val userId = cred.userId?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Missing Jellyfin userId"))
+        return Result.success(userId)
+    }
+
+    /** Removes the playlist entries [entryIds] (see [JellyfinPlaylistEntry.entryId]). */
+    suspend fun removeFromPlaylist(playlistId: String, entryIds: List<String>): Result<Unit> {
+        if (credentials == null) return Result.failure(Exception("No credentials"))
+        entryIds.chunked(ID_CHUNK).forEach { chunk ->
+            sendMethod(
+                "DELETE",
+                "/Playlists/$playlistId/Items",
+                params = mapOf("entryIds" to chunk.joinToString(","))
+            ).onFailure { return Result.failure(it) }
+        }
+        return Result.success(Unit)
+    }
+
+    /** Moves playlist entry [entryId] so it ends up at position [newIndex]. */
+    suspend fun movePlaylistItem(playlistId: String, entryId: String, newIndex: Int): Result<Unit> {
+        if (credentials == null) return Result.failure(Exception("No credentials"))
+        return sendMethod("POST", "/Playlists/$playlistId/Items/$entryId/Move/$newIndex").map { }
+    }
+
+    /** Deletes an item, such as a playlist, from the server. */
+    suspend fun deleteItem(itemId: String): Result<Unit> {
+        if (credentials == null) return Result.failure(Exception("No credentials"))
+        return sendMethod("DELETE", "/Items/$itemId").map { }
+    }
+
     suspend fun searchSongs(query: String, limit: Int = 30): Result<List<JSONObject>> {
         val cred = credentials ?: return Result.failure(Exception("No credentials"))
         val params = mapOf(
@@ -426,6 +533,9 @@ class JellyfinApiService @Inject constructor(
         }
     }
 }
+
+/** One entry of a playlist: [entryId] is the entry's own id (`PlaylistItemId`), [itemId] the song's. */
+data class JellyfinPlaylistEntry(val entryId: String, val itemId: String)
 
 /** A non-2xx Jellyfin response; the message keeps the `HTTP <code>: <reason>` form. */
 class JellyfinHttpException(val statusCode: Int, reason: String) : Exception("HTTP $statusCode: $reason")

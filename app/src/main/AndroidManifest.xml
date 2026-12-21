@@ -197,6 +197,16 @@
 
         <receiver android:name=".data.service.SleepTimerReceiver" android:exported="false" />
 
+        <!-- Bluetooth auto play (opt-in). Exported because Bluetooth, another uid, sends
+             ACL_CONNECTED; it is a protected broadcast, so no app can spoof it. -->
+        <receiver
+            android:name=".data.service.BluetoothAutoPlayReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".data.service.PixelPlayerMediaButtonReceiver"
             android:exported="true">
@@ -244,6 +254,17 @@
             android:exported="true"
             android:label="@string/tile_shuffle_all"
             android:icon="@drawable/ic_shortcut_shuffle"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".data.service.tile.PlayMusicTileService"
+            android:exported="true"
+            android:label="@string/tile_play_music"
+            android:icon="@drawable/rounded_play_arrow_filled_24"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

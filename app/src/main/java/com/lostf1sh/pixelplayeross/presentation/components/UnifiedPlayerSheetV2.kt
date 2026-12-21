@@ -167,6 +167,9 @@ fun UnifiedPlayerSheetV2(
         }
     }
 
+    // "Ask me" song tap sheet, shown above any list when a tap is pending.
+    SongTapAskSheet(playerViewModel)
+
     val infrequentPlayerStateReference = playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
     val infrequentPlayerState = infrequentPlayerStateReference.value
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
@@ -789,7 +792,8 @@ fun UnifiedPlayerSheetV2(
                                 onQueueDragStart = sheetActionHandlers.beginQueueDrag,
                                 onQueueDrag = sheetActionHandlers.dragQueueBy,
                                 onQueueRelease = sheetActionHandlers.endQueueDrag,
-                                onSongInfoClick = { song -> sheetActionHandlers.onSelectedSongForInfoChange(song) }
+                                onSongInfoClick = { song -> sheetActionHandlers.onSelectedSongForInfoChange(song) },
+                                onEqualizerClick = sheetActionHandlers.onNavigateToEqualizer
                             )
                         }
                     }

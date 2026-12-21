@@ -187,6 +187,38 @@ class MusicRepositoryImplTest {
     }
 
     @Test
+    fun `isLibraryEmpty is true when DAO existence check finds nothing`() = runTest(testDispatcher) {
+        every { mockMusicDao.hasAnySong(any(), any()) } returns flowOf(false)
+        assertTrue(musicRepository.isLibraryEmpty().first())
+        verify(exactly = 0) { mockMusicDao.getAllSongs(any(), any()) }
+    }
+
+    @Test
+    fun `isLibraryEmpty is false when a song exists under the directory filter`() = runTest(testDispatcher) {
+        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(setOf("/allowed/path"))
+        every { mockMusicDao.hasAnySong(any(), eq(true)) } returns flowOf(true)
+        assertEquals(false, musicRepository.isLibraryEmpty().first())
+        verify { mockMusicDao.hasAnySong(any<List<String>>(), eq(true)) }
+        verify(exactly = 0) { mockMusicDao.getAllSongs(any(), any()) }
+    }
+
+    @Test
+    fun `isLibraryEmpty is true when the directory filter excludes every song`() = runTest(testDispatcher) {
+        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(setOf("/allowed/path"))
+        // DAO applies the same filter as getAllSongs (id < 0 cloud songs pass);
+        // with every local song outside the allowed dirs it reports none.
+        every { mockMusicDao.hasAnySong(any(), eq(true)) } returns flowOf(false)
+        assertTrue(musicRepository.isLibraryEmpty().first())
+    }
+
+    @Test
+    fun `isLibraryEmpty is false when only a cloud song with negative id exists`() = runTest(testDispatcher) {
+        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(setOf("/allowed/path"))
+        every { mockMusicDao.hasAnySong(any(), eq(true)) } returns flowOf(true)
+        assertEquals(false, musicRepository.isLibraryEmpty().first())
+    }
+
+    @Test
     fun `getSongsByIdsOnce reads only the requested songs under the library's directory filter`() = runTest(testDispatcher) {
         // Many allowed folders: binding them next to each batch of ids would pass SQLite's limit.
         val allowedFolders = (1..600).map { "/music/folder$it" }
@@ -544,6 +576,24 @@ class MusicRepositoryImplTest {
                 mockSearchHistoryDao.insert(any())
             }
         }
+    }
+
+    @Test
+    fun `getSongsForArtist ignores group by album artist setting`() = runTest {
+        // Issues #292/#299: with the setting on, the artist page used to filter by album
+        // artist only. The DAO union query backs the page in both modes now.
+        every { mockUserPreferencesRepository.groupByAlbumArtistFlow } returns flowOf(true)
+        every { mockMusicDao.getSongsForArtist(101L) } returns flowOf(
+            listOf(
+                createSongEntity(1L, "Guest Track", "Artist 1", "Pop", "/music/1.mp3", "/music"),
+                createSongEntity(2L, "Own Track", "Artist 1", "Pop", "/music/2.mp3", "/music")
+            )
+        )
+
+        val songs = musicRepository.getSongsForArtist(101L).first()
+
+        assertEquals(listOf("1", "2"), songs.map { it.id })
+        verify(exactly = 1) { mockMusicDao.getSongsForArtist(101L) }
     }
 
     private fun createSongEntity(

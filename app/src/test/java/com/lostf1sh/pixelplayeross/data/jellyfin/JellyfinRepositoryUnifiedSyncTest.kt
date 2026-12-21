@@ -8,10 +8,12 @@ import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.JellyfinDao
 import com.lostf1sh.pixelplayeross.data.database.JellyfinSongEntity
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
+import com.lostf1sh.pixelplayeross.data.database.SongArtistCrossRef
 import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.database.SourceType
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinApiService
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistCredit
 import io.mockk.Runs
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -28,6 +30,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 class JellyfinRepositoryUnifiedSyncTest {
 
@@ -38,6 +42,12 @@ class JellyfinRepositoryUnifiedSyncTest {
     private val syncedSongs = slot<List<SongEntity>>()
     private val syncedArtists = slot<List<ArtistEntity>>()
     private val groupByAlbumArtist = MutableStateFlow(true)
+    private val artistDelimiters = MutableStateFlow(UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS)
+    private val crossRefs = slot<List<SongArtistCrossRef>>()
+
+    @TempDir
+    lateinit var creditsDir: File
+    private val artistCredits by lazy { JellyfinArtistCreditsStore(File(creditsDir, "credits.json")) }
     private val api: JellyfinApiService = mockk(relaxed = true)
 
     @Volatile
@@ -49,12 +59,16 @@ class JellyfinRepositoryUnifiedSyncTest {
 
     private fun repository(): JellyfinRepository {
         every { userPreferencesRepository.groupByAlbumArtistFlow } returns groupByAlbumArtist
+        userPreferencesRepository.stubDefaultArtistParsing()
+        every { userPreferencesRepository.artistDelimitersFlow } returns artistDelimiters
         every { userPreferencesRepository.jellyfinSyncFavoritesFlow } returns flowOf(false)
         coEvery { favoritesDao.getFavoriteSongIdsOnce() } returns emptyList()
         coEvery { musicDao.getAllJellyfinSongIds() } returns emptyList()
         coEvery { musicDao.getJellyfinSongCount() } answers { unifiedSongCount }
         coEvery {
-            musicDao.incrementalSyncMusicData(capture(syncedSongs), any(), capture(syncedArtists), any(), any())
+            musicDao.incrementalSyncMusicData(
+                capture(syncedSongs), any(), capture(syncedArtists), capture(crossRefs), any()
+            )
         } answers { unifiedSongCount = syncedSongs.captured.size }
         return JellyfinRepository(
             api = api,
@@ -65,6 +79,8 @@ class JellyfinRepositoryUnifiedSyncTest {
                 every { userPlaylistsFlow } returns flowOf(emptyList())
             },
             userPreferencesRepository = userPreferencesRepository,
+            artistCreditsStore = artistCredits,
+            playlistWriteBack = idleJellyfinPlaylistWriteBack(),
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -234,6 +250,59 @@ class JellyfinRepositoryUnifiedSyncTest {
         repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
 
         coVerify(exactly = 2) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `startup rebuild runs when the artist delimiters changed`() = runTest {
+        coEvery { jellyfinDao.getDistinctJellyfinSongs(any()) } returns listOf(
+            cachedSong("d1t1", "Alexander Hamilton", track = 1, disc = 1)
+        )
+        val repository = repository()
+        repository.syncUnifiedLibrarySongsFromJellyfin()
+
+        artistDelimiters.value = listOf(";")
+        repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
+
+        coVerify(exactly = 2) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `artists split like local tags, so unspaced band names stay whole`() = runTest {
+        coEvery { jellyfinDao.getDistinctJellyfinSongs(any()) } returns listOf(
+            cachedSong("acdc", "Thunderstruck", track = 1, disc = 1).copy(artist = "AC/DC", albumArtist = "AC/DC"),
+            cachedSong("duet", "Duet", track = 2, disc = 1).copy(artist = "Alice / Bob", albumArtist = null)
+        )
+        artistDelimiters.value = listOf("/", ",", "&")
+
+        repository().syncUnifiedLibrarySongsFromJellyfin()
+
+        assertThat(artistNamesOf("acdc")).containsExactly("AC/DC")
+        assertThat(artistNamesOf("duet")).containsExactly("Alice", "Bob").inOrder()
+    }
+
+    @Test
+    fun `the server's own artist list wins over its joined credit`() = runTest {
+        coEvery { jellyfinDao.getDistinctJellyfinSongs(any()) } returns listOf(
+            cachedSong("song", "Song", track = 1, disc = 1)
+                .copy(artist = "Tyler, The Creator, Kali Uchis", albumArtist = "Tyler, The Creator")
+        )
+        // Commas don't split here, so only the server's list tells the two artists apart.
+        artistDelimiters.value = listOf(";")
+        artistCredits.write(
+            mapOf("song" to CloudArtistCredit(artists = listOf("Tyler, The Creator", "Kali Uchis")))
+        )
+
+        repository().syncUnifiedLibrarySongsFromJellyfin()
+
+        assertThat(artistNamesOf("song")).containsExactly("Tyler, The Creator", "Kali Uchis").inOrder()
+        val song = syncedSongs.captured.single()
+        assertThat(syncedArtists.captured.single { it.id == song.albumArtistId }.name).isEqualTo("Tyler, The Creator")
+    }
+
+    private fun artistNamesOf(jellyfinId: String): List<String> {
+        val song = syncedSongs.captured.single { it.contentUriString == "jellyfin://$jellyfinId" }
+        val artistNames = syncedArtists.captured.associate { it.id to it.name }
+        return crossRefs.captured.filter { it.songId == song.id }.map { artistNames.getValue(it.artistId) }
     }
 
     @Test

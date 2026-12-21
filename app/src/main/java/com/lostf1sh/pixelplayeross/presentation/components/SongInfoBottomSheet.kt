@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.QueueMusic
 import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudDownload
@@ -158,6 +159,8 @@ fun SongInfoBottomSheet(
     val resolvedArtists by songInfoViewModel.resolvedArtists.collectAsStateWithLifecycle()
     val offlineDownload by songInfoViewModel.offlineDownload.collectAsStateWithLifecycle()
     val musicBrainzState by songInfoViewModel.musicBrainzState.collectAsStateWithLifecycle()
+    val excludedSongIds by songInfoViewModel.excludedSongIds.collectAsStateWithLifecycle()
+    val isExcludedFromMix = song.id in excludedSongIds
     val isCloudSong = remember(song.contentUriString) { CloudOfflineRepository.isCloudSong(song) }
     val offlineFilePath = offlineDownload?.takeIf {
         it.sourceUri == song.contentUriString && it.status == OfflineDownloadStatus.COMPLETE
@@ -697,6 +700,31 @@ fun SongInfoBottomSheet(
                                                 Icon(Icons.Rounded.Radio, contentDescription = null)
                                                 Spacer(Modifier.width(8.dp))
                                                 Text(stringResource(R.string.keep_playing_start_radio))
+                                            }
+                                        }
+
+                                        item {
+                                            val mixExclusionLabel = stringResource(
+                                                if (isExcludedFromMix) R.string.mix_include_song else R.string.mix_exclude_song
+                                            )
+                                            FilledTonalButton(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 66.dp),
+                                                colors = if (isExcludedFromMix) {
+                                                    ButtonDefaults.filledTonalButtonColors(
+                                                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                                                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                                    )
+                                                } else {
+                                                    ButtonDefaults.filledTonalButtonColors()
+                                                },
+                                                shape = CircleShape,
+                                                onClick = { songInfoViewModel.toggleSongMixExclusion(song) }
+                                            ) {
+                                                Icon(Icons.Rounded.Block, contentDescription = null)
+                                                Spacer(Modifier.width(8.dp))
+                                                Text(mixExclusionLabel)
                                             }
                                         }
 

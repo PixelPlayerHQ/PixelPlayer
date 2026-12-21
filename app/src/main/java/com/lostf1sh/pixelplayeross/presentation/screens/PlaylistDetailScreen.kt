@@ -191,6 +191,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.LibrarySortBottomShee
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.PlaylistShapeType
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylist
+import com.lostf1sh.pixelplayeross.data.jellyfin.playlist.JellyfinPlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -262,10 +263,12 @@ fun PlaylistDetailScreen(
     // Navidrome/Subsonic playlists of other users, and server smart playlists.
     val isReadOnlyServerPlaylist = currentPlaylist?.id in readOnlyServerPlaylistIds
     val isEditablePlaylist = !isFolderPlaylist && !isSmartPlaylist && !isReadOnlyServerPlaylist
-    val deletePlaylistConfirmBody = if (currentPlaylist?.id?.startsWith(NavidromePlaylistWriteBack.APP_PLAYLIST_PREFIX) == true) {
-        stringResource(R.string.subsonic_playlist_delete_confirm_body, currentPlaylist.name)
-    } else {
-        localDeleteConfirmBody
+    val deletePlaylistConfirmBody = when {
+        currentPlaylist?.id?.startsWith(NavidromePlaylistWriteBack.APP_PLAYLIST_PREFIX) == true ->
+            stringResource(R.string.subsonic_playlist_delete_confirm_body, currentPlaylist.name)
+        currentPlaylist?.id?.startsWith(JellyfinPlaylistWriteBack.APP_PLAYLIST_PREFIX) == true ->
+            stringResource(R.string.jellyfin_playlist_delete_confirm_body, currentPlaylist.name)
+        else -> localDeleteConfirmBody
     }
     val songsInPlaylist = uiState.currentPlaylistSongs
     val cloudSongsInPlaylist = remember(songsInPlaylist) {
@@ -1013,7 +1016,7 @@ fun PlaylistDetailScreen(
                                                 if (isSelectionMode) {
                                                     selection.toggle(selectionKey)
                                                 } else {
-                                                    playerViewModel.playSongs(
+                                                    playerViewModel.onSongListTapPlaySongs(
                                                         localReorderableSongs,
                                                         song,
                                                         currentPlaylist.name,

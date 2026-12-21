@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bluetooth auto play and the Play music tile -->
+    <string name="tile_play_music">Reproducir música</string>
+    <string name="setcat_bluetooth_autoplay_title">Reproducción automática por Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Empieza a reproducir música cuando se conecta un dispositivo de audio Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Qué reproducir al conectar Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Qué reproducir al conectar</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Reanudar la última cola</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Mezclar todas las canciones</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist no disponible (reanuda la última cola)</string>
+    <string name="setcat_qs_tile_section">Tile de Ajustes rápidos</string>
+    <string name="setcat_qs_tile_source_title">Qué reproduce el tile \"Reproducir música\"</string>
+    <string name="setcat_qs_tile_hint">Añade el tile \"Reproducir música\" desde el menú de edición de Ajustes rápidos. Tócalo para reproducir y vuelve a tocarlo para pausar.</string>
+</resources>

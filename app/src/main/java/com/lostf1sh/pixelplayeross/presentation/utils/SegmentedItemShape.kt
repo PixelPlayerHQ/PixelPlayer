@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.utils
 
 import android.os.Build
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -136,6 +137,34 @@ fun getSegmentedItemShape(
         else -> RoundedCornerShape(innerRadius)
     }
 }
+
+/**
+ * The start half of a segmented row shape: the row's start corners keep their radii and the
+ * end corners are square, for a full-bleed piece that occupies the start of the row (the
+ * album artwork in list view) and meets the next piece at a straight seam.
+ *
+ * Shaping each piece this way keeps the row's outer corners rounded even where the card's
+ * own outline clip drops a side (see [clipCardCornersFallback]): a square piece drawn to the
+ * row's edge would otherwise poke out past the corner the clip failed to cut.
+ */
+fun RoundedCornerShape.startHalfShape(): RoundedCornerShape = RoundedCornerShape(
+    topStart = topStart,
+    topEnd = CornerSize(0.dp),
+    bottomStart = bottomStart,
+    bottomEnd = CornerSize(0.dp)
+)
+
+/**
+ * The end half of a segmented row shape: the row's end corners keep their radii and the
+ * start corners are square, for a full-bleed piece that occupies the end of the row (the
+ * title panel in album list view). See [startHalfShape].
+ */
+fun RoundedCornerShape.endHalfShape(): RoundedCornerShape = RoundedCornerShape(
+    topStart = CornerSize(0.dp),
+    topEnd = topEnd,
+    bottomStart = CornerSize(0.dp),
+    bottomEnd = bottomEnd
+)
 
 /**
  * For a card that already clips to [shape]: clips its non-uniform corners (segmented first/last

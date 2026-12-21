@@ -61,6 +61,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtQuality
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
 import com.lostf1sh.pixelplayeross.data.preferences.restartsAtPosition
+import com.lostf1sh.pixelplayeross.data.preferences.SongTapAction
 import com.lostf1sh.pixelplayeross.data.preferences.SwipeToQueueAction
 import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
@@ -468,6 +469,20 @@ class PlayerViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = SwipeToQueueAction.OFF
         )
+
+    // Eagerly: the tap decision reads this value synchronously, with no UI subscriber guaranteed.
+    val songTapAction: StateFlow<SongTapAction> = userPreferencesRepository.songTapActionFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = SongTapAction.DEFAULT
+        )
+
+    /** A list tap waiting for the user to pick Play now / Play next / Add to queue (ASK setting). */
+    data class PendingSongTap(val song: Song, val playNow: () -> Unit)
+
+    private val _pendingSongTap = MutableStateFlow<PendingSongTap?>(null)
+    val pendingSongTap: StateFlow<PendingSongTap?> = _pendingSongTap.asStateFlow()
 
     val navBarCompactMode: StateFlow<Boolean> = userPreferencesRepository.navBarCompactModeFlow
         .stateIn(
@@ -1275,6 +1290,7 @@ class PlayerViewModel @Inject constructor(
     private var pendingPlaybackAction: (() -> Unit)? = null
     private var metadataProbeJob: Job? = null
     private var metadataProbeMediaId: String? = null
+    private val playbackAudioMetadataResolver = PlaybackAudioMetadataResolver()
 
     private val _playbackAudioMetadata = MutableStateFlow(PlaybackAudioMetadata())
     val playbackAudioMetadata: StateFlow<PlaybackAudioMetadata> = _playbackAudioMetadata.asStateFlow()
@@ -1450,6 +1466,24 @@ class PlayerViewModel @Inject constructor(
     }
 
 
+
+    /**
+     * Your Mix shuffle: plays the shown mix, or a random library sample when Home falls back to
+     * the library ([fromLibrary]), never songs or albums excluded from mixes.
+     */
+    fun shuffleYourMix(songs: List<Song>, queueName: String, fromLibrary: Boolean) {
+        viewModelScope.launch {
+            val source = if (fromLibrary) {
+                musicRepository.getRandomSongs(limit = QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT)
+            } else {
+                songs
+            }
+            val eligible = dailyMixStateHolder.eligibleMixSongs(source)
+            if (eligible.isNotEmpty()) {
+                playSongsShuffled(eligible, queueName, startAtZero = true)
+            }
+        }
+    }
 
     fun shuffleAllSongs(queueName: String = context.getString(R.string.queue_name_all_songs_shuffled)) {
         Timber.tag("ShuffleDebug").d("shuffleAllSongs called.")
@@ -2524,6 +2558,7 @@ class PlayerViewModel @Inject constructor(
         metadataProbeJob?.cancel()
         metadataProbeJob = null
         metadataProbeMediaId = null
+        playbackAudioMetadataResolver.reset()
         _playbackAudioMetadata.value = PlaybackAudioMetadata()
     }
 
@@ -2539,50 +2574,28 @@ class PlayerViewModel @Inject constructor(
         _playbackAudioMetadata.value = PlaybackAudioMetadata(mediaId = mediaId)
     }
 
-    private fun extractBitDepthFromPcmEncoding(pcmEncoding: Int): Int? {
-        return when (pcmEncoding) {
-            C.ENCODING_PCM_8BIT -> 8
-            C.ENCODING_PCM_16BIT -> 16
-            C.ENCODING_PCM_24BIT -> 24
-            C.ENCODING_PCM_32BIT -> 32
-            C.ENCODING_PCM_FLOAT -> 32
-            else -> null
-        }
-    }
-
-    private fun refreshPlaybackAudioMetadata(player: Player, tracks: Tracks = player.currentTracks) {
+    /**
+     * [tracksReported] marks [tracks] as reported for the current item (tracks-changed event or a
+     * fresh controller snapshot). Other refreshes only reuse tracks already reported for that item.
+     */
+    private fun refreshPlaybackAudioMetadata(
+        player: Player,
+        tracks: Tracks = player.currentTracks,
+        tracksReported: Boolean = false
+    ) {
         runCatching {
             val mediaId = player.currentMediaItem?.mediaId
             if (mediaId == null) {
                 resetPlaybackAudioMetadata()
                 return@runCatching
             }
+            if (tracksReported) playbackAudioMetadataResolver.onTracksReported(mediaId)
 
-            val selectedAudioFormat = tracks.groups
-                .asSequence()
-                .filter { it.type == C.TRACK_TYPE_AUDIO }
-                .flatMap { group ->
-                    (0 until group.length)
-                        .asSequence()
-                        .filter { index -> group.isTrackSelected(index) }
-                        .map { index -> group.getTrackFormat(index) }
-                }
-                .firstOrNull()
-
-            val current = _playbackAudioMetadata.value.takeIf { it.mediaId == mediaId }
-            val metadata = PlaybackAudioMetadata(
+            val metadata = playbackAudioMetadataResolver.resolve(
                 mediaId = mediaId,
-                mimeType = selectedAudioFormat?.sampleMimeType
-                    ?: selectedAudioFormat?.containerMimeType
-                    ?: current?.mimeType,
-                bitrate = selectedAudioFormat?.bitrate?.takeIf { it > 0 }
-                    ?: current?.bitrate,
-                sampleRate = selectedAudioFormat?.sampleRate?.takeIf { it > 0 }
-                    ?: current?.sampleRate,
-                channelCount = selectedAudioFormat?.channelCount?.takeIf { it > 0 } ?: current?.channelCount,
-                bitDepth = selectedAudioFormat?.pcmEncoding?.let(::extractBitDepthFromPcmEncoding) ?: current?.bitDepth
+                tracks = tracks,
+                current = _playbackAudioMetadata.value
             )
-
             _playbackAudioMetadata.value = metadata
             maybeProbeMissingPlaybackAudioMetadata(player, metadata)
         }.onFailure { throwable ->
@@ -2718,7 +2731,7 @@ class PlayerViewModel @Inject constructor(
             )
         }
         preparePlaybackAudioMetadataForMedia(playerCtrl.currentMediaItem?.mediaId)
-        refreshPlaybackAudioMetadata(playerCtrl)
+        refreshPlaybackAudioMetadata(playerCtrl, tracksReported = true)
 
         updateCurrentPlaybackQueueFromPlayer(playerCtrl)
 
@@ -2931,7 +2944,7 @@ class PlayerViewModel @Inject constructor(
                 }
             }
             override fun onTracksChanged(tracks: Tracks) {
-                refreshPlaybackAudioMetadata(playerCtrl, tracks)
+                refreshPlaybackAudioMetadata(playerCtrl, tracks, tracksReported = true)
             }
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                 syncDisplayedMediaItemIfChanged(playerCtrl)
@@ -3613,6 +3626,98 @@ class PlayerViewModel @Inject constructor(
     private fun parseFileUriPath(uriString: String): String? {
         val uri = runCatching { Uri.parse(uriString) }.getOrNull() ?: return null
         return uri.takeIf { it.scheme == "file" }?.path?.takeIf { it.isNotBlank() }
+    }
+
+    /**
+     * Entry point for tapping a song in a list. When another song is loaded
+     * (playing or paused) the Song tap action setting decides; otherwise, and
+     * when tapping the current song, [playNow] runs exactly as before.
+     * Play all/Shuffle, the song menu Play button and the player queue do not
+     * come through here and stay unchanged.
+     */
+    private fun handleSongListTap(song: Song, playNow: () -> Unit) {
+        // A finished or idle queue still reports its last song as current, but
+        // there is no session left to protect: play the tap as before.
+        val playbackState = mediaController?.playbackState
+        val hasActiveSession = playbackState != null &&
+            playbackState != Player.STATE_ENDED &&
+            playbackState != Player.STATE_IDLE
+        val action = songTapAction.value.effectiveFor(
+            tappedSongId = song.id,
+            currentSongId = stablePlayerState.value.currentSong?.id,
+            hasActiveSession = hasActiveSession
+        )
+        performSongTapAction(action, song, playNow)
+    }
+
+    private fun performSongTapAction(action: SongTapAction, song: Song, playNow: () -> Unit) {
+        when (action) {
+            SongTapAction.PLAY_NOW -> playNow()
+            SongTapAction.PLAY_NEXT -> {
+                addSongNextToQueue(song)
+                sendToast(context.getString(R.string.toast_playing_next))
+            }
+            SongTapAction.ADD_TO_QUEUE -> {
+                addSongToQueue(song)
+                sendToast(context.getString(R.string.toast_added_to_queue))
+            }
+            SongTapAction.ASK -> _pendingSongTap.value = PendingSongTap(song, playNow)
+        }
+    }
+
+    fun onSongListTap(
+        song: Song,
+        contextSongs: List<Song>,
+        queueName: String = "Current Context",
+        isVoluntaryPlay: Boolean = true,
+        playlistId: String? = null
+    ) {
+        handleSongListTap(song) {
+            showAndPlaySong(song, contextSongs, queueName, isVoluntaryPlay, playlistId = playlistId)
+        }
+    }
+
+    /** Library list tap: decides before the full queue is built asynchronously. */
+    fun onSongListTapFromLibrary(
+        song: Song,
+        queueName: String = context.getString(R.string.tab_library),
+        isVoluntaryPlay: Boolean = true
+    ) {
+        handleSongListTap(song) { showAndPlaySongFromLibrary(song, queueName, isVoluntaryPlay) }
+    }
+
+    /** Favorites list tap: decides before the full queue is built asynchronously. */
+    fun onSongListTapFromFavorites(
+        song: Song,
+        queueName: String = context.getString(R.string.queue_name_liked_songs),
+        isVoluntaryPlay: Boolean = true
+    ) {
+        handleSongListTap(song) { showAndPlaySongFromFavorites(song, queueName, isVoluntaryPlay) }
+    }
+
+    /** List tap on surfaces that call [playSongs] directly (Playlist, Recently Played, Home). */
+    fun onSongListTapPlaySongs(
+        songsToPlay: List<Song>,
+        startSong: Song,
+        queueName: String = "None",
+        playlistId: String? = null
+    ) {
+        handleSongListTap(startSong) { playSongs(songsToPlay, startSong, queueName, playlistId) }
+    }
+
+    /** Search result tap: Play now keeps continuous search playback ([showAndPlaySearchSong]). */
+    fun onSearchSongTap(song: Song, results: List<Song>, queueName: String) {
+        handleSongListTap(song) { showAndPlaySearchSong(song, results, queueName) }
+    }
+
+    fun resolvePendingSongTap(action: SongTapAction) {
+        val pending = _pendingSongTap.value ?: return
+        _pendingSongTap.value = null
+        if (action != SongTapAction.ASK) performSongTapAction(action, pending.song, pending.playNow)
+    }
+
+    fun dismissPendingSongTap() {
+        _pendingSongTap.value = null
     }
 
     /** Queues [song] the way the swipe-to-queue setting says, and confirms it with a toast. */

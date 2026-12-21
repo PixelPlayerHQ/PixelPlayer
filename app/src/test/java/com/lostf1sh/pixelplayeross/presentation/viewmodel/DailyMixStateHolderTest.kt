@@ -2,6 +2,8 @@ package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
 import com.lostf1sh.pixelplayeross.data.DailyMixManager
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.MixExclusions
+import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import io.mockk.coEvery
@@ -18,6 +20,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
@@ -33,6 +36,7 @@ class DailyMixStateHolderTest {
     private val preferences = mockk<UserPreferencesRepository>(relaxed = true)
     private val musicRepository = mockk<MusicRepository>(relaxed = true)
     private val dailyMixManager = mockk<DailyMixManager>(relaxed = true)
+    private val mixPreferences = mockk<MixPreferences>(relaxed = true)
     private val favorites = flowOf(emptySet<String>())
 
     @Volatile
@@ -52,7 +56,96 @@ class DailyMixStateHolderTest {
             val ids = firstArg<List<String>>()
             flowOf(library.filter { it.id in ids })
         }
-        return DailyMixStateHolder(dailyMixManager, preferences, musicRepository)
+        coEvery { mixPreferences.mixExclusions() } returns MixExclusions()
+        every { mixPreferences.mixExclusionsFlow } returns flowOf(MixExclusions())
+        return DailyMixStateHolder(dailyMixManager, preferences, musicRepository, mixPreferences)
+    }
+
+    @Test
+    fun `generation filters excluded songs and albums before ranking`() = runTest {
+        val owner = CoroutineScope(Dispatchers.Default + Job())
+        val holder = holder(System.currentTimeMillis(), listOf("a"), listOf(song("a")))
+        coEvery { mixPreferences.mixExclusions() } returns MixExclusions(setOf("b"), setOf(2L))
+        coEvery { musicRepository.getAllSongsOnce() } returns
+            listOf(song("a"), song("b"), song("c").copy(albumId = 2L))
+        coEvery { dailyMixManager.generateDailyMix(any(), any(), any(), any()) } returns listOf(song("a"))
+        coEvery { dailyMixManager.generateYourMix(any(), any(), any()) } returns listOf(song("a"))
+        holder.initialize(owner)
+        holder.updateDailyMix(favorites)
+        coVerify(timeout = 5_000) {
+            dailyMixManager.generateDailyMix(match { it.map(Song::id) == listOf("a") }, any(), any(), any())
+            dailyMixManager.generateYourMix(match { it.map(Song::id) == listOf("a") }, any(), any())
+        }
+        owner.cancel()
+    }
+
+    @Test
+    fun `excluding a song removes it from the shown mix at once`() = runTest {
+        val owner = CoroutineScope(Dispatchers.Default + Job())
+        val holder = holder(System.currentTimeMillis(), listOf("a", "b"), listOf(song("a"), song("b")))
+        val exclusions = MutableStateFlow(MixExclusions())
+        every { mixPreferences.mixExclusionsFlow } returns exclusions
+        holder.initialize(owner)
+        holder.setDailyMixSongs(listOf(song("a"), song("b")))
+        exclusions.value = MixExclusions(songIds = setOf("b"))
+        val deadline = System.currentTimeMillis() + 5_000
+        while (holder.dailyMixSongs.value.map { it.id } != listOf("a") &&
+            System.currentTimeMillis() < deadline
+        ) Thread.sleep(20)
+        assertEquals(listOf("a"), holder.dailyMixSongs.value.map { it.id })
+        coVerify(timeout = 5_000) { preferences.saveDailyMixSongIds(listOf("a")) }
+        owner.cancel()
+    }
+
+    @Test
+    fun `exclusions keep applying after the owner hands the holder back`() = runTest {
+        val previousOwner = CoroutineScope(Dispatchers.Default + Job())
+        val currentOwner = CoroutineScope(Dispatchers.Default + Job())
+        val holder = holder(System.currentTimeMillis(), listOf("a", "b"), listOf(song("a"), song("b")))
+        val exclusions = MutableStateFlow(MixExclusions())
+        every { mixPreferences.mixExclusionsFlow } returns exclusions
+        holder.initialize(previousOwner)
+        holder.initialize(currentOwner)
+        holder.setDailyMixSongs(listOf(song("a"), song("b")))
+        currentOwner.cancel()
+        holder.onCleared(currentOwner)
+        exclusions.value = MixExclusions(songIds = setOf("b"))
+        val deadline = System.currentTimeMillis() + 5_000
+        while (holder.dailyMixSongs.value.map { it.id } != listOf("a") &&
+            System.currentTimeMillis() < deadline
+        ) Thread.sleep(20)
+        assertEquals(listOf("a"), holder.dailyMixSongs.value.map { it.id })
+        previousOwner.cancel()
+    }
+
+    @Test
+    fun `regenerating with nothing eligible clears both mixes and their saved ids`() = runTest {
+        val owner = CoroutineScope(Dispatchers.Default + Job())
+        val holder = holder(System.currentTimeMillis(), listOf("a"), listOf(song("a")))
+        coEvery { mixPreferences.mixExclusions() } returns MixExclusions(albumIds = setOf(1L))
+        coEvery { musicRepository.getAllSongsOnce() } returns listOf(song("a"))
+        holder.initialize(owner)
+        holder.setDailyMixSongs(listOf(song("a")))
+        holder.updateDailyMix(favorites)
+        val deadline = System.currentTimeMillis() + 5_000
+        while (holder.dailyMixSongs.value.isNotEmpty() && System.currentTimeMillis() < deadline) {
+            Thread.sleep(20)
+        }
+        assertTrue(holder.dailyMixSongs.value.isEmpty())
+        assertTrue(holder.yourMixSongs.value.isEmpty())
+        coVerify(timeout = 5_000) { preferences.saveDailyMixSongIds(emptyList()) }
+        coVerify(timeout = 5_000) { preferences.saveYourMixSongIds(emptyList()) }
+        owner.cancel()
+    }
+
+    @Test
+    fun `eligible mix songs drop excluded songs and albums for shuffle`() = runTest {
+        val holder = holder(System.currentTimeMillis(), emptyList(), emptyList())
+        coEvery { mixPreferences.mixExclusions() } returns MixExclusions(setOf("b"), setOf(2L))
+        val eligible = holder.eligibleMixSongs(
+            listOf(song("a"), song("b"), song("c").copy(albumId = 2L))
+        )
+        assertEquals(listOf("a"), eligible.map { it.id })
     }
 
     @Test

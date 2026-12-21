@@ -25,7 +25,11 @@ data class JellyfinSong(
     val size: Long? = null,
     val playCount: Int = 0,
     val isFavorite: Boolean = false,
-    val dateAdded: Long = 0L
+    val dateAdded: Long = 0L,
+    /** The server's `Artists`, one entry per artist; [artist] joins them for display. */
+    val artists: List<String> = emptyList(),
+    /** The server's `AlbumArtists` names, one entry per artist. */
+    val albumArtists: List<String> = emptyList()
 ) : Parcelable {
     companion object {
         fun empty() = JellyfinSong(

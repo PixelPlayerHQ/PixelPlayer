@@ -77,6 +77,38 @@ class EqualizerViewModelTest {
     }
 
     @Test
+    fun `picking a preset that shapes the sound turns the equalizer on`() = runTest(dispatcher) {
+        preferences.setEqualizerCustomBands(List(10) { 0 })
+        preferences.setEqualizerPreset("flat")
+        val viewModel = viewModel()
+        assertFalse(viewModel.uiState.value.isEnabled)
+
+        viewModel.selectPreset(EqualizerPreset.FLAT)
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isEnabled)
+
+        // Custom resolves to the stored draft; a flat draft stays silent.
+        viewModel.selectPreset(EqualizerPreset.custom(draft))
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.isEnabled)
+
+        viewModel.selectPreset(EqualizerPreset.ROCK)
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isEnabled)
+        assertTrue(preferences.equalizerEnabledFlow.first())
+    }
+
+    @Test
+    fun `picking Custom with a shaped draft turns the equalizer on`() = runTest(dispatcher) {
+        preferences.setEqualizerCustomBands(draft)
+        val viewModel = viewModel()
+
+        viewModel.selectPreset(EqualizerPreset.custom(List(10) { 0 }))
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.isEnabled)
+    }
+
+    @Test
     fun `a custom edit still waiting to be stored survives switching presets`() = runTest(dispatcher) {
         preferences.setEqualizerCustomBands(draft)
         preferences.setEqualizerPreset("custom")

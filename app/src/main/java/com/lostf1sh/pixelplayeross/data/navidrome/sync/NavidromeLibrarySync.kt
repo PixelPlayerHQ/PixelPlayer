@@ -4,6 +4,7 @@ import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.toEntity
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
+import com.lostf1sh.pixelplayeross.data.stream.cloudArtistCreditOf
 import kotlinx.coroutines.CancellationException
 import timber.log.Timber
 
@@ -48,7 +49,10 @@ internal class NavidromeLibrarySync(
         val state = stateStore.read(serverKey)
         val fingerprint = readNavidromeLibraryFingerprint(api, capabilities, folderIds, state.libraryFingerprint)
         val cachedSongCount = dao.getLibrarySongCountOnce()
-        if (!force && isNavidromeLibraryUnchanged(state, fingerprint, cachedSongCount)) {
+        // A cache from before artist lists were recorded needs one pass to record them.
+        if (!force && stateStore.hasArtistCredits(serverKey) &&
+            isNavidromeLibraryUnchanged(state, fingerprint, cachedSongCount)
+        ) {
             Timber.d("$TAG: Library unchanged since the last catalog pass")
             return Outcome.Unchanged(cachedSongCount)
         }
@@ -75,7 +79,19 @@ internal class NavidromeLibrarySync(
 
         val now = System.currentTimeMillis()
         val entities = catalog.songs.map { it.toEntity(NavidromeRepository.LIBRARY_PLAYLIST_ID, now) }
-        songCacheLock.write(serverKey) { dao.replaceLibrarySongs(entities) }
+        val artistCredits = catalog.songs.mapNotNull { song ->
+            cloudArtistCreditOf(
+                artist = song.artist,
+                albumArtist = song.albumArtist,
+                artists = song.artists.map { it.name },
+                albumArtists = song.albumArtists.map { it.name }
+            )?.let { song.id to it }
+        }.toMap()
+        songCacheLock.write(serverKey) {
+            dao.replaceLibrarySongs(entities)
+            // Under the same revision bump as the rows they describe.
+            stateStore.writeArtistCredits(serverKey, artistCredits)
+        }
         if (songCacheLock.isCurrentAccount(serverKey)) {
             stateStore.update(serverKey) {
                 it.copy(libraryFingerprint = fingerprint, catalogComplete = true, librarySongCount = entities.size)

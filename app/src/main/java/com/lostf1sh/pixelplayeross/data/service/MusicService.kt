@@ -31,12 +31,15 @@ import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
 import androidx.media3.session.SessionError
 import androidx.media3.session.SessionResult
+import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
@@ -53,6 +56,14 @@ import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoCategory
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoLibraryAccess
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoMediaBrowseTree
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoMediaIds
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoNode
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoPage
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoSearchCache
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoVoiceRequest
 import com.lostf1sh.pixelplayeross.data.service.player.AudioDecoderPolicy
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
 import com.lostf1sh.pixelplayeross.data.service.player.FadingPlayer
@@ -181,7 +192,7 @@ suspend fun loadArtworkBytesViaCoil(context: Context, uri: Uri): ByteArray? {
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
-class MusicService : MediaSessionService() {
+class MusicService : MediaLibraryService() {
 
     @Inject
     lateinit var engine: DualPlayerEngine
@@ -210,6 +221,8 @@ class MusicService : MediaSessionService() {
     @Inject
     lateinit var sleepTimerSession: SleepTimerSession
     @Inject
+    lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
+    @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
 
@@ -235,7 +248,9 @@ class MusicService : MediaSessionService() {
     }
 
     private var favoriteSongIds = emptySet<String>()
-    private var mediaSession: MediaSession? = null
+    private var mediaSession: MediaLibrarySession? = null
+    private val autoSearchCache = AutoSearchCache<MediaItem>()
+    private var playbackRestoreJob: Job? = null
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var keepPlayingInBackground = true
     private var isManualShuffleEnabled = false
@@ -531,7 +546,7 @@ class MusicService : MediaSessionService() {
             }
         }
 
-        val callback = object : MediaSession.Callback {
+        val callback = object : MediaLibrarySession.Callback {
             override fun onConnect(
                 session: MediaSession,
                 controller: MediaSession.ControllerInfo
@@ -711,15 +726,147 @@ class MusicService : MediaSessionService() {
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
 
+            override fun onGetLibraryRoot(
+                session: MediaLibrarySession,
+                browser: MediaSession.ControllerInfo,
+                params: LibraryParams?
+            ): ListenableFuture<LibraryResult<MediaItem>> {
+                if (!canBrowseLibrary(browser)) return libraryAccessDenied()
+                val childLimit = params?.extras
+                    ?.getInt(MediaConstants.EXTRAS_KEY_ROOT_CHILDREN_LIMIT, 0)
+                    ?.takeIf { it > 0 }
+                val rootExtras = Bundle().apply {
+                    putInt(
+                        MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE,
+                        MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
+                    )
+                    putInt(
+                        MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE,
+                        MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
+                    )
+                }
+                return Futures.immediateFuture(
+                    LibraryResult.ofItem(
+                        autoMediaBrowseTree.rootItem(childLimit),
+                        LibraryParams.Builder().setExtras(rootExtras).build()
+                    )
+                )
+            }
+
+            override fun onGetChildren(
+                session: MediaLibrarySession,
+                browser: MediaSession.ControllerInfo,
+                parentId: String,
+                page: Int,
+                pageSize: Int,
+                params: LibraryParams?
+            ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+                if (!canBrowseLibrary(browser)) return libraryAccessDenied()
+                return serviceScope.future {
+                    try {
+                        val children = autoMediaBrowseTree.children(parentId, AutoPage.of(page, pageSize))
+                            ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+                        grantArtworkUriPermissions(browser.packageName, children)
+                        LibraryResult.ofItemList(children, params)
+                    } catch (e: Exception) {
+                        Timber.tag(TAG).e(e, "onGetChildren failed for parentId=%s", parentId)
+                        LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+                    }
+                }
+            }
+
+            override fun onGetItem(
+                session: MediaLibrarySession,
+                browser: MediaSession.ControllerInfo,
+                mediaId: String
+            ): ListenableFuture<LibraryResult<MediaItem>> {
+                if (!canBrowseLibrary(browser)) return libraryAccessDenied()
+                return serviceScope.future {
+                    try {
+                        val item = autoMediaBrowseTree.item(mediaId)
+                            ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+                        grantArtworkUriPermissions(browser.packageName, listOf(item))
+                        LibraryResult.ofItem(item, null)
+                    } catch (e: Exception) {
+                        Timber.tag(TAG).e(e, "onGetItem failed for mediaId=%s", mediaId)
+                        LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+                    }
+                }
+            }
+
+            override fun onSearch(
+                session: MediaLibrarySession,
+                browser: MediaSession.ControllerInfo,
+                query: String,
+                params: LibraryParams?
+            ): ListenableFuture<LibraryResult<Void>> {
+                if (!canBrowseLibrary(browser)) return libraryAccessDenied()
+                return serviceScope.future {
+                    val results = try {
+                        autoMediaBrowseTree.search(query)
+                    } catch (e: Exception) {
+                        Timber.tag(TAG).e(e, "Library search failed")
+                        emptyList()
+                    }
+                    autoSearchCache.put(browserKey(browser), query, results)
+                    // Browsers only read results after this notification, Android Auto included.
+                    withContext(Dispatchers.Main) {
+                        session.notifySearchResultChanged(browser, query, results.size, params)
+                    }
+                    LibraryResult.ofVoid()
+                }
+            }
+
+            override fun onGetSearchResult(
+                session: MediaLibrarySession,
+                browser: MediaSession.ControllerInfo,
+                query: String,
+                page: Int,
+                pageSize: Int,
+                params: LibraryParams?
+            ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
+                if (!canBrowseLibrary(browser)) return libraryAccessDenied()
+                return serviceScope.future {
+                    try {
+                        val key = browserKey(browser)
+                        val results = autoSearchCache.get(key, query)
+                            ?: autoMediaBrowseTree.search(query).also { autoSearchCache.put(key, query, it) }
+                        val pageItems = AutoPage.of(page, pageSize).slice(results)
+                        grantArtworkUriPermissions(browser.packageName, pageItems)
+                        LibraryResult.ofItemList(pageItems, params)
+                    } catch (e: Exception) {
+                        Timber.tag(TAG).e(e, "onGetSearchResult failed")
+                        LibraryResult.ofError(SessionError.ERROR_UNKNOWN)
+                    }
+                }
+            }
+
+            override fun onPlaybackResumption(
+                mediaSession: MediaSession,
+                controller: MediaSession.ControllerInfo,
+                isForPlayback: Boolean
+            ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+                val restoreJob = playbackRestoreJob
+                return serviceScope.future {
+                    // The restore started in onCreate also brings back repeat and shuffle.
+                    restoreJob?.join()
+                    val resumption = buildPlaybackResumption()
+                        ?: throw UnsupportedOperationException("No saved queue to resume")
+                    grantArtworkUriPermissions(controller.packageName, resumption.mediaItems)
+                    resumption
+                }
+            }
+
             override fun onAddMediaItems(
                 mediaSession: MediaSession,
                 controller: MediaSession.ControllerInfo,
                 mediaItems: MutableList<MediaItem>
             ): ListenableFuture<MutableList<MediaItem>> {
                 return serviceScope.future {
-                    resolveMediaItemsByIds(
+                    resolveRequestedItems(
                         requestedItems = mediaItems,
-                        exposeInternalArtwork = controller.packageName == packageName
+                        exposeInternalArtwork = controller.packageName == packageName,
+                        allowLibraryRequests = canBrowseLibrary(controller)
                     ).also { resolvedItems ->
                         grantArtworkUriPermissions(
                             controller.packageName,
@@ -737,9 +884,27 @@ class MusicService : MediaSessionService() {
                 startPositionMs: Long
             ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
                 return serviceScope.future {
-                    val resolvedItems = resolveMediaItemsByIds(
+                    val exposeInternalArtwork = controller.packageName == packageName
+                    val allowLibraryRequests = canBrowseLibrary(controller)
+                    // A single browsed song or folder, or a voice request, plays with its folder
+                    // or search results as the queue.
+                    val libraryRequest = mediaItems.singleOrNull()
+                        ?.takeIf { allowLibraryRequests && isLibraryRequest(it) }
+                    if (libraryRequest != null) {
+                        val queue = resolveLibraryQueue(libraryRequest)
+                            ?: throw IllegalArgumentException("Nothing to play for this request")
+                        val queueItems = buildQueueItems(queue.songs, exposeInternalArtwork)
+                        grantArtworkUriPermissions(controller.packageName, queueItems)
+                        return@future MediaSession.MediaItemsWithStartPosition(
+                            queueItems,
+                            queue.startIndex,
+                            startPositionMs
+                        )
+                    }
+                    val resolvedItems = resolveRequestedItems(
                         requestedItems = mediaItems,
-                        exposeInternalArtwork = controller.packageName == packageName
+                        exposeInternalArtwork = exposeInternalArtwork,
+                        allowLibraryRequests = allowLibraryRequests
                     )
                     grantArtworkUriPermissions(
                         controller.packageName,
@@ -761,8 +926,7 @@ class MusicService : MediaSessionService() {
         val initialSessionPlayer = wrapSessionPlayer(engine.masterPlayer).also {
             it.addListener(playerListener)
         }
-        mediaSession = MediaSession.Builder(this, initialSessionPlayer)
-            .setCallback(callback)
+        mediaSession = MediaLibrarySession.Builder(this, initialSessionPlayer, callback)
             .setSessionActivity(getOpenAppPendingIntent())
             .setBitmapLoader(CoilBitmapLoader(this, serviceScope))
             .build()
@@ -780,7 +944,7 @@ class MusicService : MediaSessionService() {
                 }
             }
         }
-        serviceScope.launch {
+        playbackRestoreJob = serviceScope.launch {
             restorePlaybackQueueSnapshotIfNeeded()
             mediaSession?.let { refreshMediaSessionUi(it) }
             requestWidgetFullUpdate(force = true)
@@ -802,6 +966,9 @@ class MusicService : MediaSessionService() {
                         mediaSession?.let { refreshMediaSessionUi(it) }
                         requestWidgetFullUpdate(force = true)
                     }
+                }
+                if (oldIds != ids) {
+                    mediaSession?.notifyChildrenChanged(AutoCategory.FAVORITES.mediaId, ids.size, null)
                 }
             }
         }
@@ -980,7 +1147,7 @@ class MusicService : MediaSessionService() {
         return startCommandResult
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = mediaSession
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val session = mediaSession
@@ -1573,14 +1740,7 @@ class MusicService : MediaSessionService() {
             return
         }
 
-        val resolvedIndex = when {
-            snapshot.currentIndex in restoredItems.indices -> snapshot.currentIndex
-            !snapshot.currentMediaId.isNullOrBlank() -> {
-                restoredItems.indexOfFirst { it.mediaId == snapshot.currentMediaId }
-                    .takeIf { it >= 0 } ?: 0
-            }
-            else -> 0
-        }
+        val resolvedIndex = snapshotStartIndex(snapshot, restoredItems)
 
         val preparedItems = restoredItems.toMutableList()
         preparedItems.getOrNull(resolvedIndex)?.let { currentItem ->
@@ -1633,6 +1793,30 @@ class MusicService : MediaSessionService() {
             shouldRestorePlaying
         )
         schedulePlaybackSnapshotPersist(immediate = true)
+    }
+
+    private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int =
+        when {
+            snapshot.currentIndex in restoredItems.indices -> snapshot.currentIndex
+            !snapshot.currentMediaId.isNullOrBlank() -> {
+                restoredItems.indexOfFirst { it.mediaId == snapshot.currentMediaId }
+                    .takeIf { it >= 0 } ?: 0
+            }
+            else -> 0
+        }
+
+    /** The saved queue, for system media resumption and Play on a stopped session. */
+    private suspend fun buildPlaybackResumption(): MediaSession.MediaItemsWithStartPosition? {
+        val snapshot = runCatching {
+            userPreferencesRepository.getPlaybackQueueSnapshotOnce()
+        }.getOrNull() ?: return null
+        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        if (restoredItems.isEmpty()) return null
+        return MediaSession.MediaItemsWithStartPosition(
+            restoredItems,
+            snapshotStartIndex(snapshot, restoredItems),
+            snapshot.currentPositionMs.coerceAtLeast(0L)
+        )
     }
 
     private fun buildMediaItemFromSnapshot(snapshotItem: PlaybackQueueItemSnapshot): MediaItem? {
@@ -2474,6 +2658,71 @@ class MusicService : MediaSessionService() {
             }.toMutableList()
         )
     }
+
+    /** A browse-tree id or a voice search ("play …"), as opposed to a plain library song id. */
+    private fun isLibraryRequest(item: MediaItem): Boolean =
+        AutoMediaIds.isTreeId(item.mediaId) ||
+            (item.mediaId.isBlank() && item.requestMetadata.searchQuery != null)
+
+    private suspend fun resolveLibraryQueue(item: MediaItem) =
+        if (AutoMediaIds.isTreeId(item.mediaId)) {
+            autoMediaBrowseTree.queueFor(item.mediaId)
+        } else {
+            item.requestMetadata.searchQuery?.let { query ->
+                autoMediaBrowseTree.voiceQueue(AutoVoiceRequest.from(query, item.requestMetadata.extras))
+            }
+        }
+
+    private fun buildQueueItems(songs: List<Song>, exposeInternalArtwork: Boolean): MutableList<MediaItem> =
+        songs.mapTo(ArrayList(songs.size)) { song ->
+            if (exposeInternalArtwork) {
+                MediaItemBuilder.build(song)
+            } else {
+                MediaItemBuilder.buildForExternalController(this, song)
+            }
+        }
+
+    private fun canBrowseLibrary(controller: MediaSession.ControllerInfo): Boolean =
+        AutoLibraryAccess.canBrowseLibrary(controller.packageName, controller.isTrusted, packageName)
+
+    private fun <T : Any> libraryAccessDenied(): ListenableFuture<LibraryResult<T>> =
+        Futures.immediateFuture(LibraryResult.ofError<T>(SessionError.ERROR_PERMISSION_DENIED))
+
+    /**
+     * Resolves requested items by id. With [allowLibraryRequests], a song browsed inside a
+     * folder resolves to that song alone and a browsed folder or voice request expands to its
+     * songs; a request that matches nothing is dropped. Without it, items resolve by plain id only.
+     */
+    private suspend fun resolveRequestedItems(
+        requestedItems: List<MediaItem>,
+        exposeInternalArtwork: Boolean,
+        allowLibraryRequests: Boolean,
+    ): TrustedMediaItemsResolution {
+        if (!allowLibraryRequests || requestedItems.none(::isLibraryRequest)) {
+            return resolveMediaItemsByIds(requestedItems, exposeInternalArtwork)
+        }
+        val mediaItems = ArrayList<MediaItem>(requestedItems.size)
+        val trustedArtworkGrantItems = ArrayList<MediaItem>(requestedItems.size)
+        requestedItems.forEach { item ->
+            val browsedSong = (AutoMediaIds.parse(item.mediaId) as? AutoNode.Track)
+                ?.takeIf { it.songId != item.mediaId }
+            if (browsedSong == null && isLibraryRequest(item)) {
+                val queue = resolveLibraryQueue(item) ?: return@forEach
+                val queueItems = buildQueueItems(queue.songs, exposeInternalArtwork)
+                mediaItems += queueItems
+                trustedArtworkGrantItems += queueItems
+            } else {
+                val songItem = browsedSong?.let { item.buildUpon().setMediaId(it.songId).build() } ?: item
+                val resolution = resolveMediaItemsByIds(listOf(songItem), exposeInternalArtwork)
+                mediaItems += resolution.mediaItems
+                trustedArtworkGrantItems += resolution.trustedArtworkGrantItems
+            }
+        }
+        return TrustedMediaItemsResolution(mediaItems, trustedArtworkGrantItems)
+    }
+
+    private fun browserKey(browser: MediaSession.ControllerInfo): String =
+        "${browser.packageName}:${browser.uid}"
 
     /**
      * Custom session commands mutate app state, so they are limited to our own controllers

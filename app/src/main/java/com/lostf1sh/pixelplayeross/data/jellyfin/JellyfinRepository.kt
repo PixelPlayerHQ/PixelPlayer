@@ -32,6 +32,9 @@ import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepositor
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.stream.BulkSyncResult
 import com.lostf1sh.pixelplayeross.data.stream.CloudMusicUtils
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistParsingSettings
+import com.lostf1sh.pixelplayeross.data.stream.cloudArtistCreditOf
+import com.lostf1sh.pixelplayeross.data.stream.resolveCloudSongArtists
 import com.lostf1sh.pixelplayeross.utils.GenreParser
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -59,6 +62,7 @@ class JellyfinRepository @Inject constructor(
     private val favoritesDao: FavoritesDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
+    private val artistCreditsStore: JellyfinArtistCreditsStore,
     @ApplicationContext private val context: Context
 ) {
     private companion object {
@@ -269,6 +273,7 @@ class JellyfinRepository @Inject constructor(
         }
 
         dao.clearAllSongs()
+        artistCreditsStore.clear()
         musicDao.clearAllJellyfinSongs()
         dao.clearAllPlaylists()
     }
@@ -538,8 +543,16 @@ class JellyfinRepository @Inject constructor(
 
                 val uniqueSongs = allSongs.distinctBy { it.id }
                 val entities = uniqueSongs.map { song -> song.toEntity(LIBRARY_PLAYLIST_ID) }
+                val artistCredits = uniqueSongs.mapNotNull { song ->
+                    cloudArtistCreditOf(song.artist, song.albumArtist, song.artists, song.albumArtists)
+                        ?.let { song.id to it }
+                }.toMap()
 
-                writeSongCache { dao.replaceLibrarySongs(entities) }
+                writeSongCache {
+                    dao.replaceLibrarySongs(entities)
+                    // Under the same revision bump as the rows they describe.
+                    artistCreditsStore.write(artistCredits)
+                }
 
                 Timber.d("$TAG: Synced ${entities.size} library songs")
                 Result.success(entities.size)
@@ -687,9 +700,11 @@ class JellyfinRepository @Inject constructor(
      */
     suspend fun syncUnifiedLibrarySongsFromJellyfinIfChanged() = songCacheMutex.withLock {
         val groupByAlbumArtist = userPreferencesRepository.groupByAlbumArtistFlow.first()
+        val artistSettings = CloudArtistParsingSettings.read(userPreferencesRepository)
         val currentState = unifiedJellyfinLibraryState(
             songCacheRevision = songCacheRevision,
             groupByAlbumArtist = groupByAlbumArtist,
+            artistSettings = artistSettings.stateValue(),
             appBuild = APP_BUILD,
             unifiedSongCount = musicDao.getJellyfinSongCount()
         )
@@ -708,17 +723,22 @@ class JellyfinRepository @Inject constructor(
         // Under the lock no cache write is under way, so this revision describes the rows read.
         val revision = songCacheRevision
         val groupByAlbumArtist = userPreferencesRepository.groupByAlbumArtistFlow.first()
-        rebuildUnifiedLibrary(groupByAlbumArtist)
+        val artistSettings = CloudArtistParsingSettings.read(userPreferencesRepository)
+        rebuildUnifiedLibrary(groupByAlbumArtist, artistSettings)
         val state = unifiedJellyfinLibraryState(
             songCacheRevision = revision,
             groupByAlbumArtist = groupByAlbumArtist,
+            artistSettings = artistSettings.stateValue(),
             appBuild = APP_BUILD,
             unifiedSongCount = musicDao.getJellyfinSongCount()
         )
         prefs.edit().putString(KEY_UNIFIED_LIBRARY_STATE, state).apply()
     }
 
-    private suspend fun rebuildUnifiedLibrary(groupByAlbumArtist: Boolean) {
+    private suspend fun rebuildUnifiedLibrary(
+        groupByAlbumArtist: Boolean,
+        artistSettings: CloudArtistParsingSettings
+    ) {
         val jellyfinSongs = dao.getDistinctJellyfinSongs(LIBRARY_PLAYLIST_ID)
         val existingUnifiedIds = musicDao.getAllJellyfinSongIds()
 
@@ -734,18 +754,24 @@ class JellyfinRepository @Inject constructor(
         val artists = LinkedHashMap<Long, ArtistEntity>()
         val albums = LinkedHashMap<Long, AlbumEntity>()
         val crossRefs = mutableListOf<SongArtistCrossRef>()
+        val artistCredits = artistCreditsStore.read()
 
         jellyfinSongs.forEach { jellyfinSong ->
             val songId = toUnifiedSongId(jellyfinSong.jellyfinId)
-            val artistNames = parseArtistNames(jellyfinSong.artist)
-            val primaryArtistName = artistNames.firstOrNull() ?: "Unknown Artist"
+            val songArtists = resolveCloudSongArtists(
+                artist = jellyfinSong.artist,
+                albumArtist = jellyfinSong.albumArtist,
+                title = jellyfinSong.title,
+                credit = artistCredits[jellyfinSong.jellyfinId],
+                settings = artistSettings
+            )
+            val artistNames = songArtists.artistNames
+            val primaryArtistName = artistNames.first()
             val primaryArtistId = toUnifiedArtistId(primaryArtistName)
 
             val albumArtistCredit = jellyfinSong.albumArtist?.trim()?.takeIf { it.isNotBlank() }
             // The Artists tab groups under the credit's first artist; albums keep the full credit.
-            val effectiveAlbumArtistName = albumArtistCredit
-                ?.let { parseArtistNames(it).firstOrNull() ?: it }
-                ?: primaryArtistName
+            val effectiveAlbumArtistName = songArtists.albumArtistName ?: primaryArtistName
             val albumArtistId = toUnifiedArtistId(effectiveAlbumArtistName)
             artists.putIfAbsent(
                 albumArtistId,
@@ -845,9 +871,6 @@ class JellyfinRepository @Inject constructor(
         )
     }
 
-    private fun parseArtistNames(rawArtist: String): List<String> =
-        CloudMusicUtils.parseArtistNames(rawArtist)
-
     private fun toUnifiedSongId(jellyfinId: String): Long {
         return -(JELLYFIN_SONG_ID_OFFSET + jellyfinId.hashCode().toLong().absoluteValue)
     }
@@ -935,15 +958,17 @@ private val APP_BUILD = "${BuildConfig.VERSION_CODE}-${BuildConfig.VERSION_NAME}
 
 /**
  * What a unified-library rebuild depends on: the cached songs (through their write count), the
- * album-artist grouping, the app build, and how many Jellyfin songs the unified library holds,
- * since other code can remove them. Equal states mean a rebuild would change nothing.
+ * album-artist grouping, the artist parsing settings, the app build, and how many Jellyfin songs
+ * the unified library holds, since other code can remove them. Equal states mean a rebuild would
+ * change nothing.
  */
 internal fun unifiedJellyfinLibraryState(
     songCacheRevision: Long,
     groupByAlbumArtist: Boolean,
+    artistSettings: String,
     appBuild: String,
     unifiedSongCount: Int
-): String = "$songCacheRevision|$groupByAlbumArtist|$appBuild|$unifiedSongCount"
+): String = "$songCacheRevision|$groupByAlbumArtist|$artistSettings|$appBuild|$unifiedSongCount"
 
 /**
  * Whether opening the Jellyfin dashboard should sync again. A full sync of a large library

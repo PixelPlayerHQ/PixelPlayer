@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.data.navidrome.sync
 
 import android.content.Context
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistCredit
+import com.lostf1sh.pixelplayeross.data.stream.CloudArtistCreditCodec
 import dagger.hilt.android.qualifiers.ApplicationContext
 import org.json.JSONObject
 import timber.log.Timber
@@ -87,7 +89,8 @@ data class NavidromeSyncState(
 }
 
 /**
- * Per-server sync state, one small JSON file per server, plus each server's album cover map.
+ * Per-server sync state, one small JSON file per server, plus each server's album cover map and
+ * song artist lists.
  *
  * Kept out of Room (no schema change) and in `noBackupFilesDir`: a restored backup must never claim
  * a complete library the device doesn't have. Writes are synchronous so a recorded revision is on
@@ -132,6 +135,23 @@ class NavidromeSyncStateStore internal constructor(private val directory: File) 
         synchronized(lock) { writeText(albumCoverFile(serverKey), json) }
     }
 
+    /**
+     * Song id to the song's OpenSubsonic artist lists, for the library songs of the last committed
+     * catalog pass whose lists say more than their credit strings.
+     */
+    fun readArtistCredits(serverKey: String): Map<String, CloudArtistCredit> {
+        val json = synchronized(lock) { readText(artistCreditsFile(serverKey)) } ?: return emptyMap()
+        return CloudArtistCreditCodec.decode(json)
+    }
+
+    /** Whether a catalog pass has recorded artist lists since this was added; older caches lack them. */
+    fun hasArtistCredits(serverKey: String): Boolean = synchronized(lock) { artistCreditsFile(serverKey).isFile }
+
+    fun writeArtistCredits(serverKey: String, credits: Map<String, CloudArtistCredit>) {
+        val json = CloudArtistCreditCodec.encode(credits)
+        synchronized(lock) { writeText(artistCreditsFile(serverKey), json) }
+    }
+
     /** Forgets every server, as logout does. */
     fun clearAll() = synchronized(lock) {
         states.clear()
@@ -142,6 +162,9 @@ class NavidromeSyncStateStore internal constructor(private val directory: File) 
 
     private fun albumCoverFile(serverKey: String) =
         File(directory, "${navidromeServerKeyDigest(serverKey)}.album_covers.json")
+
+    private fun artistCreditsFile(serverKey: String) =
+        File(directory, "${navidromeServerKeyDigest(serverKey)}.artist_credits.json")
 
     private fun readText(file: File): String? = try {
         if (file.isFile) file.readText() else null

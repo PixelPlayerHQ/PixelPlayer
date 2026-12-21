@@ -70,6 +70,7 @@ class JellyfinFavoritesSyncTest {
             every { jellyfinSelectedLibraryIdsFlow } returns flowOf(emptySet())
             every { jellyfinSyncFavoritesFlow } returns syncEnabled
             every { groupByAlbumArtistFlow } returns flowOf(true)
+            stubDefaultArtistParsing()
         }
 
         val repo = JellyfinRepository(
@@ -79,6 +80,7 @@ class JellyfinFavoritesSyncTest {
             favoritesDao = favoritesDao,
             playlistPreferencesRepository = mockk(relaxed = true),
             userPreferencesRepository = userPrefs,
+            artistCreditsStore = emptyJellyfinArtistCredits(),
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -143,6 +145,7 @@ class JellyfinFavoritesSyncTest {
             every { jellyfinSelectedLibraryIdsFlow } returns flowOf(emptySet())
             every { jellyfinSyncFavoritesFlow } returns syncEnabled
             every { groupByAlbumArtistFlow } returns flowOf(true)
+            stubDefaultArtistParsing()
         }
         val repo = JellyfinRepository(
             api = api,
@@ -151,6 +154,7 @@ class JellyfinFavoritesSyncTest {
             favoritesDao = favoritesDao,
             playlistPreferencesRepository = mockk(relaxed = true),
             userPreferencesRepository = userPrefs,
+            artistCreditsStore = emptyJellyfinArtistCredits(),
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -210,6 +214,7 @@ class JellyfinFavoritesSyncTest {
             every { jellyfinSelectedLibraryIdsFlow } returns flowOf(emptySet())
             every { jellyfinSyncFavoritesFlow } returns syncEnabled
             every { groupByAlbumArtistFlow } returns flowOf(true)
+            stubDefaultArtistParsing()
         }
         val repo = JellyfinRepository(
             api = api,
@@ -218,6 +223,7 @@ class JellyfinFavoritesSyncTest {
             favoritesDao = favoritesDao,
             playlistPreferencesRepository = mockk(relaxed = true),
             userPreferencesRepository = userPrefs,
+            artistCreditsStore = emptyJellyfinArtistCredits(),
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -262,6 +268,7 @@ class JellyfinFavoritesSyncTest {
             every { jellyfinSelectedLibraryIdsFlow } returns flowOf(emptySet())
             every { jellyfinSyncFavoritesFlow } returns syncEnabled
             every { groupByAlbumArtistFlow } returns flowOf(true)
+            stubDefaultArtistParsing()
         }
         val repo = JellyfinRepository(
             api = api,
@@ -270,6 +277,7 @@ class JellyfinFavoritesSyncTest {
             favoritesDao = mockk<FavoritesDao>(relaxed = true),
             playlistPreferencesRepository = mockk(relaxed = true),
             userPreferencesRepository = userPrefs,
+            artistCreditsStore = emptyJellyfinArtistCredits(),
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -321,6 +329,7 @@ class JellyfinFavoritesSyncTest {
             every { jellyfinSelectedLibraryIdsFlow } returns flowOf(emptySet())
             every { jellyfinSyncFavoritesFlow } returns syncEnabled
             every { groupByAlbumArtistFlow } returns flowOf(true)
+            stubDefaultArtistParsing()
         }
         val repo = JellyfinRepository(
             api = api,
@@ -329,6 +338,7 @@ class JellyfinFavoritesSyncTest {
             favoritesDao = favoritesDao,
             playlistPreferencesRepository = mockk(relaxed = true),
             userPreferencesRepository = userPrefs,
+            artistCreditsStore = emptyJellyfinArtistCredits(),
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }

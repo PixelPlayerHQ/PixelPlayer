@@ -69,7 +69,9 @@ class JellyfinRepositoryFullSyncTest {
             every { jellyfinSelectedLibraryIdsFlow } returns flowOf(emptySet())
             every { jellyfinSyncFavoritesFlow } returns flowOf(false)
             every { groupByAlbumArtistFlow } returns flowOf(true)
+            stubDefaultArtistParsing()
         },
+        artistCreditsStore = emptyJellyfinArtistCredits(),
         // Encrypted prefs are unavailable on the JVM, so the repository falls back to these.
         context = mockk<Context>(relaxed = true) {
             every { getSharedPreferences(any(), any()) } returns prefs

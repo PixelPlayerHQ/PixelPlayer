@@ -147,6 +147,17 @@ internal fun canCommitLocalScan(rebuild: Boolean, skippedCount: Int): Boolean =
     !rebuild || skippedCount == 0
 
 /**
+ * A REBUILD that [canCommitLocalScan] refused is retried a few times in case the unreadable
+ * rows were transient. A row that stays unreadable would otherwise retry forever and hold the
+ * unique sync work (blocking KEEP-enqueued syncs), so the run then fails with the stored
+ * library untouched.
+ */
+internal fun shouldRetryPartialRebuild(
+    runAttemptCount: Int,
+    maxRetries: Int = SyncWorker.MAX_PARTIAL_REBUILD_RETRIES
+): Boolean = runAttemptCount < maxRetries
+
+/**
  * The sync watermark and the one-shot rescan flags only advance after a complete scan.
  * Advancing them past a skipped song would exclude it from later incremental scans (its
  * timestamps fall behind the watermark) and its stored row would never be refreshed.
@@ -392,12 +403,25 @@ constructor(
                     if (!canCommitLocalScan(syncPlan.resetExistingLocalData, scanFetch.skippedCount)) {
                         // Committing a partial REBUILD would replace the library with
                         // only the songs that read cleanly. Keep the stored library and
-                        // let WorkManager retry instead.
-                        Timber.tag(TAG).w(
-                            "REBUILD scan skipped ${scanFetch.skippedCount} song(s); " +
-                                "keeping the stored library and retrying"
+                        // let WorkManager retry, then give up if the rows stay unreadable.
+                        if (shouldRetryPartialRebuild(runAttemptCount)) {
+                            Timber.tag(TAG).w(
+                                "REBUILD scan skipped ${scanFetch.skippedCount} song(s); " +
+                                    "keeping the stored library and retrying (attempt=$runAttemptCount)"
+                            )
+                            return@withContext Result.retry()
+                        }
+                        Timber.tag(TAG).e(
+                            "REBUILD scan still skipped ${scanFetch.skippedCount} song(s) after " +
+                                "$runAttemptCount retries; keeping the stored library"
                         )
-                        return@withContext Result.retry()
+                        AdvancedPerformanceDiagnostics.recordEventIfEnabled(
+                            type = AdvancedPerformanceDiagnostics.EventTypes.WORKER,
+                            name = "sync_worker_failure"
+                        ) {
+                            mapOf("error" to "partial_rebuild", "skipped" to scanFetch.skippedCount.toString())
+                        }
+                        return@withContext Result.failure()
                     }
 
                     val indexedSongs = if (songsToInsert.isNotEmpty()) {
@@ -1505,6 +1529,9 @@ constructor(
         // before running anyway. With WorkManager's exponential backoff
         // (30s -> 60s -> 2m -> 4m -> 8m -> ...), 5 retries cover ~16 minutes.
         internal const val MAX_PLAYBACK_DEFERRALS = 5
+        // A REBUILD that keeps skipping unreadable songs is retried this many times
+        // (30s -> 60s -> 2m backoff) before failing with the stored library kept.
+        internal const val MAX_PARTIAL_REBUILD_RETRIES = 3
         /** See [UserPreferencesRepository.getMetadataCharsetRepairVersion]. */
         const val CURRENT_METADATA_CHARSET_REPAIR_VERSION = 1
         const val CURRENT_EMBEDDED_TAG_SCAN_VERSION = 1

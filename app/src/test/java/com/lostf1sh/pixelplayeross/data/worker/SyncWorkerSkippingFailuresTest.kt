@@ -69,6 +69,14 @@ class SyncWorkerSkippingFailuresTest {
     }
 
     @Test
+    fun `a rebuild that keeps skipping songs stops retrying`() {
+        // A permanently unreadable row must not keep a REBUILD retrying forever.
+        assertTrue(shouldRetryPartialRebuild(runAttemptCount = 0, maxRetries = 3))
+        assertTrue(shouldRetryPartialRebuild(runAttemptCount = 2, maxRetries = 3))
+        assertFalse(shouldRetryPartialRebuild(runAttemptCount = 3, maxRetries = 3))
+    }
+
+    @Test
     fun `the sync watermark only advances after a complete scan`() {
         assertTrue(shouldAdvanceSyncWatermark(skippedCount = 0))
         assertFalse(shouldAdvanceSyncWatermark(skippedCount = 1))

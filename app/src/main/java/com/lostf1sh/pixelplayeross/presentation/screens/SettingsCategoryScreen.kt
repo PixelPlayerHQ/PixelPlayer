@@ -141,6 +141,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardOptions
@@ -1014,6 +1015,7 @@ fun SettingsCategoryScreen(
                                 }
                                 val playPauseFadeDisabledLabel =
                                     stringResource(R.string.label_disabled)
+                                val playPauseFadeResources = LocalResources.current
                                 SliderSettingsItem(
                                     label = stringResource(R.string.setcat_play_pause_fade_duration),
                                     value = uiState.playPauseFadeDurationMs.toFloat(),
@@ -1026,7 +1028,7 @@ fun SettingsCategoryScreen(
                                         if (value <= 0f) {
                                             playPauseFadeDisabledLabel
                                         } else {
-                                            context.getString(
+                                            playPauseFadeResources.getString(
                                                 R.string.setcat_play_pause_fade_duration_value,
                                                 value.toInt()
                                             )

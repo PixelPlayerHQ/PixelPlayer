@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.viewmodel
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.Tracks
+import androidx.media3.common.util.UnstableApi
 
 /**
  * Builds the player file info (codec, bitrate, sample rate) from the selected audio track.
@@ -13,6 +14,7 @@ import androidx.media3.common.Tracks
  * was current; until then the previous item's codec and bitrate must not be labelled with the new
  * media id.
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 internal class PlaybackAudioMetadataResolver {
     private var tracksMediaId: String? = null
 

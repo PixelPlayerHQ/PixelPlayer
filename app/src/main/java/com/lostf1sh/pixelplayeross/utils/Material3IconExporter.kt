@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.utils
 
 import android.app.Activity
+import androidx.core.graphics.createBitmap
 import android.content.ClipData
 import android.content.ContentValues
 import android.content.Context
@@ -170,7 +171,7 @@ fun renderMaterial3IconBitmap(
     val glyph = ContextCompat.getDrawable(context, drawableRes)?.mutate()
         ?: throw IOException("Unable to load app icon drawable")
 
-    val bitmap = Bitmap.createBitmap(spec.sizePx, spec.sizePx, Bitmap.Config.ARGB_8888)
+    val bitmap = createBitmap(spec.sizePx, spec.sizePx)
     try {
         val canvas = Canvas(bitmap)
         val sizeF = spec.sizePx.toFloat()

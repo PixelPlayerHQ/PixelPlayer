@@ -5,7 +5,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import javax.inject.Inject
@@ -15,14 +14,28 @@ import javax.inject.Singleton
  * Live effect settings for the software DSP. Every player's [EqualizerAudioSink] reads [settings]
  * on its playback thread, so changes apply to both crossfade players in any output mode, with no
  * audio session or device effect support involved.
+ *
+ * [personalSettings] are the user's own settings. A playlist preset replaces only their curve in
+ * [settings] while that playlist plays; the personal settings are never rewritten by it.
  */
 @Singleton
 class EqualizerManager @Inject constructor(
     private val preferences: EqualizerPreferencesRepository
 ) {
 
+    private val lock = Any()
+
+    private val _personalSettings = MutableStateFlow(AudioEffectsSettings())
+    /** The user's own settings: what the equalizer screen edits and stores. */
+    val personalSettings: StateFlow<AudioEffectsSettings> = _personalSettings.asStateFlow()
+
     private val _settings = MutableStateFlow(AudioEffectsSettings())
+    /** What playback hears: [personalSettings] with an active playlist preset's curve. */
     val settings: StateFlow<AudioEffectsSettings> = _settings.asStateFlow()
+
+    private val _playlistPreset = MutableStateFlow<PlaylistPresetOverride?>(null)
+    /** Preset assigned to the playlist that is playing, or null outside an assigned playlist. */
+    val playlistPreset: StateFlow<PlaylistPresetOverride?> = _playlistPreset.asStateFlow()
 
     private val restoreLock = Mutex()
     private var restored = false
@@ -39,7 +52,7 @@ class EqualizerManager @Inject constructor(
             else -> preferences.customPresetsFlow.first().find { it.name == presetName }?.bandLevels
                 ?: EqualizerPreset.fromName(presetName).bandLevels
         }
-        _settings.value = AudioEffectsSettings(
+        val stored = AudioEffectsSettings(
             equalizerEnabled = preferences.equalizerEnabledFlow.first(),
             bandLevelsDb = bands.toBands(),
             bassBoostEnabled = preferences.bassBoostEnabledFlow.first(),
@@ -49,36 +62,84 @@ class EqualizerManager @Inject constructor(
             loudnessEnabled = preferences.loudnessEnhancerEnabledFlow.first(),
             loudnessGainMb = preferences.loudnessEnhancerStrengthFlow.first(),
         )
+        updatePersonal { stored }
         restored = true
     }
 
-    fun setEnabled(enabled: Boolean) = _settings.update { it.copy(equalizerEnabled = enabled) }
+    fun setEnabled(enabled: Boolean) = updatePersonal { it.copy(equalizerEnabled = enabled) }
 
-    fun setBandLevel(bandIndex: Int, level: Int) = _settings.update { current ->
+    fun setBandLevel(bandIndex: Int, level: Int) = updatePersonal { current ->
         val bands = current.bandLevelsDb
-        if (bandIndex !in bands.indices) return@update current
+        if (bandIndex !in bands.indices) return@updatePersonal current
         val clamped = level.coerceIn(-EqualizerDsp.MAX_BAND_DB, EqualizerDsp.MAX_BAND_DB)
         current.copy(bandLevelsDb = bands.toMutableList().also { it[bandIndex] = clamped })
     }
 
     fun applyPreset(preset: EqualizerPreset) =
-        _settings.update { it.copy(bandLevelsDb = preset.bandLevels.toBands()) }
+        updatePersonal { it.copy(bandLevelsDb = preset.bandLevels.toBands()) }
 
-    fun setBassBoostEnabled(enabled: Boolean) = _settings.update { it.copy(bassBoostEnabled = enabled) }
+    fun setBassBoostEnabled(enabled: Boolean) = updatePersonal { it.copy(bassBoostEnabled = enabled) }
 
     fun setBassBoostStrength(strength: Int) =
-        _settings.update { it.copy(bassBoostStrength = strength.coerceIn(0, 1000)) }
+        updatePersonal { it.copy(bassBoostStrength = strength.coerceIn(0, 1000)) }
 
-    fun setVirtualizerEnabled(enabled: Boolean) = _settings.update { it.copy(virtualizerEnabled = enabled) }
+    fun setVirtualizerEnabled(enabled: Boolean) = updatePersonal { it.copy(virtualizerEnabled = enabled) }
 
     fun setVirtualizerStrength(strength: Int) =
-        _settings.update { it.copy(virtualizerStrength = strength.coerceIn(0, 1000)) }
+        updatePersonal { it.copy(virtualizerStrength = strength.coerceIn(0, 1000)) }
 
-    fun setLoudnessEnhancerEnabled(enabled: Boolean) = _settings.update { it.copy(loudnessEnabled = enabled) }
+    fun setLoudnessEnhancerEnabled(enabled: Boolean) = updatePersonal { it.copy(loudnessEnabled = enabled) }
 
     /** Loudness gain in millibels, 0..1000 (0..10 dB). */
     fun setLoudnessEnhancerStrength(strength: Int) =
-        _settings.update { it.copy(loudnessGainMb = strength.coerceIn(0, 1000)) }
+        updatePersonal { it.copy(loudnessGainMb = strength.coerceIn(0, 1000)) }
+
+    /**
+     * Sets the preset assigned to the playlist that is playing, or clears it with a null
+     * [playlistId] or [preset]. Staying in the same playlist with the same preset keeps a
+     * suspension; entering a playlist (again) or a different preset starts unsuspended.
+     */
+    fun setPlaylistPreset(playlistId: String?, preset: EqualizerPreset?) {
+        synchronized(lock) {
+            val current = _playlistPreset.value
+            val next = when {
+                playlistId == null || preset == null -> null
+                current != null && current.playlistId == playlistId && current.preset.name == preset.name ->
+                    current.copy(preset = preset)
+                else -> PlaylistPresetOverride(playlistId, preset)
+            }
+            if (next == current) return
+            _playlistPreset.value = next
+            publish()
+        }
+    }
+
+    /** Switches between the playlist preset and the user's own settings without forgetting either. */
+    fun setPlaylistPresetSuspended(suspended: Boolean) {
+        synchronized(lock) {
+            val current = _playlistPreset.value ?: return
+            if (current.suspended == suspended) return
+            _playlistPreset.value = current.copy(suspended = suspended)
+            publish()
+        }
+    }
+
+    private inline fun updatePersonal(transform: (AudioEffectsSettings) -> AudioEffectsSettings) {
+        synchronized(lock) {
+            _personalSettings.value = transform(_personalSettings.value)
+            publish()
+        }
+    }
+
+    private fun publish() {
+        val personal = _personalSettings.value
+        val override = _playlistPreset.value?.takeUnless { it.suspended }
+        _settings.value = if (override == null) {
+            personal
+        } else {
+            personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toBands())
+        }
+    }
 
     /** Presets saved by older versions can have fewer bands; missing ones are flat. */
     private fun List<Int>.toBands(): List<Int> = List(EqualizerDsp.BAND_COUNT) { getOrElse(it) { 0 } }

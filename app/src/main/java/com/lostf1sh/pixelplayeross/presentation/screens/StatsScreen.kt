@@ -152,6 +152,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.PlaybackStatsSummary
 import com.lostf1sh.pixelplayeross.data.stats.StatsTimeRange
+import com.lostf1sh.pixelplayeross.presentation.share.StatsShareCardButton
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
@@ -460,6 +461,10 @@ fun StatsScreen(
                         onBackClick = { navController.popBackStack() },
                         containerColor = Color.Transparent,
                         actions = {
+                            StatsShareCardButton(
+                                summary = summary,
+                                modifier = Modifier.padding(end = 8.dp)
+                            )
                             FilledIconButton(
                                 modifier = Modifier
                                     .padding(end = 12.dp),

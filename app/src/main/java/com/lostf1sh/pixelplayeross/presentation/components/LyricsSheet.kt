@@ -10,6 +10,11 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.presentation.utils.ScreenAwakeCoordinator
 import androidx.activity.compose.BackHandler
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.LyricsPredictiveBackHandler
+import com.lostf1sh.pixelplayeross.presentation.share.LyricsShareSelectionBar
+import com.lostf1sh.pixelplayeross.presentation.share.lyricsShareHighlight
+import com.lostf1sh.pixelplayeross.presentation.share.rememberLyricLineToggler
+import com.lostf1sh.pixelplayeross.presentation.share.rememberLyricsShareSelectionState
+import com.lostf1sh.pixelplayeross.presentation.share.shareLineText
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.ui.zIndex
 import androidx.compose.foundation.layout.heightIn
@@ -518,6 +523,11 @@ fun LyricsSheet(
         !lyrics?.synced.isNullOrEmpty()
     }
 
+    // Picking lines for a share card; indices belong to the list shown, so a switch starts over.
+    val shareSelection = rememberLyricsShareSelectionState(lyrics, showSyncedLyrics)
+    val toggleShareLine = rememberLyricLineToggler(shareSelection)
+    val shareHighlightColor = lyricHighlightColor.copy(alpha = 0.18f)
+
     var immersiveMode by remember { mutableStateOf(false) }
     var lastInteractionTime by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showMoreSheet by remember { mutableStateOf(false) }
@@ -551,8 +561,8 @@ fun LyricsSheet(
         onDispose { context.unregisterReceiver(receiver) }
     }
 
-    LaunchedEffect(immersiveLyricsEnabled, lastInteractionTime, showSyncedLyrics, isImmersiveTemporarilyDisabled) {
-        if (immersiveLyricsEnabled && showSyncedLyrics == true && !isImmersiveTemporarilyDisabled) {
+    LaunchedEffect(immersiveLyricsEnabled, lastInteractionTime, showSyncedLyrics, isImmersiveTemporarilyDisabled, shareSelection.isActive) {
+        if (immersiveLyricsEnabled && showSyncedLyrics == true && !isImmersiveTemporarilyDisabled && !shareSelection.isActive) {
             delay(immersiveLyricsTimeout)
             immersiveMode = true
         } else {
@@ -850,13 +860,26 @@ fun LyricsSheet(
                                 accentColor = lyricHighlightColor,
                                 textStyle = scaledTextStyle,
                                 onLineClick = { syncedLine -> 
-                                    onSeekTo(
-                                        resolveSeekPositionMs(
-                                            lineTimeMs = syncedLine.time.toLong(),
-                                            lyricsSyncOffsetMs = lyricsSyncOffset
+                                    if (shareSelection.isActive) {
+                                        val index = syncedLines.indexOf(syncedLine)
+                                        toggleShareLine(index, lyrics?.shareLineText(index, synced = true) != null)
+                                    } else {
+                                        onSeekTo(
+                                            resolveSeekPositionMs(
+                                                lineTimeMs = syncedLine.time.toLong(),
+                                                lyricsSyncOffsetMs = lyricsSyncOffset
+                                            )
                                         )
-                                    )
+                                    }
                                     resetImmersiveTimer()
+                                },
+                                autoScrollEnabled = !shareSelection.isActive,
+                                lineModifier = { index ->
+                                    if (shareSelection.isActive) {
+                                        Modifier.lyricsShareHighlight(index in shareSelection.selected, shareHighlightColor)
+                                    } else {
+                                        Modifier
+                                    }
                                 },
                                 onLineLongClick = { syncedLine ->
                                     resetImmersiveTimer()
@@ -873,7 +896,8 @@ fun LyricsSheet(
                                 highlightOffsetDp = highlightOffsetDp,
                                 autoscrollAnimationSpec = resolvedAutoscrollSpec,
                                 useAnimatedLyrics = useAnimatedLyrics,
-                                animatedLyricsBlurEnabled = animatedLyricsBlurEnabled,
+                                // Selected lines far from the sung one must stay legible.
+                                animatedLyricsBlurEnabled = animatedLyricsBlurEnabled && !shareSelection.isActive,
                                 animatedLyricsBlurStrength = animatedLyricsBlurStrength,
                                 immersiveMode = immersiveMode,
                                 lyricsAlignment = lyricsAlignment,
@@ -924,12 +948,25 @@ fun LyricsSheet(
                                         lyricsAlignment = lyricsAlignment,
                                         showTranslation = if (hasTranslatedLyrics) showLyricsTranslation else true,
                                         showRomanization = if (hasRomanizedLyrics) showLyricsRomanization else true,
-                                        modifier = Modifier.fillMaxWidth(),
-                                        onLongClick = {
-                                            copyLyricsToClipboard(
-                                                LyricsClipboardText.plainLine(line),
-                                                lineCopiedMessage
-                                            )
+                                        modifier = if (shareSelection.isActive) {
+                                            Modifier
+                                                .fillMaxWidth()
+                                                .lyricsShareHighlight(index in shareSelection.selected, shareHighlightColor)
+                                                .clickable {
+                                                    toggleShareLine(index, lyrics?.shareLineText(index, synced = false) != null)
+                                                }
+                                        } else {
+                                            Modifier.fillMaxWidth()
+                                        },
+                                        onLongClick = if (shareSelection.isActive) {
+                                            null
+                                        } else {
+                                            {
+                                                copyLyricsToClipboard(
+                                                    LyricsClipboardText.plainLine(line),
+                                                    lineCopiedMessage
+                                                )
+                                            }
                                         },
                                         onLongClickLabel = copyLineActionLabel
                                     )
@@ -1067,21 +1104,38 @@ fun LyricsSheet(
                 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                LyricsFloatingToolbar(
-                    modifier = Modifier.padding(horizontal = 0.dp),
-                    showSyncedLyrics = showSyncedLyrics,
-                    hasSyncedLyrics = hasSyncedLyrics,
-                    onShowSyncedLyricsChange = { showSyncedLyrics = it },
-                    onNavigateBack = {
-                        onBackClick()
-                    },
-                    onMoreClick = { showMoreSheet = true },
-                    backgroundColor = backgroundColor,
-                    onBackgroundColor = onBackgroundColor,
-                    accentColor = accentColor,
-                    onAccentColor = onAccentColor,
-                    backProgressProvider = { backProgressProvider.value },
-                )
+                if (shareSelection.isActive) {
+                    LyricsShareSelectionBar(
+                        state = shareSelection,
+                        onShare = {
+                            val song = currentSong
+                            val shownLyrics = lyrics
+                            if (song != null && shownLyrics != null) {
+                                shareSelection.openEditor(song, shownLyrics, synced = showSyncedLyrics == true)
+                            }
+                        },
+                        containerColor = backgroundColor,
+                        contentColor = onBackgroundColor,
+                        accentColor = accentColor,
+                        onAccentColor = onAccentColor,
+                    )
+                } else {
+                    LyricsFloatingToolbar(
+                        modifier = Modifier.padding(horizontal = 0.dp),
+                        showSyncedLyrics = showSyncedLyrics,
+                        hasSyncedLyrics = hasSyncedLyrics,
+                        onShowSyncedLyricsChange = { showSyncedLyrics = it },
+                        onNavigateBack = {
+                            onBackClick()
+                        },
+                        onMoreClick = { showMoreSheet = true },
+                        backgroundColor = backgroundColor,
+                        onBackgroundColor = onBackgroundColor,
+                        accentColor = accentColor,
+                        onAccentColor = onAccentColor,
+                        backProgressProvider = { backProgressProvider.value },
+                    )
+                }
              }
             }
         }
@@ -1100,6 +1154,23 @@ fun LyricsSheet(
                     isSyncControlsVisible = showSyncControls,
                     onSaveLyricsAsLrc = { showSaveLyricsDialog = true },
                     canCopyLyrics = canCopyLyrics,
+                    onShareLyrics = if (showSyncedLyrics != null && currentSong != null) {
+                        {
+                            resetImmersiveTimer()
+                            // Start from the line being sung, when it has text.
+                            val currentIndex = if (showSyncedLyrics == true) {
+                                resolveCurrentLineIndex(
+                                    lines = lyrics?.synced.orEmpty(),
+                                    position = (playbackPositionFlow.value + lyricsSyncOffset).coerceAtLeast(0L)
+                                ).takeIf { lyrics?.shareLineText(it, synced = true) != null }
+                            } else {
+                                null
+                            }
+                            shareSelection.start(currentIndex)
+                        }
+                    } else {
+                        null
+                    },
                     onCopyLyrics = {
                         copyLyricsToClipboard(
                             LyricsClipboardText.fullLyrics(
@@ -1289,6 +1360,9 @@ fun SyncedLyricsList(
     onLineClick: (SyncedLine) -> Unit,
     onLineLongClick: ((SyncedLine) -> Unit)? = null,
     lineLongClickLabel: String? = null,
+    // Off while lines are being picked, so the list stays where the user scrolled it.
+    autoScrollEnabled: Boolean = true,
+    lineModifier: (index: Int) -> Modifier = { Modifier },
     highlightZoneFraction: Float,
     highlightOffsetDp: Dp,
     autoscrollAnimationSpec: AnimationSpec<Float>,
@@ -1365,8 +1439,8 @@ fun SyncedLyricsList(
         )
         val flingBehavior = rememberSnapperFlingBehavior(layoutInfo = snapperLayoutInfo)
 
-        LaunchedEffect(currentLineIndex, lines.size, metrics, isPreviewSeeking) {
-            if (lines.isEmpty()) return@LaunchedEffect
+        LaunchedEffect(currentLineIndex, lines.size, metrics, isPreviewSeeking, autoScrollEnabled) {
+            if (lines.isEmpty() || !autoScrollEnabled) return@LaunchedEffect
             if (currentLineIndex !in lines.indices) return@LaunchedEffect
             if (listState.layoutInfo.totalItemsCount == 0) {
                 snapshotFlow { listState.layoutInfo.totalItemsCount }.first { it > 0 }
@@ -1490,6 +1564,7 @@ fun SyncedLyricsList(
                             accentColor = accentColor,
                             style = textStyle,
                             modifier = parallaxModifier
+                                .then(lineModifier(index))
                                 .fillMaxWidth()
                                 .testTag("synced_line_${line.time}"),
                             onLongClick = if (onLineLongClick != null) {

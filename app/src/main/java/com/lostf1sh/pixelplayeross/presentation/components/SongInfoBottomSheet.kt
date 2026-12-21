@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Radio
+import com.lostf1sh.pixelplayeross.presentation.share.SongShareCardButton
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.KeepPlayingViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
@@ -726,6 +727,15 @@ fun SongInfoBottomSheet(
                                                 Spacer(Modifier.width(8.dp))
                                                 Text(mixExclusionLabel)
                                             }
+                                        }
+
+                                        item {
+                                            SongShareCardButton(
+                                                song = song,
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .heightIn(min = 66.dp),
+                                            )
                                         }
 
                                         sourceUrl?.let { url ->

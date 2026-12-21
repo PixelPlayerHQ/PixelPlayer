@@ -141,6 +141,7 @@ fun EmbeddedQueuePane(
     modifier: Modifier = Modifier
 ) {
     val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
+    val showKeepPlayingReasons = com.lostf1sh.pixelplayeross.presentation.components.rememberWhyThisSong(keepPlayingViewModel::reasonsFor)
     val currentSongIndex = remember(queue, currentSongId, currentMediaItemIndex) {
         if (currentMediaItemIndex in queue.indices && queue[currentMediaItemIndex].id == currentSongId) {
             currentMediaItemIndex
@@ -543,6 +544,7 @@ fun EmbeddedQueuePane(
                                     isFromPlaylist = false,
                                     onMoreOptionsClick = { onSongInfoClick(song) },
                                     addedByKeepPlaying = song.id in keepPlayingAddedIds,
+                                    onKeepPlayingInfoClick = showKeepPlayingReasons,
                                     dragHandle = {
                                         IconButton(
                                             onClick = {},

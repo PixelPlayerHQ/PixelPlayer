@@ -2,7 +2,7 @@ package com.lostf1sh.pixelplayeross.data.keepplaying
 
 import androidx.media3.common.C
 import androidx.media3.common.Player
-import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.playlist.nlp.MixReason
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
 import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
@@ -37,6 +37,10 @@ class KeepPlayingController @Inject constructor(
     /** Queued songs that Keep playing or a radio added; the queue labels them. */
     val addedMediaIds: StateFlow<Set<String>> = _addedMediaIds.asStateFlow()
 
+    /** Why each song of [addedMediaIds] was added; read on demand by "Why this song?". */
+    @Volatile
+    private var addedReasons: Map<String, List<MixReason>> = emptyMap()
+
     private var playerEngine: DualPlayerEngine? = null
     private var scope: CoroutineScope? = null
     private var preferenceJob: Job? = null
@@ -56,7 +60,7 @@ class KeepPlayingController @Inject constructor(
     private var exhaustedTail: Pair<String, Int>? = null
 
     /** A batch that arrived during a crossfade, appended once it finishes. */
-    private var pendingBatch: Pair<Pair<String, Int>, List<Song>>? = null
+    private var pendingBatch: Pair<Pair<String, Int>, List<KeepPlayingPick>>? = null
 
     /** Waits for the queue to settle before deciding to add songs. */
     private var settleJob: Job? = null
@@ -86,6 +90,10 @@ class KeepPlayingController @Inject constructor(
         playerEngine = null
         scope = null
     }
+
+    /** Why Keep playing added [songId], or null when it did not add it. */
+    fun reasonsFor(songId: String): List<MixReason>? =
+        addedReasons[songId]?.takeIf { songId in _addedMediaIds.value }
 
     /** The next queue that starts with [seedSongId] is a radio: it keeps getting similar songs. */
     fun beginRadio(seedSongId: String) {
@@ -173,7 +181,7 @@ class KeepPlayingController @Inject constructor(
         }
         val launchScope = scope ?: return
         fetch.launch(launchScope) {
-            val songs = try {
+            val picks = try {
                 keepPlayingEngine.continuationFor(tailIds, excludedIds, KeepPlayingPolicy.BATCH_SIZE)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -182,18 +190,18 @@ class KeepPlayingController @Inject constructor(
             }
             val currentEngine = playerEngine ?: return@launch
             if (currentEngine.isTransitionRunning() || currentEngine.isUsingWindowedQueue()) {
-                pendingBatch = tail to songs
+                pendingBatch = tail to picks
             } else {
-                append(currentEngine, tail, songs)
+                append(currentEngine, tail, picks)
             }
             // Changes made while this job ran were not looked at; check once it has finished.
             launchScope.launch { onPlaybackChanged() }
         }
     }
 
-    private fun append(engine: DualPlayerEngine, tail: Pair<String, Int>, songs: List<Song>) {
+    private fun append(engine: DualPlayerEngine, tail: Pair<String, Int>, picks: List<KeepPlayingPick>) {
         val player = engine.masterPlayer
-        if (songs.isEmpty()) {
+        if (picks.isEmpty()) {
             exhaustedTail = tail
             return
         }
@@ -204,19 +212,21 @@ class KeepPlayingController @Inject constructor(
         val queuedIds = HashSet<String>(player.mediaItemCount).apply {
             for (i in 0 until player.mediaItemCount) add(player.getMediaItemAt(i).mediaId)
         }
-        val fresh = songs.filter { it.id !in queuedIds }
+        val fresh = picks.filter { it.song.id !in queuedIds }
         if (fresh.isEmpty()) {
             exhaustedTail = tail
             return
         }
         val endedAtLastSong = player.playbackState == Player.STATE_ENDED
         val firstNewIndex = player.mediaItemCount
-        player.addMediaItems(fresh.map(MediaItemBuilder::build))
+        player.addMediaItems(fresh.map { MediaItemBuilder.build(it.song) })
         if (endedAtLastSong && player.playWhenReady) player.seekTo(firstNewIndex, 0L)
 
-        for (song in fresh) sessionAddedIds += song.id
+        for (pick in fresh) sessionAddedIds += pick.song.id
         while (sessionAddedIds.size > MAX_SESSION_ADDED) sessionAddedIds.remove(sessionAddedIds.first())
-        _addedMediaIds.value = _addedMediaIds.value + fresh.map { it.id }
+        // Reasons are only ever read for queued added songs, so stale entries are pruned with them.
+        addedReasons = addedReasons.filterKeys { it in _addedMediaIds.value } + fresh.associate { it.song.id to it.reasons }
+        _addedMediaIds.value = _addedMediaIds.value + fresh.map { it.song.id }
         exhaustedTail = null
         Timber.tag(TAG).d("Added %d songs to keep playing", fresh.size)
     }

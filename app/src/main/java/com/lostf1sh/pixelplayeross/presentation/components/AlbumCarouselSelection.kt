@@ -4,6 +4,14 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.*
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
+import com.lostf1sh.pixelplayeross.R
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -43,9 +51,16 @@ fun AlbumCarouselSection(
     modifier: Modifier = Modifier,
     carouselStyle: String = CarouselStyle.NO_PEEK,
     itemSpacing: Dp = 8.dp,
-    albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM
+    albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
+    /** Double-tap on the start or end third of the current cover; `true` means forward. */
+    onCoverDoubleTap: ((forward: Boolean) -> Unit)? = null
 ) {
     if (queue.isEmpty()) return
+    val latestOnAlbumClick by rememberUpdatedState(onAlbumClick)
+    val latestOnCoverDoubleTap by rememberUpdatedState(onCoverDoubleTap)
+    val coverDoubleTapEnabled = onCoverDoubleTap != null
+    val seekBackLabel = stringResource(R.string.player_cover_seek_back_cd)
+    val seekForwardLabel = stringResource(R.string.player_cover_seek_forward_cd)
 
     val initialIndex = remember(currentSong?.id, currentMediaItemIndex, queue) {
         resolveCurrentQueueIndex(
@@ -188,15 +203,50 @@ fun AlbumCarouselSection(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
+                    val canOpenAlbum = isFocusedItem && song.albumId != -1L
                     Box(
                         Modifier
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(corner))
-                            .clickable(
-                                enabled = isFocusedItem && song.albumId != -1L,
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { onAlbumClick(song) }
+                            .then(
+                                if (coverDoubleTapEnabled && isFocusedItem) {
+                                    // A double tap on the outer thirds seeks; a single tap
+                                    // still opens the album, once the double-tap window passes.
+                                    Modifier
+                                        .semantics {
+                                            if (canOpenAlbum) {
+                                                onClick { latestOnAlbumClick(song); true }
+                                            }
+                                            customActions = listOf(
+                                                CustomAccessibilityAction(seekBackLabel) {
+                                                    latestOnCoverDoubleTap?.invoke(false); true
+                                                },
+                                                CustomAccessibilityAction(seekForwardLabel) {
+                                                    latestOnCoverDoubleTap?.invoke(true); true
+                                                }
+                                            )
+                                        }
+                                        .pointerInput(song.id, canOpenAlbum) {
+                                        detectTapGestures(
+                                            onTap = { if (canOpenAlbum) latestOnAlbumClick(song) },
+                                            onDoubleTap = { offset ->
+                                                val third = size.width / 3f
+                                                when {
+                                                    offset.x < third -> latestOnCoverDoubleTap?.invoke(false)
+                                                    offset.x > third * 2f -> latestOnCoverDoubleTap?.invoke(true)
+                                                    else -> Unit
+                                                }
+                                            }
+                                        )
+                                    }
+                                } else {
+                                    Modifier.clickable(
+                                        enabled = canOpenAlbum,
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = { onAlbumClick(song) }
+                                    )
+                                }
                             )
                     ) {
                         OptimizedAlbumArt(

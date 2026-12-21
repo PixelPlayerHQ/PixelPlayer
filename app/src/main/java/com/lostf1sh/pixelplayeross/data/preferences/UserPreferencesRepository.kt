@@ -282,6 +282,9 @@ constructor(
         val FOLDER_ALBUM_ART_CACHE_STATE = booleanPreferencesKey("folder_album_art_cache_state")
         val TAP_BACKGROUND_CLOSES_PLAYER = booleanPreferencesKey("tap_background_closes_player")
         val MINI_PLAYER_SWIPE_TO_SKIP = booleanPreferencesKey("mini_player_swipe_to_skip")
+        val MINI_PLAYER_PROGRESS_STYLE = stringPreferencesKey("mini_player_progress_style")
+        val PLAY_PAUSE_SHAPE_STYLE = stringPreferencesKey("play_pause_shape_style")
+        val COVER_DOUBLE_TAP_SEEK = booleanPreferencesKey("cover_double_tap_seek")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
         val CIRCULAR_QUEUE_PLAYBACK = booleanPreferencesKey("circular_queue_playback")
         val KEEP_PLAYING_SIMILAR_SONGS = booleanPreferencesKey("keep_playing_similar_songs")
@@ -2260,6 +2263,37 @@ constructor(
     suspend fun setMiniPlayerSwipeToSkip(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.MINI_PLAYER_SWIPE_TO_SKIP] = enabled
+        }
+    }
+
+    val nowPlayingControlsFlow: Flow<NowPlayingControlsPreferences> =
+        dataStore.data.map { preferences ->
+            NowPlayingControlsPreferences(
+                miniPlayerProgressStyle = MiniPlayerProgressStyle.fromStorageKey(
+                    preferences[PreferencesKeys.MINI_PLAYER_PROGRESS_STYLE]
+                ),
+                playPauseShapeStyle = PlayPauseShapeStyle.fromStorageKey(
+                    preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE]
+                ),
+                coverDoubleTapSeek = preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] ?: true
+            )
+        }.distinctUntilChanged()
+
+    suspend fun setMiniPlayerProgressStyle(style: MiniPlayerProgressStyle) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.MINI_PLAYER_PROGRESS_STYLE] = style.storageKey
+        }
+    }
+
+    suspend fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE] = style.storageKey
+        }
+    }
+
+    suspend fun setCoverDoubleTapSeek(enabled: Boolean) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] = enabled
         }
     }
 

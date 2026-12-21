@@ -22,6 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Timelapse
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +48,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.data.preferences.MiniPlayerProgressStyle
+import com.lostf1sh.pixelplayeross.data.preferences.PlayPauseShapeStyle
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
@@ -166,6 +170,51 @@ fun NowPlayingSettingsScreen(
                         )
                     }
 
+                    NowPlayingSettingsSubsection(title = stringResource(R.string.now_playing_settings_group_controls)) {
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setting_play_pause_shape_title),
+                            description = stringResource(R.string.setting_play_pause_shape_desc),
+                            options = mapOf(
+                                PlayPauseShapeStyle.ROUNDED_SQUARE.storageKey to
+                                    stringResource(R.string.setting_play_pause_shape_rounded_square),
+                                PlayPauseShapeStyle.COOKIE.storageKey to
+                                    stringResource(R.string.setting_play_pause_shape_cookie),
+                                PlayPauseShapeStyle.SPINNING_COOKIE.storageKey to
+                                    stringResource(R.string.setting_play_pause_shape_spinning_cookie)
+                            ),
+                            selectedKey = uiState.nowPlayingControls.playPauseShapeStyle.storageKey,
+                            onSelectionChanged = {
+                                settingsViewModel.setPlayPauseShapeStyle(PlayPauseShapeStyle.fromStorageKey(it))
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_play_pause_shape", highlightKey)
+                        )
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setting_mini_player_progress_title),
+                            description = stringResource(R.string.setting_mini_player_progress_desc),
+                            options = mapOf(
+                                MiniPlayerProgressStyle.RING.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_ring),
+                                MiniPlayerProgressStyle.FILL.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_fill),
+                                MiniPlayerProgressStyle.LINE.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_line),
+                                MiniPlayerProgressStyle.OFF.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_off)
+                            ),
+                            selectedKey = uiState.nowPlayingControls.miniPlayerProgressStyle.storageKey,
+                            onSelectionChanged = {
+                                settingsViewModel.setMiniPlayerProgressStyle(MiniPlayerProgressStyle.fromStorageKey(it))
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Timelapse, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_mini_player_progress", highlightKey)
+                        )
+                    }
+
                     NowPlayingSettingsSubsection(
                         title = stringResource(R.string.now_playing_settings_group_artwork),
                         addBottomSpace = false
@@ -187,6 +236,16 @@ fun NowPlayingSettingsScreen(
                                 )
                             },
                             modifier = Modifier.settingHighlight("item_appearance_carousel_style", highlightKey)
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.setting_cover_double_tap_seek_title),
+                            subtitle = stringResource(R.string.setting_cover_double_tap_seek_subtitle),
+                            checked = uiState.nowPlayingControls.coverDoubleTapSeek,
+                            onCheckedChange = { settingsViewModel.setCoverDoubleTapSeek(it) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.TouchApp, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_cover_double_tap_seek", highlightKey)
                         )
                         SwitchSettingItem(
                             title = stringResource(R.string.setcat_show_player_file_info_title),

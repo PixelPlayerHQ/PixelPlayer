@@ -623,6 +623,38 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setShowPlayerFileInfo(checked) }
             ),
             SettingSpec(
+                id = "now_playing_play_pause_shape",
+                itemKey = "item_now_playing_play_pause_shape",
+                titleRes = R.string.setting_play_pause_shape_title,
+                subtitleRes = R.string.setting_play_pause_shape_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("play button", "pause button", "shape", "cookie", "spin", "morph")
+            ),
+            SettingSpec(
+                id = "now_playing_mini_player_progress",
+                itemKey = "item_now_playing_mini_player_progress",
+                titleRes = R.string.setting_mini_player_progress_title,
+                subtitleRes = R.string.setting_mini_player_progress_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("mini player", "progress", "ring", "fill", "line", "bar")
+            ),
+            SettingSpec(
+                id = "now_playing_cover_double_tap_seek",
+                itemKey = "item_now_playing_cover_double_tap_seek",
+                titleRes = R.string.setting_cover_double_tap_seek_title,
+                subtitleRes = R.string.setting_cover_double_tap_seek_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("double tap", "artwork", "cover", "seek", "rewind", "fast forward", "gesture"),
+                getValue = { it.nowPlayingControls.coverDoubleTapSeek },
+                onToggle = { viewModel, checked -> viewModel.setCoverDoubleTapSeek(checked) }
+            ),
+            SettingSpec(
                 id = "appearance_palette_style",
                 itemKey = "item_appearance_palette_style",
                 titleRes = R.string.setcat_album_art_palette_title,

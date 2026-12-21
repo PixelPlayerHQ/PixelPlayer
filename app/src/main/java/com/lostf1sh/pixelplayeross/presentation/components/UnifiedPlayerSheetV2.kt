@@ -104,6 +104,7 @@ import kotlin.math.roundToInt
 
 private data class PlayerUiSheetSliceV2(
     val currentQueueSourceName: String = "",
+    val currentQueuePlaylistId: String? = null,
     val preparingSongId: String? = null
 )
 
@@ -186,12 +187,15 @@ fun UnifiedPlayerSheetV2(
             .map { state ->
                 PlayerUiSheetSliceV2(
                     currentQueueSourceName = state.currentQueueSourceName,
+                    currentQueuePlaylistId = state.currentQueuePlaylistId,
                     preparingSongId = state.preparingSongId
                 )
             }
             .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = PlayerUiSheetSliceV2())
     val currentQueueSourceName = playerUiSheetSlice.currentQueueSourceName
+    val currentQueuePlaylistId = playerUiSheetSlice.currentQueuePlaylistId
+    val nowPlayingControls by playerViewModel.nowPlayingControls.collectAsStateWithLifecycle()
     val preparingSongId = playerUiSheetSlice.preparingSongId
 
     val currentSheetContentState by playerViewModel.sheetState.collectAsStateWithLifecycle()
@@ -778,6 +782,8 @@ fun UnifiedPlayerSheetV2(
                                 fullPlayerVisualState = fullPlayerVisualState,
                                 containerHeight = containerHeight,
                                 currentQueueSourceName = currentQueueSourceName,
+                                currentQueuePlaylistId = currentQueuePlaylistId,
+                                nowPlayingControls = nowPlayingControls,
                                 currentSheetContentState = currentSheetContentState,
                                 carouselStyle = carouselStyle,
                                 fullPlayerLoadingTweaks = fullPlayerLoadingTweaks,
@@ -793,7 +799,8 @@ fun UnifiedPlayerSheetV2(
                                 onQueueDrag = sheetActionHandlers.dragQueueBy,
                                 onQueueRelease = sheetActionHandlers.endQueueDrag,
                                 onSongInfoClick = { song -> sheetActionHandlers.onSelectedSongForInfoChange(song) },
-                                onEqualizerClick = sheetActionHandlers.onNavigateToEqualizer
+                                onEqualizerClick = sheetActionHandlers.onNavigateToEqualizer,
+                                onQueueSourceClick = sheetActionHandlers.onNavigateToQueueSource
                             )
                         }
                     }
@@ -805,6 +812,8 @@ fun UnifiedPlayerSheetV2(
                     containerHeight = containerHeight,
                     albumColorScheme = albumColorScheme,
                     currentQueueSourceName = currentQueueSourceName,
+                    currentQueuePlaylistId = currentQueuePlaylistId,
+                    nowPlayingControls = nowPlayingControls,
                     infrequentPlayerState = infrequentPlayerState,
                     carouselStyle = carouselStyle,
                     fullPlayerLoadingTweaks = fullPlayerLoadingTweaks,

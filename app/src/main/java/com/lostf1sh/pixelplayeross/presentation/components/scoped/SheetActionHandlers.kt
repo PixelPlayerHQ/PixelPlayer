@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.presentation.components.player.QueueSourceTarget
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
@@ -26,7 +27,8 @@ internal data class SheetActionHandlers(
     val onNavigateToAlbum: (Song) -> Unit,
     val onNavigateToArtist: (Song) -> Unit,
     val onNavigateToGenre: (Song) -> Unit,
-    val onNavigateToEqualizer: () -> Unit
+    val onNavigateToEqualizer: () -> Unit,
+    val onNavigateToQueueSource: (QueueSourceTarget) -> Unit
 )
 
 @OptIn(UnstableApi::class)
@@ -140,6 +142,46 @@ internal fun rememberSheetActionHandlers(
         }
     }
 
+    // The "Playing from" header: collapse the player, then open the page the queue came from.
+    val onNavigateToQueueSource: (QueueSourceTarget) -> Unit = remember(scope, navController) {
+        { target: QueueSourceTarget ->
+            if (target != QueueSourceTarget.None) {
+                scope.launch {
+                    sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
+                }
+                playerViewModelState.value.collapsePlayerSheet()
+                queueSheetControllerState.value.animate(false)
+                sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
+            }
+            when (target) {
+                is QueueSourceTarget.Playlist -> navController.navigateSafelyReplacing(
+                    route = Screen.PlaylistDetail.createRoute(target.playlistId),
+                    patternToPop = Screen.PlaylistDetail.route
+                )
+                is QueueSourceTarget.Album -> scope.launch {
+                    val albumId = playerViewModelState.value.resolveIndexedAlbumId(target.albumId, target.songId)
+                    if (albumId != -1L) {
+                        navController.navigateSafelyReplacing(
+                            route = Screen.AlbumDetail.createRoute(albumId),
+                            patternToPop = Screen.AlbumDetail.route
+                        )
+                    }
+                }
+                is QueueSourceTarget.Artist -> navController.navigateSafelyReplacing(
+                    route = Screen.ArtistDetail.createRoute(target.artistId),
+                    patternToPop = Screen.ArtistDetail.route
+                )
+                is QueueSourceTarget.Genre -> navController.navigateSafelyReplacing(
+                    route = Screen.GenreDetail.createRoute(
+                        java.net.URLEncoder.encode(target.genreName, "UTF-8")
+                    ),
+                    patternToPop = Screen.GenreDetail.route
+                )
+                QueueSourceTarget.None -> Unit
+            }
+        }
+    }
+
     return SheetActionHandlers(
         openQueueSheet = openQueueSheet,
         animateQueueSheet = animateQueueSheet,
@@ -151,6 +193,7 @@ internal fun rememberSheetActionHandlers(
         onNavigateToAlbum = onNavigateToAlbum,
         onNavigateToArtist = onNavigateToArtist,
         onNavigateToGenre = onNavigateToGenre,
-        onNavigateToEqualizer = onNavigateToEqualizer
+        onNavigateToEqualizer = onNavigateToEqualizer,
+        onNavigateToQueueSource = onNavigateToQueueSource
     )
 }

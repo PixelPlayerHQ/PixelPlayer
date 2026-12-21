@@ -55,6 +55,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.NavBarStyle
 import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
+import com.lostf1sh.pixelplayeross.data.preferences.NowPlayingControlsPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
@@ -511,6 +512,14 @@ class PlayerViewModel @Inject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = FullPlayerLoadingTweaks()
         )
+
+    val nowPlayingControls: StateFlow<NowPlayingControlsPreferences> =
+        userPreferencesRepository.nowPlayingControlsFlow
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.WhileSubscribed(5000),
+                initialValue = NowPlayingControlsPreferences()
+            )
 
     val showPlayerFileInfo: StateFlow<Boolean> = userPreferencesRepository.showPlayerFileInfoFlow
         .stateIn(
@@ -3196,6 +3205,7 @@ class PlayerViewModel @Inject constructor(
                 state.copy(
                     currentPlaybackQueue = immutableQueue,
                     currentQueueSourceName = context.getString(R.string.external_queue_label),
+                    currentQueuePlaylistId = null,
                     showDismissUndoBar = false,
                     dismissedSong = null,
                     dismissedQueue = persistentListOf(),
@@ -3377,7 +3387,8 @@ class PlayerViewModel @Inject constructor(
         _playerUiState.update {
             it.copy(
                 currentPlaybackQueue = songsToPlay.toPlaybackQueue(),
-                currentQueueSourceName = queueName
+                currentQueueSourceName = queueName,
+                currentQueuePlaylistId = playlistId
             )
         }
         playbackStateHolder.updateStablePlayerState {
@@ -4342,7 +4353,8 @@ class PlayerViewModel @Inject constructor(
         _playerUiState.update { currentState ->
             currentState.copy(
                 currentPlaybackQueue = currentState.currentPlaybackQueue.removeSongById(song.id),
-                currentQueueSourceName = ""
+                currentQueueSourceName = "",
+                currentQueuePlaylistId = null
             )
         }
         _isSheetVisible.value = false

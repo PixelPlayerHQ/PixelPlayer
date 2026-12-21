@@ -349,15 +349,44 @@ class DualPlayerEngine @Inject constructor(
     private var onPlayerAboutToBeReleasedListener: ((Player) -> Unit)? = null
 
     /** Last player error the engine is recovering from by rebuilding the players. */
-    private var recoveredError: PlaybackException? = null
+    private val decoderFallbackCoordinator = DecoderFallbackCoordinator()
 
     /**
      * True when [error] is being recovered internally, so callers must not skip the item or
      * report it. Matches by code and timestamp because media controllers receive a copy.
      */
-    fun isRecoveringFrom(error: PlaybackException): Boolean {
-        val recovered = recoveredError ?: return false
-        return recovered.errorCode == error.errorCode && recovered.timestampMs == error.timestampMs
+    fun isRecoveringFrom(error: PlaybackException): Boolean =
+        decoderFallbackCoordinator.isRecoveringFrom(error)
+
+    /**
+     * Attempts runtime MediaCodec -> FFmpeg recovery for [error] on an active player.
+     * Attached directly in [buildPlayer] so it always runs ahead of MusicService/MediaSession
+     * listeners on both [playerA] and crossfade-promoted [playerB].
+     */
+    private fun handleDecoderFallbackError(player: ExoPlayer, error: PlaybackException) {
+        if (isReleased) return
+        val isActivePlayer = (::playerA.isInitialized && player === playerA) ||
+            (player === playerB && auxiliaryPlayerPresented)
+        if (!isActivePlayer) return
+        val mimeType = decoderFallbackCoordinator.tryRecover(error) ?: return
+
+        // The platform codec started and then failed, which Media3's decoder fallback does
+        // not cover. Rebuild at the same position so FFmpeg decodes this format from now on.
+        Timber.tag("DualPlayerEngine").w(
+            error,
+            "Platform decoder (%s) failed for %s (code=%d); falling back to FFmpeg",
+            (error as? ExoPlaybackException)?.rendererName,
+            mimeType,
+            error.errorCode
+        )
+        scope.launch {
+            if (!isReleased) {
+                rebuildPlayersPreservingMasterState(
+                    logMessage = "Platform decoder fallback to FFmpeg for $mimeType",
+                    preserveExactPosition = true
+                )
+            }
+        }
     }
 
     private data class PlayerRebuildState(
@@ -497,30 +526,6 @@ class DualPlayerEngine @Inject constructor(
             if (isPlaying) {
                 lastPlayingAtMs = SystemClock.elapsedRealtime()
                 cancelAudioOffloadFallback()
-            }
-        }
-
-        override fun onPlayerError(error: PlaybackException) {
-            if (error !is ExoPlaybackException || error.type != ExoPlaybackException.TYPE_RENDERER) return
-            val mimeType = error.rendererFormat?.sampleMimeType
-            if (!AudioDecoderPolicy.fallbackToExtensionRenderer(error.rendererName, mimeType)) return
-
-            // The platform codec started and then failed, which Media3's decoder fallback does
-            // not cover. Rebuild at the same position so FFmpeg decodes this format from now on.
-            Timber.tag("DualPlayerEngine").w(
-                error,
-                "Platform decoder (%s) failed for %s; falling back to FFmpeg",
-                error.rendererName,
-                mimeType
-            )
-            recoveredError = error
-            scope.launch {
-                if (!isReleased) {
-                    rebuildPlayersPreservingMasterState(
-                        logMessage = "Platform decoder fallback to FFmpeg for $mimeType",
-                        preserveExactPosition = true
-                    )
-                }
             }
         }
 
@@ -1294,6 +1299,13 @@ class DualPlayerEngine @Inject constructor(
                 sharedAudioSessionIdOrNull()?.let { setAudioSessionId(it) }
             }
             addListener(UnsupportedAudioListener(this))
+            // Registered at creation time so recovery always runs before MusicService/MediaSession
+            // listeners, even after crossfade promotion of playerB.
+            addListener(object : Player.Listener {
+                override fun onPlayerError(error: PlaybackException) {
+                    handleDecoderFallbackError(this@apply, error)
+                }
+            })
             setAudioAttributes(audioAttributes, false)
             applyAudioOffloadPreferences(this)
             setHandleAudioBecomingNoisy(true)
@@ -1939,6 +1951,48 @@ class DualPlayerEngine @Inject constructor(
         }
         playerB?.release()
         playerB = null
+        decoderFallbackCoordinator.clear()
         isReleased = true
+    }
+}
+
+/**
+ * Coordinates MediaCodec -> FFmpeg runtime fallback and tracks the error currently being
+ * recovered so downstream listeners (MusicService, MediaController) know not to skip the item.
+ */
+@androidx.annotation.OptIn(UnstableApi::class)
+internal class DecoderFallbackCoordinator(
+    private val extensionSupportsFormat: (String) -> Boolean = androidx.media3.decoder.ffmpeg.FfmpegLibrary::supportsFormat
+) {
+    @Volatile
+    private var recoveredError: PlaybackException? = null
+
+    fun isRecoveringFrom(error: PlaybackException): Boolean {
+        val recovered = recoveredError ?: return false
+        return recovered.errorCode == error.errorCode && recovered.timestampMs == error.timestampMs
+    }
+
+    /**
+     * Activates FFmpeg fallback for [error] if it is a recoverable platform decoder failure.
+     * Returns the failed MIME type when recovery should proceed, or null otherwise.
+     */
+    fun tryRecover(error: PlaybackException): String? {
+        if (error !is ExoPlaybackException || error.type != ExoPlaybackException.TYPE_RENDERER) return null
+        val mimeType = error.rendererFormat?.sampleMimeType ?: return null
+        if (!AudioDecoderPolicy.fallbackToExtensionRenderer(
+                rendererName = error.rendererName,
+                mimeType = mimeType,
+                errorCode = error.errorCode,
+                extensionSupportsFormat = extensionSupportsFormat
+            )
+        ) {
+            return null
+        }
+        recoveredError = error
+        return mimeType
+    }
+
+    fun clear() {
+        recoveredError = null
     }
 }

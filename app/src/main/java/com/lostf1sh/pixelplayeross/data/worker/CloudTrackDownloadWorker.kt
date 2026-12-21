@@ -50,6 +50,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         .writeTimeout(30, TimeUnit.SECONDS)
         .followRedirects(false)
         .followSslRedirects(false)
+        .dns(CloudStreamSecurity.createSafeStreamDns(baseOkHttpClient.dns))
         .build()
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {

@@ -62,6 +62,6 @@ The full text of every license listed here is bundled in `licenses/texts/`.
 | --- | --- | --- |
 | Artist genres (`nlp/artist-genres.txt`) | Artist-to-genre labels derived from Wikidata, `https://www.wikidata.org` | CC0 1.0 |
 | Smart Mix concepts (`nlp/concepts.txt`) | Word-to-genre-family/mood concept table generated offline | GPL-3.0 |
-| Headphone correction profiles (`autoeq/autoeq_profiles.tsv.gz`) | AutoEq parametric EQ results, Copyright (c) 2018-2022 Jaakko Pasanen · `https://github.com/jaakkopasanen/AutoEq`; built by `tools/autoeq/build_autoeq_asset.py` | MIT License |
+| Headphone correction profiles (`autoeq/autoeq_profiles.tsv.gzip`) | AutoEq parametric EQ results, Copyright (c) 2018-2022 Jaakko Pasanen · `https://github.com/jaakkopasanen/AutoEq`; built by `tools/autoeq/build_autoeq_asset.py` | MIT License |
 
 See `THIRD_PARTY_NOTICES.md` in the source repository for the fuller dependency review notes.

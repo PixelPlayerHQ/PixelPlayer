@@ -88,6 +88,7 @@ class AutoEqRepository @Inject constructor(
     }
 
     companion object {
-        const val ASSET_PATH = "autoeq/autoeq_profiles.tsv.gz"
+        // Not ".gz": the Android build would store such an asset decompressed under another name.
+        const val ASSET_PATH = "autoeq/autoeq_profiles.tsv.gzip"
     }
 }

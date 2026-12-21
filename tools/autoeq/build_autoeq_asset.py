@@ -6,7 +6,8 @@ Only the pre-computed parametric results are used: results/INDEX.md (every profi
 source and measurement rig), results/README.md (the recommended profile per headphone) and each
 "<name> ParametricEQ.txt" (preamp + filters).
 
-Output: a gzip'd UTF-8 text file. Lines starting with '#' are comments. Every other line is one
+Output: a gzip'd UTF-8 text file (named .gzip, not .gz: the Android build stores .gz assets
+decompressed under another name). Lines starting with '#' are comments. Every other line is one
 profile, tab separated:
 
     name  source  rig  recommended(0|1)  preamp_db  filters
@@ -34,7 +35,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 AUTOEQ_URL = "https://github.com/jaakkopasanen/AutoEq.git"
-DEFAULT_OUT = Path(__file__).resolve().parents[2] / "app/src/main/assets/autoeq/autoeq_profiles.tsv.gz"
+DEFAULT_OUT = Path(__file__).resolve().parents[2] / "app/src/main/assets/autoeq/autoeq_profiles.tsv.gzip"
 FORMAT_VERSION = 1
 
 # Names can hold unbalanced parentheses, so the link target runs up to the last ") by ".

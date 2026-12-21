@@ -32,6 +32,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.session.CommandButton
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
@@ -1845,8 +1847,7 @@ class MusicService : MediaLibraryService() {
         }.getOrDefault(keepPlayingInBackground)
         val shouldRestorePlaying = snapshot.playWhenReady && allowBackgroundPlayback
 
-        val radioStations = knownRadioStationsFor(snapshot)
-        val restoredItems = snapshot.items.mapNotNull { buildMediaItemFromSnapshot(it, radioStations) }
+        val restoredItems = restorableSnapshotItems(snapshot)
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
             return
@@ -1862,6 +1863,7 @@ class MusicService : MediaLibraryService() {
             }
         }
 
+        var restoreFailed = false
         withContext(Dispatchers.Main.immediate) {
             val player = engine.masterPlayer
             if (player.mediaItemCount > 0) {
@@ -1893,9 +1895,18 @@ class MusicService : MediaLibraryService() {
                 } else {
                     player.playWhenReady = false
                 }
+            } catch (e: Exception) {
+                // A saved queue must never keep the service from starting; it is dropped instead.
+                Timber.tag(TAG).e(e, "Could not restore the saved queue; discarding it")
+                player.clearMediaItems()
+                restoreFailed = true
             } finally {
                 isRestoringPlaybackSnapshot = false
             }
+        }
+        if (restoreFailed) {
+            userPreferencesRepository.setPlaybackQueueSnapshot(null)
+            return
         }
 
         Timber.tag(TAG).i(
@@ -1907,23 +1918,49 @@ class MusicService : MediaLibraryService() {
         schedulePlaybackSnapshotPersist(immediate = true)
     }
 
-    private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int =
-        when {
-            snapshot.currentIndex in restoredItems.indices -> snapshot.currentIndex
-            !snapshot.currentMediaId.isNullOrBlank() -> {
-                restoredItems.indexOfFirst { it.mediaId == snapshot.currentMediaId }
-                    .takeIf { it >= 0 } ?: 0
-            }
-            else -> 0
+    private fun snapshotStartIndex(snapshot: PlaybackQueueSnapshot, restoredItems: List<MediaItem>): Int {
+        // Items that could not be restored shift the saved index; the saved id finds the song again.
+        val currentId = snapshot.currentMediaId?.takeIf { it.isNotBlank() }
+        if (currentId == null || restoredItems.getOrNull(snapshot.currentIndex)?.mediaId == currentId) {
+            return snapshot.currentIndex.takeIf { it in restoredItems.indices } ?: 0
         }
+        return restoredItems.indexOfFirst { it.mediaId == currentId }.takeIf { it >= 0 }
+            ?: snapshot.currentIndex.takeIf { it in restoredItems.indices }
+            ?: 0
+    }
+
+    /**
+     * The saved queue as media items this build can play. An item whose source this build cannot
+     * prepare (for example an HLS radio stream in a build without the HLS module) is skipped, so a
+     * queue saved by another build never stops playback from starting.
+     */
+    private suspend fun restorableSnapshotItems(snapshot: PlaybackQueueSnapshot): List<MediaItem> {
+        val radioStations = knownRadioStationsFor(snapshot)
+        val items = snapshot.items.mapNotNull { buildMediaItemFromSnapshot(it, radioStations) }
+        val playable = items.filter(::canPrepare)
+        if (playable.size != items.size) {
+            Timber.tag(TAG).w("Skipped %d saved queue items this build cannot play", items.size - playable.size)
+        }
+        return playable
+    }
+
+    /** Stream types the player can build a source for; progressive is always among them. */
+    private val preparableContentTypes: Set<Int> by lazy {
+        DefaultMediaSourceFactory(this).supportedTypes.toSet()
+    }
+
+    private fun canPrepare(item: MediaItem): Boolean {
+        val configuration = item.localConfiguration ?: return false
+        return Util.inferContentTypeForUriAndMimeType(configuration.uri, configuration.mimeType) in
+            preparableContentTypes
+    }
 
     /** The saved queue, for system media resumption and Play on a stopped session. */
     private suspend fun buildPlaybackResumption(): MediaSession.MediaItemsWithStartPosition? {
         val snapshot = runCatching {
             userPreferencesRepository.getPlaybackQueueSnapshotOnce()
         }.getOrNull() ?: return null
-        val radioStations = knownRadioStationsFor(snapshot)
-        val restoredItems = snapshot.items.mapNotNull { buildMediaItemFromSnapshot(it, radioStations) }
+        val restoredItems = restorableSnapshotItems(snapshot)
         if (restoredItems.isEmpty()) return null
         return MediaSession.MediaItemsWithStartPosition(
             restoredItems,

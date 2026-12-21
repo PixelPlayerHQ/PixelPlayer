@@ -71,8 +71,7 @@ class MainViewModel @Inject constructor(
      * Helps us know whether this is the first time the app is opened.
      */
     val isLibraryEmpty: StateFlow<Boolean> = musicRepository
-        .getAudioFiles()
-        .map { it.isEmpty() }
+        .isLibraryEmpty()
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),

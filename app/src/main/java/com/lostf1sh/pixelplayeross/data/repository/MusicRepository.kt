@@ -20,6 +20,9 @@ interface MusicRepository {
      */
     fun getAudioFiles(): Flow<List<Song>>
 
+    /** True when the filtered library has no songs; does not load the library. */
+    fun isLibraryEmpty(): Flow<Boolean>
+
     /**
      * Returns paginated songs for efficient display of large libraries.
      * @return Flow of PagingData<Song> for use with LazyPagingItems.
@@ -207,7 +210,9 @@ interface MusicRepository {
     fun getSongsForAlbum(albumId: Long): Flow<List<Song>>
 
     /**
-     * Returns the list of songs for a specific artist (NOT paginated, for the playback queue).
+     * Returns the list of songs for a specific artist (NOT paginated, for the playback queue):
+     * every song where the artist is a track artist or the album artist, regardless of the
+     * "Group by Album Artist" setting, which only affects the Artists tab.
      * @param artistId The artist ID.
      * @return Flow that emits a list of Song objects belonging to the artist.
      */

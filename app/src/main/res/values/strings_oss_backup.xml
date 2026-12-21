@@ -5,4 +5,11 @@
     <string name="edit_song_cover_art_exported">Cover art exported</string>
     <string name="edit_song_cover_art_export_failed">Could not export cover art</string>
     <string name="edit_song_no_cover_art_to_export">No cover art to export</string>
+
+    <!-- Playlist cover: custom color -->
+    <string name="oss_playlist_custom_color">Custom color</string>
+    <string name="oss_playlist_custom_color_hue">Hue</string>
+    <string name="oss_playlist_custom_color_saturation">Saturation</string>
+    <string name="oss_playlist_custom_color_brightness">Brightness</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
 </resources>

@@ -1257,6 +1257,7 @@ class PlayerViewModel @Inject constructor(
     private var pendingPlaybackAction: (() -> Unit)? = null
     private var metadataProbeJob: Job? = null
     private var metadataProbeMediaId: String? = null
+    private val playbackAudioMetadataResolver = PlaybackAudioMetadataResolver()
 
     private val _playbackAudioMetadata = MutableStateFlow(PlaybackAudioMetadata())
     val playbackAudioMetadata: StateFlow<PlaybackAudioMetadata> = _playbackAudioMetadata.asStateFlow()
@@ -2506,6 +2507,7 @@ class PlayerViewModel @Inject constructor(
         metadataProbeJob?.cancel()
         metadataProbeJob = null
         metadataProbeMediaId = null
+        playbackAudioMetadataResolver.reset()
         _playbackAudioMetadata.value = PlaybackAudioMetadata()
     }
 
@@ -2521,50 +2523,28 @@ class PlayerViewModel @Inject constructor(
         _playbackAudioMetadata.value = PlaybackAudioMetadata(mediaId = mediaId)
     }
 
-    private fun extractBitDepthFromPcmEncoding(pcmEncoding: Int): Int? {
-        return when (pcmEncoding) {
-            C.ENCODING_PCM_8BIT -> 8
-            C.ENCODING_PCM_16BIT -> 16
-            C.ENCODING_PCM_24BIT -> 24
-            C.ENCODING_PCM_32BIT -> 32
-            C.ENCODING_PCM_FLOAT -> 32
-            else -> null
-        }
-    }
-
-    private fun refreshPlaybackAudioMetadata(player: Player, tracks: Tracks = player.currentTracks) {
+    /**
+     * [tracksReported] marks [tracks] as reported for the current item (tracks-changed event or a
+     * fresh controller snapshot). Other refreshes only reuse tracks already reported for that item.
+     */
+    private fun refreshPlaybackAudioMetadata(
+        player: Player,
+        tracks: Tracks = player.currentTracks,
+        tracksReported: Boolean = false
+    ) {
         runCatching {
             val mediaId = player.currentMediaItem?.mediaId
             if (mediaId == null) {
                 resetPlaybackAudioMetadata()
                 return@runCatching
             }
+            if (tracksReported) playbackAudioMetadataResolver.onTracksReported(mediaId)
 
-            val selectedAudioFormat = tracks.groups
-                .asSequence()
-                .filter { it.type == C.TRACK_TYPE_AUDIO }
-                .flatMap { group ->
-                    (0 until group.length)
-                        .asSequence()
-                        .filter { index -> group.isTrackSelected(index) }
-                        .map { index -> group.getTrackFormat(index) }
-                }
-                .firstOrNull()
-
-            val current = _playbackAudioMetadata.value.takeIf { it.mediaId == mediaId }
-            val metadata = PlaybackAudioMetadata(
+            val metadata = playbackAudioMetadataResolver.resolve(
                 mediaId = mediaId,
-                mimeType = selectedAudioFormat?.sampleMimeType
-                    ?: selectedAudioFormat?.containerMimeType
-                    ?: current?.mimeType,
-                bitrate = selectedAudioFormat?.bitrate?.takeIf { it > 0 }
-                    ?: current?.bitrate,
-                sampleRate = selectedAudioFormat?.sampleRate?.takeIf { it > 0 }
-                    ?: current?.sampleRate,
-                channelCount = selectedAudioFormat?.channelCount?.takeIf { it > 0 } ?: current?.channelCount,
-                bitDepth = selectedAudioFormat?.pcmEncoding?.let(::extractBitDepthFromPcmEncoding) ?: current?.bitDepth
+                tracks = tracks,
+                current = _playbackAudioMetadata.value
             )
-
             _playbackAudioMetadata.value = metadata
             maybeProbeMissingPlaybackAudioMetadata(player, metadata)
         }.onFailure { throwable ->
@@ -2700,7 +2680,7 @@ class PlayerViewModel @Inject constructor(
             )
         }
         preparePlaybackAudioMetadataForMedia(playerCtrl.currentMediaItem?.mediaId)
-        refreshPlaybackAudioMetadata(playerCtrl)
+        refreshPlaybackAudioMetadata(playerCtrl, tracksReported = true)
 
         updateCurrentPlaybackQueueFromPlayer(playerCtrl)
 
@@ -2913,7 +2893,7 @@ class PlayerViewModel @Inject constructor(
                 }
             }
             override fun onTracksChanged(tracks: Tracks) {
-                refreshPlaybackAudioMetadata(playerCtrl, tracks)
+                refreshPlaybackAudioMetadata(playerCtrl, tracks, tracksReported = true)
             }
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                 syncDisplayedMediaItemIfChanged(playerCtrl)

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Streaming quality</string>
+    <string name="navidrome_streaming_search_subtitle">Navidrome / Subsonic transcoding on Wi-Fi, mobile data and for downloads</string>
+    <string name="navidrome_streaming_card_summary">Unmetered: %1$s · Metered: %2$s</string>
+    <string name="navidrome_streaming_note">Changes, including switching networks, apply from the next song.</string>
+    <string name="navidrome_streaming_no_transcoding">This server doesn\'t transcode, so songs always stream as the original files.</string>
+
+    <string name="navidrome_streaming_unmetered_section">Unmetered networks</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi and other networks without a data limit</string>
+    <string name="navidrome_streaming_metered_section">Metered networks</string>
+    <string name="navidrome_streaming_metered_desc">Mobile data, hotspots and any network Android marks as metered</string>
+    <string name="navidrome_streaming_download_section">Offline downloads</string>
+    <string name="navidrome_streaming_download_desc">Songs you save for offline listening</string>
+
+    <string name="navidrome_streaming_format_title">Format</string>
+    <string name="navidrome_streaming_bitrate_title">Bitrate</string>
+    <string name="navidrome_streaming_bitrate_desc">The most the server sends; lower saves data</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+
+    <string name="navidrome_streaming_format_original">Original</string>
+    <string name="navidrome_streaming_format_original_desc">The file as stored. A transcoding set up for PixelPlayer on the server still applies.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Smallest at a given quality</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Works with every server that transcodes</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Good quality at medium bitrates</string>
+    <string name="navidrome_streaming_format_unsupported">This server doesn\'t offer it</string>
+</resources>

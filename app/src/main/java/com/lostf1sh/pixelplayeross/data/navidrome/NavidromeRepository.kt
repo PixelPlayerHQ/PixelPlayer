@@ -23,6 +23,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
+import com.lostf1sh.pixelplayeross.data.navidrome.playback.SubsonicStreamParams
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeResponseParser
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
@@ -721,12 +722,17 @@ class NavidromeRepository @Inject constructor(
      * Get the streaming URL for a song.
      *
      * @param songId The Navidrome song ID
-     * @param maxBitRate Maximum bitrate (0 = no limit)
+     * @param params Transcoding and offset parameters; the default streams the original file
      * @return The streaming URL
      */
-    fun getStreamUrl(songId: String, maxBitRate: Int = 0): String {
-        return api.getStreamUrl(songId, maxBitRate)
-    }
+    fun getStreamUrl(songId: String, params: SubsonicStreamParams = SubsonicStreamParams.ORIGINAL): String =
+        api.getStreamUrl(
+            songId = songId,
+            maxBitRate = params.maxBitRate,
+            format = params.format,
+            estimateContentLength = params.estimateContentLength,
+            timeOffsetSeconds = params.timeOffsetSeconds
+        )
 
     /**
      * Get the cover art URL for a song/album/artist.
@@ -973,28 +979,6 @@ class NavidromeRepository @Inject constructor(
             if (e is CancellationException) throw e
             Timber.w(e, "$TAG: Failed to delete app playlist for Navidrome playlist $navidromePlaylistId")
         }
-    }
-
-    suspend fun reportPlayback(
-        navidromeId: String,
-        positionMs: Long,
-        state: String,
-        playbackRate: Float = 1.0f,
-        ignoreScrobble: Boolean = false
-    ): Result<Unit> {
-        if (!isLoggedIn) return Result.failure(Exception("Not logged in"))
-        return api.reportNowPlaying(
-            mediaId = navidromeId,
-            positionMs = positionMs,
-            state = state,
-            playbackRate = playbackRate,
-            ignoreScrobble = ignoreScrobble
-        )
-    }
-
-    suspend fun scrobble(navidromeId: String, submission: Boolean = true): Result<Unit> {
-        if (!isLoggedIn) return Result.failure(Exception("Not logged in"))
-        return api.scrobble(id = navidromeId, submission = submission)
     }
 
     suspend fun deletePlaylist(playlistId: String) {

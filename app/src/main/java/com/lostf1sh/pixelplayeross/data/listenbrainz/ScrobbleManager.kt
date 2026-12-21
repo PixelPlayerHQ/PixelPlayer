@@ -23,7 +23,7 @@ import javax.inject.Singleton
  * finalize), everything else — song resolution, toggle check, queue insert — runs on [scope].
  *
  * The ListenBrainz threshold is deliberately independent of the tracker's own stats floor, and
- * of the Subsonic scrobble in MusicService (which fires on raw track-end with no threshold).
+ * of the Subsonic server scrobble ([com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromePlaybackReporter]).
  */
 @Singleton
 class ScrobbleManager @Inject constructor(

@@ -12,6 +12,7 @@ import com.lostf1sh.pixelplayeross.data.database.OfflineTrackEntity
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
+import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeStreamProfileSelector
 import com.lostf1sh.pixelplayeross.data.offline.CloudDownloadExports
 import com.lostf1sh.pixelplayeross.data.offline.CloudDownloadNotifications
 import com.lostf1sh.pixelplayeross.data.offline.CloudExportResult
@@ -40,6 +41,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     @Assisted workerParams: WorkerParameters,
     private val dao: OfflineTrackDao,
     private val navidromeRepository: NavidromeRepository,
+    private val navidromeStreamProfileSelector: NavidromeStreamProfileSelector,
     private val jellyfinRepository: JellyfinRepository,
     private val exports: CloudDownloadExports,
     baseOkHttpClient: OkHttpClient
@@ -255,7 +257,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         setProgress(workDataOf(KEY_BYTES to copied, KEY_TOTAL_BYTES to (total ?: -1L)))
     }
 
-    private fun resolveSource(sourceUri: String): DownloadSource {
+    private suspend fun resolveSource(sourceUri: String): DownloadSource {
         val parsed = sourceUri.toUri()
         val id = parsed.host ?: parsed.path?.removePrefix("/")
             ?: throw IOException("Cloud track identifier is missing")
@@ -266,7 +268,10 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                     throw IOException("Invalid Navidrome track identifier")
                 }
                 DownloadSource(
-                    url = navidromeRepository.getStreamUrl(songId),
+                    url = navidromeRepository.getStreamUrl(
+                        songId,
+                        navidromeStreamProfileSelector.downloadProfile().downloadParams()
+                    ),
                     allowedHost = navidromeRepository.serverUrl
                 )
             }

@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.settings.search
 
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
+import com.lostf1sh.pixelplayeross.presentation.navidrome.streaming.NavidromeStreamingSettingKeys
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 
@@ -374,6 +375,45 @@ object SettingsRegistry {
                 keywordsStatic = listOf(
                     "accounts", "navidrome", "jellyfin", "subsonic", "streaming",
                     "server", "login", "favorites", "favourites", "sync"
+                )
+            ),
+            // Rows of the Navidrome / Subsonic streaming quality page.
+            SettingSpec(
+                id = "navidrome_streaming_unmetered",
+                itemKey = NavidromeStreamingSettingKeys.UNMETERED,
+                titleRes = R.string.navidrome_streaming_unmetered_section,
+                subtitleRes = R.string.navidrome_streaming_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeStreamingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "streaming quality", "transcoding", "transcode", "bitrate", "wifi", "wi-fi",
+                    "opus", "mp3", "aac", "navidrome", "subsonic", "original quality"
+                )
+            ),
+            SettingSpec(
+                id = "navidrome_streaming_metered",
+                itemKey = NavidromeStreamingSettingKeys.METERED,
+                titleRes = R.string.navidrome_streaming_metered_section,
+                subtitleRes = R.string.navidrome_streaming_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeStreamingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "mobile data", "cellular", "metered", "data saver", "transcoding", "bitrate",
+                    "opus", "streaming quality", "navidrome", "subsonic"
+                )
+            ),
+            SettingSpec(
+                id = "navidrome_streaming_download",
+                itemKey = NavidromeStreamingSettingKeys.DOWNLOAD,
+                titleRes = R.string.navidrome_streaming_download_section,
+                subtitleRes = R.string.navidrome_streaming_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.NavidromeStreamingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "download quality", "offline", "transcoding", "bitrate", "navidrome", "subsonic"
                 )
             ),
             SettingSpec(

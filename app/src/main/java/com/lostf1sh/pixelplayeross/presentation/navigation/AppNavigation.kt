@@ -616,8 +616,25 @@ fun AppNavigation(
             composable(Screen.NavidromeDashboard.route) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
                     com.lostf1sh.pixelplayeross.presentation.navidrome.dashboard.NavidromeDashboardScreen(
-                        onBack = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() },
+                        onOpenStreamingSettings = {
+                            navController.navigateSafely(Screen.NavidromeStreamingSettings.createRoute())
+                        }
                     )
+                }
+            }
+            composable(
+                route = Screen.NavidromeStreamingSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        com.lostf1sh.pixelplayeross.presentation.navidrome.streaming.NavidromeStreamingSettingsScreen(
+                            onBack = { navController.popBackStack() },
+                            highlightKey = highlightKey
+                        )
+                    }
                 }
             }
             composable(Screen.JellyfinDashboard.route) {

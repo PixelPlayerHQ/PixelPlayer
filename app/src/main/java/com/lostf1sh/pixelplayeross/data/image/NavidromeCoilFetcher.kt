@@ -9,6 +9,7 @@ import coil.size.Dimension
 import coil.size.Size
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Semaphore
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import timber.log.Timber
@@ -24,12 +25,24 @@ internal fun String.withNavidromeCoverSize(sizePx: Int): String {
     return uri.substringBefore('?') + "?" + query.joinToString("&") + substring(uri.length)
 }
 
+private const val THUMBNAIL_COVER_SIZE_PX = 300
+
+/** Requested size buckets, smallest first; `0` (original) is larger than any of them. */
+private val COVER_SIZE_BUCKETS = listOf(THUMBNAIL_COVER_SIZE_PX, RemoteArtworkCache.DEFAULT_COVER_SIZE_PX, 800, 0)
+
+/** Buckets whose cached file can serve a request for [sizePx]: itself, then the larger ones. */
+internal fun coverSizesServing(sizePx: Int): List<Int> {
+    val index = COVER_SIZE_BUCKETS.indexOf(sizePx)
+    return if (index < 0) listOf(sizePx) else COVER_SIZE_BUCKETS.subList(index, COVER_SIZE_BUCKETS.size)
+}
+
 /**
  * Resolves the server cover size to request for cloud artwork.
  *
  * Explicit `?size=` parameters win (`0` requests the server's original image). Otherwise, Coil's
- * requested [Size] is mapped into stable cache buckets (`500`, `800`, or `0` for original quality)
- * so hero headers and high-DPI views do not upscale 500px server-recompressed thumbnails.
+ * requested [Size] is mapped into stable cache buckets (`300` for list thumbnails, `500`, `800`,
+ * or `0` for original quality) so small rows don't download grid-sized covers and hero headers
+ * and high-DPI views do not upscale 500px server-recompressed thumbnails.
  */
 internal fun resolveCloudCoverSize(explicitSizeParam: Int?, requestedSize: Size?): Int {
     if (explicitSizeParam != null) return explicitSizeParam.coerceAtLeast(0)
@@ -41,6 +54,7 @@ internal fun resolveCloudCoverSize(explicitSizeParam: Int?, requestedSize: Size?
     val maxPx = maxOf(widthPx, heightPx)
     if (maxPx <= 0) return 0
     return when {
+        maxPx <= THUMBNAIL_COVER_SIZE_PX -> THUMBNAIL_COVER_SIZE_PX
         maxPx <= RemoteArtworkCache.DEFAULT_COVER_SIZE_PX -> RemoteArtworkCache.DEFAULT_COVER_SIZE_PX
         maxPx <= 800 -> 800
         else -> 0
@@ -66,6 +80,13 @@ class NavidromeCoilFetcher(
         private const val TAG = "NavidromeCoilFetcher"
         private val recentlyLoggedFailures = ConcurrentHashMap<String, Long>()
         private const val LOG_FAILURE_COOLDOWN_MS = 60_000L
+
+        /** Navidrome answers more than about 4 parallel `getCoverArt` calls with 429 and no `Retry-After`. */
+        private const val MAX_CONCURRENT_COVER_DOWNLOADS = 4
+        private val downloadLimiters = ConcurrentHashMap<String, Semaphore>()
+
+        private fun downloadLimiterFor(serverUrl: String?): Semaphore =
+            downloadLimiters.getOrPut(serverUrl.orEmpty()) { Semaphore(MAX_CONCURRENT_COVER_DOWNLOADS) }
 
         private fun shouldLogFailure(key: String): Boolean {
             val now = System.currentTimeMillis()
@@ -101,11 +122,15 @@ class NavidromeCoilFetcher(
             requestedSize = requestedSize
         )
 
+        // A larger cached copy serves a smaller request; Coil scales it down.
+        for (size in coverSizesServing(sizeParam)) {
+            val candidate = File(cacheDir, RemoteArtworkCache.cacheFileName("navidrome_cover", coverArtId, size))
+            RemoteArtworkCache.cachedResult(candidate)?.let { return it }
+        }
         val cachedFile = File(
             cacheDir,
             RemoteArtworkCache.cacheFileName("navidrome_cover", coverArtId, sizeParam)
         )
-        RemoteArtworkCache.cachedResult(cachedFile)?.let { return it }
 
         val coverArtUrl = repository.getCoverArtUrl(coverArtId, sizeParam)
         if (coverArtUrl.isNullOrBlank()) {
@@ -117,7 +142,7 @@ class NavidromeCoilFetcher(
 
         return try {
             val request = Request.Builder().url(coverArtUrl).get().build()
-            RemoteArtworkCache.download(okHttpClient, request, cachedFile)
+            RemoteArtworkCache.download(okHttpClient, request, cachedFile, downloadLimiterFor(repository.serverUrl))
         } catch (e: Exception) {
             // A cancelled fetch (its list item scrolled away) is not a failed download.
             if (e is CancellationException) throw e

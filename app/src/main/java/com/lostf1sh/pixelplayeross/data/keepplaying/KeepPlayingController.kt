@@ -4,6 +4,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
 import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
 import kotlinx.coroutines.CancellationException
@@ -157,6 +158,8 @@ class KeepPlayingController @Inject constructor(
         )
         if (!KeepPlayingPolicy.shouldExtend(isActive(player), state)) return null
         val lastId = lastIdInPlayOrder(player) ?: return null
+        // A live station never ends, and similar songs mean nothing after one.
+        if (RadioStationMedia.isStation(lastId)) return null
         if (lastId == dismissedTailId) return null
         return (lastId to player.mediaItemCount).takeIf { it != exhaustedTail }
     }

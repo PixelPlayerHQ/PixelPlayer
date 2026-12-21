@@ -50,6 +50,7 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.toLibraryTabIdOrNull
 import com.lostf1sh.pixelplayeross.data.provider.SharedArtworkContentProvider
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
 import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
@@ -2581,6 +2582,8 @@ class PlayerViewModel @Inject constructor(
 
         val mediaItem = player.currentMediaItem ?: return
         val mediaId = mediaItem.mediaId
+        // Probing a live stream would open a second, endless connection to the station.
+        if (RadioStationMedia.isStation(mediaId)) return
         val uri = mediaItem.localConfiguration?.uri ?: return
 
         if (metadataProbeMediaId == mediaId && metadataProbeJob?.isActive == true) return
@@ -2686,6 +2689,22 @@ class PlayerViewModel @Inject constructor(
                 themeStateHolder.extractAndGenerateColorScheme(uri, currentUri)
             }
             loadLyricsForCurrentSong()
+        }
+    }
+
+    /**
+     * A live station keeps its media id while the stream announces new songs; MusicService puts
+     * the announced title and artist on the station's item, and the player shows them here.
+     */
+    private fun syncRadioNowPlaying(player: Player) {
+        val mediaItem = player.currentMediaItem ?: return
+        if (!RadioStationMedia.isStation(mediaItem.mediaId)) return
+        val title = mediaItem.mediaMetadata.title?.toString()?.takeIf { it.isNotBlank() } ?: return
+        val artist = mediaItem.mediaMetadata.artist?.toString().orEmpty()
+        playbackStateHolder.updateStablePlayerState { state ->
+            val song = state.currentSong?.takeIf { it.id == mediaItem.mediaId } ?: return@updateStablePlayerState state
+            val updated = RadioStationMedia.withNowPlaying(song, title, artist)
+            if (updated === song) state else state.copy(currentSong = updated)
         }
     }
 
@@ -2917,6 +2936,7 @@ class PlayerViewModel @Inject constructor(
             }
             override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
                 syncDisplayedMediaItemIfChanged(playerCtrl)
+                syncRadioNowPlaying(playerCtrl)
             }
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
                 if (shuffleModeEnabled) {

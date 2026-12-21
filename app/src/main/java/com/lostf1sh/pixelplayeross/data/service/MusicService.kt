@@ -26,6 +26,7 @@ import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Metadata
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -57,6 +58,10 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.radio.RadioLibraryStore
+import com.lostf1sh.pixelplayeross.data.radio.RadioNowPlaying
+import com.lostf1sh.pixelplayeross.data.radio.RadioStation
+import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.service.auto.AutoCategory
 import com.lostf1sh.pixelplayeross.data.service.auto.AutoLibraryAccess
@@ -231,6 +236,8 @@ class MusicService : MediaLibraryService() {
     lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
     @Inject
     lateinit var keepPlayingController: com.lostf1sh.pixelplayeross.data.keepplaying.KeepPlayingController
+    @Inject
+    lateinit var radioLibraryStore: RadioLibraryStore
     @Inject
     @AppScope
     lateinit var appScope: CoroutineScope
@@ -1505,6 +1512,10 @@ class MusicService : MediaLibraryService() {
             schedulePlaybackSnapshotPersist()
         }
 
+        override fun onMetadata(metadata: Metadata) {
+            showRadioNowPlaying(metadata)
+        }
+
         override fun onMediaMetadataChanged(mediaMetadata: MediaMetadata) {
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
@@ -1679,6 +1690,21 @@ class MusicService : MediaLibraryService() {
         lastNoisyPauseRealtimeMs = 0L
     }
 
+    /**
+     * Puts the song a live station announces (ICY StreamTitle, HLS ID3) on the station's queue
+     * item. Replacing the item keeps the same stream playing, and the new title and artist reach
+     * the notification, connected controllers and the in-app player like any metadata change.
+     */
+    private fun showRadioNowPlaying(metadata: Metadata) {
+        if (engine.isTransitionRunning() || engine.isUsingWindowedQueue()) return
+        val player = engine.masterPlayer
+        val item = player.currentMediaItem ?: return
+        if (!RadioStationMedia.isStation(item.mediaId)) return
+        val track = RadioNowPlaying.trackFrom(metadata, item.mediaMetadata.albumTitle?.toString())
+        val updated = RadioNowPlaying.itemWithTrack(item, track) ?: return
+        player.replaceMediaItem(player.currentMediaItemIndex, updated)
+    }
+
     private fun schedulePlaybackSnapshotPersist(immediate: Boolean = false) {
         if (isPlaybackUnloadInProgress) {
             return
@@ -1756,7 +1782,12 @@ class MusicService : MediaLibraryService() {
             items = snapshotItems,
             currentMediaId = currentMediaId,
             currentIndex = safeCurrentIndex,
-            currentPositionMs = player.currentPosition.coerceAtLeast(0L),
+            // A live stream has no position to come back to.
+            currentPositionMs = if (RadioStationMedia.isStation(currentMediaId)) {
+                0L
+            } else {
+                player.currentPosition.coerceAtLeast(0L)
+            },
             playWhenReady = playWhenReadyOverride ?: player.playWhenReady,
             repeatMode = safeRepeatMode,
             shuffleEnabled = isManualShuffleEnabled,
@@ -1814,7 +1845,8 @@ class MusicService : MediaLibraryService() {
         }.getOrDefault(keepPlayingInBackground)
         val shouldRestorePlaying = snapshot.playWhenReady && allowBackgroundPlayback
 
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        val radioStations = knownRadioStationsFor(snapshot)
+        val restoredItems = snapshot.items.mapNotNull { buildMediaItemFromSnapshot(it, radioStations) }
         if (restoredItems.isEmpty()) {
             userPreferencesRepository.setPlaybackQueueSnapshot(null)
             return
@@ -1890,7 +1922,8 @@ class MusicService : MediaLibraryService() {
         val snapshot = runCatching {
             userPreferencesRepository.getPlaybackQueueSnapshotOnce()
         }.getOrNull() ?: return null
-        val restoredItems = snapshot.items.mapNotNull(::buildMediaItemFromSnapshot)
+        val radioStations = knownRadioStationsFor(snapshot)
+        val restoredItems = snapshot.items.mapNotNull { buildMediaItemFromSnapshot(it, radioStations) }
         if (restoredItems.isEmpty()) return null
         return MediaSession.MediaItemsWithStartPosition(
             restoredItems,
@@ -1899,10 +1932,23 @@ class MusicService : MediaLibraryService() {
         )
     }
 
-    private fun buildMediaItemFromSnapshot(snapshotItem: PlaybackQueueItemSnapshot): MediaItem? {
+    /** Saved stations by uuid when the snapshot holds any, to rebuild them with their stream type. */
+    private suspend fun knownRadioStationsFor(snapshot: PlaybackQueueSnapshot): Map<String, RadioStation> {
+        if (snapshot.items.none { RadioStationMedia.isStation(it.mediaId) }) return emptyMap()
+        return runCatching { radioLibraryStore.knownStations() }.getOrDefault(emptyMap())
+    }
+
+    private fun buildMediaItemFromSnapshot(
+        snapshotItem: PlaybackQueueItemSnapshot,
+        radioStations: Map<String, RadioStation>,
+    ): MediaItem? {
         if (snapshotItem.mediaId.isBlank() || snapshotItem.uri.isBlank()) {
             return null
         }
+        // A station comes back as the station (name, stream type), not the last song it announced.
+        RadioStationMedia.stationUuid(snapshotItem.mediaId)
+            ?.let(radioStations::get)
+            ?.let { station -> return MediaItemBuilder.build(RadioStationMedia.toSong(station)) }
 
         val metadataBuilder = MediaMetadata.Builder()
         snapshotItem.title?.takeIf { it.isNotBlank() }?.let { metadataBuilder.setTitle(it) }

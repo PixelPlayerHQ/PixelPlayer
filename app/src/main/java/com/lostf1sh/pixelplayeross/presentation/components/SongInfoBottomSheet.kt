@@ -732,6 +732,9 @@ fun SongInfoBottomSheet(
                                         item {
                                             SongShareCardButton(
                                                 song = song,
+                                                isCurrentSong = {
+                                                    playerViewModel.stablePlayerState.value.currentSong?.id == song.id
+                                                },
                                                 modifier = Modifier
                                                     .fillMaxWidth()
                                                     .heightIn(min = 66.dp),

@@ -113,13 +113,22 @@ class RadioBrowserParserTest {
     }
 
     @Test
-    fun `genre chips skip blank names, places and filler words`() {
+    fun `genre chips keep known genres once each and drop places and foreign words`() {
         val tags = RadioBrowserParser.tags(
-            """[{"name":"pop","stationcount":5000},{"name":"USA","stationcount":4000},
-               {"name":"music","stationcount":3500},{"name":" ","stationcount":3},{"name":"Jazz","stationcount":900}]"""
+            """[{"name":"pop","stationcount":5000},{"name":"western-europe","stationcount":4000},
+               {"name":"music","stationcount":3500},{"name":"Entretenimiento","stationcount":3000},
+               {"name":" ","stationcount":3},{"name":"Hip Hop","stationcount":1200},
+               {"name":"hiphop","stationcount":1100},{"name":"Jazz","stationcount":900}]"""
         )
 
-        assertThat(tags).containsExactly(RadioTag("pop", 5000), RadioTag("jazz", 900)).inOrder()
+        assertThat(tags).containsExactly(RadioTag("pop", 5000), RadioTag("hip hop", 1200), RadioTag("jazz", 900))
+            .inOrder()
+    }
+
+    @Test
+    fun `free-text tags read as words`() {
+        assertThat(RadioGenres.displayName("western-europe", java.util.Locale.ENGLISH)).isEqualTo("Western Europe")
+        assertThat(RadioGenres.displayName("easy listening", java.util.Locale.ENGLISH)).isEqualTo("Easy Listening")
     }
 
     @Test

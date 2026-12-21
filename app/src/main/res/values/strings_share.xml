@@ -33,6 +33,7 @@
     <!-- Text printed on the cards -->
     <string name="share_card_brand" translatable="false">PixelPlayer</string>
     <string name="share_card_now_playing">Now playing</string>
+    <string name="share_card_song_pick">Listen to this</string>
     <string name="share_card_my_listening">My listening</string>
     <string name="share_card_top_songs">Top songs</string>
     <string name="share_card_top_artists">Top artists</string>

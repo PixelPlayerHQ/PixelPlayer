@@ -23,7 +23,9 @@
     <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Số lần bài hát được phát</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Trung bình một phiên</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Độ dài trung bình mỗi phiên nghe</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d lượt phát</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="other">%1$d lượt phát</item>
+    </plurals>
     <string name="presentation_batch_g_stats_section_listening_timeline">Dòng thời gian nghe nhạc</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Chưa có dữ liệu dòng thời gian</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Hãy nghe thêm nhạc để tạo biểu đồ dòng thời gian.</string>
@@ -233,7 +235,9 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_stats_overview_total_plays">Tổng lượt phát</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Trung bình mỗi ngày</string>
     <string name="presentation_batch_g_stats_overview_top_track">Bài hát hàng đầu</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d lượt phát</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="other">%1$s • %2$d lượt phát</item>
+    </plurals>
     <string name="presentation_batch_g_recently_played_title">Đã phát gần đây</string>
     <string name="presentation_batch_g_lyrics_offset_minus_half">−.5</string>
     <string name="presentation_batch_g_lyrics_offset_minus_point_one">−.1</string>

@@ -58,7 +58,10 @@
     <string name="import_list_empty">No songs found in that list</string>
     <string name="import_list_name_label">Playlist name</string>
     <string name="import_list_default_name">Imported playlist</string>
-    <string name="import_list_summary">%1$d of %2$d songs found</string>
+    <plurals name="import_list_summary">
+        <item quantity="one">%1$d of %2$d song found</item>
+        <item quantity="other">%1$d of %2$d songs found</item>
+    </plurals>
     <string name="import_list_filter_all">All</string>
     <string name="import_list_filter_review">To check</string>
     <string name="import_list_filter_missing">Not found</string>

@@ -172,7 +172,7 @@ fun RadioStationSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 ) {
                     station.tags.forEach { tag ->
-                        SuggestionChip(onClick = { onTagClick(tag) }, label = { Text(tag) })
+                        SuggestionChip(onClick = { onTagClick(tag) }, label = { Text(radioTagLabel(tag)) })
                     }
                 }
             }

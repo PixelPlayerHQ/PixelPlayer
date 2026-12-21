@@ -57,16 +57,17 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.radio.RadioGenres
 import com.lostf1sh.pixelplayeross.data.radio.RadioStation
 import com.lostf1sh.pixelplayeross.data.radio.RadioStationMedia
 import com.lostf1sh.pixelplayeross.data.radio.RadioTag
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import java.util.Locale
 
 /** What a station row or tile can do, shared by every section. */
 @Immutable
@@ -170,7 +171,7 @@ fun RadioScreen(
                 selectedTag?.let { tag ->
                     stationListSection(
                         key = "tag",
-                        title = { Text(tag.replaceFirstChar { it.titlecase(Locale.getDefault()) }) },
+                        title = { Text(radioTagLabel(tag)) },
                         load = tagStations,
                         expanded = "tag" in expandedSections,
                         onToggleExpanded = toggleSection,
@@ -400,7 +401,7 @@ private fun LazyListScope.tagSection(
                 FilterChip(
                     selected = tag.name == selectedTag,
                     onClick = { onSelect(tag.name) },
-                    label = { Text(tag.name.replaceFirstChar { it.titlecase(Locale.getDefault()) }) },
+                    label = { Text(radioTagLabel(tag.name)) },
                 )
             }
         }
@@ -507,3 +508,8 @@ private fun countryDisplayName(code: String): String =
         ?: code
 
 private const val COLLAPSED_SECTION_SIZE = 8
+
+/** A tag as the user reads it: the genre's translated label, else the tag in words. */
+@Composable
+internal fun radioTagLabel(tag: String): String =
+    RadioGenres.labelRes(tag)?.let { stringResource(it) } ?: RadioGenres.displayName(tag)

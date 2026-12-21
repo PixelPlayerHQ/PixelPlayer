@@ -65,33 +65,21 @@ internal object RadioBrowserParser {
 
     private const val MAX_TAGS = 8
 
-    private val NON_GENRE_TAGS = setOf(
-        "music", "radio", "fm", "am", "online", "online radio", "internet radio", "webradio", "web radio",
-        "station", "local", "local radio", "public radio", "community radio", "variety", "free",
-        "usa", "us", "united states", "united states of america", "uk", "united kingdom", "england",
-        "germany", "deutschland", "france", "españa", "spain", "italia", "italy", "méxico", "mexico",
-        "brasil", "brazil", "argentina", "canada", "australia", "russia", "india", "greece", "türkiye",
-        "turkey", "netherlands", "poland", "polska", "austria", "switzerland", "belgium", "colombia",
-        "chile", "peru", "english", "german", "spanish", "french", "italian", "portuguese",
-        "europe", "asia", "africa", "north america", "south america", "south-america", "latin america",
-    )
-
     fun stations(body: String): List<RadioStation> =
         json.decodeFromString<List<RadioBrowserStationDto>>(body)
             .mapNotNull(::toStation)
             .distinctBy { it.uuid }
 
     /**
-     * Tags fit for genre chips. Tags are free text, so the most used ones include places and
-     * words every station uses ("usa", "music", "fm"); those are left out.
+     * Tags fit for genre chips: the known genres of [RadioGenres], one per genre (the most used
+     * spelling, as Radio Browser lists tags by station count).
      */
     fun tags(body: String): List<RadioTag> =
         json.decodeFromString<List<RadioBrowserTagDto>>(body).mapNotNull { dto ->
-            val name = dto.name?.trim()?.lowercase(Locale.ROOT)?.takeIf { it.isNotEmpty() }
+            val name = dto.name?.trim()?.lowercase(Locale.ROOT)?.takeIf(RadioGenres::isKnown)
                 ?: return@mapNotNull null
-            if (name in NON_GENRE_TAGS) return@mapNotNull null
             RadioTag(name = name, stationCount = dto.stationCount ?: 0)
-        }.distinctBy { it.name }
+        }.distinctBy { RadioGenres.labelRes(it.name) }
 
     fun countries(body: String): List<RadioCountry> =
         json.decodeFromString<List<RadioBrowserCountryDto>>(body)

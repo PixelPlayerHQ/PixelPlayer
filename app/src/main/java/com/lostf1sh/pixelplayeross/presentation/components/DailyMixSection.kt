@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +49,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -253,7 +257,7 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
         }
     }
 
-    Box(
+    BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(80.dp)
@@ -267,6 +271,9 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
             ),
         contentAlignment = Alignment.CenterStart
     ) {
+        // Narrow cards (split screen, the rail layout's half-width column) keep one cover so
+        // the heading text keeps its room.
+        val shownThumbnails = if (maxWidth < NarrowDailyMixHeaderWidth) thumbnails.take(1) else thumbnails
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -275,24 +282,32 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
             horizontalArrangement = Arrangement.Absolute.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
+                BasicText(
                     text = stringResource(R.string.presentation_batch_g_daily_mix_heading),
-                    style = titleStyle,
-                    color = MaterialTheme.colorScheme.onPrimary
+                    style = titleStyle.copy(color = MaterialTheme.colorScheme.onPrimary),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 14.sp,
+                        maxFontSize = titleStyle.fontSize,
+                        stepSize = 1.sp
+                    )
                 )
                 Text(
                     modifier = Modifier.padding(start = 1.dp),
                     text = stringResource(R.string.presentation_batch_g_daily_mix_based_on_history),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.Normal,
-                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
+                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
             Row(
                 modifier = Modifier,
                 horizontalArrangement = Arrangement.spacedBy((-16).dp)
             ) {
-                thumbnails.forEachIndexed { index, song ->
+                shownThumbnails.forEachIndexed { index, song ->
                     val modifier = shapeConditionalModifier(index)
                     Box(
                         modifier = modifier
@@ -421,6 +436,8 @@ private fun ViewAllDailyMixButton(
         }
     }
 }
+
+private val NarrowDailyMixHeaderWidth = 300.dp
 
 @OptIn(ExperimentalTextApi::class)
 @Composable

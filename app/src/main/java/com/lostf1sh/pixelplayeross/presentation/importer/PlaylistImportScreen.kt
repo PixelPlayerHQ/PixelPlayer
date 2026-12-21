@@ -230,7 +230,7 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            stringResource(R.string.import_list_summary, state.songCount, state.rows.size),
+                            pluralStringResource(R.plurals.import_list_summary, state.rows.size, state.songCount, state.rows.size),
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )

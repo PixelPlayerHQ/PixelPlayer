@@ -128,8 +128,16 @@ sealed interface ShareCardContent {
     }
 
     @Immutable
-    data class NowPlaying(override val subject: ShareCardSubject) : ShareCardContent {
+    data class NowPlaying(
+        override val subject: ShareCardSubject,
+        /** Only the playing song is labeled "Now playing"; any other song gets a neutral label. */
+        val isCurrentSong: Boolean,
+    ) : ShareCardContent {
         override val fileStem: String get() = "song_card"
+
+        @get:StringRes
+        val headlineRes: Int
+            get() = if (isCurrentSong) R.string.share_card_now_playing else R.string.share_card_song_pick
     }
 
     @Immutable

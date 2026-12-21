@@ -23,7 +23,10 @@
     <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">How many sessions you completed per segment.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Avg. session</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Average listening length for each segment.</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d plays</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="one">%1$d play</item>
+        <item quantity="other">%1$d plays</item>
+    </plurals>
     <string name="presentation_batch_g_stats_section_listening_timeline">Listening timeline</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">No listening data yet</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Press play to start building your listening timeline</string>
@@ -234,7 +237,10 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Total plays</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Avg per day</string>
     <string name="presentation_batch_g_stats_overview_top_track">Top track</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d plays</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="one">%1$s • %2$d play</item>
+        <item quantity="other">%1$s • %2$d plays</item>
+    </plurals>
     <string name="presentation_batch_g_recently_played_title">Recently Played</string>
     <string name="presentation_batch_g_lyrics_offset_minus_half">−.5</string>
     <string name="presentation_batch_g_lyrics_offset_minus_point_one">−.1</string>

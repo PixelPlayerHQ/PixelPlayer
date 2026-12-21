@@ -14,9 +14,15 @@
     <string name="engine_loudness_analysis_title">Analyze loudness of untagged songs</string>
     <string name="engine_loudness_analysis_subtitle">Measures songs without ReplayGain tags while your phone charges, so ReplayGain evens them out too.</string>
     <string name="engine_loudness_scan_now_title">Analyze now</string>
-    <string name="engine_loudness_scan_now_subtitle">%1$d songs measured. Analyze the rest now instead of waiting for the charger.</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">%1$d song measured. Analyze the rest now instead of waiting for the charger.</item>
+        <item quantity="other">%1$d songs measured. Analyze the rest now instead of waiting for the charger.</item>
+    </plurals>
     <string name="engine_loudness_scan_running_title">Analyzing loudness…</string>
-    <string name="engine_loudness_scan_running_subtitle">%1$d of %2$d songs checked</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">%1$d of %2$d song checked</item>
+        <item quantity="other">%1$d of %2$d songs checked</item>
+    </plurals>
     <string name="engine_loudness_scan_started">Loudness analysis started</string>
 
     <!-- A-B repeat -->

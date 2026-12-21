@@ -10,8 +10,13 @@
     <string name="headphone_correction_none">No headphones picked</string>
     <string name="headphone_correction_pick_hint">Search for your headphones below and tap them to apply their correction.</string>
     <string name="headphone_correction_profile_source">%1$s · %2$s</string>
-    <string name="headphone_correction_profile_details">Preamp %1$s · %2$d filters</string>
-    <string name="headphone_correction_toggle_cd">Apply headphone correction</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Preamp %1$s · %2$d filter</item>
+        <item quantity="other">Preamp %1$s · %2$d filters</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Use headphone correction</string>
+    <string name="headphone_correction_on">Correction on</string>
+    <string name="headphone_correction_off">Correction off</string>
     <string name="headphone_correction_search_hint">Search headphones</string>
     <string name="headphone_correction_clear_search_cd">Clear search</string>
     <string name="headphone_correction_recommended">Recommended</string>

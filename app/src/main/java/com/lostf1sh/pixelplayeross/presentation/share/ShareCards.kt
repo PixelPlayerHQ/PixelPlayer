@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.utils.formatDuration
@@ -184,7 +185,7 @@ private fun ArtworkCard(
                         }
                         Spacer(Modifier.height(24.dp))
                     }
-                    CardText(stringResource(R.string.share_card_now_playing).uppercase(), colors.accent, RoundedBold, 12.sp, letterSpacing = 0.18.em)
+                    CardText(stringResource(content.headlineRes).uppercase(), colors.accent, RoundedBold, 12.sp, letterSpacing = 0.18.em)
                     Spacer(Modifier.height(6.dp))
                     FittedText(
                         text = songText(content.subject, colors.contentMuted),
@@ -235,7 +236,7 @@ private fun QuoteCard(
     Column(modifier.background(colors.background).padding(horizontal = 36.dp, vertical = 32.dp)) {
         val headline = when (content) {
             is ShareCardContent.Lyrics -> "\u201C"
-            is ShareCardContent.NowPlaying -> stringResource(R.string.share_card_now_playing)
+            is ShareCardContent.NowPlaying -> stringResource(content.headlineRes)
             is ShareCardContent.Listening -> content.rangeLabel
         }
         if (content is ShareCardContent.Lyrics) {
@@ -326,16 +327,20 @@ private fun PosterCard(
                 .weight(1f - artWeight)
                 .padding(start = 18.dp, end = 26.dp, bottom = 26.dp)
         ) {
+            // The body already shows a song card's title and artist, so its side carries the album.
             val sideLabel = when (content) {
                 is ShareCardContent.Listening -> "${content.rangeLabel} \u00B7 ${content.totalTime}"
-                else -> if (showSubject) "${content.subject.title} \u00B7 ${content.subject.artist}" else ""
+                is ShareCardContent.NowPlaying -> content.subject.album.ifBlank { stringResource(content.headlineRes) }
+                is ShareCardContent.Lyrics -> if (showSubject) "${content.subject.title} \u00B7 ${content.subject.artist}" else ""
             }
+            // Runs along the text column's height; shrinks before it ellipsizes.
             CardText(
                 text = sideLabel.uppercase(),
                 color = colors.accent,
                 fontFamily = RoundedBold,
                 size = 11.sp,
                 letterSpacing = 0.22.em,
+                minSize = 7.sp,
                 modifier = Modifier.align(Alignment.Bottom).verticalText(),
             )
             Spacer(Modifier.width(14.dp))
@@ -444,7 +449,7 @@ private fun BlockCard(
             }
             val (top, bottom) = when (content) {
                 is ShareCardContent.Listening -> stringResource(R.string.share_card_my_listening) to content.rangeLabel
-                is ShareCardContent.NowPlaying -> stringResource(R.string.share_card_now_playing) to content.subject.album
+                is ShareCardContent.NowPlaying -> stringResource(content.headlineRes) to content.subject.album
                 is ShareCardContent.Lyrics -> if (showSubject) content.subject.title to content.subject.artist else null to null
             }
             Column(Modifier.weight(1f)) {
@@ -514,7 +519,7 @@ private fun ReceiptCard(
             CardText(stringResource(R.string.share_card_brand).uppercase(), ink, Mono, 20.sp, weight = FontWeight.Bold, letterSpacing = 0.2.em)
             val kind = when (content) {
                 is ShareCardContent.Lyrics -> stringResource(R.string.share_card_receipt_lyrics)
-                is ShareCardContent.NowPlaying -> stringResource(R.string.share_card_now_playing)
+                is ShareCardContent.NowPlaying -> stringResource(content.headlineRes)
                 is ShareCardContent.Listening -> content.rangeLabel
             }
             ReceiptLine(ShareCardText.receiptCentered("*** ${kind.uppercase()} ***", RECEIPT_COLUMNS), faded)
@@ -673,6 +678,8 @@ private fun CardText(
     letterSpacing: TextUnit = TextUnit.Unspecified,
     lineHeight: TextUnit = 1.2.em,
     textAlign: TextAlign = TextAlign.Start,
+    /** When set, the text shrinks toward this size to fit before it ellipsizes. */
+    minSize: TextUnit = TextUnit.Unspecified,
 ) {
     BasicText(
         text = text,
@@ -680,6 +687,11 @@ private fun CardText(
         style = cardTextStyle(color, fontFamily, size, lineHeight, letterSpacing, weight, textAlign),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
+        autoSize = if (minSize.isSpecified) {
+            TextAutoSize.StepBased(minFontSize = minSize, maxFontSize = size, stepSize = 0.5.sp)
+        } else {
+            null
+        },
     )
 }
 

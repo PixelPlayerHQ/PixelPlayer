@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DrawerState
@@ -73,6 +74,7 @@ private val PredictiveBackMaxOffset = 16.dp
 
 sealed class DrawerDestination(val route: String) {
     object Home : DrawerDestination("home")
+    object Radio : DrawerDestination("radio")
     object Stats : DrawerDestination("stats")
     object Equalizer : DrawerDestination("equalizer")
     object Bookmarks : DrawerDestination("audio_bookmarks")
@@ -242,6 +244,7 @@ private fun DrawerItem(
 @Composable
 private fun shortcutLabel(key: String): String = when (key) {
     SidebarShortcutKeys.HOME -> stringResource(R.string.tab_home)
+    SidebarShortcutKeys.RADIO -> stringResource(R.string.radio_title)
     SidebarShortcutKeys.STATS -> stringResource(R.string.presentation_batch_g_stats_title)
     SidebarShortcutKeys.EQUALIZER -> stringResource(R.string.settings_category_equalizer_title)
     SidebarShortcutKeys.AUDIO_BOOKMARKS -> stringResource(R.string.audio_bookmarks_title)
@@ -311,6 +314,15 @@ private fun DrawerContent(
                 label = shortcutLabel(SidebarShortcutKeys.HOME),
                 selected = selectedRoute == DrawerDestination.Home.route,
                 onClick = { onDestinationSelected(DrawerDestination.Home) }
+            )
+        }
+
+        if (SidebarShortcutKeys.RADIO in enabledShortcuts) {
+            DrawerItem(
+                icon = rememberVectorPainter(Icons.Rounded.Radio),
+                label = shortcutLabel(SidebarShortcutKeys.RADIO),
+                selected = selectedRoute == DrawerDestination.Radio.route,
+                onClick = { onDestinationSelected(DrawerDestination.Radio) }
             )
         }
 

@@ -10,7 +10,8 @@ object SidebarShortcutKeys {
     const val STATS = "stats"
     const val EQUALIZER = "equalizer"
     const val AUDIO_BOOKMARKS = "audio_bookmarks"
+    const val RADIO = "radio"
 
-    val ALL: List<String> = listOf(HOME, STATS, EQUALIZER, AUDIO_BOOKMARKS)
+    val ALL: List<String> = listOf(HOME, RADIO, STATS, EQUALIZER, AUDIO_BOOKMARKS)
     val DEFAULT: Set<String> = ALL.toSet()
 }

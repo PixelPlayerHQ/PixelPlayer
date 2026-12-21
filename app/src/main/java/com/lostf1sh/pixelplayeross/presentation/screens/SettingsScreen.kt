@@ -424,7 +424,7 @@ fun SettingsScreen(
 
         var isTransitioning by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
-            kotlinx.coroutines.delay(com.lostf1sh.pixelplayeross.presentation.navigation.TRANSITION_DURATION.toLong())
+            kotlinx.coroutines.delay(com.lostf1sh.pixelplayeross.presentation.navigation.SCREEN_OPEN_DURATION.toLong())
             isTransitioning = false
         }
 

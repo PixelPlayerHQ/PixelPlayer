@@ -7,6 +7,7 @@ import com.lostf1sh.pixelplayeross.ui.theme.rememberDisplayFont
 import android.content.ClipData
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -178,6 +179,7 @@ fun AudioBookmarksScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     onOpenSidebar: () -> Unit,
+    animatedVisibilityScope: AnimatedVisibilityScope,
     bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
 ) {
     val bookmarks by bookmarksViewModel.allBookmarks.collectAsStateWithLifecycle()
@@ -203,7 +205,8 @@ fun AudioBookmarksScreen(
 
     ScreenWrapper(
         navController = navController,
-        playerViewModel = playerViewModel
+        playerViewModel = playerViewModel,
+        animatedVisibilityScope = animatedVisibilityScope
     ) {
         val listState = rememberLazyListState()
         val coroutineScope = rememberCoroutineScope()
@@ -453,6 +456,7 @@ fun AudioBookmarkFolderScreen(
     songId: String,
     navController: NavController,
     playerViewModel: PlayerViewModel,
+    animatedVisibilityScope: AnimatedVisibilityScope,
     bookmarksViewModel: AudioBookmarksViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
@@ -483,7 +487,8 @@ fun AudioBookmarkFolderScreen(
 
     ScreenWrapper(
         navController = navController,
-        playerViewModel = playerViewModel
+        playerViewModel = playerViewModel,
+        animatedVisibilityScope = animatedVisibilityScope
     ) {
         val topBarState = rememberBookmarksCollapsibleTopBarState(maxTopBarHeight = 300.dp)
         val density = LocalDensity.current

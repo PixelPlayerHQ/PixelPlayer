@@ -28,11 +28,11 @@ internal class NavidromeSongCacheLock(
     }
 
     /**
-     * Runs a metadata-only write for [serverKey] under [mutex] without bumping `songCacheRevision`,
-     * failing if the account changed (e.g. logout raced with an in-flight sync).
+     * Runs [write] for non-song metadata (such as playlist headers) under the account lock without
+     * bumping [NavidromeSyncState.songCacheRevision], still aborting if the account was removed.
      */
-    suspend fun <T> withAccountGuard(serverKey: String, block: suspend () -> T): T = mutex.withLock {
+    suspend fun <T> writeMetadata(serverKey: String, write: suspend () -> T): T = mutex.withLock {
         check(currentServerKey() == serverKey) { "The Navidrome / Subsonic account changed during sync" }
-        block()
+        write()
     }
 }

@@ -24,6 +24,7 @@ import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase
 import com.lostf1sh.pixelplayeross.data.database.SearchHistoryDao
 import com.lostf1sh.pixelplayeross.data.database.SearchHistoryEntity
+import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.database.toAlbum
 import com.lostf1sh.pixelplayeross.data.database.toArtist
 import com.lostf1sh.pixelplayeross.data.database.toSearchHistoryItem
@@ -85,7 +86,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
 import com.lostf1sh.pixelplayeross.data.favorites.CloudFavoriteSync
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import timber.log.Timber
 
@@ -104,7 +105,10 @@ class MusicRepositoryImpl @Inject constructor(
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
     private val jellyfinRepository: JellyfinRepository? = null,
-    private val navidromeRepository: NavidromeRepository? = null
+    private val navidromeAccounts: NavidromeAccounts? = null,
+    // Resolved on first use so building the repository does not instantiate the server graphs.
+    private val jellyfinRepositoryProvider: () -> JellyfinRepository? = { jellyfinRepository },
+    private val navidromeAccountsProvider: () -> NavidromeAccounts? = { navidromeAccounts }
 ) : MusicRepository {
 
     companion object {
@@ -125,6 +129,7 @@ class MusicRepositoryImpl @Inject constructor(
         maxSize = 250
     )
     @Volatile private var prefetchJob: Job? = null
+    @Volatile private var activePrefetchArtistIds: Set<Long> = emptySet()
     @Volatile private var currentSongArtistPrefetchJob: Job? = null
     @Volatile private var currentSongArtistPrefetchSongId: Long? = null
 
@@ -136,7 +141,18 @@ class MusicRepositoryImpl @Inject constructor(
 
     private fun Flow<List<Artist>>.withFolderArtwork(): Flow<List<Artist>> =
         combine(this, artistImageRepository.folderArtworkRevision) { artists, _ ->
-            artists.map { it.withFolderArtwork() }
+            if (artists.isEmpty() || !artistImageRepository.isFolderArtworkEnabled()) {
+                artists
+            } else {
+                artists.map { artist ->
+                    if (!artist.customImageUri.isNullOrBlank()) {
+                        artist
+                    } else {
+                        val folderImage = artistImageRepository.getFolderArtistImageUrlAssumeEnabled(artist.id, artist.name)
+                        if (folderImage != null) artist.copy(imageUrl = folderImage) else artist
+                    }
+                }
+            }
         }
 
     private fun normalizePath(path: String): String =
@@ -501,9 +517,19 @@ class MusicRepositoryImpl @Inject constructor(
                 .map { artists ->
                     val missingImages = artists.missingImageCandidates()
                     if (missingImages.isNotEmpty()) {
-                        prefetchJob?.cancel()
-                        prefetchJob = repositoryScope.launch {
-                            artistImageRepository.prefetchArtistImages(missingImages)
+                        val missingIds = missingImages.mapTo(HashSet(missingImages.size)) { it.first }
+                        val alreadyCovering = prefetchJob?.isActive == true &&
+                            activePrefetchArtistIds.containsAll(missingIds)
+                        if (!alreadyCovering) {
+                            prefetchJob?.cancel()
+                            activePrefetchArtistIds = missingIds
+                            prefetchJob = repositoryScope.launch {
+                                try {
+                                    artistImageRepository.prefetchArtistImages(missingImages)
+                                } finally {
+                                    activePrefetchArtistIds = emptySet()
+                                }
+                            }
                         }
                     }
                     artists
@@ -773,7 +799,21 @@ class MusicRepositoryImpl @Inject constructor(
         if (songIds.isEmpty()) return flowOf(emptyList())
         val longIds = songIds.mapNotNull { it.toLongOrNull() }
         if (longIds.isEmpty()) return flowOf(emptyList())
-        return musicDao.getSongsByIds(longIds, emptyList(), false).map { entities ->
+        val uniqueLongIds = longIds.distinct()
+        val entitiesFlow: Flow<List<SongEntity>> = if (uniqueLongIds.size <= SONGS_BY_ID_BATCH_SIZE) {
+            musicDao.getSongsByIds(uniqueLongIds, emptyList(), false)
+        } else {
+            val chunkFlows = uniqueLongIds.chunked(SONGS_BY_ID_BATCH_SIZE).map { batch ->
+                musicDao.getSongsByIds(batch, emptyList(), false)
+            }
+            combine(chunkFlows) { chunks ->
+                val totalSize = chunks.sumOf { it.size }
+                ArrayList<SongEntity>(totalSize).apply {
+                    chunks.forEach { addAll(it) }
+                }
+            }
+        }
+        return entitiesFlow.map { entities ->
             val songMap = entities.associate { it.id.toString() to it.toSong() }
             songIds.mapNotNull { songMap[it] }
         }.flowOn(Dispatchers.IO)
@@ -894,15 +934,17 @@ class MusicRepositoryImpl @Inject constructor(
     /** The server favourite sync and server song id behind a cloud song, or null for local songs. */
     private suspend fun cloudFavoriteTarget(songId: Long): Pair<CloudFavoriteSync, String>? {
         if (songId >= 0L) return null
-        jellyfinRepository?.let { repo ->
+        jellyfinRepositoryProvider()?.let { repo ->
             val contentUri = musicDao.getJellyfinContentUriBySongId(songId)
             contentUri?.removePrefix("jellyfin://")
                 ?.takeIf { it.isNotBlank() && it != contentUri }
                 ?.let { return repo.favoriteSync to it }
         }
-        navidromeRepository?.let { repo ->
-            NavidromeSongUri.parseId(musicDao.getNavidromeContentUriBySongId(songId))
-                ?.let { return repo.favoriteSync.engine to it }
+        navidromeAccountsProvider()?.let { accounts ->
+            // The like goes to the server of the song's own account.
+            val ref = NavidromeSongUri.parse(musicDao.getNavidromeContentUriBySongId(songId))
+            val repo = accounts.forSong(ref)
+            if (ref != null && repo != null) return repo.favoriteSync.engine to ref.songId
         }
         return null
     }

@@ -16,7 +16,8 @@ import androidx.room.PrimaryKey
     indices = [
         Index(value = ["source_uri"], unique = true),
         Index(value = ["song_id"]),
-        Index(value = ["state"])
+        Index(value = ["state", "updated_at"]),
+        Index(value = ["updated_at"])
     ]
 )
 data class OfflineTrackEntity(

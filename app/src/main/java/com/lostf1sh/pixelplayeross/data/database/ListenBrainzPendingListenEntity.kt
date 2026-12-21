@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.database
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 
 /**
@@ -11,7 +12,12 @@ import androidx.room.PrimaryKey
  * Metadata is snapshotted at enqueue time — the song may be edited or deleted before the queue
  * flushes, and ListenBrainz should receive what was actually played.
  */
-@Entity(tableName = "listenbrainz_pending_listens")
+@Entity(
+    tableName = "listenbrainz_pending_listens",
+    indices = [
+        Index(value = ["listened_at_ms"])
+    ]
+)
 data class ListenBrainzPendingListenEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     /** Epoch millis of when the listen started (ListenBrainz `listened_at` semantics). */

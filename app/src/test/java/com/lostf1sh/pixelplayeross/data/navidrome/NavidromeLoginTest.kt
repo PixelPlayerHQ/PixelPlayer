@@ -136,7 +136,8 @@ class NavidromeLoginTest {
             val stored = NavidromeStoredAccount.restore("https://lms.example", "", "key", "API_KEY", null)
 
             assertThat(stored?.authMethod).isEqualTo(NavidromeAuthMethod.API_KEY)
-            assertThat(stored?.toSummary()?.displayName).isEqualTo("lms.example")
+            val record = NavidromeAccountRecord(stored!!.credentials, stored.authMethod, stored.capabilities)
+            assertThat(record.toSummary().displayName).isEqualTo("lms.example")
         }
 
         @Test

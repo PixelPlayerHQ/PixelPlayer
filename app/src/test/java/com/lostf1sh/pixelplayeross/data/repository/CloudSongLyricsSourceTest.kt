@@ -4,6 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.jellyfin.model.JellyfinCredentials
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinApiService
@@ -54,12 +55,12 @@ class CloudSongLyricsSourceTest {
                 JellyfinCredentials("https://jf.example", "alice", "", accessToken = "token", userId = "user")
             )
         }
-        val navidromeRepository = mockk<NavidromeRepository> { every { isLoggedIn } returns true }
+        val navidromeRepository = mockk<NavidromeRepository> { every { api } returns navidromeApi }
+        val navidromeAccounts = mockk<NavidromeAccounts> { every { forSong(any()) } returns navidromeRepository }
         val jellyfinRepository = mockk<JellyfinRepository> { every { isLoggedIn } returns true }
         return CloudSongLyricsSource(
             offlineRepository = mockk(relaxed = true),
-            navidromeRepository = { navidromeRepository },
-            navidromeApi = navidromeApi,
+            navidromeAccounts = { navidromeAccounts },
             jellyfinRepository = { jellyfinRepository },
             jellyfinApi = jellyfinApi
         )
@@ -187,11 +188,10 @@ class CloudSongLyricsSourceTest {
 
     @Test
     fun `signed out server is not asked`() = runTest {
-        val signedOut = mockk<NavidromeRepository> { every { isLoggedIn } returns false }
+        val signedOut = mockk<NavidromeAccounts> { every { forSong(any()) } returns null }
         val source = CloudSongLyricsSource(
             offlineRepository = mockk(relaxed = true),
-            navidromeRepository = { signedOut },
-            navidromeApi = NavidromeApiService(subsonic.client),
+            navidromeAccounts = { signedOut },
             jellyfinRepository = { mockk() },
             jellyfinApi = JellyfinApiService(jellyfinClient)
         )

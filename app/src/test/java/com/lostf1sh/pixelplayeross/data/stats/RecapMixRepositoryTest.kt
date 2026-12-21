@@ -89,8 +89,8 @@ class RecapMixRepositoryTest {
             topDecadeShare = 0f,
         )
 
-        coEvery { statsRepo.loadRecapSongIds(period, any()) } returns listOf("10", "20")
-        coEvery { musicRepo.getSongsByIdsOnce(listOf("10", "20")) } returns listOf(songA, songB)
+        coEvery { statsRepo.loadRecapSongIds(period, any()) } returns linkedSetOf("10", "20")
+        coEvery { musicRepo.getSongsByIdsOnce(linkedSetOf("10", "20")) } returns listOf(songA, songB)
         coEvery { statsRepo.loadRecap(period, listOf(songA, songB), any()) } returns recap
 
         val repository = RecapMixRepository(statsRepo, musicRepo, playlistRepo, mixPreferences)
@@ -98,7 +98,7 @@ class RecapMixRepositoryTest {
 
         assertThat(mix.map { it.id }).containsExactly("10", "20").inOrder()
         coVerify(exactly = 1) { statsRepo.loadRecapSongIds(period, any()) }
-        coVerify(exactly = 1) { musicRepo.getSongsByIdsOnce(listOf("10", "20")) }
+        coVerify(exactly = 1) { musicRepo.getSongsByIdsOnce(linkedSetOf("10", "20")) }
         coVerify(exactly = 0) { musicRepo.getAllSongsOnce() }
     }
 }

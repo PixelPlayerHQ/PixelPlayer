@@ -3,9 +3,10 @@ package com.lostf1sh.pixelplayeross.data.repository
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.model.Lyrics
 import com.lostf1sh.pixelplayeross.data.model.Song
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.network.jellyfin.JellyfinApiService
-import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicLyricsSource
 import com.lostf1sh.pixelplayeross.data.network.navidrome.preferredLyrics
@@ -21,14 +22,13 @@ import timber.log.Timber
  * tags of its finished download, else the lyrics its server reads from the file's tags and
  * sidecar files.
  *
- * The repositories are only asked whether their account is signed in; resolving them lazily keeps
- * their credential restore off the thread that first injects the lyrics repository.
+ * A Navidrome song asks the server of its own account. The repositories are resolved lazily, which
+ * keeps their credential restore off the thread that first injects the lyrics repository.
  */
 @Singleton
 class CloudSongLyricsSource @Inject constructor(
     private val offlineRepository: CloudOfflineRepository,
-    private val navidromeRepository: Lazy<NavidromeRepository>,
-    private val navidromeApi: NavidromeApiService,
+    private val navidromeAccounts: Lazy<NavidromeAccounts>,
     private val jellyfinRepository: Lazy<JellyfinRepository>,
     private val jellyfinApi: JellyfinApiService
 ) {
@@ -54,7 +54,8 @@ class CloudSongLyricsSource @Inject constructor(
     }
 
     private suspend fun subsonicLyrics(songId: String, song: Song): Result<Lyrics?> {
-        if (!navidromeRepository.get().isLoggedIn) return Result.success(null)
+        val ref = NavidromeSongUri.parse(song.contentUriString) ?: NavidromeSongRef(null, songId)
+        val navidromeApi = navidromeAccounts.get().forSong(ref)?.api ?: return Result.success(null)
         val legacyQuery = legacyLyricsQuery(
             capabilities = navidromeApi.serverCapabilities().getOrNull(),
             structuredEndpointMissing = navidromeApi.isEndpointMissing(GET_LYRICS_BY_SONG_ID),

@@ -384,12 +384,22 @@ object MediaItemBuilder {
         }.getOrNull()
     }
 
-    private fun isInsideAppStorage(context: Context, file: File): Boolean {
-        val storageRoots = listOf(context.cacheDir, context.filesDir)
-            .mapNotNull { root -> runCatching { root.canonicalFile }.getOrNull() }
+    @Volatile
+    private var cachedStorageRoots: Pair<String, List<String>>? = null
 
-        return storageRoots.any { root ->
-            file.path == root.path || file.path.startsWith(root.path + File.separator)
+    private fun isInsideAppStorage(context: Context, file: File): Boolean {
+        val cacheDirPath = context.cacheDir.path
+        val filesDirPath = context.filesDir.path
+        val cacheKey = "$cacheDirPath|$filesDirPath"
+        val storageRootPaths = cachedStorageRoots
+            ?.takeIf { it.first == cacheKey }
+            ?.second
+            ?: listOf(context.cacheDir, context.filesDir)
+                .mapNotNull { root -> runCatching { root.canonicalFile.path }.getOrNull() }
+                .also { cachedStorageRoots = cacheKey to it }
+
+        return storageRootPaths.any { rootPath ->
+            file.path == rootPath || file.path.startsWith(rootPath + File.separator)
         }
     }
 }

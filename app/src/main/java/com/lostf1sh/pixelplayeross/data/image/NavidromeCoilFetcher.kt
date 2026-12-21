@@ -7,7 +7,8 @@ import coil.fetch.Fetcher
 import coil.request.Options
 import coil.size.Dimension
 import coil.size.Size
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeCoverUri
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Semaphore
 import okhttp3.OkHttpClient
@@ -63,14 +64,15 @@ internal fun resolveCloudCoverSize(explicitSizeParam: Int?, requestedSize: Size?
 
 /**
  * Custom Coil Fetcher for Navidrome album art.
- * Handles URIs in format: navidrome_cover://coverArtId
+ * Handles URIs in format `navidrome_cover://<accountId>/<coverArtId>` (legacy:
+ * `navidrome_cover://<coverArtId>`, of the migrated account).
  *
- * Converts the cover art ID to a full HTTP URL using the Navidrome API
- * and downloads the image to a local cache.
+ * Converts the cover art ID to a full HTTP URL with the API client of the cover's account
+ * and downloads the image to that account's part of the local cache.
  */
 class NavidromeCoilFetcher(
     private val uri: Uri,
-    private val repository: NavidromeRepository,
+    private val accounts: NavidromeAccounts,
     private val okHttpClient: OkHttpClient,
     private val cacheDir: File,
     private val requestedSize: Size? = null
@@ -106,16 +108,19 @@ class NavidromeCoilFetcher(
     override suspend fun fetch(): FetchResult? {
         Timber.v("$TAG: Fetching $uri")
 
-        val coverArtId = uri.host ?: uri.path?.removePrefix("/")
-        if (coverArtId.isNullOrBlank()) {
+        val ref = NavidromeCoverUri.parse(uri.toString())
+        if (ref == null) {
             Timber.w("$TAG: Invalid URI format: $uri")
             return null
         }
+        val coverArtId = ref.coverArtId
 
-        if (!repository.isLoggedIn) {
-            Timber.v("$TAG: Not logged in, skipping fetch")
+        val repository = accounts.forCover(ref)
+        if (repository == null) {
+            Timber.v("$TAG: Account unknown or switched off, skipping fetch")
             return null
         }
+        val partition = repository.accountId
 
         val sizeParam = resolveCloudCoverSize(
             explicitSizeParam = uri.getQueryParameter("size")?.toIntOrNull(),
@@ -124,12 +129,12 @@ class NavidromeCoilFetcher(
 
         // A larger cached copy serves a smaller request; Coil scales it down.
         for (size in coverSizesServing(sizeParam)) {
-            val candidate = File(cacheDir, RemoteArtworkCache.cacheFileName("navidrome_cover", coverArtId, size))
+            val candidate = File(cacheDir, RemoteArtworkCache.cacheFileName(NavidromeCoverUri.SCHEME, coverArtId, size, partition))
             RemoteArtworkCache.cachedResult(candidate)?.let { return it }
         }
         val cachedFile = File(
             cacheDir,
-            RemoteArtworkCache.cacheFileName("navidrome_cover", coverArtId, sizeParam)
+            RemoteArtworkCache.cacheFileName(NavidromeCoverUri.SCHEME, coverArtId, sizeParam, partition)
         )
 
         val coverArtUrl = repository.getCoverArtUrl(coverArtId, sizeParam)
@@ -158,16 +163,16 @@ class NavidromeCoilFetcher(
      * Registered with Coil's ImageLoader to handle navidrome_cover:// URIs.
      */
     class Factory @Inject constructor(
-        private val repository: NavidromeRepository,
+        private val accounts: dagger.Lazy<NavidromeAccounts>,
         private val okHttpClient: OkHttpClient
     ) : Fetcher.Factory<Uri> {
 
         private var cacheDir: File? = null
 
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
-            return if (data.scheme == "navidrome_cover") {
+            return if (data.scheme == NavidromeCoverUri.SCHEME) {
                 val cache = cacheDir ?: options.context.cacheDir.also { cacheDir = it }
-                NavidromeCoilFetcher(data, repository, okHttpClient, cache, options.size)
+                NavidromeCoilFetcher(data, accounts.get(), okHttpClient, cache, options.size)
             } else {
                 null
             }

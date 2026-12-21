@@ -32,6 +32,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -92,23 +93,31 @@ fun NavidromeFavoriteLinkDialog(
     onChosen: () -> Unit
 ) {
     val preview by viewModel.preview.collectAsStateWithLifecycle()
-    LaunchedEffect(viewModel) { viewModel.loadPreview() }
-    FavoriteLinkDialogContent(
-        serverName = viewModel.serverName,
-        preview = preview,
-        declineLabel = declineLabel,
-        onConfirm = { choice ->
-            viewModel.choose(choice)
-            onChosen()
-        },
-        onDecline = onDecline,
-        onDismiss = onDismiss
-    )
+    val targetAccountId by viewModel.targetAccountId.collectAsStateWithLifecycle()
+    val serverName by viewModel.serverName.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel, targetAccountId) {
+        if (targetAccountId != null) viewModel.loadPreview()
+    }
+    key(targetAccountId) {
+        FavoriteLinkDialogContent(
+            accountKey = targetAccountId,
+            serverName = serverName,
+            preview = preview,
+            declineLabel = declineLabel,
+            onConfirm = { choice ->
+                viewModel.choose(choice)
+                onChosen()
+            },
+            onDecline = onDecline,
+            onDismiss = onDismiss
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FavoriteLinkDialogContent(
+    accountKey: String?,
     serverName: String?,
     preview: FavoriteLinkPreviewUi,
     declineLabel: String,
@@ -117,8 +126,8 @@ private fun FavoriteLinkDialogContent(
     onDismiss: () -> Unit
 ) {
     // Merge is always the starting point, also after signing in to the same server again: it never removes anything.
-    var selected by rememberSaveable { mutableStateOf(NavidromeFavoriteSyncChoice.MERGE) }
-    var confirming by rememberSaveable { mutableStateOf<NavidromeFavoriteSyncChoice?>(null) }
+    var selected by rememberSaveable(accountKey) { mutableStateOf(NavidromeFavoriteSyncChoice.MERGE) }
+    var confirming by rememberSaveable(accountKey) { mutableStateOf<NavidromeFavoriteSyncChoice?>(null) }
     val cardShape = AbsoluteSmoothCornerShape(30.dp, 60)
     val optionShape = AbsoluteSmoothCornerShape(18.dp, 60)
     val counted = (preview as? FavoriteLinkPreviewUi.Ready)?.preview
@@ -382,14 +391,16 @@ private fun FavoriteLinkOption(
 }
 
 /**
- * Dashboard switch for favourite sync. Turning it on asks the first-link question again, since
- * turning it off dropped the sync state.
+ * Dashboard switch for favourite sync of account [accountId]. Turning it on asks the first-link
+ * question again, since turning it off dropped the sync state.
  */
 @Composable
 fun NavidromeFavoritesSyncSetting(
+    accountId: String?,
     enabled: Boolean,
     viewModel: NavidromeFavoriteLinkViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(viewModel, accountId) { viewModel.bindAccount(accountId) }
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
     var showDialog by rememberSaveable { mutableStateOf(false) }
     val checked = syncState.isEnabled

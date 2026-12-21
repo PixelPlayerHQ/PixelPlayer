@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Test
 class NavidromeSongEntityTest {
 
     private fun entity(trackNumber: Int = 1, discNumber: Int = 1) = NavidromeSongEntity(
+        accountId = ACCOUNT,
         id = "__library___song-1",
         navidromeId = "song-1",
         playlistId = "__library__",
@@ -34,7 +35,8 @@ class NavidromeSongEntityTest {
 
         assertThat(song.id).isEqualTo("navidrome___library___song-1")
         assertThat(song.navidromeId).isEqualTo("song-1")
-        assertThat(song.contentUriString).isEqualTo("navidrome://song-1")
+        assertThat(song.contentUriString).isEqualTo("navidrome://$ACCOUNT/song-1")
+        assertThat(song.albumArtUriString).isEqualTo("navidrome_cover://$ACCOUNT/cover-1")
     }
 
     @Test
@@ -62,7 +64,7 @@ class NavidromeSongEntityTest {
     @Test
     fun `toEntity uses server created time as date added`() {
         val entity = navidromeSong(created = 1_700_000_000_000L)
-            .toEntity(playlistId = "__library__", nowMs = 1_800_000_000_000L)
+            .toEntity(accountId = ACCOUNT, playlistId = "__library__", nowMs = 1_800_000_000_000L)
 
         assertThat(entity.dateAdded).isEqualTo(1_700_000_000_000L)
     }
@@ -70,8 +72,12 @@ class NavidromeSongEntityTest {
     @Test
     fun `toEntity falls back to sync time when server created time is missing`() {
         val entity = navidromeSong(created = 0L)
-            .toEntity(playlistId = "__library__", nowMs = 1_800_000_000_000L)
+            .toEntity(accountId = ACCOUNT, playlistId = "__library__", nowMs = 1_800_000_000_000L)
 
         assertThat(entity.dateAdded).isEqualTo(1_800_000_000_000L)
+    }
+
+    private companion object {
+        const val ACCOUNT = "0123456789abcdef"
     }
 }

@@ -114,7 +114,6 @@ fun AlbumArtCollage(
                 ImageRequest.Builder(context)
                     .data(it)
                     .size(targetArtSizePx)
-                    .dispatcher(Dispatchers.IO)
                     .crossfade(true)
                     .error(R.drawable.ic_music_placeholder)
                     .build()

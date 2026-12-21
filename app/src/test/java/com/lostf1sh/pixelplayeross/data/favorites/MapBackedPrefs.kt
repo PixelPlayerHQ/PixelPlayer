@@ -19,6 +19,10 @@ fun mapBackedPrefs(map: MutableMap<String, Any?>): SharedPreferences {
         map[firstArg()] = secondArg<Set<String>?>()?.toSet()
         editor
     }
+    every { editor.putLong(any(), any()) } answers {
+        map[firstArg()] = secondArg<Long>()
+        editor
+    }
     every { editor.remove(any()) } answers {
         map.remove(firstArg())
         editor
@@ -34,6 +38,8 @@ fun mapBackedPrefs(map: MutableMap<String, Any?>): SharedPreferences {
         every { getStringSet(any(), any()) } answers {
             (map[firstArg()] as? Set<String>) ?: secondArg()
         }
+        every { getLong(any(), any()) } answers { map[firstArg()] as? Long ?: secondArg() }
+        every { all } answers { map.toMap() }
         every { edit() } returns editor
     }
 }

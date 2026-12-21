@@ -81,4 +81,11 @@ interface OfflineTrackDao {
 
     @Query("DELETE FROM offline_tracks WHERE download_id = :downloadId")
     suspend fun deleteByDownloadId(downloadId: String)
+
+    @Query("SELECT source_uri FROM offline_tracks WHERE source_uri LIKE 'navidrome://%'")
+    suspend fun getNavidromeSourceUris(): List<String>
+
+    /** Moves a download to [newSourceUri]; kept as is when a row with that URI already exists. */
+    @Query("UPDATE OR IGNORE offline_tracks SET source_uri = :newSourceUri WHERE source_uri = :oldSourceUri")
+    suspend fun updateSourceUri(oldSourceUri: String, newSourceUri: String)
 }

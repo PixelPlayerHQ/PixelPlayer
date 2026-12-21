@@ -66,6 +66,54 @@ object MediaStorePermissionHelper {
     }
 
     /**
+     * Batched lookup of MediaStore content URIs for a collection of local song IDs,
+     * avoiding N+1 ContentResolver queries on bulk edits.
+     */
+    fun getMediaStoreUris(context: Context, songIds: Collection<Long>): List<Uri> {
+        val localIds = songIds.filter { it > 0L }.distinct()
+        if (localIds.isEmpty()) return emptyList()
+
+        val volumeById = HashMap<Long, String>(localIds.size)
+        val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.VOLUME_NAME)
+        localIds.chunked(500).forEach { batch ->
+            val placeholders = batch.joinToString(",") { "?" }
+            val selection = "${MediaStore.Audio.Media._ID} IN ($placeholders)"
+            val selectionArgs = batch.map { it.toString() }.toTypedArray()
+            try {
+                context.contentResolver.query(
+                    MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                    projection,
+                    selection,
+                    selectionArgs,
+                    null
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                    val volCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.VOLUME_NAME)
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(idCol)
+                        val vol = cursor.getString(volCol)
+                        if (!vol.isNullOrBlank()) {
+                            volumeById[id] = vol
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+                // Fall back to VOLUME_EXTERNAL_PRIMARY below.
+            }
+        }
+
+        return localIds.map { id ->
+            val volumeName = volumeById[id]
+            val targetVolume = if (volumeName != null && volumeName != MediaStore.VOLUME_EXTERNAL) {
+                volumeName
+            } else {
+                MediaStore.VOLUME_EXTERNAL_PRIMARY
+            }
+            MediaStore.Audio.Media.getContentUri(targetVolume, id)
+        }
+    }
+
+    /**
      * Legacy fallback for call sites where Context is unavailable.
      */
     fun getMediaStoreUri(songId: Long): Uri? {

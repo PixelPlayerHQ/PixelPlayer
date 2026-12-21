@@ -56,7 +56,11 @@ class MusicRepositoryImplTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         every { mockArtistImageRepository.folderArtworkRevision } returns MutableStateFlow(0L)
+        coEvery { mockArtistImageRepository.isFolderArtworkEnabled() } returns true
         coEvery { mockArtistImageRepository.getFolderArtistImageUrl(any(), any()) } returns null
+        coEvery { mockArtistImageRepository.getFolderArtistImageUrlAssumeEnabled(any(), any()) } coAnswers {
+            mockArtistImageRepository.getFolderArtistImageUrl(firstArg(), secondArg())
+        }
         coEvery { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(emptySet())
         coEvery { mockUserPreferencesRepository.blockedDirectoriesFlow } returns flowOf(setOf("/dummy"))
         coEvery { mockUserPreferencesRepository.initialSetupDoneFlow } returns flowOf(true)

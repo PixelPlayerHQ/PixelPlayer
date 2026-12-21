@@ -91,6 +91,7 @@ import androidx.compose.material3.ToggleFloatingActionButtonDefaults
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -195,8 +196,7 @@ fun AudioBookmarksScreen(
     // A bookmark loses its song when the file is re-indexed under a new id, or when a backup is
     // restored before the library was scanned; move those onto the song's current id.
     LaunchedEffect(Unit) { bookmarksViewModel.relinkOrphanedBookmarks() }
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-    val isMiniplayerVisible = stablePlayerState.currentSong != null
+    val isMiniplayerVisible by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
 
     ScreenWrapper(
         navController = navController,
@@ -214,7 +214,11 @@ fun AudioBookmarksScreen(
         )
         val statusBarTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val topBarHeight = statusBarTopInset + 78.dp
-        val isListScrolled = listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+        val isListScrolled by remember(listState) {
+            derivedStateOf {
+                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+            }
+        }
         val topBarSurfaceFraction by animateFloatAsState(
             targetValue = if (isListScrolled || query.isNotBlank()) 1f else 0f,
             animationSpec = motionScheme.fastEffectsSpec(),

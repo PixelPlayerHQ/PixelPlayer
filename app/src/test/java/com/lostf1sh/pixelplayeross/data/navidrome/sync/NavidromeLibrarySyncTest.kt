@@ -37,6 +37,7 @@ class NavidromeLibrarySyncTest {
     private val store by lazy { NavidromeSyncStateStore(stateDir) }
 
     private fun librarySync(capabilities: ServerCapabilities = navidrome) = NavidromeLibrarySync(
+        accountId = ACCOUNT,
         api = api,
         dao = dao,
         stateStore = store,
@@ -45,7 +46,7 @@ class NavidromeLibrarySyncTest {
         coEvery { api.serverCapabilities(any()) } returns Result.success(capabilities)
         coEvery { api.getScanStatus() } returns Result.success(SubsonicScanStatus(scanning = false, count = 2, lastScan = 1_000L))
         coEvery { api.getIndexes(any(), any()) } returns Result.success(SubsonicArtistIndex(lastModified = 1_000L))
-        coEvery { dao.replaceLibrarySongs(capture(committed)) } just Runs
+        coEvery { dao.replaceLibrarySongs(ACCOUNT, capture(committed)) } just Runs
     }
 
     private fun song(id: String) =
@@ -58,16 +59,16 @@ class NavidromeLibrarySyncTest {
             Result.success(if (thirdArg<Int>() == 0) listOf(song("a"), song("b")) else emptyList())
         }
         coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
-        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 0
         assertThat(sync.sync(serverKey, listOf(null), force = false))
             .isEqualTo(NavidromeLibrarySync.Outcome.Committed(2))
 
-        coEvery { dao.getLibrarySongCountOnce() } returns 2
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 2
         val second = sync.sync(serverKey, listOf(null), force = false)
 
         assertThat(second).isEqualTo(NavidromeLibrarySync.Outcome.Unchanged(2))
         coVerify(exactly = 1) { api.search3Songs(any(), any(), 0, any()) }
-        coVerify(exactly = 1) { dao.replaceLibrarySongs(any()) }
+        coVerify(exactly = 1) { dao.replaceLibrarySongs(any(), any()) }
         // The unchanged index was asked for only what changed since the stored reading.
         coVerify { api.getIndexes(null, 1_000L) }
     }
@@ -84,7 +85,7 @@ class NavidromeLibrarySyncTest {
             Result.success(if (thirdArg<Int>() == 0) listOf(joined, single) else emptyList())
         }
         coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
-        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 0
 
         sync.sync(serverKey, listOf(null), force = false)
 
@@ -99,9 +100,9 @@ class NavidromeLibrarySyncTest {
             Result.success(if (thirdArg<Int>() == 0) listOf(song("a"), song("b")) else emptyList())
         }
         coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
-        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 0
         sync.sync(serverKey, listOf(null), force = false)
-        coEvery { dao.getLibrarySongCountOnce() } returns 2
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 2
         // As an install from before artist lists were recorded has it.
         stateDir.listFiles { file -> file.name.endsWith(".artist_credits.json") }!!.forEach { it.delete() }
 
@@ -118,7 +119,7 @@ class NavidromeLibrarySyncTest {
             Result.success(if (thirdArg<Int>() == 0) listOf(song("a")) else emptyList())
         }
         coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
-        coEvery { dao.getLibrarySongCountOnce() } returns 1
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 1
         sync.sync(serverKey, listOf(null), force = false)
 
         assertThat(sync.sync(serverKey, listOf(null), force = true))
@@ -128,7 +129,7 @@ class NavidromeLibrarySyncTest {
         assertThat(sync.sync(serverKey, listOf(null), force = false))
             .isInstanceOf(NavidromeLibrarySync.Outcome.Committed::class.java)
 
-        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 0
         assertThat(sync.sync(serverKey, listOf(null), force = false))
             .isInstanceOf(NavidromeLibrarySync.Outcome.Committed::class.java)
     }
@@ -142,19 +143,19 @@ class NavidromeLibrarySyncTest {
             Result.success(if (thirdArg<Int>() == 0) listOf(song("a")) else emptyList())
         }
         coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
-        coEvery { dao.getLibrarySongCountOnce() } returns 1
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 1
 
         sync.sync(serverKey, listOf(null), force = false)
         sync.sync(serverKey, listOf(null), force = false)
 
-        coVerify(exactly = 2) { dao.replaceLibrarySongs(any()) }
+        coVerify(exactly = 2) { dao.replaceLibrarySongs(any(), any()) }
     }
 
     @Test
     fun `a failed album keeps the previous library and stops deletions`() = runTest {
         val sync = librarySync(ServerCapabilities(openSubsonic = false))
         store.update(serverKey) { it.copy(catalogComplete = true) }
-        coEvery { dao.getLibrarySongCountOnce() } returns 40
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 40
         coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(
             listOf(
                 NavidromeAlbum(id = "al-1", name = "One", artist = "A"),
@@ -167,27 +168,27 @@ class NavidromeLibrarySyncTest {
         val error = runCatching { sync.sync(serverKey, listOf(null), force = true) }.exceptionOrNull()
 
         assertThat(error).isInstanceOf(IOException::class.java)
-        coVerify(exactly = 0) { dao.replaceLibrarySongs(any()) }
+        coVerify(exactly = 0) { dao.replaceLibrarySongs(any(), any()) }
         assertThat(store.read(serverKey).catalogComplete).isFalse()
     }
 
     @Test
     fun `an empty answer next to a cached library keeps the library`() = runTest {
         val sync = librarySync()
-        coEvery { dao.getLibrarySongCountOnce() } returns 40
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 40
         coEvery { api.search3Songs(any(), any(), any(), any()) } returns Result.success(emptyList())
         coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
 
         val error = runCatching { sync.sync(serverKey, listOf(null), force = true) }.exceptionOrNull()
 
         assertThat(error).isInstanceOf(NavidromeEmptyCatalogException::class.java)
-        coVerify(exactly = 0) { dao.replaceLibrarySongs(any()) }
+        coVerify(exactly = 0) { dao.replaceLibrarySongs(any(), any()) }
     }
 
     @Test
     fun `a committed pass stores the album covers`() = runTest {
         val sync = librarySync()
-        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 0
         coEvery { api.search3Songs(any(), any(), any(), any()) } answers {
             Result.success(if (thirdArg<Int>() == 0) listOf(song("a")) else emptyList())
         }
@@ -205,6 +206,7 @@ class NavidromeLibrarySyncTest {
     fun `a failed catalog pass after logout does not recreate deleted sync state files`() = runTest {
         var activeKey: String? = serverKey
         val guardedSync = NavidromeLibrarySync(
+            accountId = ACCOUNT,
             api = api,
             dao = dao,
             stateStore = store,
@@ -213,11 +215,11 @@ class NavidromeLibrarySyncTest {
         coEvery { api.serverCapabilities(any()) } returns Result.success(navidrome)
         coEvery { api.getScanStatus() } returns Result.success(SubsonicScanStatus(scanning = false, count = 1, lastScan = 1_000L))
         coEvery { api.getIndexes(any(), any()) } returns Result.success(SubsonicArtistIndex(lastModified = 1_000L))
-        coEvery { dao.getLibrarySongCountOnce() } returns 0
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns 0
         coEvery { api.search3Songs(any(), any(), any(), any()) } answers {
-            // Simulate logout clearing all state mid-sync right before the request fails.
+            // Simulate account removal clearing state mid-sync right before the request fails.
             activeKey = null
-            store.clearAll()
+            store.clear(serverKey)
             Result.failure(IOException("cancelled"))
         }
 
@@ -229,5 +231,6 @@ class NavidromeLibrarySyncTest {
 
     private companion object {
         val navidrome = ServerCapabilities(openSubsonic = true, type = "navidrome", serverVersion = "0.55.0")
+        const val ACCOUNT = "0123456789abcdef"
     }
 }

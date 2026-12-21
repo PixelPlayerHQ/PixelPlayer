@@ -44,9 +44,10 @@ internal class QueueItemDismissGestureHandler(
     private val hapticView: View,
     private val appHapticsConfig: AppHapticsConfig,
     private val offsetAnimatable: Animatable<Float, AnimationVector1D>,
-    private val itemWidthPx: Float,
+    private val itemWidthPxProvider: () -> Float,
     private val onDismiss: () -> Unit
 ) {
+    private fun currentItemWidthPx(): Float = itemWidthPxProvider().coerceAtLeast(1f)
     private var dragPhase: QueueDismissDragPhase = QueueDismissDragPhase.IDLE
     private var accumulatedDragX: Float = 0f
 
@@ -109,7 +110,7 @@ internal class QueueItemDismissGestureHandler(
             }
 
             QueueDismissDragPhase.FREE_DRAG -> {
-                val dismissThreshold = itemWidthPx * 0.40f
+                val dismissThreshold = currentItemWidthPx() * 0.40f
                 val nowInZone = abs(accumulatedDragX) > dismissThreshold
                 if (nowInZone != isInDismissZone) {
                     isInDismissZone = nowInZone
@@ -138,6 +139,7 @@ internal class QueueItemDismissGestureHandler(
     fun onDragEnd() {
         if (isDismissing) return
         dragPhase = QueueDismissDragPhase.IDLE
+        val itemWidthPx = currentItemWidthPx()
         val dismissThreshold = itemWidthPx * 0.40f
 
         if (abs(accumulatedDragX) > dismissThreshold) {
@@ -206,17 +208,17 @@ internal fun rememberQueueItemDismissGestureHandler(
     hapticView: View,
     appHapticsConfig: AppHapticsConfig,
     offsetAnimatable: Animatable<Float, AnimationVector1D>,
-    itemWidthPx: Float,
+    itemWidthPxProvider: () -> Float,
     onDismiss: () -> Unit
 ): QueueItemDismissGestureHandler {
-    return remember(scope, density, hapticView, appHapticsConfig, offsetAnimatable, itemWidthPx, onDismiss) {
+    return remember(scope, density, hapticView, appHapticsConfig, offsetAnimatable, itemWidthPxProvider, onDismiss) {
         QueueItemDismissGestureHandler(
             scope = scope,
             density = density,
             hapticView = hapticView,
             appHapticsConfig = appHapticsConfig,
             offsetAnimatable = offsetAnimatable,
-            itemWidthPx = itemWidthPx,
+            itemWidthPxProvider = itemWidthPxProvider,
             onDismiss = onDismiss
         )
     }

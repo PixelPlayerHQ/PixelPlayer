@@ -332,7 +332,9 @@ fun HomeScreen(
         playerViewModel.stablePlayerState.value.currentSong
     }
     val currentSong by remember(playerViewModel.stablePlayerState) {
-        playerViewModel.stablePlayerState.map { it.currentSong }
+        playerViewModel.stablePlayerState
+            .map { it.currentSong }
+            .distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = initialCurrentSong)
 
     val isShuffleEnabled by remember(playerViewModel.stablePlayerState) {
@@ -1221,7 +1223,8 @@ fun SongListItemFavs(
                     contentDescription = stringResource(R.string.cd_album_art_for_title, title),
                     contentScale = ContentScale.Crop,
                     shape = RoundedCornerShape(8.dp),
-                    modifier = Modifier.size(48.dp)
+                    modifier = Modifier.size(48.dp),
+                    targetSize = com.lostf1sh.pixelplayeross.presentation.components.SmartImageListTargetSize
                 )
                 Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier) {
@@ -1262,11 +1265,8 @@ fun SongListItemFavsWrapper(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-
-    val isThisSongPlaying = remember(song.id, stablePlayerState.currentSong?.id, stablePlayerState.isPlaying) {
-        song.id == stablePlayerState.currentSong?.id
-    }
+    val playbackHighlight by playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
+    val isCurrentSong = song.id == playbackHighlight.currentSongId
 
     SongListItemFavs(
         modifier = modifier,
@@ -1274,8 +1274,8 @@ fun SongListItemFavsWrapper(
         title = song.title,
         artist = song.displayArtist,
         albumArtUrl = song.albumArtUriString,
-        isPlaying = stablePlayerState.isPlaying,
-        isCurrentSong = song.id == stablePlayerState.currentSong?.id,
+        isPlaying = isCurrentSong && playbackHighlight.isPlaying,
+        isCurrentSong = isCurrentSong,
         onClick = onClick
     )
 }

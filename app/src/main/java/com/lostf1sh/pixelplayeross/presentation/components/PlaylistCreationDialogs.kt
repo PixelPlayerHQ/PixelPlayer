@@ -96,6 +96,12 @@ fun PlaylistCreationTypeDialog(
     onImportListSelected: (() -> Unit)? = null,
     /** Shown when a Navidrome/Subsonic server is connected: a playlist saved on the server. */
     onServerSelected: (() -> Unit)? = null,
+    /**
+     * With several servers connected: one choice per server (id to "<account> on <server>")
+     * instead of [onServerSelected].
+     */
+    serverAccounts: List<Pair<String, String>> = emptyList(),
+    onServerAccountSelected: (String) -> Unit = {},
     /** Shown when a Jellyfin server is connected: a playlist saved on that server. */
     onJellyfinSelected: (() -> Unit)? = null
 ) {
@@ -200,7 +206,25 @@ fun PlaylistCreationTypeDialog(
                     )
                 }
 
-                if (onServerSelected != null) {
+                if (serverAccounts.size > 1) {
+                    serverAccounts.forEach { (accountId, label) ->
+                        CreationModeCard(
+                            title = stringResource(R.string.subsonic_playlist_create_title),
+                            subtitle = label,
+                            icon = {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_navidrome),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified
+                                )
+                            },
+                            onClick = { onServerAccountSelected(accountId) },
+                            enabled = true,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                } else if (onServerSelected != null) {
                     CreationModeCard(
                         title = stringResource(R.string.subsonic_playlist_create_title),
                         subtitle = stringResource(R.string.subsonic_playlist_create_subtitle),

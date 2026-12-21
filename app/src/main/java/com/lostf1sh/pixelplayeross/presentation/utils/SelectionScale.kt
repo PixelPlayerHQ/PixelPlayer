@@ -18,3 +18,14 @@ fun Modifier.seamlessSelectionScale(scale: Float): Modifier = graphicsLayer {
     scaleY = scale
     compositingStrategy = if (scale != 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
 }
+
+/**
+ * Deferred overload that reads [scaleProvider] in the draw/layer phase so animating
+ * selection scale does not recompose the card on every frame.
+ */
+fun Modifier.seamlessSelectionScale(scaleProvider: () -> Float): Modifier = graphicsLayer {
+    val scale = scaleProvider()
+    scaleX = scale
+    scaleY = scale
+    compositingStrategy = if (scale != 1f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+}

@@ -33,7 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -252,7 +252,7 @@ internal class NeuralMixStage {
     internal val moves = mutableIntStateOf(0)
 }
 
-internal fun Modifier.neuralMixStage(stage: NeuralMixStage) = onGloballyPositioned {
+internal fun Modifier.neuralMixStage(stage: NeuralMixStage) = onPlaced {
     stage.anchor = it
     stage.moves.intValue++
 }
@@ -290,12 +290,15 @@ internal fun NeuralMixThinking(
 ) {
     val palette = neuralMixPalette()
     val phase = mixPhase()
-    val wave = mixPhase(working = true)
+    val activation = animateFloatAsState(if (active) 1f else 0f, spring(.85f, 90f), label = "mix_thinking")
+    val isWaveNeeded by remember(active, activation) {
+        androidx.compose.runtime.derivedStateOf { active || activation.value > 0.01f }
+    }
+    val wave = mixPhase(animated = isWaveNeeded, working = true)
     // A slow linear clock: resting volumes drift and breathe, so the idle stage feels ready.
     val drift = mixPhase(periodMillis = 9000)
     val workOrigin = remember { mutableFloatStateOf(0f) }
     LaunchedEffect(active) { if (active) workOrigin.floatValue = wave?.value ?: 0f }
-    val activation = animateFloatAsState(if (active) 1f else 0f, spring(.85f, 90f), label = "mix_thinking")
     val bubbles = remember { List(4) { BubbleShape() } }
     val morphs = remember { HashMap<Long, Morph>() }
     fun morphOf(from: Int, to: Int) = morphs.getOrPut(from.toLong() shl 32 or to.toLong()) {
@@ -339,10 +342,11 @@ internal fun NeuralMixThinking(
         }
     }
     var canvas by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    Spacer(modifier.onGloballyPositioned { canvas = it }.drawWithCache {
+    Spacer(modifier.onPlaced { canvas = it }.drawWithCache {
         val dotSpacing = 10.dp.toPx()
         val dotRadius = .65.dp.toPx()
         val path = android.graphics.Path()
+        val composePath = path.asComposePath()
         val transform = Matrix()
         val bounds = RectF()
         val layerPaint = Paint()
@@ -406,7 +410,7 @@ internal fun NeuralMixThinking(
                     val feather = a * .38f
                     layerPaint.alpha = visible
                     drawContext.canvas.saveLayer(area, layerPaint)
-                    clipPath(path.asComposePath()) {
+                    clipPath(composePath) {
                         translate(bounds.left, bounds.top) {
                             with(meshes[i]) { draw(Size(bounds.width(), bounds.height())) }
                         }

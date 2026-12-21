@@ -17,6 +17,7 @@ internal class NavidromeEmptyCatalogException : Exception("The server returned n
  * and marks it incomplete, which stops the unified library from deleting songs until a pass succeeds.
  */
 internal class NavidromeLibrarySync(
+    private val accountId: String,
     private val api: NavidromeApiService,
     private val dao: NavidromeDao,
     private val stateStore: NavidromeSyncStateStore,
@@ -48,7 +49,7 @@ internal class NavidromeLibrarySync(
         val capabilities = api.serverCapabilities().getOrThrow()
         val state = stateStore.read(serverKey)
         val fingerprint = readNavidromeLibraryFingerprint(api, capabilities, folderIds, state.libraryFingerprint)
-        val cachedSongCount = dao.getLibrarySongCountOnce()
+        val cachedSongCount = dao.getLibrarySongCountOnce(accountId)
         // A cache from before artist lists were recorded needs one pass to record them.
         if (!force && stateStore.hasArtistCredits(serverKey) &&
             isNavidromeLibraryUnchanged(state, fingerprint, cachedSongCount)
@@ -78,7 +79,7 @@ internal class NavidromeLibrarySync(
         }
 
         val now = System.currentTimeMillis()
-        val entities = catalog.songs.map { it.toEntity(NavidromeRepository.LIBRARY_PLAYLIST_ID, now) }
+        val entities = catalog.songs.map { it.toEntity(accountId, NavidromeRepository.LIBRARY_PLAYLIST_ID, now) }
         val artistCredits = catalog.songs.mapNotNull { song ->
             cloudArtistCreditOf(
                 artist = song.artist,
@@ -88,7 +89,7 @@ internal class NavidromeLibrarySync(
             )?.let { song.id to it }
         }.toMap()
         songCacheLock.write(serverKey) {
-            dao.replaceLibrarySongs(entities)
+            dao.replaceLibrarySongs(accountId, entities)
             // Under the same revision bump as the rows they describe.
             stateStore.writeArtistCredits(serverKey, artistCredits)
         }

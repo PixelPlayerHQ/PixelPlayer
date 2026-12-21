@@ -96,24 +96,17 @@ fun firstLinkRemoval(
 }
 
 /**
- * Identifies one server account (normalized server URL + trimmed username); per-server favourite
- * state is stored under it. The only place this key is derived.
- */
-internal fun navidromeAccountKey(normalizedServerUrl: String?, username: String?): String? {
-    val server = normalizedServerUrl?.takeIf { it.isNotBlank() } ?: return null
-    return NavidromeAccountKey.of(server, username.orEmpty()).value
-}
-
-/**
  * Two-way sync of Liked songs with the stars of one Subsonic account (Navidrome, gonic, LMS,
  * Nextcloud Music, Airsonic, Subsonic): `star`/`unstar` with repeated ids and `getStarred2`,
  * both part of every Subsonic API version the app supports.
  *
  * Nothing syncs until the user picks a [NavidromeFavoriteSyncChoice]; that choice and all queue and
- * baseline state live in [prefs] under the account key, so several servers can coexist later.
+ * baseline state live in [prefs] under the account key, so every account has its own.
  */
 class NavidromeFavoriteSync(
     api: NavidromeApiService,
+    /** The account whose songs (`navidrome://<accountId>/…`) this sync covers. */
+    private val accountId: String,
     private val musicDao: MusicDao,
     private val favoritesDao: FavoritesDao,
     private val prefs: SharedPreferences,
@@ -184,7 +177,7 @@ class NavidromeFavoriteSync(
         NavidromeFavoriteSyncChoice.fromStorageKey(prefs.getString(choiceKey(accountKey), null))
 
     private suspend fun loadMappings(): Map<String, Long> {
-        val mappings = musicDao.getAllNavidromeSongUriMappings()
+        val mappings = musicDao.getNavidromeSongUriMappingsWithUriPrefix(NavidromeSongUri.accountPrefix(accountId))
         val result = HashMap<String, Long>(mappings.size)
         mappings.forEach { mapping ->
             NavidromeSongUri.parseId(mapping.contentUriString)?.let { result[it] = mapping.id }

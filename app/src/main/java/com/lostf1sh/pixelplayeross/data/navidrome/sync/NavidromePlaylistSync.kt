@@ -30,6 +30,7 @@ internal fun navidromePlaylistFingerprint(playlist: NavidromePlaylist): String? 
  * or whose fingerprint changed, and one transaction for every write.
  */
 internal class NavidromePlaylistSync(
+    private val accountId: String,
     private val api: NavidromeApiService,
     private val dao: NavidromeDao,
     private val stateStore: NavidromeSyncStateStore,
@@ -58,18 +59,18 @@ internal class NavidromePlaylistSync(
         serverKey: String,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): Outcome {
-        // Local edits go first, so the list below already has them. Reloading touched playlists
-        // inside flush() is skipped: syncAll runs under syncMutex and fetches playlists next.
-        writeBack?.flush(reloadAfterFlush = false)
+        // Local edits go first, so the list below already has them. Skip per-playlist reloads here
+        // because syncAll is already inside syncMutex and is about to fetch all playlists itself.
+        writeBack?.flush(accountId, reloadSyncedPlaylists = false)
         val playlistJsons = api.getPlaylists().getOrThrow()
         val parsed = NavidromeResponseParser.parsePlaylists(playlistJsons).filter { it.id.isNotBlank() }
         if (parsed.isEmpty() && playlistJsons.isNotEmpty()) throw NavidromePlaylistParseException()
-        writeBack?.onServerPlaylistsSynced(parsed)
+        writeBack?.onServerPlaylistsSynced(accountId, parsed)
         // A deletion that couldn't be sent yet must not bring the playlist back.
-        val pendingDeletes = writeBack?.pendingDeletes().orEmpty()
+        val pendingDeletes = writeBack?.pendingDeletes(accountId).orEmpty()
         val remote = if (pendingDeletes.isEmpty()) parsed else parsed.filter { it.id !in pendingDeletes }
 
-        val local = dao.getAllPlaylistsList()
+        val local = dao.getAllPlaylistsList(accountId)
         if (remote.isEmpty() && local.isNotEmpty()) {
             // Kept from before: an empty answer next to cached playlists is more likely a server
             // problem than the user deleting every playlist.
@@ -82,7 +83,7 @@ internal class NavidromePlaylistSync(
         val toFetch = remote.filter { playlist ->
             val stale = playlist.id !in localById ||
                 navidromePlaylistFingerprint(playlist)?.let { it != storedFingerprints[playlist.id] } ?: true
-            stale && !(playlist.id in localById && writeBack?.hasPendingChanges(playlist.id) == true)
+            stale && !(playlist.id in localById && writeBack?.hasPendingChanges(accountId, playlist.id) == true)
         }
 
         val fetched: MutableMap<String, List<NavidromeSongEntity>> = ConcurrentHashMap()
@@ -121,13 +122,11 @@ internal class NavidromePlaylistSync(
 
         if (refreshed.isNotEmpty() || removedIds.isNotEmpty()) {
             songCacheLock.write(serverKey) {
-                dao.applyPlaylistSync(entities, removedIds, refreshed.associate { it.id to it.songs })
+                dao.applyPlaylistSync(accountId, entities, removedIds, refreshed.associate { it.id to it.songs })
             }
         } else if (entities.any { it != localById[it.id] }) {
             // Only playlist details changed; no cached song moved, so the unified library stays current.
-            songCacheLock.withAccountGuard(serverKey) {
-                dao.insertPlaylists(entities)
-            }
+            songCacheLock.writeMetadata(serverKey) { dao.insertPlaylists(entities) }
         }
 
         if (songCacheLock.isCurrentAccount(serverKey)) {
@@ -153,11 +152,11 @@ internal class NavidromePlaylistSync(
     suspend fun syncOne(serverKey: String, playlistId: String): RefreshedPlaylist {
         val (playlistJson, songJsons) = api.getPlaylist(playlistId).getOrThrow()
         val playlist = NavidromeResponseParser.parsePlaylist(playlistJson).takeIf { it.id == playlistId }
-        val songs = NavidromeResponseParser.parseSongs(songJsons).map { it.toEntity(playlistId) }
-        val cached = dao.getPlaylistById(playlistId)
+        val songs = NavidromeResponseParser.parseSongs(songJsons).map { it.toEntity(accountId, playlistId) }
+        val cached = dao.getPlaylistById(accountId, playlistId)
         val entity = playlist?.toEntity(System.currentTimeMillis())
         songCacheLock.write(serverKey) {
-            dao.applyPlaylistSync(listOfNotNull(entity), emptyList(), mapOf(playlistId to songs))
+            dao.applyPlaylistSync(accountId, listOfNotNull(entity), emptyList(), mapOf(playlistId to songs))
         }
         if (songCacheLock.isCurrentAccount(serverKey)) {
             stateStore.update(serverKey) { state ->
@@ -176,10 +175,11 @@ internal class NavidromePlaylistSync(
 
     private suspend fun fetchSongs(playlistId: String): List<NavidromeSongEntity> {
         val (_, songJsons) = api.getPlaylist(playlistId).getOrThrow()
-        return NavidromeResponseParser.parseSongs(songJsons).map { it.toEntity(playlistId) }
+        return NavidromeResponseParser.parseSongs(songJsons).map { it.toEntity(accountId, playlistId) }
     }
 
     private fun NavidromePlaylist.toEntity(lastSyncTime: Long) = NavidromePlaylistEntity(
+        accountId = accountId,
         id = id,
         name = name,
         comment = comment,

@@ -208,6 +208,7 @@ fun LibrarySongsTab(
     val refreshState = songs.loadState.refresh
     val reachedEndOfPagination = songs.loadState.append.endOfPaginationReached
     val shouldShowInitialLoading = songs.itemCount == 0 && isLoading
+    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
 
     when {
         refreshState is LoadState.Error && songs.itemCount == 0 -> {
@@ -329,7 +330,7 @@ fun LibrarySongsTab(
 
                                     LibraryPlaybackAwareSongItem(
                                         song = song,
-                                        playerViewModel = playerViewModel,
+                                        playbackHighlightState = playbackHighlightState,
                                         isSelected = isSelected,
                                         isSelectionMode = isSelectionMode,
                                         selectionIndex = if (isSelectionMode) getSelectionIndex(song.id) else null,

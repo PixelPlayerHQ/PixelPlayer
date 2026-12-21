@@ -36,7 +36,7 @@ class NavidromePlaylistSyncTest {
 
     private val store by lazy { NavidromeSyncStateStore(stateDir) }
     private val sync by lazy {
-        NavidromePlaylistSync(api, dao, store, NavidromeSongCacheLock(store) { serverKey })
+        NavidromePlaylistSync(ACCOUNT, api, dao, store, NavidromeSongCacheLock(store) { serverKey })
     }
 
     private fun playlistJson(id: String, changed: String, songCount: Int) = JSONObject()
@@ -47,7 +47,7 @@ class NavidromePlaylistSyncTest {
 
     private fun cached(json: JSONObject) = NavidromeResponseParser.parsePlaylist(json).let {
         NavidromePlaylistEntity(
-            id = it.id, name = it.name, comment = it.comment, owner = it.owner, coverArtId = it.coverArt,
+            accountId = ACCOUNT, id = it.id, name = it.name, comment = it.comment, owner = it.owner, coverArtId = it.coverArt,
             songCount = it.songCount, duration = it.duration, public = it.public, lastSyncTime = 1L
         )
     }
@@ -60,7 +60,7 @@ class NavidromePlaylistSyncTest {
         coEvery { api.getPlaylist(any()) } answers {
             Result.success(JSONObject() to listOf(JSONObject().put("id", "song-of-${firstArg<String>()}")))
         }
-        coEvery { dao.applyPlaylistSync(any(), capture(removed), capture(written)) } just Runs
+        coEvery { dao.applyPlaylistSync(ACCOUNT, any(), capture(removed), capture(written)) } just Runs
         coEvery { dao.insertPlaylists(any()) } just Runs
     }
 
@@ -71,7 +71,7 @@ class NavidromePlaylistSyncTest {
         val added = playlistJson("p3", "2026-03-02T10:00:00Z", 1)
         val gone = cached(playlistJson("p4", "2026-01-01T10:00:00Z", 1))
         serve(unchanged, edited, added)
-        coEvery { dao.getAllPlaylistsList() } returns listOf(
+        coEvery { dao.getAllPlaylistsList(ACCOUNT) } returns listOf(
             cached(unchanged),
             cached(playlistJson("p2", "2026-01-01T10:00:00Z", 1)),
             gone
@@ -91,7 +91,7 @@ class NavidromePlaylistSyncTest {
         coVerify(exactly = 0) { api.getPlaylist("p1") }
         assertThat(written.captured.keys).containsExactly("p2", "p3")
         assertThat(removed.captured).containsExactly("p4")
-        coVerify(exactly = 1) { dao.applyPlaylistSync(any(), any(), any()) }
+        coVerify(exactly = 1) { dao.applyPlaylistSync(any(), any(), any(), any()) }
         assertThat(outcome.refreshed.map { it.id }).containsExactly("p2", "p3")
         assertThat(store.read(serverKey).playlistFingerprints).containsExactly(
             "p1", fingerprint(unchanged),
@@ -104,7 +104,7 @@ class NavidromePlaylistSyncTest {
     fun `unchanged playlists cause no fetch and no song write`() = runTest {
         val playlist = playlistJson("p1", "2026-01-01T10:00:00Z", 1)
         serve(playlist)
-        coEvery { dao.getAllPlaylistsList() } returns listOf(cached(playlist))
+        coEvery { dao.getAllPlaylistsList(ACCOUNT) } returns listOf(cached(playlist))
         store.update(serverKey) { it.copy(playlistFingerprints = mapOf("p1" to fingerprint(playlist))) }
         val revision = store.read(serverKey).songCacheRevision
 
@@ -112,7 +112,7 @@ class NavidromePlaylistSyncTest {
 
         assertThat(outcome.refreshed).isEmpty()
         coVerify(exactly = 0) { api.getPlaylist(any()) }
-        coVerify(exactly = 0) { dao.applyPlaylistSync(any(), any(), any()) }
+        coVerify(exactly = 0) { dao.applyPlaylistSync(any(), any(), any(), any()) }
         assertThat(store.read(serverKey).songCacheRevision).isEqualTo(revision)
     }
 
@@ -121,13 +121,13 @@ class NavidromePlaylistSyncTest {
         val playlist = playlistJson("p1", "2026-03-01T10:00:00Z", 2)
         serve(playlist)
         coEvery { api.getPlaylist("p1") } returns Result.failure(IOException("timeout"))
-        coEvery { dao.getAllPlaylistsList() } returns listOf(cached(playlistJson("p1", "2026-01-01T10:00:00Z", 1)))
+        coEvery { dao.getAllPlaylistsList(ACCOUNT) } returns listOf(cached(playlistJson("p1", "2026-01-01T10:00:00Z", 1)))
         store.update(serverKey) { it.copy(playlistFingerprints = mapOf("p1" to "old")) }
 
         val outcome = sync.syncAll(serverKey)
 
         assertThat(outcome.failures.keys).containsExactly("p1")
-        coVerify(exactly = 0) { dao.applyPlaylistSync(any(), any(), any()) }
+        coVerify(exactly = 0) { dao.applyPlaylistSync(any(), any(), any(), any()) }
         assertThat(store.read(serverKey).playlistFingerprints).doesNotContainKey("p1")
     }
 
@@ -138,21 +138,21 @@ class NavidromePlaylistSyncTest {
         val added = playlistJson("p3", "2026-03-02T10:00:00Z", 1)
         serve(edited, deleted, added)
         val entities = slot<List<NavidromePlaylistEntity>>()
-        coEvery { dao.applyPlaylistSync(capture(entities), capture(removed), capture(written)) } just Runs
-        coEvery { dao.getAllPlaylistsList() } returns listOf(cached(playlistJson("p1", "2026-01-01T10:00:00Z", 2)))
+        coEvery { dao.applyPlaylistSync(ACCOUNT, capture(entities), capture(removed), capture(written)) } just Runs
+        coEvery { dao.getAllPlaylistsList(ACCOUNT) } returns listOf(cached(playlistJson("p1", "2026-01-01T10:00:00Z", 2)))
         val writeBack = mockk<NavidromePlaylistWriteBack>(relaxed = true) {
-            every { pendingDeletes() } returns setOf("p2")
-            every { hasPendingChanges("p1") } returns true
+            every { pendingDeletes(ACCOUNT) } returns setOf("p2")
+            every { hasPendingChanges(ACCOUNT, "p1") } returns true
         }
-        val sync = NavidromePlaylistSync(api, dao, store, NavidromeSongCacheLock(store) { serverKey }, writeBack)
+        val sync = NavidromePlaylistSync(ACCOUNT, api, dao, store, NavidromeSongCacheLock(store) { serverKey }, writeBack)
 
         sync.syncAll(serverKey)
 
         coVerifyOrder {
-            writeBack.flush(reloadAfterFlush = false)
+            writeBack.flush(ACCOUNT, reloadSyncedPlaylists = false)
             api.getPlaylists()
         }
-        verify { writeBack.onServerPlaylistsSynced(match { list -> list.map { it.id } == listOf("p1", "p2", "p3") }) }
+        verify { writeBack.onServerPlaylistsSynced(ACCOUNT, match { list -> list.map { it.id } == listOf("p1", "p2", "p3") }) }
         coVerify(exactly = 0) { api.getPlaylist("p1") }
         coVerify(exactly = 0) { api.getPlaylist("p2") }
         assertThat(written.captured.keys).containsExactly("p3")
@@ -160,23 +160,24 @@ class NavidromePlaylistSyncTest {
     }
 
     @Test
-    fun `metadata-only playlist sync aborts if account logged out mid-sync`() = runTest {
-        val original = playlistJson("p1", "2026-01-01T10:00:00Z", 1)
-        val renamed = playlistJson("p1", "2026-01-01T10:00:00Z", 1).put("name", "Renamed")
+    fun `metadata-only playlist upsert aborts if the account was removed mid-sync`() = runTest {
+        val updated = playlistJson("p1", "2026-01-01T10:00:00Z", 1).put("name", "Renamed on server")
+        serve(updated)
+        coEvery { dao.getAllPlaylistsList(ACCOUNT) } returns listOf(cached(playlistJson("p1", "2026-01-01T10:00:00Z", 1)))
+        store.update(serverKey) { it.copy(playlistFingerprints = mapOf("p1" to fingerprint(updated))) }
         var activeKey: String? = serverKey
-        coEvery { api.getPlaylists() } answers {
-            // Simulate logout racing right as the network call returns.
+        coEvery { api.getPlaylists() } coAnswers {
             activeKey = null
-            Result.success(listOf(renamed))
+            Result.success(listOf(updated))
         }
-        coEvery { dao.getAllPlaylistsList() } returns listOf(cached(original))
-        coEvery { dao.insertPlaylists(any()) } just Runs
-        store.update(serverKey) { it.copy(playlistFingerprints = mapOf("p1" to fingerprint(original))) }
-        val guardedSync = NavidromePlaylistSync(api, dao, store, NavidromeSongCacheLock(store) { activeKey })
+        val guardedSync = NavidromePlaylistSync(ACCOUNT, api, dao, store, NavidromeSongCacheLock(store) { activeKey })
 
         val error = runCatching { guardedSync.syncAll(serverKey) }.exceptionOrNull()
 
         assertThat(error).isInstanceOf(IllegalStateException::class.java)
         coVerify(exactly = 0) { dao.insertPlaylists(any()) }
+    }
+    private companion object {
+        const val ACCOUNT = "0123456789abcdef"
     }
 }

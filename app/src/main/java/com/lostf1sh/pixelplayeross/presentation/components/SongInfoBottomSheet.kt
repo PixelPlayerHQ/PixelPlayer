@@ -150,7 +150,12 @@ fun SongInfoBottomSheet(
     // Set when the editor opens from the cleanup suggestion; the plain edit button clears it.
     var editSuggestion by remember(song.id) { mutableStateOf<MetadataCleanupSuggestion?>(null) }
     var pendingCleanup by remember(song.id) { mutableStateOf<MetadataCleanupSuggestion?>(null) }
-    val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
+    // Resolving editability can touch the file system, so it stays off the main thread.
+    val isEditable by androidx.compose.runtime.produceState(initialValue = false, key1 = song) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            songInfoViewModel.isSongEditable(song)
+        }
+    }
     var showArtistPicker by remember { mutableStateOf(false) }
     var showTonePickerDialog by remember { mutableStateOf(false) }
     var toneConfirmationTarget by remember { mutableStateOf<ToneTarget?>(null) }
@@ -396,7 +401,8 @@ fun SongInfoBottomSheet(
                                 contentDescription = stringResource(R.string.widget_album_art),
                                 shape = albumArtShape,
                                 modifier = Modifier.size(80.dp),
-                                contentScale = ContentScale.Crop
+                                contentScale = ContentScale.Crop,
+                                targetSize = coil.size.Size(200, 200)
                             )
                             Box(
                                 modifier = Modifier

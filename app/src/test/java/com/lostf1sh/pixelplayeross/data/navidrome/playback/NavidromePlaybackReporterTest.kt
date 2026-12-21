@@ -1,7 +1,10 @@
 package com.lostf1sh.pixelplayeross.data.navidrome.playback
 
 import com.google.common.truth.Truth.assertThat
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
 import com.lostf1sh.pixelplayeross.data.network.navidrome.HttpStatusException
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicException
@@ -11,6 +14,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -33,30 +37,44 @@ class NavidromePlaybackReporterTest {
 
     private val clock = FakeClock()
     private var loggedIn = true
-    private val repository = mockk<NavidromeRepository> {
-        every { isLoggedIn } answers { loggedIn }
-        every { serverUrl } returns "https://music.example"
-        every { username } returns "alice"
-    }
-    private val api = mockk<NavidromeApiService> {
+    private fun api() = mockk<NavidromeApiService> {
         every { cachedCapabilities } returns null
         every { isEndpointMissing(any()) } returns false
         coEvery { reportNowPlaying(any(), any(), any(), any(), any()) } returns Result.success(Unit)
         coEvery { scrobble(any(), any(), any()) } returns Result.success(Unit)
     }
+    private val api = api()
+    private val otherApi = api()
+
+    private fun repository(accountId: String, key: String, api: NavidromeApiService) = mockk<NavidromeRepository> {
+        every { isLoggedIn } answers { loggedIn }
+        every { this@mockk.accountId } returns accountId
+        every { accountKey } returns NavidromeAccountKey(key)
+        every { this@mockk.api } returns api
+    }
+    private val repository = repository(ACCOUNT, "https://music.example|alice", api)
+    private val otherRepository = repository(OTHER_ACCOUNT, "https://other.example|bob", otherApi)
+    private val accounts = mockk<NavidromeAccounts> {
+        val byId = mapOf(ACCOUNT to repository, OTHER_ACCOUNT to otherRepository)
+        every { this@mockk.get(any<String>()) } answers { byId[firstArg<String>()] }
+        every { forSong(any()) } answers { byId[firstArg<NavidromeSongRef>().accountId]?.takeIf { loggedIn } }
+        every { enabledRepositories } returns MutableStateFlow(listOf(repository, otherRepository))
+    }
+
+    private fun song(id: String, accountId: String = ACCOUNT) = NavidromeSongRef(accountId, id)
     private val queue = mockk<NavidromeScrobbleQueue>(relaxed = true) {
         coEvery { hasPending(any()) } returns false
     }
 
     private fun TestScope.reporter() = NavidromePlaybackReporter(
-        repository, api, queue, clock, CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        accounts, queue, clock, CoroutineScope(UnconfinedTestDispatcher(testScheduler))
     )
 
     @Test
     fun `a play counts once half the track was listened to`() = runTest {
         val reporter = reporter()
         val startedAt = clock.wall
-        reporter.onTrackChanged("s1", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
 
         clock.advance(29_000)
         reporter.onTick(positionMs = 29_000, playbackRate = 1f)
@@ -67,7 +85,7 @@ class NavidromePlaybackReporterTest {
         reporter.onTick(positionMs = 30_000, playbackRate = 1f)
         clock.advance(20_000)
         reporter.onTick(positionMs = 50_000, playbackRate = 1f)
-        reporter.onTrackChanged("s2", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s2"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
 
         coVerify(exactly = 1) { api.scrobble("s1", true, startedAt) }
     }
@@ -76,11 +94,11 @@ class NavidromePlaybackReporterTest {
     fun `a manual skip after the threshold still counts the play`() = runTest {
         val reporter = reporter()
         val startedAt = clock.wall
-        reporter.onTrackChanged("s1", durationMs = 600_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 600_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
 
         // Four minutes cap the threshold of a ten-minute track; no tick ran in between.
         clock.advance(241_000)
-        reporter.onTrackChanged("s2", durationMs = 200_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s2"), durationMs = 200_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
 
         coVerify(exactly = 1) { api.scrobble("s1", true, startedAt) }
         coVerify(exactly = 0) { api.scrobble("s2", any(), any()) }
@@ -89,7 +107,7 @@ class NavidromePlaybackReporterTest {
     @Test
     fun `paused time and early skips don't count`() = runTest {
         val reporter = reporter()
-        reporter.onTrackChanged("s1", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
         clock.advance(20_000)
         reporter.onPlayingChanged(isPlaying = false, positionMs = 20_000, playbackRate = 1f)
         clock.advance(600_000)
@@ -103,7 +121,7 @@ class NavidromePlaybackReporterTest {
     @Test
     fun `now playing reports never count plays themselves`() = runTest {
         val reporter = reporter()
-        reporter.onTrackChanged("s1", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
         clock.advance(10_000)
         reporter.onTick(positionMs = 10_000, playbackRate = 1f)
         reporter.onSeek(positionMs = 40_000, isPlaying = true, playbackRate = 1f)
@@ -119,7 +137,7 @@ class NavidromePlaybackReporterTest {
         coEvery { api.scrobble(any(), any(), any()) } returns Result.failure(IOException("offline"))
         val reporter = reporter()
         val startedAt = clock.wall
-        reporter.onTrackChanged("s1", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
         clock.advance(31_000)
         reporter.onTrackChanged(null, durationMs = 0, positionMs = 0, isPlaying = false, playbackRate = 1f)
 
@@ -130,7 +148,7 @@ class NavidromePlaybackReporterTest {
     fun `refused plays are not queued`() = runTest {
         coEvery { api.scrobble(any(), any(), any()) } returns Result.failure(HttpStatusException(404))
         val reporter = reporter()
-        reporter.onTrackChanged("s1", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
         clock.advance(31_000)
         reporter.onPlaybackStopped(positionMs = 31_000, playbackRate = 1f)
 
@@ -158,7 +176,7 @@ class NavidromePlaybackReporterTest {
     fun `nothing is reported while signed out`() = runTest {
         loggedIn = false
         val reporter = reporter()
-        reporter.onTrackChanged("s1", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
         clock.advance(60_000)
         reporter.onPlaybackStopped(positionMs = 60_000, playbackRate = 1f)
 
@@ -167,10 +185,37 @@ class NavidromePlaybackReporterTest {
     }
 
     @Test
+    fun `plays go to the server of the song's account`() = runTest {
+        val reporter = reporter()
+        val startedAt = clock.wall
+        reporter.onTrackChanged(song("s1", OTHER_ACCOUNT), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        clock.advance(31_000)
+        reporter.onTrackChanged(song("s2"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+
+        coVerify(exactly = 1) { otherApi.scrobble("s1", true, startedAt) }
+        coVerify(exactly = 0) { api.scrobble(any(), any(), any()) }
+        coVerify { api.reportNowPlaying("s2", any(), any(), any(), ignoreScrobble = true) }
+        coVerify(exactly = 0) { otherApi.reportNowPlaying("s2", any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `scrobbles for a permanently removed account are dropped instead of enqueued`() = runTest {
+        val reporter = reporter()
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        clock.advance(31_000)
+        // Simulate account removal before the track finishes.
+        every { accounts.get(ACCOUNT) } returns null
+        reporter.onPlaybackStopped(positionMs = 31_000, playbackRate = 1f)
+
+        coVerify(exactly = 0) { api.scrobble(any(), any(), any()) }
+        coVerify(exactly = 0) { queue.enqueue(any(), any()) }
+    }
+
+    @Test
     fun `replaying the same track after STATE_ENDED starts a fresh session and scrobbles`() = runTest {
         val reporter = reporter()
         val firstStart = clock.wall
-        reporter.onTrackChanged("s1", durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
         clock.advance(60_000)
         reporter.onPlaybackStopped(positionMs = 60_000, playbackRate = 1f)
 
@@ -182,7 +227,7 @@ class NavidromePlaybackReporterTest {
             positionMs = 0,
             playbackRate = 1f,
             durationMs = 60_000,
-            songId = "s1"
+            song = song("s1")
         )
         clock.advance(31_000)
         reporter.onTick(positionMs = 31_000, playbackRate = 1f, durationMs = 60_000)
@@ -190,5 +235,10 @@ class NavidromePlaybackReporterTest {
         coVerify(exactly = 1) { api.scrobble("s1", true, firstStart) }
         coVerify(exactly = 1) { api.scrobble("s1", true, secondStart) }
         coVerify(atLeast = 2) { api.reportNowPlaying("s1", 0, NavidromePlaybackReporter.STATE_STARTING, 1f, true) }
+    }
+
+    private companion object {
+        const val ACCOUNT = "0123456789abcdef"
+        const val OTHER_ACCOUNT = "fedcba9876543210"
     }
 }

@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.viewmodel
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
+import io.mockk.every
 import io.mockk.mockk
 import org.junit.jupiter.api.Test
 
@@ -14,6 +15,7 @@ class SongInfoBottomSheetViewModelTest {
         musicBrainzRepository = mockk(relaxed = true),
         mixPreferences = mockk(relaxed = true),
         appContext = mockk(relaxed = true),
+        navidromeAccounts = { mockk(relaxed = true) { every { this@mockk.get(any<String>()) } returns null } },
     )
 
     @Test

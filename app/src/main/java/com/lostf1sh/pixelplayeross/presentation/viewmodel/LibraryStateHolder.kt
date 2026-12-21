@@ -572,11 +572,25 @@ class LibraryStateHolder @Inject constructor(
         _allSongs.update { currentList ->
             currentList.map { if (it.id == updatedSong.id) updatedSong else it }.toImmutableList()
         }
+        _allSongsById.update { currentMap ->
+            if (updatedSong.id in currentMap) {
+                HashMap(currentMap).apply { put(updatedSong.id, updatedSong) }
+            } else {
+                currentMap
+            }
+        }
     }
 
     fun removeSong(songId: String) {
         _allSongs.update { currentList ->
             currentList.filter { it.id != songId }.toImmutableList()
+        }
+        _allSongsById.update { currentMap ->
+            if (songId in currentMap) {
+                HashMap(currentMap).apply { remove(songId) }
+            } else {
+                currentMap
+            }
         }
     }
 

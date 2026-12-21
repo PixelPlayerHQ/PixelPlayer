@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.image
 
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeCoverUri
+
 import androidx.annotation.VisibleForTesting
 import coil.decode.DataSource
 import coil.decode.ImageSource
@@ -20,6 +22,7 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.resumeWithException
 
 /**
@@ -39,44 +42,50 @@ import kotlin.coroutines.resumeWithException
 internal object RemoteArtworkCache {
 
     private const val SIGNATURE_BYTES = 12
+    private const val STREAM_BUFFER_SIZE = 8 * 1024
+    private const val MAX_COVER_BYTES = 20L * 1024L * 1024L
+    private const val MAX_DISK_CACHE_BYTES = 100L * 1024L * 1024L
+    private const val EVICTION_CHECK_INTERVAL = 20
 
     /** Cover size the fetchers request when the cover URI carries no `size` parameter. */
     const val DEFAULT_COVER_SIZE_PX = 500
 
-    private const val NAVIDROME_SCHEME = "navidrome_cover"
+    private const val NAVIDROME_SCHEME = NavidromeCoverUri.SCHEME
     private val COVER_SCHEMES = setOf(NAVIDROME_SCHEME, "jellyfin_cover")
+    private val COVER_FILE_PREFIXES = COVER_SCHEMES.map { "${it}_" }
 
     private val downloadLocks = HashMap<String, DownloadLock>()
+    private val writesSinceEviction = AtomicInteger(0)
 
     /**
-     * Digest of the signed-in Navidrome / Subsonic server, set by the repository. Navidrome covers
-     * are cached per server: another server can use the same cover id for a different image.
+     * The account legacy `navidrome_cover://<id>` URIs (from the single-server version) belong to,
+     * set by [com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts].
      */
     @Volatile
-    var navidromeCachePartition: String? = null
+    var legacyNavidromePartition: String? = null
 
-    /** Name of the file the [scheme] fetcher caches cover [coverId] at [sizePx] in. */
-    fun cacheFileName(scheme: String, coverId: String, sizePx: Int): String {
-        val partition = navidromeCachePartition?.takeIf { scheme == NAVIDROME_SCHEME }
+    /**
+     * Name of the file the [scheme] fetcher caches cover [coverId] at [sizePx] in. Navidrome covers
+     * are cached per account ([partition]): another server can use the same cover id for another image.
+     */
+    fun cacheFileName(scheme: String, coverId: String, sizePx: Int, partition: String? = null): String {
+        val safeCoverId = coverId.replace('/', '_')
         return if (partition != null) {
-            "${scheme}_${partition}_${coverId}_$sizePx.jpg"
+            "${scheme}_${partition}_${safeCoverId}_$sizePx.jpg"
         } else {
-            "${scheme}_${coverId}_$sizePx.jpg"
+            "${scheme}_${safeCoverId}_$sizePx.jpg"
         }
     }
 
     /**
      * The cache file the Navidrome/Jellyfin fetcher writes for [rawArtworkUri]
-     * (`navidrome_cover://<id>` or `jellyfin_cover://<id>`, optionally with `?size=`), or null
-     * when the URI is not a cloud cover URI this cache can name.
+     * (`navidrome_cover://<accountId>/<id>`, legacy `navidrome_cover://<id>` or `jellyfin_cover://<id>`,
+     * optionally with `?size=`), or null when the URI is not a cloud cover URI this cache can name.
      */
     fun cacheFileFor(cacheDir: File, rawArtworkUri: String): File? {
         val scheme = rawArtworkUri.substringBefore("://", missingDelimiterValue = "").lowercase()
         if (scheme !in COVER_SCHEMES) return null
         val afterScheme = rawArtworkUri.substring(scheme.length + "://".length)
-        val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')
-        // Hosts with user info or a port would not match the id the fetcher reads from Uri.host.
-        if (coverId.isBlank() || coverId.any { it == '@' || it == ':' || it == '\\' }) return null
         val sizePx = afterScheme.substringAfter('?', missingDelimiterValue = "")
             .substringBefore('#')
             .split('&')
@@ -84,6 +93,16 @@ internal object RemoteArtworkCache {
             ?.removePrefix("size=")
             ?.toIntOrNull()
             ?: DEFAULT_COVER_SIZE_PX
+        if (scheme == NAVIDROME_SCHEME) {
+            val ref = NavidromeCoverUri.parse(rawArtworkUri) ?: return null
+            // Hosts with user info or a port would not match the id the fetcher reads.
+            if (ref.accountId == null && ref.coverArtId.any { it == '@' || it == ':' || it == '\\' }) return null
+            val partition = ref.accountId ?: legacyNavidromePartition
+            return File(cacheDir, cacheFileName(scheme, ref.coverArtId, sizePx, partition))
+        }
+        val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')
+        // Hosts with user info or a port would not match the id the fetcher reads from Uri.host.
+        if (coverId.isBlank() || coverId.any { it == '@' || it == ':' || it == '\\' }) return null
         return File(cacheDir, cacheFileName(scheme, coverId, sizePx))
     }
 
@@ -172,17 +191,48 @@ internal object RemoteArtworkCache {
 
     private fun cacheResponse(response: Response, file: File): SourceResult {
         if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-        val bytes = response.body.bytes()
-        if (!hasImageSignature(bytes)) {
+        val contentLength = response.body.contentLength()
+        if (contentLength > MAX_COVER_BYTES) {
+            throw IOException("Artwork response exceeds max size ($contentLength bytes)")
+        }
+
+        val input = response.body.byteStream()
+        val header = ByteArray(SIGNATURE_BYTES)
+        var headerRead = 0
+        while (headerRead < SIGNATURE_BYTES) {
+            val count = input.read(header, headerRead, SIGNATURE_BYTES - headerRead)
+            if (count < 0) break
+            headerRead += count
+        }
+        val signature = if (headerRead == SIGNATURE_BYTES) header else header.copyOf(headerRead)
+        if (!hasImageSignature(signature)) {
             throw IOException("Response is not an image (Content-Type: ${response.header("Content-Type")})")
         }
 
         val tempFile = File.createTempFile(file.name, ".tmp", file.parentFile)
         try {
-            tempFile.writeBytes(bytes)
+            tempFile.outputStream().use { output ->
+                output.write(signature, 0, headerRead)
+                var totalBytes = headerRead.toLong()
+                val buffer = ByteArray(STREAM_BUFFER_SIZE)
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    totalBytes += count
+                    if (totalBytes > MAX_COVER_BYTES) {
+                        throw IOException("Artwork response exceeded $MAX_COVER_BYTES bytes while streaming")
+                    }
+                    output.write(buffer, 0, count)
+                }
+            }
             if (!tempFile.renameTo(file)) throw IOException("Could not move artwork into $file")
         } finally {
             tempFile.delete()
+        }
+
+        if (writesSinceEviction.incrementAndGet() >= EVICTION_CHECK_INTERVAL) {
+            writesSinceEviction.set(0)
+            file.parentFile?.let { evictOldEntriesIfNeeded(it, preserve = file) }
         }
 
         return SourceResult(
@@ -190,6 +240,40 @@ internal object RemoteArtworkCache {
             mimeType = response.header("Content-Type") ?: "image/jpeg",
             dataSource = DataSource.NETWORK
         )
+    }
+
+    /** Deletes all cached remote cover files in [cacheDir]. */
+    fun clearCache(cacheDir: File) {
+        val files = cacheDir.listFiles { candidate ->
+            candidate.isFile && COVER_FILE_PREFIXES.any { candidate.name.startsWith(it) }
+        } ?: return
+        files.forEach { it.delete() }
+    }
+
+    /** Deletes only [accountId]'s cached Navidrome cover files in [cacheDir]. */
+    fun clearNavidromeAccountCache(cacheDir: File, accountId: String) {
+        val prefix = "${NAVIDROME_SCHEME}_${accountId}_"
+        val files = cacheDir.listFiles { candidate ->
+            candidate.isFile && candidate.name.startsWith(prefix)
+        } ?: return
+        files.forEach { it.delete() }
+    }
+
+    private fun evictOldEntriesIfNeeded(cacheDir: File, preserve: File) {
+        val files = cacheDir.listFiles { candidate ->
+            candidate.isFile && COVER_FILE_PREFIXES.any { candidate.name.startsWith(it) }
+        } ?: return
+        var totalSize = files.sumOf { it.length() }
+        if (totalSize <= MAX_DISK_CACHE_BYTES) return
+        val targetSize = (MAX_DISK_CACHE_BYTES * 3L) / 4L
+        files.sortedBy { it.lastModified() }.forEach { candidate ->
+            if (totalSize <= targetSize) return
+            if (candidate.path == preserve.path) return@forEach
+            val size = candidate.length()
+            if (candidate.delete()) {
+                totalSize -= size
+            }
+        }
     }
 
     internal fun hasImageSignature(header: ByteArray): Boolean = imageMimeType(header) != null

@@ -212,6 +212,30 @@ class PlaybackStatsRepository @Inject constructor(
         readEvents().mapTo(HashSet()) { it.songId }
     }
 
+    /** Ids of the songs with at least one recorded play overlapping calendar [year]. */
+    suspend fun loadRecapSongIds(
+        period: RecapPeriod,
+        nowMillis: Long = System.currentTimeMillis()
+    ): Set<String> = withContext(Dispatchers.IO) {
+        recapSongIdsFromEvents(
+            period = period,
+            nowMillis = nowMillis,
+            allEvents = readEvents(),
+            zoneId = ZoneId.systemDefault()
+        )
+    }
+
+    internal fun recapSongIdsFromEvents(
+        period: RecapPeriod,
+        nowMillis: Long,
+        allEvents: List<PlaybackEvent>,
+        zoneId: ZoneId = ZoneId.systemDefault()
+    ): Set<String> {
+        val bounds = recapBounds(period, zoneId, nowMillis) ?: return emptySet()
+        return clipEvents(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
+            .mapTo(HashSet()) { it.songId }
+    }
+
     suspend fun loadSummary(
         range: StatsTimeRange,
         songs: List<Song>,
@@ -487,20 +511,6 @@ class PlaybackStatsRepository @Inject constructor(
                 allEvents = allEvents,
                 zoneId = ZoneId.systemDefault()
             )
-        }
-    }
-
-    /** Distinct song ids played within [period], without materializing the full library. */
-    suspend fun loadRecapSongIds(
-        period: RecapPeriod,
-        nowMillis: Long = System.currentTimeMillis()
-    ): List<String> {
-        val allEvents = withContext(Dispatchers.IO) { readEvents() }
-        return withContext(Dispatchers.Default) {
-            val bounds = recapBounds(period, ZoneId.systemDefault(), nowMillis) ?: return@withContext emptyList()
-            clipEvents(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
-                .mapTo(LinkedHashSet()) { it.songId }
-                .toList()
         }
     }
 

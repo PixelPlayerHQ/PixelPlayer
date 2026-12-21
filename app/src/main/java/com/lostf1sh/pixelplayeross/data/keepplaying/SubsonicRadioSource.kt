@@ -34,23 +34,22 @@ data class SubsonicRadioSeed(
  * server cannot be reached.
  */
 @Singleton
-class SubsonicRadioSource @Inject constructor(
-    private val api: NavidromeApiService,
-) {
+class SubsonicRadioSource @Inject constructor() {
     private class Step(val endpoint: String, val fetch: suspend (count: Int) -> Result<List<NavidromeSong>>)
 
     /**
-     * Songs from the chain, in chain order without duplicates, that pass [accept]. Stops after
-     * the first step whose results make [isEnough] true.
+     * Songs from the chain on the server of [api] (the seed's account), in chain order without
+     * duplicates, that pass [accept]. Stops after the first step whose results make [isEnough] true.
      */
     suspend fun similarTo(
+        api: NavidromeApiService,
         seed: SubsonicRadioSeed,
         accept: (NavidromeSong) -> Boolean,
         isEnough: (List<NavidromeSong>) -> Boolean,
         fetchCount: Int = FETCH_COUNT,
     ): List<NavidromeSong> {
         val collected = LinkedHashMap<String, NavidromeSong>()
-        for (step in stepsFor(seed)) {
+        for (step in stepsFor(api, seed)) {
             if (api.isEndpointMissing(step.endpoint)) continue
             val result = step.fetch(fetchCount)
             val songs = result.getOrNull()
@@ -74,7 +73,7 @@ class SubsonicRadioSource @Inject constructor(
         return collected.values.toList()
     }
 
-    private fun stepsFor(seed: SubsonicRadioSeed): List<Step> = buildList {
+    private fun stepsFor(api: NavidromeApiService, seed: SubsonicRadioSeed): List<Step> = buildList {
         seed.artistId?.let { artistId ->
             add(Step(ENDPOINT_SIMILAR_2) { count -> api.getSimilarSongs2(artistId, count) })
         }

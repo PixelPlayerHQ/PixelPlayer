@@ -1,8 +1,8 @@
 package com.lostf1sh.pixelplayeross.data.navidrome.playback
 
 import android.os.SystemClock
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
 import com.lostf1sh.pixelplayeross.data.network.navidrome.HttpStatusException
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicException
@@ -40,14 +40,14 @@ open class NavidromePlaybackClock @Inject constructor() {
  */
 @Singleton
 class NavidromePlaybackReporter @Inject constructor(
-    private val repository: NavidromeRepository,
-    private val api: NavidromeApiService,
+    private val accounts: NavidromeAccounts,
     private val queue: NavidromeScrobbleQueue,
     private val clock: NavidromePlaybackClock,
     @AppScope private val scope: CoroutineScope
 ) {
     private class Session(
         val songId: String,
+        val accountId: String,
         val accountKey: String,
         val startedAtEpochMs: Long,
         var durationMs: Long
@@ -58,9 +58,15 @@ class NavidromePlaybackReporter @Inject constructor(
     }
 
     private sealed interface Command {
-        data class NowPlaying(val songId: String, val positionMs: Long, val state: String, val rate: Float) : Command
-        data class Scrobble(val accountKey: String, val scrobble: PendingScrobble) : Command
-        data class Flush(val accountKey: String) : Command
+        data class NowPlaying(
+            val accountId: String,
+            val songId: String,
+            val positionMs: Long,
+            val state: String,
+            val rate: Float
+        ) : Command
+        data class Scrobble(val accountId: String, val accountKey: String, val scrobble: PendingScrobble) : Command
+        data class Flush(val accountId: String, val accountKey: String) : Command
     }
 
     private val commands = Channel<Command>(Channel.UNLIMITED)
@@ -78,26 +84,34 @@ class NavidromePlaybackReporter @Inject constructor(
                 }
             }
         }
-        currentAccountKey()?.let { commands.trySend(Command.Flush(it)) }
+        scope.launch {
+            accounts.enabledRepositories.value.forEach { repository ->
+                commands.trySend(Command.Flush(repository.accountId, repository.accountKey.value))
+            }
+        }
     }
 
-    /** A new item became current (null: none, or not a Navidrome song). Ends the previous play. */
+    /**
+     * A new item became current (null: none, or not a Navidrome song). Ends the previous play.
+     * The play is reported to the server of the song's account.
+     */
     @Synchronized
-    fun onTrackChanged(songId: String?, durationMs: Long, positionMs: Long, isPlaying: Boolean, playbackRate: Float) {
+    fun onTrackChanged(song: NavidromeSongRef?, durationMs: Long, positionMs: Long, isPlaying: Boolean, playbackRate: Float) {
         val previous = finishSession()
-        if (songId == null) {
-            previous?.let { report(it.songId, it.durationMs, STATE_STOPPED, playbackRate) }
+        val repository = song?.let(accounts::forSong)
+        if (song == null || repository == null) {
+            previous?.let { report(it, it.durationMs, STATE_STOPPED, playbackRate) }
             return
         }
-        val accountKey = currentAccountKey() ?: return
         val now = clock.elapsedRealtimeMs()
         session = Session(
-            songId = songId,
-            accountKey = accountKey,
+            songId = song.songId,
+            accountId = repository.accountId,
+            accountKey = repository.accountKey.value,
             startedAtEpochMs = clock.currentTimeMs(),
             durationMs = durationMs.coerceAtLeast(0L)
         ).also { if (isPlaying) it.playingSinceRealtimeMs = now }
-        report(songId, positionMs, STATE_STARTING, playbackRate)
+        session?.let { report(it, positionMs, STATE_STARTING, playbackRate) }
     }
 
     @Synchronized
@@ -106,21 +120,22 @@ class NavidromePlaybackReporter @Inject constructor(
         positionMs: Long,
         playbackRate: Float,
         durationMs: Long = 0L,
-        songId: String? = null
+        song: NavidromeSongRef? = null
     ) {
         val current = session ?: run {
             // Replaying the same track after STATE_ENDED fires onIsPlayingChanged(true) without
             // onMediaItemTransition; start a fresh session so now-playing and scrobbling still run.
-            if (!isPlaying || songId == null) return
-            val accountKey = currentAccountKey() ?: return
+            if (!isPlaying || song == null) return
+            val repository = accounts.forSong(song) ?: return
             val now = clock.elapsedRealtimeMs()
             session = Session(
-                songId = songId,
-                accountKey = accountKey,
+                songId = song.songId,
+                accountId = repository.accountId,
+                accountKey = repository.accountKey.value,
                 startedAtEpochMs = clock.currentTimeMs(),
                 durationMs = durationMs.coerceAtLeast(0L)
             ).also { it.playingSinceRealtimeMs = now }
-            report(songId, positionMs, STATE_STARTING, playbackRate)
+            session?.let { report(it, positionMs, STATE_STARTING, playbackRate) }
             return
         }
         updateDuration(current, durationMs)
@@ -128,13 +143,13 @@ class NavidromePlaybackReporter @Inject constructor(
         accumulate(current, now)
         current.playingSinceRealtimeMs = if (isPlaying) now else null
         submitIfListened(current)
-        report(current.songId, positionMs, if (isPlaying) STATE_PLAYING else STATE_PAUSED, playbackRate)
+        report(current, positionMs, if (isPlaying) STATE_PLAYING else STATE_PAUSED, playbackRate)
     }
 
     @Synchronized
     fun onSeek(positionMs: Long, isPlaying: Boolean, playbackRate: Float) {
         val current = session ?: return
-        report(current.songId, positionMs, if (isPlaying) STATE_PLAYING else STATE_PAUSED, playbackRate)
+        report(current, positionMs, if (isPlaying) STATE_PLAYING else STATE_PAUSED, playbackRate)
     }
 
     /** Periodic call while playing; see [nextTickDelayMs]. */
@@ -144,14 +159,14 @@ class NavidromePlaybackReporter @Inject constructor(
         updateDuration(current, durationMs)
         if (current.playingSinceRealtimeMs == null) return
         submitIfListened(current)
-        if (reportsPosition()) report(current.songId, positionMs, STATE_PLAYING, playbackRate)
+        if (reportsPosition(current.accountId)) report(current, positionMs, STATE_PLAYING, playbackRate)
     }
 
     /** The queue ended or playback is being released: ends the play and clears "now playing". */
     @Synchronized
     fun onPlaybackStopped(positionMs: Long, playbackRate: Float) {
         val previous = finishSession() ?: return
-        report(previous.songId, positionMs, STATE_STOPPED, playbackRate)
+        report(previous, positionMs, STATE_STOPPED, playbackRate)
     }
 
     /** Delay until the next [onTick]: the report interval, or sooner when a play is about to count. */
@@ -191,23 +206,29 @@ class NavidromePlaybackReporter @Inject constructor(
         if (listened < scrobbleThresholdMs(session.durationMs)) return
         session.submitted = true
         commands.trySend(
-            Command.Scrobble(session.accountKey, PendingScrobble(session.songId, session.startedAtEpochMs))
+            Command.Scrobble(session.accountId, session.accountKey, PendingScrobble(session.songId, session.startedAtEpochMs))
         )
     }
 
-    private fun report(songId: String, positionMs: Long, state: String, rate: Float) {
-        commands.trySend(Command.NowPlaying(songId, positionMs.coerceAtLeast(0L), state, rate))
+    private fun report(session: Session, positionMs: Long, state: String, rate: Float) {
+        commands.trySend(Command.NowPlaying(session.accountId, session.songId, positionMs.coerceAtLeast(0L), state, rate))
     }
 
+    /** The API client of [accountId] while it is signed in and switched on. */
+    private fun apiOf(accountId: String): NavidromeApiService? = accounts.get(accountId)?.takeIf { it.isLoggedIn }?.api
+
     /** Only `reportPlayback` keeps a position worth refreshing; legacy "now playing" is set once. */
-    private fun reportsPosition(): Boolean =
+    private fun reportsPosition(accountId: String): Boolean = apiOf(accountId)?.let(::reportsPosition) == true
+
+    private fun reportsPosition(api: NavidromeApiService): Boolean =
         api.cachedCapabilities?.nowPlayingSource != SubsonicNowPlayingSource.SCROBBLE &&
             !api.isEndpointMissing(ENDPOINT_REPORT_PLAYBACK)
 
     private suspend fun execute(command: Command) {
         when (command) {
             is Command.NowPlaying -> {
-                if (!repository.isLoggedIn || api.isEndpointMissing(ENDPOINT_SCROBBLE) && !reportsPosition()) return
+                val api = apiOf(command.accountId) ?: return
+                if (api.isEndpointMissing(ENDPOINT_SCROBBLE) && !reportsPosition(api)) return
                 val result = api.reportNowPlaying(
                     mediaId = command.songId,
                     positionMs = command.positionMs,
@@ -216,46 +237,46 @@ class NavidromePlaybackReporter @Inject constructor(
                     ignoreScrobble = true
                 )
                 // The server is reachable again: send what queued up while it wasn't.
-                if (result.isSuccess) currentAccountKey()?.let { flushIfPending(it) }
+                if (result.isSuccess) {
+                    accounts.get(command.accountId)?.let { flushIfPending(it.accountId, it.accountKey.value) }
+                }
             }
-            is Command.Scrobble -> submit(command.accountKey, command.scrobble)
-            is Command.Flush -> flushIfPending(command.accountKey)
+            is Command.Scrobble -> submit(command.accountId, command.accountKey, command.scrobble)
+            is Command.Flush -> flushIfPending(command.accountId, command.accountKey)
         }
     }
 
-    private suspend fun submit(accountKey: String, scrobble: PendingScrobble) {
-        if (accountKey != currentAccountKey()) {
-            // Played from an account that is no longer signed in: keep it for when it is again.
-            queue.enqueue(accountKey, scrobble)
+    private suspend fun submit(accountId: String, accountKey: String, scrobble: PendingScrobble) {
+        val api = apiOf(accountId)
+        if (api == null) {
+            // Keep scrobbles while an account is merely switched off; drop them if it was removed.
+            if (accounts.get(accountId) != null) queue.enqueue(accountKey, scrobble)
             return
         }
         if (api.isEndpointMissing(ENDPOINT_SCROBBLE)) return
         if (queue.hasPending(accountKey)) {
             queue.enqueue(accountKey, scrobble)
-            flush(accountKey)
+            flush(accountId, accountKey)
             return
         }
-        if (send(scrobble) == ScrobbleSendOutcome.RETRY_LATER) queue.enqueue(accountKey, scrobble)
+        if (send(api, scrobble) == ScrobbleSendOutcome.RETRY_LATER) queue.enqueue(accountKey, scrobble)
     }
 
-    private suspend fun flushIfPending(accountKey: String) {
-        if (queue.hasPending(accountKey)) flush(accountKey)
+    private suspend fun flushIfPending(accountId: String, accountKey: String) {
+        if (queue.hasPending(accountKey)) flush(accountId, accountKey)
     }
 
-    private suspend fun flush(accountKey: String) {
+    private suspend fun flush(accountId: String, accountKey: String) {
         queue.flush(accountKey) { pending ->
-            if (accountKey != currentAccountKey()) ScrobbleSendOutcome.RETRY_LATER else send(pending)
+            apiOf(accountId)?.let { send(it, pending) } ?: ScrobbleSendOutcome.RETRY_LATER
         }
     }
 
-    private suspend fun send(scrobble: PendingScrobble): ScrobbleSendOutcome {
+    private suspend fun send(api: NavidromeApiService, scrobble: PendingScrobble): ScrobbleSendOutcome {
         val error = api.scrobble(id = scrobble.songId, submission = true, timeMs = scrobble.timeMs)
             .exceptionOrNull() ?: return ScrobbleSendOutcome.SENT
         return scrobbleOutcomeFor(error)
     }
-
-    private fun currentAccountKey(): String? =
-        if (repository.isLoggedIn) serverKey(repository.serverUrl, repository.username) else null
 
     companion object {
         const val REPORT_INTERVAL_MS = 30_000L
@@ -284,12 +305,6 @@ class NavidromePlaybackReporter @Inject constructor(
             error is HttpStatusException && error.status in 400..499 && error.status != 401 &&
                 error.status != 403 && error.status != 408 && error.status != 429 -> ScrobbleSendOutcome.DROPPED
             else -> ScrobbleSendOutcome.RETRY_LATER
-        }
-
-        /** Per-server key: normalized server URL and trimmed username (empty with an API key). */
-        private fun serverKey(serverUrl: String?, username: String?): String? {
-            val server = serverUrl?.takeIf { it.isNotBlank() } ?: return null
-            return NavidromeAccountKey.of(server, username.orEmpty()).value
         }
     }
 }

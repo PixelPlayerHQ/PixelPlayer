@@ -21,7 +21,7 @@ class SubsonicRadioSourceTest {
 
     private val server = FakeSubsonicServer()
 
-    private fun source(vararg extensions: String): SubsonicRadioSource {
+    private fun source(vararg extensions: String): BoundSource {
         val api = NavidromeApiService(server.client).apply {
             setCredentials(
                 NavidromeCredentials("https://music.example", "alice", "sesame"),
@@ -34,7 +34,7 @@ class SubsonicRadioSourceTest {
                 )
             )
         }
-        return SubsonicRadioSource(api)
+        return BoundSource(api)
     }
 
     private fun songs(container: String, vararg ids: String) = ok {
@@ -132,5 +132,16 @@ class SubsonicRadioSourceTest {
 
         assertThat(result).isEmpty()
         assertThat(server.requests).hasSize(1)
+    }
+
+    /** The source with the API client of the seed's account, as the engine passes it. */
+    private class BoundSource(private val api: NavidromeApiService) {
+        private val source = SubsonicRadioSource()
+
+        suspend fun similarTo(
+            seed: SubsonicRadioSeed,
+            accept: (com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong) -> Boolean,
+            isEnough: (List<com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong>) -> Boolean,
+        ) = source.similarTo(api, seed, accept, isEnough)
     }
 }

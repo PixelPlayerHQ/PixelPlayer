@@ -29,7 +29,7 @@ import javax.inject.Singleton
 class ScrobbleManager @Inject constructor(
     private val musicDao: MusicDao,
     private val listenBrainzDao: ListenBrainzDao,
-    private val listenBrainzRepository: ListenBrainzRepository,
+    private val listenBrainzRepository: dagger.Lazy<ListenBrainzRepository>,
     private val listenBrainzPreferences: ListenBrainzPreferencesRepository,
     @AppScope private val scope: CoroutineScope
 ) {
@@ -38,10 +38,12 @@ class ScrobbleManager @Inject constructor(
 
     init {
         // Flush listens left queued by a previous process (e.g. killed while offline).
+        // Keep repository construction strictly on AppScope (Dispatchers.IO) so cold start
+        // never triggers MasterKey / EncryptedSharedPreferences on the main thread.
         scope.launch {
             runCatching {
-                if (listenBrainzRepository.isAuthorized() && listenBrainzDao.count() > 0) {
-                    listenBrainzRepository.scheduleFlush()
+                if (listenBrainzDao.count() > 0 && listenBrainzRepository.get().isAuthorized()) {
+                    listenBrainzRepository.get().scheduleFlush()
                 }
             }.onFailure { Timber.e(it, "Failed to schedule startup scrobble flush") }
         }
@@ -53,16 +55,16 @@ class ScrobbleManager @Inject constructor(
         listenedMs: Long,
         trackDurationMs: Long
     ) {
-        if (!listenBrainzRepository.hasToken()) return
         if (!meetsListenThreshold(listenedMs, trackDurationMs)) return
         scope.launch {
-            runCatching { enqueueListen(songId, startedAtEpochMs) }
-                .onFailure { Timber.e(it, "Failed to enqueue ListenBrainz listen for song=%s", songId) }
+            runCatching {
+                if (!listenBrainzRepository.get().hasToken()) return@launch
+                enqueueListen(songId, startedAtEpochMs)
+            }.onFailure { Timber.e(it, "Failed to enqueue ListenBrainz listen for song=%s", songId) }
         }
     }
 
     fun onPlayingNow(songId: String) {
-        if (!listenBrainzRepository.isAuthorized()) return
         val now = SystemClock.elapsedRealtime()
         synchronized(this) {
             if (songId == lastPlayingNowSongId && now - lastPlayingNowRealtimeMs < PLAYING_NOW_DEBOUNCE_MS) {
@@ -73,8 +75,10 @@ class ScrobbleManager @Inject constructor(
         }
         scope.launch {
             runCatching {
+                val repo = listenBrainzRepository.get()
+                if (!repo.isAuthorized()) return@launch
                 val song = resolveAdmittedSong(songId) ?: return@launch
-                listenBrainzRepository.submitPlayingNow(
+                repo.submitPlayingNow(
                     trackName = song.title,
                     artistName = song.artistName,
                     releaseName = song.albumName.takeIf { it.isNotBlank() },
@@ -87,7 +91,8 @@ class ScrobbleManager @Inject constructor(
 
     private suspend fun enqueueListen(songId: String, startedAtEpochMs: Long) {
         val song = resolveAdmittedSong(songId) ?: return
-        val inserted = listenBrainzRepository.enqueueListen(
+        val repo = listenBrainzRepository.get()
+        val inserted = repo.enqueueListen(
             ListenBrainzPendingListenEntity(
                 listenedAtMs = startedAtEpochMs,
                 trackName = song.title,
@@ -100,8 +105,8 @@ class ScrobbleManager @Inject constructor(
             )
         )
         // While the token is known-invalid, listens keep queueing but flushing waits for reconnect.
-        if (inserted && listenBrainzRepository.isAuthorized()) {
-            listenBrainzRepository.scheduleFlush()
+        if (inserted && repo.isAuthorized()) {
+            repo.scheduleFlush()
         }
     }
 

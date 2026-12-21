@@ -6,6 +6,8 @@ import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.model.Playlist
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
@@ -26,6 +28,7 @@ import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
@@ -41,7 +44,38 @@ class NavidromePlaylistWriteBackTest {
     }
     private val store = InMemoryStore()
     private val retryScheduler: NavidromePlaylistRetryScheduler = mockk(relaxed = true)
-    private val repository: NavidromeRepository = mockk(relaxed = true)
+    private val repository: NavidromeRepository = account(ACCOUNT, "https://music.example|alice", "alice", api, legacyIds = true)
+
+    private val otherServer = FakeSubsonicServer()
+    private val otherApi = NavidromeApiService(otherServer.client).apply {
+        setCredentials(NavidromeCredentials("https://other.example", "bob", "pw"), NavidromeAuthMethod.TOKEN)
+    }
+    private val otherRepository: NavidromeRepository =
+        account(OTHER_ACCOUNT, "https://other.example|bob", "bob", otherApi, legacyIds = false)
+
+    private fun account(
+        id: String,
+        key: String,
+        user: String,
+        api: NavidromeApiService,
+        legacyIds: Boolean
+    ): NavidromeRepository = mockk(relaxed = true) {
+        every { accountId } returns id
+        every { accountKey } returns NavidromeAccountKey(key)
+        every { username } returns user
+        every { this@mockk.legacyIds } returns legacyIds
+        every { this@mockk.api } returns api
+        every { isLoggedIn } returns true
+    }
+
+    private val accounts: NavidromeAccounts = mockk {
+        val byId = mapOf(ACCOUNT to repository, OTHER_ACCOUNT to otherRepository)
+        every { this@mockk.get(any<String>()) } answers { byId[firstArg<String>()] }
+        every { legacyAccountId } returns ACCOUNT
+        every { repositories } returns MutableStateFlow(listOf(repository, otherRepository))
+        every { enabledRepositories } returns MutableStateFlow(listOf(repository, otherRepository))
+        every { hasEnabledAccountFlow } returns MutableStateFlow(true)
+    }
     private val navidromeDao: NavidromeDao = mockk(relaxed = true)
     private val musicDao: MusicDao = mockk()
 
@@ -61,15 +95,17 @@ class NavidromePlaylistWriteBackTest {
     private val idleAppScope = TestScope()
 
     private fun newWriteBack(appScope: CoroutineScope) = NavidromePlaylistWriteBack(
-        api = api,
         navidromeDao = navidromeDao,
         musicDao = musicDao,
         playlistPreferencesRepository = playlistPreferences,
-        repository = { repository },
+        accounts = { accounts },
         store = store,
         retryScheduler = retryScheduler,
         appScope = appScope
-    ).apply { onLoggedIn("https://music.example", "alice") }
+    ).apply {
+        onAccountSignedIn(ACCOUNT)
+        onAccountSignedIn(OTHER_ACCOUNT)
+    }
 
     private val writeBack = newWriteBack(idleAppScope)
 
@@ -99,7 +135,7 @@ class NavidromePlaylistWriteBackTest {
         server.on("updatePlaylist", ok())
 
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + listOf("navidrome_b", "navidrome_c")) }
-        assertThat(writeBack.flush()).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
 
         val request = server.requestsTo("updatePlaylist").single()
         assertThat(request.param("playlistId")).isEqualTo("p1")
@@ -119,7 +155,7 @@ class NavidromePlaylistWriteBackTest {
         server.on("updatePlaylist", ok())
 
         val notOnServer = edit("navidrome_playlist:p1") { it.copy(songIds = listOf("-9000000000042", "17")) }
-        writeBack.flush()
+        writeBack.flush(ACCOUNT)
 
         // "17" is a MediaStore song: it can't be in a server playlist, so it is taken back out.
         assertThat(notOnServer).isEqualTo(1)
@@ -134,7 +170,7 @@ class NavidromePlaylistWriteBackTest {
         server.on("updatePlaylist", ok())
 
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds - "navidrome_b") }
-        writeBack.flush()
+        writeBack.flush(ACCOUNT)
 
         val request = server.requestsTo("updatePlaylist").single()
         assertThat(request.paramValues("songIndexToRemove")).containsExactly("1", "3").inOrder()
@@ -149,7 +185,7 @@ class NavidromePlaylistWriteBackTest {
 
         edit("navidrome_playlist:p1") { it.copy(songIds = listOf("navidrome_c", "navidrome_a", "navidrome_b")) }
         assertThat(queued()).containsExactly(NavidromePlaylistOp.Reorder("p1", listOf("c", "a", "b")))
-        writeBack.flush()
+        writeBack.flush(ACCOUNT)
 
         val request = server.requestsTo("createPlaylist").single()
         assertThat(request.param("playlistId")).isEqualTo("p1")
@@ -160,12 +196,12 @@ class NavidromePlaylistWriteBackTest {
     @Test
     fun `renaming sends the new name and keeps it in the cached playlist`() = runTest {
         serverPlaylist("p1", "navidrome_a", name = "Old")
-        val cached = NavidromePlaylistEntity("p1", "Old", null, "alice", null, 1, 0L, false, 0L)
-        coEvery { navidromeDao.getPlaylistById("p1") } returns cached
+        val cached = NavidromePlaylistEntity(ACCOUNT, "p1", "Old", null, "alice", null, 1, 0L, false, 0L)
+        coEvery { navidromeDao.getPlaylistById(ACCOUNT, "p1") } returns cached
         server.on("updatePlaylist", ok())
 
         edit("navidrome_playlist:p1") { it.copy(name = "New") }
-        writeBack.flush()
+        writeBack.flush(ACCOUNT)
 
         val request = server.requestsTo("updatePlaylist").single()
         assertThat(request.param("name")).isEqualTo("New")
@@ -177,19 +213,19 @@ class NavidromePlaylistWriteBackTest {
     fun `deleting sends deletePlaylist and keeps the playlist out of the next sync until sent`() = runTest {
         server.on("deletePlaylist", http(503), ok())
 
-        assertThat(writeBack.enqueueDelete("p1")).isTrue()
-        assertThat(writeBack.flush()).isEqualTo(NavidromePlaylistWriteBack.FlushResult.RETRY)
-        assertThat(writeBack.pendingDeletes()).containsExactly("p1")
+        assertThat(writeBack.enqueueDelete(ACCOUNT, "p1")).isTrue()
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.RETRY)
+        assertThat(writeBack.pendingDeletes(ACCOUNT)).containsExactly("p1")
 
-        assertThat(writeBack.flush()).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
-        assertThat(writeBack.pendingDeletes()).isEmpty()
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+        assertThat(writeBack.pendingDeletes(ACCOUNT)).isEmpty()
         assertThat(server.requestsTo("deletePlaylist").map { it.param("id") }).containsExactly("p1", "p1")
         coVerify(exactly = 0) { repository.syncPlaylistSongs(any()) }
     }
 
     @Test
     fun `creating sends name and songs then moves the app playlist to the server id`() = runTest {
-        val pendingId = writeBack.newPendingPlaylistId()
+        val pendingId = writeBack.newPendingPlaylistId(ACCOUNT)
         appPlaylists[pendingId] = Playlist(
             id = pendingId, name = "Road trip", songIds = listOf("navidrome_a", "navidrome_b"),
             coverColorArgb = 7, source = "NAVIDROME"
@@ -199,7 +235,7 @@ class NavidromePlaylistWriteBackTest {
         })
 
         writeBack.enqueueCreate(pendingId)
-        writeBack.flush()
+        writeBack.flush(ACCOUNT)
 
         val request = server.requestsTo("createPlaylist").single()
         assertThat(request.param("name")).isEqualTo("Road trip")
@@ -219,12 +255,12 @@ class NavidromePlaylistWriteBackTest {
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
         edit("navidrome_playlist:p1") { it.copy(name = "Renamed") }
 
-        assertThat(writeBack.flush()).isEqualTo(NavidromePlaylistWriteBack.FlushResult.RETRY)
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.RETRY)
         assertThat(queued()).hasSize(2)
-        assertThat(writeBack.hasPendingChanges("p1")).isTrue()
+        assertThat(writeBack.hasPendingChanges(ACCOUNT, "p1")).isTrue()
         coVerify(exactly = 0) { repository.syncPlaylistSongs(any()) }
 
-        assertThat(writeBack.flush()).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
         val sent = server.requestsTo("updatePlaylist")
         assertThat(sent).hasSize(3)
         assertThat(sent[1].paramValues("songIdToAdd")).containsExactly("b")
@@ -239,7 +275,7 @@ class NavidromePlaylistWriteBackTest {
 
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
 
-        assertThat(writeBack.flush()).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+        assertThat(writeBack.flush(ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
         assertThat(store.ops.values.flatten()).isEmpty()
         coVerify { repository.syncPlaylistSongs("p1") }
     }
@@ -252,10 +288,11 @@ class NavidromePlaylistWriteBackTest {
         val sending = newWriteBack(appScope)
 
         edit("navidrome_playlist:p1", sending) { it.copy(songIds = it.songIds + "navidrome_b") }
-        appScope.coroutineContext.job.children.forEach { it.join() }
+        // The write-back also keeps following the accounts in this scope, so wait for the retry.
+        verify(timeout = 5_000) { retryScheduler.scheduleRetry() }
+        appScope.coroutineContext.job.cancel()
 
         assertThat(server.requestsTo("updatePlaylist")).hasSize(1)
-        verify { retryScheduler.scheduleRetry() }
         assertThat(queued()).hasSize(1)
     }
 
@@ -265,6 +302,7 @@ class NavidromePlaylistWriteBackTest {
         serverPlaylist("bobs", "navidrome_a")
         serverPlaylist("mine", "navidrome_a")
         writeBack.onServerPlaylistsSynced(
+            ACCOUNT,
             listOf(
                 NavidromePlaylist(id = "smart", name = "Smart", owner = "alice", readOnly = true),
                 NavidromePlaylist(id = "bobs", name = "Bob's", owner = "bob"),
@@ -279,11 +317,11 @@ class NavidromePlaylistWriteBackTest {
             .containsExactly("navidrome_playlist:smart", "navidrome_playlist:bobs")
 
         edit("navidrome_playlist:bobs") { it.copy(songIds = it.songIds + "navidrome_b") }
-        assertThat(writeBack.enqueueDelete("smart")).isFalse()
+        assertThat(writeBack.enqueueDelete(ACCOUNT, "smart")).isFalse()
         assertThat(writeBack.deletePlaylist("navidrome_playlist:bobs")).isFalse()
 
         assertThat(store.ops.values.flatten()).isEmpty()
-        writeBack.flush()
+        writeBack.flush(ACCOUNT)
         assertThat(server.requests).isEmpty()
         coVerify(exactly = 0) { repository.deletePlaylist(any()) }
     }
@@ -293,13 +331,62 @@ class NavidromePlaylistWriteBackTest {
         serverPlaylist("p1", "navidrome_a")
         edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
 
-        writeBack.onLoggedIn("https://other.example", "alice")
-        assertThat(writeBack.hasPendingChanges("p1")).isFalse()
-        assertThat(writeBack.flush()).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
-        assertThat(server.requests).isEmpty()
+        assertThat(writeBack.hasPendingChanges(OTHER_ACCOUNT, "p1")).isFalse()
+        assertThat(writeBack.flush(OTHER_ACCOUNT)).isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+        assertThat(otherServer.requests).isEmpty()
+        assertThat(writeBack.hasPendingChanges(ACCOUNT, "p1")).isTrue()
+    }
 
-        writeBack.onLoggedIn("https://music.example/", " alice ")
-        assertThat(writeBack.hasPendingChanges("p1")).isTrue()
+    @Test
+    fun `a playlist of another account is edited on its own server with its own songs`() = runTest {
+        val appId = "navidrome_playlist:$OTHER_ACCOUNT:p9"
+        appPlaylists[appId] = Playlist(id = appId, name = "Theirs", songIds = emptyList(), source = "NAVIDROME")
+        val theirs = mockk<SongEntity> {
+            every { id } returns -42L
+            every { contentUriString } returns "navidrome://$OTHER_ACCOUNT/song-9"
+        }
+        val ours = mockk<SongEntity> {
+            every { id } returns -43L
+            every { contentUriString } returns "navidrome://$ACCOUNT/song-1"
+        }
+        coEvery { musicDao.getSongsByIdsListSimple(any()) } returns listOf(theirs, ours)
+        otherServer.on("updatePlaylist", ok())
+
+        val notOnServer = edit(appId) { it.copy(songIds = listOf("-42", "-43")) }
+        writeBack.flushAll()
+
+        // The other account's song can't go into this server's playlist.
+        assertThat(notOnServer).isEqualTo(1)
+        assertThat(otherServer.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("song-9")
+        assertThat(server.requests).isEmpty()
+        coVerify { otherRepository.syncPlaylistSongs("p9") }
+    }
+
+    @Test
+    fun `flush without playlist reload skips syncPlaylistSongs to avoid syncMutex re-entry`() = runTest {
+        serverPlaylist("p1", "navidrome_a")
+        server.on("updatePlaylist", ok())
+        edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
+
+        assertThat(writeBack.flush(ACCOUNT, reloadSyncedPlaylists = false))
+            .isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+        assertThat(server.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("b")
+        coVerify(exactly = 0) { repository.syncPlaylistSongs(any()) }
+    }
+
+    @Test
+    fun `account-scoped direct song ids match only their own non-legacy server`() = runTest {
+        val appId = "navidrome_playlist:$OTHER_ACCOUNT:p9"
+        appPlaylists[appId] = Playlist(id = appId, name = "Theirs", songIds = emptyList(), source = "NAVIDROME")
+        otherServer.on("updatePlaylist", ok())
+
+        val notOnServer = edit(appId) {
+            it.copy(songIds = listOf("navidrome_$OTHER_ACCOUNT:song-9", "navidrome_$ACCOUNT:song-1", "navidrome_legacy"))
+        }
+        writeBack.flush(OTHER_ACCOUNT, reloadSyncedPlaylists = false)
+
+        assertThat(notOnServer).isEqualTo(2)
+        assertThat(otherServer.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("song-9")
     }
 
     private class InMemoryStore : NavidromePlaylistWriteBackStore {
@@ -318,5 +405,10 @@ class NavidromePlaylistWriteBackTest {
             ops.remove(account)
             readOnly.remove(account)
         }
+    }
+
+    private companion object {
+        const val ACCOUNT = "0123456789abcdef"
+        const val OTHER_ACCOUNT = "fedcba9876543210"
     }
 }

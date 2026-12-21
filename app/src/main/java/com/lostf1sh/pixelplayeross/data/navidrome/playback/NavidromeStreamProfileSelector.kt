@@ -20,20 +20,20 @@ class ActiveNetworkMeteredState @Inject constructor(@ApplicationContext context:
 }
 
 /**
- * Picks the transcoding profile for the next stream or download. Read once per track: a
- * network change applies to the next track, never in the middle of one.
+ * Picks the transcoding profile for the next stream or download from the account's server
+ * ([api]; null when unknown). Read once per track: a network change applies to the next track,
+ * never in the middle of one.
  */
 @Singleton
 class NavidromeStreamProfileSelector @Inject constructor(
     private val preferences: NavidromeStreamingPreferencesRepository,
-    private val api: NavidromeApiService,
     private val network: ActiveNetworkMeteredState
 ) {
-    suspend fun streamProfile(): NavidromeTranscodeProfile =
-        selectStreamProfile(preferences.settingsFlow.first(), network.isMetered(), api.cachedCapabilities)
+    suspend fun streamProfile(api: NavidromeApiService?): NavidromeTranscodeProfile =
+        selectStreamProfile(preferences.settingsFlow.first(), network.isMetered(), api?.cachedCapabilities)
 
-    suspend fun downloadProfile(): NavidromeTranscodeProfile =
-        preferences.settingsFlow.first().download.resolveFor(api.cachedCapabilities)
+    suspend fun downloadProfile(api: NavidromeApiService?): NavidromeTranscodeProfile =
+        preferences.settingsFlow.first().download.resolveFor(api?.cachedCapabilities)
 }
 
 internal fun selectStreamProfile(

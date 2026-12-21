@@ -8,7 +8,6 @@ import org.json.JSONObject
 import timber.log.Timber
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,12 +19,9 @@ import javax.inject.Singleton
 internal fun navidromeServerKey(normalizedServerUrl: String, username: String?): String =
     com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey.of(normalizedServerUrl, username.orEmpty()).value
 
-/** A short, file-name-safe digest of a [navidromeServerKey]. */
+/** A short, file-name-safe digest of a [navidromeServerKey]: the account's id. */
 internal fun navidromeServerKeyDigest(serverKey: String): String =
-    MessageDigest.getInstance("SHA-256")
-        .digest(serverKey.toByteArray(Charsets.UTF_8))
-        .take(8)
-        .joinToString("") { "%02x".format(it) }
+    com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey(serverKey).accountId
 
 /**
  * What a sync remembers about one server between runs.
@@ -152,10 +148,10 @@ class NavidromeSyncStateStore internal constructor(private val directory: File) 
         synchronized(lock) { writeText(artistCreditsFile(serverKey), json) }
     }
 
-    /** Forgets every server, as logout does. */
-    fun clearAll() = synchronized(lock) {
-        states.clear()
-        directory.listFiles()?.forEach { it.delete() }
+    /** Forgets [serverKey]'s state, as removing its account does. */
+    fun clear(serverKey: String) = synchronized(lock) {
+        states.remove(serverKey)
+        listOf(stateFile(serverKey), albumCoverFile(serverKey), artistCreditsFile(serverKey)).forEach { it.delete() }
     }
 
     private fun stateFile(serverKey: String) = File(directory, "${navidromeServerKeyDigest(serverKey)}.json")

@@ -2,9 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.components
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -17,7 +15,7 @@ internal fun rememberArtworkModelWithCacheVersion(model: Any?): Any? {
     val isLocalArtwork = remember(model) { localArtworkModelUri(model) != null }
     if (!isLocalArtwork) return model
 
-    val version by AlbumArtUtils.artworkCacheVersion.collectAsStateWithLifecycle()
+    val version = AlbumArtUtils.artworkCacheVersionState
     return remember(model, version) { withLocalArtworkCacheVersion(model, version) }
 }
 

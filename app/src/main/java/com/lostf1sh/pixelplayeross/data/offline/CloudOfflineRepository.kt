@@ -1,5 +1,9 @@
 package com.lostf1sh.pixelplayeross.data.offline
 
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountStore
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeLegacyDataMigration
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
+
 import android.content.Context
 import android.net.Uri
 import androidx.work.Constraints
@@ -60,7 +64,9 @@ data class OfflineDownload(
 class CloudOfflineRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: OfflineTrackDao,
-    private val workManager: WorkManager
+    private val workManager: WorkManager,
+    private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>,
+    private val navidromeLegacyDataMigration: dagger.Lazy<NavidromeLegacyDataMigration>
 ) {
     private val mutationMutex = Mutex()
     private val schedulingMutex = Mutex()
@@ -260,16 +266,36 @@ class CloudOfflineRepository @Inject constructor(
     }
 
     /** Called on ExoPlayer's loading thread; Room I/O is dispatched by the caller. */
-    suspend fun resolveLocalUri(sourceUri: String): Uri? = withContext(Dispatchers.IO) {
-        val entity = dao.getBySourceUri(sourceUri) ?: return@withContext null
+    suspend fun resolveLocalUri(requestedUri: String): Uri? = withContext(Dispatchers.IO) {
+        if (NavidromeSongUri.parse(requestedUri) != null) {
+            navidromeLegacyDataMigration.get().ensureDone()
+        }
+        val sourceUri = canonicalSourceUri(requestedUri)
+        val primary = dao.getBySourceUri(sourceUri)
+        val (matchedUri, entity) = when {
+            primary != null -> sourceUri to primary
+            sourceUri != requestedUri -> requestedUri to (dao.getBySourceUri(requestedUri) ?: return@withContext null)
+            else -> return@withContext null
+        }
         if (entity.state != OfflineDownloadStatus.COMPLETE.storageValue) return@withContext null
         val file = entity.localPath?.let(::File)
         if (file?.isFile == true && file.length() > 0L) {
             Uri.fromFile(file)
         } else {
-            dao.deleteBySourceUri(sourceUri)
+            dao.deleteBySourceUri(matchedUri)
             null
         }
+    }
+
+    /**
+     * Downloads are keyed by `navidrome://<accountId>/<id>`; a legacy `navidrome://<id>` (a queue
+     * saved by the single-server version) names the migrated account's song.
+     */
+    private fun canonicalSourceUri(sourceUri: String): String {
+        val ref = NavidromeSongUri.parse(sourceUri) ?: return sourceUri
+        if (ref.accountId != null) return sourceUri
+        val legacyAccountId = navidromeAccountStore.get().legacyAccountId ?: return sourceUri
+        return NavidromeSongUri.build(legacyAccountId, ref.songId)
     }
 
     companion object {

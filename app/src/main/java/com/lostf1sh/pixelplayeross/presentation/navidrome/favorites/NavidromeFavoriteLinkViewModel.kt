@@ -2,20 +2,26 @@ package com.lostf1sh.pixelplayeross.presentation.navidrome.favorites
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeFavoriteLinkPreview
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeFavoriteSyncChoice
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeFavoriteSyncState
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import java.net.URI
 import javax.inject.Inject
 
 sealed interface FavoriteLinkPreviewUi {
@@ -26,38 +32,85 @@ sealed interface FavoriteLinkPreviewUi {
     data class Ready(val preview: NavidromeFavoriteLinkPreview) : FavoriteLinkPreviewUi
 }
 
-/** First-link question and on/off switch for syncing liked songs with Subsonic server stars. */
+/**
+ * First-link question and on/off switch for syncing liked songs with Subsonic server stars, per
+ * account. Unbound (the app-wide prompt) it asks the first switched-on account that has no answer
+ * yet; [bindAccount] (the dashboard switch) ties it to one account.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class NavidromeFavoriteLinkViewModel @Inject constructor(
-    private val repository: NavidromeRepository
+    private val accounts: NavidromeAccounts
 ) : ViewModel() {
 
-    val syncState: StateFlow<NavidromeFavoriteSyncState> = repository.favoriteSync.state
+    private val boundAccountId = MutableStateFlow<String?>(null)
 
-    private val dismissedAccountKeys = MutableStateFlow<Set<String>>(emptySet())
+    /** Accounts whose question was put off until the next launch. */
+    private val dismissedThisSession = MutableStateFlow<Set<String>>(emptySet())
 
-    /** Ask once per server: while signed in without an answer, unless put off for that account this session. */
-    val shouldPrompt: StateFlow<Boolean> = combine(
-        repository.isLoggedInFlow,
-        syncState,
-        dismissedAccountKeys
-    ) { loggedIn, state, dismissed ->
-        loggedIn && state.needsChoice && state.accountKey !in dismissed
+    private val waitingAccount: Flow<NavidromeRepository?> = combine(
+        accounts.enabledRepositories.flatMapLatest { repositories ->
+            if (repositories.isEmpty()) {
+                flowOf(emptyList())
+            } else {
+                combine(
+                    repositories.map { repository ->
+                        repository.favoriteSync.state.map { state -> repository.takeIf { state.needsChoice } }
+                    }
+                ) { waiting -> waiting.filterNotNull() }
+            }
+        },
+        dismissedThisSession
+    ) { waiting, dismissed -> waiting.firstOrNull { it.accountId !in dismissed } }
+
+    private val target: StateFlow<NavidromeRepository?> = combine(
+        boundAccountId,
+        waitingAccount,
+        accounts.repositories
+    ) { bound, waiting, _ ->
+        if (bound != null) accounts.get(bound) else waiting
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The id of the account the dialog is currently targeting, or null when none. */
+    val targetAccountId: StateFlow<String?> = target
+        .map { it?.accountId }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val syncState: StateFlow<NavidromeFavoriteSyncState> = target
+        .flatMapLatest { it?.favoriteSync?.state ?: flowOf(NavidromeFavoriteSyncState()) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NavidromeFavoriteSyncState())
+
+    /** Ask once per account: while it is switched on without an answer, unless put off until the next launch. */
+    val shouldPrompt: StateFlow<Boolean> = combine(boundAccountId, waitingAccount) { bound, waiting ->
+        bound == null && waiting != null
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _preview = MutableStateFlow<FavoriteLinkPreviewUi>(FavoriteLinkPreviewUi.Loading)
     val preview: StateFlow<FavoriteLinkPreviewUi> = _preview.asStateFlow()
     private var previewJob: Job? = null
 
-    /** Host of the server, for the dialog text. */
-    val serverName: String?
-        get() = repository.serverUrl?.let { url -> runCatching { URI(url).host }.getOrNull() ?: url }
+    /** The account and its server, for the dialog text. */
+    val serverName: StateFlow<String?> = target
+        .flatMapLatest { repository ->
+            repository?.accountFlow?.map { summary ->
+                summary?.let {
+                    if (it.displayName == it.serverHost) it.serverHost else "${it.displayName} · ${it.serverHost}"
+                }
+            } ?: flowOf(null)
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Ties the switch and dialog to [accountId] (null: back to the next account waiting for an answer). */
+    fun bindAccount(accountId: String?) {
+        boundAccountId.value = accountId
+    }
 
     fun loadPreview() {
+        val repository = target.value ?: return
         previewJob?.cancel()
         _preview.value = FavoriteLinkPreviewUi.Loading
         previewJob = viewModelScope.launch {
-            _preview.value = repository.favoriteSync.previewFirstLink().fold(
+            _preview.value = repository.previewFavoriteLink().fold(
                 onSuccess = { preview ->
                     preview?.let(FavoriteLinkPreviewUi::Ready) ?: FavoriteLinkPreviewUi.LibraryPending
                 },
@@ -67,6 +120,7 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
     }
 
     fun choose(choice: NavidromeFavoriteSyncChoice) {
+        val repository = target.value ?: return
         previewJob?.cancel()
         viewModelScope.launch {
             repository.favoriteSync.setChoice(choice)
@@ -77,8 +131,6 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
     /** Closing the dialog without answering asks again on the next launch (or for a different server). */
     fun postpone() {
         previewJob?.cancel()
-        syncState.value.accountKey?.let { key ->
-            dismissedAccountKeys.value = dismissedAccountKeys.value + key
-        }
+        target.value?.accountId?.let { accountId -> dismissedThisSession.update { it + accountId } }
     }
 }

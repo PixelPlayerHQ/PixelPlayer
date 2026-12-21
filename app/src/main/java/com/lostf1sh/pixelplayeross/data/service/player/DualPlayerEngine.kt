@@ -2440,6 +2440,8 @@ class DualPlayerEngine @Inject constructor(
         }
         playerB?.release()
         playerB = null
+        navidromeStreamProxy.stop()
+        jellyfinStreamProxy.stop()
         decoderFallbackCoordinator.clear()
         isReleased = true
     }

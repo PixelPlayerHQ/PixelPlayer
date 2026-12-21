@@ -6,7 +6,8 @@ import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
 import com.lostf1sh.pixelplayeross.data.listenbrainz.InvalidServerUrlException
 import com.lostf1sh.pixelplayeross.data.listenbrainz.ListenBrainzProfileStats
 import com.lostf1sh.pixelplayeross.data.listenbrainz.ListenBrainzRepository
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
 import com.lostf1sh.pixelplayeross.data.preferences.ListenBrainzPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -84,7 +85,7 @@ data class AccountsUiState(
 
 @HiltViewModel
 class AccountsViewModel @Inject constructor(
-    private val navidromeRepository: NavidromeRepository,
+    private val navidromeAccounts: NavidromeAccounts,
     private val jellyfinRepository: JellyfinRepository,
     private val listenBrainzRepository: ListenBrainzRepository,
     private val listenBrainzPreferences: ListenBrainzPreferencesRepository
@@ -92,11 +93,16 @@ class AccountsViewModel @Inject constructor(
 
     private val loggingOutServices = MutableStateFlow<Set<ExternalServiceAccount>>(emptySet())
 
-    private val navidromeStateFlow = combine(
-        navidromeRepository.accountFlow,
-        navidromeRepository.getPlaylists().map { it.size }
-    ) { account, playlistCount ->
-        account to playlistCount
+    /** The saved Navidrome / Subsonic accounts and their playlists, all servers together. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val navidromeStateFlow = navidromeAccounts.repositories.flatMapLatest { repositories ->
+        if (repositories.isEmpty()) {
+            flowOf(emptyList<NavidromeAccountSummary>() to 0)
+        } else {
+            combine(repositories.map { repository -> repository.getPlaylists().map { it.size } }) { counts ->
+                counts.sum()
+            }.combine(navidromeAccounts.summaries) { playlistCount, summaries -> summaries to playlistCount }
+        }
     }
 
     private val jellyfinStateFlow = combine(
@@ -174,24 +180,25 @@ class AccountsViewModel @Inject constructor(
         listenBrainzStateFlow,
         loggingOutServices
     ) { navidromeState, jellyfinState, listenBrainz, activeLogouts ->
-        val (navidromeAccount, navidromePlaylistCount) = navidromeState
-        val navidromeConnected = navidromeAccount != null
+        val (navidromeSummaries, navidromePlaylistCount) = navidromeState
+        val navidromeConnected = navidromeSummaries.isNotEmpty()
         val (jellyfinConnected, jellyfinPlaylistCount) = jellyfinState
 
         val connectedAccounts = buildList {
-            if (navidromeAccount != null) {
+            if (navidromeConnected) {
                 add(
                     ExternalAccountUiModel(
                         service = ExternalServiceAccount.NAVIDROME,
                         title = "Navidrome / Subsonic",
-                        accountLabel = navidromeAccount.displayName,
+                        accountLabel = navidromeSummaries.joinToString { it.displayName },
                         syncedContentLabel = formatCount(
                             count = navidromePlaylistCount,
                             singular = "synced playlist",
                             plural = "synced playlists"
                         ),
                         isLoggingOut = ExternalServiceAccount.NAVIDROME in activeLogouts,
-                        serverCapabilities = navidromeAccount.capabilities
+                        // Server details only describe a single server.
+                        serverCapabilities = navidromeSummaries.singleOrNull()?.capabilities
                     )
                 )
             }
@@ -256,7 +263,9 @@ class AccountsViewModel @Inject constructor(
             try {
                 runCatching {
                     when (service) {
-                        ExternalServiceAccount.NAVIDROME -> navidromeRepository.logout()
+                        // Disconnecting the service removes every server, each with only its own data.
+                        ExternalServiceAccount.NAVIDROME -> navidromeAccounts.repositories.value
+                            .forEach { navidromeAccounts.remove(it.accountId) }
                         ExternalServiceAccount.JELLYFIN -> jellyfinRepository.logout()
                         ExternalServiceAccount.LISTENBRAINZ -> listenBrainzRepository.disconnect()
                     }

@@ -1,21 +1,18 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
-import androidx.annotation.OptIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.media3.common.util.UnstableApi
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.EnhancedSongListItem
-import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackHighlightState
 
 @Immutable
 internal data class LibrarySongPlaybackUiState(
@@ -23,11 +20,10 @@ internal data class LibrarySongPlaybackUiState(
     val isPlaying: Boolean = false
 )
 
-@OptIn(UnstableApi::class)
 @Composable
 internal fun LibraryPlaybackAwareSongItem(
     song: Song,
-    playerViewModel: PlayerViewModel,
+    playbackHighlightState: State<PlaybackHighlightState>,
     modifier: Modifier = Modifier,
     albumArtSize: Dp = 50.dp,
     customShape: Shape? = null,
@@ -40,17 +36,16 @@ internal fun LibraryPlaybackAwareSongItem(
     onMoreOptionsClick: (Song) -> Unit,
     onClick: () -> Unit
 ) {
-    val playbackUiState by remember(song.id, playerViewModel) {
-        playerViewModel.stablePlayerState
-            .map { state ->
-                val isCurrentSong = state.currentSong?.id == song.id
-                LibrarySongPlaybackUiState(
-                    isCurrentSong = isCurrentSong,
-                    isPlaying = isCurrentSong && state.isPlaying
-                )
-            }
-            .distinctUntilChanged()
-    }.collectAsStateWithLifecycle(initialValue = LibrarySongPlaybackUiState())
+    val playbackUiState by remember(song.id, playbackHighlightState) {
+        derivedStateOf {
+            val state = playbackHighlightState.value
+            val isCurrentSong = state.currentSongId == song.id
+            LibrarySongPlaybackUiState(
+                isCurrentSong = isCurrentSong,
+                isPlaying = isCurrentSong && state.isPlaying
+            )
+        }
+    }
 
     EnhancedSongListItem(
         modifier = modifier,

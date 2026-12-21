@@ -2,12 +2,12 @@ package com.lostf1sh.pixelplayeross.data.database
 
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 
 /**
  * Represents a playlist cached from a Navidrome/Subsonic server.
  *
- * @property id The unique playlist ID from the Subsonic server
+ * @property accountId The account the playlist belongs to
+ * @property id The playlist ID from the Subsonic server, unique within the account
  * @property name The playlist name
  * @property comment The playlist description/comment
  * @property owner The owner username
@@ -17,9 +17,10 @@ import androidx.room.PrimaryKey
  * @property public Whether the playlist is public
  * @property lastSyncTime The timestamp of the last sync
  */
-@Entity(tableName = "navidrome_playlists")
+@Entity(tableName = "navidrome_playlists", primaryKeys = ["account_id", "id"])
 data class NavidromePlaylistEntity(
-    @PrimaryKey val id: String,
+    @ColumnInfo(name = "account_id") val accountId: String,
+    val id: String,
     val name: String,
     val comment: String?,
     val owner: String?,

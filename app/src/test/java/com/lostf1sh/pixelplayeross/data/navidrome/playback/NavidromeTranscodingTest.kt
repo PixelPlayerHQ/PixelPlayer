@@ -32,12 +32,12 @@ class NavidromeTranscodingTest {
         val api = mockk<NavidromeApiService> { every { cachedCapabilities } returns capabilities("navidrome") }
         var metered = true
         val network = mockk<ActiveNetworkMeteredState> { every { isMetered() } answers { metered } }
-        val selector = NavidromeStreamProfileSelector(preferences, api, network)
+        val selector = NavidromeStreamProfileSelector(preferences, network)
 
-        assertThat(selector.streamProfile()).isEqualTo(opus128)
+        assertThat(selector.streamProfile(api)).isEqualTo(opus128)
         metered = false
-        assertThat(selector.streamProfile()).isEqualTo(NavidromeTranscodeProfile.ORIGINAL)
-        assertThat(selector.downloadProfile()).isEqualTo(settings.download)
+        assertThat(selector.streamProfile(api)).isEqualTo(NavidromeTranscodeProfile.ORIGINAL)
+        assertThat(selector.downloadProfile(api)).isEqualTo(settings.download)
     }
 
     @Test

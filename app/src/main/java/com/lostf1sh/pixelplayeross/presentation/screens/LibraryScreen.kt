@@ -415,6 +415,8 @@ fun LibraryScreen(
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
     var createPlaylistOnServer by remember { mutableStateOf(false) }
+    var createPlaylistServerAccountId by remember { mutableStateOf<String?>(null) }
+    val serverPlaylistAccounts by playlistViewModel.serverPlaylistAccounts.collectAsStateWithLifecycle()
     var createPlaylistOnJellyfin by remember { mutableStateOf(false) }
     val canCreateServerPlaylists by playlistViewModel.canCreateServerPlaylists.collectAsStateWithLifecycle()
     val canCreateJellyfinPlaylists by playlistViewModel.canCreateJellyfinPlaylists.collectAsStateWithLifecycle()
@@ -1029,13 +1031,9 @@ fun LibraryScreen(
         val configuredSecondarySongSort by playerViewModel.secondarySongSortOption.collectAsStateWithLifecycle()
         val secondarySongSort = playerUiState.currentSongSortOption.resolveSecondarySongSort(configuredSecondarySongSort)
         val isLibraryContentEmpty by remember(playerViewModel) {
-            combine(
-                playerViewModel.songCountFlow,
-                playerViewModel.albumsFlow,
-                playerViewModel.artistsFlow
-            ) { songCount, albums, artists ->
-                songCount == 0 && albums.isEmpty() && artists.isEmpty()
-            }.distinctUntilChanged()
+            playerViewModel.songCountFlow
+                .map { songCount -> songCount == 0 }
+                .distinctUntilChanged()
         }.collectAsStateWithLifecycle(initialValue = true)
 
         Box(
@@ -1930,11 +1928,22 @@ fun LibraryScreen(
             {
                 showPlaylistCreationTypeDialog = false
                 createPlaylistOnServer = true
+                createPlaylistServerAccountId = null
                 createPlaylistOnJellyfin = false
                 showCreatePlaylistDialog = true
             }
         } else {
             null
+        },
+        serverAccounts = serverPlaylistAccounts.map { account ->
+            account.id to stringResource(R.string.navidrome_accounts_source_badge, account.displayName, account.serverHost)
+        },
+        onServerAccountSelected = { accountId ->
+            showPlaylistCreationTypeDialog = false
+            createPlaylistOnServer = true
+            createPlaylistServerAccountId = accountId
+            createPlaylistOnJellyfin = false
+            showCreatePlaylistDialog = true
         },
         onJellyfinSelected = if (canCreateJellyfinPlaylists) {
             {
@@ -1969,7 +1978,8 @@ fun LibraryScreen(
                 coverShapeDetail4 = d4,
                 smartRuleKey = smartRuleKey,
                 onServer = createPlaylistOnServer,
-                onJellyfin = createPlaylistOnJellyfin
+                onJellyfin = createPlaylistOnJellyfin,
+                serverAccountId = createPlaylistServerAccountId
             )
         }
     )
@@ -2612,28 +2622,33 @@ private fun LibraryNavigationCompactTitle(
         }
 
         val titleColor = MaterialTheme.colorScheme.onPrimaryContainer
+        val quantizedWidthAxis = remember(animatedWidthAxis) {
+            kotlin.math.round(animatedWidthAxis.coerceAtLeast(1f))
+        }
+        val variableFontFamily = remember(targetWeight, quantizedWidthAxis) {
+            FontFamily(
+                Font(
+                    resId = R.font.gflex_variable,
+                    variationSettings = FontVariation.Settings(
+                        FontVariation.weight(targetWeight),
+                        FontVariation.width(quantizedWidthAxis),
+                        FontVariation.slant(-10f),
+                        FontVariation.Setting("ROND", rondValue),
+                        FontVariation.Setting("XTRA", 520f),
+                        FontVariation.Setting("YOPQ", 90f),
+                        FontVariation.Setting("YTLC", 505f)
+                    )
+                )
+            )
+        }
         val finalTextStyle = remember(
-            animatedWidthAxis,
+            variableFontFamily,
             targetFontSize,
             targetLetterSpacing,
-            targetWeight,
             titleColor
         ) {
             TextStyle(
-                fontFamily = FontFamily(
-                    Font(
-                        resId = R.font.gflex_variable,
-                        variationSettings = FontVariation.Settings(
-                            FontVariation.weight(targetWeight),
-                            FontVariation.width(animatedWidthAxis.coerceAtLeast(1f)),
-                            FontVariation.slant(-10f),
-                            FontVariation.Setting("ROND", rondValue),
-                            FontVariation.Setting("XTRA", 520f),
-                            FontVariation.Setting("YOPQ", 90f),
-                            FontVariation.Setting("YTLC", 505f)
-                        )
-                    )
-                ),
+                fontFamily = variableFontFamily,
                 fontSize = targetFontSize,
                 lineHeight = targetFontSize,
                 letterSpacing = targetLetterSpacing,
@@ -3202,6 +3217,7 @@ fun LibraryFoldersTab(
                 }
 
                 else -> {
+                    val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
                     val foldersPullToRefreshState = rememberPullToRefreshState()
                     PullToRefreshBox(
                         isRefreshing = isRefreshing,
@@ -3258,7 +3274,7 @@ fun LibraryFoldersTab(
                                 itemsIndexed(songsToShow, key = { _, song -> song.id }, contentType = { _, _ -> "song" }) { index, song ->
                                     LibraryPlaybackAwareSongItem(
                                         song = song,
-                                        playerViewModel = playerViewModel,
+                                        playbackHighlightState = playbackHighlightState,
                                         customShape = getSegmentedItemShape(index, songsToShow.size),
                                         onMoreOptionsClick = onMoreOptionsClick,
                                         isSelected = selectedSongIds.contains(song.id),
@@ -3532,7 +3548,7 @@ fun AlbumGridItemRedesigned(
     val gradientBaseColor = itemDesignColorScheme.primaryContainer
     val onGradientColor = itemDesignColorScheme.onPrimaryContainer
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(20.dp) }
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.985f else 1f,
         animationSpec = tween(durationMillis = 220),
         label = "albumGridSelectionScale"
@@ -3594,7 +3610,7 @@ fun AlbumGridItemRedesigned(
         Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .seamlessSelectionScale(selectionScale)
+                .seamlessSelectionScale { selectionScaleState.value }
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -3628,7 +3644,6 @@ fun AlbumGridItemRedesigned(
                     )
                 ) {
                     Box(contentAlignment = Alignment.BottomStart) {
-                        var isLoadingImage by remember { mutableStateOf(true) }
                         SmartImage(
                             model = album.albumArtUriString,
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
@@ -3636,18 +3651,8 @@ fun AlbumGridItemRedesigned(
                             targetSize = Size(512, 512),
                             modifier = Modifier
                                 .aspectRatio(3f / 2f)
-                                .fillMaxSize(),
-                            onState = { state ->
-                                isLoadingImage = state is AsyncImagePainter.State.Loading
-                            }
+                                .fillMaxSize()
                         )
-                        if (isLoadingImage) {
-                            ShimmerBox(
-                                modifier = Modifier
-                                    .aspectRatio(3f / 2f)
-                                    .fillMaxSize()
-                            )
-                        }
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -3723,7 +3728,7 @@ fun ArtistListItem(
     customShape: androidx.compose.ui.graphics.Shape? = null
 ) {
     val cardShape = remember(customShape) { customShape ?: RoundedCornerShape(18.dp) }
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
         animationSpec = tween(durationMillis = 200),
         label = "artistSelectionScale"
@@ -3737,7 +3742,7 @@ fun ArtistListItem(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .seamlessSelectionScale(selectionScale)
+            .seamlessSelectionScale { selectionScaleState.value }
             .then(
                 if (isSelected) {
                     Modifier.border(
@@ -3804,12 +3809,18 @@ fun ArtistListItem(
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        if (!artist.effectiveImageUrl.isNullOrEmpty()) {
-                            AsyncImage(
-                                model = ImageRequest.Builder(LocalContext.current)
-                                    .data(artist.effectiveImageUrl)
+                        val artistImageUrl = artist.effectiveImageUrl
+                        if (!artistImageUrl.isNullOrEmpty()) {
+                            val context = LocalContext.current
+                            val artistImageRequest = remember(context, artistImageUrl) {
+                                ImageRequest.Builder(context)
+                                    .data(artistImageUrl)
+                                    .size(144, 144)
                                     .crossfade(true)
-                                    .build(),
+                                    .build()
+                            }
+                            AsyncImage(
+                                model = artistImageRequest,
                                 contentDescription = artist.name,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
@@ -3892,7 +3903,7 @@ fun AlbumListItem(
     val titlePanelShape = remember(cardShape) {
         (cardShape as? RoundedCornerShape)?.endHalfShape() ?: RectangleShape
     }
-    val selectionScale by animateFloatAsState(
+    val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.99f else 1f,
         animationSpec = tween(durationMillis = 200),
         label = "albumListSelectionScale"
@@ -3946,7 +3957,7 @@ fun AlbumListItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(88.dp)
-                .seamlessSelectionScale(selectionScale)
+                .seamlessSelectionScale { selectionScaleState.value }
                 .then(
                     if (isSelected) {
                         Modifier.border(
@@ -3986,36 +3997,27 @@ fun AlbumListItem(
                             .aspectRatio(1f)
                             .fillMaxHeight()
                     ) {
-                        var isLoadingImage by remember { mutableStateOf(true) }
                         SmartImage(
                             model = album.albumArtUriString,
                             contentDescription = stringResource(R.string.cd_album_art_for_title, album.title),
                             contentScale = ContentScale.Crop,
                             targetSize = Size(512, 512),
                             shape = artworkShape,
-                            modifier = Modifier.fillMaxSize(),
-                            onState = { state ->
-                                isLoadingImage = state is AsyncImagePainter.State.Loading
-                            }
+                            modifier = Modifier.fillMaxSize()
                         )
-                        if (isLoadingImage) {
-                            ShimmerBox(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .clip(artworkShape)
-                            )
-                        }
 
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .background(
-                                    brush = Brush.horizontalGradient(
-                                        colors = listOf(
-                                            Color.Transparent,
-                                            gradientBaseColor
+                                    brush = remember(gradientBaseColor) {
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                Color.Transparent,
+                                                gradientBaseColor
+                                            )
                                         )
-                                    ),
+                                    },
                                     shape = artworkShape
                                 )
                         )

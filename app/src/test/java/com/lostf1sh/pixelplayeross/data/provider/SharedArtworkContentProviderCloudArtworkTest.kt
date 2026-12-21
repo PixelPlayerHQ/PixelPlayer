@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.provider
 import android.net.Uri
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.image.NavidromeCoilFetcher
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import io.mockk.every
 import io.mockk.mockk
@@ -42,17 +43,21 @@ class SharedArtworkContentProviderCloudArtworkTest {
     @Test
     fun `cover downloaded by the Navidrome fetcher is served from its cache file`() = runTest {
         val coverUri = mockk<Uri>(relaxed = true) {
-            every { host } returns "al-12"
+            every { this@mockk.toString() } returns "navidrome_cover://$ACCOUNT/al-12"
             every { getQueryParameter("size") } returns null
         }
         val repository = mockk<NavidromeRepository> {
+            every { accountId } returns ACCOUNT
             every { isLoggedIn } returns true
             every { serverUrl } returns "https://navidrome.example"
             every { getCoverArtUrl("al-12", 500) } returns "https://navidrome.example/rest/getCoverArt.view?id=al-12&size=500"
         }
-        NavidromeCoilFetcher(coverUri, repository, clientReturning(pngBytes), cacheDir).fetch()
+        val accounts = mockk<NavidromeAccounts> { every { forCover(any()) } returns repository }
+        NavidromeCoilFetcher(coverUri, accounts, clientReturning(pngBytes), cacheDir).fetch()
 
-        val resolved = SharedArtworkContentProvider.resolveCachedCloudArtwork(cacheDir, "navidrome_cover://al-12", coverBounds)
+        val resolved = SharedArtworkContentProvider.resolveCachedCloudArtwork(
+            cacheDir, "navidrome_cover://$ACCOUNT/al-12", coverBounds
+        )
 
         assertThat(resolved).isNotNull()
         assertThat(resolved!!.readBytes()).isEqualTo(pngBytes)
@@ -132,4 +137,8 @@ class SharedArtworkContentProviderCloudArtworkTest {
                 .build()
         }
         .build()
+
+    private companion object {
+        const val ACCOUNT = "0123456789abcdef"
+    }
 }

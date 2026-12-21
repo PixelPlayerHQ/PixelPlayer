@@ -42,26 +42,26 @@ class AppShortcutManager @Inject constructor(
     fun updateLastPlaylistShortcut(playlistId: String, playlistName: String) {
         scope.launch {
             userPreferencesRepository.setLastPlaylist(playlistId, playlistName)
+
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
+                return@launch
+            }
+
+            val intent = Intent(context, MainActivity::class.java).apply {
+                action = MainActivityIntentContract.ACTION_OPEN_PLAYLIST
+                putExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID, playlistId)
+            }
+
+            val shortcut = ShortcutInfoCompat.Builder(context, SHORTCUT_ID_LAST_PLAYLIST)
+                .setShortLabel(playlistName)
+                .setLongLabel(playlistName)
+                .setIcon(IconCompat.createWithResource(context, R.drawable.shortcut_playlist_purple))
+                .setIntent(intent)
+                .build()
+
+            ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_LAST_PLAYLIST))
+            ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
         }
-
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N_MR1) {
-            return
-        }
-
-        val intent = Intent(context, MainActivity::class.java).apply {
-            action = MainActivityIntentContract.ACTION_OPEN_PLAYLIST
-            putExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID, playlistId)
-        }
-
-        val shortcut = ShortcutInfoCompat.Builder(context, SHORTCUT_ID_LAST_PLAYLIST)
-            .setShortLabel(playlistName)
-            .setLongLabel(playlistName)
-            .setIcon(IconCompat.createWithResource(context, R.drawable.shortcut_playlist_purple))
-            .setIntent(intent)
-            .build()
-
-        ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_LAST_PLAYLIST))
-        ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
     }
 
     /**
@@ -70,7 +70,7 @@ class AppShortcutManager @Inject constructor(
     fun removeLastPlaylistShortcut() {
         scope.launch {
             userPreferencesRepository.clearLastPlaylist()
+            ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_LAST_PLAYLIST))
         }
-        ShortcutManagerCompat.removeDynamicShortcuts(context, listOf(SHORTCUT_ID_LAST_PLAYLIST))
     }
 }

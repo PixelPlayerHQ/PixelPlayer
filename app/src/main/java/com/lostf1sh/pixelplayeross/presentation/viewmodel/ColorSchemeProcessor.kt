@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.presentation.viewmodel
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
@@ -137,14 +138,14 @@ class ColorSchemeProcessor @Inject constructor(
     ): ColorSchemePair? = traceAsyncSection("ColorSchemeProcessor.generate") {
         try {
             val cacheKey = buildCacheKey(albumArtUri, paletteStyle, colorAccuracyLevel)
-            val bitmap = withContext(Dispatchers.IO) {
+            val loaded = withContext(Dispatchers.IO) {
                 loadBitmapForColorExtraction(albumArtUri, forceRefresh)
             } ?: return@traceAsyncSection null
 
             val schemePair = try {
                 withContext(Dispatchers.Default) {
                     val seed = extractSeedColor(
-                        bitmap = bitmap,
+                        bitmap = loaded.bitmap,
                         config = com.lostf1sh.pixelplayeross.ui.theme.ColorExtractionConfig(
                             accuracyLevel = colorAccuracyLevel
                         )
@@ -152,7 +153,9 @@ class ColorSchemeProcessor @Inject constructor(
                     generateColorSchemeFromSeed(seedColor = seed, paletteStyle = paletteStyle)
                 }
             } finally {
-                bitmap.recycle()
+                if (loaded.ownsBitmap) {
+                    loaded.bitmap.recycle()
+                }
             }
 
             suspend fun cacheScheme(): ColorSchemePair {
@@ -186,26 +189,39 @@ class ColorSchemeProcessor @Inject constructor(
         }
     }
 
+    private data class LoadedExtractionBitmap(
+        val bitmap: Bitmap,
+        val ownsBitmap: Boolean
+    )
+
     /**
      * Loads a small bitmap optimized for color extraction.
      */
-    private suspend fun loadBitmapForColorExtraction(uri: String, skipCache: Boolean): Bitmap? {
+    private suspend fun loadBitmapForColorExtraction(uri: String, skipCache: Boolean): LoadedExtractionBitmap? {
         return try {
-            val cachePolicy = if (skipCache) CachePolicy.DISABLED else CachePolicy.ENABLED
-            val diskCachePolicy = if (LocalArtworkUri.isLocalArtworkUri(uri)) CachePolicy.DISABLED else cachePolicy
-            
+            val memoryCachePolicy = if (skipCache) CachePolicy.DISABLED else CachePolicy.READ_ONLY
+            val diskCachePolicy = if (skipCache || LocalArtworkUri.isLocalArtworkUri(uri)) {
+                CachePolicy.DISABLED
+            } else {
+                CachePolicy.ENABLED
+            }
+
             val request = ImageRequest.Builder(context)
                 .data(uri)
                 .allowHardware(false)
                 .size(Size(128, 128))
                 .bitmapConfig(Bitmap.Config.ARGB_8888)
-                .memoryCachePolicy(cachePolicy)
+                .memoryCachePolicy(memoryCachePolicy)
                 .diskCachePolicy(diskCachePolicy)
                 .build()
-            
+
             val drawable = context.imageLoader.execute(request).drawable ?: return null
-            
-            createBitmap(
+            val existingBitmap = (drawable as? BitmapDrawable)?.bitmap
+            if (existingBitmap != null && !existingBitmap.isRecycled && existingBitmap.config == Bitmap.Config.ARGB_8888) {
+                return LoadedExtractionBitmap(bitmap = existingBitmap, ownsBitmap = false)
+            }
+
+            val rendered = createBitmap(
                 drawable.intrinsicWidth.coerceAtLeast(1),
                 drawable.intrinsicHeight.coerceAtLeast(1)
             ).also { bmp ->
@@ -214,6 +230,7 @@ class ColorSchemeProcessor @Inject constructor(
                     drawable.draw(canvas)
                 }
             }
+            LoadedExtractionBitmap(bitmap = rendered, ownsBitmap = true)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

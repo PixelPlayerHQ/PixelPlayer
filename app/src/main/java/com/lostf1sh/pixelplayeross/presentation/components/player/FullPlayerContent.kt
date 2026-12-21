@@ -1842,8 +1842,7 @@ private fun SongMetadataDisplaySection(
             )
         }
         
-        val stablePlayerState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
-        val isBuffering = stablePlayerState.isBuffering
+        val isBuffering by playerViewModel.isBufferingState.collectAsStateWithLifecycle()
 
 
         AnimatedVisibility(

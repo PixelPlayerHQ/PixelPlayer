@@ -200,7 +200,8 @@ private fun DeckUi(
                             SmartImage(
                                 model = deckState.song.albumArtUriString,
                                 contentDescription = stringResource(R.string.cd_song_cover),
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize(),
+                                targetSize = coil.size.Size(256, 256)
                             )
                         } else {
                             Icon(painterResource(id = R.drawable.rounded_playlist_add_24), stringResource(R.string.presentation_batch_d_mashup_load_song_cd), modifier = Modifier.size(40.dp))
@@ -332,7 +333,8 @@ private fun SongPickerItem(song: Song, onClick: () -> Unit) {
         SmartImage(
             model = song.albumArtUriString,
             contentDescription = stringResource(R.string.cd_song_cover),
-            modifier = Modifier.size(40.dp)
+            modifier = Modifier.size(40.dp),
+            targetSize = com.lostf1sh.pixelplayeross.presentation.components.SmartImageCompactListTargetSize
         )
         Column(modifier = Modifier.weight(1f)) {
             Text(text = song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)

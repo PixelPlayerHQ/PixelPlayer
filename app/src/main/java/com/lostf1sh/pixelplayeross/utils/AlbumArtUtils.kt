@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
@@ -24,7 +25,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.updateAndGet
 import timber.log.Timber
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -80,10 +81,14 @@ object AlbumArtUtils {
     private val artworkCacheGeneration = AtomicLong()
     private val _artworkCacheVersion = MutableStateFlow(0L)
     val artworkCacheVersion = _artworkCacheVersion.asStateFlow()
+    private val _artworkCacheVersionState = mutableLongStateOf(0L)
+    internal val artworkCacheVersionState: Long
+        get() = _artworkCacheVersionState.longValue
 
     /** Publish only after file and Coil caches are cleared, so mounted images can reload safely. */
     internal fun notifyArtworkCacheInvalidated() {
-        _artworkCacheVersion.update { it + 1L }
+        val next = _artworkCacheVersion.updateAndGet { it + 1L }
+        _artworkCacheVersionState.longValue = next
     }
 
     /** Prevent in-flight reads from restoring covers or miss markers after settings invalidate them. */

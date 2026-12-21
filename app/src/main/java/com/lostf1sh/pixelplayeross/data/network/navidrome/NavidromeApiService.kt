@@ -26,8 +26,6 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
-import javax.inject.Inject
-import javax.inject.Singleton
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -55,10 +53,11 @@ typealias SubsonicParams = List<Pair<String, String>>
  * path from [serverCapabilities] and degrade when the endpoint turns out to be missing
  * (see [isUnsupportedEndpointError]), so they work on legacy Subsonic/Airsonic too.
  *
+ * One instance per account ([com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts]).
+ *
  * API Reference: https://opensubsonic.netlify.app/docs/
  */
-@Singleton
-class NavidromeApiService @Inject constructor(
+class NavidromeApiService(
     baseOkHttpClient: OkHttpClient
 ) {
 

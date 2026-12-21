@@ -55,6 +55,12 @@ class NavidromeScrobbleQueue internal constructor(private val directory: () -> F
 
     suspend fun pending(accountKey: String): List<PendingScrobble> = mutex.withLock { load(accountKey).toList() }
 
+    /** Drops any queued scrobbles for [accountKey] from memory and disk, as removing its account does. */
+    suspend fun clear(accountKey: String) = mutex.withLock {
+        cache.remove(accountKey)
+        withContext(Dispatchers.IO) { fileFor(accountKey).delete() }
+    }
+
     /**
      * Sends [accountKey]'s queued plays oldest first, each with its original play time, until one
      * has to wait. Holding the lock keeps two flushes from sending the same play.

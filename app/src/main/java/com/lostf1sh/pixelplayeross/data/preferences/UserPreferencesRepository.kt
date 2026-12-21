@@ -25,15 +25,25 @@ import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.update.UpdateChannel
 import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
+import dagger.hilt.android.qualifiers.ApplicationContext
+import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.text.get
 import kotlin.text.set
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -105,12 +115,25 @@ internal data class LocalAlbumGroupingSettings(
 )
 
 @Singleton
-class UserPreferencesRepository
-@Inject
-constructor(
+class UserPreferencesRepository(
         private val dataStore: DataStore<Preferences>,
-        private val json: Json
+        private val json: Json,
+        private val playbackQueueSnapshotFile: File? = null
 ) {
+    @Inject
+    constructor(
+        @ApplicationContext context: Context,
+        dataStore: DataStore<Preferences>,
+        json: Json
+    ) : this(
+        dataStore = dataStore,
+        json = json,
+        playbackQueueSnapshotFile = File(context.filesDir, "playback_queue_snapshot.json")
+    )
+
+    private val playbackQueueSnapshotMutex = Mutex()
+    private val playbackQueueSnapshotLoaded = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val playbackQueueSnapshotCache = MutableStateFlow<PlaybackQueueSnapshot?>(null)
 
     private val backupExcludedKeyNames = setOf(
         PreferencesKeys.INITIAL_SETUP_DONE.name,
@@ -610,23 +633,109 @@ constructor(
         dataStore.edit { preferences -> preferences[PreferencesKeys.SEARCH_CONTINUOUS_PLAYBACK] = enabled }
     }
 
-    val playbackQueueSnapshotFlow: Flow<PlaybackQueueSnapshot?> =
-            dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT]?.let { raw ->
-                    runCatching { json.decodeFromString<PlaybackQueueSnapshot>(raw) }.getOrNull()
+    private suspend fun ensurePlaybackQueueSnapshotLoaded(): PlaybackQueueSnapshot? {
+        if (playbackQueueSnapshotLoaded.get()) {
+            return playbackQueueSnapshotCache.value
+        }
+        return playbackQueueSnapshotMutex.withLock {
+            if (playbackQueueSnapshotLoaded.get()) {
+                return@withLock playbackQueueSnapshotCache.value
+            }
+            val loaded = withContext(Dispatchers.IO) {
+                val file = playbackQueueSnapshotFile
+                if (file != null && file.isFile) {
+                    runCatching {
+                        json.decodeFromString<PlaybackQueueSnapshot>(file.readText(Charsets.UTF_8))
+                    }.getOrNull()
+                } else {
+                    val legacyRaw = runCatching {
+                        dataStore.data.first()[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT]
+                    }.getOrNull()
+                    val decoded = legacyRaw?.let { raw ->
+                        runCatching { json.decodeFromString<PlaybackQueueSnapshot>(raw) }.getOrNull()
+                    }
+                    if (file != null && legacyRaw != null) {
+                        if (decoded != null) {
+                            writeQueueSnapshotAtomically(file, legacyRaw)
+                        }
+                        runCatching {
+                            dataStore.edit { it.remove(PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT) }
+                        }
+                    }
+                    decoded
                 }
+            }
+            playbackQueueSnapshotCache.value = loaded
+            playbackQueueSnapshotLoaded.set(true)
+            loaded
+        }
+    }
+
+    private fun writeQueueSnapshotAtomically(file: File, encoded: String) {
+        val parent = file.parentFile
+        if (parent != null && !parent.exists()) {
+            parent.mkdirs()
+        }
+        val tmp = File(parent, "${file.name}.tmp")
+        try {
+            tmp.writeText(encoded, Charsets.UTF_8)
+            if (!tmp.renameTo(file)) {
+                file.writeText(encoded, Charsets.UTF_8)
+            }
+        } finally {
+            if (tmp.exists()) {
+                tmp.delete()
+            }
+        }
+    }
+
+    val playbackQueueSnapshotFlow: Flow<PlaybackQueueSnapshot?> =
+            if (playbackQueueSnapshotFile != null) {
+                flow {
+                    ensurePlaybackQueueSnapshotLoaded()
+                    emitAll(playbackQueueSnapshotCache)
+                }
+            } else {
+                dataStore.data
+                    .map { preferences ->
+                        preferences[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT]?.let { raw ->
+                            runCatching { json.decodeFromString<PlaybackQueueSnapshot>(raw) }.getOrNull()
+                        }
+                    }
+                    .flowOn(Dispatchers.Default)
             }
 
     suspend fun getPlaybackQueueSnapshotOnce(): PlaybackQueueSnapshot? {
-        return playbackQueueSnapshotFlow.first()
+        return ensurePlaybackQueueSnapshotLoaded()
     }
 
     suspend fun setPlaybackQueueSnapshot(snapshot: PlaybackQueueSnapshot?) {
-        dataStore.edit { preferences ->
-            if (snapshot == null || snapshot.items.isEmpty()) {
-                preferences.remove(PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT)
+        val normalized = snapshot?.takeIf { it.items.isNotEmpty() }
+        val encoded = if (normalized != null) {
+            withContext(Dispatchers.Default) { json.encodeToString(normalized) }
+        } else {
+            null
+        }
+        playbackQueueSnapshotMutex.withLock {
+            playbackQueueSnapshotCache.value = normalized
+            playbackQueueSnapshotLoaded.set(true)
+            val file = playbackQueueSnapshotFile
+            if (file != null) {
+                withContext(Dispatchers.IO) {
+                    if (encoded == null) {
+                        if (file.exists()) file.delete()
+                    } else {
+                        writeQueueSnapshotAtomically(file, encoded)
+                    }
+                }
             } else {
-                preferences[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT] = json.encodeToString(snapshot)
+                dataStore.edit { preferences ->
+                    if (encoded == null) {
+                        preferences.remove(PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT)
+                    } else {
+                        preferences[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT] = encoded
+                    }
+                }
             }
         }
     }

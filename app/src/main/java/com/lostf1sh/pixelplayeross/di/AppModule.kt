@@ -29,6 +29,8 @@ import com.lostf1sh.pixelplayeross.data.database.MIGRATION_2_3
 import com.lostf1sh.pixelplayeross.data.database.MIGRATION_3_4
 import com.lostf1sh.pixelplayeross.data.database.MIGRATION_4_5
 import com.lostf1sh.pixelplayeross.data.database.MIGRATION_5_6
+import com.lostf1sh.pixelplayeross.data.database.MIGRATION_6_7
+import com.lostf1sh.pixelplayeross.data.database.MIGRATION_7_8
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackDao
 import com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase
@@ -140,6 +142,8 @@ object AppModule {
                 MIGRATION_3_4,
                 MIGRATION_4_5,
                 MIGRATION_5_6,
+                MIGRATION_6_7,
+                MIGRATION_7_8,
             )
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
 
@@ -232,12 +236,23 @@ object AppModule {
     @Singleton
     fun provideImageLoader(
         @ApplicationContext context: Context,
-        okHttpClient: OkHttpClient
+        okHttpClient: OkHttpClient,
+        localArtworkCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.LocalArtworkCoilFetcher.Factory,
+        navidromeCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.NavidromeCoilFetcher.Factory,
+        jellyfinCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.JellyfinCoilFetcher.Factory
     ): ImageLoader {
         return ImageLoader.Builder(context)
             .okHttpClient(okHttpClient)
-            .dispatcher(Dispatchers.Default)
+            .fetcherDispatcher(Dispatchers.IO)
+            .decoderDispatcher(Dispatchers.Default)
             .allowHardware(true)
+            .components {
+                add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkStringMapper(context.packageName))
+                add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkUriMapper(context.packageName))
+                add(localArtworkCoilFetcherFactory)
+                add(navidromeCoilFetcherFactory)
+                add(jellyfinCoilFetcherFactory)
+            }
             .memoryCache {
                 MemoryCache.Builder(context)
                     .maxSizeBytes(40 * 1024 * 1024)
@@ -311,8 +326,8 @@ object AppModule {
         favoritesDao: FavoritesDao,
         artistImageRepository: ArtistImageRepository,
         folderTreeBuilder: FolderTreeBuilder,
-        jellyfinRepository: com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository,
-        navidromeRepository: com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+        jellyfinRepository: dagger.Lazy<com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository>,
+        navidromeAccounts: dagger.Lazy<com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts>
     ): MusicRepository {
         return MusicRepositoryImpl(
             context = context,
@@ -326,8 +341,8 @@ object AppModule {
             favoritesDao = favoritesDao,
             artistImageRepository = artistImageRepository,
             folderTreeBuilder = folderTreeBuilder,
-            jellyfinRepository = jellyfinRepository,
-            navidromeRepository = navidromeRepository
+            jellyfinRepositoryProvider = jellyfinRepository::get,
+            navidromeAccountsProvider = navidromeAccounts::get
         )
 
     }

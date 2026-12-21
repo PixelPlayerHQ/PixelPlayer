@@ -1,10 +1,10 @@
 package com.lostf1sh.pixelplayeross.data.keepplaying
 
 import com.lostf1sh.pixelplayeross.data.DailyMixManager
-import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.playlist.NlpPlaylistGenerator
 import com.lostf1sh.pixelplayeross.data.playlist.nlp.MixReason
@@ -42,8 +42,7 @@ data class KeepPlayingPick(val song: Song, val reasons: List<MixReason>)
 class KeepPlayingEngine @Inject constructor(
     private val musicRepository: MusicRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val navidromeRepository: NavidromeRepository,
-    private val navidromeDao: NavidromeDao,
+    private val navidromeAccounts: NavidromeAccounts,
     private val subsonicRadioSource: SubsonicRadioSource,
     private val nlpPlaylistGenerator: NlpPlaylistGenerator,
     private val dailyMixManager: DailyMixManager,
@@ -113,12 +112,17 @@ class KeepPlayingEngine @Inject constructor(
         recentlyPlayed: Set<String>,
         count: Int,
     ): List<Song> {
-        val navidromeId = anchor.navidromeId ?: return emptyList()
-        if (!navidromeRepository.isLoggedIn) return emptyList()
+        val anchorRef = NavidromeSongUri.parse(anchor.contentUriString) ?: return emptyList()
+        val navidromeId = anchorRef.songId
+        // The server of the anchor's account suggests songs; only that account's songs can match.
+        val repository = navidromeAccounts.forSong(anchorRef) ?: return emptyList()
         // Songs outside the selected music folders are not in the library and are skipped.
         val byNavidromeId = HashMap<String, Song>()
-        for (song in library) song.navidromeId?.let { byNavidromeId[it] = song }
-        val entity = navidromeDao.getSongByNavidromeId(navidromeId)
+        for (song in library) {
+            val ref = NavidromeSongUri.parse(song.contentUriString) ?: continue
+            if (navidromeAccounts.accountIdOf(ref) == repository.accountId) byNavidromeId[ref.songId] = song
+        }
+        val entity = repository.cachedSong(navidromeId)
         val seed = SubsonicRadioSeed(
             songId = navidromeId,
             artistId = entity?.artistId?.takeIf { it.isNotBlank() },
@@ -127,6 +131,7 @@ class KeepPlayingEngine @Inject constructor(
                 ?.takeIf { it.isNotBlank() && it !in GenreParser.SOURCE_PLACEHOLDERS },
         )
         val songs = subsonicRadioSource.similarTo(
+            api = repository.api,
             seed = seed,
             accept = { song: NavidromeSong -> byNavidromeId[song.id]?.let { result.accepts(it.id) } == true },
             isEnough = { songs -> songs.count { byNavidromeId[it.id]?.id !in recentlyPlayed } >= count },

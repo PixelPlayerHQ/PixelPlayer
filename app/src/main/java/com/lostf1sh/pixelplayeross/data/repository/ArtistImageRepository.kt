@@ -140,13 +140,14 @@ class ArtistImageRepository @Inject constructor(
         if (!userPreferencesRepository.externalArtistImagesEnabledFlow.first()) return@withContext
 
         artists.chunked(PREFETCH_CONCURRENCY * 4).forEach { chunk ->
+            val pendingDbUpdates = java.util.concurrent.ConcurrentHashMap<Long, String>()
             chunk.map { (artistId, artistName) ->
                 async {
                     try {
                         val normalizedName = artistName.trim().lowercase()
                         if (memoryCache.get(normalizedName) == null && !failedFetches.contains(normalizedName)) {
                             prefetchSemaphore.withPermit {
-                                getArtistImageUrl(artistName, artistId)
+                                resolveArtistImageUrl(artistName, artistId, pendingDbUpdates)
                             }
                         } else {
                             Timber.tag(TAG).d("Skipping prefetch for $artistName")
@@ -158,13 +159,54 @@ class ArtistImageRepository @Inject constructor(
                     }
                 }
             }.awaitAll()
+            if (pendingDbUpdates.isNotEmpty()) {
+                musicDao.updateArtistImageUrls(pendingDbUpdates)
+            }
         }
     }
-    
+
+    private suspend fun resolveArtistImageUrl(
+        artistName: String,
+        artistId: Long,
+        batchedDbUpdates: MutableMap<Long, String>? = null
+    ): String? {
+        if (artistName.isBlank()) return null
+        getFolderArtistImageUrl(artistId, artistName)?.let { return it }
+        if (!userPreferencesRepository.externalArtistImagesEnabledFlow.first()) return null
+
+        val normalizedName = artistName.trim().lowercase()
+        memoryCache.get(normalizedName)?.let { return it }
+        if (failedFetches.contains(normalizedName)) return null
+
+        val (resolvedArtistId, dbCachedUrl) = withContext(Dispatchers.IO) {
+            val canonicalArtistId = musicDao.getArtistIdByNormalizedName(artistName) ?: artistId
+            val cachedUrl = musicDao.getArtistImageUrl(canonicalArtistId)
+                ?: musicDao.getArtistImageUrlByNormalizedName(artistName)
+            canonicalArtistId to cachedUrl
+        }
+        if (!dbCachedUrl.isNullOrEmpty()) {
+            val upgradedDbUrl = upgradeToHighResDeezerUrl(dbCachedUrl)
+            memoryCache.put(normalizedName, upgradedDbUrl)
+            if (upgradedDbUrl != dbCachedUrl) {
+                if (batchedDbUpdates != null) {
+                    batchedDbUpdates[resolvedArtistId] = upgradedDbUrl
+                } else {
+                    withContext(Dispatchers.IO) {
+                        musicDao.updateArtistImageUrl(resolvedArtistId, upgradedDbUrl)
+                    }
+                }
+            }
+            return upgradedDbUrl
+        }
+
+        return fetchAndCacheArtistImage(artistName, resolvedArtistId, normalizedName, batchedDbUpdates)
+    }
+
     private suspend fun fetchAndCacheArtistImage(
         artistName: String,
         artistId: Long,
-        normalizedName: String
+        normalizedName: String,
+        batchedDbUpdates: MutableMap<Long, String>? = null
     ): String? {
         fetchMutex.withLock {
             if (pendingFetches.contains(normalizedName)) {
@@ -190,8 +232,12 @@ class ArtistImageRepository @Inject constructor(
 
                     if (!imageUrl.isNullOrEmpty()) {
                         memoryCache.put(normalizedName, imageUrl)
-                        
-                        musicDao.updateArtistImageUrl(artistId, imageUrl)
+
+                        if (batchedDbUpdates != null) {
+                            batchedDbUpdates[artistId] = imageUrl
+                        } else {
+                            musicDao.updateArtistImageUrl(artistId, imageUrl)
+                        }
 
                         Timber.tag(TAG).d("Fetched and cached image for $artistName: $imageUrl")
                         imageUrl
@@ -249,14 +295,27 @@ class ArtistImageRepository @Inject constructor(
     }
 
     /**
+     * Evict in-memory caches under OS memory pressure without bumping [_folderArtworkRevision],
+     * so backgrounding or memory trimming does not trigger Room re-queries and folder rescans.
+     */
+    fun trimMemory() {
+        memoryCache.evictAll()
+        folderImageCache.evictAll()
+    }
+
+    /**
      * Folder images are kept separate from persisted third-party URLs and user overrides so
      * disabling the option (or losing image access) immediately restores the existing image.
      */
     suspend fun getFolderArtistImageUrl(artistId: Long, artistName: String): String? {
         if (artistName.isBlank() || !isFolderArtworkEnabled()) return null
+        return getFolderArtistImageUrlAssumeEnabled(artistId, artistName)
+    }
+
+    internal suspend fun getFolderArtistImageUrlAssumeEnabled(artistId: Long, artistName: String): String? {
+        if (artistName.isBlank()) return null
         return withContext(Dispatchers.IO) {
             folderLookupMutex.withLock {
-                if (!isFolderArtworkEnabled()) return@withLock null
                 val revision = _folderArtworkRevision.value
                 folderImageCache.get(artistId)?.takeIf { it.revision == revision }?.let { cached ->
                     if (cached.path == null || File(cached.path).let { it.isFile && it.canRead() }) {
@@ -268,7 +327,7 @@ class ArtistImageRepository @Inject constructor(
                     MAX_ARTIST_DIRECTORIES
                 )
                 val imagePath = FolderArtistArtUtils.findArtistImage(directories, artistName)?.absolutePath
-                if (revision != _folderArtworkRevision.value || !isFolderArtworkEnabled()) {
+                if (revision != _folderArtworkRevision.value) {
                     return@withLock null
                 }
                 folderImageCache.put(artistId, FolderImageResult(imagePath, revision))
@@ -277,7 +336,7 @@ class ArtistImageRepository @Inject constructor(
         }
     }
 
-    private suspend fun isFolderArtworkEnabled(): Boolean {
+    internal suspend fun isFolderArtworkEnabled(): Boolean {
         return userPreferencesRepository.useFolderAlbumArtFlow.first() &&
             AlbumArtUtils.canReadImageFiles(context)
     }

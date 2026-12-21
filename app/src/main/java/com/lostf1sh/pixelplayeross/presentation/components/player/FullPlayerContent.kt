@@ -28,6 +28,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.indication
+import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -147,6 +149,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.subcomps.FetchLyricsD
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.LyricsSearchUiState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.LyricsImportFailureReason
 import com.lostf1sh.pixelplayeross.utils.LyricsImportSecurity
@@ -215,7 +218,7 @@ fun FullPlayerContent(
     currentSong: Song?,
     currentPlaybackQueue: ImmutableList<Song>,
     currentQueueSourceName: String,
-    currentQueuePlaylistId: String? = null,
+    currentQueueSource: PlaybackQueueSource? = null,
     nowPlayingControls: NowPlayingControlsPreferences = NowPlayingControlsPreferences(),
     currentMediaItemIndex: Int = -1,
     isShuffleEnabled: Boolean,
@@ -251,7 +254,7 @@ fun FullPlayerContent(
     onFavoriteToggle: () -> Unit,
     onSongInfoClick: (Song) -> Unit = {},
     onEqualizerClick: () -> Unit = {},
-    onQueueSourceClick: (QueueSourceTarget) -> Unit = {}
+    onQueueSourceClick: (PlaybackQueueSource) -> Unit = {}
 ) {
     var retainedSong by remember { mutableStateOf(currentSong) }
     LaunchedEffect(currentSong?.id) {
@@ -285,10 +288,10 @@ fun FullPlayerContent(
     val isExternalOutputActive = false
     val isBluetoothEnabled = fullPlayerSlice.isBluetoothEnabled
     val bluetoothName = fullPlayerSlice.bluetoothName
-    val queueSource = remember(currentQueueSourceName, currentQueuePlaylistId, currentPlaybackQueue, song.id) {
+    val queueSource = remember(currentQueueSourceName, currentQueueSource, currentPlaybackQueue, song.id) {
         resolveQueueSource(
             queueName = currentQueueSourceName,
-            playlistId = currentQueuePlaylistId,
+            recordedSource = currentQueueSource,
             queue = currentPlaybackQueue,
             currentSong = song
         )
@@ -812,7 +815,7 @@ fun FullPlayerContent(
                                         source = queueSource,
                                         fallbackTitle = stringResource(R.string.setcat_now_playing),
                                         contentColor = LocalMaterialTheme.current.onPrimaryContainer,
-                                        onClick = if (sourceTarget != QueueSourceTarget.None) {
+                                        onClick = if (sourceTarget != null) {
                                             { onQueueSourceClick(sourceTarget) }
                                         } else {
                                             null
@@ -2045,6 +2048,7 @@ private fun PlayerProgressBarSection(
                 audioMetaLabel = displayAudioMetaLabel,
                 isHiRes = isHiRes,
                 onAudioMetaClick = onAudioInfoClick,
+                reserveChipTouchArea = showAudioFileInfo,
                 horizontalTrackInset = progressSectionHorizontalInset
             )
         }
@@ -2106,6 +2110,7 @@ private fun EfficientTimeLabels(
     audioMetaLabel: String?,
     isHiRes: Boolean,
     onAudioMetaClick: () -> Unit,
+    reserveChipTouchArea: Boolean,
     horizontalTrackInset: Dp
 ) {
     val coarsePositionMs by remember(isVisible, positionState) {
@@ -2125,13 +2130,16 @@ private fun EfficientTimeLabels(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = horizontalTrackInset)
+            // The chip's 48 dp touch area hangs below it; reserving it whenever file info is on
+            // keeps the layout still while a song's label loads.
+            .then(if (reserveChipTouchArea) Modifier.heightIn(min = ChipTouchTargetHeight) else Modifier)
     ) {
         // Match the always-LTR seek bar: elapsed under its start, duration under its end.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .align(Alignment.Center),
+                    .align(Alignment.TopCenter),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -2153,43 +2161,59 @@ private fun EfficientTimeLabels(
         if (!audioMetaLabel.isNullOrBlank()) {
             val chipDescription = stringResource(R.string.player_audio_quality_chip_cd, audioMetaLabel)
             val chipContentColor = textColor.copy(alpha = 0.96f)
-            // A plain clickable, not a clickable Surface: the 48 dp minimum touch size would
-            // push the timestamps apart.
-            Row(
+            val chipInteraction = remember { MutableInteractionSource() }
+            // The touch target is 48 dp tall and level with the timestamps at its top, so the
+            // pill keeps its small size and the timestamps stay on one line with it.
+            Box(
                 modifier = Modifier
-                    .align(Alignment.Center)
+                    .align(Alignment.TopCenter)
                     .padding(horizontal = 58.dp)
-                    .clip(CircleShape)
-                    .background(textColor.copy(alpha = 0.14f))
-                    .clickable(role = Role.Button, onClick = onAudioMetaClick)
-                    .clearAndSetSemantics { contentDescription = chipDescription }
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    .heightIn(min = ChipTouchTargetHeight)
+                    .widthIn(min = ChipTouchTargetHeight)
+                    .clickable(
+                        interactionSource = chipInteraction,
+                        indication = null,
+                        role = Role.Button,
+                        onClick = onAudioMetaClick
+                    )
+                    .clearAndSetSemantics { contentDescription = chipDescription },
+                contentAlignment = Alignment.TopCenter
             ) {
-                if (isHiRes) {
-                    Icon(
-                        imageVector = Icons.Rounded.HighQuality,
-                        contentDescription = null,
-                        tint = chipContentColor,
-                        modifier = Modifier
-                            .padding(end = 4.dp)
-                            .size(14.dp)
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(textColor.copy(alpha = 0.14f))
+                        .indication(chipInteraction, ripple())
+                        .padding(horizontal = 10.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (isHiRes) {
+                        Icon(
+                            imageVector = Icons.Rounded.HighQuality,
+                            contentDescription = null,
+                            tint = chipContentColor,
+                            modifier = Modifier
+                                .padding(end = 4.dp)
+                                .size(14.dp)
+                        )
+                    }
+                    Text(
+                        text = audioMetaLabel,
+                        color = chipContentColor,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.sp
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                Text(
-                    text = audioMetaLabel,
-                    color = chipContentColor,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
             }
         }
     }
 }
+
+private val ChipTouchTargetHeight = 48.dp
 
 @Composable
 private fun DelayedContent(

@@ -35,7 +35,7 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
 import com.lostf1sh.pixelplayeross.data.preferences.NowPlayingControlsPreferences
 import com.lostf1sh.pixelplayeross.presentation.components.player.FullPlayerContent
-import com.lostf1sh.pixelplayeross.presentation.components.player.QueueSourceTarget
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.FullPlayerVisualState
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.miniPlayerLayerOffsetXPx
 import com.lostf1sh.pixelplayeross.presentation.components.scoped.miniPlayerLayerWidthPx
@@ -61,7 +61,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
     currentQueueSourceName: String,
-    currentQueuePlaylistId: String?,
+    currentQueueSource: PlaybackQueueSource?,
     nowPlayingControls: NowPlayingControlsPreferences,
     currentSheetContentState: PlayerSheetState,
     carouselStyle: String,
@@ -79,7 +79,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     onQueueRelease: (Float, Float) -> Unit,
     onSongInfoClick: (Song) -> Unit = {},
     onEqualizerClick: () -> Unit = {},
-    onQueueSourceClick: (QueueSourceTarget) -> Unit = {}
+    onQueueSourceClick: (PlaybackQueueSource) -> Unit = {}
 ) {
     currentSong?.let { currentSongNonNull ->
         miniPlayerScheme?.let { readyScheme ->
@@ -242,7 +242,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         currentSong = currentSongNonNull,
                         currentPlaybackQueue = currentPlaybackQueue,
                         currentQueueSourceName = currentQueueSourceName,
-                        currentQueuePlaylistId = currentQueuePlaylistId,
+                        currentQueueSource = currentQueueSource,
                         nowPlayingControls = nowPlayingControls,
                         currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                         isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,
@@ -294,7 +294,7 @@ internal fun UnifiedPlayerPrewarmLayer(
     containerHeight: Dp,
     albumColorScheme: ColorScheme,
     currentQueueSourceName: String,
-    currentQueuePlaylistId: String?,
+    currentQueueSource: PlaybackQueueSource?,
     nowPlayingControls: NowPlayingControlsPreferences,
     infrequentPlayerState: StablePlayerState,
     carouselStyle: String,
@@ -342,7 +342,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                     currentSong = currentSong,
                     currentPlaybackQueue = currentPlaybackQueue,
                     currentQueueSourceName = currentQueueSourceName,
-                    currentQueuePlaylistId = currentQueuePlaylistId,
+                    currentQueueSource = currentQueueSource,
                     nowPlayingControls = nowPlayingControls,
                     currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
                     isShuffleEnabled = infrequentPlayerState.isShuffleEnabled,

@@ -9,7 +9,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavHostController
 import com.lostf1sh.pixelplayeross.data.model.Song
-import com.lostf1sh.pixelplayeross.presentation.components.player.QueueSourceTarget
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
@@ -28,7 +29,7 @@ internal data class SheetActionHandlers(
     val onNavigateToArtist: (Song) -> Unit,
     val onNavigateToGenre: (Song) -> Unit,
     val onNavigateToEqualizer: () -> Unit,
-    val onNavigateToQueueSource: (QueueSourceTarget) -> Unit
+    val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit
 )
 
 @OptIn(UnstableApi::class)
@@ -143,23 +144,28 @@ internal fun rememberSheetActionHandlers(
     }
 
     // The "Playing from" header: collapse the player, then open the page the queue came from.
-    val onNavigateToQueueSource: (QueueSourceTarget) -> Unit = remember(scope, navController) {
-        { target: QueueSourceTarget ->
-            if (target != QueueSourceTarget.None) {
-                scope.launch {
-                    sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
-                }
-                playerViewModelState.value.collapsePlayerSheet()
-                queueSheetControllerState.value.animate(false)
-                sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
+    val onNavigateToQueueSource: (PlaybackQueueSource) -> Unit = remember(scope, navController) {
+        { target: PlaybackQueueSource ->
+            scope.launch {
+                sheetMotionControllerState.value.snapCollapsed(sheetCollapsedTargetYState.value)
             }
+            playerViewModelState.value.collapsePlayerSheet()
+            queueSheetControllerState.value.animate(false)
+            sheetModalOverlayControllerState.value.updateSelectedSongForInfo(null)
             when (target) {
-                is QueueSourceTarget.Playlist -> navController.navigateSafelyReplacing(
+                is PlaybackQueueSource.Playlist -> navController.navigateSafelyReplacing(
                     route = Screen.PlaylistDetail.createRoute(target.playlistId),
                     patternToPop = Screen.PlaylistDetail.route
                 )
-                is QueueSourceTarget.Album -> scope.launch {
-                    val albumId = playerViewModelState.value.resolveIndexedAlbumId(target.albumId, target.songId)
+                // Folders open as a playlist, as from the Library's folder view.
+                is PlaybackQueueSource.Folder -> navController.navigateSafelyReplacing(
+                    route = Screen.PlaylistDetail.createRoute(
+                        PlaylistViewModel.FOLDER_PLAYLIST_PREFIX + android.net.Uri.encode(target.path)
+                    ),
+                    patternToPop = Screen.PlaylistDetail.route
+                )
+                is PlaybackQueueSource.Album -> scope.launch {
+                    val albumId = playerViewModelState.value.resolveIndexedAlbumId(target.albumId, target.songIdHint)
                     if (albumId != -1L) {
                         navController.navigateSafelyReplacing(
                             route = Screen.AlbumDetail.createRoute(albumId),
@@ -167,17 +173,16 @@ internal fun rememberSheetActionHandlers(
                         )
                     }
                 }
-                is QueueSourceTarget.Artist -> navController.navigateSafelyReplacing(
+                is PlaybackQueueSource.Artist -> navController.navigateSafelyReplacing(
                     route = Screen.ArtistDetail.createRoute(target.artistId),
                     patternToPop = Screen.ArtistDetail.route
                 )
-                is QueueSourceTarget.Genre -> navController.navigateSafelyReplacing(
+                is PlaybackQueueSource.Genre -> navController.navigateSafelyReplacing(
                     route = Screen.GenreDetail.createRoute(
                         java.net.URLEncoder.encode(target.genreName, "UTF-8")
                     ),
                     patternToPop = Screen.GenreDetail.route
                 )
-                QueueSourceTarget.None -> Unit
             }
         }
     }

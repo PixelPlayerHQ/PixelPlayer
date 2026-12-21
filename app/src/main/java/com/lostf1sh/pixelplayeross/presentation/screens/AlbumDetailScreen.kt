@@ -125,6 +125,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.subcomps.EnhancedSong
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.AlbumDetailViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.utils.GenreParser
 import com.lostf1sh.pixelplayeross.utils.formatSongCount
@@ -273,12 +274,24 @@ fun AlbumDetailScreen(
                 }
                 val onHeroShuffle: () -> Unit = {
                     if (songs.isNotEmpty()) {
-                        playerViewModel.playSongsShuffled(songs, album.title, startAtZero = true)
+                        playerViewModel.playSongsShuffled(
+                            songs,
+                            album.title,
+                            startAtZero = true,
+                            source = PlaybackQueueSource.Album(album.id)
+                        )
                     }
                 }
                 val onHeroPlay: () -> Unit = {
                     if (heroPlayState == HeroPlayState.Idle) {
-                        songs.firstOrNull()?.let { first -> playerViewModel.showAndPlaySong(first, songs) }
+                        songs.firstOrNull()?.let { first ->
+                            playerViewModel.showAndPlaySong(
+                                first,
+                                songs,
+                                album.title,
+                                source = PlaybackQueueSource.Album(album.id)
+                            )
+                        }
                     } else {
                         playerViewModel.playPause()
                     }
@@ -495,7 +508,14 @@ fun AlbumDetailScreen(
                                     playerViewModel.selectSongForInfo(song)
                                     showSongInfoBottomSheet = true
                                 },
-                                onClick = { playerViewModel.onSongListTap(song, songs) }
+                                onClick = {
+                                    playerViewModel.onSongListTap(
+                                        song,
+                                        songs,
+                                        album.title,
+                                        source = PlaybackQueueSource.Album(album.id)
+                                    )
+                                }
                             )
                         }
                     }
@@ -656,7 +676,12 @@ fun AlbumDetailScreen(
                             onPlayClick = {
                                 if (songs.isNotEmpty()) {
                                     val randomSong = songs.random()
-                                    playerViewModel.showAndPlaySong(randomSong, songs)
+                                    playerViewModel.showAndPlaySong(
+                                        randomSong,
+                                        songs,
+                                        album.title,
+                                        source = PlaybackQueueSource.Album(album.id)
+                                    )
                                 }
                             }
                         )

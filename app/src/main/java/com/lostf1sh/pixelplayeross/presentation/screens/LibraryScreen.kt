@@ -183,6 +183,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SelectionCou
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemePair
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerUiState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaybackQueueSource
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.CloudDownloadsViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistUiState
@@ -1276,7 +1277,12 @@ fun LibraryScreen(
                                         playerUiState.currentFolder?.let { folder ->
                                             val songs = folder.collectAllSongs().distinctBy { it.id }
                                             songs.firstOrNull()?.let { first ->
-                                                playerViewModel.playSongs(songs, first, folder.name)
+                                                playerViewModel.playSongs(
+                                                    songs,
+                                                    first,
+                                                    folder.name,
+                                                    source = PlaybackQueueSource.Folder(folder.path)
+                                                )
                                             }
                                         }
                                     }
@@ -1728,7 +1734,10 @@ fun LibraryScreen(
                                                 playerViewModel.onSongListTap(
                                                     song,
                                                     queue,
-                                                    currentFolder?.name ?: defaultFolderName
+                                                    currentFolder?.name ?: defaultFolderName,
+                                                    source = currentFolder?.let {
+                                                        PlaybackQueueSource.Folder(it.path)
+                                                    }
                                                 )
                                             },
                                             onMoreOptionsClick = stableOnMoreOptionsClick,

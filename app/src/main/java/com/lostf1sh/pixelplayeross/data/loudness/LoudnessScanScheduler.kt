@@ -1,0 +1,92 @@
+package com.lostf1sh.pixelplayeross.data.loudness
+
+import androidx.work.Constraints
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.di.AppScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** A running scan: [done] of [total] songs checked. */
+data class LoudnessScanProgress(val done: Int, val total: Int) {
+    val fraction: Float get() = if (total <= 0) 0f else (done.toFloat() / total).coerceIn(0f, 1f)
+}
+
+/**
+ * Keeps the loudness scan in step with "Analyze loudness of untagged songs": a daily run while
+ * charging when it is on, nothing when it is off (including after a backup restore flips it).
+ */
+@Singleton
+class LoudnessScanScheduler @Inject constructor(
+    private val workManager: WorkManager,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    @AppScope private val scope: CoroutineScope,
+) {
+    private val started = AtomicBoolean(false)
+
+    fun start() {
+        if (!started.compareAndSet(false, true)) return
+        scope.launch {
+            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+                if (enabled) {
+                    workManager.enqueueUniquePeriodicWork(
+                        PERIODIC_WORK_NAME,
+                        ExistingPeriodicWorkPolicy.KEEP,
+                        PeriodicWorkRequestBuilder<LoudnessScanWorker>(1, TimeUnit.DAYS)
+                            .setConstraints(
+                                Constraints.Builder()
+                                    .setRequiresCharging(true)
+                                    .setRequiresBatteryNotLow(true)
+                                    .build()
+                            )
+                            .build()
+                    )
+                } else {
+                    workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
+                    workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
+                }
+            }
+        }
+    }
+
+    /** Starts a scan now, without waiting for the charger. A running scan is left alone. */
+    fun scanNow() {
+        workManager.enqueueUniqueWork(
+            IMMEDIATE_WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<LoudnessScanWorker>()
+                .setConstraints(Constraints.Builder().setRequiresBatteryNotLow(true).build())
+                .build()
+        )
+    }
+
+    /** Progress of whichever scan is running, or null when none is. */
+    val progress: Flow<LoudnessScanProgress?> = combine(
+        workManager.getWorkInfosForUniqueWorkFlow(IMMEDIATE_WORK_NAME),
+        workManager.getWorkInfosForUniqueWorkFlow(PERIODIC_WORK_NAME),
+    ) { immediate, periodic ->
+        (immediate + periodic).firstOrNull { it.state == WorkInfo.State.RUNNING }?.let { info ->
+            LoudnessScanProgress(
+                done = info.progress.getInt(LoudnessScanWorker.KEY_DONE, 0),
+                total = info.progress.getInt(LoudnessScanWorker.KEY_TOTAL, 0),
+            )
+        }
+    }.distinctUntilChanged()
+
+    private companion object {
+        const val PERIODIC_WORK_NAME = "loudness_scan_periodic"
+        const val IMMEDIATE_WORK_NAME = "loudness_scan_now"
+    }
+}

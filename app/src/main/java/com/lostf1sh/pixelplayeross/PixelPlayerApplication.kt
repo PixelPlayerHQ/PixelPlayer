@@ -83,6 +83,9 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     @Inject
     lateinit var songMetadataEditor: dagger.Lazy<SongMetadataEditor>
 
+    @Inject
+    lateinit var loudnessScanScheduler: dagger.Lazy<com.lostf1sh.pixelplayeross.data.loudness.LoudnessScanScheduler>
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
@@ -146,6 +149,8 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         m3uSyncCoordinator.get().start()
 
         updateCheckScheduler.get().start()
+
+        loudnessScanScheduler.get().start()
 
         advancedPerformanceDiagnosticsController.get().start(startupScope)
 

@@ -134,13 +134,12 @@ internal fun ScreenSurface(
     ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
 
     val motionRole = screenMotion?.role(myEntry?.id)
-    val entryStillOnStack = navController.currentBackStack.value.any { it.id == myEntry?.id }
-        .also { _ -> currentBackStackEntry }
     val isTopEntry = (navController.currentBackStackEntry?.id == myEntry?.id).also { _ -> currentBackStackEntry }
-    // A back gesture is committed once the stack pops: the leaving entry is gone from the stack and
-    // the one behind becomes the top. A cancelled gesture does neither, so it simply seeks back.
+    // A back gesture is committed once the stack pops: the leaving entry, the top until then, stops
+    // being the top and the one behind takes its place. A cancelled gesture does neither, so it
+    // simply seeks back.
     val popCommitted = when (motionRole) {
-        ScreenMotionRole.Dismiss -> !entryStillOnStack
+        ScreenMotionRole.Dismiss -> !isTopEntry
         ScreenMotionRole.Return -> isTopEntry
         else -> false
     }

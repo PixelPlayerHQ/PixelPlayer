@@ -322,6 +322,7 @@ internal fun isOffloadRecoverableError(errorCode: Int): Boolean = when (errorCod
  * disconnect or an audioserver restart) that rebuilding the player at the same position can
  * recover from.
  */
+@OptIn(UnstableApi::class)
 internal fun isTransientAudioTrackRecoverableError(error: PlaybackException): Boolean {
     val cause = error.cause
     if (cause is AudioSink.WriteException && cause.isRecoverable) return true

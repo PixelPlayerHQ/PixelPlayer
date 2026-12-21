@@ -445,6 +445,53 @@ class MusicDaoTest {
         assertEquals(albumArtists, musicDao.getArtistsPageByAlbumArtist(allowed, true, 0, sort, 100, 0, minTracks = 3))
     }
 
+    @Test
+    fun songsForArtist_unionsTrackAndAlbumArtistRolesWithoutDuplicates() = runTest {
+        // Issues #292/#299: A is a track artist on B's album, a guest on another B track and
+        // primary on a track with no cross-ref row; C only exists as a compilation album
+        // artist. Every role must surface the song, exactly once.
+        val songs = listOf(
+            createSongEntity(1, "Alpha Guest", "Artist A", "Album", "/music/1.mp3", artistId = 101)
+                .copy(albumArtistId = 102),
+            createSongEntity(2, "Bravo Own", "Artist B", "Album", "/music/2.mp3", artistId = 102)
+                .copy(albumArtistId = 102),
+            createSongEntity(3, "Charlie Feature", "Artist B", "Album", "/music/3.mp3", artistId = 102)
+                .copy(albumArtistId = 102),
+            createSongEntity(4, "Delta Compilation", "Artist B", "Album", "/music/4.mp3", artistId = 102)
+                .copy(albumArtistId = 103),
+            createSongEntity(5, "Echo Unrelated", "Artist D", "Album", "/music/5.mp3", artistId = 104)
+                .copy(albumArtistId = 104),
+            createSongEntity(6, "Foxtrot No CrossRef", "Artist A", "Album", "/music/6.mp3", artistId = 101)
+                .copy(albumArtistId = 102)
+        )
+        musicDao.insertMusicData(
+            songs = songs,
+            albums = listOf(createAlbumEntity(201L, "Album")),
+            artists = listOf(
+                createArtistEntity(101L, "Artist A"),
+                createArtistEntity(102L, "Artist B"),
+                createArtistEntity(103L, "Various Artists"),
+                createArtistEntity(104L, "Artist D")
+            )
+        )
+        musicDao.insertSongArtistCrossRefs(
+            listOf(
+                SongArtistCrossRef(songId = 1L, artistId = 101L, isPrimary = true),
+                SongArtistCrossRef(songId = 2L, artistId = 102L, isPrimary = true),
+                SongArtistCrossRef(songId = 3L, artistId = 102L, isPrimary = true),
+                SongArtistCrossRef(songId = 3L, artistId = 101L, isPrimary = false),
+                SongArtistCrossRef(songId = 4L, artistId = 102L, isPrimary = true),
+                SongArtistCrossRef(songId = 5L, artistId = 104L, isPrimary = true)
+            )
+        )
+
+        assertEquals(listOf(1L, 3L, 6L), musicDao.getSongsForArtist(101L).first().map(SongEntity::id))
+        assertEquals(listOf(1L, 2L, 3L, 4L, 6L), musicDao.getSongsForArtist(102L).first().map(SongEntity::id))
+        assertEquals(listOf(4L), musicDao.getSongsForArtist(103L).first().map(SongEntity::id))
+        assertEquals(listOf(5L), musicDao.getSongsForArtist(104L).first().map(SongEntity::id))
+        assertEquals(listOf(1L, 3L, 6L), musicDao.getSongsForArtistList(101L).map(SongEntity::id))
+    }
+
     private suspend fun PagingSource<Int, ArtistEntity>.loadArtists(): List<ArtistEntity> {
         val result = load(PagingSource.LoadParams.Refresh(key = null, loadSize = 100, placeholdersEnabled = false))
         return (result as PagingSource.LoadResult.Page<Int, ArtistEntity>).data

@@ -578,6 +578,24 @@ class MusicRepositoryImplTest {
         }
     }
 
+    @Test
+    fun `getSongsForArtist ignores group by album artist setting`() = runTest {
+        // Issues #292/#299: with the setting on, the artist page used to filter by album
+        // artist only. The DAO union query backs the page in both modes now.
+        every { mockUserPreferencesRepository.groupByAlbumArtistFlow } returns flowOf(true)
+        every { mockMusicDao.getSongsForArtist(101L) } returns flowOf(
+            listOf(
+                createSongEntity(1L, "Guest Track", "Artist 1", "Pop", "/music/1.mp3", "/music"),
+                createSongEntity(2L, "Own Track", "Artist 1", "Pop", "/music/2.mp3", "/music")
+            )
+        )
+
+        val songs = musicRepository.getSongsForArtist(101L).first()
+
+        assertEquals(listOf("1", "2"), songs.map { it.id })
+        verify(exactly = 1) { mockMusicDao.getSongsForArtist(101L) }
+    }
+
     private fun createSongEntity(
         id: Long,
         title: String,

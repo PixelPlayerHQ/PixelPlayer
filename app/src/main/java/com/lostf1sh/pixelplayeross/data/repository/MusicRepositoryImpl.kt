@@ -554,17 +554,13 @@ class MusicRepositoryImpl @Inject constructor(
             .flowOn(Dispatchers.IO)
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun getSongsForArtist(artistId: Long): Flow<List<Song>> {
-        return userPreferencesRepository.groupByAlbumArtistFlow.flatMapLatest { groupByAlbumArtist ->
-            if (groupByAlbumArtist) {
-                musicDao.getSongsForArtistByAlbumArtist(artistId)
-            } else {
-                musicDao.getSongsForArtist(artistId)
-            }
-        }.map { entities ->
-            entities.map { it.toSong() }
-        }.flowOn(Dispatchers.IO)
+        // "Group by Album Artist" only collapses the Artists tab; an artist's songs are the
+        // union of their track-artist and album-artist songs in both modes (issues #292/#299).
+        return musicDao.getSongsForArtist(artistId)
+            .map { entities ->
+                entities.map { it.toSong() }
+            }.flowOn(Dispatchers.IO)
     }
 
     override suspend fun getAllUniqueAudioDirectories(): Set<String> = withContext(Dispatchers.IO) {

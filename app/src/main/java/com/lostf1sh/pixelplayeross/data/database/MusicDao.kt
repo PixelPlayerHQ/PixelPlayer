@@ -1843,36 +1843,43 @@ interface MusicDao {
     suspend fun getArtistsForSongList(songId: Long): List<ArtistEntity>
 
     /**
-     * Get all songs for a specific artist using the junction table.
+     * Get all songs for a specific artist: every song the artist takes part in, whether as a
+     * track artist (junction table, or the primary [SongEntity.artistId] when no cross-ref row
+     * exists) or as the effective album artist ([SongEntity.albumArtistId]).
+     *
+     * The union is deliberate and independent of "Group by Album Artist", which only collapses
+     * the Artists tab. Filtering by album artist alone made the detail screen empty for a track
+     * artist who is nobody's album artist, and hid guest tracks of an artist who is both
+     * (issues #292/#299); filtering by the junction table alone made album-artist-only entries
+     * such as "Various Artists" empty. UNION deduplicates songs matched through several roles.
+     * Each branch resolves through an index (artist_id, album_artist_id, cross-ref artist_id)
+     * and CROSS JOIN keeps SQLite from scanning every song, as in [getLocalArtistDirectories].
      */
     @Query("""
-        SELECT songs.* FROM songs
-        INNER JOIN song_artist_cross_ref ON songs.id = song_artist_cross_ref.song_id
-        WHERE song_artist_cross_ref.artist_id = :artistId
+        SELECT songs.* FROM (
+            SELECT id AS song_id FROM songs WHERE artist_id = :artistId
+            UNION
+            SELECT id AS song_id FROM songs WHERE album_artist_id = :artistId
+            UNION
+            SELECT song_id FROM song_artist_cross_ref WHERE artist_id = :artistId
+        ) AS artist_songs
+        CROSS JOIN songs ON songs.id = artist_songs.song_id
         ORDER BY songs.title ASC
     """)
     fun getSongsForArtist(artistId: Long): Flow<List<SongEntity>>
 
     /**
-     * Album-artist variant of [getSongsForArtist]: every song whose effective album artist is
-     * [artistId]. Used by the artist detail screen when "Group by Album Artist" is on so the
-     * detail view stays consistent with the collapsed Artists tab (tapping "Various Artists"
-     * shows the compilation tracks rather than an empty screen).
+     * Get all songs for a specific artist (one-shot). Same union as [getSongsForArtist].
      */
     @Query("""
-        SELECT * FROM songs
-        WHERE album_artist_id = :artistId
-        ORDER BY title ASC
-    """)
-    fun getSongsForArtistByAlbumArtist(artistId: Long): Flow<List<SongEntity>>
-
-    /**
-     * Get all songs for a specific artist (one-shot).
-     */
-    @Query("""
-        SELECT songs.* FROM songs
-        INNER JOIN song_artist_cross_ref ON songs.id = song_artist_cross_ref.song_id
-        WHERE song_artist_cross_ref.artist_id = :artistId
+        SELECT songs.* FROM (
+            SELECT id AS song_id FROM songs WHERE artist_id = :artistId
+            UNION
+            SELECT id AS song_id FROM songs WHERE album_artist_id = :artistId
+            UNION
+            SELECT song_id FROM song_artist_cross_ref WHERE artist_id = :artistId
+        ) AS artist_songs
+        CROSS JOIN songs ON songs.id = artist_songs.song_id
         ORDER BY songs.title ASC
     """)
     suspend fun getSongsForArtistList(artistId: Long): List<SongEntity>

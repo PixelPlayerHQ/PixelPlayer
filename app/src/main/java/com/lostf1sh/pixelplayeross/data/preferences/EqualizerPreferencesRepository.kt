@@ -1,12 +1,14 @@
 package com.lostf1sh.pixelplayeross.data.preferences
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
+import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistEqAssignments
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -37,6 +39,12 @@ class EqualizerPreferencesRepository @Inject constructor(
         val VIEW_MODE = stringPreferencesKey("equalizer_view_mode")
         val CUSTOM_PRESETS = stringPreferencesKey("custom_presets_json")
         val PINNED_PRESETS = stringPreferencesKey("pinned_presets_json")
+        val PLAYLIST_EQ_PRESETS = stringPreferencesKey(PLAYLIST_EQ_PRESETS_KEY)
+    }
+
+    companion object {
+        /** Playlist id to assigned preset name, as JSON. */
+        const val PLAYLIST_EQ_PRESETS_KEY = "playlist_eq_presets_json"
     }
 
     val equalizerViewModeFlow: Flow<UserPreferencesRepository.EqualizerViewMode> = dataStore.data.map { preferences ->
@@ -115,16 +123,51 @@ class EqualizerPreferencesRepository @Inject constructor(
         preferences[Keys.LOUDNESS_DISMISSED] ?: false
     }
 
-    val customPresetsFlow: Flow<List<EqualizerPreset>> = dataStore.data.map { preferences ->
-        val jsonString = preferences[Keys.CUSTOM_PRESETS]
-        if (jsonString != null) {
-            try {
-                json.decodeFromString<List<EqualizerPreset>>(jsonString)
-            } catch (_: Exception) {
-                emptyList()
-            }
-        } else {
+    val customPresetsFlow: Flow<List<EqualizerPreset>> = dataStore.data.map(::decodeCustomPresets)
+
+    /** Playlist preset assignments with the saved presets they resolve against, from one revision. */
+    val playlistEqAssignmentsFlow: Flow<PlaylistEqAssignments> = dataStore.data.map { preferences ->
+        PlaylistEqAssignments(decodePlaylistEqPresets(preferences), decodeCustomPresets(preferences))
+    }
+
+    private fun decodeCustomPresets(preferences: Preferences): List<EqualizerPreset> {
+        val jsonString = preferences[Keys.CUSTOM_PRESETS] ?: return emptyList()
+        return try {
+            json.decodeFromString<List<EqualizerPreset>>(jsonString)
+        } catch (_: Exception) {
             emptyList()
+        }
+    }
+
+    private fun decodePlaylistEqPresets(preferences: Preferences): Map<String, String> {
+        val jsonString = preferences[Keys.PLAYLIST_EQ_PRESETS] ?: return emptyMap()
+        return try {
+            json.decodeFromString<Map<String, String>>(jsonString)
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    // Read-modify-write inside the caller's edit so concurrent updates cannot drop each other.
+    private fun MutablePreferences.editPlaylistEqPresets(
+        transform: (Map<String, String>) -> Map<String, String>
+    ) {
+        val current = decodePlaylistEqPresets(this)
+        val updated = transform(current)
+        if (updated == current) return
+        if (updated.isEmpty()) {
+            remove(Keys.PLAYLIST_EQ_PRESETS)
+        } else {
+            this[Keys.PLAYLIST_EQ_PRESETS] = json.encodeToString(updated)
+        }
+    }
+
+    /** Sets (or with null clears) the preset that plays instead of the user's curve in [playlistId]. */
+    suspend fun setPlaylistEqPreset(playlistId: String, presetName: String?) {
+        dataStore.edit { preferences ->
+            preferences.editPlaylistEqPresets { presets ->
+                if (presetName == null) presets - playlistId else presets + (playlistId to presetName)
+            }
         }
     }
 
@@ -226,10 +269,10 @@ class EqualizerPreferencesRepository @Inject constructor(
     }
 
     suspend fun deleteCustomPreset(presetName: String) {
-        val current = customPresetsFlow.first().toMutableList()
-        current.removeAll { it.name == presetName }
         dataStore.edit { preferences ->
+            val current = decodeCustomPresets(preferences).filter { it.name != presetName }
             preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current)
+            preferences.editPlaylistEqPresets { presets -> presets.filterValues { it != presetName } }
         }
 
         val pinned = pinnedPresetsFlow.first().toMutableList()
@@ -246,6 +289,9 @@ class EqualizerPreferencesRepository @Inject constructor(
         current[index] = current[index].copy(name = newName, displayName = newName)
         dataStore.edit { preferences ->
             preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(current)
+            preferences.editPlaylistEqPresets { presets ->
+                presets.mapValues { (_, name) -> if (name == oldName) newName else name }
+            }
         }
 
         val pinned = pinnedPresetsFlow.first().toMutableList()

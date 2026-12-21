@@ -77,6 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerManager
+import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistEqController
 import com.lostf1sh.pixelplayeross.data.equalizer.ExternalAudioEffectSession
 import com.lostf1sh.pixelplayeross.data.model.WidgetThemeColors
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtColorAccuracy
@@ -193,6 +194,8 @@ class MusicService : MediaSessionService() {
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var equalizerManager: EqualizerManager
+    @Inject
+    lateinit var playlistEqController: PlaylistEqController
     @Inject
     lateinit var externalAudioEffectSession: ExternalAudioEffectSession
     @Inject
@@ -451,6 +454,7 @@ class MusicService : MediaSessionService() {
         registerHeadsetReconnectMonitor()
 
         serviceScope.launch { equalizerManager.restoreFromPreferences() }
+        playlistEqController.initialize()
 
         serviceScope.launch {
             engine.activeAudioSessionId.collect { sessionId ->
@@ -1003,6 +1007,7 @@ class MusicService : MediaSessionService() {
             mediaSession = null
         }
         externalAudioEffectSession.close()
+        playlistEqController.release()
         engine.release()
         controller.release()
         serviceScope.cancel()

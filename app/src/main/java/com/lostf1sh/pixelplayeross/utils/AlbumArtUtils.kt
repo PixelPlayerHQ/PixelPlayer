@@ -13,6 +13,8 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
 import com.lostf1sh.pixelplayeross.data.diagnostics.PerformanceMetrics
+import com.lostf1sh.pixelplayeross.data.image.RemoteArtworkCache
+import com.lostf1sh.pixelplayeross.data.media.AudioMetadataArtwork
 import com.lostf1sh.pixelplayeross.data.media.AudioMetadataReader
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import kotlinx.coroutines.CancellationException
@@ -286,6 +288,19 @@ object AlbumArtUtils {
             }
         }
         return null
+    }
+
+    /**
+     * The original cover bytes of the audio file at [filePath], for export: not the bounded display
+     * cache. Folder covers win when enabled, mirroring [ensureAlbumArtCachedFile]. The MIME type is
+     * read from the image signature, or null when it isn't recognized.
+     */
+    fun readOriginalAlbumArt(appContext: Context, filePath: String): AudioMetadataArtwork? {
+        if (filePath.isBlank() || !File(filePath).exists()) return null
+        val bytes = readExternalAlbumArtBytes(filePath, isFolderAlbumArtEnabled(appContext))
+            ?: extractEmbeddedAlbumArtBytesInternal(filePath)
+            ?: return null
+        return AudioMetadataArtwork(bytes, RemoteArtworkCache.imageMimeType(bytes))
     }
 
     fun openArtworkInputStream(

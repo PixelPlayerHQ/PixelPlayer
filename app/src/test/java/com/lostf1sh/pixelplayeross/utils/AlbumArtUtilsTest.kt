@@ -322,4 +322,77 @@ class AlbumArtUtilsTest {
             root.deleteRecursively()
         }
     }
+
+    private fun mockEmbeddedPicture(bytes: ByteArray?): MediaMetadataRetriever {
+        val retriever = mockk<MediaMetadataRetriever>(relaxed = true)
+        mockkObject(MediaMetadataRetrieverPool, AudioMetadataReader)
+        every { MediaMetadataRetrieverPool.acquire() } returns retriever
+        every { MediaMetadataRetrieverPool.release(any()) } returns Unit
+        every { retriever.embeddedPicture } returns bytes
+        every { AudioMetadataReader.read(any()) } returns null
+        return retriever
+    }
+
+    @Test
+    fun readOriginalAlbumArt_prefersFolderCoverOriginalBytesWhenEnabled() {
+        val root = createTempDirectory("album-art-test").toFile()
+        try {
+            val albumDir = root.resolve("Some Album").apply { mkdirs() }
+            val songFile = albumDir.resolve("Song.mp3").apply { writeBytes(byteArrayOf(1)) }
+            // A leading 7 decodes; the rest proves the exact original bytes come back.
+            val coverBytes = ByteArray(4096) { index -> if (index == 0) 7 else (index % 251).toByte() }
+            albumDir.resolve("cover.jpg").writeBytes(coverBytes)
+            val retriever = mockEmbeddedPicture(PNG_SIGNATURE)
+            AlbumArtUtils.setFolderAlbumArtPreference(true)
+
+            val artwork = AlbumArtUtils.readOriginalAlbumArt(mockk<Context>(), songFile.path)
+
+            assertThat(artwork?.bytes).isEqualTo(coverBytes)
+            verify(exactly = 0) { retriever.embeddedPicture }
+        } finally {
+            AlbumArtUtils.setFolderAlbumArtPreference(false)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun readOriginalAlbumArt_usesEmbeddedArtWhenFolderCoverIsNotReadable() {
+        val root = createTempDirectory("album-art-test").toFile()
+        try {
+            val albumDir = root.resolve("Some Album").apply { mkdirs() }
+            val songFile = albumDir.resolve("Song.mp3").apply { writeBytes(byteArrayOf(1)) }
+            albumDir.resolve("cover.jpg").writeBytes(ByteArray(2048) { 7 })
+            every { ContextCompat.checkSelfPermission(any(), any()) } returns PackageManager.PERMISSION_DENIED
+            mockEmbeddedPicture(PNG_SIGNATURE)
+            AlbumArtUtils.setFolderAlbumArtPreference(true)
+
+            val artwork = AlbumArtUtils.readOriginalAlbumArt(mockk<Context>(), songFile.path)
+
+            assertThat(artwork?.bytes).isEqualTo(PNG_SIGNATURE)
+            assertThat(artwork?.mimeType).isEqualTo("image/png")
+        } finally {
+            AlbumArtUtils.setFolderAlbumArtPreference(false)
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun readOriginalAlbumArt_returnsNullWithoutArtwork() {
+        val root = createTempDirectory("album-art-test").toFile()
+        try {
+            val songFile = root.resolve("Song.mp3").apply { writeBytes(byteArrayOf(1)) }
+            mockEmbeddedPicture(null)
+            AlbumArtUtils.setFolderAlbumArtPreference(false)
+
+            assertThat(AlbumArtUtils.readOriginalAlbumArt(mockk<Context>(), songFile.path)).isNull()
+            assertThat(AlbumArtUtils.readOriginalAlbumArt(mockk<Context>(), "")).isNull()
+            assertThat(AlbumArtUtils.readOriginalAlbumArt(mockk<Context>(), root.resolve("missing.mp3").path)).isNull()
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    private companion object {
+        val PNG_SIGNATURE = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+    }
 }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Metadata editor: cover art export -->
+    <string name="edit_song_export_cover_art">Export cover art</string>
+    <string name="edit_song_cover_art_exported">Cover art exported</string>
+    <string name="edit_song_cover_art_export_failed">Could not export cover art</string>
+    <string name="edit_song_no_cover_art_to_export">No cover art to export</string>
+</resources>

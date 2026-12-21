@@ -1,10 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.components.player
 
 import androidx.compose.animation.core.AnimationSpec
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -29,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -38,9 +34,9 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.preferences.PlayPauseShapeStyle
 import com.lostf1sh.pixelplayeross.presentation.components.LocalMaterialTheme
 import kotlinx.coroutines.delay
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
 
 private enum class PlaybackButtonType { NONE, PREVIOUS, PLAY_PAUSE, NEXT }
@@ -59,8 +55,8 @@ fun AnimatedPlaybackControls(
     compressionWeight: Float = 0.65f,
     pressAnimationSpec: AnimationSpec<Float>,
     releaseDelay: Long = 220L,
-    playPauseCornerPlaying: Dp = 60.dp,
-    playPauseCornerPaused: Dp = 26.dp,
+    playPauseShapeStyle: PlayPauseShapeStyle = PlayPauseShapeStyle.DEFAULT,
+    spinAllowed: Boolean = false,
     colorOtherButtons: Color = LocalMaterialTheme.current.secondaryContainer,
     colorPlayPause: Color = LocalMaterialTheme.current.primary,
     tintPlayPauseIcon: Color = LocalMaterialTheme.current.onPrimary,
@@ -169,46 +165,25 @@ fun AnimatedPlaybackControls(
                 )
             }
 
-            val playCorner by animateDpAsState(
-                targetValue = if (!playPauseVisualState) playPauseCornerPlaying else playPauseCornerPaused,
-                animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
-                label = "playCorner"
+            // The container morphs pill (paused) ↔ rounded square / cookie (playing) in the
+            // draw phase, so neither the morph nor the press stretch recomposes the controls.
+            PlayPauseMorphButton(
+                isPlaying = playPauseVisualState,
+                onClick = {
+                    lastClicked = PlaybackButtonType.PLAY_PAUSE
+                    playPauseVisualState = !playPauseVisualState
+                    // A state held back by a skip predates this tap.
+                    pendingPlayPauseState = null
+                    playPauseTapCount++
+                    hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onPlayPause()
+                },
+                containerColor = colorPlayPause,
+                contentColor = tintPlayPauseIcon,
+                iconSize = playPauseIconSize,
+                shapeStyle = playPauseShapeStyle,
+                spinAllowed = spinAllowed
             )
-            Box(
-                modifier = Modifier
-                    // Read the animated corner in the draw phase so the play/pause morph
-                    // doesn't recompose the controls on every frame.
-                    .graphicsLayer {
-                        clip = true
-                        shape = AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = playCorner,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusBL = playCorner,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusTR = playCorner,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusBR = playCorner,
-                            smoothnessAsPercentBR = 60
-                        )
-                    }
-                    .background(colorPlayPause)
-                    .clickable {
-                        lastClicked = PlaybackButtonType.PLAY_PAUSE
-                        playPauseVisualState = !playPauseVisualState
-                        // A state held back by a skip predates this tap.
-                        pendingPlayPauseState = null
-                        playPauseTapCount++
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onPlayPause()
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                MorphingPlayPauseIcon(
-                    isPlaying = playPauseVisualState,
-                    tint = tintPlayPauseIcon,
-                    size = playPauseIconSize
-                )
-            }
 
             Box(
                 modifier = Modifier

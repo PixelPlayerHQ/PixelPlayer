@@ -19,6 +19,9 @@ import com.lostf1sh.pixelplayeross.data.preferences.AppLanguage
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
 import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.data.preferences.MiniPlayerProgressStyle
+import com.lostf1sh.pixelplayeross.data.preferences.NowPlayingControlsPreferences
+import com.lostf1sh.pixelplayeross.data.preferences.PlayPauseShapeStyle
 import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
@@ -126,6 +129,7 @@ data class SettingsUiState(
     val albumArtCacheLimitMb: Int = 200,
     val tapBackgroundClosesPlayer: Boolean = false,
     val miniPlayerSwipeToSkip: Boolean = false,
+    val nowPlayingControls: NowPlayingControlsPreferences = NowPlayingControlsPreferences(),
     val autoplayOnSkip: Boolean = true,
     val circularQueuePlayback: Boolean = false,
     val keepPlayingSimilarSongs: Boolean = false,
@@ -590,6 +594,12 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.miniPlayerSwipeToSkipFlow.collect { enabled ->
                 _uiState.update { it.copy(miniPlayerSwipeToSkip = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.nowPlayingControlsFlow.collect { controls ->
+                _uiState.update { it.copy(nowPlayingControls = controls) }
             }
         }
 
@@ -1384,6 +1394,24 @@ class SettingsViewModel @Inject constructor(
     fun setMiniPlayerSwipeToSkip(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setMiniPlayerSwipeToSkip(enabled)
+        }
+    }
+
+    fun setMiniPlayerProgressStyle(style: MiniPlayerProgressStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setMiniPlayerProgressStyle(style)
+        }
+    }
+
+    fun setPlayPauseShapeStyle(style: PlayPauseShapeStyle) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayPauseShapeStyle(style)
+        }
+    }
+
+    fun setCoverDoubleTapSeek(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setCoverDoubleTapSeek(enabled)
         }
     }
 

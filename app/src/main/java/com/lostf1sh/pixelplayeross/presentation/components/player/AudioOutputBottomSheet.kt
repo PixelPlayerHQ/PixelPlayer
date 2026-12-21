@@ -245,7 +245,7 @@ private fun openSystemOutputSwitcher(context: Context) {
     }
 }
 
-private fun AudioOutputKind.icon(): ImageVector = when (this) {
+internal fun AudioOutputKind.icon(): ImageVector = when (this) {
     AudioOutputKind.PhoneSpeaker -> Icons.Rounded.PhoneAndroid
     AudioOutputKind.Wired -> Icons.Rounded.Headphones
     AudioOutputKind.Usb -> Icons.Rounded.Usb

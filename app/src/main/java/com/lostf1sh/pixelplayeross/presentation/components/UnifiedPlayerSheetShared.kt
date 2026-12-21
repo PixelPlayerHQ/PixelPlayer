@@ -18,19 +18,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularWavyProgressIndicator
-import com.lostf1sh.pixelplayeross.presentation.components.player.MorphingPlayPauseIcon
+import com.lostf1sh.pixelplayeross.presentation.components.player.PlayPauseMorphButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.getValue
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -40,6 +37,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size as GeometrySize
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -52,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import coil.size.Size
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.MiniPlayerProgressStyle
+import com.lostf1sh.pixelplayeross.data.preferences.PlayPauseShapeStyle
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 
 internal val LocalMaterialTheme = staticCompositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
@@ -76,25 +83,52 @@ internal fun MiniPlayerContentInternal(
     onPrevious: () -> Unit,
     onNext: () -> Unit,
     modifier: Modifier = Modifier,
-    canScroll: Boolean = true
+    canScroll: Boolean = true,
+    progressStyle: MiniPlayerProgressStyle = MiniPlayerProgressStyle.OFF,
+    progressFractionProvider: () -> Float = { 0f },
+    playPauseShapeStyle: PlayPauseShapeStyle = PlayPauseShapeStyle.DEFAULT,
+    isVisible: Boolean = true
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val controlsEnabled = !isOutputConnecting && !isPreparingPlayback
 
     val previousInteraction = remember { MutableInteractionSource() }
-    val playPauseInteraction = remember { MutableInteractionSource() }
     val nextInteraction = remember { MutableInteractionSource() }
     val miniPlayerIndication = remember { ripple(bounded = false) }
+    val progressColor = LocalMaterialTheme.current.primary
+    val progressTrackColor = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.14f)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(MiniPlayerHeight)
+            // Progress is read only while drawing: a position tick redraws the mini player
+            // without recomposing or relaying it out.
+            .then(
+                when (progressStyle) {
+                    MiniPlayerProgressStyle.FILL -> Modifier.drawBehind {
+                        drawProgressFill(progressFractionProvider(), progressColor.copy(alpha = 0.16f))
+                    }
+                    MiniPlayerProgressStyle.LINE -> Modifier.drawBehind {
+                        drawProgressLine(progressFractionProvider(), progressColor, progressTrackColor)
+                    }
+                    MiniPlayerProgressStyle.RING, MiniPlayerProgressStyle.OFF -> Modifier
+                }
+            )
             .padding(start = 10.dp, end = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val albumArtModel = song.albumArtUriString?.takeIf { it.isNotBlank() }
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            modifier = if (progressStyle == MiniPlayerProgressStyle.RING) {
+                Modifier.drawBehind {
+                    drawProgressRing(progressFractionProvider(), progressColor, progressTrackColor)
+                }
+            } else {
+                Modifier
+            },
+            contentAlignment = Alignment.Center
+        ) {
             key(song.id) {
                 SmartImage(
                     model = albumArtModel,
@@ -183,32 +217,20 @@ internal fun MiniPlayerContentInternal(
 
                 Spacer(modifier = Modifier.width(8.dp))
 
-                val playPauseCorner by animateDpAsState(
-                    targetValue = if (isPlaying) 10.dp else 18.dp,
-                    animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                    label = "MiniPlayerPlayPauseCorner"
+                PlayPauseMorphButton(
+                    isPlaying = isPlaying,
+                    onClick = {
+                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onPlayPause()
+                    },
+                    containerColor = LocalMaterialTheme.current.primary,
+                    contentColor = LocalMaterialTheme.current.onPrimary,
+                    iconSize = 22.dp,
+                    shapeStyle = playPauseShapeStyle,
+                    enabled = controlsEnabled,
+                    spinAllowed = isVisible,
+                    modifier = Modifier.size(36.dp)
                 )
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(playPauseCorner))
-                        .background(LocalMaterialTheme.current.primary)
-                        .clickable(
-                            interactionSource = playPauseInteraction,
-                            indication = miniPlayerIndication,
-                            enabled = controlsEnabled
-                        ) {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onPlayPause()
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    MorphingPlayPauseIcon(
-                        isPlaying = isPlaying,
-                        tint = LocalMaterialTheme.current.onPrimary,
-                        size = 22.dp
-                    )
-                }
 
                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -235,3 +257,53 @@ internal fun MiniPlayerContentInternal(
         }
     }
 }
+
+private fun DrawScope.progressWidth(fraction: Float): Float = size.width * fraction.coerceIn(0f, 1f)
+
+/** Tonal fill growing from the start edge behind the mini player content. */
+private fun DrawScope.drawProgressFill(fraction: Float, color: Color) {
+    val width = progressWidth(fraction)
+    if (width <= 0f) return
+    val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+    drawRect(color = color, topLeft = Offset(left, 0f), size = GeometrySize(width, size.height))
+}
+
+/** Thin rounded progress line inset along the bottom edge. */
+private fun DrawScope.drawProgressLine(fraction: Float, color: Color, trackColor: Color) {
+    val thickness = MiniPlayerProgressLineThickness.toPx()
+    val inset = MiniPlayerProgressLineInset.toPx()
+    val trackWidth = (size.width - inset * 2f).coerceAtLeast(0f)
+    val top = size.height - thickness - MiniPlayerProgressLineBottomGap.toPx()
+    val radius = CornerRadius(thickness / 2f)
+    drawRoundRect(trackColor, Offset(inset, top), GeometrySize(trackWidth, thickness), radius)
+    val width = trackWidth * fraction.coerceIn(0f, 1f)
+    if (width <= 0f) return
+    val left = if (layoutDirection == LayoutDirection.Rtl) inset + trackWidth - width else inset
+    drawRoundRect(color, Offset(left, top), GeometrySize(width, thickness), radius)
+}
+
+/** Ring around the artwork, filling clockwise from the top. */
+private fun DrawScope.drawProgressRing(fraction: Float, color: Color, trackColor: Color) {
+    val strokeWidth = MiniPlayerProgressRingStroke.toPx()
+    val diameter = size.minDimension + (MiniPlayerProgressRingGap.toPx() + strokeWidth / 2f) * 2f
+    val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+    val arcSize = GeometrySize(diameter, diameter)
+    drawArc(trackColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(strokeWidth))
+    val sweep = 360f * fraction.coerceIn(0f, 1f)
+    if (sweep <= 0f) return
+    drawArc(
+        color = color,
+        startAngle = -90f,
+        sweepAngle = sweep,
+        useCenter = false,
+        topLeft = topLeft,
+        size = arcSize,
+        style = Stroke(strokeWidth, cap = StrokeCap.Round)
+    )
+}
+
+private val MiniPlayerProgressLineThickness = 3.dp
+private val MiniPlayerProgressLineInset = 14.dp
+private val MiniPlayerProgressLineBottomGap = 3.dp
+private val MiniPlayerProgressRingStroke = 2.5.dp
+private val MiniPlayerProgressRingGap = 2.5.dp

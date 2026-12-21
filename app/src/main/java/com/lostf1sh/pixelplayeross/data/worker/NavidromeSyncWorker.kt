@@ -13,7 +13,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeSyncProgress
 import com.lostf1sh.pixelplayeross.data.navidrome.sync.isTransientNavidromeSyncError
 import dagger.assisted.Assisted
@@ -25,18 +25,20 @@ import timber.log.Timber
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * The single entry point for Navidrome / Subsonic server syncs. Fails (or retries transient
- * errors) when the sync fails, so the dashboard can show it.
+ * The single entry point for Navidrome / Subsonic server syncs, one unique job per account
+ * ([KEY_ACCOUNT_ID]). Fails (or retries transient errors) when the sync fails, so the dashboard
+ * can show it.
  */
 @HiltWorker
 class NavidromeSyncWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
-    private val repository: NavidromeRepository
+    private val accounts: NavidromeAccounts
 ) : CoroutineWorker(appContext, workerParams) {
 
     override suspend fun doWork(): Result {
-        if (!repository.isLoggedIn) return Result.success()
+        val repository = accounts.get(inputData.getString(KEY_ACCOUNT_ID))
+        if (repository == null || !repository.isLoggedIn) return Result.success()
         val syncType = inputData.getString(KEY_SYNC_TYPE) ?: SYNC_TYPE_ALL
         val playlistId = inputData.getString(KEY_PLAYLIST_ID)
         val force = inputData.getBoolean(KEY_FORCE, false)
@@ -105,8 +107,17 @@ class NavidromeSyncWorker @AssistedInject constructor(
     }
 
     companion object {
-        const val WORK_NAME_ALL = "navidrome_sync_all"
+        private const val WORK_NAME_ALL_PREFIX = "navidrome_sync_all_"
+        private const val WORK_NAME_PLAYLIST_PREFIX = "navidrome_sync_playlist_"
 
+        /** Unique name of [accountId]'s full sync job. */
+        fun allSyncWorkName(accountId: String): String = "$WORK_NAME_ALL_PREFIX$accountId"
+
+        /** Unique name of [accountId]'s job syncing [playlistId]. */
+        fun playlistSyncWorkName(accountId: String, playlistId: String): String =
+            "$WORK_NAME_PLAYLIST_PREFIX${accountId}_$playlistId"
+
+        const val KEY_ACCOUNT_ID = "account_id"
         const val KEY_SYNC_TYPE = "sync_type"
         const val KEY_PLAYLIST_ID = "playlist_id"
         const val KEY_FORCE = "force"
@@ -129,26 +140,46 @@ class NavidromeSyncWorker @AssistedInject constructor(
          * A full sync. [force] runs the catalog pass even when the server reports the library
          * unchanged; user-started syncs ([expedited]) start right away when the quota allows.
          */
-        fun startAllSync(force: Boolean = false, expedited: Boolean = false): OneTimeWorkRequest =
+        fun startAllSync(accountId: String, force: Boolean = false, expedited: Boolean = false): OneTimeWorkRequest =
             OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
-                .setInputData(workDataOf(KEY_SYNC_TYPE to SYNC_TYPE_ALL, KEY_FORCE to force))
+                .setInputData(workDataOf(KEY_ACCOUNT_ID to accountId, KEY_SYNC_TYPE to SYNC_TYPE_ALL, KEY_FORCE to force))
                 .setConstraints(networkConstraints)
                 .apply { if (expedited) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
                 .build()
 
-        /** Queues a full sync unless one is already queued or running. */
-        fun enqueueAllSync(workManager: WorkManager, force: Boolean = false, expedited: Boolean = false) {
-            workManager.enqueueUniqueWork(WORK_NAME_ALL, ExistingWorkPolicy.KEEP, startAllSync(force, expedited))
+        /** Queues a full sync of [accountId] unless one is already queued or running. */
+        fun enqueueAllSync(workManager: WorkManager, accountId: String, force: Boolean = false, expedited: Boolean = false) {
+            workManager.enqueueUniqueWork(
+                allSyncWorkName(accountId),
+                ExistingWorkPolicy.KEEP,
+                startAllSync(accountId, force, expedited)
+            )
         }
 
-        fun startPlaylistSync(playlistId: String): OneTimeWorkRequest = OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
-            .setInputData(
-                workDataOf(
-                    KEY_SYNC_TYPE to SYNC_TYPE_PLAYLIST_SONGS,
-                    KEY_PLAYLIST_ID to playlistId
-                )
+        /** Replaces any queued sync of [accountId]'s [playlistId] with a new one. */
+        fun enqueuePlaylistSync(workManager: WorkManager, accountId: String, playlistId: String) {
+            workManager.enqueueUniqueWork(
+                playlistSyncWorkName(accountId, playlistId),
+                ExistingWorkPolicy.REPLACE,
+                startPlaylistSync(accountId, playlistId)
             )
-            .setConstraints(networkConstraints)
-            .build()
+        }
+
+        /** Stops [accountId]'s full sync job, as removing the account does. */
+        fun cancelAllSync(workManager: WorkManager, accountId: String) {
+            workManager.cancelUniqueWork(allSyncWorkName(accountId))
+        }
+
+        fun startPlaylistSync(accountId: String, playlistId: String): OneTimeWorkRequest =
+            OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
+                .setInputData(
+                    workDataOf(
+                        KEY_ACCOUNT_ID to accountId,
+                        KEY_SYNC_TYPE to SYNC_TYPE_PLAYLIST_SONGS,
+                        KEY_PLAYLIST_ID to playlistId
+                    )
+                )
+                .setConstraints(networkConstraints)
+                .build()
     }
 }

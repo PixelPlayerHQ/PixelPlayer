@@ -137,9 +137,11 @@ class NavidromePlayQueueSyncTest {
             positionMs = 61_000L
         )
 
-        val loaded = mapServerPlayQueue(queue, mapOf("b" to librarySong))!!
+        val loaded = mapServerPlayQueue(queue, mapOf("b" to librarySong), ACCOUNT)!!
 
         assertThat(loaded.songs.map { it.id }).containsExactly("navidrome_a", "-42", "navidrome_c").inOrder()
+        // Server songs without a library copy play from the queue's own account.
+        assertThat(loaded.songs.first().contentUriString).isEqualTo("navidrome://$ACCOUNT/a")
         assertThat(loaded.startIndex).isEqualTo(1)
         assertThat(loaded.positionMs).isEqualTo(61_000L)
     }
@@ -148,12 +150,16 @@ class NavidromePlayQueueSyncTest {
     fun `a queue without a known current entry starts at the top`() {
         val queue = SubsonicPlayQueue(songs = listOf(serverSong("a")), currentIndex = 5, positionMs = 9_000L)
 
-        val loaded = mapServerPlayQueue(queue, emptyMap())!!
+        val loaded = mapServerPlayQueue(queue, emptyMap(), ACCOUNT)!!
 
         assertThat(loaded.startIndex).isEqualTo(0)
         assertThat(loaded.positionMs).isEqualTo(0L)
-        assertThat(mapServerPlayQueue(SubsonicPlayQueue(songs = emptyList()), emptyMap())).isNull()
+        assertThat(mapServerPlayQueue(SubsonicPlayQueue(songs = emptyList()), emptyMap(), ACCOUNT)).isNull()
     }
 
     private fun serverSong(id: String) = NavidromeSong(id = id, title = id, artist = "Artist", album = "Album", duration = 180_000L)
+
+    private companion object {
+        const val ACCOUNT = "0123456789abcdef"
+    }
 }

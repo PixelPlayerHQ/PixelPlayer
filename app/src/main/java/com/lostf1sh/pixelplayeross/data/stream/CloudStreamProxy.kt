@@ -202,6 +202,9 @@ abstract class CloudStreamProxy<K : Any>(
         }
     }
 
+    /** Hosts the upstream request for [id] may go to; [allowedHostSuffixes] unless the server depends on the id. */
+    protected open fun allowedHostSuffixesFor(id: K): Set<String> = allowedHostSuffixes
+
     /** Extract the raw ID string from a parsed URI. Override for custom URI layouts. */
     protected open fun extractIdFromUri(uri: Uri): String? = uri.host
 
@@ -340,7 +343,7 @@ abstract class CloudStreamProxy<K : Any>(
             return
         }
         val streamUrl = plan.url
-        val upstreamHosts = allowedHostSuffixes
+        val upstreamHosts = allowedHostSuffixesFor(id)
         if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
                 url = streamUrl,
                 allowedHostSuffixes = upstreamHosts,

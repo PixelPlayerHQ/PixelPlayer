@@ -3,8 +3,8 @@ package com.lostf1sh.pixelplayeross.data.navidrome.playlist
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
 import com.lostf1sh.pixelplayeross.data.model.Playlist
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromePlaylist
@@ -21,23 +21,23 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import java.security.MessageDigest
-import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Schedules [NavidromePlaylistWriteBack.flush] for later, once the network is available. */
+/** Schedules [NavidromePlaylistWriteBack.flushAll] for later, once the network is available. */
 interface NavidromePlaylistRetryScheduler {
     fun scheduleRetry()
     fun cancel()
 }
 
 /**
- * Sends the user's playlist edits on Navidrome/Subsonic playlists to the server.
+ * Sends the user's playlist edits on Navidrome/Subsonic playlists to the server they belong to.
  *
  * Every edit is first applied to the app playlist, then queued per account as a
  * [NavidromePlaylistOp] and sent in order. A failure the server may get over (no network,
@@ -46,15 +46,15 @@ interface NavidromePlaylistRetryScheduler {
  * from the server so the app shows what the server has.
  *
  * Playlists the account doesn't own or that the server reports read-only (smart playlists)
- * can't be edited: [canEdit] is false and their ops are never queued.
+ * can't be edited: [canEdit] is false and their ops are never queued. A server playlist only
+ * takes songs of its own server.
  */
 @Singleton
 class NavidromePlaylistWriteBack @Inject constructor(
-    private val api: NavidromeApiService,
     private val navidromeDao: NavidromeDao,
     private val musicDao: MusicDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
-    private val repository: Lazy<NavidromeRepository>,
+    private val accounts: Lazy<NavidromeAccounts>,
     private val store: NavidromePlaylistWriteBackStore,
     private val retryScheduler: NavidromePlaylistRetryScheduler,
     @AppScope private val appScope: CoroutineScope
@@ -70,70 +70,115 @@ class NavidromePlaylistWriteBack @Inject constructor(
     }
 
     /**
-     * The logged-in account. [storageId] keys the stored state; [username] is blank for API-key
+     * A switched-on account. [storageId] keys the stored state; [username] is blank for API-key
      * logins (LMS), which have no user name to compare playlist owners with.
      */
-    private data class Account(val storageId: String, val username: String) {
+    private class Account(val repository: NavidromeRepository) {
+        val id: String = repository.accountId
+        val storageId: String = storageIdOf(repository.accountKey.value)
+        val username: String = repository.username.trim()
+        val api: NavidromeApiService get() = repository.api
+
         /** Whether [owner], a playlist's `owner`, is this account's user. Unknown owners count as ours. */
         fun owns(owner: String?): Boolean =
             owner.isNullOrBlank() || username.isBlank() || owner.equals(username, ignoreCase = true)
+
+        fun appPlaylistId(serverPlaylistId: String): String =
+            NavidromeAppPlaylistIds.forServerPlaylist(id, repository.legacyIds, serverPlaylistId)
     }
 
-    @Volatile
-    private var account: Account? = null
-    private val _isAvailable = MutableStateFlow(false)
+    /** App playlist ids of the read-only server playlists, per account id. */
+    private val _readOnlyByAccount = MutableStateFlow<Map<String, Set<String>>>(emptyMap())
     private val _readOnlyPlaylistIds = MutableStateFlow<Set<String>>(emptySet())
     private val queueMutex = Mutex()
     private val flushMutex = Mutex()
 
     /** Whether a server account is connected, so server playlists can be created. */
-    val isAvailable: StateFlow<Boolean> = _isAvailable.asStateFlow()
+    val isAvailable: StateFlow<Boolean>
+        get() = accounts.get().hasEnabledAccountFlow
 
-    /** App playlist ids of the server playlists this account can't edit. */
+    /** App playlist ids of the server playlists their account can't edit. */
     val readOnlyPlaylistIds: StateFlow<Set<String>> = _readOnlyPlaylistIds.asStateFlow()
 
-    /** Called by [NavidromeRepository] on start-up and after a login. */
-    fun onLoggedIn(serverUrl: String?, username: String?) {
-        val newAccount = serverKey(serverUrl, username)
-            ?.let { Account(storageIdOf(it), username?.trim().orEmpty()) }
-        account = newAccount
-        _isAvailable.value = newAccount != null
-        _readOnlyPlaylistIds.value = newAccount
-            ?.let { store.readOnlyPlaylistIds(it.storageId).mapTo(HashSet(), ::appPlaylistId) }
-            .orEmpty()
-        if (newAccount != null && store.ops(newAccount.storageId).isNotEmpty()) retryScheduler.scheduleRetry()
+    init {
+        appScope.launch {
+            accounts.get().repositories.collect { repositories ->
+                repositories.forEach { onAccountSignedIn(it.accountId) }
+                val known = repositories.mapTo(HashSet()) { it.accountId }
+                updateReadOnly { current -> current.filterKeys { it in known } }
+            }
+        }
     }
 
-    /** Forgets the account's queued changes and removes app playlists that never reached its server. */
-    suspend fun onLoggedOut() {
-        val loggedOut = account ?: return
-        account = null
-        _isAvailable.value = false
-        _readOnlyPlaylistIds.value = emptySet()
-        retryScheduler.cancel()
-        queueMutex.withLock { store.clear(loggedOut.storageId) }
+    private fun account(accountId: String?): Account? =
+        accountId?.let { accounts.get().get(it) }?.takeIf { it.isLoggedIn }?.let(::Account)
+
+    private fun accountIdOf(ref: NavidromeAppPlaylistRef): String? = ref.accountId ?: accounts.get().legacyAccountId
+
+    private fun updateReadOnly(transform: (Map<String, Set<String>>) -> Map<String, Set<String>>) {
+        _readOnlyByAccount.update(transform)
+        _readOnlyPlaylistIds.value = _readOnlyByAccount.value.values.flatMapTo(HashSet()) { it }
+    }
+
+    /** Loads [accountId]'s read-only playlists and resumes sending its queued changes. */
+    fun onAccountSignedIn(accountId: String) {
+        val acct = account(accountId) ?: return
+        val readOnly = store.readOnlyPlaylistIds(acct.storageId).mapTo(HashSet(), acct::appPlaylistId)
+        updateReadOnly { it + (accountId to readOnly) }
+        if (store.ops(acct.storageId).isNotEmpty()) retryScheduler.scheduleRetry()
+    }
+
+    /** Forgets [accountId]'s queued changes and removes its app playlists that never reached its server. */
+    suspend fun onAccountRemoved(accountId: String) {
+        val repository = accounts.get().get(accountId) ?: return
+        val storageId = storageIdOf(repository.accountKey.value)
+        updateReadOnly { it - accountId }
+        queueMutex.withLock { store.clear(storageId) }
+        val legacyAccountId = accounts.get().legacyAccountId
         playlistPreferencesRepository.getPlaylistsOnce()
-            .filter { isPendingPlaylist(it.id) }
+            .filter { playlist ->
+                val ref = NavidromeAppPlaylistIds.parse(playlist.id) as? NavidromeAppPlaylistRef.Pending
+                ref != null && (ref.accountId ?: legacyAccountId) == accountId
+            }
             .forEach { playlistPreferencesRepository.deletePlaylist(it.id) }
     }
 
-    fun isServerPlaylist(appPlaylistId: String): Boolean = appPlaylistId.startsWith(APP_PLAYLIST_PREFIX)
+    fun isServerPlaylist(appPlaylistId: String): Boolean = NavidromeAppPlaylistIds.isServerPlaylist(appPlaylistId)
 
-    /** False for server playlists the account can't change; true for every other playlist. */
+    /** False for server playlists their account can't change; true for every other playlist. */
     fun canEdit(appPlaylistId: String): Boolean = appPlaylistId !in _readOnlyPlaylistIds.value
 
-    /** Id for a new app playlist that [enqueueCreate] then creates on the server. */
-    fun newPendingPlaylistId(): String = "$PENDING_PREFIX${UUID.randomUUID()}"
+    /** The account an app playlist of a server playlist belongs to; null for other playlists. */
+    fun accountIdOf(appPlaylistId: String): String? = NavidromeAppPlaylistIds.parse(appPlaylistId)?.let(::accountIdOf)
+
+    /** Id for a new app playlist that [enqueueCreate] then creates on [accountId]'s server. */
+    fun newPendingPlaylistId(accountId: String): String {
+        val repository = accounts.get().get(accountId) ?: error("Unknown account")
+        return NavidromeAppPlaylistIds.newPending(accountId, repository.legacyIds)
+    }
 
     /** Queues the server creation of the app playlist [pendingAppPlaylistId] (from [newPendingPlaylistId]). */
     suspend fun enqueueCreate(pendingAppPlaylistId: String) {
-        require(isPendingPlaylist(pendingAppPlaylistId))
-        enqueue(listOf(NavidromePlaylistOp.Create(pendingAppPlaylistId)))
+        val ref = NavidromeAppPlaylistIds.parse(pendingAppPlaylistId)
+        require(ref is NavidromeAppPlaylistRef.Pending)
+        val acct = account(accountIdOf(ref)) ?: return
+        enqueue(acct, listOf(NavidromePlaylistOp.Create(pendingAppPlaylistId)))
     }
 
-    /** The subset of [appSongIds] that are songs of the server, in order. */
-    suspend fun serverSongsOnly(appSongIds: List<String>): List<String> {
-        val serverIds = resolveServerSongIds(appSongIds)
+    /**
+     * The switched-on account a new server playlist of [appSongIds] is created on: the one that
+     * has the most of those songs, the first account on a tie or without songs.
+     */
+    suspend fun accountForNewPlaylist(appSongIds: List<String>): String? {
+        val enabled = accounts.get().enabledRepositories.value.filter { it.isLoggedIn }
+        if (enabled.size <= 1 || appSongIds.isEmpty()) return enabled.firstOrNull()?.accountId
+        return enabled.maxBy { repository -> resolveServerSongIds(Account(repository), appSongIds).size }.accountId
+    }
+
+    /** The subset of [appSongIds] that are songs of [accountId]'s server, in order. */
+    suspend fun serverSongsOnly(accountId: String, appSongIds: List<String>): List<String> {
+        val acct = account(accountId) ?: return emptyList()
+        val serverIds = resolveServerSongIds(acct, appSongIds)
         return appSongIds.filter { it in serverIds }
     }
 
@@ -141,16 +186,12 @@ class NavidromePlaylistWriteBack @Inject constructor(
      * Runs [edit], a change to app playlists, and queues the matching server ops for the
      * server playlists among [appPlaylistIds] (every server playlist when null).
      *
-     * Songs that aren't on the server can't be in a server playlist: the ones [edit] added are
-     * taken back out locally.
+     * Songs that aren't on a playlist's server can't be in it: the ones [edit] added are taken back
+     * out locally.
      *
      * @return how many songs were taken back out.
      */
     suspend fun trackEdits(appPlaylistIds: Collection<String>?, edit: suspend () -> Unit): Int {
-        if (account == null) {
-            edit()
-            return 0
-        }
         val before = playlistPreferencesRepository.getPlaylistsOnce().filter {
             isServerPlaylist(it.id) && canEdit(it.id) && (appPlaylistIds == null || it.id in appPlaylistIds)
         }
@@ -163,38 +204,43 @@ class NavidromePlaylistWriteBack @Inject constructor(
         }
         if (changed.isEmpty()) return 0
 
-        val serverIds = resolveServerSongIds(changed.flatMap { (old, new) -> old.songIds + new.songIds })
         var takenOut = 0
-        val ops = mutableListOf<NavidromePlaylistOp>()
-        changed.forEach { (old, new) ->
-            val oldSongs = old.songIds.toHashSet()
-            val notOnServer = new.songIds.filter { it !in serverIds && it !in oldSongs }
-            if (notOnServer.isNotEmpty()) {
-                playlistPreferencesRepository.replacePlaylistSongs(new.id, new.songIds - notOnServer.toHashSet())
-                takenOut += notOnServer.size
+        changed.groupBy { (_, new) -> accountIdOf(new.id) }.forEach { (accountId, playlists) ->
+            val acct = account(accountId) ?: return@forEach
+            val serverIds = resolveServerSongIds(acct, playlists.flatMap { (old, new) -> old.songIds + new.songIds })
+            val ops = mutableListOf<NavidromePlaylistOp>()
+            playlists.forEach { (old, new) ->
+                val oldSongs = old.songIds.toHashSet()
+                val notOnServer = new.songIds.filter { it !in serverIds && it !in oldSongs }
+                if (notOnServer.isNotEmpty()) {
+                    playlistPreferencesRepository.replacePlaylistSongs(new.id, new.songIds - notOnServer.toHashSet())
+                    takenOut += notOnServer.size
+                }
+                // A playlist still waiting to be created sends its latest state when it is.
+                val serverPlaylistId = serverPlaylistId(new.id) ?: return@forEach
+                ops += navidromePlaylistEditOps(
+                    playlistId = serverPlaylistId,
+                    beforeName = old.name,
+                    before = old.songIds.mapNotNull(serverIds::get),
+                    afterName = new.name,
+                    after = new.songIds.mapNotNull(serverIds::get)
+                )
             }
-            // A playlist still waiting to be created sends its latest state when it is.
-            val serverPlaylistId = serverPlaylistId(new.id) ?: return@forEach
-            ops += navidromePlaylistEditOps(
-                playlistId = serverPlaylistId,
-                beforeName = old.name,
-                before = old.songIds.mapNotNull(serverIds::get),
-                afterName = new.name,
-                after = new.songIds.mapNotNull(serverIds::get)
-            )
+            enqueue(acct, ops)
         }
-        enqueue(ops)
         return takenOut
     }
 
     /**
-     * Deletes the server playlist behind [appPlaylistId] here and on the server.
+     * Deletes the server playlist behind [appPlaylistId] here and on its server.
      *
-     * @return false when the playlist is read-only for this account, so nothing was deleted.
+     * @return false when the playlist is read-only for its account, so nothing was deleted.
      */
     suspend fun deletePlaylist(appPlaylistId: String): Boolean {
-        if (isPendingPlaylist(appPlaylistId)) {
-            account?.let { acct ->
+        val ref = NavidromeAppPlaylistIds.parse(appPlaylistId) ?: return false
+        val accountId = accountIdOf(ref)
+        if (ref is NavidromeAppPlaylistRef.Pending) {
+            account(accountId)?.let { acct ->
                 queueMutex.withLock {
                     store.setOps(acct.storageId, store.ops(acct.storageId).filterNot {
                         it is NavidromePlaylistOp.Create && it.pendingAppPlaylistId == appPlaylistId
@@ -204,47 +250,58 @@ class NavidromePlaylistWriteBack @Inject constructor(
             playlistPreferencesRepository.deletePlaylist(appPlaylistId)
             return true
         }
-        val serverPlaylistId = serverPlaylistId(appPlaylistId) ?: return false
+        val serverPlaylistId = (ref as NavidromeAppPlaylistRef.Server).serverPlaylistId
         if (!canEdit(appPlaylistId)) return false
-        repository.get().deletePlaylist(serverPlaylistId)
+        val acct = account(accountId) ?: return false
+        acct.repository.deletePlaylist(serverPlaylistId)
         return true
     }
 
     /**
-     * Queues the server deletion of [serverPlaylistId]; [NavidromeRepository.deletePlaylist]
+     * Queues the server deletion of [accountId]'s [serverPlaylistId]; [NavidromeRepository.deletePlaylist]
      * calls this before deleting its copy.
      *
      * @return false when the playlist is read-only for this account and must stay.
      */
-    suspend fun enqueueDelete(serverPlaylistId: String): Boolean {
-        if (!canEdit(appPlaylistId(serverPlaylistId))) return false
-        enqueue(listOf(NavidromePlaylistOp.Delete(serverPlaylistId)))
+    suspend fun enqueueDelete(accountId: String, serverPlaylistId: String): Boolean {
+        val acct = account(accountId) ?: return false
+        if (!canEdit(acct.appPlaylistId(serverPlaylistId))) return false
+        enqueue(acct, listOf(NavidromePlaylistOp.Delete(serverPlaylistId)))
         return true
     }
 
-    /** Records which of the server's [playlists] this account can't edit. */
-    fun onServerPlaylistsSynced(playlists: List<NavidromePlaylist>) {
-        val acct = account ?: return
+    /** Records which of [accountId]'s server [playlists] the account can't edit. */
+    fun onServerPlaylistsSynced(accountId: String, playlists: List<NavidromePlaylist>) {
+        val acct = account(accountId) ?: return
         val readOnly = playlists.filter { it.readOnly || !acct.owns(it.owner) }.mapTo(HashSet()) { it.id }
         store.setReadOnlyPlaylistIds(acct.storageId, readOnly)
-        _readOnlyPlaylistIds.value = readOnly.mapTo(HashSet(), ::appPlaylistId)
+        updateReadOnly { it + (accountId to readOnly.mapTo(HashSet(), acct::appPlaylistId)) }
     }
 
-    /** Whether changes to [serverPlaylistId] still wait to be sent; a sync must not overwrite them. */
-    fun hasPendingChanges(serverPlaylistId: String): Boolean =
-        account?.let { acct -> store.ops(acct.storageId).any { it.playlistId == serverPlaylistId } } == true
+    /** Whether changes to [accountId]'s [serverPlaylistId] still wait to be sent; a sync must not overwrite them. */
+    fun hasPendingChanges(accountId: String, serverPlaylistId: String): Boolean =
+        account(accountId)?.let { acct -> store.ops(acct.storageId).any { it.playlistId == serverPlaylistId } } == true
 
-    /** Server playlists deleted here whose deletion hasn't reached the server; a sync must not bring them back. */
-    fun pendingDeletes(): Set<String> = account
+    /** [accountId]'s server playlists deleted here whose deletion hasn't reached the server; a sync must not bring them back. */
+    fun pendingDeletes(accountId: String): Set<String> = account(accountId)
         ?.let { acct -> store.ops(acct.storageId).filterIsInstance<NavidromePlaylistOp.Delete>().mapTo(HashSet()) { it.playlistId } }
         .orEmpty()
 
-    /** Sends every queued op, in order, stopping at the first one to retry later. */
-    suspend fun flush(): FlushResult = flushMutex.withLock {
-        val acct = account ?: return@withLock FlushResult.DONE
+    /** Sends every account's queued ops; [FlushResult.RETRY] when any account has some left for later. */
+    suspend fun flushAll(): FlushResult {
+        var result = FlushResult.DONE
+        accounts.get().enabledRepositories.value.forEach { repository ->
+            if (flush(repository.accountId) == FlushResult.RETRY) result = FlushResult.RETRY
+        }
+        return result
+    }
+
+    /** Sends [accountId]'s queued ops, in order, stopping at the first one to retry later. */
+    suspend fun flush(accountId: String): FlushResult = flushMutex.withLock {
+        val acct = account(accountId) ?: return@withLock FlushResult.DONE
         val reload = LinkedHashSet<String>()
         val deleted = HashSet<String>()
-        while (account == acct) {
+        while (acct.repository.isLoggedIn) {
             val op = queueMutex.withLock { store.ops(acct.storageId).firstOrNull() } ?: break
             val outcome = try {
                 execute(acct, op)
@@ -271,24 +328,23 @@ class NavidromePlaylistWriteBack @Inject constructor(
                 if (index >= 0) store.setOps(acct.storageId, queue.toMutableList().apply { removeAt(index) })
             }
         }
-        reload.filterNot { it in deleted || hasPendingChanges(it) }.forEach { playlistId ->
-            repository.get().syncPlaylistSongs(playlistId)
+        reload.filterNot { it in deleted || hasPendingChanges(accountId, it) }.forEach { playlistId ->
+            acct.repository.syncPlaylistSongs(playlistId)
         }
         FlushResult.DONE
     }
 
-    private fun requestFlush() {
+    private fun requestFlush(acct: Account) {
         appScope.launch {
-            if (flush() == FlushResult.RETRY) retryScheduler.scheduleRetry()
+            if (flush(acct.id) == FlushResult.RETRY) retryScheduler.scheduleRetry()
         }
     }
 
-    private suspend fun enqueue(ops: List<NavidromePlaylistOp>) {
-        if (appendOps(ops)) requestFlush()
+    private suspend fun enqueue(acct: Account, ops: List<NavidromePlaylistOp>) {
+        if (appendOps(acct, ops)) requestFlush(acct)
     }
 
-    private suspend fun appendOps(ops: List<NavidromePlaylistOp>): Boolean {
-        val acct = account ?: return false
+    private suspend fun appendOps(acct: Account, ops: List<NavidromePlaylistOp>): Boolean {
         val readOnly = store.readOnlyPlaylistIds(acct.storageId)
         val accepted = ops.filter { it.playlistId == null || it.playlistId !in readOnly }
         if (accepted.isEmpty()) return false
@@ -301,29 +357,29 @@ class NavidromePlaylistWriteBack @Inject constructor(
     private suspend fun execute(acct: Account, op: NavidromePlaylistOp): Outcome = when (op) {
         is NavidromePlaylistOp.Create -> create(acct, op)
         is NavidromePlaylistOp.Rename -> {
-            api.updatePlaylist(op.playlistId, name = op.name).getOrThrow()
-            navidromeDao.getPlaylistById(op.playlistId)?.let { navidromeDao.insertPlaylist(it.copy(name = op.name)) }
+            acct.api.updatePlaylist(op.playlistId, name = op.name).getOrThrow()
+            navidromeDao.getPlaylistById(acct.id, op.playlistId)?.let { navidromeDao.insertPlaylist(it.copy(name = op.name)) }
             Outcome.Applied(op.playlistId)
         }
         is NavidromePlaylistOp.AddSongs -> {
-            api.updatePlaylist(op.playlistId, songIdsToAdd = op.songIds).getOrThrow()
+            acct.api.updatePlaylist(op.playlistId, songIdsToAdd = op.songIds).getOrThrow()
             Outcome.Applied(op.playlistId)
         }
         is NavidromePlaylistOp.RemoveSongs -> {
-            val indexes = navidromeRemovalIndexes(serverSongIds(op.playlistId), op.songIds)
+            val indexes = navidromeRemovalIndexes(serverSongIds(acct, op.playlistId), op.songIds)
             if (indexes.isNotEmpty()) {
-                api.updatePlaylist(op.playlistId, songIndexesToRemove = indexes).getOrThrow()
+                acct.api.updatePlaylist(op.playlistId, songIndexesToRemove = indexes).getOrThrow()
             }
             Outcome.Applied(op.playlistId)
         }
         is NavidromePlaylistOp.Reorder -> {
-            val current = serverSongIds(op.playlistId)
+            val current = serverSongIds(acct, op.playlistId)
             val reordered = mergeServerPlaylistOrder(current, op.songIds)
-            if (reordered != current) api.replacePlaylistSongs(op.playlistId, reordered).getOrThrow()
+            if (reordered != current) acct.api.replacePlaylistSongs(op.playlistId, reordered).getOrThrow()
             Outcome.Applied(op.playlistId)
         }
         is NavidromePlaylistOp.Delete -> {
-            api.deletePlaylist(op.playlistId).onFailure { error ->
+            acct.api.deletePlaylist(op.playlistId).onFailure { error ->
                 if (!(error is SubsonicException && error.isNotFound)) throw error
             }
             Outcome.Deleted(op.playlistId)
@@ -333,9 +389,9 @@ class NavidromePlaylistWriteBack @Inject constructor(
     private suspend fun create(acct: Account, op: NavidromePlaylistOp.Create): Outcome {
         val pendingId = op.pendingAppPlaylistId
         val local = findAppPlaylist(pendingId) ?: return Outcome.Dropped(null, null)
-        val localServerIds = resolveServerSongIds(local.songIds)
+        val localServerIds = resolveServerSongIds(acct, local.songIds)
         val sentSongs = local.songIds.mapNotNull(localServerIds::get)
-        val created = api.createPlaylist(local.name, sentSongs).getOrThrow()
+        val created = acct.api.createPlaylist(local.name, sentSongs).getOrThrow()
             ?: findCreatedPlaylist(acct, local.name)
         if (created == null) {
             // Created, but the server didn't say under which id: the next sync brings it in.
@@ -346,6 +402,7 @@ class NavidromePlaylistWriteBack @Inject constructor(
 
         navidromeDao.insertPlaylist(
             NavidromePlaylistEntity(
+                accountId = acct.id,
                 id = created.id,
                 name = created.name.ifBlank { local.name },
                 comment = created.comment,
@@ -360,11 +417,12 @@ class NavidromePlaylistWriteBack @Inject constructor(
         // Re-key the app playlist to the server id, keeping edits made while the request ran.
         val current = findAppPlaylist(pendingId) ?: local
         playlistPreferencesRepository.updatePlaylist(
-            current.copy(id = appPlaylistId(created.id), source = PLAYLIST_SOURCE)
+            current.copy(id = acct.appPlaylistId(created.id), source = PLAYLIST_SOURCE)
         )
         playlistPreferencesRepository.deletePlaylist(pendingId)
-        val currentServerIds = resolveServerSongIds(current.songIds)
+        val currentServerIds = resolveServerSongIds(acct, current.songIds)
         appendOps(
+            acct,
             navidromePlaylistEditOps(
                 playlistId = created.id,
                 beforeName = local.name,
@@ -378,70 +436,60 @@ class NavidromePlaylistWriteBack @Inject constructor(
 
     /** For servers that don't return the new playlist: this account's newest one with [name]. */
     private suspend fun findCreatedPlaylist(acct: Account, name: String): NavidromePlaylist? =
-        api.getPlaylists().getOrNull()
+        acct.api.getPlaylists().getOrNull()
             ?.let(NavidromeResponseParser::parsePlaylists)
             ?.filter { it.name == name && acct.owns(it.owner) }
             ?.maxByOrNull { it.created }
 
-    private suspend fun serverSongIds(playlistId: String): List<String> =
-        api.getPlaylist(playlistId).getOrThrow().second.map { it.optString("id") }
+    private suspend fun serverSongIds(acct: Account, playlistId: String): List<String> =
+        acct.api.getPlaylist(playlistId).getOrThrow().second.map { it.optString("id") }
 
     private suspend fun findAppPlaylist(appPlaylistId: String): Playlist? =
         playlistPreferencesRepository.getPlaylistsOnce().find { it.id == appPlaylistId }
 
-    /** App song id → server song id, for the [appSongIds] that are server songs. */
-    private suspend fun resolveServerSongIds(appSongIds: Collection<String>): Map<String, String> {
+    /** App song id → server song id, for the [appSongIds] that are songs of [acct]'s server. */
+    private suspend fun resolveServerSongIds(acct: Account, appSongIds: Collection<String>): Map<String, String> {
         val result = HashMap<String, String>()
         val unifiedIds = LinkedHashSet<Long>()
         appSongIds.forEach { appId ->
             if (appId.startsWith(DIRECT_SONG_ID_PREFIX)) {
-                result[appId] = appId.removePrefix(DIRECT_SONG_ID_PREFIX)
+                // Played straight from the server without a library copy; only the migrated
+                // account used these ids, newer songs carry their account in the URI.
+                if (acct.repository.legacyIds) result[appId] = appId.removePrefix(DIRECT_SONG_ID_PREFIX)
             } else {
                 // Server songs have negative unified ids; MediaStore songs are never looked up.
                 appId.toLongOrNull()?.takeIf { it < 0 }?.let(unifiedIds::add)
             }
         }
+        val legacyAccountId = accounts.get().legacyAccountId
         unifiedIds.chunked(ID_LOOKUP_CHUNK).forEach { chunk ->
             musicDao.getSongsByIdsListSimple(chunk).forEach { song ->
-                NavidromeSongUri.parseId(song.contentUriString)?.let { result[song.id.toString()] = it }
+                val ref = NavidromeSongUri.parse(song.contentUriString) ?: return@forEach
+                if (ref.resolveAccountId(legacyAccountId) == acct.id) result[song.id.toString()] = ref.songId
             }
         }
         return result
     }
 
-    /**
-     * The per-server key: normalized server URL plus trimmed user name. Kept in this one function
-     * so the multi-server account key can replace it.
-     */
-    private fun serverKey(serverUrl: String?, username: String?): String? {
-        val url = serverUrl?.takeIf { it.isNotBlank() } ?: return null
-        return NavidromeAccountKey.of(url, username.orEmpty()).value
-    }
-
-    /** Hashes [serverKey] so the stored keys don't carry the server address or user name. */
-    private fun storageIdOf(serverKey: String): String =
-        MessageDigest.getInstance("SHA-256")
-            .digest(serverKey.toByteArray(Charsets.UTF_8))
-            .take(STORAGE_ID_BYTES)
-            .joinToString("") { "%02x".format(it) }
-
-    private fun isPendingPlaylist(appPlaylistId: String): Boolean = appPlaylistId.startsWith(PENDING_PREFIX)
-
     private fun serverPlaylistId(appPlaylistId: String): String? =
-        appPlaylistId.takeIf { isServerPlaylist(it) && !isPendingPlaylist(it) }?.removePrefix(APP_PLAYLIST_PREFIX)
+        (NavidromeAppPlaylistIds.parse(appPlaylistId) as? NavidromeAppPlaylistRef.Server)?.serverPlaylistId
 
     companion object {
-        /** Same prefix [NavidromeRepository] gives the app copies of server playlists. */
-        const val APP_PLAYLIST_PREFIX = "navidrome_playlist:"
+        /** Prefix of the app copies of server playlists (see [NavidromeAppPlaylistIds]). */
+        const val APP_PLAYLIST_PREFIX = NavidromeAppPlaylistIds.PREFIX
         const val PLAYLIST_SOURCE = "NAVIDROME"
-        private const val PENDING_PREFIX = "${APP_PLAYLIST_PREFIX}pending-"
 
         /** Server songs that aren't in the unified library are played as `navidrome_<id>`. */
         private const val DIRECT_SONG_ID_PREFIX = "navidrome_"
         private const val ID_LOOKUP_CHUNK = 500
         private const val STORAGE_ID_BYTES = 16
 
-        fun appPlaylistId(serverPlaylistId: String): String = "$APP_PLAYLIST_PREFIX$serverPlaylistId"
+        /** Hashes the account key so the stored keys don't carry the server address or user name. */
+        private fun storageIdOf(serverKey: String): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest(serverKey.toByteArray(Charsets.UTF_8))
+                .take(STORAGE_ID_BYTES)
+                .joinToString("") { "%02x".format(it) }
     }
 }
 

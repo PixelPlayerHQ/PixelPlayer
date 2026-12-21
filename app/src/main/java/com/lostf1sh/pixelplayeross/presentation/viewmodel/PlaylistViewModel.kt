@@ -345,11 +345,16 @@ class PlaylistViewModel @Inject constructor(
                 songIds
             }
             // A smart playlist is rebuilt here, so it can't live on the server.
-            val createOnServer = onServer && resolvedSmartRule == null && serverPlaylists.isAvailable.value
+            val serverAccountId = if (onServer && resolvedSmartRule == null) {
+                serverPlaylists.accountForNewPlaylist(resolvedSongIds)
+            } else {
+                null
+            }
+            val createOnServer = serverAccountId != null
             val createOnJellyfin = !createOnServer && onJellyfin && resolvedSmartRule == null &&
                 jellyfinPlaylists.isAvailable.value
             val serverSongIds = when {
-                createOnServer -> serverPlaylists.serverSongsOnly(resolvedSongIds)
+                serverAccountId != null -> serverPlaylists.serverSongsOnly(serverAccountId, resolvedSongIds)
                 createOnJellyfin -> jellyfinPlaylists.serverSongsOnly(resolvedSongIds)
                 else -> resolvedSongIds
             }
@@ -360,7 +365,7 @@ class PlaylistViewModel @Inject constructor(
                 else -> source
             }
             val customId = when {
-                createOnServer -> serverPlaylists.newPendingPlaylistId()
+                serverAccountId != null -> serverPlaylists.newPendingPlaylistId(serverAccountId)
                 createOnJellyfin -> jellyfinPlaylists.newPendingPlaylistId()
                 else -> null
             }

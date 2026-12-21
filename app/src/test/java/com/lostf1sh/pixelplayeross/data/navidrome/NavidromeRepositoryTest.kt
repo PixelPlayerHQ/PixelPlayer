@@ -11,6 +11,7 @@ class NavidromeRepositoryTest {
     @Test
     fun `library fallback is shown when server has no playlists but library songs are cached`() {
         val playlists = navidromePlaylistsWithLibraryFallback(
+            accountId = "acct",
             playlists = emptyList(),
             librarySongCount = 42,
             libraryName = "Library",
@@ -19,6 +20,7 @@ class NavidromeRepositoryTest {
 
         assertThat(playlists).hasSize(1)
         assertThat(playlists.first().id).isEqualTo(NavidromeRepository.LIBRARY_PLAYLIST_ID)
+        assertThat(playlists.first().accountId).isEqualTo("acct")
         assertThat(playlists.first().name).isEqualTo("Library")
         assertThat(playlists.first().songCount).isEqualTo(42)
         assertThat(playlists.first().lastSyncTime).isEqualTo(123L)
@@ -27,6 +29,7 @@ class NavidromeRepositoryTest {
     @Test
     fun `library fallback does not hide real playlists`() {
         val remotePlaylist = NavidromePlaylistEntity(
+            accountId = "acct",
             id = "playlist-1",
             name = "Favorites",
             comment = null,
@@ -39,6 +42,7 @@ class NavidromeRepositoryTest {
         )
 
         val playlists = navidromePlaylistsWithLibraryFallback(
+            accountId = "acct",
             playlists = listOf(remotePlaylist),
             librarySongCount = 42,
             libraryName = "Library",
@@ -113,7 +117,7 @@ class NavidromeRepositoryTest {
             duration = 180_000L,
             trackNumber = 3,
             discNumber = 2
-        ).toSong()
+        ).toSong(accountId = "acct")
 
         assertThat(song.discNumber).isEqualTo(2)
         assertThat(song.trackNumber).isEqualTo(3)
@@ -127,7 +131,7 @@ class NavidromeRepositoryTest {
             artist = "Artist",
             album = "Album",
             duration = 180_000L
-        ).toSong()
+        ).toSong(accountId = "acct")
 
         assertThat(song.discNumber).isNull()
     }

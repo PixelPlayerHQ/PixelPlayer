@@ -1,5 +1,8 @@
 package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
+
 import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
@@ -52,6 +55,7 @@ class SongInfoBottomSheetViewModel @Inject constructor(
     private val musicBrainzRepository: MusicBrainzRepository,
     private val mixPreferences: MixPreferences,
     @ApplicationContext private val appContext: Context,
+    private val navidromeAccounts: dagger.Lazy<NavidromeAccounts>,
 ) : ViewModel() {
 
     data class SongLocationInfo(
@@ -217,7 +221,7 @@ class SongInfoBottomSheetViewModel @Inject constructor(
         return if (provider != null) {
             SongLocationInfo(
                 labelRes = R.string.song_info_label_provider,
-                value = provider,
+                value = navidromeSourceLabel(song.contentUriString)?.let { "$provider · $it" } ?: provider,
                 isCloud = true,
             )
         } else {
@@ -258,6 +262,14 @@ class SongInfoBottomSheetViewModel @Inject constructor(
 
         val uri = song.contentUriString
         return uri.startsWith("content://") || uri.startsWith("file://")
+    }
+
+    /** "<account> on <server>" for a Navidrome / Subsonic song, so songs of several servers can be told apart. */
+    private fun navidromeSourceLabel(contentUriString: String): String? {
+        val ref = NavidromeSongUri.parse(contentUriString) ?: return null
+        val accounts = navidromeAccounts.get()
+        val summary = accounts.get(accounts.accountIdOf(ref))?.accountFlow?.value ?: return null
+        return appContext.getString(R.string.navidrome_accounts_source_badge, summary.displayName, summary.serverHost)
     }
 
     private fun getCloudProviderLabel(contentUriString: String): String? {

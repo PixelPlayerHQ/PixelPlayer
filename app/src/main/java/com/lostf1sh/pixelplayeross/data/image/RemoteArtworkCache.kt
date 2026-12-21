@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.image
 
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeCoverUri
+
 import androidx.annotation.VisibleForTesting
 import coil.decode.DataSource
 import coil.decode.ImageSource
@@ -48,7 +50,7 @@ internal object RemoteArtworkCache {
     /** Cover size the fetchers request when the cover URI carries no `size` parameter. */
     const val DEFAULT_COVER_SIZE_PX = 500
 
-    private const val NAVIDROME_SCHEME = "navidrome_cover"
+    private const val NAVIDROME_SCHEME = NavidromeCoverUri.SCHEME
     private val COVER_SCHEMES = setOf(NAVIDROME_SCHEME, "jellyfin_cover")
     private val COVER_FILE_PREFIXES = COVER_SCHEMES.map { "${it}_" }
 
@@ -56,34 +58,34 @@ internal object RemoteArtworkCache {
     private val writesSinceEviction = AtomicInteger(0)
 
     /**
-     * Digest of the signed-in Navidrome / Subsonic server, set by the repository. Navidrome covers
-     * are cached per server: another server can use the same cover id for a different image.
+     * The account legacy `navidrome_cover://<id>` URIs (from the single-server version) belong to,
+     * set by [com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts].
      */
     @Volatile
-    var navidromeCachePartition: String? = null
+    var legacyNavidromePartition: String? = null
 
-    /** Name of the file the [scheme] fetcher caches cover [coverId] at [sizePx] in. */
-    fun cacheFileName(scheme: String, coverId: String, sizePx: Int): String {
-        val partition = navidromeCachePartition?.takeIf { scheme == NAVIDROME_SCHEME }
+    /**
+     * Name of the file the [scheme] fetcher caches cover [coverId] at [sizePx] in. Navidrome covers
+     * are cached per account ([partition]): another server can use the same cover id for another image.
+     */
+    fun cacheFileName(scheme: String, coverId: String, sizePx: Int, partition: String? = null): String {
+        val safeCoverId = coverId.replace('/', '_')
         return if (partition != null) {
-            "${scheme}_${partition}_${coverId}_$sizePx.jpg"
+            "${scheme}_${partition}_${safeCoverId}_$sizePx.jpg"
         } else {
-            "${scheme}_${coverId}_$sizePx.jpg"
+            "${scheme}_${safeCoverId}_$sizePx.jpg"
         }
     }
 
     /**
      * The cache file the Navidrome/Jellyfin fetcher writes for [rawArtworkUri]
-     * (`navidrome_cover://<id>` or `jellyfin_cover://<id>`, optionally with `?size=`), or null
-     * when the URI is not a cloud cover URI this cache can name.
+     * (`navidrome_cover://<accountId>/<id>`, legacy `navidrome_cover://<id>` or `jellyfin_cover://<id>`,
+     * optionally with `?size=`), or null when the URI is not a cloud cover URI this cache can name.
      */
     fun cacheFileFor(cacheDir: File, rawArtworkUri: String): File? {
         val scheme = rawArtworkUri.substringBefore("://", missingDelimiterValue = "").lowercase()
         if (scheme !in COVER_SCHEMES) return null
         val afterScheme = rawArtworkUri.substring(scheme.length + "://".length)
-        val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')
-        // Hosts with user info or a port would not match the id the fetcher reads from Uri.host.
-        if (coverId.isBlank() || coverId.any { it == '@' || it == ':' || it == '\\' }) return null
         val sizePx = afterScheme.substringAfter('?', missingDelimiterValue = "")
             .substringBefore('#')
             .split('&')
@@ -91,6 +93,16 @@ internal object RemoteArtworkCache {
             ?.removePrefix("size=")
             ?.toIntOrNull()
             ?: DEFAULT_COVER_SIZE_PX
+        if (scheme == NAVIDROME_SCHEME) {
+            val ref = NavidromeCoverUri.parse(rawArtworkUri) ?: return null
+            // Hosts with user info or a port would not match the id the fetcher reads.
+            if (ref.accountId == null && ref.coverArtId.any { it == '@' || it == ':' || it == '\\' }) return null
+            val partition = ref.accountId ?: legacyNavidromePartition
+            return File(cacheDir, cacheFileName(scheme, ref.coverArtId, sizePx, partition))
+        }
+        val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')
+        // Hosts with user info or a port would not match the id the fetcher reads from Uri.host.
+        if (coverId.isBlank() || coverId.any { it == '@' || it == ':' || it == '\\' }) return null
         return File(cacheDir, cacheFileName(scheme, coverId, sizePx))
     }
 

@@ -431,6 +431,62 @@ interface MusicDao {
     @Query("SELECT content_uri_string FROM songs WHERE id = :songId AND source_type = 5 LIMIT 1")
     suspend fun getNavidromeContentUriBySongId(songId: Long): String?
 
+    // Per-account reads of Navidrome songs: an account's songs are the ones whose URI starts
+    // with its `navidrome://<accountId>/` prefix.
+
+    @Query("""
+        SELECT id FROM songs
+        WHERE source_type = 5 AND substr(content_uri_string, 1, length(:uriPrefix)) = :uriPrefix
+    """)
+    suspend fun getNavidromeSongIdsWithUriPrefix(uriPrefix: String): List<Long>
+
+    @Query("""
+        SELECT COUNT(*) FROM songs
+        WHERE source_type = 5 AND substr(content_uri_string, 1, length(:uriPrefix)) = :uriPrefix
+    """)
+    suspend fun getNavidromeSongCountWithUriPrefix(uriPrefix: String): Int
+
+    @Query("""
+        SELECT id, content_uri_string AS contentUriString FROM songs
+        WHERE source_type = 5 AND substr(content_uri_string, 1, length(:uriPrefix)) = :uriPrefix
+    """)
+    suspend fun getNavidromeSongUriMappingsWithUriPrefix(uriPrefix: String): List<SongIdUriMapping>
+
+    @Query("SELECT id, content_uri_string AS contentUriString, album_art_uri_string AS albumArtUriString FROM songs WHERE source_type = 5")
+    suspend fun getAllNavidromeSongUris(): List<NavidromeSongUris>
+
+    @Query("SELECT id, album_art_uri_string AS albumArtUriString FROM albums WHERE album_art_uri_string LIKE 'navidrome_cover://%'")
+    suspend fun getNavidromeAlbumArtUris(): List<AlbumArtUri>
+
+    @Query("UPDATE songs SET content_uri_string = :contentUri, album_art_uri_string = :albumArtUri WHERE id = :songId")
+    suspend fun updateSongUris(songId: Long, contentUri: String, albumArtUri: String?)
+
+    @Query("UPDATE albums SET album_art_uri_string = :albumArtUri WHERE id = :albumId")
+    suspend fun updateAlbumArtUri(albumId: Long, albumArtUri: String)
+
+    /** Deletes the Navidrome songs with [uriPrefix] together with their likes and lyrics. */
+    @Transaction
+    suspend fun clearNavidromeSongsWithUriPrefix(uriPrefix: String) {
+        deleteSongsAndRelatedData(getNavidromeSongIdsWithUriPrefix(uriPrefix))
+    }
+
+    /**
+     * Takes [songIds] out of the library but keeps their likes and lyrics, for an account that is
+     * switched off: its songs come back under the same ids when it is switched on again.
+     */
+    @Transaction
+    suspend fun hideSongsKeepingUserData(songIds: List<Long>) {
+        if (songIds.isEmpty()) return
+        songIds.chunked(CROSS_REF_BATCH_SIZE).forEach { chunk ->
+            deleteCrossRefsBySongIds(chunk)
+            deleteSongsByIds(chunk)
+        }
+        deleteOrphanedAlbums()
+        deleteOrphanedArtists()
+        refreshAlbumSongCounts()
+        refreshArtistTrackCounts()
+    }
+
     @Query("SELECT id, content_uri_string AS contentUriString FROM songs WHERE source_type = 6")
     suspend fun getAllJellyfinSongUriMappings(): List<SongIdUriMapping>
 
@@ -2102,4 +2158,15 @@ interface MusicDao {
 data class SongIdUriMapping(
     val id: Long,
     val contentUriString: String
+)
+
+data class NavidromeSongUris(
+    val id: Long,
+    val contentUriString: String,
+    val albumArtUriString: String?
+)
+
+data class AlbumArtUri(
+    val id: Long,
+    val albumArtUriString: String
 )

@@ -45,10 +45,10 @@ class NavidromeFavoriteSyncTest {
         }
     }
     private val musicDao = mockk<MusicDao>(relaxed = true).also { dao ->
-        coEvery { dao.getAllNavidromeSongUriMappings() } returns listOf(
-            SongIdUriMapping(S1, NavidromeSongUri.build("s1")),
-            SongIdUriMapping(S2, NavidromeSongUri.build("s2")),
-            SongIdUriMapping(S3, NavidromeSongUri.build("s3"))
+        coEvery { dao.getNavidromeSongUriMappingsWithUriPrefix(NavidromeSongUri.accountPrefix(ACCOUNT)) } returns listOf(
+            SongIdUriMapping(S1, NavidromeSongUri.build(ACCOUNT, "s1")),
+            SongIdUriMapping(S2, NavidromeSongUri.build(ACCOUNT, "s2")),
+            SongIdUriMapping(S3, NavidromeSongUri.build(ACCOUNT, "s3"))
         )
     }
 
@@ -62,6 +62,7 @@ class NavidromeFavoriteSyncTest {
 
     private fun favoriteSync(api: NavidromeApiService = api()) = NavidromeFavoriteSync(
         api = api,
+        accountId = ACCOUNT,
         musicDao = musicDao,
         favoritesDao = favoritesDao,
         prefs = prefs,
@@ -343,5 +344,6 @@ class NavidromeFavoriteSyncTest {
         const val S1 = -1L
         const val S2 = -2L
         const val S3 = -3L
+        const val ACCOUNT = "0123456789abcdef"
     }
 }

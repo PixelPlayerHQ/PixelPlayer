@@ -2,12 +2,11 @@ package com.lostf1sh.pixelplayeross.presentation.navidrome.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeLoginError
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeLoginRequest
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.loginAuthMethods
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
@@ -69,7 +68,7 @@ data class NavidromeLoginFormState(
 
 @HiltViewModel
 class NavidromeLoginViewModel @Inject constructor(
-    private val repository: NavidromeRepository,
+    private val accounts: NavidromeAccounts,
     private val workManager: WorkManager
 ) : ViewModel() {
 
@@ -105,7 +104,7 @@ class NavidromeLoginViewModel @Inject constructor(
             probedUrl = normalizedUrl
             applyProbe(NavidromeServerProbeState.Probing)
             applyProbe(
-                repository.probeServer(serverUrl).fold(
+                accounts.probeServer(serverUrl).fold(
                     onSuccess = { NavidromeServerProbeState.Detected(normalizedUrl, it) },
                     onFailure = { NavidromeServerProbeState.Failed(NavidromeLoginError.from(it)) }
                 )
@@ -152,7 +151,7 @@ class NavidromeLoginViewModel @Inject constructor(
         viewModelScope.launch {
             _state.value = NavidromeLoginState.Loading
 
-            val result = repository.login(request)
+            val result = accounts.login(request)
 
             _state.value = result.fold(
                 onSuccess = { account -> stateAfterLogin(account) },
@@ -167,38 +166,32 @@ class NavidromeLoginViewModel @Inject constructor(
      * immediately with everything included.
      */
     private suspend fun stateAfterLogin(account: NavidromeAccountSummary): NavidromeLoginState {
-        val musicFolders = repository.getMusicFolders().getOrElse { emptyList() }
+        val musicFolders = accounts.get(account.id)?.getMusicFolders()?.getOrNull().orEmpty()
 
         return if (musicFolders.size > 1) {
             NavidromeLoginState.SelectLibraries(account, musicFolders.toImmutableList())
         } else {
-            enqueueInitialSync()
+            enqueueInitialSync(account.id)
             NavidromeLoginState.Success(account)
         }
     }
 
     fun confirmLibrarySelection(folderIds: Set<String>) {
         val current = _state.value as? NavidromeLoginState.SelectLibraries ?: return
-        viewModelScope.launch {
-            repository.setSelectedMusicFolderIds(folderIds)
-            enqueueInitialSync()
-            _state.value = NavidromeLoginState.Success(current.account)
-        }
+        accounts.get(current.account.id)?.setSelectedMusicFolderIds(folderIds)
+        enqueueInitialSync(current.account.id)
+        _state.value = NavidromeLoginState.Success(current.account)
     }
 
     /** Dismissing the picker keeps the default: sync every music folder. */
     fun skipLibrarySelection() {
         val current = _state.value as? NavidromeLoginState.SelectLibraries ?: return
-        enqueueInitialSync()
+        enqueueInitialSync(current.account.id)
         _state.value = NavidromeLoginState.Success(current.account)
     }
 
-    private fun enqueueInitialSync() {
-        workManager.enqueueUniqueWork(
-            NavidromeSyncWorker.WORK_NAME_ALL,
-            ExistingWorkPolicy.KEEP,
-            NavidromeSyncWorker.startAllSync()
-        )
+    private fun enqueueInitialSync(accountId: String) {
+        NavidromeSyncWorker.enqueueAllSync(workManager, accountId)
     }
 
     fun clearError() {

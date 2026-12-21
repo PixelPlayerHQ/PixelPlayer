@@ -10,7 +10,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackDao
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackEntity
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeStreamProfileSelector
 import com.lostf1sh.pixelplayeross.data.offline.CloudDownloadExports
@@ -40,7 +40,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     @Assisted appContext: Context,
     @Assisted workerParams: WorkerParameters,
     private val dao: OfflineTrackDao,
-    private val navidromeRepository: NavidromeRepository,
+    private val navidromeAccounts: NavidromeAccounts,
     private val navidromeStreamProfileSelector: NavidromeStreamProfileSelector,
     private val jellyfinRepository: JellyfinRepository,
     private val exports: CloudDownloadExports,
@@ -275,16 +275,19 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             ?: throw IOException("Cloud track identifier is missing")
         return when (parsed.scheme?.lowercase()) {
             "navidrome" -> {
-                val songId = NavidromeSongUri.parseId(sourceUri)
-                if (songId == null || !CloudStreamSecurity.validateNavidromeSongId(songId)) {
+                val ref = NavidromeSongUri.parse(sourceUri)
+                if (ref == null || !CloudStreamSecurity.validateNavidromeSongId(ref.songId)) {
                     throw IOException("Invalid Navidrome track identifier")
                 }
+                // The account the song belongs to; switched off or removed means no download.
+                val repository = navidromeAccounts.forSong(ref)
+                    ?: throw IOException("The Navidrome / Subsonic account of this track is not available")
                 DownloadSource(
-                    url = navidromeRepository.getStreamUrl(
-                        songId,
-                        navidromeStreamProfileSelector.downloadProfile().downloadParams()
+                    url = repository.getStreamUrl(
+                        ref.songId,
+                        navidromeStreamProfileSelector.downloadProfile(repository.api).downloadParams()
                     ),
-                    allowedHost = navidromeRepository.serverUrl
+                    allowedHost = repository.serverUrl
                 )
             }
             "jellyfin" -> {

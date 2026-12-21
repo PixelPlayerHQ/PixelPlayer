@@ -78,6 +78,37 @@ fun NavidromeDashboardScreen(
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
     val account by viewModel.account.collectAsStateWithLifecycle()
     val readOnlyPlaylistIds by viewModel.readOnlyPlaylistIds.collectAsStateWithLifecycle()
+    val accountSummaries by viewModel.accountSummaries.collectAsStateWithLifecycle()
+    val selectedAccountId by viewModel.selectedAccountId.collectAsStateWithLifecycle()
+    val syncStatuses by viewModel.syncStatuses.collectAsStateWithLifecycle()
+    val lastSyncTime by viewModel.lastSyncTime.collectAsStateWithLifecycle()
+    val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+
+    // The last server was removed: nothing is left to show.
+    LaunchedEffect(isLoggedIn) { if (!isLoggedIn) onBack() }
+
+    var accountToRename by remember { mutableStateOf<NavidromeAccountSummary?>(null) }
+    var accountToRemove by remember { mutableStateOf<NavidromeAccountSummary?>(null) }
+    accountToRename?.let { target ->
+        RenameAccountDialog(
+            account = target,
+            onRename = { name ->
+                viewModel.renameAccount(target.id, name)
+                accountToRename = null
+            },
+            onDismiss = { accountToRename = null }
+        )
+    }
+    accountToRemove?.let { target ->
+        RemoveAccountDialog(
+            account = target,
+            onRemove = {
+                viewModel.removeAccount(target.id)
+                accountToRemove = null
+            },
+            onDismiss = { accountToRemove = null }
+        )
+    }
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -130,17 +161,26 @@ fun NavidromeDashboardScreen(
             librarySelectionNeedsSync = librarySelectionNeedsSync,
             account = account,
             readOnlyPlaylistIds = readOnlyPlaylistIds,
-            lastSyncTime = viewModel.lastSyncTime,
+            lastSyncTime = lastSyncTime,
+            accountsSection = {
+                NavidromeAccountsSection(
+                    accounts = accountSummaries,
+                    selectedAccountId = selectedAccountId,
+                    syncStatuses = syncStatuses,
+                    onSelect = viewModel::selectAccount,
+                    onSetEnabled = viewModel::setAccountEnabled,
+                    onRename = { accountToRename = it },
+                    onRemove = { accountToRemove = it },
+                    cardShape = cardShape
+                )
+            },
             onSyncAll = { viewModel.syncAllPlaylistsAndSongs() },
             onSelectMusicFolders = { viewModel.setSelectedMusicFolderIds(it) },
             onSyncPlaylist = { viewModel.syncPlaylistSongs(it) },
             onDeletePlaylist = { viewModel.deletePlaylist(it) },
             onLoadPlaylistSongs = { playlist -> viewModel.loadPlaylistSongs(playlist.id, playlist.name) },
             onOpenStreamingSettings = onOpenStreamingSettings,
-            onLogout = {
-                viewModel.logout()
-                onBack()
-            },
+            onLogout = { accountToRemove = account },
             cardShape = cardShape,
             paddingValues = paddingValues
         )
@@ -163,6 +203,7 @@ private fun DashboardContent(
     account: NavidromeAccountSummary?,
     readOnlyPlaylistIds: Set<String>,
     lastSyncTime: Long,
+    accountsSection: @Composable () -> Unit,
     onSyncAll: () -> Unit,
     onSelectMusicFolders: (Set<String>) -> Unit,
     onSyncPlaylist: (String) -> Unit,
@@ -263,6 +304,8 @@ private fun DashboardContent(
             }
         }
 
+        accountsSection()
+
         account?.let { signedIn ->
             Card(
                 modifier = Modifier
@@ -323,6 +366,7 @@ private fun DashboardContent(
         }
 
         SubsonicMenuCard(
+            accountId = account?.id,
             isSyncing = isSyncing,
             musicFolders = musicFolders,
             musicFoldersLoadFailed = musicFoldersLoadFailed,
@@ -449,6 +493,7 @@ private fun DashboardContent(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SubsonicMenuCard(
+    accountId: String?,
     isSyncing: Boolean,
     musicFolders: ImmutableList<NavidromeMusicFolder>,
     musicFoldersLoadFailed: Boolean,
@@ -521,7 +566,7 @@ private fun SubsonicMenuCard(
                 onClick = { showLibrarySelector = true }
             )
             Spacer(modifier = Modifier.height(10.dp))
-            NavidromeFavoritesSyncSetting(enabled = !isSyncing)
+            NavidromeFavoritesSyncSetting(accountId = accountId, enabled = !isSyncing && accountId != null)
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

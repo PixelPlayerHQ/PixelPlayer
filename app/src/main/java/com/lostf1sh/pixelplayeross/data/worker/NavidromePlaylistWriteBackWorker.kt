@@ -26,7 +26,7 @@ class NavidromePlaylistWriteBackWorker @AssistedInject constructor(
     private val writeBack: NavidromePlaylistWriteBack
 ) : CoroutineWorker(appContext, workerParams) {
 
-    override suspend fun doWork(): Result = when (writeBack.flush()) {
+    override suspend fun doWork(): Result = when (writeBack.flushAll()) {
         NavidromePlaylistWriteBack.FlushResult.RETRY -> Result.retry()
         NavidromePlaylistWriteBack.FlushResult.DONE -> Result.success()
     }

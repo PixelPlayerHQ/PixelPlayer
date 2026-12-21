@@ -118,6 +118,7 @@ import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
 import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
 import com.lostf1sh.pixelplayeross.data.navidrome.playqueue.NavidromePlayQueueSync
 import com.lostf1sh.pixelplayeross.data.navidrome.playqueue.navidromeSongId
+import com.lostf1sh.pixelplayeross.data.navidrome.playqueue.navidromeSongRef
 import com.lostf1sh.pixelplayeross.di.AppScope
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ListeningStatsTracker
 import kotlin.math.abs
@@ -1591,7 +1592,7 @@ class MusicService : MediaLibraryService() {
             // play, which still counts if it was listened to long enough.
             val transitionPlayer = engine.masterPlayer
             navidromePlaybackReporter.onTrackChanged(
-                songId = getNavidromeId(mediaItem),
+                song = mediaItem?.navidromeSongRef(),
                 durationMs = navidromeDurationMs(transitionPlayer, mediaItem),
                 positionMs = transitionPlayer.currentPosition,
                 isPlaying = transitionPlayer.isPlaying,

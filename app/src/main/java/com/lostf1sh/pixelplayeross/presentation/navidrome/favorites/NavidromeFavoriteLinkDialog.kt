@@ -382,14 +382,16 @@ private fun FavoriteLinkOption(
 }
 
 /**
- * Dashboard switch for favourite sync. Turning it on asks the first-link question again, since
- * turning it off dropped the sync state.
+ * Dashboard switch for favourite sync of account [accountId]. Turning it on asks the first-link
+ * question again, since turning it off dropped the sync state.
  */
 @Composable
 fun NavidromeFavoritesSyncSetting(
+    accountId: String?,
     enabled: Boolean,
     viewModel: NavidromeFavoriteLinkViewModel = hiltViewModel()
 ) {
+    LaunchedEffect(viewModel, accountId) { viewModel.bindAccount(accountId) }
     val syncState by viewModel.syncState.collectAsStateWithLifecycle()
     var showDialog by rememberSaveable { mutableStateOf(false) }
     val checked = syncState.isEnabled

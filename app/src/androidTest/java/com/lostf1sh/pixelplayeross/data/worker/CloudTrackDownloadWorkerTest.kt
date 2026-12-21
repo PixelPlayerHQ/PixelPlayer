@@ -12,7 +12,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackDao
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackEntity
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeStreamProfileSelector
 import com.lostf1sh.pixelplayeross.data.offline.CloudDownloadExports
 import com.lostf1sh.pixelplayeross.data.offline.CloudExportResult
@@ -51,7 +51,7 @@ class CloudTrackDownloadWorkerTest {
                 updatedAt = 0L
             )
             val dao = mockk<OfflineTrackDao>()
-            val navidrome = mockk<NavidromeRepository>()
+            val navidrome = mockk<NavidromeAccounts>()
             val jellyfin = mockk<JellyfinRepository>()
             val exports = mockk<CloudDownloadExports>()
             coEvery { dao.getByDownloadId(entity.downloadId) } returns entity
@@ -86,7 +86,7 @@ class CloudTrackDownloadWorkerTest {
             assertThat(file.readText()).isEqualTo("offline audio fixture")
             coVerify(exactly = 2) { exports.exportDownloadedTrack(file, entity.title, entity.attemptId, true) }
             verify(exactly = 0) {
-                navidrome.getStreamUrl(any(), any())
+                navidrome.forSong(any())
                 jellyfin.getStreamUrl(any(), any())
             }
         } finally {

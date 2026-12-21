@@ -86,7 +86,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.CoroutineScope
 import com.lostf1sh.pixelplayeross.data.favorites.CloudFavoriteSync
 import com.lostf1sh.pixelplayeross.data.jellyfin.JellyfinRepository
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import timber.log.Timber
 
@@ -105,10 +105,10 @@ class MusicRepositoryImpl @Inject constructor(
     private val artistImageRepository: ArtistImageRepository,
     private val folderTreeBuilder: FolderTreeBuilder,
     private val jellyfinRepository: JellyfinRepository? = null,
-    private val navidromeRepository: NavidromeRepository? = null,
+    private val navidromeAccounts: NavidromeAccounts? = null,
     // Resolved on first use so building the repository does not instantiate the server graphs.
     private val jellyfinRepositoryProvider: () -> JellyfinRepository? = { jellyfinRepository },
-    private val navidromeRepositoryProvider: () -> NavidromeRepository? = { navidromeRepository }
+    private val navidromeAccountsProvider: () -> NavidromeAccounts? = { navidromeAccounts }
 ) : MusicRepository {
 
     companion object {
@@ -940,9 +940,11 @@ class MusicRepositoryImpl @Inject constructor(
                 ?.takeIf { it.isNotBlank() && it != contentUri }
                 ?.let { return repo.favoriteSync to it }
         }
-        navidromeRepositoryProvider()?.let { repo ->
-            NavidromeSongUri.parseId(musicDao.getNavidromeContentUriBySongId(songId))
-                ?.let { return repo.favoriteSync.engine to it }
+        navidromeAccountsProvider()?.let { accounts ->
+            // The like goes to the server of the song's own account.
+            val ref = NavidromeSongUri.parse(musicDao.getNavidromeContentUriBySongId(songId))
+            val repo = accounts.forSong(ref)
+            if (ref != null && repo != null) return repo.favoriteSync.engine to ref.songId
         }
         return null
     }

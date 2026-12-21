@@ -2,12 +2,10 @@ package com.lostf1sh.pixelplayeross.data.navidrome
 
 import android.net.Uri
 import android.os.SystemClock
-import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeStreamProfileSelector
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeTranscodeProfile
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.TranscodedStreamMode
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.decideTranscodedStreamMode
-import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.OpenSubsonicExtension
 import com.lostf1sh.pixelplayeross.data.stream.CloudStreamProxy
 import com.lostf1sh.pixelplayeross.data.stream.CloudStreamSecurity
@@ -20,11 +18,16 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/** A song of one account, as the stream proxy serves it: `/navidrome/<accountId>~<songId>`. */
+data class NavidromeStreamKey(val accountId: String, val songId: String)
+
 /**
  * Local HTTP proxy server for streaming Navidrome/Subsonic audio.
  *
- * Resolves `navidrome://{songId}` URIs to authenticated `stream` URLs with the transcoding
- * profile of the current network, and proxies the audio to ExoPlayer.
+ * Resolves `navidrome://<accountId>/<songId>` URIs (and legacy `navidrome://<songId>` ones, of the
+ * migrated account) to authenticated `stream` URLs of that account's server with the transcoding
+ * profile of the current network, and proxies the audio to ExoPlayer. Sessions and cached URLs
+ * are kept per account and song.
  *
  * The profile is chosen when the player opens a track from its start and stays pinned while the
  * track is being read, so a network change applies from the next track on.
@@ -36,15 +39,18 @@ import javax.inject.Singleton
  */
 @Singleton
 class NavidromeStreamProxy @Inject constructor(
-    private val repository: dagger.Lazy<NavidromeRepository>,
-    private val api: NavidromeApiService,
-    private val navidromeDao: NavidromeDao,
+    private val accounts: dagger.Lazy<NavidromeAccounts>,
     private val profileSelector: NavidromeStreamProfileSelector,
     okHttpClient: OkHttpClient
-) : CloudStreamProxy<String>(okHttpClient) {
+) : CloudStreamProxy<NavidromeStreamKey>(okHttpClient) {
 
-    override val allowedHostSuffixes: Set<String>
-        get() = repository.get().serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
+    override val allowedHostSuffixes: Set<String> = emptySet()
+
+    override fun allowedHostSuffixesFor(id: NavidromeStreamKey): Set<String> =
+        repositoryFor(id)?.serverUrl?.toHttpUrlOrNull()?.host?.let { setOf(it) } ?: emptySet()
+
+    private fun repositoryFor(id: NavidromeStreamKey): NavidromeRepository? =
+        accounts.get().get(id.accountId)?.takeIf { it.isLoggedIn }
 
     override val cacheExpirationMs = 30L * 60 * 1000
 
@@ -80,32 +86,41 @@ class NavidromeStreamProxy @Inject constructor(
         val offsetSeconds: Int?
     ) : StreamPlan(url, rangeHeader, unsatisfiableLength)
 
-    private data class StreamUrlKey(val songId: String, val profileKey: String)
+    private data class StreamUrlKey(val song: NavidromeStreamKey, val profileKey: String)
 
-    private val sessions = ConcurrentHashMap<String, StreamSession>()
+    private val sessions = ConcurrentHashMap<NavidromeStreamKey, StreamSession>()
 
-    override fun parseRouteParam(value: String): String? =
-        value.takeIf { it.isNotBlank() }
+    override fun parseRouteParam(value: String): NavidromeStreamKey? {
+        val separator = value.indexOf(KEY_SEPARATOR)
+        if (separator <= 0) return null
+        val accountId = value.substring(0, separator).takeIf(NavidromeAccountKey::isAccountId) ?: return null
+        val songId = value.substring(separator + 1).takeIf { it.isNotBlank() } ?: return null
+        return NavidromeStreamKey(accountId, songId)
+    }
 
-    override fun validateId(id: String): Boolean =
-        CloudStreamSecurity.validateNavidromeSongId(id)
+    override fun validateId(id: NavidromeStreamKey): Boolean =
+        NavidromeAccountKey.isAccountId(id.accountId) && CloudStreamSecurity.validateNavidromeSongId(id.songId)
 
-    override fun formatIdForUrl(id: String): String = NavidromeSongUri.encodeId(id)
+    override fun formatIdForUrl(id: NavidromeStreamKey): String =
+        "${id.accountId}$KEY_SEPARATOR${NavidromeSongUri.encodeId(id.songId)}"
 
-    override suspend fun resolveStreamUrl(id: String): String? = streamUrl(id, profileSelector.streamProfile())
+    override suspend fun resolveStreamUrl(id: NavidromeStreamKey): String? {
+        val repository = repositoryFor(id) ?: return null
+        return streamUrl(id, profileSelector.streamProfile(repository.api))
+    }
 
-    private suspend fun streamUrl(id: String, profile: NavidromeTranscodeProfile): String? = try {
+    private suspend fun streamUrl(id: NavidromeStreamKey, profile: NavidromeTranscodeProfile): String? = try {
         cachedStreamUrl(StreamUrlKey(id, profile.cacheKey)) {
-            repository.get().getStreamUrl(id, profile.streamParams())
+            repositoryFor(id)?.getStreamUrl(id.songId, profile.streamParams())
         }
     } catch (e: Exception) {
         if (e is CancellationException) throw e
-        Timber.w(e, "NavidromeStreamProxy: Failed to resolve stream URL for song $id")
+        Timber.w(e, "NavidromeStreamProxy: Failed to resolve stream URL for song ${id.songId}")
         null
     }
 
     override suspend fun planStream(
-        id: String,
+        id: NavidromeStreamKey,
         range: CloudStreamSecurity.RangeHeaderValidation
     ): StreamPlan? {
         val start = range.startInclusive ?: if (range.isSuffixRange) -1L else 0L
@@ -116,7 +131,7 @@ class NavidromeStreamProxy @Inject constructor(
     }
 
     private suspend fun buildPlan(
-        id: String,
+        id: NavidromeStreamKey,
         range: CloudStreamSecurity.RangeHeaderValidation,
         start: Long,
         session: StreamSession
@@ -138,12 +153,12 @@ class NavidromeStreamProxy @Inject constructor(
             val url = if (offsetSeconds == null) {
                 streamUrl(id, session.profile)
             } else {
-                repository.get().getStreamUrl(id, session.profile.streamParams(timeOffsetSeconds = offsetSeconds))
+                repositoryFor(id)?.getStreamUrl(id.songId, session.profile.streamParams(timeOffsetSeconds = offsetSeconds))
             } ?: return null
             return NavidromeStreamPlan(url, null, null, session, start, range.endInclusive, offsetSeconds)
         }
         if (mode == null && !session.profile.isOriginal && session.offsetSupported && session.songDurationMs == null) {
-            session.songDurationMs = runCatching { navidromeDao.getSongByNavidromeId(id)?.duration }
+            session.songDurationMs = runCatching { repositoryFor(id)?.cachedSong(id.songId)?.duration }
                 .onFailure { if (it is CancellationException) throw it }
                 .getOrNull()
         }
@@ -151,7 +166,7 @@ class NavidromeStreamProxy @Inject constructor(
         return NavidromeStreamPlan(url, range.normalizedHeader, null, session, start, range.endInclusive, null)
     }
 
-    override fun shapeResponse(id: String, plan: StreamPlan, upstream: Response): StreamShape? {
+    override fun shapeResponse(id: NavidromeStreamKey, plan: StreamPlan, upstream: Response): StreamShape? {
         val navidromePlan = plan as? NavidromeStreamPlan ?: return null
         val session = navidromePlan.session
         val mode = session.mode ?: decideTranscodedStreamMode(
@@ -180,7 +195,7 @@ class NavidromeStreamProxy @Inject constructor(
         }
     }
 
-    override fun onStreamFinished(id: String, plan: StreamPlan) {
+    override fun onStreamFinished(id: NavidromeStreamKey, plan: StreamPlan) {
         val session = (plan as? NavidromeStreamPlan)?.session ?: return
         synchronized(session) {
             session.activeStreams = (session.activeStreams - 1).coerceAtLeast(0)
@@ -193,19 +208,20 @@ class NavidromeStreamProxy @Inject constructor(
      * again unless the track is still being read (a seek back to the start), so the same song
      * played later follows the network of that moment.
      */
-    private suspend fun sessionFor(id: String, freshOpen: Boolean): StreamSession {
+    private suspend fun sessionFor(id: NavidromeStreamKey, freshOpen: Boolean): StreamSession {
         val now = SystemClock.elapsedRealtime()
         val existing = sessions[id]
         if (existing != null && (!freshOpen || synchronized(existing) { existing.isBusy(now) })) {
             existing.lastUsedRealtimeMs = now
             return existing
         }
-        val profile = profileSelector.streamProfile()
+        val api = repositoryFor(id)?.api
+        val profile = profileSelector.streamProfile(api)
         if (existing != null && existing.profile == profile) {
             existing.lastUsedRealtimeMs = now
             return existing
         }
-        val created = StreamSession(profile, api.supports(OpenSubsonicExtension.TRANSCODE_OFFSET))
+        val created = StreamSession(profile, api?.supports(OpenSubsonicExtension.TRANSCODE_OFFSET) == true)
         created.lastUsedRealtimeMs = now
         sessions[id] = created
         trimSessions()
@@ -221,7 +237,14 @@ class NavidromeStreamProxy @Inject constructor(
             .forEach { (key, session) -> sessions.remove(key, session) }
     }
 
-    override fun extractIdFromUri(uri: Uri): String? = NavidromeSongUri.parseId(uri.toString())
+    /** The route parameter ([parseRouteParam]'s form) of a song URI, with legacy URIs given the migrated account. */
+    override fun extractIdFromUri(uri: Uri): String? = keyOf(uri.toString())?.let { "${it.accountId}$KEY_SEPARATOR${it.songId}" }
+
+    private fun keyOf(uriString: String): NavidromeStreamKey? {
+        val ref = NavidromeSongUri.parse(uriString) ?: return null
+        val accountId = accounts.get().accountIdOf(ref) ?: return null
+        return NavidromeStreamKey(accountId, ref.songId)
+    }
 
     fun resolveNavidromeUri(uriString: String): String? = resolveUri(uriString)
 
@@ -230,17 +253,18 @@ class NavidromeStreamProxy @Inject constructor(
      * serve it instantly when ExoPlayer makes its HTTP request.
      */
     suspend fun warmUpStreamUrl(uriString: String) {
-        val songId = NavidromeSongUri.parseId(uriString) ?: return
-        if (!CloudStreamSecurity.validateNavidromeSongId(songId)) return
+        val key = keyOf(uriString) ?: return
+        if (!validateId(key)) return
         try {
-            resolveStreamUrl(songId)
+            resolveStreamUrl(key)
         } catch (e: Exception) {
             if (e is CancellationException) throw e
-            Timber.w(e, "warmUpStreamUrl failed for $songId")
+            Timber.w(e, "warmUpStreamUrl failed for ${key.songId}")
         }
     }
 
     private companion object {
+        const val KEY_SEPARATOR = '~'
         /** A track reopened within this time of its last read is the same playback (a seek). */
         const val PIN_GRACE_MS = 5_000L
         const val MAX_SESSIONS = 32

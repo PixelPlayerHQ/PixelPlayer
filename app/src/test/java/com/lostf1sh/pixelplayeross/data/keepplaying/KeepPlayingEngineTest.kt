@@ -3,11 +3,13 @@ package com.lostf1sh.pixelplayeross.data.keepplaying
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.DailyMixManager
 import com.lostf1sh.pixelplayeross.data.DailyMixManager.SongEngagementStats
-import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeSongEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.model.StorageFilter
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.playlist.NlpPlaylistGenerator
 import com.lostf1sh.pixelplayeross.data.preferences.MixExclusions
@@ -27,13 +29,13 @@ class KeepPlayingEngineTest {
 
     private fun local(id: String) = Song.emptySong().copy(id = id, title = "Local $id")
     private fun cloud(id: String) = Song.emptySong().copy(
-        id = "nd-$id", title = "Cloud $id", navidromeId = id, contentUriString = "navidrome://$id",
+        id = "nd-$id", title = "Cloud $id", navidromeId = id, contentUriString = NavidromeSongUri.build(ACCOUNT, id),
     )
 
     private val musicRepository = mockk<MusicRepository>()
     private val preferences = mockk<UserPreferencesRepository>()
     private val navidromeRepository = mockk<NavidromeRepository>()
-    private val navidromeDao = mockk<NavidromeDao>()
+    private val navidromeAccounts = mockk<NavidromeAccounts>()
     private val subsonic = mockk<SubsonicRadioSource>()
     private val nlp = mockk<NlpPlaylistGenerator>()
     private val dailyMix = mockk<DailyMixManager>()
@@ -54,13 +56,16 @@ class KeepPlayingEngineTest {
         coEvery { musicRepository.getAllSongsOnce() } returns library
         every { preferences.hideLocalMediaFlow } returns flowOf(false)
         every { preferences.lastStorageFilterFlow } returns flowOf(filter)
-        every { navidromeRepository.isLoggedIn } returns loggedIn
-        coEvery { navidromeDao.getSongByNavidromeId(any()) } returns mockk<NavidromeSongEntity> {
+        every { navidromeAccounts.forSong(any()) } returns navidromeRepository.takeIf { loggedIn }
+        every { navidromeAccounts.accountIdOf(any()) } answers { firstArg<NavidromeSongRef>().accountId }
+        every { navidromeRepository.accountId } returns ACCOUNT
+        every { navidromeRepository.api } returns mockk()
+        coEvery { navidromeRepository.cachedSong(any()) } returns mockk<NavidromeSongEntity> {
             every { artistId } returns "artist-1"
             every { genre } returns "Rock"
         }
         val accept = slot<(NavidromeSong) -> Boolean>()
-        coEvery { subsonic.similarTo(any(), capture(accept), any(), any()) } answers {
+        coEvery { subsonic.similarTo(any(), any(), capture(accept), any(), any()) } answers {
             serverIds.map { NavidromeSong.empty().copy(id = it) }.filter { accept.captured(it) }
         }
         val eligible = slot<(Song) -> Boolean>()
@@ -70,7 +75,7 @@ class KeepPlayingEngineTest {
         }
         coEvery { dailyMix.getAllEngagementStats() } returns engagements
         return KeepPlayingEngine(
-            musicRepository, preferences, navidromeRepository, navidromeDao, subsonic, nlp, dailyMix, mixPreferences,
+            musicRepository, preferences, navidromeAccounts, subsonic, nlp, dailyMix, mixPreferences,
         )
     }
 
@@ -105,7 +110,7 @@ class KeepPlayingEngineTest {
         val result = engine(library).continuationFor(listOf("nd-c1", "l1"), excludedIds = setOf("l1"), count = 5)
 
         assertThat(result.map { it.song.id }).containsExactly("l2", "l3")
-        coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -139,7 +144,7 @@ class KeepPlayingEngineTest {
         val result = engine(library, loggedIn = false).continuationFor(listOf("nd-seed"), setOf("nd-seed"), 5)
 
         assertThat(result.map { it.song.id }).containsExactly("nd-a")
-        coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any(), any()) }
     }
 
     @Test
@@ -150,5 +155,9 @@ class KeepPlayingEngineTest {
         val result = engine(library, filter = StorageFilter.OFFLINE).continuationFor(listOf("nd-seed"), setOf("nd-seed"), 5)
 
         assertThat(result).isEmpty()
+    }
+
+    private companion object {
+        const val ACCOUNT = "0123456789abcdef"
     }
 }

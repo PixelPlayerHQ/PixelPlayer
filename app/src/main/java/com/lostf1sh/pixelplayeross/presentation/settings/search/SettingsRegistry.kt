@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.settings.search
 
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioSettingKeys
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
 import com.lostf1sh.pixelplayeross.presentation.navidrome.streaming.NavidromeStreamingSettingKeys
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
@@ -1234,6 +1235,46 @@ object SettingsRegistry {
                 subscreenRoute = Screen.Equalizer.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("equalizer", "eq", "bass", "treble", "bands", "frequencies")
+            ),
+            SettingSpec(
+                id = "advanced_audio_headphone_correction",
+                itemKey = AdvancedAudioSettingKeys.HEADPHONE_CORRECTION,
+                titleRes = R.string.headphone_correction_title,
+                subtitleRes = R.string.headphone_correction_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.HeadphoneCorrection.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("autoeq", "headphones", "earphones", "iem", "correction", "harman", "profile")
+            ),
+            SettingSpec(
+                id = "advanced_audio_parametric_eq",
+                itemKey = AdvancedAudioSettingKeys.PARAMETRIC_EQ,
+                titleRes = R.string.parametric_eq_title,
+                subtitleRes = R.string.parametric_eq_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("parametric", "peq", "filter", "shelf", "preamp")
+            ),
+            SettingSpec(
+                id = "advanced_audio_crossfeed",
+                itemKey = AdvancedAudioSettingKeys.CROSSFEED,
+                titleRes = R.string.crossfeed_title,
+                subtitleRes = R.string.crossfeed_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("crossfeed", "bs2b", "headphones", "stereo", "binaural", "fatigue")
+            ),
+            SettingSpec(
+                id = "advanced_audio_night_mode",
+                itemKey = AdvancedAudioSettingKeys.NIGHT_MODE,
+                titleRes = R.string.night_mode_title,
+                subtitleRes = R.string.night_mode_subtitle,
+                category = SettingsCategory.EQUALIZER,
+                subscreenRoute = Screen.AdvancedAudio.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("night", "compressor", "dynamic range", "drc", "quiet", "volume", "limiter")
             ),
             SettingSpec(
                 id = "device_capabilities",

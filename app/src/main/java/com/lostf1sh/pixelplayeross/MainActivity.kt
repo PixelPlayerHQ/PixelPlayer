@@ -800,6 +800,8 @@ class MainActivity : ComponentActivity() {
                 Screen.LyricsSettings.route,
                 Screen.ArtistSettings.route,
                 Screen.Equalizer.route,
+                Screen.AdvancedAudio.route,
+                Screen.HeadphoneCorrection.route,
                 Screen.SettingsCategory.route,
                 Screen.DelimiterConfig.route,
                 Screen.PaletteStyle.route,

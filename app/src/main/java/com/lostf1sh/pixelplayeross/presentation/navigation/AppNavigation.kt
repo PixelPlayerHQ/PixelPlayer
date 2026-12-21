@@ -612,6 +612,37 @@ fun AppNavigation(
                 }
             }
             composable(
+                route = Screen.AdvancedAudio.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioScreen(
+                            onBack = { navController.popBackStack() },
+                            onOpenHeadphoneCorrection = {
+                                navController.navigateSafely(Screen.HeadphoneCorrection.createRoute())
+                            },
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.HeadphoneCorrection.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.HeadphoneCorrectionScreen(
+                            onBack = { navController.popBackStack() },
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
                 route = Screen.DeviceCapabilities.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) {

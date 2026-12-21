@@ -11,7 +11,10 @@ import com.google.gson.Gson
 import com.kyant.taglib.TagLib
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsIssue
 import com.lostf1sh.pixelplayeross.data.model.Lyrics
+import com.lostf1sh.pixelplayeross.data.model.LyricsResolution
 import com.lostf1sh.pixelplayeross.data.model.SyncedLine
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -45,6 +48,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.abs
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -78,26 +82,8 @@ private fun SyncedLine.containsReplacementCharacter(): Boolean =
                 backing.words.orEmpty().any { REPLACEMENT_CHARACTER in it.word }
         } == true
 
-/**
- * The song's usable embedded lyrics, or null. A tag that is present but unreadable (JSON, foreign
- * XML, broken TTML, binary data) counts as no lyrics, so the next source gets a turn instead of
- * the raw payload being shown as plain text.
- */
-internal fun parseBestEmbeddedLyricsField(propertyMap: Map<String, Array<String>>?): Lyrics? =
-    when (val inspected = EmbeddedLyricsInspector.inspect(propertyMap)) {
-        is EmbeddedLyricsInspector.Result.Usable -> inspected.lyrics
-        is EmbeddedLyricsInspector.Result.Unusable -> {
-            Timber.tag("LyricsRepository").w(
-                "Skipping unreadable embedded lyrics: key=%s kind=%s format=%s length=%d",
-                inspected.tagKey,
-                inspected.kind,
-                inspected.formatLabel,
-                inspected.contentLength
-            )
-            null
-        }
-        EmbeddedLyricsInspector.Result.Absent -> null
-    }
+/** Where [LyricsRepositoryImpl] can look for lyrics, in the order the user's preference sets. */
+private enum class LyricsSource { API, EMBEDDED, LOCAL }
 
 /**
  * LyricsData for JSON disk cache (matches Rhythm's format)
@@ -218,6 +204,12 @@ class LyricsRepositoryImpl @Inject constructor(
     private val apiCallCounts = ConcurrentHashMap<String, RateLimitWindow>()
 
     private val gson = Gson()
+
+    /**
+     * The tag fields of the song's audio file, or null when no reader could open it. A seam for
+     * tests; production reads the file through [readEmbeddedLyricFields].
+     */
+    internal var lyricFieldsReader: (Song) -> Map<String, Array<String>>? = { readEmbeddedLyricFields(it) }
 
     private suspend fun isExternalLyricsEnabled(): Boolean =
         userPreferencesRepository.externalLyricsEnabledFlow.first()
@@ -348,13 +340,31 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Main lyrics fetching method with source preference support (matching Rhythm)
+     * Main lyrics fetching method with source preference support (matching Rhythm).
+     *
+     * Embedded-but-unusable tags go online, as they always did; callers that want to ask the
+     * user first use [resolveLyrics].
      */
     override suspend fun getLyrics(
         song: Song,
         sourcePreference: LyricsSourcePreference,
         forceRefresh: Boolean
-    ): Lyrics? = withContext(Dispatchers.IO) {
+    ): Lyrics? {
+        val resolution = resolveLyrics(
+            song = song,
+            sourcePreference = sourcePreference,
+            embeddedFallback = EmbeddedLyricsFallbackPolicy.GO_ONLINE,
+            forceRefresh = forceRefresh
+        )
+        return (resolution as? LyricsResolution.Found)?.lyrics
+    }
+
+    override suspend fun resolveLyrics(
+        song: Song,
+        sourcePreference: LyricsSourcePreference,
+        embeddedFallback: EmbeddedLyricsFallbackPolicy,
+        forceRefresh: Boolean
+    ): LyricsResolution = withContext(Dispatchers.IO) {
         val cacheKey = generateCacheKey(song.id)
         
         Timber.tag(TAG).d("===== FETCH LYRICS START: ${song.displayArtist} - ${song.title} (forceRefresh=$forceRefresh, source=$sourcePreference) =====")
@@ -362,7 +372,7 @@ class LyricsRepositoryImpl @Inject constructor(
         if (!forceRefresh) {
             lyricsCache.get(cacheKey)?.let { cached ->
                 Timber.tag(TAG).d("===== RETURNING IN-MEMORY CACHED LYRICS =====")
-                return@withContext cached
+                return@withContext LyricsResolution.Found(cached)
             }
             Timber.tag(TAG).d("===== NO IN-MEMORY CACHE HIT, proceeding to fetch =====")
         } else {
@@ -381,55 +391,97 @@ class LyricsRepositoryImpl @Inject constructor(
                 }
                 lyricsCache.put(cacheKey, lyrics)
                 Timber.tag(TAG).d("===== RETURNING STORED LYRICS WITHOUT REMOTE FETCH =====")
-                return@withContext lyrics
+                return@withContext LyricsResolution.Found(lyrics)
             }
         }
 
         val remoteLyricsEnabled = isExternalLyricsEnabled()
-        val fetchFromApi: Pair<String, suspend () -> Lyrics?> = "API" to { fetchLyricsFromAPI(song) }
-        val fetchFromEmbedded: Pair<String, suspend () -> Lyrics?> = "Embedded" to { loadEmbeddedLyricsFromMetadata(song) }
-        val fetchFromLocal: Pair<String, suspend () -> Lyrics?> = "Local" to { findLocalLyricsFile(song) }
+        val order = when (sourcePreference) {
+            LyricsSourcePreference.API_FIRST -> listOf(LyricsSource.API, LyricsSource.EMBEDDED, LyricsSource.LOCAL)
+            LyricsSourcePreference.EMBEDDED_FIRST -> listOf(LyricsSource.EMBEDDED, LyricsSource.API, LyricsSource.LOCAL)
+            LyricsSourcePreference.LOCAL_FIRST -> listOf(LyricsSource.LOCAL, LyricsSource.EMBEDDED, LyricsSource.API)
+        }.filter { it != LyricsSource.API || remoteLyricsEnabled }
 
-        val sourceFetchers = when (sourcePreference) {
-            LyricsSourcePreference.API_FIRST -> buildList {
-                if (remoteLyricsEnabled) add(fetchFromApi)
-                add(fetchFromEmbedded)
-                add(fetchFromLocal)
-            }
-            LyricsSourcePreference.EMBEDDED_FIRST -> buildList {
-                add(fetchFromEmbedded)
-                if (remoteLyricsEnabled) add(fetchFromApi)
-                add(fetchFromLocal)
-            }
-            LyricsSourcePreference.LOCAL_FIRST -> buildList {
-                add(fetchFromLocal)
-                add(fetchFromEmbedded)
-                if (remoteLyricsEnabled) add(fetchFromApi)
-            }
+        var allowOnline = true
+        // The .lrc lookup can run early for an unreadable tag; it is not repeated in its own turn.
+        var localChecked = false
+        suspend fun localLyricsOnce(): Lyrics? {
+            if (localChecked) return null
+            localChecked = true
+            return findLocalLyricsFile(song)
         }
 
-        for ((sourceName, fetcher) in sourceFetchers) {
+        for ((index, source) in order.withIndex()) {
             try {
-                val lyrics = fetcher()
+                val lyrics: Lyrics? = when (source) {
+                    LyricsSource.LOCAL -> localLyricsOnce()
+                    LyricsSource.API -> if (allowOnline) fetchLyricsFromAPI(song) else null
+                    LyricsSource.EMBEDDED -> when (val inspected = inspectEmbeddedLyrics(song)) {
+                        is EmbeddedLyricsInspector.Result.Usable -> {
+                            Timber.tag(TAG).d("===== FOUND EMBEDDED LYRICS (${inspected.tagKey}) =====")
+                            inspected.lyrics
+                        }
+                        EmbeddedLyricsInspector.Result.Absent -> null
+                        is EmbeddedLyricsInspector.Result.Unusable -> {
+                            logUnreadableEmbeddedLyrics(inspected)
+                            val onlineIsNext = LyricsSource.API in order.subList(index + 1, order.size)
+                            if (!onlineIsNext || embeddedFallback == EmbeddedLyricsFallbackPolicy.GO_ONLINE) {
+                                null
+                            } else {
+                                // A local .lrc file is an answer that needs no network and no
+                                // question, so it is tried before bothering the user.
+                                val local = localLyricsOnce()
+                                when {
+                                    local != null && local.isValid() -> local
+                                    embeddedFallback == EmbeddedLyricsFallbackPolicy.ASK -> {
+                                        Timber.tag(TAG).d("Embedded lyrics unusable (${inspected.formatLabel}); deferring online lookup to the user")
+                                        return@withContext LyricsResolution.EmbeddedUnusable(
+                                            embeddedLyricsIssue(song, inspected)
+                                        )
+                                    }
+                                    else -> {
+                                        allowOnline = false
+                                        null
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 if (lyrics != null && lyrics.isValid()) {
-                    Timber.tag(TAG).d("Found lyrics from $sourceName for: ${song.displayArtist} - ${song.title}")
-                    
+                    Timber.tag(TAG).d("Found lyrics from $source for: ${song.displayArtist} - ${song.title}")
+
                     lyricsCache.put(cacheKey, lyrics)
-                    
-                    if (sourceName == "API") {
+
+                    if (source == LyricsSource.API) {
                         saveLocalLyricsJson(song, lyrics)
                     }
-                    
-                    return@withContext lyrics
+
+                    return@withContext LyricsResolution.Found(lyrics)
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                Timber.tag(TAG).w("Error fetching from source $sourceName: ${e.message}")
+                Timber.tag(TAG).w("Error fetching from source $source: ${e.message}")
             }
         }
 
         Timber.tag(TAG).d("No lyrics found from any source for: ${song.displayArtist} - ${song.title}")
-        return@withContext null
+        return@withContext LyricsResolution.NotFound
     }
+
+    private fun embeddedLyricsIssue(
+        song: Song,
+        inspected: EmbeddedLyricsInspector.Result.Unusable
+    ) = EmbeddedLyricsIssue(
+        songId = song.id,
+        kind = inspected.kind,
+        tagKey = inspected.tagKey,
+        formatLabel = inspected.formatLabel,
+        fileExtension = song.path.substringAfterLast('.', "")
+            .lowercase(Locale.ROOT)
+            .takeIf { it.isNotBlank() && it.length <= 5 }
+    )
 
     override suspend fun getStoredLyrics(song: Song): Pair<Lyrics, String>? = withContext(Dispatchers.IO) {
         val cacheKey = generateCacheKey(song.id)
@@ -1015,37 +1067,63 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     /**
-     * Load embedded lyrics from audio file metadata
+     * The song's usable embedded lyrics, or null. A tag that is present but unreadable (JSON,
+     * foreign XML, broken TTML, binary data) counts as no lyrics, so the raw payload is never
+     * shown as plain text.
      */
-    private suspend fun loadEmbeddedLyricsFromMetadata(song: Song): Lyrics? = withContext(Dispatchers.IO) {
-        if (song.contentUriString.isEmpty()) {
-            return@withContext null
+    private suspend fun loadEmbeddedLyricsFromMetadata(song: Song): Lyrics? =
+        when (val inspected = inspectEmbeddedLyrics(song)) {
+            is EmbeddedLyricsInspector.Result.Usable -> inspected.lyrics
+            is EmbeddedLyricsInspector.Result.Unusable -> {
+                logUnreadableEmbeddedLyrics(inspected)
+                null
+            }
+            EmbeddedLyricsInspector.Result.Absent -> null
         }
 
-        return@withContext try {
-            val uri = song.contentUriString.toUri()
-            val tempFile = createTempFileFromUri(uri)
-            if (tempFile == null) {
-                LogUtils.w(this@LyricsRepositoryImpl, "Could not create temp file from URI: ${song.contentUriString}")
-                return@withContext null
+    /**
+     * Reads the song's embedded lyrics tag and classifies what is there. A failed read (no
+     * content URI, missing file, unreadable container) is [EmbeddedLyricsInspector.Result.Absent],
+     * never an accusation against the user's tag.
+     */
+    private suspend fun inspectEmbeddedLyrics(song: Song): EmbeddedLyricsInspector.Result =
+        withContext(Dispatchers.IO) {
+            val fields = try {
+                lyricFieldsReader(song)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                LogUtils.e(this@LyricsRepositoryImpl, e, "Error reading lyrics from file metadata")
+                null
             }
+            EmbeddedLyricsInspector.inspect(fields)
+        }
 
-            try {
-                ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-                    val metadata = TagLib.getMetadata(fd.detachFd())
-                    val propertyMap = metadata?.propertyMap
-                    val parsedLyrics = parseBestEmbeddedLyricsField(propertyMap)
-                    if (parsedLyrics != null) {
-                        Timber.tag(TAG).d("===== FOUND EMBEDDED LYRICS =====")
-                    }
-                    parsedLyrics
-                }
-            } finally {
-                tempFile.delete()
+    private fun logUnreadableEmbeddedLyrics(inspected: EmbeddedLyricsInspector.Result.Unusable) {
+        Timber.tag(TAG).w(
+            "Skipping unreadable embedded lyrics: key=%s kind=%s format=%s length=%d",
+            inspected.tagKey,
+            inspected.kind,
+            inspected.formatLabel,
+            inspected.contentLength
+        )
+    }
+
+    /** The tag fields of the song's audio file, read through a temporary copy of its content URI. */
+    private fun readEmbeddedLyricFields(song: Song): Map<String, Array<String>>? {
+        if (song.contentUriString.isEmpty()) return null
+
+        val tempFile = createTempFileFromUri(song.contentUriString.toUri())
+        if (tempFile == null) {
+            LogUtils.w(this, "Could not create temp file from URI: ${song.contentUriString}")
+            return null
+        }
+        return try {
+            ParcelFileDescriptor.open(tempFile, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+                TagLib.getMetadata(fd.detachFd())?.propertyMap
             }
-        } catch (e: Exception) {
-            LogUtils.e(this@LyricsRepositoryImpl, e, "Error reading lyrics from file metadata")
-            null
+        } finally {
+            tempFile.delete()
         }
     }
 

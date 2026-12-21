@@ -577,6 +577,26 @@ class PlayerViewModel @Inject constructor(
 
     val lyricsSearchUiState: StateFlow<LyricsSearchUiState> = lyricsStateHolder.searchUiState
 
+    /** Non-null while the user is being asked what to do about a song's unreadable embedded lyrics. */
+    val embeddedLyricsIssue: StateFlow<com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsIssue?> =
+        lyricsStateHolder.embeddedLyricsIssue
+
+    fun useOnlineLyricsForUnreadableEmbedded() {
+        lyricsStateHolder.answerEmbeddedLyricsIssue(
+            com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy.GO_ONLINE
+        )
+    }
+
+    fun keepEmbeddedLyricsOnly() {
+        lyricsStateHolder.answerEmbeddedLyricsIssue(
+            com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED
+        )
+    }
+
+    fun dismissEmbeddedLyricsIssue() {
+        lyricsStateHolder.dismissEmbeddedLyricsIssue()
+    }
+
     private var bufferingDebounceJob: Job? = null
 
 

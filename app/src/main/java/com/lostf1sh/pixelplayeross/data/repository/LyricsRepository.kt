@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.data.repository
 
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
 import com.lostf1sh.pixelplayeross.data.model.Lyrics
+import com.lostf1sh.pixelplayeross.data.model.LyricsResolution
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.Song
 
@@ -11,8 +13,9 @@ interface LyricsRepository {
     suspend fun getStoredLyrics(song: Song): Pair<Lyrics, String>?
 
     /**
-     * Get lyrics for a song with source preference support.
-     * 
+     * Get lyrics for a song with source preference support. Embedded lyrics that are present but
+     * unreadable fall through to the next source, online included.
+     *
      * @param song The song to get lyrics for
      * @param sourcePreference The preferred order of sources to try (API, Embedded, Local)
      * @param forceRefresh If true, bypasses in-memory cache
@@ -23,6 +26,19 @@ interface LyricsRepository {
         sourcePreference: LyricsSourcePreference = LyricsSourcePreference.EMBEDDED_FIRST,
         forceRefresh: Boolean = false
     ): Lyrics?
+
+    /**
+     * Like [getLyrics], but when the song's embedded lyrics are present and unreadable and an
+     * online lookup would come next, [embeddedFallback] decides: go online, stay offline, or
+     * return [LyricsResolution.EmbeddedUnusable] without any network request so the user can
+     * be asked.
+     */
+    suspend fun resolveLyrics(
+        song: Song,
+        sourcePreference: LyricsSourcePreference,
+        embeddedFallback: EmbeddedLyricsFallbackPolicy,
+        forceRefresh: Boolean = false
+    ): LyricsResolution
     
     /**
      * Fetch lyrics from remote API and save to database.

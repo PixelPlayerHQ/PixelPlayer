@@ -1020,12 +1020,13 @@ class MusicRepositoryImpl @Inject constructor(
         )
     }
 
-    override suspend fun getLyrics(
+    override suspend fun resolveLyrics(
         song: Song,
         sourcePreference: LyricsSourcePreference,
+        embeddedFallback: com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy,
         forceRefresh: Boolean
-    ): Lyrics? {
-        return lyricsRepository.getLyrics(song, sourcePreference, forceRefresh)
+    ): com.lostf1sh.pixelplayeross.data.model.LyricsResolution {
+        return lyricsRepository.resolveLyrics(song, sourcePreference, embeddedFallback, forceRefresh)
     }
 
     override suspend fun getStoredLyrics(song: Song): Pair<Lyrics, String>? {

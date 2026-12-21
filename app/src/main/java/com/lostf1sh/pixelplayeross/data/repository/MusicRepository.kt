@@ -297,11 +297,12 @@ interface MusicRepository {
      */
     fun getGenres(): Flow<List<com.lostf1sh.pixelplayeross.data.model.Genre>>
 
-    suspend fun getLyrics(
+    suspend fun resolveLyrics(
         song: Song,
-        sourcePreference: LyricsSourcePreference = LyricsSourcePreference.EMBEDDED_FIRST,
+        sourcePreference: LyricsSourcePreference,
+        embeddedFallback: com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy,
         forceRefresh: Boolean = false
-    ): Lyrics?
+    ): com.lostf1sh.pixelplayeross.data.model.LyricsResolution
 
     suspend fun getStoredLyrics(song: Song): Pair<Lyrics, String>?
 

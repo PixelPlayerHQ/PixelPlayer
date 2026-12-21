@@ -1952,6 +1952,9 @@ private fun PlayerProgressBarSection(
         }
     }
 
+    val abLoopController = rememberAbLoopController()
+    val abLoopMarkers by abLoopController.markers.collectAsStateWithLifecycle()
+
     val interactionSource = remember { MutableInteractionSource() }
     val shouldAnimateWavyProgress by remember(shouldRunRealtimeUpdates, isPlayingProvider) {
         derivedStateOf { shouldRunRealtimeUpdates && isPlayingProvider() }
@@ -2014,6 +2017,7 @@ private fun PlayerProgressBarSection(
                     .pointerInput(Unit) {
                         detectVerticalDragGestures(onVerticalDrag = { _, _ -> })
                     }
+                    .abLoopMarkers(abLoopMarkers, songId, displayDurationValue, timeTextColor)
             ) {
                 EfficientSlider(
                     valueState = animatedProgressState,
@@ -2035,14 +2039,16 @@ private fun PlayerProgressBarSection(
                 )
             }
 
-            EfficientTimeLabels(
-                positionState = effectivePositionState,
-                duration = displayDurationValue,
-                isVisible = isVisible,
-                textColor = timeTextColor,
-                audioMetaLabel = displayAudioMetaLabel,
-                horizontalTrackInset = progressSectionHorizontalInset
-            )
+            Box(modifier = Modifier.abLoopLongPress(abLoopController)) {
+                EfficientTimeLabels(
+                    positionState = effectivePositionState,
+                    duration = displayDurationValue,
+                    isVisible = isVisible,
+                    textColor = timeTextColor,
+                    audioMetaLabel = displayAudioMetaLabel,
+                    horizontalTrackInset = progressSectionHorizontalInset
+                )
+            }
         }
     }
 }

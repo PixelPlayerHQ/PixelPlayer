@@ -254,12 +254,10 @@ fun QueueBottomSheet(
     onToggleShuffle: () -> Unit,
     onClearQueue: () -> Unit,
     activeTimerValueDisplay: androidx.compose.runtime.State<String?>,
-    activeTimerDurationMinutes: androidx.compose.runtime.State<Int?>,
     playCount: androidx.compose.runtime.State<Float>,
     isEndOfTrackTimerActive: androidx.compose.runtime.State<Boolean>,
     onSetPredefinedTimer: (minutes: Int) -> Unit,
     onSetEndOfTrackTimer: (enable: Boolean) -> Unit,
-    onOpenCustomTimePicker: () -> Unit,
     onCancelTimer: () -> Unit,
     onCancelCountedPlay: () -> Unit,
     onPlayCounter: (count: Int) -> Unit,
@@ -1180,18 +1178,20 @@ fun QueueBottomSheet(
         }
 
         if (showTimerOptions) {
+            val durationTimer by viewModel.activeDurationTimer.collectAsStateWithLifecycle()
             TimerOptionsBottomSheet(
-                onPlayCounter = onPlayCounter,
-                activeTimerValueDisplay = activeTimerValueDisplay.value,
-                activeTimerDurationMinutes = activeTimerDurationMinutes.value,
-                playCount = playCount.value,
+                durationTimer = durationTimer,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive.value,
+                playCount = playCount.value,
                 onDismiss = { showTimerOptions = false },
-                onSetPredefinedTimer = onSetPredefinedTimer,
+                onStartTimer = onSetPredefinedTimer,
+                onPauseTimer = viewModel::pauseSleepTimer,
+                onResumeTimer = viewModel::resumeSleepTimer,
+                onExtendTimer = viewModel::extendSleepTimer,
+                onCancelTimer = onCancelTimer,
                 onSetEndOfTrackTimer = onSetEndOfTrackTimer,
-                onOpenCustomTimePicker = onOpenCustomTimePicker,
+                onPlayCounter = onPlayCounter,
                 onCancelCountedPlay = onCancelCountedPlay,
-                onCancelTimer = onCancelTimer
             )
         }
 

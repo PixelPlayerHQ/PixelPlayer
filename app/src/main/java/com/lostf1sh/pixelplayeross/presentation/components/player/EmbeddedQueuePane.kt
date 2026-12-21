@@ -184,7 +184,7 @@ fun EmbeddedQueuePane(
     }.collectAsStateWithLifecycle(initialValue = EmbeddedQueueUndoBarProjection())
 
     val activeTimerValueDisplay = playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
-    val activeTimerDurationMinutes = playerViewModel.activeTimerDurationMinutes.collectAsStateWithLifecycle()
+    val activeDurationTimer = playerViewModel.activeDurationTimer.collectAsStateWithLifecycle()
     val playCount = playerViewModel.playCount.collectAsStateWithLifecycle()
     val isEndOfTrackTimerActive = playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
     val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
@@ -789,17 +789,18 @@ fun EmbeddedQueuePane(
 
         if (showTimerOptions) {
             TimerOptionsBottomSheet(
-                onPlayCounter = { count -> playerViewModel.playCounted(count) },
-                activeTimerValueDisplay = activeTimerValueDisplay.value,
-                activeTimerDurationMinutes = activeTimerDurationMinutes.value,
-                playCount = playCount.value,
+                durationTimer = activeDurationTimer.value,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive.value,
+                playCount = playCount.value,
                 onDismiss = { showTimerOptions = false },
-                onCancelCountedPlay = { playerViewModel.cancelCountedPlay() },
-                onSetPredefinedTimer = { minutes -> playerViewModel.setSleepTimer(minutes) },
-                onSetEndOfTrackTimer = { enable -> playerViewModel.setEndOfTrackTimer(enable) },
-                onOpenCustomTimePicker = {},
-                onCancelTimer = { playerViewModel.cancelSleepTimer() }
+                onStartTimer = playerViewModel::setSleepTimer,
+                onPauseTimer = playerViewModel::pauseSleepTimer,
+                onResumeTimer = playerViewModel::resumeSleepTimer,
+                onExtendTimer = playerViewModel::extendSleepTimer,
+                onCancelTimer = { playerViewModel.cancelSleepTimer() },
+                onSetEndOfTrackTimer = playerViewModel::setEndOfTrackTimer,
+                onPlayCounter = playerViewModel::playCounted,
+                onCancelCountedPlay = playerViewModel::cancelCountedPlay,
             )
         }
 

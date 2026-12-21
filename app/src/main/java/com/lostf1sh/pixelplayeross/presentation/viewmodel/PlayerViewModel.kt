@@ -69,6 +69,7 @@ import com.lostf1sh.pixelplayeross.data.repository.LyricsSearchResult
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.service.MusicNotificationProvider
 import com.lostf1sh.pixelplayeross.data.service.MusicService
+import com.lostf1sh.pixelplayeross.data.service.SleepTimerSession
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
 import com.lostf1sh.pixelplayeross.data.worker.SyncManager
 import com.lostf1sh.pixelplayeross.di.DispatcherProvider
@@ -572,7 +573,7 @@ class PlayerViewModel @Inject constructor(
 
     val isEndOfTrackTimerActive: StateFlow<Boolean> = sleepTimerStateHolder.isEndOfTrackTimerActive
     val activeTimerValueDisplay: StateFlow<String?> = sleepTimerStateHolder.activeTimerValueDisplay
-    val activeTimerDurationMinutes: StateFlow<Int?> = sleepTimerStateHolder.activeTimerDurationMinutes
+    val activeDurationTimer: StateFlow<SleepTimerSession.Timer.Duration?> = sleepTimerStateHolder.activeDurationTimer
     val playCount: StateFlow<Float> = sleepTimerStateHolder.playCount
 
     val lyricsSearchUiState: StateFlow<LyricsSearchUiState> = lyricsStateHolder.searchUiState
@@ -4540,6 +4541,18 @@ class PlayerViewModel @Inject constructor(
 
     fun setSleepTimer(durationMinutes: Int) {
         sleepTimerStateHolder.setSleepTimer(durationMinutes)
+    }
+
+    fun pauseSleepTimer() {
+        sleepTimerStateHolder.pauseSleepTimer()
+    }
+
+    fun resumeSleepTimer() {
+        sleepTimerStateHolder.resumeSleepTimer()
+    }
+
+    fun extendSleepTimer(minutes: Int) {
+        sleepTimerStateHolder.extendSleepTimer(minutes)
     }
 
     fun playCounted(count: Int) {

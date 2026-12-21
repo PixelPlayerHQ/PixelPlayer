@@ -25,6 +25,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Lets the sleep timer's countdown notification become a Live Update on Android 16+. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission
         android:name="android.permission.WRITE_SETTINGS"
@@ -195,6 +197,42 @@
                 android:resource="@xml/grid_widget_2x2_info" />
         </receiver>
 
+        <receiver
+            android:name=".ui.glancewidget.LyricsWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_lyrics_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/lyrics_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ui.glancewidget.PillWidgetReceiver"
+            android:exported="false"
+            android:label="@string/widget_pill_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pill_widget_info" />
+        </receiver>
+
+        <receiver
+            android:name=".ui.glancewidget.PillWidgetWideReceiver"
+            android:exported="false"
+            android:label="@string/widget_pill_wide_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/pill_widget_wide_info" />
+        </receiver>
+
         <receiver android:name=".data.service.SleepTimerReceiver" android:exported="false" />
 
         <receiver
@@ -244,6 +282,17 @@
             android:exported="true"
             android:label="@string/tile_shuffle_all"
             android:icon="@drawable/ic_shortcut_shuffle"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+        </service>
+
+        <service
+            android:name=".data.service.tile.SleepTimerTileService"
+            android:exported="true"
+            android:label="@string/tile_sleep_timer"
+            android:icon="@drawable/rounded_timer_24"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

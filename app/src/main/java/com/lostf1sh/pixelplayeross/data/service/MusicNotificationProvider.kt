@@ -18,6 +18,9 @@ object MusicNotificationProvider {
     const val CUSTOM_COMMAND_CANCEL_SLEEP_TIMER = "com.pixel.player.CANCEL_SLEEP_TIMER"
     const val EXTRA_SLEEP_TIMER_MINUTES = "com.pixel.player.extra.SLEEP_TIMER_MINUTES"
     const val EXTRA_END_OF_TRACK_ENABLED = "com.pixel.player.extra.END_OF_TRACK_ENABLED"
+    /** Runs the [SleepTimerCommands] action in [EXTRA_SLEEP_TIMER_COMMAND] with [SleepTimerCommands.EXTRA_MINUTES]. */
+    const val CUSTOM_COMMAND_SLEEP_TIMER_CONTROL = "com.pixel.player.SLEEP_TIMER_CONTROL"
+    const val EXTRA_SLEEP_TIMER_COMMAND = "com.pixel.player.extra.SLEEP_TIMER_COMMAND"
     /** Gives the song [EXTRA_SONG_ID] its own speed [EXTRA_SONG_PLAYBACK_SPEED], or drops it when absent. */
     const val CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED = "com.pixel.player.SET_SONG_PLAYBACK_SPEED"
     const val EXTRA_SONG_ID = "com.pixel.player.extra.SONG_ID"

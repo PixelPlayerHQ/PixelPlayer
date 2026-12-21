@@ -21,8 +21,6 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.graphics.drawable.toBitmap
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
@@ -73,10 +71,9 @@ import com.lostf1sh.pixelplayeross.data.service.player.MappingPlayer
 import com.lostf1sh.pixelplayeross.data.service.player.PreviousButtonPlayer
 import com.lostf1sh.pixelplayeross.data.service.player.TransitionController
 import com.lostf1sh.pixelplayeross.data.service.player.selectCanonicalCloudPlaybackUri
-import com.lostf1sh.pixelplayeross.ui.glancewidget.ControlWidget4x2
-import com.lostf1sh.pixelplayeross.ui.glancewidget.PixelPlayerGlanceWidget
+import com.lostf1sh.pixelplayeross.ui.glancewidget.LyricsWidgetUpdater
 import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerActions
-import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerInfoStateDefinition
+import com.lostf1sh.pixelplayeross.ui.glancewidget.PlayerInfoWidgets
 import com.lostf1sh.pixelplayeross.utils.AlbumArtUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -97,8 +94,6 @@ import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtColorAccuracy
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemeProcessor
 import androidx.compose.ui.graphics.toArgb
-import com.lostf1sh.pixelplayeross.ui.glancewidget.BarWidget4x1
-import com.lostf1sh.pixelplayeross.ui.glancewidget.GridWidget2x2
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
@@ -273,6 +268,21 @@ class MusicService : MediaLibraryService() {
             scope = serviceScope,
             alarmScheduler = AlarmManagerSleepTimerScheduler(this),
             sessionPlayer = { mediaSession?.player ?: engine.masterPlayer },
+            onDurationChosen = { minutes ->
+                serviceScope.launch { userPreferencesRepository.setLastSleepTimerMinutes(minutes) }
+            },
+        )
+    }
+    private val sleepTimerNotifier by lazy {
+        SleepTimerNotifier(context = this, session = sleepTimerSession, scope = serviceScope)
+    }
+    private val lyricsWidgetUpdater by lazy {
+        LyricsWidgetUpdater(
+            context = this,
+            scope = serviceScope,
+            player = { mediaSession?.player ?: engine.masterPlayer },
+            musicRepository = musicRepository,
+            userPreferencesRepository = userPreferencesRepository,
         )
     }
     private var playbackSnapshotPersistJob: Job? = null
@@ -494,6 +504,8 @@ class MusicService : MediaLibraryService() {
 
         controller.initialize()
         sleepTimerController.attach()
+        sleepTimerNotifier.attach()
+        lyricsWidgetUpdater.attach()
         keepPlayingController.attach(engine, serviceScope)
         registerHeadsetReconnectMonitor()
 
@@ -606,6 +618,7 @@ class MusicService : MediaLibraryService() {
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
                         MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER,
+                        MusicNotificationProvider.CUSTOM_COMMAND_SLEEP_TIMER_CONTROL,
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED,
                     ).map { SessionCommand(it, Bundle.EMPTY) }
                     customCommands.forEach { sessionCommandsBuilder.add(it) }
@@ -681,6 +694,14 @@ class MusicService : MediaLibraryService() {
                     }
                     MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER -> {
                         sleepTimerController.cancelTimer()
+                    }
+                    MusicNotificationProvider.CUSTOM_COMMAND_SLEEP_TIMER_CONTROL -> {
+                        args.getString(MusicNotificationProvider.EXTRA_SLEEP_TIMER_COMMAND)?.let { command ->
+                            sleepTimerController.handleCommand(
+                                command,
+                                args.getInt(SleepTimerCommands.EXTRA_MINUTES, 0)
+                            )
+                        }
                     }
                     MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED -> {
                         val songId = args.getString(MusicNotificationProvider.EXTRA_SONG_ID)
@@ -1145,6 +1166,13 @@ class MusicService : MediaLibraryService() {
                     Timber.tag(TAG).d("Sleep timer backstop alarm received.")
                     sleepTimerController.onDurationExpired()
                 }
+                in SleepTimerCommands.ACTIONS -> {
+                    sleepTimerController.handleCommand(
+                        action,
+                        intent.getIntExtra(SleepTimerCommands.EXTRA_MINUTES, 0)
+                    )
+                }
+                SleepTimerCommands.ACTION_DISMISSED -> sleepTimerNotifier.onDismissed()
             }
         }
         val startCommandResult = try {
@@ -1256,6 +1284,8 @@ class MusicService : MediaLibraryService() {
             replayGainProcessor.cancel()
 
             runDestroyStep("release sleep timer") { sleepTimerController.release() }
+            runDestroyStep("remove sleep timer notification") { sleepTimerNotifier.release() }
+            runDestroyStep("release lyrics widget updater") { lyricsWidgetUpdater.release() }
             runDestroyStep("detach Keep playing") { keepPlayingController.detach() }
             engine.removePlayerSwapListener(playerSwapListener)
             engine.removeTransitionDisplayPlayerListener(transitionDisplayPlayerListener)
@@ -1365,6 +1395,7 @@ class MusicService : MediaLibraryService() {
             if (isPlaying) {
                 replayGainProcessor.reapplyLastAppliedVolume(player)
             }
+            lyricsWidgetUpdater.onPlaybackChanged()
             requestWidgetFullUpdate(force = true)
             mediaSession?.let { refreshMediaSessionUi(it) }
             schedulePlaybackSnapshotPersist()
@@ -1439,6 +1470,7 @@ class MusicService : MediaLibraryService() {
         ) {
             if (reason == Player.DISCONTINUITY_REASON_SEEK) {
                 navidromePlayQueueSync.onQueueChanged()
+                lyricsWidgetUpdater.onPlaybackChanged()
             }
             if (reason == Player.DISCONTINUITY_REASON_SEEK &&
                 oldPosition.mediaItemIndex == newPosition.mediaItemIndex
@@ -1489,6 +1521,7 @@ class MusicService : MediaLibraryService() {
             }
 
             sleepTimerController.onMediaItemTransition(mediaItem, reason)
+            lyricsWidgetUpdater.onPlaybackChanged()
             keepPlayingController.onPlaybackChanged()
             songPlaybackSpeedOverride?.let { override ->
                 if (override.first != mediaItem?.mediaId) songPlaybackSpeedOverride = null
@@ -2429,38 +2462,9 @@ class MusicService : MediaLibraryService() {
 
     private suspend fun updateGlanceWidgets(playerInfo: PlayerInfo) = withContext(Dispatchers.IO) {
         try {
-            val glanceManager = GlanceAppWidgetManager(applicationContext)
-            val widgetPlayerInfo = playerInfo.toWidgetTransportState()
-
-            val glanceIds = glanceManager.getGlanceIds(PixelPlayerGlanceWidget::class.java)
-            glanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                PixelPlayerGlanceWidget().update(applicationContext, id)
-            }
-
-            val barGlanceIds = glanceManager.getGlanceIds(BarWidget4x1::class.java)
-            barGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                BarWidget4x1().update(applicationContext, id)
-            }
-
-            val controlGlanceIds = glanceManager.getGlanceIds(ControlWidget4x2::class.java)
-            controlGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                ControlWidget4x2().update(applicationContext, id)
-            }
-
-            val gridGlanceIds = glanceManager.getGlanceIds(GridWidget2x2::class.java)
-            gridGlanceIds.forEach { id ->
-                updateAppWidgetState(applicationContext, PlayerInfoStateDefinition, id) { widgetPlayerInfo }
-                GridWidget2x2().update(applicationContext, id)
-            }
-            
-            if (glanceIds.isNotEmpty() || barGlanceIds.isNotEmpty() || controlGlanceIds.isNotEmpty() || gridGlanceIds.isNotEmpty()) {
-                Timber.tag(TAG)
-                    .d("Widgets updated: ${playerInfo.songTitle} (Original: ${glanceIds.size}, Bar: ${barGlanceIds.size}, Control: ${controlGlanceIds.size})")
-            } else {
-                Timber.tag(TAG).w("No widgets found to update")
+            val updated = PlayerInfoWidgets.updateAll(applicationContext, playerInfo.toWidgetTransportState())
+            if (updated > 0) {
+                Timber.tag(TAG).d("Widgets updated: %s (%d widgets)", playerInfo.songTitle, updated)
             }
         } catch (e: Exception) {
             Timber.tag(TAG).e(e, "Error updating the widget")

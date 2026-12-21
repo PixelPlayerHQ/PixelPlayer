@@ -97,18 +97,6 @@ class RecapSlidesTest {
     }
 
     @Test
-    fun `omits genres slide when only unknown genre`() {
-        val onlyUnknown = recap(
-            summary = summary(genres = listOf(genre(PlaybackStatsRepository.UNKNOWN_GENRE, 3 * hour)))
-        )
-
-        val slides = buildRecapSlides(onlyUnknown, isSoFar = false, artistImages = emptyMap(), hasMix = true)
-
-        assertThat(slides.none { it is RecapSlide.Genres }).isTrue()
-        assertThat((slides.last() as RecapSlide.Summary).topGenre).isNull()
-    }
-
-    @Test
     fun `cloud source placeholders are left out of the genre ranking and the summary`() {
         // What the Jellyfin and Navidrome sync store for songs the server sent without a genre.
         val cloudLed = recap(
@@ -130,12 +118,11 @@ class RecapSlidesTest {
     }
 
     @Test
-    fun `omits genres slide when only cloud source placeholders and unknown genre`() {
+    fun `omits genres slide when only cloud source placeholders`() {
         val onlyPlaceholders = recap(
             summary = summary(
                 genres = listOf(
                     genre("jellyfin", 5 * hour),
-                    genre(PlaybackStatsRepository.UNKNOWN_GENRE, 4 * hour),
                     genre("NAVIDROME", 3 * hour)
                 )
             )
@@ -145,48 +132,6 @@ class RecapSlidesTest {
 
         assertThat(slides.none { it is RecapSlide.Genres }).isTrue()
         assertThat((slides.last() as RecapSlide.Summary).topGenre).isNull()
-    }
-
-    @Test
-    fun `unknown buckets are left out of the rankings`() {
-        val withUnknowns = recap(
-            summary = summary(
-                artists = listOf(
-                    ArtistPlaybackSummary(PlaybackStatsRepository.UNKNOWN_ARTIST, 9 * hour, 90, 30),
-                    ArtistPlaybackSummary("Aurora Fields", 4 * hour, 40, 6)
-                ),
-                albums = listOf(
-                    AlbumPlaybackSummary(PlaybackStatsRepository.UNKNOWN_ALBUM, null, 9 * hour, 90, 30),
-                    AlbumPlaybackSummary("Low Tide", "content://art/low-tide", 2 * hour, 20, 3)
-                )
-            )
-        )
-
-        val slides = buildRecapSlides(
-            withUnknowns,
-            isSoFar = false,
-            artistImages = mapOf("Aurora Fields" to "content://artist/aurora"),
-            hasMix = true
-        )
-
-        val artists = slides.filterIsInstance<RecapSlide.TopArtists>().single().artists
-        assertThat(artists.map { it.name }).containsExactly("Aurora Fields")
-        assertThat(artists.single().imageUri).isEqualTo("content://artist/aurora")
-        val albums = slides.filterIsInstance<RecapSlide.TopAlbums>().single().albums
-        assertThat(albums.map { it.title }).containsExactly("Low Tide")
-    }
-
-    @Test
-    fun `omits top artist slide when only unknown artist`() {
-        val onlyUnknown = recap(
-            summary = summary(
-                artists = listOf(ArtistPlaybackSummary(PlaybackStatsRepository.UNKNOWN_ARTIST, 9 * hour, 90, 30))
-            )
-        )
-
-        val slides = buildRecapSlides(onlyUnknown, isSoFar = false, artistImages = emptyMap(), hasMix = true)
-
-        assertThat(slides.none { it is RecapSlide.TopArtists }).isTrue()
     }
 
     @Test

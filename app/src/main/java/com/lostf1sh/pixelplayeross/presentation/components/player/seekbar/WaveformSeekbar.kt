@@ -1,0 +1,196 @@
+package com.lostf1sh.pixelplayeross.presentation.components.player.seekbar
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.lostf1sh.pixelplayeross.data.waveform.Waveform
+import com.lostf1sh.pixelplayeross.data.waveform.WaveformAccumulator
+import com.lostf1sh.pixelplayeross.presentation.utils.rememberSystemAnimationsEnabled
+
+private val WaveformContainerHeight = 32.dp
+private val WaveformBarWidth = 3.dp
+private val WaveformBarGap = 2.dp
+private val PlayheadWidth = 2.dp
+
+/** Share of the bar height kept by quiet passages, so silence still reads as a track. */
+private const val MinBarFraction = 0.12f
+
+/** Bars at or below this quantile of loudness drop to the minimum height. */
+private const val StretchQuantile = 0.1f
+
+/** Most of the loudness range [displayLevels] may cut away, so quiet tracks keep their shape. */
+private const val MaxStretchFloor = 0.6f
+
+/**
+ * Rounded vertical bars following the song's loudness: played bars in [activeTrackColor], the rest
+ * in [inactiveTrackColor]. A null [waveform] draws flat placeholder bars; when the waveform arrives
+ * the bars grow to their heights (instantly with animations off). The bar geometry is built once
+ * per size and waveform; drawing only reads [value] and clips, so progress never recomposes.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+internal fun WaveformSeekbar(
+    waveform: Waveform?,
+    value: () -> Float,
+    onValueChange: (Float) -> Unit,
+    onValueCommit: (Float) -> Unit,
+    activeTrackColor: Color,
+    inactiveTrackColor: Color,
+    thumbColor: Color,
+    isVisible: Boolean,
+    trackEdgePadding: Dp,
+    semanticsLabel: String?,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    val density = LocalDensity.current
+    val edgePaddingPx = with(density) { trackEdgePadding.coerceAtLeast(0.dp).toPx() }
+    val barWidthPx = with(density) { WaveformBarWidth.toPx() }
+    val barGapPx = with(density) { WaveformBarGap.toPx() }
+    val playheadWidthPx = with(density) { PlayheadWidth.toPx() }
+
+    val animationsEnabled by rememberUpdatedState(rememberSystemAnimationsEnabled())
+    val revealSpec = MaterialTheme.motionScheme.slowSpatialSpec<Float>()
+    val playheadSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+
+    // A waveform present on first composition (player reopened) shows at once; later arrivals grow.
+    val reveal = remember { Animatable(if (waveform != null) 1f else 0f) }
+    var revealedWaveform by remember { mutableStateOf(waveform) }
+    LaunchedEffect(waveform) {
+        if (waveform == revealedWaveform) return@LaunchedEffect
+        revealedWaveform = waveform
+        when {
+            waveform == null -> reveal.snapTo(0f)
+            animationsEnabled -> {
+                reveal.snapTo(0f)
+                reveal.animateTo(1f, revealSpec)
+            }
+            else -> reveal.snapTo(1f)
+        }
+    }
+
+    var isInteracting by remember { mutableStateOf(false) }
+    val playheadAlpha = remember { Animatable(0f) }
+    LaunchedEffect(isInteracting) {
+        val target = if (isInteracting) 1f else 0f
+        if (animationsEnabled) playheadAlpha.animateTo(target, playheadSpec) else playheadAlpha.snapTo(target)
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(WaveformContainerHeight)
+            .then(
+                seekbarInputModifier(
+                    value = value,
+                    enabled = enabled,
+                    edgePaddingPx = edgePaddingPx,
+                    semanticsLabel = semanticsLabel,
+                    onValueChange = onValueChange,
+                    onValueCommit = onValueCommit,
+                    onInteractionChange = { isInteracting = it }
+                )
+            )
+            .drawWithCache {
+                val trackStart = edgePaddingPx.coerceIn(0f, size.width / 2f)
+                val trackWidth = (size.width - 2f * trackStart).coerceAtLeast(0f)
+                val bars = buildBarPath(
+                    waveform = waveform,
+                    growth = reveal.value,
+                    trackStart = trackStart,
+                    trackWidth = trackWidth,
+                    height = size.height,
+                    barWidth = barWidthPx,
+                    barGap = barGapPx
+                )
+                val playheadCorner = CornerRadius(playheadWidthPx / 2f)
+                onDrawBehind {
+                    if (!isVisible || bars == null) return@onDrawBehind
+                    val playedX = trackStart + trackWidth * normalizedSeekValue(value())
+                    drawPath(bars, inactiveTrackColor)
+                    if (playedX > trackStart) {
+                        clipRect(right = playedX) { drawPath(bars, activeTrackColor) }
+                    }
+                    val alpha = playheadAlpha.value
+                    if (alpha > 0f) {
+                        drawRoundRect(
+                            color = thumbColor,
+                            alpha = alpha,
+                            topLeft = Offset(playedX - playheadWidthPx / 2f, 0f),
+                            size = Size(playheadWidthPx, size.height),
+                            cornerRadius = playheadCorner
+                        )
+                    }
+                }
+            }
+    )
+}
+
+/**
+ * One path holding every bar: as many [barWidth]-wide bars as fit with at least [barGap] between
+ * them, spread to fill the track exactly. Heights come from the waveform's RMS scaled by [growth];
+ * without a waveform every bar sits at the minimum height.
+ */
+private fun buildBarPath(
+    waveform: Waveform?,
+    growth: Float,
+    trackStart: Float,
+    trackWidth: Float,
+    height: Float,
+    barWidth: Float,
+    barGap: Float
+): Path? {
+    if (trackWidth < barWidth || height <= 0f) return null
+    val barCount = ((trackWidth + barGap) / (barWidth + barGap)).toInt().coerceAtLeast(1)
+    val pitch = if (barCount > 1) (trackWidth - barWidth) / (barCount - 1) else 0f
+    val levels = waveform?.let { displayLevels(it.rms, barCount) }
+    val minHeight = maxOf(barWidth, height * MinBarFraction)
+    val corner = CornerRadius(barWidth / 2f)
+    val path = Path()
+    for (index in 0 until barCount) {
+        val level = levels?.get(index)?.times(growth) ?: 0f
+        // The expressive spring overshoots; keep bars inside the seek bar.
+        val barHeight = (minHeight + (height - minHeight) * level).coerceIn(minHeight, height)
+        val left = trackStart + pitch * index
+        val top = (height - barHeight) / 2f
+        path.addRoundRect(RoundRect(left, top, left + barWidth, top + barHeight, corner))
+    }
+    return path
+}
+
+/**
+ * [rms] resampled to [barCount] bars, with the quietest [StretchQuantile] of bars moved to 0 and
+ * the rest stretched to fill 0..1. Loudness-compressed masters sit near full scale for the whole
+ * song; without the stretch every bar would be the same height.
+ */
+private fun displayLevels(rms: FloatArray, barCount: Int): FloatArray {
+    val levels = WaveformAccumulator.resample(rms, barCount)
+    val floor = levels.sorted()[(levels.size * StretchQuantile).toInt()].coerceAtMost(MaxStretchFloor)
+    if (floor <= 0f || floor >= 1f) return levels
+    for (index in levels.indices) {
+        levels[index] = ((levels[index] - floor) / (1f - floor)).coerceIn(0f, 1f)
+    }
+    return levels
+}

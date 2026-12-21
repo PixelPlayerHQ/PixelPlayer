@@ -29,9 +29,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lostf1sh.pixelplayeross.presentation.components.TimerOptionsBottomSheet
@@ -64,15 +64,30 @@ internal fun PlayerControlsToolbar(
 ) {
     if (actions.isEmpty()) return
     BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val gap = ButtonGroupDefaults.ConnectedSpaceBetween
-        val itemWidth = ((maxWidth - gap * (actions.size - 1)) / actions.size)
-            .coerceIn(ToolbarMinItemWidth, ToolbarMaxItemWidth)
+        val density = LocalDensity.current
+        val gapPx = with(density) { ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx() }
+        val minItemPx = with(density) { ToolbarMinItemWidth.roundToPx() }
+        val layout = remember(constraints.maxWidth, actions.size, density) {
+            computeToolbarLayout(
+                availableWidthPx = constraints.maxWidth,
+                itemCount = actions.size,
+                gapPx = gapPx,
+                minItemWidthPx = minItemPx,
+                maxItemWidthPx = with(density) { ToolbarMaxItemWidth.roundToPx() },
+                overflowWidthPx = minItemPx
+            )
+        }
+        // Whole pixels converted back to Dp so ButtonGroup's own fit check (on rounded
+        // intrinsic widths) reaches exactly the decision computed above.
+        val itemWidth = with(density) { layout.itemWidthPx.toDp() }
+        val overflowWidth = with(density) { minItemPx.toDp() }
+        val lastVisibleIndex = layout.visibleCount - 1
 
         ButtonGroup(
             overflowIndicator = { menuState ->
                 ButtonGroupDefaults.OverflowIndicator(
                     menuState = menuState,
-                    modifier = Modifier.size(width = ToolbarMinItemWidth, height = ToolbarHeight),
+                    modifier = Modifier.size(width = overflowWidth, height = ToolbarHeight),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = containerColor,
@@ -83,7 +98,10 @@ internal fun PlayerControlsToolbar(
             // Not fillMaxWidth: a group whose minWidth equals its maxWidth hands its items
             // minWidth > maxWidth once it reserves room for the overflow indicator (crash).
             modifier = Modifier.widthIn(max = maxWidth),
-            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            // Start-aligned: ButtonGroup places the overflow indicator right after the shown
+            // items, so centering the items inside the group would push them under it. The
+            // surrounding Box centers the whole group instead.
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             verticalAlignment = Alignment.CenterVertically
         ) {
             actions.forEachIndexed { index, action ->
@@ -96,7 +114,7 @@ internal fun PlayerControlsToolbar(
                             enabled = action.enabled,
                             shapes = when (index) {
                                 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                actions.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                lastVisibleIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
                             colors = ToggleButtonDefaults.colors(
@@ -141,6 +159,36 @@ internal fun PlayerControlsToolbar(
             }
         }
     }
+}
+
+/** How many toolbar items show in the row, and each shown item's width. */
+internal data class ToolbarLayout(val visibleCount: Int, val itemWidthPx: Int)
+
+/**
+ * Mirrors ButtonGroup's overflow decision in whole pixels: every item shows when all fit at
+ * [minItemWidthPx]; otherwise the overflow indicator is reserved and only the items that fit
+ * beside it show. Shown items share the remaining width, capped at [maxItemWidthPx].
+ */
+internal fun computeToolbarLayout(
+    availableWidthPx: Int,
+    itemCount: Int,
+    gapPx: Int,
+    minItemWidthPx: Int,
+    maxItemWidthPx: Int,
+    overflowWidthPx: Int
+): ToolbarLayout {
+    if (itemCount <= 0) return ToolbarLayout(0, minItemWidthPx)
+    val allFit = itemCount * minItemWidthPx + (itemCount - 1) * gapPx <= availableWidthPx
+    if (allFit) {
+        val width = (availableWidthPx - (itemCount - 1) * gapPx) / itemCount
+        return ToolbarLayout(itemCount, width.coerceAtMost(maxItemWidthPx))
+    }
+    // Each shown item is followed by a gap, the last one by the gap before the indicator.
+    val visible = ((availableWidthPx - overflowWidthPx) / (minItemWidthPx + gapPx))
+        .coerceIn(0, itemCount - 1)
+    if (visible == 0) return ToolbarLayout(0, minItemWidthPx)
+    val width = (availableWidthPx - overflowWidthPx - visible * gapPx) / visible
+    return ToolbarLayout(visible, width.coerceIn(minItemWidthPx, maxItemWidthPx))
 }
 
 private val ToolbarHeight = 52.dp

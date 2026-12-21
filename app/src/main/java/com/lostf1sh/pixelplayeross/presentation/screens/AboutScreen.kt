@@ -111,6 +111,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
+import com.lostf1sh.pixelplayeross.presentation.settings.icons.ShapeGachaLogo
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.utils.IconExportSpec
 import com.lostf1sh.pixelplayeross.utils.deleteDocumentQuietly
@@ -476,18 +477,11 @@ private fun AboutHeroCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Surface(
+                    ShapeGachaLogo(
+                        modifier = Modifier.size(48.dp),
+                        onClickLabel = stringResource(R.string.cd_about_export_icon),
                         onClick = onIconClick,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.pixelplayer_base_monochrome),
-                            contentDescription = stringResource(R.string.cd_about_export_icon),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.padding(10.dp).size(28.dp),
-                        )
-                    }
+                    )
 
                     Spacer(modifier = Modifier.width(12.dp))
 

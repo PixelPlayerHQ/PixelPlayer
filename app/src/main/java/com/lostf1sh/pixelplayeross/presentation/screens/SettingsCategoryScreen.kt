@@ -189,6 +189,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.PlaybackSpeedControls
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
+import com.lostf1sh.pixelplayeross.presentation.settings.icons.AppIconSelectorItem
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.LyricsRefreshProgress
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.M3uSyncViewModel
@@ -799,6 +800,12 @@ fun SettingsCategoryScreen(
                                     onCheckedChange = { settingsViewModel.setShowScrollbar(it) },
                                     leadingIcon = { Icon(Icons.Rounded.UnfoldMore, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_show_scrollbar", highlightKey)
+                                )
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.app_icon_section)) {
+                                AppIconSelectorItem(
+                                    modifier = Modifier.settingHighlight("item_appearance_app_icon", highlightKey)
                                 )
                             }
 

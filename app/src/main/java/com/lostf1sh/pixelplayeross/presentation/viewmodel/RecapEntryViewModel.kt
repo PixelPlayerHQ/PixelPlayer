@@ -3,8 +3,9 @@ package com.lostf1sh.pixelplayeross.presentation.viewmodel
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.preferences.RecapPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 import com.lostf1sh.pixelplayeross.di.DispatcherProvider
 import com.lostf1sh.pixelplayeross.presentation.recap.RecapEntry
 import com.lostf1sh.pixelplayeross.presentation.recap.RecapSchedule
@@ -28,6 +29,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -41,9 +43,11 @@ import timber.log.Timber
 @HiltViewModel
 class RecapEntryViewModel @Inject constructor(
     private val playbackStatsRepository: PlaybackStatsRepository,
-    private val userPreferencesRepository: UserPreferencesRepository,
+    private val recapPreferencesRepository: RecapPreferencesRepository,
     dispatchers: DispatcherProvider
 ) : ViewModel() {
+
+    private val cadence = recapPreferencesRepository.settingsFlow.map { it.cadence }.distinctUntilChanged()
 
     /** Source of "now"; null follows the system clock and zone. Replaced in tests before collecting. */
     @VisibleForTesting
@@ -63,14 +67,18 @@ class RecapEntryViewModel @Inject constructor(
         }
     }.distinctUntilChanged()
 
-    /** Recaps offered on the Stats screen, most relevant first; empty when none qualifies. */
+    /**
+     * Recaps of the chosen cadence offered on the Stats screen, most relevant first; empty when
+     * none qualifies.
+     */
     val statsEntries: StateFlow<ImmutableList<RecapEntry>> = combine(
         playbackStatsRepository.refreshFlow,
+        cadence,
         today
-    ) { _, today -> today }
-        .mapLatest { today ->
-            val totals = playbackStatsRepository.loadRecapYearTotals()
-            RecapSchedule.statsEntries(today, totals).toImmutableList()
+    ) { _, cadence, today -> cadence to today }
+        .mapLatest { (cadence, today) ->
+            val totals = playbackStatsRepository.loadRecapTotals(cadence)
+            RecapSchedule.statsEntries(cadence, today, totals).toImmutableList()
         }
         .distinctUntilChanged()
         .catch { throwable ->
@@ -81,20 +89,20 @@ class RecapEntryViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentListOf())
 
     /**
-     * The seasonal recap card on Home: December through mid-January, for a year with enough
-     * listening, until the user dismisses it for that year. History is only read in season.
+     * The seasonal recap card on Home ([RecapSchedule.homeCardPeriod]), for a period with enough
+     * listening, until the user dismisses it for that period. History is only read in season.
      */
     val homeCard: StateFlow<RecapEntry?> = combine(
         playbackStatsRepository.refreshFlow,
-        userPreferencesRepository.recapHomeCardDismissedYearFlow,
+        recapPreferencesRepository.homeCardDismissedPeriodFlow,
+        cadence,
         today
-    ) { _, dismissedYear, today -> dismissedYear to today }
-        .mapLatest { (dismissedYear, today) ->
-            val year = RecapSchedule.homeCardYear(today)
-            if (year == null || year == dismissedYear) return@mapLatest null
-            val totals = playbackStatsRepository.loadRecapYearTotals()
-            if (!RecapSchedule.hasEnoughListening(year, totals)) return@mapLatest null
-            RecapEntry(year = year, isSoFar = RecapSchedule.isSoFar(year, today))
+    ) { _, dismissed, cadence, today -> RecapSchedule.homeCardPeriod(cadence, today)?.takeIf { it.id != dismissed } to today }
+        .mapLatest { (period, today) ->
+            if (period == null) return@mapLatest null
+            val totals = playbackStatsRepository.loadRecapTotals(period.cadence)
+            if (!RecapSchedule.hasEnoughListening(period, totals)) return@mapLatest null
+            RecapEntry(period = period, isSoFar = RecapSchedule.isSoFar(period, today))
         }
         .distinctUntilChanged()
         .catch { throwable ->
@@ -104,9 +112,9 @@ class RecapEntryViewModel @Inject constructor(
         .flowOn(dispatchers.default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-    fun dismissHomeCard(year: Int) {
+    fun dismissHomeCard(period: RecapPeriod) {
         viewModelScope.launch {
-            userPreferencesRepository.setRecapHomeCardDismissedYear(year)
+            recapPreferencesRepository.setHomeCardDismissed(period)
         }
     }
 

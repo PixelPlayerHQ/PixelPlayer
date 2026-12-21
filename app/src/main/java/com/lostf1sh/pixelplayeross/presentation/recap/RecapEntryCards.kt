@@ -1,13 +1,14 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
 
 package com.lostf1sh.pixelplayeross.presentation.recap
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -35,26 +36,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
 import kotlinx.collections.immutable.ImmutableList
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
-@StringRes
-private fun RecapEntry.titleRes(): Int =
-    if (isSoFar) R.string.recap_card_title_so_far else R.string.recap_card_title
-
 /**
  * Stats screen entry to the recaps in [entries] (most relevant first): the first one as the
- * card itself, a second one as a smaller link underneath.
+ * card itself, a second one as a smaller link underneath, and a link to every recap.
  */
 @Composable
 fun RecapStatsCard(
     entries: ImmutableList<RecapEntry>,
-    onOpen: (year: Int) -> Unit,
+    onOpen: (RecapPeriod) -> Unit,
+    onOpenHub: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val primary = entries.firstOrNull() ?: return
@@ -71,8 +72,8 @@ fun RecapStatsCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable { onOpen(primary.year) }
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (secondary == null) 16.dp else 8.dp),
+                .clickable { onOpen(primary.period) }
+                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -92,7 +93,7 @@ fun RecapStatsCard(
             }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = stringResource(primary.titleRes(), primary.year),
+                    text = recapEntryTitle(LocalResources.current, primary),
                     style = MaterialTheme.typography.titleLarge,
                     fontFamily = rememberRecapFlexFont(weight = 760, width = 114f),
                     color = content,
@@ -101,7 +102,11 @@ fun RecapStatsCard(
                 )
                 Text(
                     text = stringResource(
-                        if (primary.isSoFar) R.string.recap_card_subtitle_so_far else R.string.recap_card_subtitle
+                        if (primary.isSoFar) {
+                            primary.period.pick(R.string.recap_card_subtitle_so_far, R.string.recap_card_subtitle_so_far_month)
+                        } else {
+                            primary.period.pick(R.string.recap_card_subtitle, R.string.recap_card_subtitle_month)
+                        }
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = content.copy(alpha = 0.8f)
@@ -121,26 +126,34 @@ fun RecapStatsCard(
                 )
             }
         }
-        if (secondary != null) {
-            TextButton(
-                onClick = { onOpen(secondary.year) },
-                colors = ButtonDefaults.textButtonColors(contentColor = content),
-                // Lines the label up with the title above (icon 56dp + gaps, minus button padding).
-                modifier = Modifier.padding(start = 74.dp, bottom = 8.dp)
-            ) {
-                Text(text = stringResource(secondary.titleRes(), secondary.year))
-                Spacer(Modifier.size(6.dp))
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp)
+        // Lines the links up with the title above (icon 56dp + gaps, minus button padding).
+        FlowRow(modifier = Modifier.padding(start = 74.dp, end = 8.dp, bottom = 8.dp)) {
+            if (secondary != null) {
+                RecapCardLink(
+                    text = recapEntryTitle(LocalResources.current, secondary),
+                    color = content,
+                    onClick = { onOpen(secondary.period) }
                 )
             }
+            RecapCardLink(text = stringResource(R.string.recap_stats_all_recaps), color = content, onClick = onOpenHub)
         }
     }
 }
 
-/** Seasonal Home card announcing the recap of [entry]'s year, until it is dismissed. */
+@Composable
+private fun RecapCardLink(text: String, color: Color, onClick: () -> Unit) {
+    TextButton(onClick = onClick, colors = ButtonDefaults.textButtonColors(contentColor = color)) {
+        Text(text = text)
+        Spacer(Modifier.size(6.dp))
+        Icon(
+            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp)
+        )
+    }
+}
+
+/** Seasonal Home card announcing the recap of [entry]'s period, until it is dismissed. */
 @Composable
 fun RecapHomeCard(
     entry: RecapEntry,
@@ -181,7 +194,7 @@ fun RecapHomeCard(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = stringResource(R.string.recap_home_card_title, entry.year),
+                text = recapPeriodString(entry.period, R.string.recap_home_card_title, R.string.recap_home_card_title_month),
                 style = MaterialTheme.typography.headlineSmall,
                 fontFamily = rememberRecapFlexFont(weight = 840, width = 116f),
                 color = content,
@@ -189,7 +202,7 @@ fun RecapHomeCard(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = stringResource(R.string.recap_home_card_subtitle),
+                text = stringResource(entry.period.pick(R.string.recap_home_card_subtitle, R.string.recap_home_card_subtitle_month)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = content.copy(alpha = 0.86f)
             )

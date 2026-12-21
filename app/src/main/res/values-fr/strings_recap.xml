@@ -100,7 +100,5 @@
     <string name="recap_share_chooser_title">Partager votre récap</string>
     <string name="recap_share_text">Mon année %1$d en musique, créée avec PixelPlayer</string>
     <string name="recap_share_failed">Impossible de créer l’image du récap</string>
-    <string name="recap_play_top_songs">Écouter le top</string>
-    <string name="recap_top_songs_queue_name">Top titres %1$d</string>
     <string name="recap_replay">Revoir</string>
 </resources>

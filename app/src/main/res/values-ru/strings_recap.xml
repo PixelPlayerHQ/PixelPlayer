@@ -107,7 +107,5 @@
     <string name="recap_share_chooser_title">Поделиться итогами</string>
     <string name="recap_share_text">Мой музыкальный %1$d — итоги из PixelPlayer</string>
     <string name="recap_share_failed">Не удалось создать изображение итогов</string>
-    <string name="recap_play_top_songs">Слушать топ</string>
-    <string name="recap_top_songs_queue_name">Лучшие песни %1$d</string>
     <string name="recap_replay">Посмотреть снова</string>
 </resources>

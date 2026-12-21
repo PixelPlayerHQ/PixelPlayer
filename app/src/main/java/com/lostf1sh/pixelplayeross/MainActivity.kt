@@ -732,6 +732,7 @@ class MainActivity : ComponentActivity() {
                 Screen.Licenses.route,
                 Screen.Stats.route,
                 Screen.Recap.route,
+                Screen.RecapHub.route,
                 Screen.EditTransition.route,
                 Screen.Experimental.route,
                 Screen.LyricsSettings.route,

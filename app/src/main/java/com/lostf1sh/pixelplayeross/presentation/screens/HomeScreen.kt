@@ -518,7 +518,7 @@ fun HomeScreen(
                     }
                 }
 
-                // Seasonal: December to mid-January, until dismissed for that year.
+                // Seasonal (see RecapSchedule.homeCardPeriod), until dismissed for that period.
                 recapHomeCard?.let { entry ->
                     item(
                         key = "recap_home_card",
@@ -526,8 +526,8 @@ fun HomeScreen(
                     ) {
                         RecapHomeCard(
                             entry = entry,
-                            onOpen = { navController.navigateSafely(Screen.Recap.createRoute(entry.year)) },
-                            onDismiss = { recapEntryViewModel.dismissHomeCard(entry.year) },
+                            onOpen = { navController.navigateSafely(Screen.Recap.createRoute(entry.period)) },
+                            onDismiss = { recapEntryViewModel.dismissHomeCard(entry.period) },
                             modifier = Modifier.animateItem()
                         )
                     }

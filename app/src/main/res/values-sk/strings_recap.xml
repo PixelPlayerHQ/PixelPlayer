@@ -64,8 +64,6 @@
     <string name="recap_share_chooser_title">Zdieľať svoj prehľad</string>
     <string name="recap_share_text">Môj rok %1$d v hudbe, vytvorené v PixelPlayer</string>
     <string name="recap_share_failed">Obrázok prehľadu sa nepodarilo vytvoriť</string>
-    <string name="recap_play_top_songs">Prehrať najpočúvanejšie skladby</string>
-    <string name="recap_top_songs_queue_name">Najpočúvanejšie skladby roka %1$d</string>
     <string name="recap_replay">Pozrieť znova</string>
 
     <plurals name="recap_minutes_unit" xmlns:tools="http://schemas.android.com/tools" tools:ignore="ImpliedQuantity">

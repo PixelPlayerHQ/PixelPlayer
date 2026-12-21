@@ -86,7 +86,5 @@
     <string name="recap_share_chooser_title">分享你的回顾</string>
     <string name="recap_share_text">我的 %1$d 音乐回顾，由 PixelPlayer 生成</string>
     <string name="recap_share_failed">无法生成回顾图片</string>
-    <string name="recap_play_top_songs">播放热门歌曲</string>
-    <string name="recap_top_songs_queue_name">%1$d 热门歌曲</string>
     <string name="recap_replay">再看一遍</string>
 </resources>

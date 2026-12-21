@@ -93,7 +93,5 @@
     <string name="recap_share_chooser_title">Rückblick teilen</string>
     <string name="recap_share_text">Mein Musikjahr %1$d, erstellt mit PixelPlayer</string>
     <string name="recap_share_failed">Das Rückblick-Bild konnte nicht erstellt werden</string>
-    <string name="recap_play_top_songs">Top-Songs abspielen</string>
-    <string name="recap_top_songs_queue_name">Top-Songs %1$d</string>
     <string name="recap_replay">Nochmal ansehen</string>
 </resources>

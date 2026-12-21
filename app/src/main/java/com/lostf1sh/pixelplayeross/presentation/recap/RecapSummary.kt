@@ -2,6 +2,7 @@
 
 package com.lostf1sh.pixelplayeross.presentation.recap
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Share
@@ -27,6 +29,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.toShape
@@ -62,7 +65,7 @@ internal fun RecapSummarySlide(
     val cardLayer = rememberGraphicsLayer()
     RecapSlideColumn(contentPadding = contentPadding, scrollState = scrollState, horizontalAlignment = Alignment.CenterHorizontally) {
         RecapKicker(
-            text = stringResource(R.string.recap_summary_kicker),
+            text = stringResource(slide.period.pick(R.string.recap_summary_kicker, R.string.recap_summary_kicker_month)),
             color = palette.content,
             textAlign = TextAlign.Center,
             modifier = Modifier.recapReveal(reveal, order = 0)
@@ -110,9 +113,9 @@ internal fun RecapSummarySlide(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            if (slide.canPlayTopSongs) {
+            if (slide.hasMix) {
                 FilledTonalButton(
-                    onClick = actions.onPlayTopSongs,
+                    onClick = actions.onPlayMix,
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = palette.content.copy(alpha = 0.14f),
                         contentColor = palette.content
@@ -124,7 +127,23 @@ internal fun RecapSummarySlide(
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        text = stringResource(R.string.recap_play_top_songs),
+                        text = stringResource(R.string.recap_play_mix),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                OutlinedButton(
+                    onClick = actions.onSaveMix,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = palette.content),
+                    border = BorderStroke(1.dp, palette.content.copy(alpha = 0.4f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(
+                        text = stringResource(R.string.recap_save_mix),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -206,10 +225,11 @@ private fun RecapSummaryCard(slide: RecapSlide.Summary, palette: RecapPalette) {
             )
         }
         RecapHeadline(
-            text = stringResource(
-                if (slide.isSoFar) R.string.recap_summary_title_so_far else R.string.recap_summary_title,
-                slide.year
-            ),
+            text = if (slide.isSoFar) {
+                recapPeriodString(slide.period, R.string.recap_summary_title_so_far, R.string.recap_summary_title_so_far_month)
+            } else {
+                recapPeriodString(slide.period, R.string.recap_summary_title, R.string.recap_summary_title_month)
+            },
             color = ink,
             maxFontSize = 30.sp,
             minFontSize = 20.sp,

@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.media
 
 import android.os.ParcelFileDescriptor
 import com.kyant.taglib.TagLib
+import com.lostf1sh.pixelplayeross.data.loudness.LoudnessStore
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -17,9 +18,18 @@ import kotlin.math.pow
  *
  * The gain is converted to a linear volume multiplier: 10^(gainDb / 20)
  * and clamped to [0.0, 1.0] to avoid clipping.
+ *
+ * Songs without a track gain tag fall back to the loudness measured by the background scan
+ * ([LoudnessStore]) while [useMeasuredLoudness] is on.
  */
 @Singleton
-class ReplayGainManager @Inject constructor() {
+class ReplayGainManager @Inject constructor(
+    private val loudnessStore: LoudnessStore,
+) {
+
+    /** Mirrors "Analyze loudness of untagged songs". */
+    @Volatile
+    var useMeasuredLoudness: Boolean = false
 
     private val cache = object : LinkedHashMap<String, ReplayGainValues?>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: Map.Entry<String, ReplayGainValues?>) = size > 200
@@ -58,12 +68,16 @@ class ReplayGainManager @Inject constructor() {
      */
     fun getCachedReplayGain(filePath: String): ReplayGainValues? {
         if (filePath.isBlank()) return null
-        return synchronized(cache) { cache[filePath] }
+        return withMeasuredFallback(filePath, synchronized(cache) { cache[filePath] })
     }
 
     fun readReplayGain(filePath: String): ReplayGainValues? {
         if (filePath.isBlank()) return null
+        if (useMeasuredLoudness) loudnessStore.load()
+        return withMeasuredFallback(filePath, readTagReplayGain(filePath))
+    }
 
+    private fun readTagReplayGain(filePath: String): ReplayGainValues? {
         synchronized(cache) { cache[filePath] }?.let {
             Timber.tag(TAG).d("Cache hit for ${File(filePath).name}")
             return it
@@ -73,30 +87,46 @@ class ReplayGainManager @Inject constructor() {
         if (!file.exists() || !file.canRead()) return null
 
         return try {
-            ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
-                val metadata = TagLib.getMetadata(fd.detachFd(), readPictures = false)
-                val propertyMap = metadata?.propertyMap ?: run {
-                    synchronized(cache) { cache[filePath] = null }
-                    return null
-                }
-
-                val trackGain = extractGainValue(propertyMap, TRACK_GAIN_KEYS)
-                val albumGain = extractGainValue(propertyMap, ALBUM_GAIN_KEYS)
-
-                if (trackGain == null && albumGain == null) {
-                    synchronized(cache) { cache[filePath] = null }
-                    return null
-                }
-
-                ReplayGainValues(trackGainDb = trackGain, albumGainDb = albumGain).also {
+            readTags(file).also { values ->
+                values?.let {
                     Timber.tag(TAG).d("ReplayGain for ${file.name}: track=${it.trackGainDb}dB, album=${it.albumGainDb}dB")
-                    synchronized(cache) { cache[filePath] = it }
                 }
+                synchronized(cache) { cache[filePath] = values }
             }
         } catch (e: Exception) {
             Timber.tag(TAG).w(e, "Failed to read ReplayGain from: $filePath")
             null
         }
+    }
+
+    /**
+     * Tags only, bypassing the playback cache and the measured fallback: how the loudness scan
+     * tells untagged songs apart without evicting what playback needs.
+     */
+    fun readTagReplayGainUncached(file: File): ReplayGainValues? = try {
+        readTags(file)
+    } catch (e: Exception) {
+        Timber.tag(TAG).w(e, "Failed to read ReplayGain from: ${file.path}")
+        null
+    }
+
+    private fun readTags(file: File): ReplayGainValues? =
+        ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
+            val propertyMap = TagLib.getMetadata(fd.detachFd(), readPictures = false)?.propertyMap
+                ?: return null
+            val trackGain = extractGainValue(propertyMap, TRACK_GAIN_KEYS)
+            val albumGain = extractGainValue(propertyMap, ALBUM_GAIN_KEYS)
+            if (trackGain == null && albumGain == null) null
+            else ReplayGainValues(trackGainDb = trackGain, albumGainDb = albumGain)
+        }
+
+    private fun withMeasuredFallback(filePath: String, tagged: ReplayGainValues?): ReplayGainValues? {
+        if (!useMeasuredLoudness || tagged?.trackGainDb != null) return tagged
+        val measured = loudnessStore.gainFor(filePath) ?: return tagged
+        return ReplayGainValues(
+            trackGainDb = measured.trackGainDb,
+            albumGainDb = tagged?.albumGainDb ?: measured.albumGainDb,
+        )
     }
 
     /**

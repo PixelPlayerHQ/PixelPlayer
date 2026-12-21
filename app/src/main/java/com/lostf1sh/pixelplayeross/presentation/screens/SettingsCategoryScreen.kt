@@ -973,6 +973,11 @@ fun SettingsCategoryScreen(
                                         modifier = Modifier.settingHighlight("item_playback_gain_mode", highlightKey)
                                     )
                                 }
+                                LoudnessAnalysisSettingItems(uiState, settingsViewModel, highlightKey)
+                            }
+
+                            SettingsSubsection(title = stringResource(R.string.engine_playback_extras_section)) {
+                                PlaybackExtrasSettingItems(uiState, settingsViewModel, highlightKey)
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_headphones)) {

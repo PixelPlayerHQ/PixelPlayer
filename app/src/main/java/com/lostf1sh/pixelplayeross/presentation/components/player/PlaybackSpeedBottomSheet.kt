@@ -85,6 +85,8 @@ fun PlaybackSpeedBottomSheet(
                 onCheckedChange = onCurrentSongOnlyChange
             )
 
+            AbLoopSheetSection()
+
             Button(
                 onClick = {
                     scope.launch { sheetState.hide() }.invokeOnCompletion { onDismiss() }

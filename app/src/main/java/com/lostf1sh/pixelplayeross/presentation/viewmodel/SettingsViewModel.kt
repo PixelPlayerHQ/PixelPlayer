@@ -157,7 +157,10 @@ data class SettingsUiState(
     val groupLocalAlbumsByTitle: Boolean = false,
     val minTracksPerArtist: Int = 1,
     val replayGainEnabled: Boolean = false,
-    val replayGainUseAlbumGain: Boolean = false
+    val replayGainUseAlbumGain: Boolean = false,
+    val loudnessAnalysisEnabled: Boolean = false,
+    val skipSilenceEnabled: Boolean = false,
+    val rhythmHapticsEnabled: Boolean = false
 )
 
 /** A user playlist that Bluetooth auto play or the Play music tile can start. */
@@ -673,6 +676,24 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.replayGainUseAlbumGainFlow.collect { useAlbum ->
                 _uiState.update { it.copy(replayGainUseAlbumGain = useAlbum) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.loudnessAnalysisEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(loudnessAnalysisEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.skipSilenceEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(skipSilenceEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.rhythmHapticsEnabledFlow.collect { enabled ->
+                _uiState.update { it.copy(rhythmHapticsEnabled = enabled) }
             }
         }
 
@@ -1218,6 +1239,24 @@ class SettingsViewModel @Inject constructor(
     fun setReplayGainUseAlbumGain(useAlbumGain: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setReplayGainUseAlbumGain(useAlbumGain)
+        }
+    }
+
+    fun setLoudnessAnalysisEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setLoudnessAnalysisEnabled(enabled)
+        }
+    }
+
+    fun setSkipSilenceEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSkipSilenceEnabled(enabled)
+        }
+    }
+
+    fun setRhythmHapticsEnabled(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setRhythmHapticsEnabled(enabled)
         }
     }
 

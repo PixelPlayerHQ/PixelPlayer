@@ -55,6 +55,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - "Why this song?" explains Smart Mix picks, Keep playing additions and Daily Mix songs.
 - Import playlists from Exportify CSV, M3U/M3U8 or pasted "Artist - Title" lists, then check and fix the matches before saving.
 - First-run setup and the About logo use expressive shapes that morph between steps and when pressed.
+- Navidrome / Subsonic: connect several servers or users at once. Each syncs, plays, scrobbles and keeps its likes, playlists and play queue on its own; the dashboard lists your servers with their sync status, and you can rename, switch off or remove one without touching the others. Song info shows which server a streamed song comes from.
 
 ### Changed
 - New default artist separators are `;`, `,` and `&`; word separators drop "with" and "prod" and add "x". Unchanged old defaults are upgraded and custom lists are kept. "Group by album artist" is on unless you turned it off.
@@ -69,6 +70,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Backups restore your liked songs on another device or after a reinstall by matching title, artist and album. Restoring never removes Navidrome or Jellyfin likes.
 - Navidrome and Jellyfin libraries split artists with your artist separator settings, keep names like AC/DC whole, and use the server's own artist lists; changing the settings rebuilds the server library.
 - Downloading a whole cloud library downloads a few tracks at a time from a queue instead of starting hundreds at once.
+- Navidrome / Subsonic songs get collision-free ids, so large libraries no longer mix up songs.
 - Listening stats no longer rank "Unknown Artist", "Unknown Album" or "Unknown Genre"; their plays still count in the totals.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 

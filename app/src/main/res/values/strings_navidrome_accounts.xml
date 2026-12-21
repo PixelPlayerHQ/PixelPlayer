@@ -6,12 +6,10 @@
     <string name="navidrome_accounts_more_cd">More options for %1$s</string>
     <string name="navidrome_accounts_rename">Rename</string>
     <string name="navidrome_accounts_remove">Remove</string>
-    <string name="navidrome_accounts_switch_cd">Use %1$s</string>
     <string name="navidrome_accounts_off">Off. Its songs are hidden until you turn it back on.</string>
     <string name="navidrome_accounts_syncing">Syncing…</string>
     <string name="navidrome_accounts_syncing_percent">Syncing… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">Not synced yet</string>
-    <string name="navidrome_accounts_sync_failed">Sync failed</string>
     <string name="navidrome_accounts_rename_title">Rename server</string>
     <string name="navidrome_accounts_rename_label">Name</string>
     <string name="navidrome_accounts_rename_hint">Leave empty to show %1$s</string>

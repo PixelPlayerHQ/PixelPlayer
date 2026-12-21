@@ -236,6 +236,40 @@ class SleepTimerControllerTest {
             assertEquals(1, alarmScheduler.scheduledAt.size)
             assertNull(session.timer.value)
         }
+
+        @Test
+        fun `excessive duration and extension minutes are clamped to prevent Int overflow`() = runTest {
+            val controller = controller()
+
+            controller.setDurationTimer(Int.MAX_VALUE)
+
+            val maxMillis = SleepTimerCommands.MAX_MINUTES * 60_000L
+            assertEquals(listOf(SleepTimerCommands.MAX_MINUTES), chosenDurations)
+            assertEquals(Timer.Duration(WALL_NOW + maxMillis, totalMillis = maxMillis), session.timer.value)
+
+            controller.extendDurationTimer(Int.MAX_VALUE)
+            assertEquals(Timer.Duration(WALL_NOW + maxMillis, totalMillis = maxMillis), session.timer.value)
+        }
+
+        @Test
+        fun `session dispatches sleep timer commands in-process only while attached`() {
+            val received = mutableListOf<Pair<String, Int>>()
+            var dismissed = 0
+            assertEquals(false, session.dispatchCommand(SleepTimerCommands.ACTION_PAUSE))
+            assertEquals(false, session.dispatchDismissed())
+
+            session.attachCommandHandlers(
+                onCommand = { cmd, mins -> received += cmd to mins },
+                onDismissed = { dismissed++ },
+            )
+            assertEquals(true, session.dispatchCommand(SleepTimerCommands.ACTION_EXTEND, 5))
+            assertEquals(true, session.dispatchDismissed())
+            assertEquals(listOf(SleepTimerCommands.ACTION_EXTEND to 5), received)
+            assertEquals(1, dismissed)
+
+            session.detachCommandHandlers()
+            assertEquals(false, session.dispatchCommand(SleepTimerCommands.ACTION_CANCEL))
+        }
     }
 
     @Nested

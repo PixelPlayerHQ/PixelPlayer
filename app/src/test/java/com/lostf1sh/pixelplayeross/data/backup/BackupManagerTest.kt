@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.backup
 
 import android.content.Context
 import android.net.Uri
+import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.backup.format.BackupReader
 import com.lostf1sh.pixelplayeross.data.backup.format.BackupFormatDetector
 import com.lostf1sh.pixelplayeross.data.backup.format.BackupWriter
@@ -111,6 +112,12 @@ class BackupManagerTest {
         every { validationPipeline.validateFile(backupUri) } returns BackupValidationResult.Valid
         coEvery { restorePlanner.buildRestorePlan(backupUri) } returns Result.success(plan)
         every { validationPipeline.validateManifest(plan.manifest) } returns BackupValidationResult.Valid
+        every {
+            context.getString(R.string.backup_warning_payload_too_large, any())
+        } answers {
+            val sizeMb = secondArg<Array<Any>>().first()
+            "Payload is ${sizeMb}MB, so preview validation was skipped to avoid running out of memory."
+        }
         coEvery {
             backupReader.readModulePayload(backupUri, BackupSection.FAVORITES.key)
         } returns Result.failure(IllegalArgumentException("Module 'favorites' not found in backup"))
@@ -135,6 +142,12 @@ class BackupManagerTest {
         every { validationPipeline.validateFile(backupUri) } returns BackupValidationResult.Valid
         coEvery { restorePlanner.buildRestorePlan(backupUri) } returns Result.success(plan)
         every { validationPipeline.validateManifest(plan.manifest) } returns BackupValidationResult.Valid
+        every {
+            context.getString(R.string.backup_warning_payload_too_large, any())
+        } answers {
+            val sizeMb = secondArg<Array<Any>>().first()
+            "Payload is ${sizeMb}MB, so preview validation was skipped to avoid running out of memory."
+        }
 
         val result = manager.inspectBackup(backupUri).getOrThrow()
 

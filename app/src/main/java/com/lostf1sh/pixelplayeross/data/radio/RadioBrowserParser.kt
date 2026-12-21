@@ -102,21 +102,23 @@ internal object RadioBrowserParser {
             .takeIf { it.ok }
             ?.url
             ?.trim()
-            ?.takeIf { it.isNotEmpty() }
+            ?.takeIf(RadioUrlValidator::isSafePublicHttpUrl)
 
     fun toStation(dto: RadioBrowserStationDto): RadioStation? {
-        val uuid = dto.stationUuid?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val uuid = dto.stationUuid?.trim()?.takeIf(RadioUrlValidator::isValidStationUuid) ?: return null
         val name = dto.name?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val streamUrl = (dto.urlResolved?.trim()?.takeIf(::isHttpUrl) ?: dto.url?.trim()?.takeIf(::isHttpUrl))
-            ?: return null
+        val streamUrl = (
+            dto.urlResolved?.trim()?.takeIf(RadioUrlValidator::isSafePublicHttpUrl)
+                ?: dto.url?.trim()?.takeIf(RadioUrlValidator::isSafePublicHttpUrl)
+            ) ?: return null
         // hidebroken=true already filters these out; older mirrors ignore the parameter.
         if (dto.lastCheckOk == 0) return null
         return RadioStation(
             uuid = uuid,
             name = name,
             streamUrl = streamUrl,
-            homepage = dto.homepage?.trim()?.takeIf(::isHttpUrl),
-            favicon = dto.favicon?.trim()?.takeIf(::isHttpUrl),
+            homepage = dto.homepage?.trim()?.takeIf(RadioUrlValidator::isSafePublicHttpUrl),
+            favicon = dto.favicon?.trim()?.takeIf(RadioUrlValidator::isSafePublicHttpUrl),
             tags = splitTags(dto.tags),
             country = dto.country?.trim()?.takeIf { it.isNotEmpty() },
             countryCode = dto.countryCode?.trim()?.uppercase(Locale.ROOT)?.takeIf { it.length == 2 },
@@ -141,7 +143,4 @@ internal object RadioBrowserParser {
             .take(MAX_TAGS)
             .toList()
     }
-
-    private fun isHttpUrl(value: String): Boolean =
-        value.startsWith("http://", ignoreCase = true) || value.startsWith("https://", ignoreCase = true)
 }

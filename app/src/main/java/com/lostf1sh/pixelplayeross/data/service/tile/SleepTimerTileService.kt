@@ -6,6 +6,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.service.SleepTimerCommands
 import com.lostf1sh.pixelplayeross.data.service.SleepTimerFormat
+import com.lostf1sh.pixelplayeross.data.service.SleepTimerReceiver
 import com.lostf1sh.pixelplayeross.data.service.SleepTimerSession
 import com.lostf1sh.pixelplayeross.data.service.SleepTimerSession.Timer
 import dagger.hilt.android.AndroidEntryPoint
@@ -66,16 +67,15 @@ class SleepTimerTileService : TileService() {
     }
 
     override fun onClick() {
-        val intent = if (session.timer.value != null) {
-            SleepTimerCommands.serviceIntent(this, SleepTimerCommands.ACTION_CANCEL)
+        val (action, minutes) = if (session.timer.value != null) {
+            SleepTimerCommands.ACTION_CANCEL to 0
         } else {
-            SleepTimerCommands.serviceIntent(this, SleepTimerCommands.ACTION_START, startMinutes)
+            SleepTimerCommands.ACTION_START to startMinutes
         }
-        // The shade holds the tile bound, which lets the app start its service from here.
-        try {
-            startService(intent)
-        } catch (e: IllegalStateException) {
-            Timber.tag(TAG).w(e, "Could not reach the music service from the tile")
+        // Dispatch directly in-process when MusicService is alive; otherwise bind via privileged
+        // MediaController custom command instead of calling exported MusicService.onStartCommand.
+        if (!session.dispatchCommand(action, minutes)) {
+            SleepTimerReceiver.dispatchThroughSession(this, action, minutes)
         }
     }
 

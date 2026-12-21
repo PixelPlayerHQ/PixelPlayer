@@ -42,6 +42,7 @@ The full text of every license listed here is bundled in `licenses/texts/`.
 | Capturable | Shreyas Patil | MIT License |
 | Smooth Corner Rect Android Compose | racra · `https://github.com/racra/smooth-corner-rect-android-compose` | MIT License |
 | libbs2b (crossfeed algorithm and presets, adapted) | Boris Mikhaylov · `http://bs2b.sourceforge.net` | MIT License |
+| libebur128 (BS.1770-4 K-weighting analog prototype reference) | Jan Kokemüller · `https://github.com/jiixyj/libebur128` | MIT License |
 | Bouncy Castle (bcprov, bcpkix) | The Legion of the Bouncy Castle Inc. | MIT License |
 | TagLib (native audio metadata library) | TagLib authors · `https://taglib.org` | LGPL-2.1 |
 | JAudioTagger | Paul Taylor and JAudioTagger contributors | LGPL-2.1 |

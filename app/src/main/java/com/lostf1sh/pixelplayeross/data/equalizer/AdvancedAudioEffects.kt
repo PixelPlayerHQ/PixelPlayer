@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.data.equalizer
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -11,6 +12,7 @@ enum class ParametricFilterType {
 }
 
 /** One user or AutoEq filter: RBJ cookbook biquad at [frequencyHz] with [gainDb] and [q]. */
+@Immutable
 @Serializable
 data class ParametricFilter(
     val type: ParametricFilterType = ParametricFilterType.PEAKING,
@@ -36,6 +38,7 @@ data class ParametricFilter(
 }
 
 /** User-defined parametric EQ: an independent layer on top of the graphic EQ. */
+@Immutable
 @Serializable
 data class ParametricEq(
     val enabled: Boolean = false,
@@ -62,6 +65,7 @@ data class ParametricEq(
 }
 
 /** A headphone's AutoEq parametric correction (github.com/jaakkopasanen/AutoEq, MIT). */
+@Immutable
 @Serializable
 data class HeadphoneProfile(
     val name: String,
@@ -76,15 +80,23 @@ data class HeadphoneProfile(
 ) {
     /** Stable identity of this measurement across asset updates. */
     val id: String get() = "$source/$rig/$name"
+
+    fun sanitized(): HeadphoneProfile = copy(
+        preampDb = preampDb.finiteOr(0.0).coerceIn(-ParametricEq.MAX_PREAMP_DB, 0.0),
+        filters = filters.take(EqualizerDsp.MAX_CORRECTION_FILTERS).map { it.sanitized() },
+    )
 }
 
 /** The chosen headphone profile and whether it is applied. Kept when switched off. */
+@Immutable
 @Serializable
 data class HeadphoneCorrection(
     val enabled: Boolean = false,
     val profile: HeadphoneProfile? = null,
 ) {
     val isActive: Boolean get() = enabled && profile != null
+
+    fun sanitized(): HeadphoneCorrection = copy(profile = profile?.sanitized())
 }
 
 /**

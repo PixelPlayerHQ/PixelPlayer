@@ -22,13 +22,17 @@ private data class FavoriteBackupEntry(
     @SerializedName(value = "songId", alternate = ["song_id"])
     val songId: Long,
     @SerializedName(value = "isFavorite", alternate = ["is_favorite"])
-    val isFavorite: Boolean = true,
+    val isFavorite: Boolean? = null,
     @SerializedName(value = "timestamp", alternate = ["addedAt", "added_at"])
-    val timestamp: Long = System.currentTimeMillis(),
+    val timestamp: Long? = null,
     @SerializedName("metadata")
     val metadata: BackupSongMetadata? = null
 ) {
-    fun toEntity(songId: Long) = FavoritesEntity(songId = songId, isFavorite = isFavorite, timestamp = timestamp)
+    fun toEntity(songId: Long) = FavoritesEntity(
+        songId = songId,
+        isFavorite = isFavorite ?: true,
+        timestamp = timestamp ?: System.currentTimeMillis()
+    )
 }
 
 @Singleton

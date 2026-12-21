@@ -717,6 +717,7 @@ class PlayerViewModel @Inject constructor(
 
     private val playbackSpeedScope = PlaybackSpeedScope()
     private val _currentSongPlaybackSpeed = MutableStateFlow<Float?>(null)
+    private var songPlaybackSpeedToggleJob: Job? = null
 
     /** The playing song's own speed from "this song only", or null when it plays at the default speed. */
     val currentSongPlaybackSpeed: StateFlow<Float?> = _currentSongPlaybackSpeed.asStateFlow()
@@ -1317,6 +1318,23 @@ class PlayerViewModel @Inject constructor(
                         toggleShuffle()
                     }
                 }
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+            }
+            if (command.customAction == MusicNotificationProvider.CUSTOM_COMMAND_SYNC_SONG_PLAYBACK_SPEED) {
+                val songId = args.getString(MusicNotificationProvider.EXTRA_SONG_ID)
+                val speed = if (args.containsKey(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)) {
+                    PlaybackSpeedUtils.normalize(
+                        args.getFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)
+                    )
+                } else {
+                    null
+                }
+                val currentSongId = playbackStateHolder.stablePlayerState.value.currentSong?.id
+                _currentSongPlaybackSpeed.value = playbackSpeedScope.syncFromService(
+                    serviceSongId = songId,
+                    serviceSpeed = speed,
+                    currentSongId = currentSongId,
+                )
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
             }
             return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
@@ -3102,8 +3120,14 @@ class PlayerViewModel @Inject constructor(
                         state.currentSongSortOption,
                         currentEffectiveLibraryStorageFilter(state)
                     )
+                    val libraryBudget = (QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT - searchSongs.size).coerceAtLeast(0)
+                    val boundedIds = if (sortedIds.size > libraryBudget) {
+                        sortedIds.take(libraryBudget)
+                    } else {
+                        sortedIds
+                    }
                     throwIfDirectPlaybackRequestIsStale(requestToken)
-                    resolvePlaybackQueueFromSortedIds(sortedIds)
+                    resolvePlaybackQueueFromSortedIds(boundedIds)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (error: Exception) {
@@ -3239,6 +3263,7 @@ class PlayerViewModel @Inject constructor(
         val normalized = PlaybackSpeedUtils.normalize(speed)
         val songId = stablePlayerState.value.currentSong?.id
         if (songId != null && playbackSpeedScope.onSpeedChanged(songId, normalized)) {
+            songPlaybackSpeedToggleJob?.cancel()
             _currentSongPlaybackSpeed.value = normalized
             sendSongPlaybackSpeed(songId, normalized)
         } else {
@@ -3252,24 +3277,32 @@ class PlayerViewModel @Inject constructor(
      */
     fun setPlaybackSpeedCurrentSongOnly(enabled: Boolean, currentSpeed: Float) {
         val songId = stablePlayerState.value.currentSong?.id ?: return
-        val songSpeed = playbackSpeedScope.setCurrentSongOnlyEnabled(enabled, songId, currentSpeed)
+        val normalized = PlaybackSpeedUtils.normalize(currentSpeed)
+        songPlaybackSpeedToggleJob?.cancel()
+        val songSpeed = playbackSpeedScope.setCurrentSongOnlyEnabled(enabled, songId, normalized)
         _currentSongPlaybackSpeed.value = songSpeed
         if (songSpeed != null) {
             sendSongPlaybackSpeed(songId, songSpeed)
         } else {
-            viewModelScope.launch {
-                // The default changes before the song's own speed is dropped, so nothing jumps.
-                userPreferencesRepository.setPlaybackSpeed(currentSpeed)
-                sendSongPlaybackSpeed(songId, null)
+            // Tell MusicService the new default speed atomically alongside dropping the override
+            // so playback never jumps while DataStore propagates the persisted default.
+            sendSongPlaybackSpeed(songId, speed = null, defaultSpeed = normalized)
+            songPlaybackSpeedToggleJob = viewModelScope.launch {
+                userPreferencesRepository.setPlaybackSpeed(normalized)
             }
         }
     }
 
-    private fun sendSongPlaybackSpeed(songId: String, speed: Float?) {
+    private fun sendSongPlaybackSpeed(
+        songId: String,
+        speed: Float?,
+        defaultSpeed: Float? = null,
+    ) {
         val controller = mediaController ?: return
         val args = Bundle().apply {
             putString(MusicNotificationProvider.EXTRA_SONG_ID, songId)
             speed?.let { putFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED, it) }
+            defaultSpeed?.let { putFloat(MusicNotificationProvider.EXTRA_DEFAULT_PLAYBACK_SPEED, it) }
         }
         controller.sendCustomCommand(
             SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED, Bundle.EMPTY),
@@ -3384,12 +3417,10 @@ class PlayerViewModel @Inject constructor(
     private suspend fun preparePlaybackQueueSegments(
         songsToPlay: List<Song>,
         startSongId: String,
-        playlistId: String?
+        playlistId: String?,
+        startIndex: Int? = null
     ): PreparedPlaybackQueueSegments = withContext(dispatchers.default) {
-        val currentIndex = songsToPlay
-            .indexOfFirst { it.id == startSongId }
-            .takeIf { it >= 0 }
-            ?: 0
+        val currentIndex = resolvePlaybackStartIndex(songsToPlay, startSongId, startIndex)
 
         val beforeCurrent = List(currentIndex) { index ->
             buildPlaybackMediaItem(songsToPlay[index], playlistId)
@@ -3458,7 +3489,13 @@ class PlayerViewModel @Inject constructor(
             transitionSchedulerJob?.cancel()
             playbackStateHolder.updateStablePlayerState { it.copy(isShuffleEnabled = false) }
             queueStateHolder.setOriginalQueueOrder(songs, List(songs.size) { null })
-            internalPlaySongs(songs, startSong, queueName, startPositionMs = positionMs)
+            internalPlaySongs(
+                songsToPlay = songs,
+                startSong = startSong,
+                queueName = queueName,
+                startPositionMs = positionMs,
+                startIndex = startIndex
+            )
             if (requestToken == directPlaybackToken) {
                 directPlaybackJob = null
             }
@@ -3482,13 +3519,15 @@ class PlayerViewModel @Inject constructor(
         queueName: String = "None",
         playlistId: String? = null,
         startPositionMs: Long = 0L,
-        source: PlaybackQueueSource? = playlistId?.let(PlaybackQueueSource::Playlist)
+        source: PlaybackQueueSource? = playlistId?.let(PlaybackQueueSource::Playlist),
+        startIndex: Int? = null
     ) {
         if (songsToPlay.isEmpty()) {
             clearPreparingSongIfMatching()
             return
         }
-        val effectiveStartSong = songsToPlay.firstOrNull { it.id == startSong.id } ?: songsToPlay.first()
+        val resolvedStartIndex = resolvePlaybackStartIndex(songsToPlay, startSong.id, startIndex)
+        val effectiveStartSong = songsToPlay[resolvedStartIndex]
 
         if (playlistId != null && queueName != "None") {
             appShortcutManager.updateLastPlaylistShortcut(playlistId, queueName)
@@ -3530,7 +3569,8 @@ class PlayerViewModel @Inject constructor(
                     val preparedSegments = preparePlaybackQueueSegments(
                         songsToPlay = songsToPlay,
                         startSongId = effectiveStartSong.id,
-                        playlistId = playlistId
+                        playlistId = playlistId,
+                        startIndex = resolvedStartIndex
                     )
                     withContext(Dispatchers.Main.immediate) {
                         attachPreparedQueueSegmentsIfCurrent(
@@ -5785,4 +5825,22 @@ internal fun parsePersistedLyrics(rawLyrics: String?): Lyrics? {
     return parsedLyrics.takeIf {
         !it.synced.isNullOrEmpty() || !it.plain.isNullOrEmpty()
     }
+}
+
+/**
+ * Resolves the index of the starting song in [songsToPlay]. Honors [explicitStartIndex] when it
+ * points to [startSongId] so index-based play queues with repeated songs resume at the exact copy.
+ */
+internal fun resolvePlaybackStartIndex(
+    songsToPlay: List<Song>,
+    startSongId: String,
+    explicitStartIndex: Int? = null
+): Int {
+    if (explicitStartIndex != null &&
+        explicitStartIndex in songsToPlay.indices &&
+        songsToPlay[explicitStartIndex].id == startSongId
+    ) {
+        return explicitStartIndex
+    }
+    return songsToPlay.indexOfFirst { it.id == startSongId }.takeIf { it >= 0 } ?: 0
 }

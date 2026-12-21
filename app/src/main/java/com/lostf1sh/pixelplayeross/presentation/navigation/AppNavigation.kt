@@ -130,28 +130,28 @@ fun AppNavigation(
                     mainRootEnterTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.enter(initialState.id, targetState.id, isPop = false)
+                        fallback = { screenMotion.enter(initialState.id, targetState.id, isPop = false) }
                     )
                 },
                 exitTransition = {
                     mainRootExitTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.exit(initialState.id, targetState.id, isPop = false)
+                        fallback = { screenMotion.exit(initialState.id, targetState.id, isPop = false) }
                     )
                 },
                 popEnterTransition = {
                     mainRootEnterTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.enter(initialState.id, targetState.id, isPop = true)
+                        fallback = { screenMotion.enter(initialState.id, targetState.id, isPop = true) }
                     )
                 },
                 popExitTransition = {
                     mainRootExitTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.exit(initialState.id, targetState.id, isPop = true)
+                        fallback = { screenMotion.exit(initialState.id, targetState.id, isPop = true) }
                     )
                 },
             ) {
@@ -170,28 +170,28 @@ fun AppNavigation(
                     mainRootEnterTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.enter(initialState.id, targetState.id, isPop = false)
+                        fallback = { screenMotion.enter(initialState.id, targetState.id, isPop = false) }
                     )
                 },
                 exitTransition = {
                     mainRootExitTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.exit(initialState.id, targetState.id, isPop = false)
+                        fallback = { screenMotion.exit(initialState.id, targetState.id, isPop = false) }
                     )
                 },
                 popEnterTransition = {
                     mainRootEnterTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.enter(initialState.id, targetState.id, isPop = true)
+                        fallback = { screenMotion.enter(initialState.id, targetState.id, isPop = true) }
                     )
                 },
                 popExitTransition = {
                     mainRootExitTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.exit(initialState.id, targetState.id, isPop = true)
+                        fallback = { screenMotion.exit(initialState.id, targetState.id, isPop = true) }
                     )
                 },
             ) {
@@ -210,28 +210,28 @@ fun AppNavigation(
                     mainRootEnterTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.enter(initialState.id, targetState.id, isPop = false)
+                        fallback = { screenMotion.enter(initialState.id, targetState.id, isPop = false) }
                     )
                 },
                 exitTransition = {
                     mainRootExitTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.exit(initialState.id, targetState.id, isPop = false)
+                        fallback = { screenMotion.exit(initialState.id, targetState.id, isPop = false) }
                     )
                 },
                 popEnterTransition = {
                     mainRootEnterTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.enter(initialState.id, targetState.id, isPop = true)
+                        fallback = { screenMotion.enter(initialState.id, targetState.id, isPop = true) }
                     )
                 },
                 popExitTransition = {
                     mainRootExitTransition(
                         fromRoute = initialState.destination.route,
                         toRoute = targetState.destination.route,
-                        fallback = screenMotion.exit(initialState.id, targetState.id, isPop = true)
+                        fallback = { screenMotion.exit(initialState.id, targetState.id, isPop = true) }
                     )
                 },
             ) {
@@ -622,7 +622,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.AdvancedAudioScreen(
                             onBack = { navController.popBackStack() },
@@ -639,7 +639,7 @@ fun AppNavigation(
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) { backStackEntry ->
                 val highlightKey = backStackEntry.arguments?.getString("highlightKey")
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     ProvideSettingsHighlight(highlightKey) {
                         com.lostf1sh.pixelplayeross.presentation.equalizer.advanced.HeadphoneCorrectionScreen(
                             onBack = { navController.popBackStack() },
@@ -768,7 +768,7 @@ private fun mainRootDirection(
 private fun mainRootEnterTransition(
     fromRoute: String?,
     toRoute: String?,
-    fallback: EnterTransition
+    fallback: () -> EnterTransition
 ): EnterTransition = when (mainRootDirection(fromRoute, toRoute)) {
     MainRootDirection.FORWARD -> {
         slideInHorizontally(
@@ -782,13 +782,13 @@ private fun mainRootEnterTransition(
             initialOffsetX = { -(it * 0.5f).toInt() }
         ) + fadeIn(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
-    null -> fallback
+    null -> fallback()
 }
 
 private fun mainRootExitTransition(
     fromRoute: String?,
     toRoute: String?,
-    fallback: ExitTransition
+    fallback: () -> ExitTransition
 ): ExitTransition = when (mainRootDirection(fromRoute, toRoute)) {
     MainRootDirection.FORWARD -> {
         slideOutHorizontally(
@@ -802,5 +802,5 @@ private fun mainRootExitTransition(
             targetOffsetX = { (it * 0.5f).toInt() }
         ) + fadeOut(animationSpec = MAIN_ROOT_FADE_SPEC)
     }
-    null -> fallback
+    null -> fallback()
 }

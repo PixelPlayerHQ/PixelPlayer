@@ -221,16 +221,20 @@ internal fun WhatsNewDialog(
         var windowOrigin by remember { mutableStateOf(Offset.Zero) }
         val morphPath = remember { Path() }
 
-        val predictiveFraction = backProgress.value.coerceIn(0f, 1f)
-        val morphFraction = (openProgress.value - predictiveFraction * 0.24f).coerceAtLeast(0f)
-        val clampedMorph = morphFraction.coerceIn(0f, 1f)
-        val scrimAlpha = (clampedMorph * (1f - predictiveFraction * 0.35f)).coerceIn(0f, 1f)
-        val edgeDirection = when (swipeEdge) {
-            BackEventCompat.EDGE_LEFT -> 1f
-            BackEventCompat.EDGE_RIGHT -> -1f
-            else -> 0f
+        // Read Animatable values only inside draw/layer lambdas so morph & predictive-back
+        // frames never recompose the dialog content tree.
+        fun predictiveFraction(): Float = backProgress.value.coerceIn(0f, 1f)
+        fun morphFraction(): Float = (openProgress.value - predictiveFraction() * 0.24f).coerceAtLeast(0f)
+        fun clampedMorph(): Float = morphFraction().coerceIn(0f, 1f)
+        fun scrimAlpha(): Float = (clampedMorph() * (1f - predictiveFraction() * 0.35f)).coerceIn(0f, 1f)
+        fun predictiveShiftPx(): Float {
+            val edgeDirection = when (swipeEdge) {
+                BackEventCompat.EDGE_LEFT -> 1f
+                BackEventCompat.EDGE_RIGHT -> -1f
+                else -> 0f
+            }
+            return maxShiftPx * predictiveFraction() * edgeDirection
         }
-        val predictiveShiftPx = maxShiftPx * predictiveFraction * edgeDirection
 
         fun sourceRect(target: Rect): Rect =
             anchorBounds ?: Rect(center = target.center, radius = minOf(target.width, target.height) * 0.25f)
@@ -238,30 +242,32 @@ internal fun WhatsNewDialog(
         fun currentContainerRect(): Rect? {
             val target = panelBounds ?: return anchorBounds
             val source = sourceRect(target)
-            val width = lerp(source.width, target.width, morphFraction).coerceAtLeast(1f)
-            val height = lerp(source.height, target.height, morphFraction).coerceAtLeast(1f)
-            val left = lerp(source.left, target.left, morphFraction) + predictiveShiftPx
-            val top = lerp(source.top, target.top, morphFraction)
+            val morph = morphFraction()
+            val width = lerp(source.width, target.width, morph).coerceAtLeast(1f)
+            val height = lerp(source.height, target.height, morph).coerceAtLeast(1f)
+            val left = lerp(source.left, target.left, morph) + predictiveShiftPx()
+            val top = lerp(source.top, target.top, morph)
             return Rect(left, top, left + width, top + height)
         }
 
         fun currentContainerRadiusPx(rect: Rect): Float {
             val sourceRadius = anchorBounds?.let { minOf(it.width, it.height) / 2f } ?: (minOf(rect.width, rect.height) / 2f)
-            return lerp(sourceRadius, cornerPx, morphFraction).coerceAtLeast(0f)
+            return lerp(sourceRadius, cornerPx, morphFraction()).coerceAtLeast(0f)
         }
 
         Box(
             Modifier.fillMaxSize()
                 .onGloballyPositioned { windowOrigin = it.whatsNewAnchorBounds()?.topLeft ?: Offset.Zero }
                 .drawBehind {
-                    drawRect(colors.scrim.copy(alpha = 0.42f * scrimAlpha))
+                    val clamped = clampedMorph()
+                    drawRect(colors.scrim.copy(alpha = 0.42f * scrimAlpha()))
                     val rect = currentContainerRect() ?: return@drawBehind
                     val radius = currentContainerRadiusPx(rect)
                     drawRoundRect(
-                        color = lerp(colors.surfaceContainerHigh, colors.surfaceContainer, clampedMorph),
+                        color = lerp(colors.surfaceContainerHigh, colors.surfaceContainer, clamped),
                         topLeft = rect.topLeft - windowOrigin,
                         size = rect.size,
-                        alpha = (clampedMorph / 0.3f).coerceIn(0f, 1f),
+                        alpha = (clamped / 0.3f).coerceIn(0f, 1f),
                         cornerRadius = CornerRadius(radius),
                     )
                 }
@@ -280,7 +286,7 @@ internal fun WhatsNewDialog(
                             return@drawWithContent
                         }
                         val localRect = rect.translate(-windowOrigin)
-                        morphPath.reset()
+                        morphPath.rewind()
                         morphPath.addRoundRect(RoundRect(localRect, CornerRadius(currentContainerRadiusPx(rect))))
                         clipPath(morphPath) {
                             this@drawWithContent.drawContent()
@@ -296,16 +302,19 @@ internal fun WhatsNewDialog(
                             .onGloballyPositioned { panelBounds = it.whatsNewAnchorBounds() }
                             .clip(RoundedCornerShape(corner))
                             .graphicsLayer {
-                                val contentAlpha = ((clampedMorph - 0.35f) / 0.5f).coerceIn(0f, 1f)
-                                val contentScale = lerp(0.88f, 1f, clampedMorph) *
+                                val morph = morphFraction()
+                                val clamped = morph.coerceIn(0f, 1f)
+                                val shiftPx = predictiveShiftPx()
+                                val contentAlpha = ((clamped - 0.35f) / 0.5f).coerceIn(0f, 1f)
+                                val contentScale = lerp(0.88f, 1f, clamped) *
                                     (1f - historyBackProgress.value * 0.04f)
                                 val target = panelBounds
                                 if (target != null) {
-                                    val delta = (sourceRect(target).center - target.center) * (1f - morphFraction)
-                                    translationX = delta.x + predictiveShiftPx
+                                    val delta = (sourceRect(target).center - target.center) * (1f - morph)
+                                    translationX = delta.x + shiftPx
                                     translationY = delta.y
                                 } else {
-                                    translationX = predictiveShiftPx
+                                    translationX = shiftPx
                                 }
                                 scaleX = contentScale
                                 scaleY = contentScale

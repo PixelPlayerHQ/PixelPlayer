@@ -52,6 +52,7 @@ class WaveformDecoder @Inject constructor(
             )
             val info = MediaCodec.BufferInfo()
             var inputDone = false
+            var stalledOutputPolls = 0
             while (true) {
                 currentCoroutineContext().ensureActive()
                 // Queue every free input buffer without waiting, then wait only for output: blocking
@@ -72,6 +73,7 @@ class WaveformDecoder @Inject constructor(
                 val outputIndex = decoder.dequeueOutputBuffer(info, OUTPUT_TIMEOUT_US)
                 when {
                     outputIndex >= 0 -> {
+                        stalledOutputPolls = 0
                         if (info.size > 0) {
                             decoder.getOutputBuffer(outputIndex)?.let { buffer ->
                                 buffer.position(info.offset)
@@ -83,9 +85,17 @@ class WaveformDecoder @Inject constructor(
                         if (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM != 0) break
                     }
                     outputIndex == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
+                        stalledOutputPolls = 0
                         val outputFormat = decoder.outputFormat
                         outputFormat.getIntegerOrNull(MediaFormat.KEY_CHANNEL_COUNT)?.let { pcm.channelCount = it }
                         outputFormat.getIntegerOrNull(MediaFormat.KEY_PCM_ENCODING)?.let { pcm.encoding = it }
+                    }
+                    outputIndex == MediaCodec.INFO_TRY_AGAIN_LATER && inputDone -> {
+                        stalledOutputPolls++
+                        if (stalledOutputPolls >= MAX_STALLED_OUTPUT_POLLS) {
+                            Timber.w("Waveform decoder stalled waiting for EOS on %s", uri)
+                            return null
+                        }
                     }
                 }
             }
@@ -125,7 +135,10 @@ class WaveformDecoder @Inject constructor(
                     var index = 0
                     while (index + channels <= count) {
                         var frame = 0f
-                        for (c in 0 until channels) frame = max(frame, abs(floats[index + c]))
+                        for (c in 0 until channels) {
+                            val sample = floats[index + c]
+                            if (sample.isFinite()) frame = max(frame, abs(sample))
+                        }
                         accumulator.add(frame.coerceAtMost(1f))
                         index += channels
                     }
@@ -177,5 +190,6 @@ class WaveformDecoder @Inject constructor(
 
     private companion object {
         const val OUTPUT_TIMEOUT_US = 5_000L
+        const val MAX_STALLED_OUTPUT_POLLS = 400
     }
 }

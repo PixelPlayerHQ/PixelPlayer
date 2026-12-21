@@ -78,6 +78,37 @@ class LoudnessStoreTest {
         assertThat(albums[1L]!!).isWithin(1e-9).of(-10.0)
     }
 
+    @Test
+    fun `concurrent saves serialize cleanly without corrupting the cache file`() {
+        val file = File(dir, "concurrent_cache.json")
+        val store = LoudnessStore(file)
+        store.load()
+
+        val threads = (1..6).map { worker ->
+            Thread {
+                repeat(15) { i ->
+                    store.put(entry("$worker-$i", albumId = worker.toLong(), lufs = -14.0))
+                    store.save()
+                }
+            }.apply { start() }
+        }
+        threads.forEach { it.join() }
+
+        val reloaded = LoudnessStore(file)
+        reloaded.load()
+        assertThat(reloaded.entries()).hasSize(90)
+        assertThat(dir.listFiles()?.none { it.name.endsWith(".tmp") }).isTrue()
+    }
+
+    @Test
+    fun `LoudnessAnalyzer accepts only 16-bit and float PCM encodings`() {
+        assertThat(LoudnessAnalyzer.isSupportedPcmEncoding(android.media.AudioFormat.ENCODING_PCM_16BIT)).isTrue()
+        assertThat(LoudnessAnalyzer.isSupportedPcmEncoding(android.media.AudioFormat.ENCODING_PCM_FLOAT)).isTrue()
+        assertThat(LoudnessAnalyzer.isSupportedPcmEncoding(android.media.AudioFormat.ENCODING_PCM_8BIT)).isFalse()
+        assertThat(LoudnessAnalyzer.isSupportedPcmEncoding(android.media.AudioFormat.ENCODING_PCM_24BIT_PACKED)).isFalse()
+        assertThat(LoudnessAnalyzer.isSupportedPcmEncoding(android.media.AudioFormat.ENCODING_PCM_32BIT)).isFalse()
+    }
+
     private fun song(id: String, albumId: Long) = Song(
         id = id,
         title = id,

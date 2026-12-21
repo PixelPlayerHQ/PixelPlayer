@@ -11,8 +11,8 @@
     android:updatePeriodMillis="0"
     android:initialLayout="@layout/glance_default_layout"
     android:description="@string/widget_lyrics_desc"
+    android:previewImage="@drawable/widget_preview_lyrics_image"
     android:previewLayout="@layout/widget_preview_lyrics"
     android:resizeMode="horizontal|vertical"
-    android:widgetCategory="home_screen"
-    android:widgetFeatures="reconfigurable|configuration_optional">
+    android:widgetCategory="home_screen">
 </appwidget-provider>

@@ -243,6 +243,10 @@ class EqualizerViewModel @Inject constructor(
     
     /** Plays [preset]; picking Custom plays the user's own curve, which no other preset overwrites. */
     fun selectPreset(preset: EqualizerPreset) {
+        selectPresetInternal(preset, persistToStore = true)
+    }
+
+    private fun selectPresetInternal(preset: EqualizerPreset, persistToStore: Boolean) {
         val draft = customDraft ?: return
         finishBandEdit()
         usePersonalSettings()
@@ -250,7 +254,8 @@ class EqualizerViewModel @Inject constructor(
         val before = currentEditState()
         val after = EditState(preset.name, bands, editingPresetId = null)
         if (after != before) rememberUndo(before)
-        applyEditState(after)
+        val resolved = if (preset.name == CUSTOM_PRESET_ID) null else preset
+        applyEditState(after, resolvedPreset = resolved, persistToStore = persistToStore)
         // A curve that shapes the sound should be audible as soon as it is picked;
         // leaving the equalizer off made it look broken.
         if (EqualizerPreset.shouldEnableEqualizerForBands(bands, _uiState.value.isEnabled)) {
@@ -337,24 +342,42 @@ class EqualizerViewModel @Inject constructor(
         _uiState.update { it.copy(canUndo = true) }
     }
 
-    private fun applyEditState(state: EditState) {
+    private fun applyEditState(
+        state: EditState,
+        resolvedPreset: EqualizerPreset? = null,
+        persistToStore: Boolean = true
+    ) {
         persistBandLevelsJob?.cancel()
         equalizerManager.applyPreset(EqualizerPreset.custom(state.bands))
         val bands = equalizerManager.personalSettings.value.bandLevelsDb
         if (state.presetId == CUSTOM_PRESET_ID) customDraft = bands
         val draft = customDraft
         _uiState.update { current ->
+            val knownPresets = if (
+                resolvedPreset != null &&
+                resolvedPreset.name.startsWith(EqualizerPreset.SAVED_ID_PREFIX) &&
+                current.customPresets.none { it.name == resolvedPreset.name }
+            ) {
+                (current.customPresets + resolvedPreset).toImmutableList()
+            } else {
+                current.customPresets
+            }
+            val currentPreset = resolvedPreset?.copy(bandLevels = bands)
+                ?: EqualizerPreset.resolve(state.presetId, bands, knownPresets)
             current.copy(
-                currentPreset = EqualizerPreset.resolve(state.presetId, bands, current.customPresets),
+                currentPreset = currentPreset,
                 bandLevels = bands.toImmutableList(),
+                customPresets = knownPresets,
                 editingPresetId = state.editingPresetId,
                 canUndo = undoHistory.isNotEmpty()
             )
         }
-        persistBandLevelsJob = viewModelScope.launch {
-            // Stores the draft too, so a pending slider change to it is not lost.
-            draft?.let { equalizerPreferencesRepository.setEqualizerCustomBands(it) }
-            equalizerPreferencesRepository.setEqualizerPreset(state.presetId)
+        if (persistToStore) {
+            persistBandLevelsJob = viewModelScope.launch {
+                // Stores the draft too, so a pending slider change to it is not lost.
+                draft?.let { equalizerPreferencesRepository.setEqualizerCustomBands(it) }
+                equalizerPreferencesRepository.setEqualizerPreset(state.presetId)
+            }
         }
     }
 
@@ -366,15 +389,18 @@ class EqualizerViewModel @Inject constructor(
     fun saveCurrentAsCustomPreset(name: String) {
         finishBandEdit()
         val preset = EqualizerPreset.saved(name, equalizerManager.personalSettings.value.bandLevelsDb)
+        val draft = customDraft
         viewModelScope.launch {
             try {
-                equalizerPreferencesRepository.saveCustomPreset(preset)
+                equalizerPreferencesRepository.savePinAndActivateCustomPreset(
+                    preset = preset,
+                    customDraft = draft
+                )
             } catch (e: IllegalArgumentException) {
                 Timber.tag(TAG).w(e, "Preset not saved")
                 return@launch
             }
-            togglePinPreset(preset.name)
-            selectPreset(preset)
+            selectPresetInternal(preset, persistToStore = false)
         }
     }
 

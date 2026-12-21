@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.navidrome.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeLoginError
@@ -191,7 +192,11 @@ class NavidromeLoginViewModel @Inject constructor(
     }
 
     private fun enqueueInitialSync(accountId: String) {
-        NavidromeSyncWorker.enqueueAllSync(workManager, accountId)
+        workManager.enqueueUniqueWork(
+            NavidromeSyncWorker.allSyncWorkName(accountId),
+            ExistingWorkPolicy.REPLACE,
+            NavidromeSyncWorker.startAllSync(accountId)
+        )
     }
 
     fun clearError() {

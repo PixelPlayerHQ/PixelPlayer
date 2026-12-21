@@ -186,7 +186,9 @@ internal fun ScreenSurface(
     val isReturning = motionRole == ScreenMotionRole.Return && transition.currentState == EnterExitState.PreEnter
     // These clocks only affect layers and drawing; reading them in composition would rebuild the
     // wrapper every animation frame.
-    fun depthAmount(): Float = if (shouldRunDepthEffects && isReturning) {
+    fun depthAmount(): Float = if (screenMotion?.reducedMotion == true) {
+        0f
+    } else if (shouldRunDepthEffects && isReturning) {
         if (popCommitted) {
             1f - ScreenSurfaceMotion.behindClear(
                 FloatingSurfaceMotion.releaseFraction(surfaceVisibility.value, progressAtRelease)

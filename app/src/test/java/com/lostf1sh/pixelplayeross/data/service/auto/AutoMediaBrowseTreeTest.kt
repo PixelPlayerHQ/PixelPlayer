@@ -267,13 +267,14 @@ class AutoMediaBrowseTreeTest {
     }
 
     @Test
-    fun `playlist folder keeps playlist order`() = runTest {
+    fun `playlist folder keeps playlist order and preserves playlist id on queue`() = runTest {
         coEvery { playlistRepository.getPlaylistsOnce() } returns listOf(playlist("p#1", "Mix", listOf("8", "2")))
         coEvery { musicRepository.getSongsByIdsOnce(listOf("8", "2")) } returns listOf(song("2"), song("8"))
 
         val playlistId = AutoMediaIds.idOf(AutoNode.Playlist("p#1"))
         val children = tree.children(playlistId, AutoPage.of(0, 50))!!
         val queue = tree.queueFor(children[1].mediaId)!!
+        val folderQueue = tree.queueFor(playlistId)!!
 
         assertThat(children.map { AutoMediaIds.parse(it.mediaId) }).containsExactly(
             AutoNode.Track("8", AutoNode.Playlist("p#1")),
@@ -281,6 +282,41 @@ class AutoMediaBrowseTreeTest {
         ).inOrder()
         assertThat(queue.songs.map { it.id }).containsExactly("8", "2").inOrder()
         assertThat(queue.startIndex).isEqualTo(1)
+        assertThat(queue.playlistId).isEqualTo("p#1")
+        assertThat(folderQueue.playlistId).isEqualTo("p#1")
+    }
+
+    @Test
+    fun `playlist browse slices song ids before querying the repository`() = runTest {
+        val allIds = (1..20).map(Int::toString)
+        coEvery { playlistRepository.getPlaylistsOnce() } returns listOf(playlist("big", "Big Mix", allIds))
+        coEvery { musicRepository.getSongsByIdsOnce(listOf("6", "7", "8", "9", "10")) } returns
+            (6..10).map { song(it.toString()) }
+
+        val children = tree.children(AutoMediaIds.idOf(AutoNode.Playlist("big")), AutoPage.of(page = 1, pageSize = 5))!!
+
+        assertThat(children.map { it.mediaId }).containsExactly(
+            "auto/playlist/big#6",
+            "auto/playlist/big#7",
+            "auto/playlist/big#8",
+            "auto/playlist/big#9",
+            "auto/playlist/big#10",
+        ).inOrder()
+        coVerify(exactly = 1) { musicRepository.getSongsByIdsOnce(listOf("6", "7", "8", "9", "10")) }
+    }
+
+    @Test
+    fun `voice request naming a playlist preserves playlist id for EQ and transitions`() = runTest {
+        every { musicRepository.searchArtists("Road trip") } returns flowOf(emptyList())
+        every { musicRepository.searchAlbums("Road trip", any()) } returns flowOf(emptyList())
+        coEvery { musicRepository.searchPlaylists("Road trip") } returns
+            listOf(playlist("pl-road", "Road trip", listOf("10", "11")))
+        coEvery { musicRepository.getSongsByIdsOnce(listOf("10", "11")) } returns listOf(song("10"), song("11"))
+
+        val queue = tree.voiceQueue(AutoVoiceRequest(query = "Road trip"))!!
+
+        assertThat(queue.playlistId).isEqualTo("pl-road")
+        assertThat(queue.songs.map { it.id }).containsExactly("10", "11").inOrder()
     }
 
     private fun song(

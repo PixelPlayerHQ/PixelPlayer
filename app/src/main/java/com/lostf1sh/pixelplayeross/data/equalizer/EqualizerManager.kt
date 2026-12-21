@@ -107,7 +107,7 @@ class EqualizerManager @Inject constructor(
     fun setParametricEq(eq: ParametricEq) = updatePersonal { it.copy(parametricEq = eq.sanitized()) }
 
     fun setHeadphoneCorrection(correction: HeadphoneCorrection) =
-        updatePersonal { it.copy(headphoneCorrection = correction) }
+        updatePersonal { it.copy(headphoneCorrection = correction.sanitized()) }
 
     fun setCrossfeed(enabled: Boolean, level: CrossfeedLevel) =
         updatePersonal { it.copy(crossfeedEnabled = enabled, crossfeedLevel = level) }

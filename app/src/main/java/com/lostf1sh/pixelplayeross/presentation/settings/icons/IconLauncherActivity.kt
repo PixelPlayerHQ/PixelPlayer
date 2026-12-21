@@ -15,11 +15,13 @@ import com.lostf1sh.pixelplayeross.MainActivity
 class IconLauncherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        startActivity(
-            Intent(intent)
-                .setClass(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        )
+        val forwarded = Intent(this, MainActivity::class.java).apply {
+            action = intent?.action ?: Intent.ACTION_MAIN
+            intent?.categories?.forEach(::addCategory)
+            intent?.extras?.let(::putExtras)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        startActivity(forwarded)
         finish()
     }
 }

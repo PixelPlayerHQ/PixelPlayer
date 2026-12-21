@@ -75,6 +75,25 @@ class RadioBrowserParserTest {
     }
 
     @Test
+    fun `private or loopback station URLs and traversal uuids are rejected`() {
+        val body = """
+            [
+              {"stationuuid": "ok-1", "name": "Safe", "url_resolved": "https://radio.example.org/stream",
+               "favicon": "http://127.0.0.1:8080/icon.png", "homepage": "http://192.168.1.1/"},
+              {"stationuuid": "ssrf-1", "name": "Loopback", "url_resolved": "http://127.0.0.1:9000/secret"},
+              {"stationuuid": "ssrf-2", "name": "Metadata", "url": "http://169.254.169.254/latest/meta-data"},
+              {"stationuuid": "../vote/1", "name": "Traversal", "url": "https://radio.example.org/other"}
+            ]
+        """.trimIndent()
+
+        val station = RadioBrowserParser.stations(body).single()
+        assertThat(station.uuid).isEqualTo("ok-1")
+        assertThat(station.favicon).isNull()
+        assertThat(station.homepage).isNull()
+        assertThat(RadioBrowserParser.clickUrl("""{"ok":true,"url":"http://127.0.0.1/internal"}""")).isNull()
+    }
+
+    @Test
     fun `hls comes from the flag or an m3u8 stream and numbers sent as text are read`() {
         val body = """
             [

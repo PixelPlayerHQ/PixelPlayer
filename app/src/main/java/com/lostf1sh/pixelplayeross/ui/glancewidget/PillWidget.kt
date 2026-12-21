@@ -3,8 +3,8 @@ package com.lostf1sh.pixelplayeross.ui.glancewidget
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -72,9 +72,10 @@ class PillWidgetWideReceiver : GlanceAppWidgetReceiver() {
 private fun PillContent(context: Context, playerInfo: PlayerInfo) {
     val size = LocalSize.current
     val colors = GlanceTheme.colors
-    val pillHeight = min(size.height, MAX_PILL_HEIGHT)
-    val inset = 6.dp
-    val circle = pillHeight - inset * 2
+    val dimensions = resolvePillDimensions(size.height)
+    val pillHeight = dimensions.pillHeight
+    val inset = PILL_INSET
+    val circle = dimensions.circleSize
     val showArtist = size.width >= WIDE_WIDTH && playerInfo.artistName.isNotEmpty()
 
     Box(
@@ -133,5 +134,17 @@ private fun PillContent(context: Context, playerInfo: PlayerInfo) {
     }
 }
 
+internal data class PillDimensions(val pillHeight: Dp, val circleSize: Dp)
+
+/** Clamps launcher-reported heights so degenerate/initial sizes never produce non-positive artwork or button sizes. */
+internal fun resolvePillDimensions(availableHeight: Dp): PillDimensions {
+    val pillHeight = availableHeight.coerceIn(MIN_PILL_HEIGHT, MAX_PILL_HEIGHT)
+    val circleSize = (pillHeight - PILL_INSET * 2).coerceAtLeast(MIN_CIRCLE_SIZE)
+    return PillDimensions(pillHeight = pillHeight, circleSize = circleSize)
+}
+
+private val PILL_INSET = 6.dp
+private val MIN_PILL_HEIGHT = 36.dp
 private val MAX_PILL_HEIGHT = 64.dp
+private val MIN_CIRCLE_SIZE = 16.dp
 private val WIDE_WIDTH = 240.dp

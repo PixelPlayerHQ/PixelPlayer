@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.data.service
 
 import android.bluetooth.BluetoothClass
 import android.media.AudioDeviceInfo
+import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.api.Test
 
@@ -50,5 +51,55 @@ class AutoPlayPolicyTest {
             AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
             AudioDeviceInfo.TYPE_USB_HEADSET
         ).forEach { assertThat(AutoPlayPolicy.isBluetoothAudioOutput(it)).isFalse() }
+    }
+
+    @Test
+    fun `uncategorized Bluetooth devices such as BLE Audio headsets are allowed to check the audio route`() {
+        assertThat(
+            AutoPlayPolicy.shouldAutoPlayOnConnection(
+                enabled = true,
+                hasConnectPermission = true,
+                majorDeviceClass = BluetoothClass.Device.Major.UNCATEGORIZED
+            )
+        ).isTrue()
+    }
+
+    @Test
+    fun `bound autoplay controller stays alive while playing or ready and releases when paused or ended`() {
+        assertThat(
+            AutoPlayPolicy.shouldKeepAutoPlayControllerBound(
+                playWhenReady = true,
+                isPlaying = false,
+                playbackState = Player.STATE_BUFFERING
+            )
+        ).isTrue()
+        assertThat(
+            AutoPlayPolicy.shouldKeepAutoPlayControllerBound(
+                playWhenReady = false,
+                isPlaying = true,
+                playbackState = Player.STATE_READY
+            )
+        ).isTrue()
+        assertThat(
+            AutoPlayPolicy.shouldKeepAutoPlayControllerBound(
+                playWhenReady = false,
+                isPlaying = false,
+                playbackState = Player.STATE_READY
+            )
+        ).isFalse()
+        assertThat(
+            AutoPlayPolicy.shouldKeepAutoPlayControllerBound(
+                playWhenReady = true,
+                isPlaying = false,
+                playbackState = Player.STATE_ENDED
+            )
+        ).isFalse()
+        assertThat(
+            AutoPlayPolicy.shouldKeepAutoPlayControllerBound(
+                playWhenReady = true,
+                isPlaying = false,
+                playbackState = Player.STATE_IDLE
+            )
+        ).isFalse()
     }
 }

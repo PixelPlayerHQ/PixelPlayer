@@ -19,8 +19,11 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /** Pure collapse math, characterized from the per-screen copies this replaced. */
-internal fun collapsibleTopBarFraction(heightPx: Float, minHeightPx: Float, maxHeightPx: Float): Float =
-    1f - ((heightPx - minHeightPx) / (maxHeightPx - minHeightPx)).coerceIn(0f, 1f)
+internal fun collapsibleTopBarFraction(heightPx: Float, minHeightPx: Float, maxHeightPx: Float): Float {
+    val range = maxHeightPx - minHeightPx
+    if (range <= 0f) return 1f
+    return 1f - ((heightPx - minHeightPx) / range).coerceIn(0f, 1f)
+}
 
 internal fun collapsibleTopBarConsumed(
     previousHeightPx: Float,
@@ -28,7 +31,8 @@ internal fun collapsibleTopBarConsumed(
     minHeightPx: Float,
     maxHeightPx: Float
 ): Pair<Float, Float> {
-    val newHeight = (previousHeightPx + deltaPx).coerceIn(minHeightPx, maxHeightPx)
+    val effectiveMax = maxOf(maxHeightPx, minHeightPx)
+    val newHeight = (previousHeightPx + deltaPx).coerceIn(minHeightPx, effectiveMax)
     return newHeight to (newHeight - previousHeightPx)
 }
 
@@ -38,8 +42,9 @@ internal fun collapsibleTopBarSnapTarget(
     maxHeightPx: Float,
     canExpand: Boolean
 ): Float {
-    val shouldExpand = heightPx > (minHeightPx + maxHeightPx) / 2
-    return if (shouldExpand && canExpand) maxHeightPx else minHeightPx
+    val effectiveMax = maxOf(maxHeightPx, minHeightPx)
+    val shouldExpand = heightPx > (minHeightPx + effectiveMax) / 2
+    return if (shouldExpand && canExpand) effectiveMax else minHeightPx
 }
 
 class CollapsibleTopBarState internal constructor(
@@ -72,17 +77,17 @@ fun rememberCollapsibleTopBarState(
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
     val minHeightPx = with(density) { minHeight.toPx() }
-    val maxHeightPx = with(density) { maxHeight.toPx() }
+    val effectiveMaxHeightPx = maxOf(with(density) { maxHeight.toPx() }, minHeightPx + 1f)
 
-    val topBarHeight = remember { Animatable(maxHeightPx) }
+    val topBarHeight = remember { Animatable(effectiveMaxHeightPx) }
 
     // A hidden status bar shrinks minHeightPx; pull the bar back into range when it returns.
-    LaunchedEffect(minHeightPx, maxHeightPx) {
-        val clamped = topBarHeight.value.coerceIn(minHeightPx, maxHeightPx)
+    LaunchedEffect(minHeightPx, effectiveMaxHeightPx) {
+        val clamped = topBarHeight.value.coerceIn(minHeightPx, effectiveMaxHeightPx)
         if (clamped != topBarHeight.value) topBarHeight.snapTo(clamped)
     }
 
-    val nestedScrollConnection = remember(lazyListState, minHeightPx, maxHeightPx) {
+    val nestedScrollConnection = remember(lazyListState, minHeightPx, effectiveMaxHeightPx) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -93,7 +98,7 @@ fun rememberCollapsibleTopBarState(
                 }
 
                 val (newHeight, consumed) = collapsibleTopBarConsumed(
-                    topBarHeight.value, delta, minHeightPx, maxHeightPx
+                    topBarHeight.value, delta, minHeightPx, effectiveMaxHeightPx
                 )
 
                 if (consumed.roundToInt() != 0) {
@@ -108,21 +113,19 @@ fun rememberCollapsibleTopBarState(
         }
     }
 
-    LaunchedEffect(lazyListState.isScrollInProgress) {
+    LaunchedEffect(lazyListState, lazyListState.isScrollInProgress, minHeightPx, effectiveMaxHeightPx) {
         if (!lazyListState.isScrollInProgress) {
             val canExpand = lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
             val targetValue = collapsibleTopBarSnapTarget(
-                topBarHeight.value, minHeightPx, maxHeightPx, canExpand
+                topBarHeight.value, minHeightPx, effectiveMaxHeightPx, canExpand
             )
             if (topBarHeight.value != targetValue) {
-                coroutineScope.launch {
-                    topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
-                }
+                topBarHeight.animateTo(targetValue, spring(stiffness = Spring.StiffnessMedium))
             }
         }
     }
 
-    return remember(topBarHeight, minHeightPx, maxHeightPx, nestedScrollConnection) {
-        CollapsibleTopBarState(topBarHeight, minHeightPx, maxHeightPx, nestedScrollConnection)
+    return remember(topBarHeight, minHeightPx, effectiveMaxHeightPx, nestedScrollConnection) {
+        CollapsibleTopBarState(topBarHeight, minHeightPx, effectiveMaxHeightPx, nestedScrollConnection)
     }
 }

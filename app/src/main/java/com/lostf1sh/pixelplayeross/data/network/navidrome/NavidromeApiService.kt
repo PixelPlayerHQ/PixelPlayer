@@ -8,19 +8,26 @@ import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.FormBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONObject
 import timber.log.Timber
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** Query/form parameters. A list, not a map, because Subsonic repeats keys (`id=a&id=b`). */
 typealias SubsonicParams = List<Pair<String, String>>
@@ -300,14 +307,31 @@ class NavidromeApiService(
     }
 
     private suspend fun execute(request: Request): String = withContext(Dispatchers.IO) {
-        okHttpClient.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) {
-                throw HttpStatusException(
-                    status = response.code,
-                    retryAfterSeconds = parseRetryAfterSeconds(response.header("Retry-After"))
-                )
-            }
-            response.body.string()
+        suspendCancellableCoroutine { continuation ->
+            val call = okHttpClient.newCall(request)
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    if (continuation.isActive) continuation.resumeWithException(e)
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    try {
+                        response.use {
+                            if (!it.isSuccessful) {
+                                throw HttpStatusException(
+                                    status = it.code,
+                                    retryAfterSeconds = parseRetryAfterSeconds(it.header("Retry-After"))
+                                )
+                            }
+                            val body = it.body.string()
+                            if (continuation.isActive) continuation.resume(body)
+                        }
+                    } catch (e: Throwable) {
+                        if (continuation.isActive) continuation.resumeWithException(e)
+                    }
+                }
+            })
         }
     }
 
@@ -941,23 +965,35 @@ class NavidromeApiService(
     }
 
     /**
-     * Saves the queue with `savePlayQueueByIndex` when `indexBasedQueue` is listed, otherwise with
-     * id-based `savePlayQueue` (where a repeated song makes the current position ambiguous).
+     * Saves the queue with `savePlayQueueByIndex` when `indexBasedQueue` is listed, otherwise — or
+     * when the server rejects the endpoint as unsupported — with id-based `savePlayQueue` (where a
+     * repeated song makes the current position ambiguous).
      */
     suspend fun savePlayQueueState(songIds: List<String>, currentIndex: Int?, positionMs: Long?): Result<Unit> {
-        if (capabilitiesOrNull()?.playQueueMode == SubsonicPlayQueueMode.BY_INDEX) {
-            return savePlayQueueByIndex(songIds, currentIndex, positionMs)
+        if (capabilitiesOrNull()?.playQueueMode == SubsonicPlayQueueMode.BY_INDEX &&
+            !isEndpointMissing("savePlayQueueByIndex")
+        ) {
+            val result = savePlayQueueByIndex(songIds, currentIndex, positionMs)
+            val error = result.exceptionOrNull()
+            if (error == null || !isUnsupportedEndpointError(error)) return result
         }
         val currentId = currentIndex?.let(songIds::getOrNull)
         return savePlayQueue(songIds, currentId, positionMs.takeIf { currentId != null })
     }
 
     /**
-     * Loads the server queue in the same mode as [savePlayQueueState]. For id-based queues
+     * Loads the server queue in the same mode as [savePlayQueueState], degrading to id-based
+     * `getPlayQueue` if `getPlayQueueByIndex` turns out to be unsupported. For id-based queues
      * [SubsonicPlayQueue.currentIndex] is derived from the first occurrence of `current`.
      */
     suspend fun loadPlayQueueState(): Result<SubsonicPlayQueue?> {
-        if (capabilitiesOrNull()?.playQueueMode == SubsonicPlayQueueMode.BY_INDEX) return getPlayQueueByIndex()
+        if (capabilitiesOrNull()?.playQueueMode == SubsonicPlayQueueMode.BY_INDEX &&
+            !isEndpointMissing("getPlayQueueByIndex")
+        ) {
+            val result = getPlayQueueByIndex()
+            val error = result.exceptionOrNull()
+            if (error == null || !isUnsupportedEndpointError(error)) return result
+        }
         return getPlayQueue().map { queue ->
             queue?.copy(currentIndex = queue.currentId?.let { id -> queue.songs.indexOfFirst { it.id == id } }?.takeIf { it >= 0 })
         }

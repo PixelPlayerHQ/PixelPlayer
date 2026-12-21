@@ -336,7 +336,8 @@ fun LyricsSheet(
     swipeThreshold: Dp = 100.dp,
     highlightZoneFraction: Float = 0.08f,
     highlightOffsetDp: Dp = 32.dp,
-    autoscrollAnimationSpec: AnimationSpec<Float>? = null
+    autoscrollAnimationSpec: AnimationSpec<Float>? = null,
+    currentSongPlaybackSpeedFlow: StateFlow<Float?>? = null
 ) {
     var backProgress by remember { mutableFloatStateOf(1f) }
 
@@ -412,7 +413,11 @@ fun LyricsSheet(
     val showLyricsTranslation = lyricsPrefs.showLyricsTranslation
     val showLyricsRomanization = lyricsPrefs.showLyricsRomanization
     val useAnimatedLyrics = lyricsPrefs.useAnimatedLyrics
-    val playbackSpeed = lyricsPrefs.playbackSpeed
+    val currentSongPlaybackSpeed by (
+        currentSongPlaybackSpeedFlow?.collectAsStateWithLifecycle()
+            ?: remember { mutableStateOf<Float?>(null) }
+        )
+    val playbackSpeed = currentSongPlaybackSpeed ?: lyricsPrefs.playbackSpeed
     val animatedLyricsBlurEnabled = lyricsPrefs.animatedLyricsBlurEnabled
     val animatedLyricsBlurStrength = lyricsPrefs.animatedLyricsBlurStrength
     val lyricsWordHighlightStyle = lyricsPrefs.lyricsWordHighlightStyle

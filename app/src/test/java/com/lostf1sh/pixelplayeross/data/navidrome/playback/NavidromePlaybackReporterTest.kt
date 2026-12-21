@@ -211,6 +211,32 @@ class NavidromePlaybackReporterTest {
         coVerify(exactly = 0) { queue.enqueue(any(), any()) }
     }
 
+    @Test
+    fun `replaying the same track after STATE_ENDED starts a fresh session and scrobbles`() = runTest {
+        val reporter = reporter()
+        val firstStart = clock.wall
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        clock.advance(60_000)
+        reporter.onPlaybackStopped(positionMs = 60_000, playbackRate = 1f)
+
+        // User hits Play again on the ended single-track queue (no onMediaItemTransition).
+        clock.advance(5_000)
+        val secondStart = clock.wall
+        reporter.onPlayingChanged(
+            isPlaying = true,
+            positionMs = 0,
+            playbackRate = 1f,
+            durationMs = 60_000,
+            song = song("s1")
+        )
+        clock.advance(31_000)
+        reporter.onTick(positionMs = 31_000, playbackRate = 1f, durationMs = 60_000)
+
+        coVerify(exactly = 1) { api.scrobble("s1", true, firstStart) }
+        coVerify(exactly = 1) { api.scrobble("s1", true, secondStart) }
+        coVerify(atLeast = 2) { api.reportNowPlaying("s1", 0, NavidromePlaybackReporter.STATE_STARTING, 1f, true) }
+    }
+
     private companion object {
         const val ACCOUNT = "0123456789abcdef"
         const val OTHER_ACCOUNT = "fedcba9876543210"

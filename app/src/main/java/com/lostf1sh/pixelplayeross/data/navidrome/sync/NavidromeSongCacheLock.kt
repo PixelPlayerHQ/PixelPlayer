@@ -13,6 +13,9 @@ internal class NavidromeSongCacheLock(
 ) {
     val mutex = Mutex()
 
+    /** Whether [serverKey] is still the signed-in account. */
+    fun isCurrentAccount(serverKey: String): Boolean = currentServerKey() == serverKey
+
     /**
      * Runs [write] for [serverKey]'s songs after bumping its revision. Fails when the account
      * changed (logout, new login) since the sync started, so a late sync never refills a cleared cache.

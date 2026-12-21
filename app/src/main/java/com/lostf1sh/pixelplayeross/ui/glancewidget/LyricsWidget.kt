@@ -69,6 +69,11 @@ class LyricsWidgetReceiver : GlanceAppWidgetReceiver() {
         super.onEnabled(context)
         LyricsWidgetUpdater.requestRefresh()
     }
+
+    override fun onDisabled(context: Context) {
+        super.onDisabled(context)
+        LyricsWidgetUpdater.requestRefresh()
+    }
 }
 
 @Composable

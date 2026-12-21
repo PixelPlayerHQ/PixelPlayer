@@ -38,14 +38,18 @@ internal object ShareCardExporter {
     }
 
     /**
-     * Writes [bitmap] to the cache and opens the share sheet. Each kind of card reuses one file,
-     * so the cache never collects old copies.
+     * Writes [bitmap] to a fresh cached PNG (pruning older cached cards so storage stays bounded)
+     * and opens the share sheet. A unique filename per share avoids stale URI thumbnail caching in
+     * the share sheet or receiving apps.
      */
     suspend fun share(context: Context, bitmap: Bitmap, fileStem: String, chooserTitle: String) {
         val uri = withContext(Dispatchers.IO) {
             val directory = File(context.cacheDir, CACHE_DIRECTORY).apply { mkdirs() }
-            val file = File(directory, "$fileStem.png")
+            val file = File(directory, "${fileStem}_${System.currentTimeMillis()}.png")
             file.outputStream().use { stream -> encode(bitmap, stream) }
+            directory.listFiles()?.forEach { existing ->
+                if (existing.name != file.name) existing.delete()
+            }
             FileProvider.getUriForFile(context, "${context.packageName}.provider", file)
         }
         val send = Intent(Intent.ACTION_SEND).apply {

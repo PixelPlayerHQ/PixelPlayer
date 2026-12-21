@@ -115,8 +115,29 @@ class NavidromePlaybackReporter @Inject constructor(
     }
 
     @Synchronized
-    fun onPlayingChanged(isPlaying: Boolean, positionMs: Long, playbackRate: Float, durationMs: Long = 0L) {
-        val current = session ?: return
+    fun onPlayingChanged(
+        isPlaying: Boolean,
+        positionMs: Long,
+        playbackRate: Float,
+        durationMs: Long = 0L,
+        song: NavidromeSongRef? = null
+    ) {
+        val current = session ?: run {
+            // Replaying the same track after STATE_ENDED fires onIsPlayingChanged(true) without
+            // onMediaItemTransition; start a fresh session so now-playing and scrobbling still run.
+            if (!isPlaying || song == null) return
+            val repository = accounts.forSong(song) ?: return
+            val now = clock.elapsedRealtimeMs()
+            session = Session(
+                songId = song.songId,
+                accountId = repository.accountId,
+                accountKey = repository.accountKey.value,
+                startedAtEpochMs = clock.currentTimeMs(),
+                durationMs = durationMs.coerceAtLeast(0L)
+            ).also { it.playingSinceRealtimeMs = now }
+            session?.let { report(it, positionMs, STATE_STARTING, playbackRate) }
+            return
+        }
         updateDuration(current, durationMs)
         val now = clock.elapsedRealtimeMs()
         accumulate(current, now)

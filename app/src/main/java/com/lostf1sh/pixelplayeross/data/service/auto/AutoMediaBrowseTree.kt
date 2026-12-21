@@ -41,7 +41,7 @@ internal data class AutoPage(val offset: Int, val limit: Int) {
          * Legacy browsers such as Android Auto ask for whole folders at once. Larger lists cost
          * a long binder transfer and the car cannot show them while driving anyway.
          */
-        const val MAX_PAGE_SIZE = 500
+        const val MAX_PAGE_SIZE = 200
 
         fun of(page: Int, pageSize: Int): AutoPage {
             val size = if (pageSize > 0) pageSize else MAX_PAGE_SIZE
@@ -53,8 +53,12 @@ internal data class AutoPage(val offset: Int, val limit: Int) {
     }
 }
 
-/** Songs to queue and the one to start from. */
-internal data class AutoQueue(val songs: List<Song>, val startIndex: Int)
+/** Songs to queue, the one to start from, and the playlist they belong to (if any). */
+internal data class AutoQueue(
+    val songs: List<Song>,
+    val startIndex: Int,
+    val playlistId: String? = null,
+)
 
 /**
  * The part of a list queued when a song starts from a large folder: at most [maxSize] items,
@@ -131,8 +135,12 @@ class AutoMediaBrowseTree @Inject constructor(
             is AutoNode.Root -> page.slice(rootChildren(node.childLimit))
             is AutoNode.More -> page.slice(visibleCategories().drop(node.fromIndex).map(::categoryItem))
             is AutoNode.Category -> categoryChildren(node, page)
-            is AutoNode.Album, is AutoNode.Artist, is AutoNode.Playlist ->
+            is AutoNode.Album, is AutoNode.Artist ->
                 page.slice(songsIn(node)).map { songItem(it, parent = node) }
+            is AutoNode.Playlist -> {
+                val playlist = findPlaylist(node.playlistId) ?: return emptyList()
+                songsByIds(page.slice(playlist.songIds)).map { songItem(it, parent = node) }
+            }
             is AutoNode.Track, null -> null
         }
     }
@@ -303,10 +311,11 @@ class AutoMediaBrowseTree @Inject constructor(
             }
             return sortedIdsQueue(sortedIds.map(Long::toString), songId) ?: songId?.let { singleSongQueue(it) }
         }
+        val playlistId = (folder as? AutoNode.Playlist)?.playlistId
         val songs = songsIn(folder)
         val index = songId?.let { id -> songs.indexOfFirst { it.id == id } } ?: 0
         if (index < 0) return songId?.let { singleSongQueue(it) }
-        return queueOf(songs, index)
+        return queueOf(songs, index, playlistId = playlistId)
     }
 
     /** Loads only the window around [songId] so a large library never becomes one huge queue. */
@@ -324,10 +333,14 @@ class AutoMediaBrowseTree @Inject constructor(
     private suspend fun singleSongQueue(songId: String): AutoQueue? =
         queueOf(songsByIds(listOf(songId)), startIndex = 0)
 
-    private fun queueOf(songs: List<Song>, startIndex: Int): AutoQueue? {
+    private fun queueOf(songs: List<Song>, startIndex: Int, playlistId: String? = null): AutoQueue? {
         if (songs.isEmpty()) return null
         val window = autoQueueWindow(songs.size, startIndex)
-        return AutoQueue(songs.subList(window.first, window.last + 1), startIndex - window.first)
+        return AutoQueue(
+            songs = songs.subList(window.first, window.last + 1),
+            startIndex = startIndex - window.first,
+            playlistId = playlistId,
+        )
     }
 
     private suspend fun artistQueue(name: String, exact: Boolean): AutoQueue? {
@@ -345,7 +358,7 @@ class AutoMediaBrowseTree @Inject constructor(
     private suspend fun playlistQueue(name: String, exact: Boolean): AutoQueue? {
         val playlist = pickByName(musicRepository.searchPlaylists(name.trim()), name, exact) { it.name }
             ?: return null
-        return queueOf(songsByIds(playlist.songIds), startIndex = 0)
+        return queueOf(songsByIds(playlist.songIds), startIndex = 0, playlistId = playlist.id)
     }
 
     /** Matching songs, the exact title and requested artist first. */

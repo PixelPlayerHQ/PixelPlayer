@@ -285,6 +285,19 @@ class JellyfinPlaylistWriteBack @Inject constructor(
     private suspend fun onDropped(acct: String, dropped: Outcome.Dropped, work: FlushWork) {
         val op = dropped.op
         Timber.w(dropped.error, "JellyfinPlaylists: server refused %s", op::class.simpleName)
+        if (op is NavidromePlaylistOp.Create) {
+            // Creation was refused (e.g. HTTP 403/400): convert the pending playlist to a local
+            // playlist so it is editable instead of staying an orphaned jellyfin_playlist:pending-*
+            // entry whose edits are silently ignored.
+            val pending = findAppPlaylist(op.pendingAppPlaylistId)
+            if (pending != null) {
+                playlistPreferencesRepository.updatePlaylist(
+                    pending.copy(id = UUID.randomUUID().toString(), source = LOCAL_PLAYLIST_SOURCE)
+                )
+                playlistPreferencesRepository.deletePlaylist(op.pendingAppPlaylistId)
+            }
+            return
+        }
         val playlistId = op.playlistId ?: return
         if ((dropped.error as? JellyfinHttpException)?.statusCode == HTTP_FORBIDDEN) {
             // The rest of this playlist's queue would be refused the same way.
@@ -441,6 +454,7 @@ class JellyfinPlaylistWriteBack @Inject constructor(
         /** Same prefix [JellyfinRepository] gives the app copies of server playlists. */
         const val APP_PLAYLIST_PREFIX = "jellyfin_playlist:"
         const val PLAYLIST_SOURCE = "JELLYFIN"
+        private const val LOCAL_PLAYLIST_SOURCE = "LOCAL"
         private const val PENDING_PREFIX = "${APP_PLAYLIST_PREFIX}pending-"
 
         private const val DIRECT_SONG_ID_PREFIX = "jellyfin_"

@@ -127,6 +127,9 @@ class LyricsStateHolder @Inject constructor(
     fun loadLyricsForSong(song: Song, sourcePreference: LyricsSourcePreference) {
         loadingJob?.cancel()
         val targetSongId = song.id
+        if (_embeddedLyricsIssue.value?.songId != targetSongId) {
+            _embeddedLyricsIssue.value = null
+        }
         // A live station changes songs on its own; there is nothing to look lyrics up for.
         if (RadioStationMedia.isStation(targetSongId)) {
             pendingLoad = null
@@ -189,9 +192,11 @@ class LyricsStateHolder @Inject constructor(
 
         scope?.launch {
             userPreferencesRepository.setEmbeddedLyricsFallbackPolicy(choice)
-            lastLoadRequest
-                ?.takeIf { (song, _) -> song.id == issue.songId }
-                ?.let { (song, preference) -> loadLyricsForSong(song, preference) }
+            if (choice == EmbeddedLyricsFallbackPolicy.GO_ONLINE) {
+                lastLoadRequest
+                    ?.takeIf { (song, _) -> song.id == issue.songId }
+                    ?.let { (song, preference) -> loadLyricsForSong(song, preference) }
+            }
         }
     }
 
@@ -262,25 +267,38 @@ class LyricsStateHolder @Inject constructor(
                 }
             }
 
-            val localSourceChecks: List<suspend () -> Pair<String, Int>?> = when (sourcePreference) {
+            val localSourceChecks: List<suspend () -> LocalLyricsMatch?> = when (sourcePreference) {
                 LyricsSourcePreference.API_FIRST -> emptyList()
                 LyricsSourcePreference.EMBEDDED_FIRST -> listOf(
-                    { readEmbeddedLyrics(song, contextHelper)?.let { it to R.string.lyrics_embedded_already_available } },
-                    { readLocalLyricsFile(song)?.let { it to R.string.local_lrc_already_available } }
+                    {
+                        readEmbeddedLyrics(song, contextHelper)?.let { (parsed, raw) ->
+                            LocalLyricsMatch(raw, parsed, R.string.lyrics_embedded_already_available)
+                        }
+                    },
+                    {
+                        readLocalLyricsFile(song)?.let { raw ->
+                            LocalLyricsMatch(raw, LyricsUtils.parseLyrics(raw), R.string.local_lrc_already_available)
+                        }
+                    }
                 )
                 LyricsSourcePreference.LOCAL_FIRST -> listOf(
-                    { readLocalLyricsFile(song)?.let { it to R.string.local_lrc_already_available } },
-                    { readEmbeddedLyrics(song, contextHelper)?.let { it to R.string.lyrics_embedded_already_available } }
+                    {
+                        readLocalLyricsFile(song)?.let { raw ->
+                            LocalLyricsMatch(raw, LyricsUtils.parseLyrics(raw), R.string.local_lrc_already_available)
+                        }
+                    },
+                    {
+                        readEmbeddedLyrics(song, contextHelper)?.let { (parsed, raw) ->
+                            LocalLyricsMatch(raw, parsed, R.string.lyrics_embedded_already_available)
+                        }
+                    }
                 )
             }
 
             for (sourceCheck in localSourceChecks) {
                 val result = withContext(Dispatchers.IO) { sourceCheck() }
                 if (result != null) {
-                    val (rawLyrics, messageResId) = result
-                    val parsed = withContext(Dispatchers.Default) {
-                        LyricsUtils.parseLyrics(rawLyrics)
-                    }
+                    val (rawLyrics, parsed, messageResId) = result
                     if (hasValidLyrics(parsed)) {
                         val lyrics = parsed.copy(areFromRemote = false)
                         _searchUiState.value = LyricsSearchUiState.Success(lyrics)
@@ -412,13 +430,23 @@ class LyricsStateHolder @Inject constructor(
         return !lyrics.synced.isNullOrEmpty() || !lyrics.plain.isNullOrEmpty()
     }
 
+    private data class LocalLyricsMatch(
+        val rawLyrics: String,
+        val parsedLyrics: Lyrics,
+        val messageResId: Int
+    )
+
     /**
-     * The song's usable embedded lyrics text, or null. When the tag is there but unreadable the
-     * user is told why it was skipped, instead of the search silently moving on.
+     * The song's usable embedded lyrics and raw tag text, or null. When the tag is there but
+     * unreadable the user is told why it was skipped, instead of the search silently moving on.
      */
-    private suspend fun readEmbeddedLyrics(song: Song, contextHelper: (Int) -> String): String? =
+    private suspend fun readEmbeddedLyrics(song: Song, contextHelper: (Int) -> String): Pair<Lyrics, String>? =
         when (val inspected = inspectEmbeddedLyrics(song)) {
-            is EmbeddedLyricsInspector.Result.Usable -> inspected.rawText.trim()
+            is EmbeddedLyricsInspector.Result.Usable -> {
+                val trimmed = inspected.rawText.trim()
+                val parsed = if (trimmed == inspected.rawText) inspected.lyrics else LyricsUtils.parseLyrics(trimmed)
+                parsed to trimmed
+            }
             is EmbeddedLyricsInspector.Result.Unusable -> {
                 val messageResId = if (inspected.kind == EmbeddedLyricsIssueKind.CORRUPTED) {
                     R.string.lyrics_embedded_unreadable_damaged

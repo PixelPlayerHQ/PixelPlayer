@@ -52,10 +52,20 @@ internal class NightCompressor {
         envelope = 0.0
     }
 
-    /** Gain in dB for a frame whose largest absolute sample is [peak]. */
-    fun gainDb(peak: Double, thresholdDb: Double, slope: Double, makeupDb: Double): Double {
+    /** Advances the peak envelope for one frame without computing transcendental gain math. */
+    fun observe(peak: Double) {
         envelope += (peak - envelope) * if (peak > envelope) attack else release
+    }
+
+    /** Gain in dB for the current envelope state. */
+    fun currentGainDb(thresholdDb: Double, slope: Double, makeupDb: Double): Double {
         val levelDb = if (envelope > FLOOR) 20 * log10(envelope) else -120.0
         return makeupDb - reductionDb(levelDb, thresholdDb, slope)
+    }
+
+    /** Gain in dB for a frame whose largest absolute sample is [peak]. */
+    fun gainDb(peak: Double, thresholdDb: Double, slope: Double, makeupDb: Double): Double {
+        observe(peak)
+        return currentGainDb(thresholdDb, slope, makeupDb)
     }
 }

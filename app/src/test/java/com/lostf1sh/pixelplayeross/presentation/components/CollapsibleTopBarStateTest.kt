@@ -36,4 +36,12 @@ class CollapsibleTopBarStateTest {
         assertEquals(min, collapsibleTopBarSnapTarget(200f, min, max, canExpand = true), 0.001f)
         assertEquals(min, collapsibleTopBarSnapTarget(299f, min, max, canExpand = false), 0.001f)
     }
+
+    @Test
+    fun degenerateBoundsDoNotProduceNaNOrThrow() {
+        assertEquals(1f, collapsibleTopBarFraction(200f, minHeightPx = 200f, maxHeightPx = 200f), 0.001f)
+        assertEquals(1f, collapsibleTopBarFraction(200f, minHeightPx = 240f, maxHeightPx = 180f), 0.001f)
+        assertEquals(240f to 40f, collapsibleTopBarConsumed(200f, -20f, minHeightPx = 240f, maxHeightPx = 180f))
+        assertEquals(240f, collapsibleTopBarSnapTarget(200f, minHeightPx = 240f, maxHeightPx = 180f, canExpand = true), 0.001f)
+    }
 }

@@ -81,4 +81,11 @@ class SyncWorkerSkippingFailuresTest {
         assertTrue(shouldAdvanceSyncWatermark(skippedCount = 0))
         assertFalse(shouldAdvanceSyncWatermark(skippedCount = 1))
     }
+
+    @Test
+    fun `consecutive partial scans eventually advance the watermark to prevent infinite full rescans`() {
+        assertFalse(shouldAdvanceSyncWatermark(skippedCount = 1, consecutivePartialScans = 1, maxPartialDeferrals = 3))
+        assertFalse(shouldAdvanceSyncWatermark(skippedCount = 1, consecutivePartialScans = 2, maxPartialDeferrals = 3))
+        assertTrue(shouldAdvanceSyncWatermark(skippedCount = 1, consecutivePartialScans = 3, maxPartialDeferrals = 3))
+    }
 }

@@ -129,19 +129,21 @@ internal class NavidromePlaylistSync(
             songCacheLock.writeMetadata(serverKey) { dao.insertPlaylists(entities) }
         }
 
-        stateStore.update(serverKey) { state ->
-            state.copy(
-                playlistFingerprints = buildMap {
-                    remote.forEach { playlist ->
-                        val fingerprint = when (playlist.id) {
-                            in fetched -> navidromePlaylistFingerprint(playlist)
-                            in failures -> null
-                            else -> state.playlistFingerprints[playlist.id]
+        if (songCacheLock.isCurrentAccount(serverKey)) {
+            stateStore.update(serverKey) { state ->
+                state.copy(
+                    playlistFingerprints = buildMap {
+                        remote.forEach { playlist ->
+                            val fingerprint = when (playlist.id) {
+                                in fetched -> navidromePlaylistFingerprint(playlist)
+                                in failures -> null
+                                else -> state.playlistFingerprints[playlist.id]
+                            }
+                            fingerprint?.let { put(playlist.id, it) }
                         }
-                        fingerprint?.let { put(playlist.id, it) }
                     }
-                }
-            )
+                )
+            }
         }
         return Outcome(entities, refreshed, removedIds, failures.toMap())
     }
@@ -156,15 +158,17 @@ internal class NavidromePlaylistSync(
         songCacheLock.write(serverKey) {
             dao.applyPlaylistSync(accountId, listOfNotNull(entity), emptyList(), mapOf(playlistId to songs))
         }
-        stateStore.update(serverKey) { state ->
-            val fingerprint = playlist?.let(::navidromePlaylistFingerprint)
-            state.copy(
-                playlistFingerprints = if (fingerprint != null) {
-                    state.playlistFingerprints + (playlistId to fingerprint)
-                } else {
-                    state.playlistFingerprints - playlistId
-                }
-            )
+        if (songCacheLock.isCurrentAccount(serverKey)) {
+            stateStore.update(serverKey) { state ->
+                val fingerprint = playlist?.let(::navidromePlaylistFingerprint)
+                state.copy(
+                    playlistFingerprints = if (fingerprint != null) {
+                        state.playlistFingerprints + (playlistId to fingerprint)
+                    } else {
+                        state.playlistFingerprints - playlistId
+                    }
+                )
+            }
         }
         return RefreshedPlaylist(playlistId, playlist?.name ?: cached?.name.orEmpty(), songs)
     }

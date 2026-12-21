@@ -177,7 +177,6 @@ class NavidromePlaylistSyncTest {
         assertThat(error).isInstanceOf(IllegalStateException::class.java)
         coVerify(exactly = 0) { dao.insertPlaylists(any()) }
     }
-
     private companion object {
         const val ACCOUNT = "0123456789abcdef"
     }

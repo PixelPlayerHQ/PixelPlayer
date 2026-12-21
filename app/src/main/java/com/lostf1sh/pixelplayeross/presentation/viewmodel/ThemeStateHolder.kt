@@ -97,13 +97,13 @@ class ThemeStateHolder @Inject constructor(
                 themePreferencesRepository.albumArtPaletteStyleFlow,
                 themePreferencesRepository.albumArtColorAccuracyFlow
             ) { style, accuracy -> style to accuracy }
-                .collect { (style, accuracy) ->
+                .collectLatest { (style, accuracy) ->
                     val paletteChanged =
                         currentPaletteStyle != style || currentPaletteAccuracy != accuracy
                     currentPaletteStyle = style
                     currentPaletteAccuracy = accuracy
 
-                    if (!paletteChanged) return@collect
+                    if (!paletteChanged) return@collectLatest
 
                     val uri = _currentAlbumArtUri.value
                     if (uri != null) {
@@ -269,14 +269,23 @@ class ThemeStateHolder @Inject constructor(
     /**
      * A scope that went away (theme or ViewModel recreation) cancels its in-flight generations,
      * leaving their flows empty with nothing to retry them; consumers still holding those flows
-     * would keep the fallback colour instead of the artwork colour.
+     * would keep the fallback colour instead of the artwork colour. Only retries generations that
+     * were cancelled or still have active collectors, avoiding a stampede over lazy or permanently
+     * failed entries.
      */
     private fun requestEmptyAlbumSchemes() {
-        synchronized(albumColorSchemesLock) {
+        val cancelledUris = synchronized(pendingAlbumColorSchemeLock) {
+            cancelledAlbumSchemeUris.toSet().also { cancelledAlbumSchemeUris.clear() }
+        }
+        val toRetry = synchronized(albumColorSchemesLock) {
             individualAlbumColorSchemes.entries
-                .filter { it.value.mutable.value == null }
-                .map { it.key to it.value.mutable }
-        }.forEach { (uri, flow) -> requestAlbumColorSchemeGeneration(uri, flow) }
+                .filter { (uri, entry) ->
+                    entry.mutable.value == null &&
+                        (uri in cancelledUris || entry.mutable.subscriptionCount.value > 0)
+                }
+                .map { (uri, entry) -> uri to entry.mutable }
+        }
+        toRetry.forEach { (uri, flow) -> requestAlbumColorSchemeGeneration(uri, flow) }
     }
 
     private class CachedAlbumColorScheme(
@@ -296,6 +305,7 @@ class ThemeStateHolder @Inject constructor(
     private val emptyAlbumColorScheme = MutableStateFlow<ColorSchemePair?>(null).asStateFlow()
     private val pendingAlbumColorSchemeLock = Any()
     private val pendingAlbumColorSchemeTargets = mutableMapOf<String, MutableSet<MutableStateFlow<ColorSchemePair?>>>()
+    private val cancelledAlbumSchemeUris = mutableSetOf<String>()
 
     private fun requestAlbumColorSchemeGeneration(
         uriString: String,
@@ -304,6 +314,7 @@ class ThemeStateHolder @Inject constructor(
         if (uriString.isBlank()) return
 
         val shouldStartRequest = synchronized(pendingAlbumColorSchemeLock) {
+            cancelledAlbumSchemeUris.remove(uriString)
             val existingTargets = pendingAlbumColorSchemeTargets[uriString]
             if (existingTargets != null) {
                 existingTargets.add(targetFlow)
@@ -320,6 +331,7 @@ class ThemeStateHolder @Inject constructor(
         if (requestScope == null) {
             synchronized(pendingAlbumColorSchemeLock) {
                 pendingAlbumColorSchemeTargets.remove(uriString)
+                cancelledAlbumSchemeUris.add(uriString)
             }
             return
         }
@@ -336,6 +348,7 @@ class ThemeStateHolder @Inject constructor(
             } catch (_: Exception) {
             } finally {
                 val targets = synchronized(pendingAlbumColorSchemeLock) {
+                    if (cancelled) cancelledAlbumSchemeUris.add(uriString)
                     pendingAlbumColorSchemeTargets.remove(uriString)?.toList().orEmpty()
                 }
                 if (!cancelled) {
@@ -459,6 +472,7 @@ class ThemeStateHolder @Inject constructor(
         if (isRunningCritical || level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE) {
             synchronized(pendingAlbumColorSchemeLock) {
                 pendingAlbumColorSchemeTargets.clear()
+                cancelledAlbumSchemeUris.clear()
             }
         }
     }

@@ -390,8 +390,8 @@ class JellyfinApiService @Inject constructor(
      * count them all. Each entry has its own id, so a song listed twice has two.
      */
     suspend fun getPlaylistEntries(playlistId: String): Result<List<JellyfinPlaylistEntry>> {
-        val cred = credentials ?: return Result.failure(Exception("No credentials"))
-        return requestJson("/Playlists/$playlistId/Items", mapOf("UserId" to cred.userId!!)).map { response ->
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
+        return requestJson("/Playlists/$playlistId/Items", mapOf("UserId" to userId)).map { response ->
             val items = response.optJSONArray("Items")
             (0 until (items?.length() ?: 0)).mapNotNull { index ->
                 val item = items?.optJSONObject(index) ?: return@mapNotNull null
@@ -403,11 +403,11 @@ class JellyfinApiService @Inject constructor(
 
     /** Creates an audio playlist of [itemIds] owned by this user; returns its id, or null if the server sent none. */
     suspend fun createPlaylist(name: String, itemIds: List<String>): Result<String?> {
-        val cred = credentials ?: return Result.failure(Exception("No credentials"))
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
         val body = JSONObject()
             .put("Name", name)
             .put("Ids", JSONArray(itemIds))
-            .put("UserId", cred.userId)
+            .put("UserId", userId)
             .put("MediaType", "Audio")
         return sendMethod("POST", "/Playlists", jsonBody = body).map { response ->
             runCatching { JSONObject(response).optString("Id") }.getOrNull()?.takeIf { it.isNotBlank() }
@@ -419,13 +419,13 @@ class JellyfinApiService @Inject constructor(
      * endpoint, so they get the whole item back with the new name through `POST /Items/{id}`.
      */
     suspend fun renamePlaylist(playlistId: String, name: String): Result<Unit> {
-        val cred = credentials ?: return Result.failure(Exception("No credentials"))
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
         val renamed = sendMethod("POST", "/Playlists/$playlistId", jsonBody = JSONObject().put("Name", name))
         val error = renamed.exceptionOrNull() ?: return Result.success(Unit)
         if (error !is JellyfinHttpException || error.statusCode !in LEGACY_ENDPOINT_STATUSES) {
             return Result.failure(error)
         }
-        return requestJson("/Users/${cred.userId}/Items/$playlistId").fold(
+        return requestJson("/Users/$userId/Items/$playlistId").fold(
             onSuccess = { item -> sendMethod("POST", "/Items/$playlistId", jsonBody = item.put("Name", name)).map { } },
             onFailure = { Result.failure(it) }
         )
@@ -433,15 +433,22 @@ class JellyfinApiService @Inject constructor(
 
     /** Appends [itemIds] to a playlist, in order. */
     suspend fun addToPlaylist(playlistId: String, itemIds: List<String>): Result<Unit> {
-        val cred = credentials ?: return Result.failure(Exception("No credentials"))
+        val userId = requireUserId().getOrElse { return Result.failure(it) }
         itemIds.chunked(ID_CHUNK).forEach { chunk ->
             sendMethod(
                 "POST",
                 "/Playlists/$playlistId/Items",
-                params = mapOf("ids" to chunk.joinToString(","), "userId" to cred.userId!!)
+                params = mapOf("ids" to chunk.joinToString(","), "userId" to userId)
             ).onFailure { return Result.failure(it) }
         }
         return Result.success(Unit)
+    }
+
+    private fun requireUserId(): Result<String> {
+        val cred = credentials ?: return Result.failure(Exception("No credentials"))
+        val userId = cred.userId?.takeIf { it.isNotBlank() }
+            ?: return Result.failure(IllegalStateException("Missing Jellyfin userId"))
+        return Result.success(userId)
     }
 
     /** Removes the playlist entries [entryIds] (see [JellyfinPlaylistEntry.entryId]). */

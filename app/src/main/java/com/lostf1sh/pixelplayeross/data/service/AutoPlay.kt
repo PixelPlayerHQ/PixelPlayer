@@ -6,12 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import androidx.core.content.ContextCompat
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
+import com.lostf1sh.pixelplayeross.data.preferences.MAX_PLAY_PAUSE_FADE_DURATION_MS
 import timber.log.Timber
 
 /** What asked [MusicService] to start playing on its own. */
@@ -38,13 +40,31 @@ internal object AutoPlayPolicy {
     /**
      * Whether a Bluetooth connection should auto play: the setting is on, the app may read the
      * device (BLUETOOTH_CONNECT on Android 12+), and the device is audio (headphones, speaker,
-     * car stereo), not a watch, keyboard or phone.
+     * car stereo) or uncategorized (BLE Audio headsets and ASHA hearing aids often report
+     * [BluetoothClass.Device.Major.UNCATEGORIZED] on ACL connect, and [MusicService] still
+     * verifies an active Bluetooth audio output route via [isBluetoothAudioOutput]).
      */
     fun shouldAutoPlayOnConnection(
         enabled: Boolean,
         hasConnectPermission: Boolean,
         majorDeviceClass: Int?,
-    ): Boolean = enabled && hasConnectPermission && majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO
+    ): Boolean = enabled && hasConnectPermission && (
+        majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO ||
+            majorDeviceClass == BluetoothClass.Device.Major.UNCATEGORIZED
+        )
+
+    /**
+     * Whether [AutoPlayStarter]'s bound-only [MediaController] should stay connected. Keeps the
+     * binding alive while playback is requested or still audibly active, and drops it once ended
+     * or idle.
+     */
+    fun shouldKeepAutoPlayControllerBound(
+        playWhenReady: Boolean,
+        isPlaying: Boolean,
+        playbackState: Int,
+    ): Boolean = (playWhenReady || isPlaying) &&
+        playbackState != Player.STATE_ENDED &&
+        playbackState != Player.STATE_IDLE
 
     /** Outputs that mean Android routes audio to a Bluetooth device. */
     fun isBluetoothAudioOutput(deviceType: Int): Boolean = when (deviceType) {
@@ -74,6 +94,12 @@ internal object AutoPlayPolicy {
  */
 internal object AutoPlayStarter {
     private const val TAG = "AutoPlay"
+    /**
+     * Grace period before releasing a bound-only controller once playback reports stopped, so
+     * a pause fade (up to [MAX_PLAY_PAUSE_FADE_DURATION_MS]) completes and any in-flight
+     * PlayerInfo snapshot after `sendCustomCommand` arrives before unbinding.
+     */
+    private const val CONTROLLER_RELEASE_GRACE_MS = MAX_PLAY_PAUSE_FADE_DURATION_MS + 250L
 
     /** [args] reach the service as the start intent's extras or the custom command's arguments. */
     fun start(context: Context, trigger: AutoPlayTrigger, args: Bundle = Bundle.EMPTY) {
@@ -112,16 +138,45 @@ internal object AutoPlayStarter {
 
     /** Keeps [controller], and so the bound service, alive until the music stops. */
     private fun holdWhilePlaying(controller: MediaController) {
-        if (!controller.playWhenReady) {
-            controller.release()
-            return
+        val mainHandler = Handler(Looper.getMainLooper())
+        var releaseRunnable: Runnable? = null
+
+        fun cancelPendingRelease() {
+            releaseRunnable?.let(mainHandler::removeCallbacks)
+            releaseRunnable = null
         }
-        controller.addListener(object : Player.Listener {
-            override fun onEvents(player: Player, events: Player.Events) {
-                if (!player.playWhenReady || player.playbackState == Player.STATE_ENDED) {
+
+        fun scheduleReleaseIfStopped(player: Player) {
+            if (AutoPlayPolicy.shouldKeepAutoPlayControllerBound(
+                    playWhenReady = player.playWhenReady,
+                    isPlaying = player.isPlaying,
+                    playbackState = player.playbackState
+                )
+            ) {
+                cancelPendingRelease()
+                return
+            }
+            if (releaseRunnable != null) return
+            val runnable = Runnable {
+                releaseRunnable = null
+                if (!AutoPlayPolicy.shouldKeepAutoPlayControllerBound(
+                        playWhenReady = controller.playWhenReady,
+                        isPlaying = controller.isPlaying,
+                        playbackState = controller.playbackState
+                    )
+                ) {
                     controller.release()
                 }
             }
+            releaseRunnable = runnable
+            mainHandler.postDelayed(runnable, CONTROLLER_RELEASE_GRACE_MS)
+        }
+
+        controller.addListener(object : Player.Listener {
+            override fun onEvents(player: Player, events: Player.Events) {
+                scheduleReleaseIfStopped(player)
+            }
         })
+        scheduleReleaseIfStopped(controller)
     }
 }

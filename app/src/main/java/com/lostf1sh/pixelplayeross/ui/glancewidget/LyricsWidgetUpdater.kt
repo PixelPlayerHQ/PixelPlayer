@@ -91,11 +91,21 @@ internal class LyricsWidgetUpdater(
         screenReceiver = null
     }
 
-    /** The song, play state or position changed. */
+    /** The song, play state, metadata or position changed. */
     fun onPlaybackChanged() {
-        if (player().currentMediaItem?.mediaId != loadedMediaId) {
+        val item = player().currentMediaItem
+        if (item?.mediaId != loadedMediaId) {
             reload()
         } else {
+            val updatedTitle = item?.mediaMetadata?.title?.toString().orEmpty()
+            val titleChanged = updatedTitle != songTitle
+            if (titleChanged) {
+                songTitle = updatedTitle
+            }
+            if (titleChanged && hasWidgets && lyricsLoaded) {
+                val snapshot = LyricsLineResolver.snapshot(lyrics, positionMs())
+                scope.launch { publish(snapshot) }
+            }
             restartTicking()
         }
     }
@@ -121,8 +131,9 @@ internal class LyricsWidgetUpdater(
                 syncOffsetMs = userPreferencesRepository.getLyricsSyncOffset(mediaId)
             }
             lyricsLoaded = true
-            publish(LyricsLineResolver.snapshot(lyrics, positionMs()))
-            restartTicking()
+            if (publish(LyricsLineResolver.snapshot(lyrics, positionMs()))) {
+                restartTicking()
+            }
         }
     }
 
@@ -158,7 +169,7 @@ internal class LyricsWidgetUpdater(
                         delay(throttleMs)
                         continue
                     }
-                    publish(snapshot)
+                    if (!publish(snapshot)) break
                 }
                 val nextChangeAtMs = snapshot.nextChangeAtMs ?: break
                 val speed = player().playbackParameters.speed.coerceAtLeast(MIN_SPEED)
@@ -170,7 +181,8 @@ internal class LyricsWidgetUpdater(
 
     private fun positionMs(): Long = player().currentPosition + syncOffsetMs
 
-    private suspend fun publish(snapshot: LyricsLineSnapshot) {
+    /** Returns false if no lyrics widgets remain placed, stopping further ticks and disk writes. */
+    private suspend fun publish(snapshot: LyricsLineSnapshot): Boolean {
         lastLineIndex = snapshot.lineIndex
         lastWriteElapsed = SystemClock.elapsedRealtime()
         val lines = LyricsWidgetLines(
@@ -179,18 +191,25 @@ internal class LyricsWidgetUpdater(
             next = snapshot.next,
             hasLyrics = snapshot.hasLyrics,
         )
-        withContext(Dispatchers.IO) {
+        val published = withContext(Dispatchers.IO) {
             try {
+                val ids = GlanceAppWidgetManager(context).getGlanceIds(LyricsWidget::class.java)
+                if (ids.isEmpty()) return@withContext false
                 LyricsWidgetLineStore.of(context).updateData { lines }
-                GlanceAppWidgetManager(context).getGlanceIds(LyricsWidget::class.java).forEach { id ->
-                    widget.update(context, id)
-                }
+                ids.forEach { id -> widget.update(context, id) }
+                true
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
                 Timber.tag(TAG).w(e, "Lyrics widget update failed")
+                true
             }
         }
+        if (!published) {
+            hasWidgets = false
+            tickJob?.cancel()
+        }
+        return published
     }
 
     companion object {

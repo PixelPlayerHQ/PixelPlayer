@@ -11,14 +11,22 @@ PixelPlayer is licensed under the GNU General Public License v3.0 (GPL-3.0). The
 
 The OFL text is included in `app/src/main/assets/licenses/texts/OFL-1.1.txt`, next to the full text of every other license the app shows under Licenses & attribution.
 
-## Bundled Smart Mix Data Assets
+## Bundled Data Assets
 
 | Asset | Source | License |
 | --- | --- | --- |
 | `app/src/main/assets/nlp/artist-genres.txt` | Artist-to-genre labels derived from Wikidata, `https://www.wikidata.org` | CC0 1.0 (public domain dedication) |
 | `app/src/main/assets/nlp/concepts.txt` | Word-to-genre-family/mood concept table, generated offline with a locally run language model and shipped as static, reviewable text | Distributed under the project license (GPL-3.0) |
+| `app/src/main/assets/autoeq/autoeq_profiles.tsv.gzip` | AutoEq parametric EQ results, Copyright (c) 2018-2022 Jaakko Pasanen · `https://github.com/jaakkopasanen/AutoEq`; built reproducibly by `tools/autoeq/build_autoeq_asset.py` | MIT License |
 
-Both files are read only on the device by the offline Smart Mix engine. The app makes no network request and runs no AI model to use them.
+All bundled data assets are read only on the device. The app makes no network request and runs no AI model to use them.
+
+## Adapted Audio DSP Algorithms
+
+| Algorithm / Reference | Upstream/source | License |
+| --- | --- | --- |
+| `libbs2b` (crossfeed algorithm and presets, adapted in `Crossfeed.kt`) | Boris Mikhaylov · `http://bs2b.sourceforge.net` | MIT License |
+| `libebur128` (BS.1770-4 K-weighting analog prototype reference in `EbuR128.kt`) | Jan Kokemüller · `https://github.com/jiixyj/libebur128` | MIT License |
 
 ## Native/Binary Runtime Artifacts
 

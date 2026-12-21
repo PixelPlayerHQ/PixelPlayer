@@ -128,7 +128,7 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
         }
     }
 
-    /** Closing the dialog without answering asks again on the next launch. */
+    /** Closing the dialog without answering asks again on the next launch (or for a different server). */
     fun postpone() {
         previewJob?.cancel()
         target.value?.accountId?.let { accountId -> dismissedThisSession.update { it + accountId } }

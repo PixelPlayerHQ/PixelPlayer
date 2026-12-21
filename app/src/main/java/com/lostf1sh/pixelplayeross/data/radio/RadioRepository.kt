@@ -91,8 +91,10 @@ class RadioRepository @Inject constructor(
         appScope.launch {
             runCatching { library.recordPlayed(station) }
                 .onFailure { Timber.tag(TAG).w(it, "Could not save recent station") }
-            runCatching { RadioBrowserParser.clickUrl(client.get("json/url/${station.uuid}")) }
-                .onFailure { Timber.tag(TAG).d(it, "Click count failed for %s", station.uuid) }
+            if (RadioUrlValidator.isValidStationUuid(station.uuid)) {
+                runCatching { RadioBrowserParser.clickUrl(client.get(listOf("json", "url", station.uuid))) }
+                    .onFailure { Timber.tag(TAG).d(it, "Click count failed for %s", station.uuid) }
+            }
         }
     }
 

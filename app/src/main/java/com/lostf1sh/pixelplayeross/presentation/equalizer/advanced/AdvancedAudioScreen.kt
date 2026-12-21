@@ -1,8 +1,8 @@
 package com.lostf1sh.pixelplayeross.presentation.equalizer.advanced
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -54,6 +54,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -124,10 +125,9 @@ fun AdvancedAudioScreen(
         },
     ) { padding ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
+                top = padding.calculateTopPadding(),
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
         ) {
@@ -359,23 +359,29 @@ private fun ResponseCurve(filters: List<ParametricFilter>, preampDb: Double, act
         shape = RoundedCornerShape(10.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Canvas(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(120.dp)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
-                .semantics { contentDescription = description },
-        ) {
-            val midY = size.height / 2
-            drawLine(gridColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = 1.dp.toPx())
-            val path = Path()
-            response.forEachIndexed { i, db ->
-                val x = size.width * i / (response.size - 1)
-                val y = midY - (db.toFloat() / rangeDb) * midY
-                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            drawPath(path, curveColor, style = Stroke(width = 2.5.dp.toPx()))
-        }
+                .semantics { contentDescription = description }
+                .drawWithCache {
+                    val midY = size.height / 2f
+                    val gridStrokePx = 1.dp.toPx()
+                    val curveStroke = Stroke(width = 2.5.dp.toPx())
+                    val path = Path()
+                    val lastIndex = (response.size - 1).coerceAtLeast(1)
+                    response.forEachIndexed { i, db ->
+                        val x = size.width * i / lastIndex
+                        val y = midY - (db.toFloat() / rangeDb) * midY
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    onDrawBehind {
+                        drawLine(gridColor, Offset(0f, midY), Offset(size.width, midY), strokeWidth = gridStrokePx)
+                        drawPath(path, curveColor, style = curveStroke)
+                    }
+                },
+        )
     }
 }
 

@@ -15,7 +15,6 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemePair
 import com.lostf1sh.pixelplayeross.ui.theme.extractSeedColor
 import com.lostf1sh.pixelplayeross.ui.theme.generateColorSchemeFromSeed
 import kotlin.coroutines.cancellation.CancellationException
-import kotlin.math.absoluteValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -59,7 +58,7 @@ private suspend fun loadArtworkBitmap(context: Context, uri: String): Bitmap? = 
 }
 
 internal fun fallbackSeedColor(key: String): Color =
-    Color.hsv(hue = (key.hashCode().absoluteValue % 360).toFloat(), saturation = 0.5f, value = 0.75f)
+    Color.hsv(hue = key.hashCode().mod(360).toFloat(), saturation = 0.5f, value = 0.75f)
 
 /** The colors one card draws with, resolved from the palette, tone and accent variant. */
 @Immutable

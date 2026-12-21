@@ -35,9 +35,9 @@ class AutomationReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        val command = AutomationCommand.fromIntent(intent.action, intent.extras)
-        if (command == null) {
-            Timber.tag(TAG).w("Ignored automation broadcast %s: unknown action or invalid extras", intent.action)
+        val action = intent.action
+        if (action == null || action !in AutomationCommand.ACTIONS) {
+            Timber.tag(TAG).w("Ignored automation broadcast %s: unknown action", action)
             return
         }
         val appContext = context.applicationContext
@@ -49,11 +49,18 @@ class AutomationReceiver : BroadcastReceiver() {
                     .userPreferencesRepository()
                     .allowAutomationAppsFlow
                     .first()
-                if (allowed) {
-                    AutoPlayStarter.start(appContext, AutoPlayTrigger.AUTOMATION, command.toBundle())
-                } else {
-                    Timber.tag(TAG).i("Ignored %s: automation apps are not allowed", command.action)
+                if (!allowed) {
+                    Timber.tag(TAG).i("Ignored %s: automation apps are not allowed", action)
+                    return@launch
                 }
+                // Unparcel untrusted extras only after confirming opt-in and inside try/catch
+                // so a crafted Parcelable can never crash the app.
+                val command = AutomationCommand.fromIntent(action, intent.extras)
+                if (command == null) {
+                    Timber.tag(TAG).w("Ignored automation broadcast %s: invalid extras", action)
+                    return@launch
+                }
+                AutoPlayStarter.start(appContext, AutoPlayTrigger.AUTOMATION, command.toBundle())
             } catch (error: Exception) {
                 Timber.tag(TAG).w(error, "Automation command failed")
             } finally {

@@ -63,4 +63,22 @@ class TtmlWhitespaceRegressionTest {
         // "When" ends exactly where "I" starts, so its closing tag is folded away as redundant.
         assertEquals(listOf(null, 1500, 2000), line.words!!.map { it.endTime })
     }
+
+    @Test
+    fun oversizedAndDeeplyNestedTtml_areSafelyBounded() {
+        val oversized = "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\">" +
+            "a".repeat(600_000) + "</p></div></body></tt>"
+        assertEquals(null, TtmlLyricsParser.parseToEnhancedLrc(oversized))
+
+        val depth = 100
+        val nested = buildString {
+            append("<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\">")
+            repeat(depth) { append("<span>") }
+            append("deep")
+            repeat(depth) { append("</span>") }
+            append("<span begin=\"1s\">top</span></p></div></body></tt>")
+        }
+        val parsed = TtmlLyricsParser.parseToEnhancedLrc(nested)
+        assertEquals("[00:01.00]<00:01.00>top", parsed)
+    }
 }

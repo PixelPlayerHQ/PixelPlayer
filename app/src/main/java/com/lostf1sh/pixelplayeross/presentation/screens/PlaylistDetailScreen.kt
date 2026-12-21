@@ -116,6 +116,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -335,11 +336,17 @@ fun PlaylistDetailScreen(
     var isSearchVisible by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val isFiltering = isSearchVisible && searchQuery.isNotBlank()
-    val searchHaystacks = remember(songsInPlaylist, isSearchVisible) {
-        if (!isSearchVisible) {
+    val searchHaystacks by produceState<Map<String, String>>(
+        initialValue = emptyMap(),
+        key1 = songsInPlaylist,
+        key2 = isSearchVisible
+    ) {
+        value = if (!isSearchVisible || songsInPlaylist.isEmpty()) {
             emptyMap()
         } else {
-            songsInPlaylist.associate { song -> song.id to PlaylistSongSearch.haystackOf(song) }
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                songsInPlaylist.associate { song -> song.id to PlaylistSongSearch.haystackOf(song) }
+            }
         }
     }
     val displayedEntries = remember(localReorderableEntries, searchHaystacks, searchQuery, isFiltering) {
@@ -347,7 +354,7 @@ fun PlaylistDetailScreen(
             localReorderableEntries
         } else {
             PlaylistSongSearch.filter(localReorderableEntries, searchQuery) { entry ->
-                searchHaystacks[entry.value.id].orEmpty()
+                searchHaystacks[entry.value.id] ?: PlaylistSongSearch.haystackOf(entry.value)
             }
         }
     }

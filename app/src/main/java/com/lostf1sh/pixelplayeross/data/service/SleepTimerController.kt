@@ -65,10 +65,11 @@ internal class SleepTimerController(
     fun setDurationTimer(minutes: Int) {
         cancelTimer()
         if (minutes <= 0) return
-        onDurationChosen(minutes)
-        val durationMs = minutes * 60_000L
+        val clampedMinutes = minutes.coerceAtMost(SleepTimerCommands.MAX_MINUTES)
+        onDurationChosen(clampedMinutes)
+        val durationMs = clampedMinutes * 60_000L
         runCountdown(totalMillis = durationMs, remainingMillis = durationMs)
-        Timber.tag(TAG).d("Duration sleep timer set for %d minutes", minutes)
+        Timber.tag(TAG).d("Duration sleep timer set for %d minutes", clampedMinutes)
     }
 
     /** Freezes a running countdown; playback is not touched. */
@@ -89,18 +90,21 @@ internal class SleepTimerController(
         Timber.tag(TAG).d("Duration sleep timer resumed with %d ms left", remaining)
     }
 
-    /** Adds [minutes] to a running or paused countdown. */
+    /** Adds [minutes] to a running or paused countdown, capped at [SleepTimerCommands.MAX_MINUTES]. */
     fun extendDurationTimer(minutes: Int) {
         val timer = session.timer.value as? Timer.Duration ?: return
         if (minutes <= 0) return
-        val extraMillis = minutes * 60_000L
-        val total = timer.totalMillis + extraMillis
+        val maxTotalMillis = SleepTimerCommands.MAX_MINUTES * 60_000L
+        val extraMillis = minutes.coerceAtMost(SleepTimerCommands.MAX_MINUTES) * 60_000L
+        val total = (timer.totalMillis + extraMillis).coerceAtMost(maxTotalMillis)
         val pausedRemaining = timer.pausedRemainingMillis
         if (pausedRemaining != null) {
-            session.setTimer(timer.copy(totalMillis = total, pausedRemainingMillis = pausedRemaining + extraMillis))
+            val nextRemaining = (pausedRemaining + extraMillis).coerceAtMost(maxTotalMillis)
+            session.setTimer(timer.copy(totalMillis = total, pausedRemainingMillis = nextRemaining))
         } else {
             val remaining = (countdownEndsAtElapsed - elapsedRealtime()).coerceAtLeast(0L)
-            runCountdown(totalMillis = total, remainingMillis = remaining + extraMillis)
+            val nextRemaining = (remaining + extraMillis).coerceAtMost(maxTotalMillis)
+            runCountdown(totalMillis = total, remainingMillis = nextRemaining)
         }
         Timber.tag(TAG).d("Duration sleep timer extended by %d minutes", minutes)
     }
@@ -113,6 +117,7 @@ internal class SleepTimerController(
             SleepTimerCommands.ACTION_RESUME -> resumeDurationTimer()
             SleepTimerCommands.ACTION_EXTEND -> extendDurationTimer(minutes)
             SleepTimerCommands.ACTION_CANCEL -> cancelTimer()
+            MusicService.ACTION_SLEEP_TIMER_EXPIRED -> onDurationExpired()
             else -> Timber.tag(TAG).w("Unknown sleep timer command %s", command)
         }
     }

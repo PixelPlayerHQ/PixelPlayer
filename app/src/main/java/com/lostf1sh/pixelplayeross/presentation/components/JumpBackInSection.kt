@@ -23,6 +23,7 @@ import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -141,6 +142,12 @@ fun JumpBackInSection(
             fontWeight = FontWeight.SemiBold
         )
         val carouselState = rememberCarouselState { items.size }
+        val scrimBrush = remember {
+            Brush.verticalGradient(
+                0.45f to Color.Transparent,
+                1f to Color.Black.copy(alpha = 0.72f)
+            )
+        }
         HorizontalMultiBrowseCarousel(
             state = carouselState,
             preferredItemWidth = 184.dp,
@@ -150,7 +157,7 @@ fun JumpBackInSection(
                 .fillMaxWidth()
                 .height(208.dp)
         ) { index ->
-            val item = items[index]
+            val item = items.getOrNull(index) ?: return@HorizontalMultiBrowseCarousel
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -174,12 +181,7 @@ fun JumpBackInSection(
                             val span = info.maxSize - info.minSize
                             alpha = if (span <= 0f) 1f else ((info.size - info.minSize) / span).coerceIn(0f, 1f)
                         }
-                        .background(
-                            Brush.verticalGradient(
-                                0.45f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.72f)
-                            )
-                        )
+                        .background(scrimBrush)
                 ) {
                     val isPlaylist = item is JumpBackInItem.PlaylistEntry
                     Box(

@@ -80,6 +80,7 @@ abstract class CloudStreamProxy<K : Any>(
             .readTimeout(STREAM_READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
             .followRedirects(false)
             .followSslRedirects(false)
+            .dns(CloudStreamSecurity.createSafeStreamDns(okHttpClient.dns))
             .build()
     }
 
@@ -123,6 +124,15 @@ abstract class CloudStreamProxy<K : Any>(
     )
 
     fun isReady(): Boolean = actualPort > 0
+
+    /** True only for loopback URLs served by this proxy's currently bound port. */
+    fun isProxyUri(uri: Uri): Boolean {
+        val port = actualPort
+        return port > 0 &&
+            uri.scheme.equals("http", ignoreCase = true) &&
+            uri.host == "127.0.0.1" &&
+            uri.port == port
+    }
 
     fun startIfNeeded() {
         if (isReady() || startJob?.isActive == true) return
@@ -237,6 +247,12 @@ abstract class CloudStreamProxy<K : Any>(
         )
     }
 
+    protected fun clearUrlCache() {
+        urlCache.clear()
+    }
+
+    internal fun urlCacheSize(): Int = urlCache.size
+
     protected suspend fun getOrFetchStreamUrl(id: K): String? = cachedStreamUrl(id) { resolveStreamUrl(id) }
 
     /** A stream URL cached under [cacheKey] (which must name everything the URL depends on). */
@@ -246,9 +262,7 @@ abstract class CloudStreamProxy<K : Any>(
             urlCache.remove(cacheKey, cached)
         }
         return resolve()?.also { url ->
-            if (urlCache.size >= MAX_URL_CACHE_ENTRIES) {
-                pruneUrlCache()
-            }
+            pruneUrlCacheIfNeeded()
             urlCache[cacheKey] = CachedUrl(url, System.currentTimeMillis(), cacheExpirationMs)
         }
     }
@@ -256,6 +270,19 @@ abstract class CloudStreamProxy<K : Any>(
     /** Evicts cached upstream stream URLs whose cache key matches [predicate]. */
     protected fun removeCachedUrls(predicate: (Any) -> Boolean) {
         urlCache.keys.removeIf { predicate(it) }
+    }
+
+    private fun pruneUrlCacheIfNeeded() {
+        if (urlCache.size < MAX_URL_CACHE_ENTRIES) return
+        val now = System.currentTimeMillis()
+        urlCache.entries.removeIf { now - it.value.timestamp > it.value.expirationMs }
+        val excess = urlCache.size - MAX_URL_CACHE_ENTRIES + 1
+        if (excess > 0) {
+            urlCache.entries
+                .sortedBy { it.value.timestamp }
+                .take(excess)
+                .forEach { (key, value) -> urlCache.remove(key, value) }
+        }
     }
 
     /** The upstream request for a player request for [id] with the validated [range]. */
@@ -334,6 +361,11 @@ abstract class CloudStreamProxy<K : Any>(
                         ) {
                         } else {
                             Timber.w(e, "$proxyTag stream failed")
+                            if (!call.response.isCommitted) {
+                                runCatching {
+                                    call.respond(HttpStatusCode.BadGateway, "Upstream stream request failed")
+                                }
+                            }
                         }
                     }
                 }

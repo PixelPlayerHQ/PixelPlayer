@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.model.SortOption
+import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.shuffle.RuleBasedShuffle
 import com.lostf1sh.pixelplayeross.data.shuffle.ShuffleRules
@@ -62,12 +64,37 @@ class QueueStateHolder @Inject constructor(
 
     /**
      * The songs a whole-library shuffle mixes, in library order, always holding [currentSong].
+     * Samples song ids first so large libraries never materialize all [Song] rows in memory.
      * Bounded by [SHUFFLE_ALL_SONG_LIMIT].
      */
     suspend fun libraryShuffleSource(currentSong: Song): List<Song> {
-        val library = musicRepository.getAllSongsOnce()
+        val sortedIds = musicRepository.getSongIdsSorted(
+            SortOption.SongDefaultOrder,
+            StorageFilter.ALL
+        )
+        val selectedIds = withContext(Dispatchers.Default) {
+            QueueUtils.sampleLibraryIds(
+                sortedIds = sortedIds.map(Long::toString),
+                currentSongId = currentSong.id,
+                limit = SHUFFLE_ALL_SONG_LIMIT
+            )
+        }
+        val idsToFetch = selectedIds.filter { it != currentSong.id }
+        val songsById = if (idsToFetch.isEmpty()) {
+            emptyMap()
+        } else {
+            musicRepository.getSongsByIdsOnce(idsToFetch).associateBy { it.id }
+        }
         return withContext(Dispatchers.Default) {
-            QueueUtils.libraryShuffleSource(library, currentSong, SHUFFLE_ALL_SONG_LIMIT)
+            val result = ArrayList<Song>(selectedIds.size)
+            for (id in selectedIds) {
+                if (id == currentSong.id) {
+                    result.add(currentSong)
+                } else {
+                    songsById[id]?.let(result::add)
+                }
+            }
+            result
         }
     }
 

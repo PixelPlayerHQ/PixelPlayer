@@ -1,9 +1,11 @@
 package com.lostf1sh.pixelplayeross.presentation.navidrome.dashboard
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
@@ -15,6 +17,7 @@ import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromeAppPlaylistR
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.worker.NavidromeSyncWorker
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -60,7 +63,8 @@ data class NavidromeAccountSyncStatus(
 class NavidromeDashboardViewModel @Inject constructor(
     private val accounts: NavidromeAccounts,
     private val workManager: WorkManager,
-    playlistWriteBack: NavidromePlaylistWriteBack
+    playlistWriteBack: NavidromePlaylistWriteBack,
+    @ApplicationContext private val context: Context
 ) : ViewModel() {
 
     /** Every saved account, switched on or not. */
@@ -110,7 +114,9 @@ class NavidromeDashboardViewModel @Inject constructor(
                 lastSyncTime = lastSyncTime
             )
             WorkInfo.State.FAILED -> NavidromeAccountSyncStatus(
-                error = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE) ?: lastError,
+                error = workInfo.outputData.getString(NavidromeSyncWorker.ERROR_MESSAGE)
+                    ?: lastError
+                    ?: context.getString(R.string.navidrome_sync_error_generic),
                 lastSyncTime = lastSyncTime
             )
             // A failed attempt waiting to retry: show why it failed.

@@ -158,11 +158,27 @@ internal fun shouldRetryPartialRebuild(
 ): Boolean = runAttemptCount < maxRetries
 
 /**
- * The sync watermark and the one-shot rescan flags only advance after a complete scan.
- * Advancing them past a skipped song would exclude it from later incremental scans (its
- * timestamps fall behind the watermark) and its stored row would never be refreshed.
+ * The sync watermark and the one-shot rescan flags only advance after a complete scan, up to
+ * [maxPartialDeferrals] consecutive partial scans. Advancing them past a transiently skipped song
+ * would exclude it from later incremental scans; bounding deferrals stops a permanently corrupt
+ * MediaStore row from looping full/deep rescans forever.
  */
-internal fun shouldAdvanceSyncWatermark(skippedCount: Int): Boolean = skippedCount == 0
+internal fun shouldAdvanceSyncWatermark(
+    skippedCount: Int,
+    consecutivePartialScans: Int = 0,
+    maxPartialDeferrals: Int = SyncWorker.MAX_PARTIAL_SCAN_DEFERRALS
+): Boolean = skippedCount == 0 || consecutivePartialScans >= maxPartialDeferrals
+
+/**
+ * Clears the artist-rescan flag and stamps the current artist parser version whenever a sync
+ * already processed the full library (including a fresh install), so a brand-new install does
+ * not immediately trip the parser-upgrade flag right after recording `LAST_SYNC_TIMESTAMP`.
+ */
+internal fun shouldClearArtistSettingsRescan(
+    rescanRequired: Boolean,
+    forceProcessAll: Boolean,
+    isFreshInstall: Boolean
+): Boolean = rescanRequired || forceProcessAll || isFreshInstall
 
 private fun isDefaultMetadata(value: String): Boolean {
     val lower = value.trim().lowercase(Locale.ROOT)
@@ -396,7 +412,19 @@ constructor(
                     }
 
                     val songsToInsert = scanFetch.songs
-                    val scanIncomplete = !shouldAdvanceSyncWatermark(scanFetch.skippedCount)
+                    val partialScanPrefs = applicationContext.getSharedPreferences(
+                        SYNC_WORKER_STATE_PREFS,
+                        Context.MODE_PRIVATE
+                    )
+                    val consecutivePartialScans = if (scanFetch.skippedCount == 0) {
+                        0
+                    } else {
+                        partialScanPrefs.getInt(KEY_CONSECUTIVE_PARTIAL_SCANS, 0) + 1
+                    }
+                    val advanceSyncWatermark = shouldAdvanceSyncWatermark(
+                        skippedCount = scanFetch.skippedCount,
+                        consecutivePartialScans = consecutivePartialScans
+                    )
                     Timber.tag(TAG)
                         .i("Fetched ${songsToInsert.size} new/modified songs from MediaStore.")
 
@@ -415,6 +443,15 @@ constructor(
                             "REBUILD scan still skipped ${scanFetch.skippedCount} song(s) after " +
                                 "$runAttemptCount retries; keeping the stored library"
                         )
+                        // Still refresh unified cloud libraries (e.g. after artist-setting changes)
+                        // even when a permanently unreadable local file blocked the local rebuild.
+                        try {
+                            cloudSyncCoordinator.syncUnifiedCloudLibraries()
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Timber.tag(TAG).w(e, "Cloud library sync failed after partial rebuild")
+                        }
                         AdvancedPerformanceDiagnostics.recordEventIfEnabled(
                             type = AdvancedPerformanceDiagnostics.EventTypes.WORKER,
                             name = "sync_worker_failure"
@@ -472,20 +509,32 @@ constructor(
                             )
                         )
                     }
-                    if (!persistLocalScan(indexedSongs, syncPlan.resetExistingLocalData, albumGrouping, markGroupingApplied = !scanIncomplete)) {
+                    if (!persistLocalScan(indexedSongs, syncPlan.resetExistingLocalData, albumGrouping, markGroupingApplied = advanceSyncWatermark)) {
                         return@withContext Result.retry()
                     }
 
-                    if (scanIncomplete) {
+                    if (!advanceSyncWatermark) {
+                        partialScanPrefs.edit()
+                            .putInt(KEY_CONSECUTIVE_PARTIAL_SCANS, consecutivePartialScans)
+                            .apply()
                         // Songs were skipped: keep the watermark and every one-shot
                         // rescan flag where they are so the next scan re-reads them
                         // instead of leaving their stored rows stale forever.
                         Timber.tag(TAG).w(
-                            "Scan skipped ${scanFetch.skippedCount} song(s); " +
+                            "Scan skipped ${scanFetch.skippedCount} song(s) " +
+                                "(consecutive=$consecutivePartialScans/$MAX_PARTIAL_SCAN_DEFERRALS); " +
                                 "not advancing the sync watermark"
                         )
                     } else {
-                        if (rescanRequired) {
+                        partialScanPrefs.edit().putInt(KEY_CONSECUTIVE_PARTIAL_SCANS, 0).apply()
+                        if (scanFetch.skippedCount > 0) {
+                            Timber.tag(TAG).w(
+                                "Scan skipped ${scanFetch.skippedCount} song(s) for " +
+                                    "$consecutivePartialScans consecutive run(s); advancing watermark " +
+                                    "and one-shot rescan flags to avoid an endless full-rescan loop"
+                            )
+                        }
+                        if (shouldClearArtistSettingsRescan(rescanRequired, syncPlan.forceProcessAll, isFreshInstall)) {
                             userPreferencesRepository.clearArtistSettingsRescanRequired()
                         }
 
@@ -1539,6 +1588,11 @@ constructor(
         // A REBUILD that keeps skipping unreadable songs is retried this many times
         // (30s -> 60s -> 2m backoff) before failing with the stored library kept.
         internal const val MAX_PARTIAL_REBUILD_RETRIES = 3
+        // Consecutive partial non-REBUILD scans that may hold back the watermark and one-shot
+        // rescan flags before advancing anyway to avoid endless full/deep rescans on a corrupt row.
+        internal const val MAX_PARTIAL_SCAN_DEFERRALS = 3
+        private const val SYNC_WORKER_STATE_PREFS = "sync_worker_state"
+        private const val KEY_CONSECUTIVE_PARTIAL_SCANS = "consecutive_partial_scans"
         /** See [UserPreferencesRepository.getMetadataCharsetRepairVersion]. */
         const val CURRENT_METADATA_CHARSET_REPAIR_VERSION = 1
         const val CURRENT_EMBEDDED_TAG_SCAN_VERSION = 1

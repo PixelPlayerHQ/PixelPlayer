@@ -17,7 +17,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 import timber.log.Timber
-import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -337,7 +336,7 @@ class NavidromeApiService @Inject constructor(
 
     private fun readEnvelope(raw: String): JSONObject =
         JSONObject(raw).optJSONObject("subsonic-response")
-            ?: throw IOException("Invalid response: missing subsonic-response")
+            ?: throw SubsonicInvalidResponseException("Invalid response: missing subsonic-response")
 
     /** One logical request, retrying only HTTP 429 with a short `Retry-After`. */
     private suspend fun send(endpoint: String, params: SubsonicParams, method: NavidromeAuthMethod): JSONObject {
@@ -407,6 +406,13 @@ class NavidromeApiService @Inject constructor(
      * Get server license information.
      */
     suspend fun getLicense(): Result<JSONObject> = call("getLicense")
+
+    /**
+     * OpenSubsonic `tokenInfo` (part of `apiKeyAuthentication`): the user an API key belongs to,
+     * or null when the server didn't say.
+     */
+    suspend fun getTokenInfoUsername(): Result<String?> =
+        call("tokenInfo").map { it.optJSONObject("tokenInfo")?.optString("username")?.ifEmpty { null } }
 
     /** `getOpenSubsonicExtensions`: extension name to supported versions. */
     suspend fun getOpenSubsonicExtensions(): Result<Map<String, List<Int>>> =

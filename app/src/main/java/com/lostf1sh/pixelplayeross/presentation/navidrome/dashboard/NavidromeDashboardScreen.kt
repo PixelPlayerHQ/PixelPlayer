@@ -42,10 +42,12 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.selectedNavidromeMusicFolderIds
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
+import com.lostf1sh.pixelplayeross.presentation.navidrome.NavidromeServerSummary
 import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
 import com.lostf1sh.pixelplayeross.utils.formatTimeAgo
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
@@ -70,6 +72,7 @@ fun NavidromeDashboardScreen(
     val musicFoldersLoadFailed by viewModel.musicFoldersLoadFailed.collectAsStateWithLifecycle()
     val selectedMusicFolderIds by viewModel.selectedMusicFolderIds.collectAsStateWithLifecycle()
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
+    val account by viewModel.account.collectAsStateWithLifecycle()
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -120,7 +123,7 @@ fun NavidromeDashboardScreen(
             musicFoldersLoadFailed = musicFoldersLoadFailed,
             selectedMusicFolderIds = selectedMusicFolderIds,
             librarySelectionNeedsSync = librarySelectionNeedsSync,
-            username = viewModel.username,
+            account = account,
             lastSyncTime = viewModel.lastSyncTime,
             onSyncAll = { viewModel.syncAllPlaylistsAndSongs() },
             onSelectMusicFolders = { viewModel.setSelectedMusicFolderIds(it) },
@@ -150,7 +153,7 @@ private fun DashboardContent(
     musicFoldersLoadFailed: Boolean,
     selectedMusicFolderIds: Set<String>,
     librarySelectionNeedsSync: Boolean,
-    username: String?,
+    account: NavidromeAccountSummary?,
     lastSyncTime: Long,
     onSyncAll: () -> Unit,
     onSelectMusicFolders: (Set<String>) -> Unit,
@@ -228,7 +231,7 @@ private fun DashboardContent(
             }
         }
 
-        username?.let { name ->
+        account?.let { signedIn ->
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -261,7 +264,7 @@ private fun DashboardContent(
                         modifier = Modifier.weight(1f)
                     ) {
                         Text(
-                            text = name,
+                            text = signedIn.displayName,
                             style = MaterialTheme.typography.titleMedium,
                             fontFamily = RoundedSans,
                             fontWeight = FontWeight.Bold
@@ -277,6 +280,10 @@ private fun DashboardContent(
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = RoundedSans,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                        )
+                        NavidromeServerSummary(
+                            capabilities = signedIn.capabilities,
+                            modifier = Modifier.padding(top = 8.dp)
                         )
                     }
                 }

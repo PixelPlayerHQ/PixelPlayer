@@ -255,7 +255,7 @@
     <string name="cd_contributor_avatar">Avatar of %1$s</string>
     <string name="cd_contributor_icon">Icon of %1$s</string>
 
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="dash_playlists_synced_count">%1$d playlists synced</string>
     <string name="dash_title_playlists">Playlists</string>
     <string name="dash_library_playlist_title">Library</string>

@@ -18,9 +18,9 @@
     <string name="auth_select_libraries_subtitle">This server has more than one music library. Pick which ones to sync — you can change this later from the server dashboard.</string>
     <string name="auth_select_libraries_confirm">Save and sync</string>
 
-    <string name="auth_navidrome_title">Subsonic / Navidrome</string>
+    <string name="auth_navidrome_title">Navidrome / Subsonic</string>
     <string name="auth_navidrome_subtitle">Connect to your self-hosted music server</string>
-    <string name="auth_navidrome_info_card">Supports Navidrome, Airsonic, Gonic, Ampache and other servers compatible with the Subsonic API.</string>
+    <string name="auth_navidrome_info_card">Works with Navidrome, gonic, LMS, Nextcloud Music, Airsonic and other servers compatible with the Subsonic API. PixelPlayer detects what your server supports and uses it.</string>
     <string name="auth_navidrome_server_placeholder" translatable="false">http://192.168.1.100:4533</string>
     <string name="auth_navidrome_server_url_hint">Use the full server URL, including http:// for local servers or https:// for remote servers.</string>
     <string name="auth_navidrome_username_hint">This is your Subsonic or Navidrome account name.</string>

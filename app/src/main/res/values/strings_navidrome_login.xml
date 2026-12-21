@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_provider_name" translatable="false">Navidrome / Subsonic</string>
+
+    <!-- Sign-in method -->
+    <string name="navidrome_auth_method_label">Sign-in method</string>
+    <string name="navidrome_auth_method_token">Token</string>
+    <string name="navidrome_auth_method_password">Password</string>
+    <string name="navidrome_auth_method_api_key">API key</string>
+    <string name="navidrome_auth_method_token_hint">Sends a salted token instead of your password. Works with most servers.</string>
+    <string name="navidrome_auth_method_password_hint">Sends your password, encoded, with each request. Needed for Nextcloud Music and for LDAP accounts on Airsonic.</string>
+    <string name="navidrome_auth_method_api_key_hint">Create an API key in your server\'s web interface. The username is optional.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">LMS signs in with an API key. Create one in the LMS web interface. The username is optional.</string>
+    <string name="navidrome_username_optional">Username (optional)</string>
+    <string name="navidrome_api_key_placeholder">Paste your API key</string>
+    <string name="navidrome_show_api_key">Show API key</string>
+    <string name="navidrome_hide_api_key">Hide API key</string>
+
+    <!-- Server detection -->
+    <string name="navidrome_probe_detecting">Detecting server…</string>
+    <string name="navidrome_probe_failed">Couldn\'t detect the server. You can still try to connect.</string>
+
+    <!-- Server type and features -->
+    <string name="subsonic_server_navidrome" translatable="false">Navidrome</string>
+    <string name="subsonic_server_gonic" translatable="false">gonic</string>
+    <string name="subsonic_server_lms" translatable="false">LMS</string>
+    <string name="subsonic_server_nextcloud_music" translatable="false">Nextcloud Music</string>
+    <string name="subsonic_server_airsonic" translatable="false">Airsonic</string>
+    <string name="subsonic_server_opensubsonic">OpenSubsonic server</string>
+    <string name="subsonic_server_legacy">Subsonic server</string>
+    <string name="subsonic_server_with_version" translatable="false">%1$s %2$s</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">Lyrics</string>
+    <string name="subsonic_feature_fast_sync">Fast sync</string>
+    <string name="subsonic_feature_play_queue">Play queue</string>
+    <string name="subsonic_feature_playback_report">Now playing</string>
+    <string name="subsonic_feature_transcode_seek">Seeking in transcoded streams</string>
+    <string name="subsonic_feature_sonic_similarity">Sonic similarity</string>
+    <string name="subsonic_features_none">Basic Subsonic features</string>
+    <string name="subsonic_features_separator" translatable="false">", "</string>
+    <string name="subsonic_server_unknown">Server details aren\'t available yet.</string>
+
+    <!-- Sign-in errors -->
+    <string name="navidrome_error_wrong_credentials">Wrong username or password. Check them before trying again: Navidrome and some other servers block sign-in for a short while after several failed attempts.</string>
+    <string name="navidrome_error_invalid_api_key">The server rejected this API key. Check it before trying again: Navidrome and some other servers block sign-in for a short while after several failed attempts.</string>
+    <string name="navidrome_error_token_unsupported">This server doesn\'t accept token sign-in. Choose Password and try again.</string>
+    <string name="navidrome_error_auth_method_unsupported">This server doesn\'t support the chosen sign-in method. Choose another one and try again.</string>
+    <string name="navidrome_error_not_authorized">The server refused access. If it\'s behind a reverse proxy with its own sign-in, let requests to /rest/ through.</string>
+    <string name="navidrome_error_server_too_old">This server\'s Subsonic API is too old for PixelPlayer.</string>
+    <string name="navidrome_error_client_too_old">This server needs a newer Subsonic client.</string>
+    <string name="navidrome_error_not_subsonic">No Subsonic API found at this address. Check the URL, the port and any path prefix.</string>
+    <string name="navidrome_error_rate_limited">The server is limiting requests. Wait a moment and try again.</string>
+    <string name="navidrome_error_server_error">The server returned an error (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">Can\'t reach the server. Check the address and your connection.</string>
+    <string name="navidrome_error_secure_connection">Secure connection failed. Check the server\'s certificate.</string>
+    <string name="navidrome_error_server_message">Server error %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">Couldn\'t sign in. Try again.</string>
+    <string name="navidrome_error_unknown_detail">Couldn\'t sign in: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="one">The server is limiting requests. Try again in %1$d second.</item>
+        <item quantity="other">The server is limiting requests. Try again in %1$d seconds.</item>
+    </plurals>
+</resources>

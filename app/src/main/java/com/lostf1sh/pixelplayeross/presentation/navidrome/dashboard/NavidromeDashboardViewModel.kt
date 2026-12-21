@@ -7,6 +7,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.worker.NavidromeSyncWorker
@@ -63,14 +64,15 @@ class NavidromeDashboardViewModel @Inject constructor(
 
     private var selectedPlaylistJob: Job? = null
 
-    val username: String? get() = repository.username
-    val serverUrl: String? get() = repository.serverUrl
+    /** Signed-in account with server type and capabilities, updated when they are re-read. */
+    val account: StateFlow<NavidromeAccountSummary?> = repository.accountFlow
     val isLoggedIn: StateFlow<Boolean> = repository.isLoggedInFlow
     val lastSyncTime: Long get() = repository.lastFullSyncTime
 
     init {
         observeSyncWorker()
         loadMusicFolders()
+        viewModelScope.launch { repository.loadServerCapabilitiesIfMissing() }
         val lastSync = repository.lastFullSyncTime
         val currentTime = System.currentTimeMillis()
         if (currentTime - lastSync > NavidromeRepository.SYNC_THRESHOLD_MS) {

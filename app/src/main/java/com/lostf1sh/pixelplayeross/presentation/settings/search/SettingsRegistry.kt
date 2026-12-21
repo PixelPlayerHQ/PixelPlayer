@@ -840,6 +840,28 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setPersistentShuffleEnabled(checked) }
             ),
             SettingSpec(
+                id = "playback_shuffle_mode",
+                itemKey = "item_playback_shuffle_mode",
+                titleRes = R.string.shuffle_mode_title,
+                subtitleRes = R.string.shuffle_mode_search_description,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("shuffle", "library", "queue", "all songs", "random", "mode")
+            ),
+            SettingSpec(
+                id = "playback_search_continuous",
+                itemKey = "item_playback_search_continuous",
+                titleRes = R.string.search_continuous_playback,
+                subtitleRes = R.string.search_continuous_playback_description,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("search", "continuous", "continue", "library", "queue", "results", "keep playing"),
+                getValue = { it.searchContinuousPlayback },
+                onToggle = { viewModel, checked -> viewModel.setSearchContinuousPlayback(checked) }
+            ),
+            SettingSpec(
                 id = "playback_show_queue_history",
                 itemKey = "item_playback_show_queue_history",
                 titleRes = R.string.setcat_show_queue_history_title,

@@ -19,6 +19,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.AppLanguage
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
 import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.SwipeToQueueAction
@@ -97,6 +98,8 @@ data class SettingsUiState(
     val bitPerfectUsbOutputSupported: Boolean = false,
     val crossfadeDuration: Int = 2000,
     val persistentShuffleEnabled: Boolean = false,
+    val shuffleMode: ShuffleMode = ShuffleMode.CURRENT_QUEUE,
+    val searchContinuousPlayback: Boolean = false,
     val folderBackGestureNavigation: Boolean = true,
     val lyricsSourcePreference: LyricsSourcePreference = LyricsSourcePreference.EMBEDDED_FIRST,
     val autoScanLrcFiles: Boolean = false,
@@ -437,6 +440,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.smartCrossfadeEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(smartCrossfadeEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.shuffleModeFlow.collect { mode ->
+                _uiState.update { it.copy(shuffleMode = mode) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.searchContinuousPlaybackFlow.collect { enabled ->
+                _uiState.update { it.copy(searchContinuousPlayback = enabled) }
             }
         }
 
@@ -870,6 +885,18 @@ class SettingsViewModel @Inject constructor(
     fun setPersistentShuffleEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setPersistentShuffleEnabled(enabled)
+        }
+    }
+
+    fun setShuffleMode(mode: ShuffleMode) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShuffleMode(mode)
+        }
+    }
+
+    fun setSearchContinuousPlayback(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSearchContinuousPlayback(enabled)
         }
     }
 

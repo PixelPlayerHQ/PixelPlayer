@@ -34,6 +34,7 @@ sealed class Screen(val route: String) {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "lyrics_settings?highlightKey=$highlightKey" else "lyrics_settings"
     }
+    object ShuffleModeSettings : Screen("settings_shuffle_mode")
     object NavBarStyleSettings : Screen("nav_bar_style_settings?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "nav_bar_style_settings?highlightKey=$highlightKey" else "nav_bar_style_settings"

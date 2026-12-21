@@ -92,6 +92,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ColorSchemePair
 import com.lostf1sh.pixelplayeross.utils.ArtworkTransportSanitizer
 import com.lostf1sh.pixelplayeross.utils.MediaItemBuilder
+import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.di.AppScope
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.ListeningStatsTracker
@@ -213,6 +214,13 @@ class MusicService : MediaSessionService() {
     lateinit var appScope: CoroutineScope
 
     private var userPlaybackSpeed = 1f
+
+    /**
+     * The speed "this song only" gave one song, as (media id, speed). It holds only while that
+     * song plays: any other song starting drops it, so the default speed comes back even when
+     * no screen is open to ask for it.
+     */
+    private var songPlaybackSpeedOverride: Pair<String, Float>? = null
 
     // ReplayGain volume-normalization state + logic, extracted to a standalone
     // component. Lazily built so the Hilt-injected engine/replayGainManager and the
@@ -556,6 +564,7 @@ class MusicService : MediaSessionService() {
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_DURATION,
                         MusicNotificationProvider.CUSTOM_COMMAND_SET_SLEEP_TIMER_END_OF_TRACK,
                         MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER,
+                        MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED,
                     ).map { SessionCommand(it, Bundle.EMPTY) }
                     customCommands.forEach { sessionCommandsBuilder.add(it) }
                 }
@@ -630,6 +639,20 @@ class MusicService : MediaSessionService() {
                     }
                     MusicNotificationProvider.CUSTOM_COMMAND_CANCEL_SLEEP_TIMER -> {
                         sleepTimerController.cancelTimer()
+                    }
+                    MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED -> {
+                        val songId = args.getString(MusicNotificationProvider.EXTRA_SONG_ID)
+                        if (songId != null) {
+                            songPlaybackSpeedOverride =
+                                if (args.containsKey(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)) {
+                                    songId to PlaybackSpeedUtils.normalize(
+                                        args.getFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED)
+                                    )
+                                } else {
+                                    songPlaybackSpeedOverride?.takeIf { it.first != songId }
+                                }
+                            applyPlaybackSpeed(session.player)
+                        }
                     }
                     MusicNotificationProvider.CUSTOM_COMMAND_TOGGLE_SHUFFLE -> {
                         val enabled = !isManualShuffleEnabled
@@ -1221,6 +1244,10 @@ class MusicService : MediaSessionService() {
             }
 
             sleepTimerController.onMediaItemTransition(mediaItem, reason)
+            songPlaybackSpeedOverride?.let { override ->
+                if (override.first != mediaItem?.mediaId) songPlaybackSpeedOverride = null
+                applyPlaybackSpeed(mediaSession?.player ?: engine.masterPlayer)
+            }
             replayGainProcessor.apply(mediaSession?.player?.currentMediaItem)
             val player = engine.masterPlayer
             val nextIndex = player.nextMediaItemIndex
@@ -1319,10 +1346,17 @@ class MusicService : MediaSessionService() {
         ).show()
     }
 
-    /** Applies the user's playback speed to [player], preserving pitch (time-stretch). */
+    /**
+     * Applies the user's playback speed to [player], preserving pitch (time-stretch): the playing
+     * song's own speed while it has one, otherwise the default speed.
+     */
     private fun applyPlaybackSpeed(player: Player) {
-        if (abs(player.playbackParameters.speed - userPlaybackSpeed) > 0.001f) {
-            player.setPlaybackSpeed(userPlaybackSpeed)
+        val speed = songPlaybackSpeedOverride
+            ?.takeIf { it.first == player.currentMediaItem?.mediaId }
+            ?.second
+            ?: userPlaybackSpeed
+        if (abs(player.playbackParameters.speed - speed) > 0.001f) {
+            player.setPlaybackSpeed(speed)
         }
     }
 

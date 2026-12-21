@@ -185,6 +185,8 @@ constructor(
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
         val IS_SHUFFLE_ON = booleanPreferencesKey("is_shuffle_on")
         val PERSISTENT_SHUFFLE_ENABLED = booleanPreferencesKey("persistent_shuffle_enabled")
+        val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
+        val SEARCH_CONTINUOUS_PLAYBACK = booleanPreferencesKey("search_continuous_playback")
         val RESUME_ON_HEADSET_RECONNECT = booleanPreferencesKey("resume_on_headset_reconnect")
         val SHOW_QUEUE_HISTORY = booleanPreferencesKey("show_queue_history")
         val PLAYBACK_QUEUE_SNAPSHOT = stringPreferencesKey("playback_queue_snapshot_v1")
@@ -501,6 +503,25 @@ constructor(
 
     suspend fun setPersistentShuffleEnabled(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.PERSISTENT_SHUFFLE_ENABLED] = enabled }
+    }
+
+    val shuffleModeFlow: Flow<ShuffleMode> =
+            dataStore.data.map { preferences ->
+                ShuffleMode.fromStorageKey(preferences[PreferencesKeys.SHUFFLE_MODE])
+            }
+
+    suspend fun setShuffleMode(mode: ShuffleMode) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_MODE] = mode.storageKey }
+    }
+
+    /** Whether playing a search result queues the rest of the library after the results. */
+    val searchContinuousPlaybackFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SEARCH_CONTINUOUS_PLAYBACK] ?: false
+            }
+
+    suspend fun setSearchContinuousPlayback(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SEARCH_CONTINUOUS_PLAYBACK] = enabled }
     }
 
     val playbackQueueSnapshotFlow: Flow<PlaybackQueueSnapshot?> =

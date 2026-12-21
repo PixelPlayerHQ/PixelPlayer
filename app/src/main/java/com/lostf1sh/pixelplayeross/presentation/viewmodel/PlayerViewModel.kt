@@ -62,6 +62,9 @@ import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtQuality
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
 import com.lostf1sh.pixelplayeross.data.preferences.restartsAtPosition
 import com.lostf1sh.pixelplayeross.data.preferences.SwipeToQueueAction
+import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
+import com.lostf1sh.pixelplayeross.utils.PlaybackSpeedUtils
+import com.lostf1sh.pixelplayeross.utils.SearchPlaybackQueue
 import com.lostf1sh.pixelplayeross.data.repository.LyricsSearchResult
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.service.MusicNotificationProvider
@@ -136,10 +139,6 @@ private const val SONG_ID_QUERY_CHUNK_SIZE = 900
 private const val HOME_MIX_PREVIEW_LIMIT = 48
 private const val EXTERNAL_SONG_ID_PREFIX = "external:"
 private val LOCAL_PLAYBACK_SCHEMES = setOf("content", "file", "android.resource")
-// Shuffle All, the shuffle tile and play-random queue up to this many random songs. The queue is
-// attached in batches and the crossfade window is spliced back after each swap, so large queues
-// stay intact.
-private const val SHUFFLE_ALL_SONG_LIMIT = 10_000
 // How long the current queue index has to hold still before the neighbours' palettes are preloaded.
 internal const val PALETTE_NEIGHBOR_PRELOAD_DEBOUNCE_MS = 220L
 
@@ -630,6 +629,12 @@ class PlayerViewModel @Inject constructor(
     private var directPlaybackToken: Long = 0L
     private var pendingQueueSegmentsJob: Job? = null
 
+    private val playbackSpeedScope = PlaybackSpeedScope()
+    private val _currentSongPlaybackSpeed = MutableStateFlow<Float?>(null)
+
+    /** The playing song's own speed from "this song only", or null when it plays at the default speed. */
+    val currentSongPlaybackSpeed: StateFlow<Float?> = _currentSongPlaybackSpeed.asStateFlow()
+
     /**
      * Finds the current song in [tab]'s list and emits its index on [scrollToIndexEvent].
      * Liked only holds favourites in its own sort, so its index comes from that order rather
@@ -983,6 +988,19 @@ class PlayerViewModel @Inject constructor(
         lyricsStateHolder.messageEvents
             .onEach { msg: String -> _toastEvents.emit(msg) }
             .launchIn(viewModelScope)
+
+        viewModelScope.launch {
+            stablePlayerState
+                .map { it.currentSong?.id }
+                .distinctUntilChanged()
+                .collect { songId ->
+                    // MusicService drops a song's own speed when another song starts, so only a
+                    // song coming back to its saved speed needs telling.
+                    val songSpeed = playbackSpeedScope.onCurrentSongChanged(songId)
+                    _currentSongPlaybackSpeed.value = songSpeed
+                    if (songId != null && songSpeed != null) sendSongPlaybackSpeed(songId, songSpeed)
+                }
+        }
 
         viewModelScope.launch {
             stablePlayerState
@@ -1399,7 +1417,7 @@ class PlayerViewModel @Inject constructor(
         Timber.tag("ShuffleDebug").d("shuffleAllSongs called.")
         
         viewModelScope.launch {
-            val randomSongs = musicRepository.getRandomSongs(limit = SHUFFLE_ALL_SONG_LIMIT)
+            val randomSongs = musicRepository.getRandomSongs(limit = QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT)
             if (randomSongs.isNotEmpty()) {
                 playSongsShuffled(randomSongs, queueName, startAtZero = true)
             }
@@ -1419,7 +1437,7 @@ class PlayerViewModel @Inject constructor(
         val action: () -> Unit = {
             Timber.d("[TileDebug] action() invoked")
             viewModelScope.launch {
-                var songs = musicRepository.getRandomSongs(limit = SHUFFLE_ALL_SONG_LIMIT)
+                var songs = musicRepository.getRandomSongs(limit = QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT)
                 Timber.d("[TileDebug] Repository returned ${songs.size} random songs immediately")
 
                 if (songs.isEmpty()) {
@@ -1428,7 +1446,7 @@ class PlayerViewModel @Inject constructor(
                     songs = withTimeoutOrNull(30_000L) {
                         var refreshedSongs = emptyList<Song>()
                         while (refreshedSongs.isEmpty()) {
-                            refreshedSongs = musicRepository.getRandomSongs(limit = SHUFFLE_ALL_SONG_LIMIT)
+                            refreshedSongs = musicRepository.getRandomSongs(limit = QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT)
                             if (refreshedSongs.isEmpty()) {
                                 delay(500L)
                             }
@@ -1464,7 +1482,7 @@ class PlayerViewModel @Inject constructor(
 
     fun playRandomSong() {
         viewModelScope.launch {
-            val randomSongs = musicRepository.getRandomSongs(limit = SHUFFLE_ALL_SONG_LIMIT)
+            val randomSongs = musicRepository.getRandomSongs(limit = QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT)
             if (randomSongs.isNotEmpty()) {
                 playSongsShuffled(
                     randomSongs,
@@ -2904,14 +2922,69 @@ class PlayerViewModel @Inject constructor(
     }
 
 
-    fun playSongs(songsToPlay: List<Song>, startSong: Song, queueName: String = "None", playlistId: String? = null) {
+    val searchContinuousPlayback: StateFlow<Boolean> = userPreferencesRepository.searchContinuousPlaybackFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setSearchContinuousPlayback(enabled: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setSearchContinuousPlayback(enabled) }
+    }
+
+    /**
+     * Plays a search result. With continuous search playback on, the results are followed by
+     * the rest of the library, each song once; otherwise only the results are queued.
+     */
+    fun showAndPlaySearchSong(song: Song, results: List<Song>, queueName: String) {
+        playSongs(results, song, queueName, searchPlayback = true)
+    }
+
+    fun playSongs(
+        songsToPlay: List<Song>,
+        startSong: Song,
+        queueName: String = "None",
+        playlistId: String? = null,
+        searchPlayback: Boolean = false
+    ) {
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = viewModelScope.launch {
+            val continueIntoLibrary = searchPlayback &&
+                userPreferencesRepository.searchContinuousPlaybackFlow.first()
+            throwIfDirectPlaybackRequestIsStale(requestToken)
+            if (searchPlayback && !continueIntoLibrary) {
+                // Without continuation a search plays like any other list, reusing the loaded
+                // queue when it already holds the results.
+                showAndPlaySong(startSong, songsToPlay, queueName)
+                return@launch
+            }
+            if (searchPlayback) {
+                incrementSongScore(startSong)
+                resetPredictiveBackState()
+            }
             transitionSchedulerJob?.cancel()
 
-            val validSongs = hydrateSongsIfNeeded(songsToPlay)
+            val searchSongs = hydrateSongsIfNeeded(songsToPlay)
             throwIfDirectPlaybackRequestIsStale(requestToken)
+            val validSongs = if (continueIntoLibrary && searchSongs.isNotEmpty()) {
+                val library = try {
+                    val state = playerUiState.value
+                    val sortedIds = musicRepository.getSongIdsSorted(
+                        state.currentSongSortOption,
+                        currentEffectiveLibraryStorageFilter(state)
+                    )
+                    throwIfDirectPlaybackRequestIsStale(requestToken)
+                    resolvePlaybackQueueFromSortedIds(sortedIds)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    Timber.e(error, "Failed to load the library to continue search playback")
+                    sendToast(context.getString(R.string.search_continuous_playback_unavailable))
+                    emptyList()
+                }
+                throwIfDirectPlaybackRequestIsStale(requestToken)
+                withContext(dispatchers.default) { SearchPlaybackQueue.build(searchSongs, library) }
+            } else {
+                searchSongs
+            }
 
             if (validSongs.isEmpty()) {
                 _toastEvents.emit(context.getString(R.string.no_valid_songs))
@@ -2921,10 +2994,9 @@ class PlayerViewModel @Inject constructor(
             val validStartSong =
                 validSongs.firstOrNull { it.id == startSong.id } ?: validSongs.first()
 
-            // Every entry is queued from playlistId, so shuffle off can put each tag back in place.
-            queueStateHolder.setOriginalQueueOrder(validSongs, List(validSongs.size) { playlistId })
-
-            val isPersistent = userPreferencesRepository.persistentShuffleEnabledFlow.first()
+            // A continued search plays its results before the library, so it is never shuffled.
+            val isPersistent = !continueIntoLibrary &&
+                userPreferencesRepository.persistentShuffleEnabledFlow.first()
             throwIfDirectPlaybackRequestIsStale(requestToken)
             val isShuffleOn = playbackStateHolder.stablePlayerState.value.isShuffleEnabled
 
@@ -2932,19 +3004,38 @@ class PlayerViewModel @Inject constructor(
                 playbackStateHolder.updateStablePlayerState { it.copy(isShuffleEnabled = false) }
             }
 
+            // Shuffle that stays on with the whole-library mode mixes the library after the song.
+            val librarySource = if (
+                isPersistent && isShuffleOn &&
+                userPreferencesRepository.shuffleModeFlow.first() == ShuffleMode.WHOLE_LIBRARY
+            ) {
+                loadLibraryShuffleSource(validStartSong)
+            } else {
+                null
+            }
+            throwIfDirectPlaybackRequestIsStale(requestToken)
+            val source = librarySource ?: validSongs
+            val effectiveQueueName =
+                if (librarySource != null) context.getString(R.string.shuffle_mode_library_queue_name) else queueName
+            val effectivePlaylistId = if (librarySource != null) null else playlistId
+
+            // Every entry is queued from playlistId, so shuffle off can put each tag back in place.
+            queueStateHolder.setOriginalQueueOrder(source, List(source.size) { effectivePlaylistId })
+
             val finalSongsToPlay = if (isPersistent && isShuffleOn) {
                 withContext(dispatchers.default) {
                     QueueUtils.buildAnchoredShuffleQueueSuspending(
-                        validSongs,
-                        validSongs.indexOfFirst { it.id == validStartSong.id }.coerceAtLeast(0)
+                        source,
+                        source.indexOfFirst { it.id == validStartSong.id }.coerceAtLeast(0),
+                        startAtZero = librarySource != null
                     )
                 }
             } else {
-                validSongs
+                source
             }
             throwIfDirectPlaybackRequestIsStale(requestToken)
 
-            internalPlaySongs(finalSongsToPlay, validStartSong, queueName, playlistId)
+            internalPlaySongs(finalSongsToPlay, validStartSong, effectiveQueueName, effectivePlaylistId)
             if (requestToken == directPlaybackToken) {
                 directPlaybackJob = null
             }
@@ -2960,10 +3051,20 @@ class PlayerViewModel @Inject constructor(
         cancelPendingFullQueuePlayback()
         val requestToken = beginDirectPlaybackRequest()
         directPlaybackJob = viewModelScope.launch {
+            // With the whole-library mode a random song of the list leads and the library follows.
+            val libraryStart = songsToPlay.randomOrNull()?.takeIf {
+                userPreferencesRepository.shuffleModeFlow.first() == ShuffleMode.WHOLE_LIBRARY
+            }
+            val librarySource = libraryStart?.let { loadLibraryShuffleSource(it) }
+            throwIfDirectPlaybackRequestIsStale(requestToken)
+            val effectiveQueueName =
+                if (librarySource != null) context.getString(R.string.shuffle_mode_library_queue_name) else queueName
+            val effectivePlaylistId = if (librarySource != null) null else playlistId
             val result = queueStateHolder.prepareShuffledQueueSuspending(
-                songsToPlay,
-                startAtZero,
-                playlistId
+                librarySource ?: songsToPlay,
+                startAtZero || librarySource != null,
+                effectivePlaylistId,
+                startSong = if (librarySource != null) libraryStart else null
             )
             throwIfDirectPlaybackRequestIsStale(requestToken)
             if (result == null) {
@@ -2977,11 +3078,67 @@ class PlayerViewModel @Inject constructor(
             playbackStateHolder.updateStablePlayerState { it.copy(isShuffleEnabled = true) }
             launch { userPreferencesRepository.setShuffleOn(true) }
 
-            internalPlaySongs(shuffledQueue, startSong, queueName, playlistId)
+            internalPlaySongs(shuffledQueue, startSong, effectiveQueueName, effectivePlaylistId)
             if (requestToken == directPlaybackToken) {
                 directPlaybackJob = null
             }
         }
+    }
+
+    /**
+     * Sets the playback speed from the player. With "this song only" on for the playing song it
+     * changes that song's speed; otherwise it changes the persisted default speed.
+     */
+    fun setPlaybackSpeed(speed: Float) {
+        val normalized = PlaybackSpeedUtils.normalize(speed)
+        val songId = stablePlayerState.value.currentSong?.id
+        if (songId != null && playbackSpeedScope.onSpeedChanged(songId, normalized)) {
+            _currentSongPlaybackSpeed.value = normalized
+            sendSongPlaybackSpeed(songId, normalized)
+        } else {
+            viewModelScope.launch { userPreferencesRepository.setPlaybackSpeed(normalized) }
+        }
+    }
+
+    /**
+     * Turns "this song only" on or off for the playing song at [currentSpeed]. Off keeps the
+     * speed playing by making it the default for every song.
+     */
+    fun setPlaybackSpeedCurrentSongOnly(enabled: Boolean, currentSpeed: Float) {
+        val songId = stablePlayerState.value.currentSong?.id ?: return
+        val songSpeed = playbackSpeedScope.setCurrentSongOnlyEnabled(enabled, songId, currentSpeed)
+        _currentSongPlaybackSpeed.value = songSpeed
+        if (songSpeed != null) {
+            sendSongPlaybackSpeed(songId, songSpeed)
+        } else {
+            viewModelScope.launch {
+                // The default changes before the song's own speed is dropped, so nothing jumps.
+                userPreferencesRepository.setPlaybackSpeed(currentSpeed)
+                sendSongPlaybackSpeed(songId, null)
+            }
+        }
+    }
+
+    private fun sendSongPlaybackSpeed(songId: String, speed: Float?) {
+        val controller = mediaController ?: return
+        val args = Bundle().apply {
+            putString(MusicNotificationProvider.EXTRA_SONG_ID, songId)
+            speed?.let { putFloat(MusicNotificationProvider.EXTRA_SONG_PLAYBACK_SPEED, it) }
+        }
+        controller.sendCustomCommand(
+            SessionCommand(MusicNotificationProvider.CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED, Bundle.EMPTY),
+            args
+        )
+    }
+
+    /** The library to shuffle around [anchor], or null when it cannot be loaded. */
+    private suspend fun loadLibraryShuffleSource(anchor: Song): List<Song>? = try {
+        queueStateHolder.libraryShuffleSource(anchor)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: Exception) {
+        Timber.e(error, "Could not load the library to shuffle")
+        null
     }
 
     fun playExternalUri(uri: Uri) {
@@ -3282,6 +3439,9 @@ class PlayerViewModel @Inject constructor(
         playbackStateHolder.toggleShuffle(
             currentSongs = currentQueue,
             currentSong = currentSong,
+            updateQueueNameCallback = { name ->
+                _playerUiState.update { it.copy(currentQueueSourceName = name) }
+            },
             updateQueueCallback = { newQueue ->
                 _playerUiState.update { it.copy(currentPlaybackQueue = newQueue.toPlaybackQueue()) }
             }

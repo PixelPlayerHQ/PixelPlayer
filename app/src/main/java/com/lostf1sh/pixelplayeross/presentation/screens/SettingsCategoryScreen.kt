@@ -1071,6 +1071,22 @@ fun SettingsCategoryScreen(
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_shuffle_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_playback_persistent_shuffle", highlightKey)
                                 )
+                                SettingsItem(
+                                    title = stringResource(R.string.shuffle_mode_title),
+                                    subtitle = shuffleModeName(uiState.shuffleMode),
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_shuffle_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    modifier = Modifier.settingHighlight("item_playback_shuffle_mode", highlightKey),
+                                    onClick = { navController.navigateSafely(Screen.ShuffleModeSettings.route) }
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.search_continuous_playback),
+                                    subtitle = stringResource(R.string.search_continuous_playback_description),
+                                    checked = uiState.searchContinuousPlayback,
+                                    onCheckedChange = { settingsViewModel.setSearchContinuousPlayback(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_search_continuous", highlightKey)
+                                )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_show_queue_history_title),
                                     subtitle = stringResource(R.string.setcat_show_queue_history_subtitle),

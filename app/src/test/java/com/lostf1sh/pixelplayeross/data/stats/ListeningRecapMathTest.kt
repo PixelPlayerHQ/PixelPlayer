@@ -22,35 +22,76 @@ class ListeningRecapMathTest {
         OffsetDateTime.of(year, month, day, hour, minute, 0, 0, offset).toInstant().toEpochMilli()
 
     @Test
-    fun `recapYearBounds covers the whole year once it is over`() {
+    fun `recapBounds covers the whole year once it is over`() {
         val now = millis(LocalDateTime.of(2026, 3, 1, 12, 0))
 
-        val bounds = recapYearBounds(2025, zone, now)!!
+        val bounds = recapBounds(RecapPeriod.Year(2025), zone, now)!!
 
         assertThat(bounds.startMillis).isEqualTo(millis(LocalDateTime.of(2025, 1, 1, 0, 0)))
         assertThat(bounds.endMillis).isEqualTo(millis(LocalDateTime.of(2026, 1, 1, 0, 0)) - 1)
-        assertThat(bounds.isYearComplete).isTrue()
+        assertThat(bounds.isComplete).isTrue()
         assertThat(bounds.daysInRange).isEqualTo(365)
     }
 
     @Test
-    fun `recapYearBounds ends at now while the year is running`() {
+    fun `recapBounds ends at now while the year is running`() {
         val now = millis(LocalDateTime.of(2026, 10, 23, 9, 30))
 
-        val bounds = recapYearBounds(2026, zone, now)!!
+        val bounds = recapBounds(RecapPeriod.Year(2026), zone, now)!!
 
         assertThat(bounds.endMillis).isEqualTo(now)
-        assertThat(bounds.isYearComplete).isFalse()
+        assertThat(bounds.isComplete).isFalse()
         assertThat(bounds.daysInRange).isEqualTo(LocalDate.of(2026, 10, 23).dayOfYear)
     }
 
     @Test
-    fun `recapYearBounds is null for a year that has not started or is out of range`() {
+    fun `recapBounds covers a whole month once it is over, leap february included`() {
+        val now = millis(LocalDateTime.of(2028, 3, 1, 0, 0))
+
+        val bounds = recapBounds(RecapPeriod.Month(2028, 2), zone, now)!!
+
+        assertThat(bounds.startMillis).isEqualTo(millis(LocalDateTime.of(2028, 2, 1, 0, 0)))
+        assertThat(bounds.endMillis).isEqualTo(now - 1)
+        assertThat(bounds.isComplete).isTrue()
+        assertThat(bounds.daysInRange).isEqualTo(29)
+    }
+
+    @Test
+    fun `recapBounds ends at now while the month is running`() {
         val now = millis(LocalDateTime.of(2026, 10, 23, 9, 30))
 
-        assertThat(recapYearBounds(2027, zone, now)).isNull()
-        assertThat(recapYearBounds(0, zone, now)).isNull()
-        assertThat(recapYearBounds(Int.MAX_VALUE, zone, now)).isNull()
+        val bounds = recapBounds(RecapPeriod.Month(2026, 10), zone, now)!!
+
+        assertThat(bounds.startMillis).isEqualTo(millis(LocalDateTime.of(2026, 10, 1, 0, 0)))
+        assertThat(bounds.endMillis).isEqualTo(now)
+        assertThat(bounds.isComplete).isFalse()
+        assertThat(bounds.daysInRange).isEqualTo(23)
+    }
+
+    @Test
+    fun `recapBounds is null for a period that has not started or is out of range`() {
+        val now = millis(LocalDateTime.of(2026, 10, 23, 9, 30))
+
+        assertThat(recapBounds(RecapPeriod.Year(2027), zone, now)).isNull()
+        assertThat(recapBounds(RecapPeriod.Month(2026, 11), zone, now)).isNull()
+        assertThat(recapBounds(RecapPeriod.Year(0), zone, now)).isNull()
+        assertThat(recapBounds(RecapPeriod.Year(Int.MAX_VALUE), zone, now)).isNull()
+    }
+
+    @Test
+    fun `period ids round trip and malformed ids are rejected`() {
+        val periods = listOf(RecapPeriod.Year(2026), RecapPeriod.Month(2026, 3), RecapPeriod.Month(1999, 12))
+        periods.forEach { assertThat(RecapPeriod.parse(it.id)).isEqualTo(it) }
+
+        assertThat(RecapPeriod.Month(2026, 3).id).isEqualTo("m2026-03")
+        listOf(null, "", "2026", "y", "yabc", "m2026", "m2026-13", "m2026-00", "m2026-1-1", "x2026", "y99999")
+            .forEach { assertThat(RecapPeriod.parse(it)).isNull() }
+    }
+
+    @Test
+    fun `previous steps back across year boundaries`() {
+        assertThat(RecapPeriod.Month(2026, 1).previous).isEqualTo(RecapPeriod.Month(2025, 12))
+        assertThat(RecapPeriod.Year(2026).previous).isEqualTo(RecapPeriod.Year(2025))
     }
 
     @Test

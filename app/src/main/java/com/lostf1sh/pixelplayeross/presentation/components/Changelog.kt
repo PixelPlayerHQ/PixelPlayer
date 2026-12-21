@@ -1,39 +1,26 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import androidx.annotation.ArrayRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.MediumExtendedFloatingActionButton
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -43,12 +30,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
 import com.lostf1sh.pixelplayeross.R
-import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SineWaveLine
-import com.lostf1sh.pixelplayeross.ui.theme.ExpTitleTypography
-import com.lostf1sh.pixelplayeross.ui.theme.RoundedSans
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 data class ChangelogSection(
     @StringRes val titleRes: Int,
@@ -61,8 +43,19 @@ data class ChangelogVersion(
     val sections: List<ChangelogSection>
 )
 
-@Composable
-private fun changelogVersions(): List<ChangelogVersion> = listOf(
+/**
+ * The changelog entry for [versionName]: an exact match, or else the entry for its base version,
+ * so alpha and PR builds ("0.8.0-alpha.3", "0.8.0-pr.12.abc1234") show their release's notes.
+ */
+internal fun List<ChangelogVersion>.releaseFor(versionName: String): ChangelogVersion? {
+    val name = versionName.trim().removePrefix("v")
+    if (name.isEmpty()) return null
+    firstOrNull { it.version == name }?.let { return it }
+    val base = name.substringBefore('-').substringBefore('+')
+    return firstOrNull { it.version == base }
+}
+
+internal fun changelogVersions(): List<ChangelogVersion> = listOf(
     ChangelogVersion(
         version = "0.2.0",
         date = "2026-07-12",
@@ -83,107 +76,6 @@ private fun changelogVersions(): List<ChangelogVersion> = listOf(
         )
     )
 )
-
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun ChangelogBottomSheet(
-    modifier: Modifier = Modifier
-) {
-    val context = LocalContext.current
-    val changelogUrl = "https://github.com/PixelPlayerHQ/PixelPlayer/releases"
-    val changelog = changelogVersions()
-
-    val fabCornerRadius = 16.dp
-
-    Box(modifier = modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.presentation_batch_g_changelog_title),
-                fontFamily = RoundedSans,
-                style = ExpTitleTypography.displaySmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            SineWaveLine(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .align(Alignment.CenterHorizontally)
-                    .height(32.dp)
-                    .padding(horizontal = 8.dp)
-                    .padding(bottom = 4.dp),
-                animate = true,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.75f),
-                alpha = 0.95f,
-                strokeWidth = 4.dp,
-                amplitude = 4.dp,
-                waves = 7.6f,
-                phase = 0f
-            )
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(24.dp),
-                contentPadding = PaddingValues(bottom = 120.dp)
-            ) {
-                items(changelog, key = { it.version }) { version ->
-                    ChangelogVersionItem(version = version)
-                }
-            }
-        }
-
-        MediumExtendedFloatingActionButton(
-            onClick = { openUrl(context, changelogUrl) },
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusBR = fabCornerRadius,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusBL = fabCornerRadius,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusTR = fabCornerRadius,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusTL = fabCornerRadius,
-                smoothnessAsPercentTL = 60
-            ),
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            icon = {
-                Icon(
-                    painter = painterResource(id = R.drawable.github),
-                    contentDescription = null
-                )
-            },
-            text = { Text(text = stringResource(R.string.presentation_batch_g_changelog_view_github)) },
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(horizontal = 24.dp, vertical = 24.dp)
-        )
-
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(30.dp)
-                .background(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            Color.Transparent,
-                            MaterialTheme.colorScheme.surfaceContainerLow
-                        )
-                    )
-                )
-        ) {
-
-        }
-    }
-}
 
 @Composable
 fun ChangelogVersionItem(version: ChangelogVersion) {
@@ -208,6 +100,8 @@ fun ChangelogVersionItem(version: ChangelogVersion) {
         }
     }
 }
+
+private val MENTION_REGEX = Regex("@(\\w+)")
 
 @Composable
 fun ChangelogCategory(section: ChangelogSection) {
@@ -242,26 +136,27 @@ fun ChangelogCategory(section: ChangelogSection) {
                             .background(MaterialTheme.colorScheme.primary, CircleShape)
                     )
                     val linkColor = MaterialTheme.colorScheme.primary
-                    val annotatedText = buildAnnotatedString {
-                        val mentionRegex = Regex("@(\\w+)")
-                        var lastIndex = 0
-                        mentionRegex.findAll(item).forEach { match ->
-                            append(item.substring(lastIndex, match.range.first))
-                            val username = match.groupValues[1]
-                            withLink(
-                                LinkAnnotation.Url(
-                                    url = "https://github.com/$username",
-                                    styles = TextLinkStyles(
-                                        style = SpanStyle(color = linkColor)
+                    val annotatedText = remember(item, linkColor) {
+                        buildAnnotatedString {
+                            var lastIndex = 0
+                            MENTION_REGEX.findAll(item).forEach { match ->
+                                append(item.substring(lastIndex, match.range.first))
+                                val username = match.groupValues[1]
+                                withLink(
+                                    LinkAnnotation.Url(
+                                        url = "https://github.com/$username",
+                                        styles = TextLinkStyles(
+                                            style = SpanStyle(color = linkColor)
+                                        )
                                     )
-                                )
-                            ) {
-                                append(match.value)
+                                ) {
+                                    append(match.value)
+                                }
+                                lastIndex = match.range.last + 1
                             }
-                            lastIndex = match.range.last + 1
-                        }
-                        if (lastIndex < item.length) {
-                            append(item.substring(lastIndex))
+                            if (lastIndex < item.length) {
+                                append(item.substring(lastIndex))
+                            }
                         }
                     }
                     Text(
@@ -300,15 +195,5 @@ fun VersionBadge(
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold
         )
-    }
-}
-
-private fun openUrl(context: Context, url: String) {
-    val uri = try { url.toUri() } catch (_: Throwable) { url.toUri() }
-    val intent = Intent(Intent.ACTION_VIEW, uri)
-    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
     }
 }

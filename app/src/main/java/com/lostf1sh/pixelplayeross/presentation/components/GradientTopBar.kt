@@ -33,6 +33,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -107,6 +110,9 @@ fun HomeGradientTopBar(
     onStreamingClick: () -> Unit,
     onMenuClick: () -> Unit,
     isScrolled: Boolean = false,
+    // The What's New dialog grows out of the changelog button and fades it while open.
+    onChangelogPositioned: (LayoutCoordinates) -> Unit = {},
+    changelogProgress: () -> Float = { 0f },
 ) {
     val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHighest
 
@@ -186,7 +192,10 @@ fun HomeGradientTopBar(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    onClick = onMoreOptionsClick
+                    onClick = onMoreOptionsClick,
+                    modifier = Modifier
+                        .onGloballyPositioned(onChangelogPositioned)
+                        .graphicsLayer { alpha = (1f - changelogProgress() / 0.3f).coerceIn(0f, 1f) }
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.round_newspaper_24),

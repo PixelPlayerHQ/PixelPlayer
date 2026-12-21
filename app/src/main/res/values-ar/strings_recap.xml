@@ -121,7 +121,5 @@
     <string name="recap_share_chooser_title">شارك ملخّصك</string>
     <string name="recap_share_text">عامي %1$d في الموسيقى، من إنشاء PixelPlayer</string>
     <string name="recap_share_failed">تعذّر إنشاء صورة الملخّص</string>
-    <string name="recap_play_top_songs">تشغيل الأفضل</string>
-    <string name="recap_top_songs_queue_name">أفضل أغاني %1$d</string>
     <string name="recap_replay">شاهد مجددًا</string>
 </resources>

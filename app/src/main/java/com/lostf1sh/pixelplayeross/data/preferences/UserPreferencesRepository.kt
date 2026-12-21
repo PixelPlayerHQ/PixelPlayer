@@ -119,7 +119,6 @@ constructor(
 
     private object PreferencesKeys {
         val APP_REBRAND_DIALOG_SHOWN = booleanPreferencesKey("app_rebrand_dialog_shown")
-        val RECAP_HOME_CARD_DISMISSED_YEAR = intPreferencesKey("recap_home_card_dismissed_year")
         val ALLOWED_DIRECTORIES = stringSetPreferencesKey("allowed_directories")
         val BLOCKED_DIRECTORIES = stringSetPreferencesKey("blocked_directories")
         val INITIAL_SETUP_DONE = booleanPreferencesKey("initial_setup_done")
@@ -185,6 +184,8 @@ constructor(
         val REPEAT_MODE = intPreferencesKey("repeat_mode")
         val IS_SHUFFLE_ON = booleanPreferencesKey("is_shuffle_on")
         val PERSISTENT_SHUFFLE_ENABLED = booleanPreferencesKey("persistent_shuffle_enabled")
+        val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
+        val SEARCH_CONTINUOUS_PLAYBACK = booleanPreferencesKey("search_continuous_playback")
         val RESUME_ON_HEADSET_RECONNECT = booleanPreferencesKey("resume_on_headset_reconnect")
         val SHOW_QUEUE_HISTORY = booleanPreferencesKey("show_queue_history")
         val PLAYBACK_QUEUE_SNAPSHOT = stringPreferencesKey("playback_queue_snapshot_v1")
@@ -279,6 +280,8 @@ constructor(
 
         val COLLAGE_PATTERN = stringPreferencesKey("collage_pattern")
         val COLLAGE_AUTO_ROTATE = booleanPreferencesKey("collage_auto_rotate")
+        val COLLAGE_MOTION = stringPreferencesKey("collage_motion")
+        val COLLAGE_SPACING = stringPreferencesKey("collage_spacing")
         val SIDEBAR_SHORTCUTS = stringSetPreferencesKey("sidebar_shortcuts")
 
         val LAST_PLAYLIST_ID = stringPreferencesKey("last_playlist_id")
@@ -340,18 +343,6 @@ constructor(
     suspend fun setAppRebrandDialogShown(wasShown: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.APP_REBRAND_DIALOG_SHOWN] = wasShown
-        }
-    }
-
-    /** The year whose seasonal Home recap card the user dismissed, or 0 when none was. */
-    val recapHomeCardDismissedYearFlow: Flow<Int> =
-            dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.RECAP_HOME_CARD_DISMISSED_YEAR] ?: 0
-            }.distinctUntilChanged()
-
-    suspend fun setRecapHomeCardDismissedYear(year: Int) {
-        dataStore.edit { preferences ->
-            preferences[PreferencesKeys.RECAP_HOME_CARD_DISMISSED_YEAR] = year
         }
     }
 
@@ -499,6 +490,25 @@ constructor(
 
     suspend fun setPersistentShuffleEnabled(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.PERSISTENT_SHUFFLE_ENABLED] = enabled }
+    }
+
+    val shuffleModeFlow: Flow<ShuffleMode> =
+            dataStore.data.map { preferences ->
+                ShuffleMode.fromStorageKey(preferences[PreferencesKeys.SHUFFLE_MODE])
+            }
+
+    suspend fun setShuffleMode(mode: ShuffleMode) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_MODE] = mode.storageKey }
+    }
+
+    /** Whether playing a search result queues the rest of the library after the results. */
+    val searchContinuousPlaybackFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SEARCH_CONTINUOUS_PLAYBACK] ?: false
+            }
+
+    suspend fun setSearchContinuousPlayback(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SEARCH_CONTINUOUS_PLAYBACK] = enabled }
     }
 
     val playbackQueueSnapshotFlow: Flow<PlaybackQueueSnapshot?> =
@@ -2330,6 +2340,28 @@ constructor(
     suspend fun setCollageAutoRotate(enabled: Boolean) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.COLLAGE_AUTO_ROTATE] = enabled
+        }
+    }
+
+    val collageMotionFlow: Flow<CollageMotion> =
+        dataStore.data.map { preferences ->
+            CollageMotion.fromStorageKey(preferences[PreferencesKeys.COLLAGE_MOTION])
+        }
+
+    suspend fun setCollageMotion(motion: CollageMotion) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COLLAGE_MOTION] = motion.storageKey
+        }
+    }
+
+    val collageSpacingFlow: Flow<CollageSpacing> =
+        dataStore.data.map { preferences ->
+            CollageSpacing.fromStorageKey(preferences[PreferencesKeys.COLLAGE_SPACING])
+        }
+
+    suspend fun setCollageSpacing(spacing: CollageSpacing) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.COLLAGE_SPACING] = spacing.storageKey
         }
     }
 

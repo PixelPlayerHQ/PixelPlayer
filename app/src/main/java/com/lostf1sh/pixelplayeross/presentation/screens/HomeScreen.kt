@@ -39,7 +39,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeExtendedFloatingActionButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.Animatable
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -88,12 +91,18 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.CollagePattern
 import com.lostf1sh.pixelplayeross.presentation.components.AlbumArtCollage
+import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWideRowPadding
+import com.lostf1sh.pixelplayeross.presentation.components.collage.HomeCollageWideWeight
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollageHeight
+import com.lostf1sh.pixelplayeross.presentation.components.collage.homeCollagePadding
 import com.lostf1sh.pixelplayeross.presentation.components.BetaInfoBottomSheet
-import com.lostf1sh.pixelplayeross.presentation.components.ChangelogBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.DailyMixSection
 import com.lostf1sh.pixelplayeross.presentation.components.HomeGradientTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.HomeOptionsBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.SmartMixEntry
+import com.lostf1sh.pixelplayeross.presentation.components.WhatsNewDialog
+import com.lostf1sh.pixelplayeross.presentation.components.whatsNewAnchorBounds
 import com.lostf1sh.pixelplayeross.presentation.components.RecentlyAddedSection
 import com.lostf1sh.pixelplayeross.presentation.components.RecentlyPlayedSection
 import com.lostf1sh.pixelplayeross.presentation.components.RecentlyPlayedSectionMinSongsToShow
@@ -112,6 +121,8 @@ import com.lostf1sh.pixelplayeross.presentation.recap.RecapHomeCard
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapEntryViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.SmartMixTarget
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.SmartMixViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StatsViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StreamingProviderLoginViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.sharedPlayerViewModel
@@ -151,6 +162,7 @@ fun HomeScreen(
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     streamingLoginViewModel: StreamingProviderLoginViewModel = hiltViewModel(),
+    smartMixViewModel: SmartMixViewModel = hiltViewModel(),
     onOpenSidebar: () -> Unit
 ) {
     val context = LocalContext.current
@@ -164,6 +176,11 @@ fun HomeScreen(
     val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
     val homeMixPreviewSongs by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
     val playbackHistory by playerViewModel.playbackHistory.collectAsStateWithLifecycle()
+    val isPlayerSheetExpanded by remember(playerViewModel) {
+        playerViewModel.sheetState
+            .map { it == com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState.EXPANDED }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val usesFallbackHomeMix = remember(curatedYourMixSongs, dailyMixSongs) {
@@ -275,7 +292,10 @@ fun HomeScreen(
     val bottomGradientHeight = resolveMainScreenBottomGradientHeight(navBarCompactMode, useNavigationRail)
 
     var showOptionsBottomSheet by remember { mutableStateOf(false) }
-    var showChangelogBottomSheet by remember { mutableStateOf(false) }
+    var showWhatsNew by rememberSaveable { mutableStateOf(false) }
+    var changelogButtonCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var whatsNewAnchor by remember { mutableStateOf<Rect?>(null) }
+    val whatsNewProgress = remember { Animatable(0f) }
     var showBetaInfoBottomSheet by remember { mutableStateOf(false) }
     var showStreamingProviderSheet by remember { mutableStateOf(false) }
     var songForOptions by remember { mutableStateOf<HomeSongOptions?>(null) }
@@ -366,7 +386,8 @@ fun HomeScreen(
                         navController.navigateSafely(Screen.Settings.route)
                     },
                     onMoreOptionsClick = {
-                        showChangelogBottomSheet = true
+                        whatsNewAnchor = changelogButtonCoordinates?.whatsNewAnchorBounds()
+                        showWhatsNew = true
                     },
                     onBetaClick = {
                         showBetaInfoBottomSheet = true
@@ -375,7 +396,9 @@ fun HomeScreen(
                           showStreamingProviderSheet = true
                     },
                     onMenuClick = onOpenSidebar,
-                    isScrolled = isScrolledPastThreshold.value
+                    isScrolled = isScrolledPastThreshold.value,
+                    onChangelogPositioned = { changelogButtonCoordinates = it },
+                    changelogProgress = { whatsNewProgress.value },
                 )
             }
         ) { innerPadding ->
@@ -430,10 +453,10 @@ fun HomeScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 8.dp),
+                                .padding(horizontal = HomeCollageWideRowPadding),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Box(modifier = Modifier.weight(0.46f)) {
+                            Box(modifier = Modifier.weight(1f - HomeCollageWideWeight)) {
                                 YourMixHeader(
                                     song = yourMixSubtitle,
                                     isShuffleEnabled = isShuffleEnabled,
@@ -442,13 +465,16 @@ fun HomeScreen(
                                     }
                                 )
                             }
-                            Box(modifier = Modifier.weight(0.54f)) {
+                            Box(modifier = Modifier.weight(HomeCollageWideWeight)) {
                                 AlbumArtCollage(
                                     modifier = Modifier.fillMaxWidth(),
                                     songs = yourMixSongs,
-                                    padding = 12.dp,
-                                    height = 290.dp,
+                                    padding = homeCollagePadding(useNavigationRail = true),
+                                    height = homeCollageHeight(useNavigationRail = true),
                                     pattern = activePattern,
+                                    motion = settingsUiState.collageMotion,
+                                    spacing = settingsUiState.collageSpacing,
+                                    animate = !isPlayerSheetExpanded,
                                     onSongLongClick = { song ->
                                         songForOptions = HomeSongOptions(
                                             song, yourMixSongs, yourMixQueueName, playFromLibrary = usesFallbackHomeMix
@@ -499,9 +525,12 @@ fun HomeScreen(
                         AlbumArtCollage(
                             modifier = Modifier.fillMaxWidth(),
                             songs = yourMixSongs,
-                            padding = 14.dp,
-                            height = 400.dp,
+                            padding = homeCollagePadding(useNavigationRail = false),
+                            height = homeCollageHeight(useNavigationRail = false),
                             pattern = activePattern,
+                            motion = settingsUiState.collageMotion,
+                            spacing = settingsUiState.collageSpacing,
+                            animate = !isPlayerSheetExpanded,
                             onSongLongClick = { song ->
                                 songForOptions = HomeSongOptions(
                                     song, yourMixSongs, yourMixQueueName, playFromLibrary = usesFallbackHomeMix
@@ -518,7 +547,7 @@ fun HomeScreen(
                     }
                 }
 
-                // Seasonal: December to mid-January, until dismissed for that year.
+                // Seasonal (see RecapSchedule.homeCardPeriod), until dismissed for that period.
                 recapHomeCard?.let { entry ->
                     item(
                         key = "recap_home_card",
@@ -526,8 +555,8 @@ fun HomeScreen(
                     ) {
                         RecapHomeCard(
                             entry = entry,
-                            onOpen = { navController.navigateSafely(Screen.Recap.createRoute(entry.year)) },
-                            onDismiss = { recapEntryViewModel.dismissHomeCard(entry.year) },
+                            onOpen = { navController.navigateSafely(Screen.Recap.createRoute(entry.period)) },
+                            onDismiss = { recapEntryViewModel.dismissHomeCard(entry.period) },
                             modifier = Modifier.animateItem()
                         )
                     }
@@ -607,6 +636,13 @@ fun HomeScreen(
                         }
                     }
 
+                    item(key = "smart_mix_entry", contentType = "smart_mix_entry") {
+                        SmartMixEntry(
+                            onClick = { smartMixViewModel.open(SmartMixTarget.Library) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
+                    }
+
                     if (homeMixPreviewSongs.isNotEmpty()) {
                         item(
                             key = "recently_added_section",
@@ -673,6 +709,13 @@ fun HomeScreen(
                                 playerViewModel = playerViewModel
                             )
                         }
+                    }
+
+                    item(key = "smart_mix_entry", contentType = "smart_mix_entry") {
+                        SmartMixEntry(
+                            onClick = { smartMixViewModel.open(SmartMixTarget.Library) },
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                        )
                     }
 
                     if (recentlyPlayedSongs.size >= RecentlyPlayedSectionMinSongsToShow) {
@@ -791,14 +834,14 @@ fun HomeScreen(
             )
         }
     }
-    if (showChangelogBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showChangelogBottomSheet = false },
-            sheetState = sheetState
-        ) {
-            ChangelogBottomSheet()
-        }
-    }
+    WhatsNewDialog(
+        open = showWhatsNew,
+        anchor = whatsNewAnchor,
+        openProgress = whatsNewProgress,
+        updated = false,
+        onDismiss = { showWhatsNew = false },
+        onClosed = {},
+    )
     if (showBetaInfoBottomSheet) {
         ModalBottomSheet(
             onDismissRequest = { showBetaInfoBottomSheet = false },

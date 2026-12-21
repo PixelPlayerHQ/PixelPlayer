@@ -12,6 +12,79 @@ object QueueUtils {
      */
     private const val SHUFFLE_YIELD_BATCH = 512
 
+    /**
+     * Selects up to [limit] unique song ids in [sortedIds] order, always keeping [currentSongId]
+     * (appended if absent, such as an external track). Past [limit], keeps [currentSongId] plus a
+     * uniform random sample of the remaining ids in their original order so callers can load only
+     * the chosen songs from the database instead of materializing the full library.
+     */
+    fun sampleLibraryIds(
+        sortedIds: List<String>,
+        currentSongId: String,
+        limit: Int = Int.MAX_VALUE,
+        random: Random = Random.Default
+    ): List<String> {
+        val seen = HashSet<String>(sortedIds.size + 1)
+        val result = ArrayList<String>(sortedIds.size + 1)
+        for (id in sortedIds) {
+            if (seen.add(id)) result.add(id)
+        }
+        if (seen.add(currentSongId)) result.add(currentSongId)
+        if (result.size <= limit) return result
+
+        val currentIndex = result.indexOf(currentSongId)
+        val kept = BooleanArray(result.size)
+        kept[currentIndex] = true
+        val others = IntArray(result.size - 1)
+        var cursor = 0
+        for (index in result.indices) if (index != currentIndex) others[cursor++] = index
+        for (picked in 0 until (limit - 1).coerceAtLeast(0)) {
+            val swap = picked + random.nextInt(others.size - picked)
+            val chosen = others[swap]
+            others[swap] = others[picked]
+            others[picked] = chosen
+            kept[chosen] = true
+        }
+        return result.filterIndexed { index, _ -> kept[index] }
+    }
+
+    /**
+     * The songs a whole-library shuffle mixes: each library song once, in library order, with
+     * the exact [currentSong] kept even when it is not part of the library (an external file).
+     * Past [limit] songs, the playing song and a random sample of the others are kept, still in
+     * library order, so an extreme library does not become an unbounded queue.
+     */
+    fun libraryShuffleSource(
+        library: List<Song>,
+        currentSong: Song,
+        limit: Int = Int.MAX_VALUE,
+        random: Random = Random.Default
+    ): List<Song> {
+        val seen = HashSet<String>(library.size + 1)
+        val result = ArrayList<Song>(library.size + 1)
+        for (song in library) {
+            if (seen.add(song.id)) result.add(if (song.id == currentSong.id) currentSong else song)
+        }
+        if (seen.add(currentSong.id)) result.add(currentSong)
+        if (result.size <= limit) return result
+
+        val currentIndex = result.indexOfFirst { it.id == currentSong.id }
+        val kept = BooleanArray(result.size)
+        kept[currentIndex] = true
+        val others = IntArray(result.size - 1)
+        var cursor = 0
+        for (index in result.indices) if (index != currentIndex) others[cursor++] = index
+        // A partial Fisher-Yates picks limit - 1 of the others uniformly.
+        for (picked in 0 until (limit - 1).coerceAtLeast(0)) {
+            val swap = picked + random.nextInt(others.size - picked)
+            val chosen = others[swap]
+            others[swap] = others[picked]
+            others[picked] = chosen
+            kept[chosen] = true
+        }
+        return result.filterIndexed { index, _ -> kept[index] }
+    }
+
     fun <T> fisherYatesCopy(source: List<T>, random: Random = Random.Default): List<T> {
         if (source.size <= 1) return source.toList()
         val mutable = source.toMutableList()

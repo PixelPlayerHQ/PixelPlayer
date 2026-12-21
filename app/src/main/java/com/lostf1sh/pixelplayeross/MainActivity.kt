@@ -10,6 +10,8 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import com.lostf1sh.pixelplayeross.utils.traceSection
+import android.app.SearchManager
+import android.provider.MediaStore
 import android.provider.Settings
 import android.view.WindowManager
 import android.widget.Toast
@@ -77,6 +79,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -98,6 +101,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
+import com.lostf1sh.pixelplayeross.presentation.components.BlurEffectCache
+import androidx.compose.ui.draw.drawWithContent
+import kotlin.math.roundToInt
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -122,6 +128,8 @@ import com.lostf1sh.pixelplayeross.data.preferences.ThemePreset
 import com.lostf1sh.pixelplayeross.data.preferences.InterfaceAppearance
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.service.MusicService
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoMediaBrowseTree
+import com.lostf1sh.pixelplayeross.data.service.auto.AutoVoiceRequest
 import com.lostf1sh.pixelplayeross.data.worker.SyncManager
 import com.lostf1sh.pixelplayeross.data.worker.SyncProgress
 import com.lostf1sh.pixelplayeross.presentation.components.AllFilesAccessDialog
@@ -141,7 +149,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.resolveNavBarSurfaceH
 import com.lostf1sh.pixelplayeross.presentation.components.sanitizeNavigationBarBottomInset
 import com.lostf1sh.pixelplayeross.presentation.navigation.AppNavigation
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
-import com.lostf1sh.pixelplayeross.presentation.screens.InstalledUpdateDialog
+import com.lostf1sh.pixelplayeross.presentation.components.WhatsNewDialog
 import com.lostf1sh.pixelplayeross.presentation.screens.SetupScreen
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.MainViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
@@ -196,6 +204,9 @@ private data class DismissUndoBarSlice(
 
 private const val SYSTEM_SPLASH_HANDOFF_MS = 150L
 
+/** Blur radius, in pixels, behind the fully expanded player when player expansion blur is on. */
+private const val PlayerExpansionBlurMaxPx = 120f
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -210,6 +221,8 @@ class MainActivity : ComponentActivity() {
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var syncManager: SyncManager
+    @Inject
+    lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val _pendingUpdatesNavigation = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -458,7 +471,15 @@ class MainActivity : ComponentActivity() {
                                     upgradedInstall = info.lastUpdateTime > info.firstInstallTime
                                 )
                             }
-                            if (showUpdate) InstalledUpdateDialog(onDismiss = { showUpdate = false })
+                            val whatsNewProgress = remember { Animatable(0f) }
+                            WhatsNewDialog(
+                                open = showUpdate,
+                                anchor = null,
+                                openProgress = whatsNewProgress,
+                                updated = true,
+                                onDismiss = { showUpdate = false },
+                                onClosed = {},
+                            )
                         }
                     }
 
@@ -501,6 +522,11 @@ class MainActivity : ComponentActivity() {
                 intent.action = null
             }
 
+            intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
+                playFromVoiceSearch(intent)
+                intent.action = null
+            }
+
             intent.getBooleanExtra("ACTION_SHOW_PLAYER", false) -> {
                 playerViewModel.showPlayer()
             }
@@ -537,6 +563,31 @@ class MainActivity : ComponentActivity() {
         }
     }
     
+    /**
+     * "Play … on PixelPlayer" from a voice assistant, resolved like an Android Auto voice
+     * request. An empty query plays recently played songs, or the library.
+     */
+    private fun playFromVoiceSearch(intent: Intent) {
+        val query = intent.getStringExtra(SearchManager.QUERY).orEmpty().trim()
+        val request = AutoVoiceRequest.from(query, intent.extras)
+        lifecycleScope.launch {
+            val queue = autoMediaBrowseTree.voiceQueue(request)
+            if (queue == null) {
+                playerViewModel.sendToast(
+                    if (query.isEmpty()) getString(R.string.no_valid_songs)
+                    else getString(R.string.search_no_results_for_query, query)
+                )
+                return@launch
+            }
+            playerViewModel.playSongs(
+                songsToPlay = queue.songs,
+                startSong = queue.songs[queue.startIndex],
+                queueName = query.ifEmpty { getString(R.string.app_name) },
+                playlistId = queue.playlistId
+            )
+        }
+    }
+
     private fun resolveStreamUri(intent: Intent): android.net.Uri? {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             intent.getParcelableExtra(android.content.Intent.EXTRA_STREAM, android.net.Uri::class.java)?.let { return it }
@@ -727,11 +778,15 @@ class MainActivity : ComponentActivity() {
                 Screen.AlbumDetail.route,
                 Screen.ArtistDetail.route,
                 Screen.DJSpace.route,
-                Screen.NavBarCrRad.route,
+                Screen.NavBarStyleSettings.route,
+                Screen.NowPlayingSettings.route,
+                Screen.BlurSettings.route,
+                Screen.ShuffleModeSettings.route,
                 Screen.About.route,
                 Screen.Licenses.route,
                 Screen.Stats.route,
                 Screen.Recap.route,
+                Screen.RecapHub.route,
                 Screen.EditTransition.route,
                 Screen.Experimental.route,
                 Screen.LyricsSettings.route,
@@ -740,6 +795,7 @@ class MainActivity : ComponentActivity() {
                 Screen.SettingsCategory.route,
                 Screen.DelimiterConfig.route,
                 Screen.PaletteStyle.route,
+                Screen.CollageSettings.route,
                 Screen.RecentlyPlayed.route,
                 Screen.DeviceCapabilities.route,
                 Screen.EasterEgg.route,
@@ -916,7 +972,8 @@ class MainActivity : ComponentActivity() {
                 // The recap story is full screen; its own Play button closes it so the
                 // player shows up again.
                 val routesWithHiddenMiniPlayer = remember {
-                    setOf(Screen.NavBarCrRad.route, Screen.Recap.route)
+                    // The nav bar style screen draws its own stand-in mini player in the preview.
+                    setOf(Screen.NavBarStyleSettings.route, Screen.Recap.route)
                 }
                 val shouldHideMiniPlayer by remember(currentRoute) {
                     derivedStateOf { currentRoute in routesWithHiddenMiniPlayer }
@@ -936,9 +993,48 @@ class MainActivity : ComponentActivity() {
                     bottomSpacerPx = spacerPx
                 )
 
+                val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
+                val playerExpansionBlurActive = blurPreferences.playerExpansionBlurActive &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                // Read only in the draw and layer phases below, so a back gesture never
+                // recomposes this tree.
+                val playerSheetState = playerViewModel.sheetState.collectAsStateWithLifecycle()
+                val predictiveBackCollapseFraction =
+                    playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
+                val expansionBlurCache = remember { BlurEffectCache() }
+
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(
+                            if (playerExpansionBlurActive) {
+                                Modifier
+                                    .drawWithContent {
+                                        // Once the player is settled fully open it covers this
+                                        // tree, so skip re-running the blur for content that
+                                        // cannot be seen. Any drag or back gesture draws again.
+                                        val fullyCovered =
+                                            playerSheetState.value == PlayerSheetState.EXPANDED &&
+                                                predictiveBackCollapseFraction.value <= 0f &&
+                                                playerViewModel.playerContentExpansionFraction.value >= 0.999f
+                                        if (!fullyCovered) drawContent()
+                                    }
+                                    .graphicsLayer {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                            val fraction = (
+                                                playerViewModel.playerContentExpansionFraction.value *
+                                                    (1f - predictiveBackCollapseFraction.value)
+                                                ).coerceIn(0f, 1f)
+                                            // 2px steps: the cached RenderEffect is rebuilt only
+                                            // when the blur crosses a step.
+                                            val quantizedPx = (fraction * PlayerExpansionBlurMaxPx / 2f).roundToInt() * 2f
+                                            renderEffect = expansionBlurCache.get(quantizedPx)
+                                        }
+                                    }
+                            } else {
+                                Modifier
+                            }
+                        )
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                 ) {
                     if (useNavigationRail) {

@@ -305,7 +305,11 @@ fun QueueBottomSheet(
     val showQueueHistory = settingsState.showQueueHistory
     // Kept as State and read only where it is shown, so a speed change does not recompose
     // the whole sheet.
-    val playbackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val currentSongPlaybackSpeed = viewModel.currentSongPlaybackSpeed.collectAsStateWithLifecycle()
+    val playbackSpeed = remember {
+        derivedStateOf { currentSongPlaybackSpeed.value ?: defaultPlaybackSpeed.value }
+    }
 
     val queueIndexOffset = if (showQueueHistory || currentSongIndex < 0) 0 else currentSongIndex
 
@@ -1170,11 +1174,15 @@ fun QueueBottomSheet(
         }
 
         if (showSpeedSheet) {
-            // Through the persisted preference, not the controller: MusicService re-applies it
-            // on every player swap and crossfade.
+            // Through MusicService, not the controller: it re-applies the speed on every player
+            // swap and crossfade.
             PlaybackSpeedBottomSheet(
                 speed = playbackSpeed.value,
-                onSpeedChange = settingsViewModel::setPlaybackSpeed,
+                currentSongOnly = currentSongPlaybackSpeed.value != null,
+                onSpeedChange = viewModel::setPlaybackSpeed,
+                onCurrentSongOnlyChange = { enabled ->
+                    viewModel.setPlaybackSpeedCurrentSongOnly(enabled, playbackSpeed.value)
+                },
                 onDismiss = { showSpeedSheet = false }
             )
         }

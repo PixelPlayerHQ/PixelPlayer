@@ -134,6 +134,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.dataStore
 import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
 import com.lostf1sh.pixelplayeross.data.preferences.DEFAULT_LYRICS_FONT_SIZE_SP
@@ -288,7 +289,8 @@ fun LyricsSheet(
     swipeThreshold: Dp = 100.dp,
     highlightZoneFraction: Float = 0.08f,
     highlightOffsetDp: Dp = 32.dp,
-    autoscrollAnimationSpec: AnimationSpec<Float>? = null
+    autoscrollAnimationSpec: AnimationSpec<Float>? = null,
+    currentSongPlaybackSpeedFlow: StateFlow<Float?>? = null
 ) {
     var backProgress by remember { mutableFloatStateOf(1f) }
 
@@ -365,10 +367,18 @@ fun LyricsSheet(
     val playbackSpeedFlow = remember(context) {
         context.dataStore.data.map { it[floatPreferencesKey("playback_speed")] ?: 1f }
     }
-    val playbackSpeed by playbackSpeedFlow.collectAsStateWithLifecycle(initialValue = 1f)
+    val defaultPlaybackSpeed by playbackSpeedFlow.collectAsStateWithLifecycle(initialValue = 1f)
+    val currentSongPlaybackSpeed by (
+        currentSongPlaybackSpeedFlow?.collectAsStateWithLifecycle()
+            ?: remember { mutableStateOf<Float?>(null) }
+        )
+    val playbackSpeed = currentSongPlaybackSpeed ?: defaultPlaybackSpeed
 
     val animatedLyricsBlurEnabledFlow = remember(context) {
-        context.dataStore.data.map { it[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: true }
+        context.dataStore.data.map {
+            // The master blur switch turns the lyric blur off along with every other blur.
+            (it[booleanPreferencesKey("animated_lyrics_blur_enabled")] ?: true) && it[BlurPreferences.DISABLE_BLUR_ALL_OVER] != true
+        }
     }
     val animatedLyricsBlurEnabled by animatedLyricsBlurEnabledFlow.collectAsStateWithLifecycle(initialValue = true)
 

@@ -51,8 +51,11 @@ import com.lostf1sh.pixelplayeross.presentation.screens.GenreDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.HomeScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.LibraryScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.MashupScreen
-import com.lostf1sh.pixelplayeross.presentation.screens.NavBarCornerRadiusScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.BlurSettingsScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.NavBarStyleSettingsScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.NowPlayingSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.CollageSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.RecentlyPlayedScreen
 
@@ -67,6 +70,7 @@ import com.lostf1sh.pixelplayeross.presentation.screens.EqualizerScreen
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlaylistViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapViewModel
+import com.lostf1sh.pixelplayeross.presentation.recap.RecapHubScreen
 import com.lostf1sh.pixelplayeross.presentation.recap.RecapScreen
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -295,6 +299,24 @@ fun AppNavigation(
                 }
             }
             composable(
+                route = Screen.CollageSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        CollageSettingsScreen(
+                            highlightKey = highlightKey,
+                            onBackClick = { navController.popBackStack() }
+                        )
+                    }
+                }
+            }
+            composable(
                 route = Screen.Experimental.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
                 enterTransition = { enterTransition() },
@@ -373,7 +395,7 @@ fun AppNavigation(
             }
             composable(
                 route = Screen.Recap.route,
-                arguments = listOf(navArgument(RecapViewModel.YEAR_ARG) { type = NavType.IntType }),
+                arguments = listOf(navArgument(RecapViewModel.PERIOD_ARG) { type = NavType.StringType }),
                 enterTransition = { enterTransition() },
                 exitTransition = { exitTransition() },
                 popEnterTransition = { popEnterTransition() },
@@ -381,6 +403,20 @@ fun AppNavigation(
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
                     RecapScreen(
+                        navController = navController,
+                        playerViewModel = playerViewModel
+                    )
+                }
+            }
+            composable(
+                route = Screen.RecapHub.route,
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    RecapHubScreen(
                         navController = navController,
                         playerViewModel = playerViewModel
                     )
@@ -496,15 +532,70 @@ fun AppNavigation(
                 }
             }
             composable(
-                route = Screen.NavBarCrRad.route,
+                route = Screen.NavBarStyleSettings.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        NavBarStyleSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.NowPlayingSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        NowPlayingSettingsScreen(
+                            navController = navController,
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.BlurSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        BlurSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.ShuffleModeSettings.route,
                 enterTransition = { enterTransition() },
                 exitTransition = { exitTransition() },
                 popEnterTransition = { popEnterTransition() },
                 popExitTransition = { popExitTransition() },
             ) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    NavBarCornerRadiusScreen(navController)
+                    com.lostf1sh.pixelplayeross.presentation.screens.ShuffleModeSettingsScreen(
+                        onBackClick = { navController.popBackStack() }
+                    )
                 }
             }
             composable(

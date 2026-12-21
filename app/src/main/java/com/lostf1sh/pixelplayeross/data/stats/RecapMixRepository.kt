@@ -1,0 +1,45 @@
+package com.lostf1sh.pixelplayeross.data.stats
+
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import java.util.Locale
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Makes and saves recap mixes ([RecapMix]) from the on-device listening history only. */
+@Singleton
+class RecapMixRepository @Inject constructor(
+    private val playbackStatsRepository: PlaybackStatsRepository,
+    private val musicRepository: MusicRepository,
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository
+) {
+
+    /** The mix of [period]; empty when the period has no listening left in the library. */
+    suspend fun mixFor(period: RecapPeriod): List<Song> {
+        val playedSongIds = playbackStatsRepository.loadRecapSongIds(period)
+        if (playedSongIds.isEmpty()) return emptyList()
+        val songs = withContext(Dispatchers.IO) { musicRepository.getSongsByIdsOnce(playedSongIds) }
+        if (songs.isEmpty()) return emptyList()
+        val recap = playbackStatsRepository.loadRecap(period, songs) ?: return emptyList()
+        return withContext(Dispatchers.Default) {
+            RecapMix.build(recap.summary.songs, songs.associateBy { it.id })
+        }
+    }
+
+    /**
+     * Saves [songs] as a new playlist called [name], numbered when that name is taken.
+     * Returns the name it was saved under.
+     */
+    suspend fun saveAsPlaylist(name: String, songs: List<Song>): String {
+        val existing = playlistPreferencesRepository.getPlaylistsOnce()
+            .mapTo(HashSet()) { it.name.trim().lowercase(Locale.ROOT) }
+        val resolved = generateSequence(1) { it + 1 }
+            .map { number -> if (number == 1) name else "$name $number" }
+            .first { it.lowercase(Locale.ROOT) !in existing }
+        playlistPreferencesRepository.createPlaylist(name = resolved, songIds = songs.map { it.id })
+        return resolved
+    }
+}

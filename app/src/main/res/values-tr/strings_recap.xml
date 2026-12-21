@@ -93,7 +93,5 @@
     <string name="recap_share_chooser_title">Özetini paylaş</string>
     <string name="recap_share_text">%1$d müzik özetim, PixelPlayer ile oluşturuldu</string>
     <string name="recap_share_failed">Özet görseli oluşturulamadı</string>
-    <string name="recap_play_top_songs">En iyileri çal</string>
-    <string name="recap_top_songs_queue_name">%1$d en iyileri</string>
     <string name="recap_replay">Tekrar izle</string>
 </resources>

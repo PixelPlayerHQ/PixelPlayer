@@ -22,7 +22,8 @@ import javax.inject.Singleton
 class PlaylistPreferencesRepository @Inject constructor(
     private val localPlaylistDao: LocalPlaylistDao,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val transitionDao: TransitionDao
+    private val transitionDao: TransitionDao,
+    private val equalizerPreferencesRepository: EqualizerPreferencesRepository
 ) {
     private val migrationMutex = Mutex()
     @Volatile
@@ -86,6 +87,7 @@ class PlaylistPreferencesRepository @Inject constructor(
         localPlaylistDao.deletePlaylist(playlistId)
         transitionDao.deleteRulesForPlaylist(playlistId)
         clearPlaylistSongOrderMode(playlistId)
+        equalizerPreferencesRepository.setPlaylistEqPreset(playlistId, null)
     }
 
     suspend fun renamePlaylist(playlistId: String, newName: String) {

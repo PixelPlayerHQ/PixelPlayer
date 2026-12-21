@@ -64,7 +64,5 @@
     <string name="recap_share_chooser_title">Sdílet ohlédnutí</string>
     <string name="recap_share_text">Můj rok %1$d v hudbě, vytvořeno v PixelPlayer</string>
     <string name="recap_share_failed">Nepodařilo se vytvořit obrázek ohlédnutí</string>
-    <string name="recap_play_top_songs">Přehrát nejhranější skladby</string>
-    <string name="recap_top_songs_queue_name">Nejhranější skladby roku %1$d</string>
     <string name="recap_replay">Přehrát znovu</string>
 </resources>

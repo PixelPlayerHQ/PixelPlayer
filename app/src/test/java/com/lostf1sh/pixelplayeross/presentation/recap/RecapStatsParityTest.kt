@@ -5,6 +5,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.PlaybackEvent
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 import com.lostf1sh.pixelplayeross.data.stats.StatsTimeRange
 import com.lostf1sh.pixelplayeross.utils.GenreParser
 import io.mockk.every
@@ -68,7 +69,7 @@ class RecapStatsParityTest {
 
     private val slides = buildRecapSlides(
         recap = repository.buildRecapFromEvents(
-            year = 2026,
+            period = RecapPeriod.Year(2026),
             songs = songs,
             nowMillis = nowMillis,
             allEvents = events,
@@ -76,7 +77,7 @@ class RecapStatsParityTest {
         )!!,
         isSoFar = true,
         artistImages = emptyMap(),
-        canPlayTopSongs = true
+        hasMix = true
     )
 
     private inline fun <reified T : RecapSlide> slide(): T = slides.filterIsInstance<T>().single()

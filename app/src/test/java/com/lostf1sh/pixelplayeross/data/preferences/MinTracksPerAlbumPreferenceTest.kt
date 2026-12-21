@@ -27,7 +27,7 @@ class MinTracksPerAlbumPreferenceTest {
             repository.minTracksPerAlbumFlow.test {
                 assertEquals(1, awaitItem())
 
-                repository.setRecapHomeCardDismissedYear(2026)
+                repository.setAppRebrandDialogShown(true)
                 repository.setMinTracksPerAlbum(3)
 
                 assertEquals(3, awaitItem())

@@ -13,6 +13,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -995,6 +998,34 @@ fun SearchScreen(
 }
 
 @Composable
+private fun SearchContinuousPlaybackToggle(checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 12.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.search_continuous_playback),
+                style = MaterialTheme.typography.titleSmall
+            )
+            Text(
+                text = stringResource(R.string.search_continuous_playback_description),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
 fun SearchResultSectionHeader(title: String) {
     Text(
         text = title,
@@ -1162,6 +1193,7 @@ fun SearchResultsList(
 ) {
     val localDensity = LocalDensity.current
     val playerStableState by playerViewModel.stablePlayerState.collectAsStateWithLifecycle()
+    val continuousPlayback by playerViewModel.searchContinuousPlayback.collectAsStateWithLifecycle()
 
     if (results.isEmpty()) {
         Box(
@@ -1217,7 +1249,7 @@ fun SearchResultsList(
             } else {
                 listOf(song)
             }
-            playerViewModel.showAndPlaySong(song, playbackQueue, searchQueueName)
+            playerViewModel.showAndPlaySearchSong(song, playbackQueue, searchQueueName)
             onItemSelected()
         }
     }
@@ -1235,8 +1267,10 @@ fun SearchResultsList(
     val dragSelectState = rememberDragToSelectState<Song>()
     // Section headers, albums, artists and playlists share the list with the songs but are not
     // selectable, so each list index maps to its song, if any.
-    val dragSelectRows = remember(groupedResults) {
+    val dragSelectRows = remember(groupedResults, songResultsQueue) {
         buildList<Song?> {
+            // The continuous playback switch leads the list whenever songs matched.
+            if (songResultsQueue.isNotEmpty()) add(null)
             sectionOrder.forEach { filterType ->
                 val itemsForSection = groupedResults[filterType].orEmpty()
                 if (itemsForSection.isNotEmpty()) {
@@ -1280,6 +1314,14 @@ fun SearchResultsList(
             bottom = if (imePadding <= 8.dp) (MiniPlayerHeight + systemBarPaddingBottom) else imePadding
         )
     ) {
+        if (songResultsQueue.isNotEmpty()) {
+            item(key = "continuous_playback", contentType = "search_playback_setting") {
+                SearchContinuousPlaybackToggle(
+                    checked = continuousPlayback,
+                    onCheckedChange = playerViewModel::setSearchContinuousPlayback
+                )
+            }
+        }
         sectionOrder.forEach { filterType ->
             val itemsForSection = groupedResults[filterType] ?: emptyList()
 

@@ -381,7 +381,8 @@ fun StatsScreen(
                         item(key = "recap_entry", contentType = "recap_entry") {
                             RecapStatsCard(
                                 entries = recapEntries,
-                                onOpen = { year -> navController.navigateSafely(Screen.Recap.createRoute(year)) },
+                                onOpen = { period -> navController.navigateSafely(Screen.Recap.createRoute(period)) },
+                                onOpenHub = { navController.navigateSafely(Screen.RecapHub.route) },
                                 modifier = Modifier
                                     .animateItem()
                                     .padding(horizontal = ScreenGutter)

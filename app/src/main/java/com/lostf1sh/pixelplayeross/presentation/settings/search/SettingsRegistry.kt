@@ -111,6 +111,21 @@ object SettingsRegistry {
                 ),
                 onAction = { it.navigateSafely(Screen.Stats.route) }
             ),
+            // An action for the same reason: the recap hub declares no highlightKey argument.
+            SettingSpec(
+                id = "recap_hub",
+                itemKey = "item_recap_hub",
+                titleRes = R.string.recap_hub_title,
+                subtitleRes = R.string.recap_hub_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.RecapHub.route,
+                type = SettingType.ACTION,
+                keywordsStatic = listOf(
+                    "recap", "wrapped", "year in review", "monthly recap", "yearly recap", "cadence",
+                    "story", "slides", "auto advance", "colors", "artwork", "mix", "playlist"
+                ),
+                onAction = { it.navigateSafely(Screen.RecapHub.route) }
+            ),
             SettingSpec(
                 id = "library_min_duration",
                 itemKey = "item_library_min_duration",
@@ -464,12 +479,70 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setShowScrollbar(checked) }
             ),
             SettingSpec(
+                id = "appearance_blur_settings",
+                itemKey = "item_appearance_blur_settings",
+                titleRes = R.string.blur_settings_title,
+                subtitleRes = R.string.blur_settings_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("blur", "background", "transparency", "frosted", "effects")
+            ),
+            // Rows of the blur settings page.
+            SettingSpec(
+                id = "appearance_blur_effects",
+                itemKey = "item_appearance_blur_effects",
+                titleRes = R.string.blur_settings_use_blur_effects,
+                subtitleRes = R.string.blur_settings_use_blur_effects_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "disable blur", "performance", "battery", "effects"),
+                getValue = { it.blurPreferences.blurEnabled },
+                onToggle = { viewModel, checked -> viewModel.setBlurEnabled(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_player_expansion_blur",
+                itemKey = "item_appearance_player_expansion_blur",
+                titleRes = R.string.blur_settings_player_expansion_title,
+                subtitleRes = R.string.blur_settings_player_expansion_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "player", "expand", "open player", "background"),
+                getValue = { it.blurPreferences.playerExpansionBlur },
+                onToggle = { viewModel, checked -> viewModel.setPlayerExpansionBlur(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_navigation_blur",
+                itemKey = "item_appearance_navigation_blur",
+                titleRes = R.string.blur_settings_navigation_title,
+                subtitleRes = R.string.blur_settings_navigation_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "navigation", "transition", "back gesture", "screen behind"),
+                getValue = { it.blurPreferences.navigationBlur },
+                onToggle = { viewModel, checked -> viewModel.setNavigationBlur(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_now_playing",
+                itemKey = "item_appearance_now_playing",
+                titleRes = R.string.setcat_now_playing,
+                subtitleRes = R.string.now_playing_settings_entry_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("now playing", "player", "full screen player", "player settings")
+            ),
+            // Rows of the Now Playing settings page.
+            SettingSpec(
                 id = "appearance_player_theme",
                 itemKey = "item_appearance_player_theme",
                 titleRes = R.string.setcat_player_theme_label,
                 subtitleRes = R.string.setcat_player_theme_desc,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("player theme", "album art", "dynamic colors", "now playing")
             ),
@@ -479,7 +552,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_show_player_file_info_title,
                 subtitleRes = R.string.setcat_show_player_file_info_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("codec", "bitrate", "sample rate", "file info", "format"),
                 getValue = { it.showPlayerFileInfo },
@@ -500,7 +573,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_carousel_style_label,
                 subtitleRes = R.string.setcat_carousel_style_desc,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("carousel", "peek", "album covers", "swipe")
             ),
@@ -512,7 +585,39 @@ object SettingsRegistry {
                 category = SettingsCategory.APPEARANCE,
                 subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
                 type = SettingType.NAVIGABLE_CARD,
-                keywordsStatic = listOf("collage", "home", "your mix", "pattern", "grid")
+                keywordsStatic = listOf("collage", "home", "your mix", "pattern", "grid", "shapes")
+            ),
+            // Rows of the collage page. createRoute(), not .route: the raw route already ends
+            // in "?highlightKey={highlightKey}".
+            SettingSpec(
+                id = "collage_style",
+                itemKey = "item_collage_style",
+                titleRes = R.string.collage_settings_styles_section,
+                subtitleRes = R.string.collage_settings_styles_summary,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.CollageSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("collage style", "shapes", "cookie", "orbit", "flux", "seesaw", "your mix")
+            ),
+            SettingSpec(
+                id = "collage_motion",
+                itemKey = "item_collage_motion",
+                titleRes = R.string.collage_settings_motion_section,
+                subtitleRes = R.string.collage_motion_summary,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.CollageSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("collage motion", "animation", "spin", "still", "lively", "gentle")
+            ),
+            SettingSpec(
+                id = "collage_spacing",
+                itemKey = "item_collage_spacing",
+                titleRes = R.string.collage_settings_spacing_section,
+                subtitleRes = R.string.collage_spacing_summary,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.CollageSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("collage spacing", "gap", "snug", "balanced", "airy")
             ),
             SettingSpec(
                 id = "appearance_collage_auto_rotate",
@@ -520,7 +625,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_auto_rotate_patterns_title,
                 subtitleRes = R.string.setcat_auto_rotate_patterns_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.CollageSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("rotate", "collage", "cycle", "shuffle patterns"),
                 getValue = { it.collageAutoRotate },
@@ -532,7 +637,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_navbar_style_label,
                 subtitleRes = R.string.setcat_navbar_style_desc,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NavBarStyleSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("navbar", "navigation bar", "full width", "bottom bar")
             ),
@@ -542,7 +647,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_compact_mode_title,
                 subtitleRes = R.string.setcat_compact_mode_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NavBarStyleSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("compact", "navbar", "icons", "height", "small"),
                 getValue = { it.navBarCompactMode },
@@ -554,7 +659,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_navbar_corner_title,
                 subtitleRes = R.string.setcat_navbar_corner_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.NavBarCrRad.createRoute(),
+                subscreenRoute = Screen.NavBarStyleSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("corner radius", "rounded", "navbar", "roundness")
             ),
@@ -748,6 +853,28 @@ object SettingsRegistry {
                 keywordsStatic = listOf("shuffle", "remember", "persist", "random"),
                 getValue = { it.persistentShuffleEnabled },
                 onToggle = { viewModel, checked -> viewModel.setPersistentShuffleEnabled(checked) }
+            ),
+            SettingSpec(
+                id = "playback_shuffle_mode",
+                itemKey = "item_playback_shuffle_mode",
+                titleRes = R.string.shuffle_mode_title,
+                subtitleRes = R.string.shuffle_mode_search_description,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("shuffle", "library", "queue", "all songs", "random", "mode")
+            ),
+            SettingSpec(
+                id = "playback_search_continuous",
+                itemKey = "item_playback_search_continuous",
+                titleRes = R.string.search_continuous_playback,
+                subtitleRes = R.string.search_continuous_playback_description,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("search", "continuous", "continue", "library", "queue", "results", "keep playing"),
+                getValue = { it.searchContinuousPlayback },
+                onToggle = { viewModel, checked -> viewModel.setSearchContinuousPlayback(checked) }
             ),
             SettingSpec(
                 id = "playback_show_queue_history",

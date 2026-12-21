@@ -137,6 +137,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Surface
+import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistPresetOverride
 import com.lostf1sh.pixelplayeross.presentation.components.CustomPresetsSheet
 import com.lostf1sh.pixelplayeross.presentation.components.ReorderPresetsSheet
 import com.lostf1sh.pixelplayeross.presentation.components.SavePresetDialog
@@ -164,6 +165,7 @@ fun EqualizerScreen(
     equalizerViewModel: EqualizerViewModel = hiltViewModel()
 ) {
     val uiState by equalizerViewModel.uiState.collectAsStateWithLifecycle()
+    val playlistPreset by equalizerViewModel.playlistPreset.collectAsStateWithLifecycle()
 
     var showCustomPresetsSheet by remember { mutableStateOf(false) }
     var showReorderSheet by remember { mutableStateOf(false) }
@@ -300,6 +302,16 @@ fun EqualizerScreen(
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            playlistPreset?.let { override ->
+                item(key = "playlist_preset") {
+                    PlaylistPresetBanner(
+                        override = override,
+                        onUsePersonal = equalizerViewModel::usePersonalSettings,
+                        onResume = equalizerViewModel::resumePlaylistPreset
+                    )
+                }
+            }
+
             item(key = "preset_tabs") {
                 val visiblePresets = remember(uiState.accessiblePresets) {
                     val defaultPresets = uiState.accessiblePresets.filter { !it.isCustom }
@@ -428,6 +440,57 @@ fun EqualizerScreen(
                 Spacer(modifier = Modifier.width(12.dp))
             }
         )
+    }
+}
+
+@Composable
+private fun PlaylistPresetBanner(
+    override: PlaylistPresetOverride,
+    onUsePersonal: () -> Unit,
+    onResume: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer,
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.eq_playlist_preset_active, override.preset.displayName),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onTertiaryContainer
+            )
+            Text(
+                text = stringResource(
+                    if (override.suspended) {
+                        R.string.eq_playlist_preset_suspended_explanation
+                    } else {
+                        R.string.eq_playlist_preset_explanation
+                    }
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.padding(end = 8.dp)
+            )
+            TextButton(
+                onClick = if (override.suspended) onResume else onUsePersonal,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (override.suspended) R.string.eq_playlist_preset_resume else R.string.eq_playlist_preset_use_personal
+                    ),
+                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+        }
     }
 }
 

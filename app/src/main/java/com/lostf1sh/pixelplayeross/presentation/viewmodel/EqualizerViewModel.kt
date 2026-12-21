@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerManager
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
+import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistPresetOverride
 import com.lostf1sh.pixelplayeross.data.preferences.EqualizerPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.di.AppScope
@@ -81,6 +82,9 @@ class EqualizerViewModel @Inject constructor(
 
     private val _systemVolume = MutableStateFlow(0f)
     val systemVolume: StateFlow<Float> = _systemVolume.asStateFlow()
+
+    /** Preset of the playlist that is playing, which replaces the user's curve unless suspended. */
+    val playlistPreset: StateFlow<PlaylistPresetOverride?> = equalizerManager.playlistPreset
 
     private var persistBandLevelsJob: Job? = null
     private var persistBassBoostJob: Job? = null
@@ -202,7 +206,14 @@ class EqualizerViewModel @Inject constructor(
         }
     }
     
+    /** Plays the user's own settings instead of the playlist preset until the playlist changes. */
+    fun usePersonalSettings() = equalizerManager.setPlaylistPresetSuspended(true)
+
+    fun resumePlaylistPreset() = equalizerManager.setPlaylistPresetSuspended(false)
+
     fun setEnabled(enabled: Boolean) {
+        // Changing the equalizer means hearing the change, so a playlist preset steps aside.
+        usePersonalSettings()
         equalizerManager.setEnabled(enabled)
         _uiState.update { current ->
             current.copy(isEnabled = enabled)
@@ -218,6 +229,7 @@ class EqualizerViewModel @Inject constructor(
     
     fun selectPreset(preset: EqualizerPreset) {
         persistBandLevelsJob?.cancel()
+        usePersonalSettings()
         equalizerManager.applyPreset(preset)
         _uiState.update { current ->
             current.copy(
@@ -238,8 +250,9 @@ class EqualizerViewModel @Inject constructor(
         if (bandIndex !in _uiState.value.bandLevels.indices) return
         val clampedLevel = level.coerceIn(-15, 15)
 
+        usePersonalSettings()
         equalizerManager.setBandLevel(bandIndex, clampedLevel)
-        val updatedBands = equalizerManager.settings.value.bandLevelsDb
+        val updatedBands = equalizerManager.personalSettings.value.bandLevelsDb
         _uiState.update { current ->
             val editingName = current.editingPresetName
                 ?: current.currentPreset.name.takeIf { current.currentPreset.isCustom && it != "custom" }
@@ -260,7 +273,7 @@ class EqualizerViewModel @Inject constructor(
     
     fun saveCurrentAsCustomPreset(name: String) {
         viewModelScope.launch {
-            val bands = equalizerManager.settings.value.bandLevelsDb
+            val bands = equalizerManager.personalSettings.value.bandLevelsDb
             val preset = EqualizerPreset(name, name, bands, true)
             equalizerPreferencesRepository.saveCustomPreset(preset)
             
@@ -288,7 +301,7 @@ class EqualizerViewModel @Inject constructor(
     
     fun updateCustomPresetBands(presetName: String) {
         viewModelScope.launch {
-            val bands = equalizerManager.settings.value.bandLevelsDb
+            val bands = equalizerManager.personalSettings.value.bandLevelsDb
             equalizerPreferencesRepository.updateCustomPresetBands(presetName, bands)
             selectPreset(EqualizerPreset(presetName, presetName, bands, true))
         }
@@ -416,7 +429,7 @@ class EqualizerViewModel @Inject constructor(
             runCatching {
                 equalizerPreferencesRepository.setEqualizerEnabled(latest.isEnabled)
                 equalizerPreferencesRepository.setEqualizerPreset(latest.currentPreset.name)
-                equalizerPreferencesRepository.setEqualizerCustomBands(equalizerManager.settings.value.bandLevelsDb)
+                equalizerPreferencesRepository.setEqualizerCustomBands(equalizerManager.personalSettings.value.bandLevelsDb)
                 equalizerPreferencesRepository.setBassBoostEnabled(latest.bassBoostEnabled)
                 equalizerPreferencesRepository.setBassBoostStrength(latest.bassBoostStrength.toInt().coerceIn(0, 1000))
                 equalizerPreferencesRepository.setVirtualizerEnabled(latest.virtualizerEnabled)

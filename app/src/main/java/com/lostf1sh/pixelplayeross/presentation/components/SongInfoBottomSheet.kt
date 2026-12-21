@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Menu
 import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.AutoFixHigh
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.*
@@ -74,6 +75,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -89,6 +91,7 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.lostf1sh.pixelplayeross.data.media.CoverArtUpdate
 import com.lostf1sh.pixelplayeross.data.media.CustomMetadataChanges
+import com.lostf1sh.pixelplayeross.data.media.MetadataCleanupSuggestion
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SongInfoBottomSheetViewModel.ToneTarget
 import kotlinx.coroutines.launch
@@ -136,6 +139,10 @@ fun SongInfoBottomSheet(
 ) {
     val context = LocalContext.current
     var showEditSheet by remember { mutableStateOf(false) }
+    // Set when the editor opens from the cleanup suggestion; the plain edit button clears it.
+    var editSuggestion by remember(song.id) { mutableStateOf<MetadataCleanupSuggestion?>(null) }
+    var pendingCleanup by remember(song.id) { mutableStateOf<MetadataCleanupSuggestion?>(null) }
+    val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
     var showArtistPicker by remember { mutableStateOf(false) }
     var showTonePickerDialog by remember { mutableStateOf(false) }
     var toneConfirmationTarget by remember { mutableStateOf<ToneTarget?>(null) }
@@ -393,7 +400,6 @@ fun SongInfoBottomSheet(
                                     text = song.title
                                 )
                             }
-                            val isEditable = remember(song) { songInfoViewModel.isSongEditable(song) }
                             if (isEditable) {
                                 FilledTonalIconButton(
                                     modifier = Modifier
@@ -403,7 +409,10 @@ fun SongInfoBottomSheet(
                                         containerColor = MaterialTheme.colorScheme.surfaceBright,
                                         contentColor = MaterialTheme.colorScheme.onSurface
                                     ),
-                                    onClick = { showEditSheet = true },
+                                    onClick = {
+                                        editSuggestion = null
+                                        showEditSheet = true
+                                    },
                                 ) {
                                     Icon(
                                         modifier = Modifier.padding(horizontal = 8.dp),
@@ -711,6 +720,37 @@ fun SongInfoBottomSheet(
                                             }
                                         }
 
+                                        if (isEditable) {
+                                            item {
+                                                FilledTonalButton(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .heightIn(min = 66.dp),
+                                                    shape = CircleShape,
+                                                    onClick = {
+                                                        val suggestion = MetadataCleanupSuggestion.of(
+                                                            title = song.title,
+                                                            artist = song.displayArtist,
+                                                            album = song.album,
+                                                        )
+                                                        if (suggestion == null) {
+                                                            Toast.makeText(
+                                                                context,
+                                                                R.string.metadata_cleanup_nothing,
+                                                                Toast.LENGTH_SHORT
+                                                            ).show()
+                                                        } else {
+                                                            pendingCleanup = suggestion
+                                                        }
+                                                    }
+                                                ) {
+                                                    Icon(Icons.Rounded.AutoFixHigh, contentDescription = null)
+                                                    Spacer(Modifier.width(10.dp))
+                                                    Text(stringResource(R.string.metadata_cleanup_action))
+                                                }
+                                            }
+                                        }
+
                                         item {
                                             Spacer(Modifier.height(80.dp))
                                         }
@@ -881,7 +921,10 @@ fun SongInfoBottomSheet(
     EditSongSheet(
         visible = showEditSheet,
         song = song,
-        onDismiss = { showEditSheet = false },
+        onDismiss = {
+            showEditSheet = false
+            editSuggestion = null
+        },
         onSave = { title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArt, customMetadataChanges ->
             onEditSong(
                 title,
@@ -899,8 +942,46 @@ fun SongInfoBottomSheet(
                 customMetadataChanges
             )
             showEditSheet = false
+            editSuggestion = null
         },
+        suggestion = editSuggestion,
     )
+
+    pendingCleanup?.let { cleanup ->
+        AlertDialog(
+            onDismissRequest = { pendingCleanup = null },
+            icon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null) },
+            title = { Text(stringResource(R.string.metadata_cleanup_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.metadata_cleanup_body))
+                    cleanup.title?.let {
+                        MetadataCleanupChangeRow(stringResource(R.string.song_field_title), song.title, it)
+                    }
+                    cleanup.artist?.let {
+                        MetadataCleanupChangeRow(stringResource(R.string.song_field_artist), song.displayArtist, it)
+                    }
+                    cleanup.album?.let {
+                        MetadataCleanupChangeRow(stringResource(R.string.song_field_album), song.album, it)
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    editSuggestion = cleanup
+                    pendingCleanup = null
+                    showEditSheet = true
+                }) {
+                    Text(stringResource(R.string.metadata_cleanup_review))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingCleanup = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 
     when (val state = musicBrainzState) {
         SongInfoBottomSheetViewModel.MusicBrainzUiState.Idle,
@@ -1356,6 +1437,28 @@ private fun SongInfoSegmentedListItem(
                     contentDescription = iconDescription,
                 )
             }
+        )
+    }
+}
+
+@Composable
+private fun MetadataCleanupChangeRow(label: String, current: String, suggested: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = current,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textDecoration = TextDecoration.LineThrough
+        )
+        Text(
+            text = suggested,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

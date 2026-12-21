@@ -162,6 +162,60 @@ class QueueUtilsTest {
             }
     }
 
+    @Nested
+    inner class LibraryShuffleSource {
+
+        @Test
+        fun `keeps library order with each song once and the exact playing song`() {
+            val library = buildSongs(4)
+            val playing = library[2].copy(title = "Playing metadata")
+
+            val source = QueueUtils.libraryShuffleSource(library + library[1], playing)
+
+            assertEquals(library.map { it.id }, source.map { it.id })
+            assertTrue(source[2] === playing)
+        }
+
+        @Test
+        fun `an external playing song outside the library is kept`() {
+            val library = buildSongs(3)
+            val external = buildSongs(4)[3].copy(id = "external:content://file")
+
+            val source = QueueUtils.libraryShuffleSource(library, external)
+
+            assertEquals(library + external, source)
+        }
+
+        @Test
+        fun `past the limit the playing song and a sample of the others stay in library order`() {
+            val library = buildSongs(1_000)
+            val playing = library[777]
+
+            val source = QueueUtils.libraryShuffleSource(library, playing, limit = 100, random = Random(3))
+
+            assertEquals(100, source.size)
+            assertTrue(playing in source)
+            assertEquals(source.size, source.map { it.id }.toSet().size)
+            val libraryIndex = library.withIndex().associate { (index, song) -> song.id to index }
+            assertEquals(source.map { libraryIndex.getValue(it.id) }.sorted(), source.map { libraryIndex.getValue(it.id) })
+        }
+
+        @Test
+        fun `sampleLibraryIds bounds large id lists while preserving order and currentSongId`() {
+            val ids = (1..1_000).map(Int::toString)
+
+            val sampled = QueueUtils.sampleLibraryIds(ids, currentSongId = "777", limit = 100, random = Random(3))
+
+            assertEquals(100, sampled.size)
+            assertTrue("777" in sampled)
+            assertEquals(100, sampled.toSet().size)
+            assertEquals(sampled.map(String::toInt).sorted(), sampled.map(String::toInt))
+
+            val withExternal = QueueUtils.sampleLibraryIds(listOf("1", "2"), currentSongId = "external:9", limit = 10)
+            assertEquals(listOf("1", "2", "external:9"), withExternal)
+        }
+    }
+
     private fun buildSongs(count: Int): List<Song> = List(count) { index ->
         Song(
             id = "song-$index",

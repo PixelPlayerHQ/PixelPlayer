@@ -16,9 +16,9 @@ object LocalMetadataHeuristics {
 
     /** Cleans the provided fields and infers a genre. Returns the METADATA JSON object string. */
     fun completeMetadata(prompt: String): String {
-        val title = smartCase(cleanWhitespace(extractField(prompt, "title")))
-        val artist = smartCase(cleanWhitespace(extractField(prompt, "artist")))
-        val album = smartCase(cleanWhitespace(extractField(prompt, "album")))
+        val title = cleanField(extractField(prompt, "title"))
+        val artist = cleanField(extractField(prompt, "artist"))
+        val album = cleanField(extractField(prompt, "album"))
         val existingGenre = cleanWhitespace(extractField(prompt, "genre"))
 
         val genre = existingGenre
@@ -34,6 +34,9 @@ object LocalMetadataHeuristics {
             append("}")
         }
     }
+
+    /** Collapses whitespace and title-cases a title, artist or album typed in one case. */
+    fun cleanField(value: String): String = smartCase(cleanWhitespace(value))
 
     /** Best-effort genre guess from strong textual signals; falls back to "Unknown". */
     private fun inferGenre(vararg fields: String): String {
@@ -163,11 +166,15 @@ object LocalMetadataHeuristics {
 
     private fun cleanWhitespace(s: String): String = s.trim().replace("\\s+".toRegex(), " ")
 
-    /** Title-cases a value only when it is entirely upper- or lower-case (likely un-styled). */
+    /**
+     * Title-cases a value only when it is entirely upper- or lower-case (likely un-styled). A
+     * single all-caps word is kept: it is usually an acronym or a stylized name ("ABBA", "AC/DC").
+     */
     private fun smartCase(s: String): String {
         if (s.isBlank()) return s
-        val isUniform = s == s.uppercase(Locale.ROOT) || s == s.lowercase(Locale.ROOT)
-        if (!isUniform) return s
+        val isUpper = s == s.uppercase(Locale.ROOT)
+        val isUniform = isUpper || s == s.lowercase(Locale.ROOT)
+        if (!isUniform || (isUpper && ' ' !in s)) return s
         return s.split(" ").mapIndexed { index, word ->
             when {
                 word.isEmpty() -> word

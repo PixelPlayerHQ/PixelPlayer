@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Shuffle mode -->
+    <string name="shuffle_mode_title">Shuffle mode</string>
+    <string name="shuffle_mode_current_queue">Current queue</string>
+    <string name="shuffle_mode_library">Whole library</string>
+    <string name="shuffle_mode_current_queue_description">Mix the songs in the current queue. The playing song moves to the start.</string>
+    <string name="shuffle_mode_library_description">Keep this song playing, then shuffle your entire music library.</string>
+    <string name="shuffle_mode_search_description">Choose between the current queue and the whole music library</string>
+    <string name="shuffle_mode_note">Applies the next time you turn shuffle on.</string>
+    <string name="shuffle_mode_library_queue_name">All songs</string>
+    <string name="shuffle_mode_preview">See how it works</string>
+    <string name="shuffle_mode_before">Original order</string>
+    <string name="shuffle_mode_after">After shuffle</string>
+    <string name="shuffle_mode_keeps_playing">Current song keeps playing</string>
+    <string name="shuffle_mode_replay">Replay example</string>
+    <string name="shuffle_mode_library_preview_description">The queue becomes your whole library. The playing song moves to the start and every other song follows in random order.</string>
+    <string name="shuffle_mode_current_queue_preview_description">The playing song moves to the start. The other queued songs follow in random order.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">Your queue has %1$d song. The rest of your library isn’t part of it.</item>
+        <item quantity="other">Your queue has %1$d songs. The rest of your library isn’t part of it.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">Same %1$d song, right after the playing song.</item>
+        <item quantity="other">Same %1$d songs, new order, right after the playing song.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d song plays right after the playing song.</item>
+        <item quantity="other">All %1$d songs are mixed together, right after the playing song.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Applying %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Only your queue is mixed. The playing song moves to the start.</string>
+    <string name="shuffle_mode_preview_apply_library">Your whole library joins the queue and the playing song moves to the start.</string>
+
+    <!-- Playback speed for one song -->
+    <string name="playback_speed_current_song_only">This song only</string>
+    <string name="playback_speed_current_song_only_description">Other songs play at your usual speed.</string>
+
+    <!-- Continuous playback from search -->
+    <string name="search_continuous_playback">Continuous playback from search</string>
+    <string name="search_continuous_playback_description">When you play a search result, play the rest of your library after the matching songs.</string>
+    <string name="search_continuous_playback_unavailable">Couldn’t load the rest of the library. Playing search results only.</string>
+</resources>

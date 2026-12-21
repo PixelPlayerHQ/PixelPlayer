@@ -1,6 +1,9 @@
 package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.model.SortOption
+import com.lostf1sh.pixelplayeross.data.model.StorageFilter
+import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.utils.QueueUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -14,7 +17,19 @@ import javax.inject.Singleton
  * This class handles the original queue order for shuffle/unshuffle operations.
  */
 @Singleton
-class QueueStateHolder @Inject constructor() {
+class QueueStateHolder @Inject constructor(
+    private val musicRepository: MusicRepository
+) {
+
+    companion object {
+        /**
+         * Shuffle All, the shuffle tile, play-random and whole-library shuffle queue up to this
+         * many songs. The queue is attached in batches and the crossfade window is spliced back
+         * after each swap, so large queues stay intact; the bound keeps the queue snapshot and
+         * the session timeline from growing without limit on extreme libraries.
+         */
+        const val SHUFFLE_ALL_SONG_LIMIT = 10_000
+    }
 
     private var _originalQueueOrder: List<Song> = emptyList()
     val originalQueueOrder: List<Song> get() = _originalQueueOrder
@@ -44,26 +59,65 @@ class QueueStateHolder @Inject constructor() {
     fun hasOriginalQueue(): Boolean = _originalQueueOrder.isNotEmpty()
 
     /**
+     * The songs a whole-library shuffle mixes, in library order, always holding [currentSong].
+     * Samples song ids first so large libraries never materialize all [Song] rows in memory.
+     * Bounded by [SHUFFLE_ALL_SONG_LIMIT].
+     */
+    suspend fun libraryShuffleSource(currentSong: Song): List<Song> {
+        val sortedIds = musicRepository.getSongIdsSorted(
+            SortOption.SongDefaultOrder,
+            StorageFilter.ALL
+        )
+        val selectedIds = withContext(Dispatchers.Default) {
+            QueueUtils.sampleLibraryIds(
+                sortedIds = sortedIds.map(Long::toString),
+                currentSongId = currentSong.id,
+                limit = SHUFFLE_ALL_SONG_LIMIT
+            )
+        }
+        val idsToFetch = selectedIds.filter { it != currentSong.id }
+        val songsById = if (idsToFetch.isEmpty()) {
+            emptyMap()
+        } else {
+            musicRepository.getSongsByIdsOnce(idsToFetch).associateBy { it.id }
+        }
+        return withContext(Dispatchers.Default) {
+            val result = ArrayList<Song>(selectedIds.size)
+            for (id in selectedIds) {
+                if (id == currentSong.id) {
+                    result.add(currentSong)
+                } else {
+                    songsById[id]?.let(result::add)
+                }
+            }
+            result
+        }
+    }
+
+    /**
      * Prepares a list for shuffled playback.
      * 1. Saves original queue, with every entry queued from [playlistId].
-     * 2. Picks a random start song.
+     * 2. Starts with [startSong], or a random song when it is null or not in [songs].
      * 3. Creates a shuffled list starting with that song.
      * Runs the heavy shuffle computation on Default dispatcher to avoid UI stalls.
      */
     suspend fun prepareShuffledQueueSuspending(
         songs: List<Song>,
         startAtZero: Boolean = false,
-        playlistId: String? = null
+        playlistId: String? = null,
+        startSong: Song? = null
     ): Pair<List<Song>, Song>? {
         if (songs.isEmpty()) return null
 
-        val startSong = songs.random()
+        val startIndex = startSong
+            ?.let { start -> songs.indexOfFirst { it.id == start.id } }
+            ?.takeIf { it >= 0 }
+            ?: songs.indices.random()
         setOriginalQueueOrder(songs, List(songs.size) { playlistId })
 
-        val startIndex = songs.indexOfFirst { it.id == startSong.id }.coerceAtLeast(0)
         val shuffledQueue = withContext(Dispatchers.Default) {
             QueueUtils.buildAnchoredShuffleQueueSuspending(songs, startIndex, startAtZero)
         }
-        return Pair(shuffledQueue, startSong)
+        return Pair(shuffledQueue, songs[startIndex])
     }
 }

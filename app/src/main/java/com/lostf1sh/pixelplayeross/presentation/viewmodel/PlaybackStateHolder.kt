@@ -8,7 +8,9 @@ import androidx.media3.common.Player
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
+import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
+import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.shouldRestartCurrentTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -869,9 +871,15 @@ class PlaybackStateHolder @Inject constructor(
         return originalQueue.indexOfFirst { it.id == currentSongId }.takeIf { it >= 0 }
     }
 
+    /**
+     * Turns shuffle on or off. Turning it on mixes the current queue or, with the whole-library
+     * [ShuffleMode], the whole library after the playing song; [updateQueueNameCallback] then
+     * receives the library queue's name.
+     */
     fun toggleShuffle(
         currentSongs: List<Song>,
         currentSong: Song?,
+        updateQueueNameCallback: (String) -> Unit = {},
         updateQueueCallback: (List<Song>) -> Unit
     ) {
         val nowMs = SystemClock.elapsedRealtime()
@@ -888,7 +896,11 @@ class PlaybackStateHolder @Inject constructor(
                     val isCurrentlyShuffled = _stablePlayerState.value.isShuffleEnabled
 
                     if (!isCurrentlyShuffled) {
-                        shuffleQueue(player, currentSongs, currentSong, updateQueueCallback)
+                        if (userPreferencesRepository.shuffleModeFlow.first() == ShuffleMode.WHOLE_LIBRARY) {
+                            shuffleLibrary(player, currentSongs, currentSong, updateQueueNameCallback, updateQueueCallback)
+                        } else {
+                            shuffleQueue(player, currentSongs, currentSong, updateQueueCallback)
+                        }
                     } else {
                         scope?.launch {
                             if (userPreferencesRepository.persistentShuffleEnabledFlow.first()) {
@@ -1019,6 +1031,70 @@ class PlaybackStateHolder @Inject constructor(
         }
 
         updateQueueCallback(shuffledQueue)
+        _stablePlayerState.update { it.copy(isShuffleEnabled = true) }
+        if (wasPlaying && !player.isPlaying) {
+            player.play()
+        }
+
+        scope?.launch {
+            if (userPreferencesRepository.persistentShuffleEnabledFlow.first()) {
+                userPreferencesRepository.setShuffleOn(true)
+            }
+        }
+    }
+
+    /**
+     * Replaces the queue with the whole library in random order after the playing song, which
+     * keeps playing. Library songs are not part of the playlist being left, so none of them
+     * carries a playlist tag; shuffle off restores the library order.
+     */
+    private suspend fun shuffleLibrary(
+        player: Player,
+        currentSongs: List<Song>,
+        currentSong: Song?,
+        updateQueueNameCallback: (String) -> Unit,
+        updateQueueCallback: (List<Song>) -> Unit
+    ) {
+        val currentMediaItem = player.currentMediaItem ?: return
+        val anchor = currentSongs.getOrNull(player.currentMediaItemIndex)
+            ?.takeIf { it.id == currentMediaItem.mediaId }
+            ?: currentSong?.takeIf { it.id == currentMediaItem.mediaId }
+            ?: currentSongs.firstOrNull { it.id == currentMediaItem.mediaId }
+            ?: return
+        val source = try {
+            queueStateHolder.libraryShuffleSource(anchor)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (error: Exception) {
+            Timber.tag(TAG).e(error, "Could not load the library to shuffle")
+            return
+        }
+        val shuffled = withContext(Dispatchers.Default) {
+            QueueUtils.buildAnchoredShuffleQueueSuspending(
+                source,
+                source.indexOfFirst { it.id == anchor.id },
+                startAtZero = true
+            )
+        }
+        val untagged = List<String?>(shuffled.size) { null }
+        val wasPlaying = player.isPlaying
+        val applied = applyQueueAroundCurrent(
+            player = player,
+            newQueue = shuffled,
+            targetIndex = 0,
+            currentMediaItem = currentMediaItem,
+            playlistTags = playlistTagsOf(player),
+            currentPosition = player.currentPosition,
+            newQueueTags = untagged
+        )
+        if (!applied) {
+            Timber.tag(TAG).d("shuffleLibrary: playing entry changed, queue left as it is")
+            return
+        }
+
+        queueStateHolder.setOriginalQueueOrder(source, List(source.size) { null })
+        updateQueueNameCallback(appContext.getString(R.string.shuffle_mode_library_queue_name))
+        updateQueueCallback(shuffled)
         _stablePlayerState.update { it.copy(isShuffleEnabled = true) }
         if (wasPlaying && !player.isPlaying) {
             player.play()

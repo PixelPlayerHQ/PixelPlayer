@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 
 
 @Immutable
@@ -22,6 +23,10 @@ sealed class Screen(val route: String) {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "palette_style_settings?highlightKey=$highlightKey" else "palette_style_settings"
     }
+    object CollageSettings : Screen("collage_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "collage_settings?highlightKey=$highlightKey" else "collage_settings"
+    }
     object Experimental : Screen("experimental_settings?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "experimental_settings?highlightKey=$highlightKey" else "experimental_settings"
@@ -30,9 +35,18 @@ sealed class Screen(val route: String) {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "lyrics_settings?highlightKey=$highlightKey" else "lyrics_settings"
     }
-    object NavBarCrRad : Screen("nav_bar_corner_radius?highlightKey={highlightKey}") {
+    object ShuffleModeSettings : Screen("settings_shuffle_mode")
+    object NavBarStyleSettings : Screen("nav_bar_style_settings?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
-            if (highlightKey != null) "nav_bar_corner_radius?highlightKey=$highlightKey" else "nav_bar_corner_radius"
+            if (highlightKey != null) "nav_bar_style_settings?highlightKey=$highlightKey" else "nav_bar_style_settings"
+    }
+    object NowPlayingSettings : Screen("now_playing_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "now_playing_settings?highlightKey=$highlightKey" else "now_playing_settings"
+    }
+    object BlurSettings : Screen("blur_settings?highlightKey={highlightKey}") {
+        fun createRoute(highlightKey: String? = null) =
+            if (highlightKey != null) "blur_settings?highlightKey=$highlightKey" else "blur_settings"
     }
     object PlaylistDetail : Screen("playlist_detail/{playlistId}") {
         fun createRoute(playlistId: String) = "playlist_detail/$playlistId"
@@ -41,9 +55,10 @@ sealed class Screen(val route: String) {
     object  DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
     object Stats : Screen("stats")
-    object Recap : Screen("recap/{year}") {
-        fun createRoute(year: Int) = "recap/$year"
+    object Recap : Screen("recap/{period}") {
+        fun createRoute(period: RecapPeriod) = "recap/${period.id}"
     }
+    object RecapHub : Screen("recap_hub")
     object Duplicates : Screen("duplicates?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "duplicates?highlightKey=$highlightKey" else "duplicates"

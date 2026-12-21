@@ -4,6 +4,21 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 
 ## [Unreleased]
 
+### Added
+- Android Auto: browse Recently played, Liked Songs, playlists, albums, artists and songs (including Navidrome/Subsonic and Jellyfin), search, and "play …" voice requests. Only Android Auto, car media hosts and system controls can browse the library; other apps keep standard playback controls. See the README for setup on GrapheneOS and other devices where PixelPlayer isn't installed from Google Play.
+- The system media resume card and a headset Play button pick up your last queue after the app was closed.
+- Playlists can have their own equalizer preset: open the playlist's options and choose "Equalizer preset". It plays while the playlist does, and your own equalizer comes back afterwards. The equalizer screen shows when a playlist preset is active and can switch back to your settings.
+- Monthly recaps alongside yearly ones, with a Recaps page that lists every recap. The recap story can hide slides, stop auto-advancing and take its colors from your top song's cover, and you can play or save a mix made from a year's or month's listening.
+- New collage styles for Your Mix: 10 shape styles that never overlap, alongside the original Classic layout. Pick how much the collage moves (Still, Gentle, Lively) and the room between shapes (Snug, Balanced, Airy) with a live preview. Motion stops when system animations are off. Retired patterns switch to the closest new style.
+- Shuffle mode (Settings › Playback): shuffle the current queue or your whole library after the playing song.
+- "This song only" in the playback speed sheet keeps a speed for one song while other songs play at your usual speed.
+- Optional continuous playback from search: playing a search result can queue the rest of your library after the matching songs.
+- Now Playing, Blur and navigation bar style settings pages. Blur settings turn all blur off at once, blur the app behind the player as it opens, and optionally blur the screen behind while navigating. The navigation bar page has a live, real-size preview and applies changes when you tap Apply.
+- A What's New panel opens from the newspaper button on Home and once after an upgrade, with the installed version's release notes and the full changelog.
+- A Smart Mix card on Home opens the mix composer.
+- Song info can clean up a song's title, artist and album (extra spaces, all-caps or all-lowercase names); you review the changes in the editor before saving.
+- Album and artist pages use a side-by-side layout on tablets and unfolded foldables in landscape, and a centred column in portrait. The Shuffle and Play buttons no longer stretch across tablet screens.
+
 ### Changed
 - PixelPlayer continues as one free, open-source Android app (`com.pixel.player`). Install it alongside PixelPlayerOSS, export a `.pxpl` backup and restore it before removing the old app.
 - Both Stable and Alpha now come from PixelPlayer on GitHub. Automatic update checks are opt-in. A channel switch waits for a newer compatible build and never requires uninstalling a signed release.

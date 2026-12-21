@@ -86,7 +86,5 @@
     <string name="recap_share_chooser_title">Chia sẻ bản nhìn lại của bạn</string>
     <string name="recap_share_text">Âm nhạc năm %1$d của tôi, tạo với PixelPlayer</string>
     <string name="recap_share_failed">Không thể tạo ảnh chia sẻ bản nhìn lại</string>
-    <string name="recap_play_top_songs">Phát các bài hát hàng đầu</string>
-    <string name="recap_top_songs_queue_name">Các bài hát hàng đầu năm %1$d</string>
     <string name="recap_replay">Xem lại</string>
 </resources>

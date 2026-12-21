@@ -385,8 +385,9 @@ private fun HeroSubtitleBlock(
 }
 
 private fun Modifier.heroActionGroupSize(): Modifier =
-    fillMaxWidth(0.86f)
-        .widthIn(max = 380.dp)
+    // The cap goes first: fillMaxWidth fixes the width, and a widthIn after it does nothing.
+    widthIn(max = 440.dp)
+        .fillMaxWidth(0.86f)
         .height(HeroSegmentHeight)
 
 /**

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Estilo del collage</string>
+    <string name="collage_settings_styles_section">Estilo</string>
+    <string name="collage_settings_styles_summary">La disposición de las formas en el collage de Tu mezcla.</string>
+    <string name="collage_settings_motion_section">Movimiento</string>
+    <string name="collage_settings_spacing_section">Separación</string>
+    <string name="collage_settings_options_section">Opciones</string>
+    <string name="collage_settings_classic_note">El estilo clásico mantiene su diseño fijo, así que la separación solo se aplica a los estilos de formas.</string>
+    <string name="collage_settings_note">Las formas nunca se tocan, y un toque solo reproduce la canción de la forma que tocas.</string>
+
+    <string name="collage_style_classic">Clásico</string>
+    <string name="collage_style_cookie_garden">Jardín de galletas</string>
+    <string name="collage_style_orbit">Órbita</string>
+    <string name="collage_style_pyramid">Pirámide</string>
+    <string name="collage_style_playground">Parque de juegos</string>
+    <string name="collage_style_cascade">Cascada</string>
+    <string name="collage_style_gallery">Galería</string>
+    <string name="collage_style_confetti">Confeti</string>
+    <string name="collage_style_shapeshift">Metamorfosis</string>
+    <string name="collage_style_flux">Flujo</string>
+    <string name="collage_style_seesaw">Balancín</string>
+
+    <string name="collage_motion_still">Quieto</string>
+    <string name="collage_motion_gentle">Suave</string>
+    <string name="collage_motion_lively">Animado</string>
+    <string name="collage_motion_summary">Las formas redondas giran, otras se mecen, respiran o se transforman, y Flujo y Balancín redimensionan su cuadrícula al moverse. Se pausa cuando la app está en segundo plano y se queda quieto mientras las animaciones del sistema están desactivadas.</string>
+
+    <string name="collage_spacing_snug">Ajustada</string>
+    <string name="collage_spacing_balanced">Equilibrada</string>
+    <string name="collage_spacing_airy">Amplia</string>
+    <string name="collage_spacing_summary">Cuánto espacio hay entre las formas.</string>
+</resources>

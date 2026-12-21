@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.RemoveCircleOutline
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
@@ -166,6 +167,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
+import com.lostf1sh.pixelplayeross.presentation.components.PlaylistEqSheet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
@@ -218,6 +220,7 @@ fun PlaylistDetailScreen(
     val setDefaultTransitionLabel = stringResource(R.string.presentation_batch_b_set_default_transition)
     val exportPlaylistLabel = stringResource(R.string.presentation_batch_b_export_playlist)
     val downloadPlaylistLabel = stringResource(R.string.cloud_playlist_download)
+    val playlistEqPresetLabel = stringResource(R.string.playlist_action_eq_preset)
     val deletePlaylistConfirmTitle = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_title)
     val deletePlaylistConfirmBody = stringResource(R.string.presentation_batch_b_delete_playlist_confirm_body)
     val sortSheetTitle = stringResource(R.string.presentation_batch_b_sort_songs)
@@ -242,6 +245,7 @@ fun PlaylistDetailScreen(
     var isRemoveModeEnabled by remember { mutableStateOf(false) }
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     var showPlaylistOptionsSheet by remember { mutableStateOf(false) }
+    var showPlaylistEqSheet by remember { mutableStateOf(false) }
     var showEditPlaylistDialog by remember { mutableStateOf(false) }
     var showDeleteConfirmation by remember { mutableStateOf(false) }
 
@@ -1003,7 +1007,7 @@ fun PlaylistDetailScreen(
                     }
                 }
                 // One segmented group: 4dp apart, only the group's outer corners round.
-                val optionCount = if (cloudSongsInPlaylist.isNotEmpty()) 5 else 4
+                val optionCount = if (cloudSongsInPlaylist.isNotEmpty()) 6 else 5
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1037,11 +1041,20 @@ fun PlaylistDetailScreen(
                             navController.navigateSafely(Screen.EditTransition.createRoute(playlistId))
                         }
                     )
+                    PlaylistActionItem(
+                        icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
+                        label = playlistEqPresetLabel,
+                        shape = getSegmentedItemShape(3, optionCount),
+                        onClick = {
+                            showPlaylistOptionsSheet = false
+                            showPlaylistEqSheet = true
+                        }
+                    )
                     if (cloudSongsInPlaylist.isNotEmpty()) {
                         PlaylistActionItem(
                             icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
                             label = downloadPlaylistLabel,
-                            shape = getSegmentedItemShape(3, optionCount),
+                            shape = getSegmentedItemShape(4, optionCount),
                             onClick = {
                                 showPlaylistOptionsSheet = false
                                 cloudDownloadsViewModel.downloadSelected(cloudSongsInPlaylist)
@@ -1074,6 +1087,14 @@ fun PlaylistDetailScreen(
         }
     }
     
+    if (showPlaylistEqSheet && !isFolderPlaylist) {
+        PlaylistEqSheet(
+            playlistId = playlistId,
+            playlistName = currentPlaylist?.name,
+            onDismiss = { showPlaylistEqSheet = false }
+        )
+    }
+
     if (showEditPlaylistDialog && currentPlaylist != null) {
         val initialShapeType = try {
             currentPlaylist.coverShapeType?.let { PlaylistShapeType.valueOf(it) } ?: PlaylistShapeType.Circle

@@ -460,18 +460,18 @@ class PlaybackStatsRepository @Inject constructor(
     }
 
     /**
-     * The recap of calendar [year] as of [nowMillis], or null when that year has not started.
-     * Its summary is aggregated exactly like the Stats year view, so both screens agree.
+     * The recap of [period] as of [nowMillis], or null when that period has not started. Its
+     * summary is aggregated exactly like the Stats year or month view, so both screens agree.
      */
     suspend fun loadRecap(
-        year: Int,
+        period: RecapPeriod,
         songs: List<Song>,
         nowMillis: Long = System.currentTimeMillis()
     ): ListeningRecap? {
         val allEvents = withContext(Dispatchers.IO) { readEvents() }
         return withContext(Dispatchers.Default) {
             buildRecapFromEvents(
-                year = year,
+                period = period,
                 songs = songs,
                 nowMillis = nowMillis,
                 allEvents = allEvents,
@@ -480,26 +480,43 @@ class PlaybackStatsRepository @Inject constructor(
         }
     }
 
-    /** Listened time per local calendar year across the whole history, oldest year first. */
-    suspend fun loadRecapYearTotals(): List<RecapYearTotal> {
+    /** Distinct song ids played within [period], without materializing the full library. */
+    suspend fun loadRecapSongIds(
+        period: RecapPeriod,
+        nowMillis: Long = System.currentTimeMillis()
+    ): List<String> {
         val allEvents = withContext(Dispatchers.IO) { readEvents() }
         return withContext(Dispatchers.Default) {
-            recapYearTotals(allEvents, ZoneId.systemDefault())
+            val bounds = recapBounds(period, ZoneId.systemDefault(), nowMillis) ?: return@withContext emptyList()
+            clipEvents(allEvents, lowerBound = bounds.startMillis, upperBound = bounds.endMillis)
+                .mapTo(LinkedHashSet()) { it.songId }
+                .toList()
+        }
+    }
+
+    /** Listened time per recap period of [cadence] across the whole history, oldest first. */
+    suspend fun loadRecapTotals(cadence: RecapCadence): List<RecapPeriodTotal> {
+        val allEvents = withContext(Dispatchers.IO) { readEvents() }
+        return withContext(Dispatchers.Default) {
+            recapTotals(allEvents, cadence, ZoneId.systemDefault())
         }
     }
 
     internal fun buildRecapFromEvents(
-        year: Int,
+        period: RecapPeriod,
         songs: List<Song>,
         nowMillis: Long,
         allEvents: List<PlaybackEvent>,
         zoneId: ZoneId = ZoneId.systemDefault()
     ): ListeningRecap? {
-        val bounds = recapYearBounds(year, zoneId, nowMillis) ?: return null
-        // With "now" at the recap's end, the year range is exactly this calendar year,
-        // twelve month buckets included.
+        val bounds = recapBounds(period, zoneId, nowMillis) ?: return null
+        // With "now" at the recap's end, the year or month range is exactly this calendar
+        // period; a year comes with its twelve month buckets.
         val summary = buildSummaryFromEvents(
-            range = StatsTimeRange.YEAR,
+            range = when (period) {
+                is RecapPeriod.Year -> StatsTimeRange.YEAR
+                is RecapPeriod.Month -> StatsTimeRange.MONTH
+            },
             songs = songs,
             nowMillis = bounds.endMillis,
             allEvents = allEvents,
@@ -562,13 +579,13 @@ class PlaybackStatsRepository @Inject constructor(
         val decade = dominantDecade(listenedMsByReleaseYear, listenedMsBySong.values.sum())
 
         return ListeningRecap(
-            year = year,
-            isYearComplete = bounds.isYearComplete,
+            period = period,
+            isComplete = bounds.isComplete,
             summary = summary,
             daysInRange = bounds.daysInRange,
             uniqueArtists = uniqueArtists,
             uniqueAlbums = uniqueAlbums,
-            monthlyDurationsMs = summary.timeline.map { it.totalDurationMs },
+            monthlyDurationsMs = if (period is RecapPeriod.Year) summary.timeline.map { it.totalDurationMs } else emptyList(),
             hourlyDurationsMs = hourly.toList(),
             personality = classifyPersonality(hourly),
             favoriteDayOfWeek = favoriteDayOfWeek,
@@ -581,30 +598,33 @@ class PlaybackStatsRepository @Inject constructor(
     }
 
     /**
-     * Listened time per local calendar year, oldest first. Overlapping events count once, and
-     * a play running past midnight on New Year's Eve is split between both years.
+     * Listened time per local calendar year or month (by [cadence]), oldest first. Overlapping
+     * events count once, and a play running past midnight into a new period is split between
+     * both.
      */
-    internal fun recapYearTotals(
+    internal fun recapTotals(
         allEvents: List<PlaybackEvent>,
+        cadence: RecapCadence,
         zoneId: ZoneId = ZoneId.systemDefault()
-    ): List<RecapYearTotal> {
+    ): List<RecapPeriodTotal> {
         val spans = mergeSpans(
             allEvents
                 .map { PlaybackSpan(it.startMillis(), it.endMillis()) }
                 .filter { it.durationMs > 0L }
         )
-        val totals = sortedMapOf<Int, Long>()
+        val totals = LinkedHashMap<RecapPeriod, Long>()
         spans.forEach { span ->
             var cursor = span.startMillis
             while (cursor < span.endMillis) {
-                val year = Instant.ofEpochMilli(cursor).atZone(zoneId).year
-                val nextYearStart = LocalDate.of(year + 1, 1, 1).atStartOfDay(zoneId).toInstant().toEpochMilli()
-                val sliceEnd = min(span.endMillis, nextYearStart)
-                totals[year] = (totals[year] ?: 0L) + (sliceEnd - cursor)
+                val period = RecapPeriod.containing(Instant.ofEpochMilli(cursor).atZone(zoneId).toLocalDate(), cadence)
+                val nextStart = period.nextFirstDay.atStartOfDay(zoneId).toInstant().toEpochMilli()
+                val sliceEnd = min(span.endMillis, nextStart)
+                totals[period] = (totals[period] ?: 0L) + (sliceEnd - cursor)
                 cursor = sliceEnd
             }
         }
-        return totals.map { (year, listenedMs) -> RecapYearTotal(year = year, listenedMs = listenedMs) }
+        // Merged spans are sorted, so periods were met in order.
+        return totals.map { (period, listenedMs) -> RecapPeriodTotal(period = period, listenedMs = listenedMs) }
     }
 
     suspend fun exportEventsForBackup(): List<PlaybackEvent> = withContext(Dispatchers.IO) {

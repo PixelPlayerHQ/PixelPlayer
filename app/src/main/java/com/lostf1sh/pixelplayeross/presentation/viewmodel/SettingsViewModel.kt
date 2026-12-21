@@ -17,7 +17,9 @@ import com.lostf1sh.pixelplayeross.data.backup.model.ValidationError
 import com.lostf1sh.pixelplayeross.data.model.AudioOutputMode
 import com.lostf1sh.pixelplayeross.data.preferences.AppLanguage
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
+import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.data.preferences.ShuffleMode
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
 import com.lostf1sh.pixelplayeross.data.preferences.SwipeToQueueAction
@@ -33,7 +35,9 @@ import com.lostf1sh.pixelplayeross.utils.FolderArtworkSettingsCoordinator
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtQuality
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtColorAccuracy
 import com.lostf1sh.pixelplayeross.data.preferences.AlbumArtPaletteStyle
+import com.lostf1sh.pixelplayeross.data.preferences.CollageMotion
 import com.lostf1sh.pixelplayeross.data.preferences.CollagePattern
+import com.lostf1sh.pixelplayeross.data.preferences.CollageSpacing
 import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.LyricsRepository
@@ -72,6 +76,7 @@ data class SettingsUiState(
     val globalNowPlayingThemeEnabled: Boolean = false,
     val themePreset: String = ThemePreset.DEFAULT,
     val interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
+    val blurPreferences: BlurPreferences = BlurPreferences(),
     val playerThemePreference: String = ThemePreference.ALBUM_ART,
     val albumArtPaletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default,
     val albumArtColorAccuracy: Int = AlbumArtColorAccuracy.DEFAULT,
@@ -93,6 +98,8 @@ data class SettingsUiState(
     val bitPerfectUsbOutputSupported: Boolean = false,
     val crossfadeDuration: Int = 2000,
     val persistentShuffleEnabled: Boolean = false,
+    val shuffleMode: ShuffleMode = ShuffleMode.CURRENT_QUEUE,
+    val searchContinuousPlayback: Boolean = false,
     val folderBackGestureNavigation: Boolean = true,
     val lyricsSourcePreference: LyricsSourcePreference = LyricsSourcePreference.EMBEDDED_FIRST,
     val autoScanLrcFiles: Boolean = false,
@@ -131,6 +138,8 @@ data class SettingsUiState(
     val wrongBackupPassword: Boolean = false,
     val collagePattern: CollagePattern = CollagePattern.default,
     val collageAutoRotate: Boolean = false,
+    val collageMotion: CollageMotion = CollageMotion.default,
+    val collageSpacing: CollageSpacing = CollageSpacing.default,
     val minSongDuration: Int = 10000,
     val minTracksPerAlbum: Int = 1,
     val groupLocalAlbumsByTitle: Boolean = false,
@@ -271,6 +280,18 @@ class SettingsViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
+            userPreferencesRepository.collageMotionFlow.collect { motion ->
+                _uiState.update { it.copy(collageMotion = motion) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.collageSpacingFlow.collect { spacing ->
+                _uiState.update { it.copy(collageSpacing = spacing) }
+            }
+        }
+
+        viewModelScope.launch {
             themePreferencesRepository.themePresetFlow.collect { preset ->
                 _uiState.update { it.copy(themePreset = preset) }
             }
@@ -279,6 +300,11 @@ class SettingsViewModel @Inject constructor(
             themePreferencesRepository.interfaceAppearanceFlow.collect { appearance ->
                 _uiState.update { it.copy(interfaceAppearance = appearance) }
             }
+        }
+        viewModelScope.launch {
+            themePreferencesRepository.blurPreferencesFlow
+                .distinctUntilChanged()
+                .collect { blur -> _uiState.update { it.copy(blurPreferences = blur) } }
         }
     }
 
@@ -414,6 +440,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.smartCrossfadeEnabledFlow.collect { enabled ->
                 _uiState.update { it.copy(smartCrossfadeEnabled = enabled) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.shuffleModeFlow.collect { mode ->
+                _uiState.update { it.copy(shuffleMode = mode) }
+            }
+        }
+
+        viewModelScope.launch {
+            userPreferencesRepository.searchContinuousPlaybackFlow.collect { enabled ->
+                _uiState.update { it.copy(searchContinuousPlayback = enabled) }
             }
         }
 
@@ -664,6 +702,18 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { themePreferencesRepository.setInterfaceScale(scalePercent) }
     }
 
+    fun setBlurEnabled(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setBlurEnabled(enabled) }
+    }
+
+    fun setPlayerExpansionBlur(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setPlayerExpansionBlur(enabled) }
+    }
+
+    fun setNavigationBlur(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setNavigationBlur(enabled) }
+    }
+
     fun setAlbumArtPaletteStyle(style: AlbumArtPaletteStyle) {
         viewModelScope.launch {
             themePreferencesRepository.setAlbumArtPaletteStyle(style)
@@ -700,6 +750,18 @@ class SettingsViewModel @Inject constructor(
     fun setCollageAutoRotate(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setCollageAutoRotate(enabled)
+        }
+    }
+
+    fun setCollageMotion(motion: CollageMotion) {
+        viewModelScope.launch {
+            userPreferencesRepository.setCollageMotion(motion)
+        }
+    }
+
+    fun setCollageSpacing(spacing: CollageSpacing) {
+        viewModelScope.launch {
+            userPreferencesRepository.setCollageSpacing(spacing)
         }
     }
 
@@ -823,6 +885,18 @@ class SettingsViewModel @Inject constructor(
     fun setPersistentShuffleEnabled(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setPersistentShuffleEnabled(enabled)
+        }
+    }
+
+    fun setShuffleMode(mode: ShuffleMode) {
+        viewModelScope.launch {
+            userPreferencesRepository.setShuffleMode(mode)
+        }
+    }
+
+    fun setSearchContinuousPlayback(enabled: Boolean) {
+        viewModelScope.launch {
+            userPreferencesRepository.setSearchContinuousPlayback(enabled)
         }
     }
 

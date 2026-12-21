@@ -3,6 +3,7 @@ package com.lostf1sh.pixelplayeross.data.backup.module
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupSection
+import com.lostf1sh.pixelplayeross.data.preferences.EqualizerPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.di.BackupGson
@@ -46,7 +47,8 @@ class EqualizerModuleHandler @Inject constructor(
     companion object {
         val EQUALIZER_KEYS = setOf(
             "custom_presets_json",
-            "pinned_presets_json"
+            "pinned_presets_json",
+            EqualizerPreferencesRepository.PLAYLIST_EQ_PRESETS_KEY
         )
     }
 }

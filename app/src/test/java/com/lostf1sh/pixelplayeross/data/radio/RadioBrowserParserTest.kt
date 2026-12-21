@@ -113,10 +113,13 @@ class RadioBrowserParserTest {
     }
 
     @Test
-    fun `tags skip blank names`() {
-        val tags = RadioBrowserParser.tags("""[{"name":"pop","stationcount":5000},{"name":" ","stationcount":3}]""")
+    fun `genre chips skip blank names, places and filler words`() {
+        val tags = RadioBrowserParser.tags(
+            """[{"name":"pop","stationcount":5000},{"name":"USA","stationcount":4000},
+               {"name":"music","stationcount":3500},{"name":" ","stationcount":3},{"name":"Jazz","stationcount":900}]"""
+        )
 
-        assertThat(tags).containsExactly(RadioTag("pop", 5000))
+        assertThat(tags).containsExactly(RadioTag("pop", 5000), RadioTag("jazz", 900)).inOrder()
     }
 
     @Test

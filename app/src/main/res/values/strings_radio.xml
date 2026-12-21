@@ -40,7 +40,7 @@
     <string name="radio_detail_language">Language</string>
     <string name="radio_detail_format">Stream</string>
     <string name="radio_detail_votes">Votes</string>
-    <string name="radio_detail_listeners">Plays</string>
+    <string name="radio_detail_listeners">Plays today</string>
 
     <string name="radio_attribution">Station directory by Radio Browser (radio-browser.info), a free community project.</string>
 </resources>

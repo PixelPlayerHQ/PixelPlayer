@@ -144,16 +144,11 @@
     <string name="dash_quick_actions_jellyfin_subtitle">Gestiona la conexión a tu servidor Jellyfin.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Gestiona Navidrome, Airsonic y otros servidores compatibles con Subsonic.</string>
     <string name="dash_song_count">%1$d canciones</string>
-    <string name="dash_status_fetching_albums">Obteniendo lista de álbumes…</string>
     <string name="dash_status_fetching_playlists">Obteniendo listas…</string>
-    <string name="dash_status_fetching_songs_from_format">Obteniendo canciones de %1$s…</string>
     <string name="dash_status_library_sync_complete">Sincronización de la biblioteca completada</string>
-    <string name="dash_status_no_songs_found">No se encontraron canciones en la biblioteca</string>
-    <string name="dash_status_saving_songs_format">Guardando %1$d canciones en la base de datos…</string>
     <string name="dash_status_sync_complete">Sincronización completada</string>
     <string name="dash_status_syncing">Sincronizando</string>
     <string name="dash_status_syncing_library">Sincronizando biblioteca…</string>
-    <string name="dash_status_syncing_playlist_format">Sincronizando lista: %1$s</string>
     <string name="dash_status_updating_local">Actualizando biblioteca local…</string>
     <string name="dash_title_playlists">Listas</string>
     <string name="delimiter_add_title">Añadir nuevo delimitador</string>

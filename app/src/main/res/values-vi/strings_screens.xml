@@ -262,13 +262,8 @@
     <string name="dash_action_disconnect">Ngắt kết nối</string>
     <string name="dash_status_syncing_library">Đang đồng bộ thư viện…</string>
     <string name="dash_status_fetching_playlists">Đang lấy danh sách phát…</string>
-    <string name="dash_status_syncing_playlist_format">Đang đồng bộ "%1$s"…</string>
     <string name="dash_status_updating_local">Đang cập nhật cơ sở dữ liệu cục bộ…</string>
     <string name="dash_status_sync_complete">Đồng bộ hoàn tất!</string>
-    <string name="dash_status_fetching_albums">Đang lấy album…</string>
-    <string name="dash_status_fetching_songs_from_format">Đang lấy bài hát từ %1$s…</string>
-    <string name="dash_status_saving_songs_format">Đang lưu %1$d bài hát…</string>
-    <string name="dash_status_no_songs_found">Không tìm thấy bài hát nào trên máy chủ</string>
     <string name="dash_status_library_sync_complete">Đồng bộ thư viện hoàn tất</string>
     <string name="dash_song_count">%1$d bài hát</string>
     <string name="cd_sync">Đồng bộ</string>

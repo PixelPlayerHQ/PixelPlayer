@@ -144,16 +144,11 @@
     <string name="dash_quick_actions_jellyfin_subtitle">Jellyfin sunucu bağlantınızı yönetin.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Navidrome, Airsonic ve diğer Subsonic uyumlu sunucuları yönetin.</string>
     <string name="dash_song_count">%1$d şarkı</string>
-    <string name="dash_status_fetching_albums">Albüm listesi getiriliyor…</string>
     <string name="dash_status_fetching_playlists">Çalma listeleri getiriliyor…</string>
-    <string name="dash_status_fetching_songs_from_format">%1$s kaynağından şarkılar getiriliyor…</string>
     <string name="dash_status_library_sync_complete">Kitaplık senkronizasyonu tamamlandı</string>
-    <string name="dash_status_no_songs_found">Kitaplık şarkısı bulunamadı</string>
-    <string name="dash_status_saving_songs_format">%1$d şarkı veritabanına kaydediliyor…</string>
     <string name="dash_status_sync_complete">Senkronizasyon tamamlandı</string>
     <string name="dash_status_syncing">Senkronize ediliyor</string>
     <string name="dash_status_syncing_library">Kitaplık senkronize ediliyor…</string>
-    <string name="dash_status_syncing_playlist_format">Çalma listesi senkronize ediliyor: %1$s</string>
     <string name="dash_status_updating_local">Yerel kitaplık güncelleniyor…</string>
     <string name="dash_title_playlists">Çalma listeleri</string>
     <string name="delimiter_add_title">Yeni Sınırlayıcı Ekle</string>

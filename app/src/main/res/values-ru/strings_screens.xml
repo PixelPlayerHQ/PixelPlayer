@@ -150,16 +150,11 @@
     <string name="dash_quick_actions_jellyfin_subtitle">Управление подключением к серверу Jellyfin.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Управляйте серверами Navidrome, Airsonic и другими совместимыми с Subsonic.</string>
     <string name="dash_song_count">%1$d песен</string>
-    <string name="dash_status_fetching_albums">Получение списка альбомов…</string>
     <string name="dash_status_fetching_playlists">Получение плейлистов…</string>
-    <string name="dash_status_fetching_songs_from_format">Получение песен из %1$s…</string>
     <string name="dash_status_library_sync_complete">Синхронизация медиатеки завершена</string>
-    <string name="dash_status_no_songs_found">Песни в медиатеке не найдены</string>
-    <string name="dash_status_saving_songs_format">Сохранение %1$d песен в базу данных…</string>
     <string name="dash_status_sync_complete">Синхронизация завершена</string>
     <string name="dash_status_syncing">Синхронизация</string>
     <string name="dash_status_syncing_library">Синхронизация медиатеки…</string>
-    <string name="dash_status_syncing_playlist_format">Синхронизация плейлиста: %1$s</string>
     <string name="dash_status_updating_local">Обновление локальной медиатеки…</string>
     <string name="dash_title_playlists">Плейлисты</string>
     <string name="delimiter_add_title">Добавить разделитель</string>

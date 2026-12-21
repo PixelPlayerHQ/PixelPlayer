@@ -16,7 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.lostf1sh.pixelplayeross.R
@@ -102,7 +102,7 @@ fun NavidromeServerSummary(
     capabilities: ServerCapabilities?,
     modifier: Modifier = Modifier
 ) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     val label = remember(capabilities, resources) { capabilities?.let { subsonicServerLabel(it, resources) } }
     val features = remember(capabilities, resources) {
         capabilities?.let { subsonicFeatureSummary(it, resources) } ?: resources.getString(R.string.subsonic_server_unknown)

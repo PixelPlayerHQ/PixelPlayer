@@ -24,7 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -72,7 +72,7 @@ fun NavidromePlayQueueCard(
 ) {
     val isSaveEnabled by viewModel.isSaveEnabled.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val resources = LocalResources.current
     Card(
         modifier = modifier
             .fillMaxWidth()
@@ -103,7 +103,7 @@ fun NavidromePlayQueueCard(
             FilledTonalButton(
                 onClick = {
                     viewModel.continueFromServer { queue ->
-                        playerViewModel.playServerQueue(queue, context.getString(R.string.subsonic_play_queue_source))
+                        playerViewModel.playServerQueue(queue, resources.getString(R.string.subsonic_play_queue_source))
                     }
                 },
                 enabled = !isLoading,

@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.navidrome
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.favorites.CloudFavoriteSync
@@ -146,7 +147,7 @@ class NavidromeFavoriteSync(
         val accountKey = currentAccountKey() ?: return
         // Every choice starts from scratch: the next sync is a first link in the chosen mode.
         engine.resetStoredState()
-        prefs.edit().putString(choiceKey(accountKey), choice.name).apply()
+        prefs.edit { putString(choiceKey(accountKey), choice.name) }
         _state.value = readState()
     }
 

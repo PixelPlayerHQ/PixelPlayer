@@ -247,13 +247,8 @@
     <string name="dash_action_disconnect">Odpojiť</string>
     <string name="dash_status_syncing_library">Knižnica sa synchronizuje…</string>
     <string name="dash_status_fetching_playlists">Načítavajú sa zoznamy skladieb…</string>
-    <string name="dash_status_syncing_playlist_format">Synchronizuje sa zoznam skladieb: %1$s</string>
     <string name="dash_status_updating_local">Aktualizuje sa miestna knižnica…</string>
     <string name="dash_status_sync_complete">Synchronizácia je hotová</string>
-    <string name="dash_status_fetching_albums">Načítava sa zoznam albumov…</string>
-    <string name="dash_status_fetching_songs_from_format">Načítavajú sa skladby z %1$s…</string>
-    <string name="dash_status_saving_songs_format">Skladby sa ukladajú do databázy (počet: %1$d)…</string>
-    <string name="dash_status_no_songs_found">V knižnici sa nenašli žiadne skladby</string>
     <string name="dash_status_library_sync_complete">Synchronizácia knižnice je hotová</string>
     <string name="dash_song_count">Počet skladieb: %1$d</string>
     <string name="cd_sync">Synchronizovať</string>

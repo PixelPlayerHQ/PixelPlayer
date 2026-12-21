@@ -69,6 +69,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -131,6 +132,7 @@ fun NavidromeLoginScreen(
     onClose: () -> Unit
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val loginState by viewModel.state.collectAsStateWithLifecycle()
     val form by viewModel.form.collectAsStateWithLifecycle()
     val usesApiKey = form.authMethod == NavidromeAuthMethod.API_KEY
@@ -179,7 +181,7 @@ fun NavidromeLoginScreen(
             }
             is NavidromeLoginState.Error -> {
                 snackbarHostState.showSnackbar(
-                    message = state.error.toMessage(context.resources),
+                    message = state.error.toMessage(resources),
                     duration = if (state.error.isCredentialRejection) SnackbarDuration.Long else SnackbarDuration.Short
                 )
                 viewModel.clearError()
@@ -554,7 +556,7 @@ private fun ServerProbeStatus(
     probe: NavidromeServerProbeState,
     modifier: Modifier = Modifier
 ) {
-    val resources = LocalContext.current.resources
+    val resources = LocalResources.current
     when (probe) {
         NavidromeServerProbeState.Idle -> Unit
         NavidromeServerProbeState.Probing -> Row(

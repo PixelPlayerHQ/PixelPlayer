@@ -141,16 +141,11 @@
     <string name="dash_quick_actions_jellyfin_subtitle">Jellyfin 서버 연결을 관리합니다.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Navidrome, Airsonic 및 기타 Subsonic 호환 서버를 관리합니다.</string>
     <string name="dash_song_count">곡 %1$d개</string>
-    <string name="dash_status_fetching_albums">앨범 목록 가져오는 중…</string>
     <string name="dash_status_fetching_playlists">플레이리스트를 가져오는 중…</string>
-    <string name="dash_status_fetching_songs_from_format">%1$s에서 곡 가져오는 중…</string>
     <string name="dash_status_library_sync_complete">라이브러리 동기화 완료</string>
-    <string name="dash_status_no_songs_found">라이브러리 곡을 찾을 수 없음</string>
-    <string name="dash_status_saving_songs_format">%1$d곡을 데이터베이스에 저장하는 중…</string>
     <string name="dash_status_sync_complete">동기화 완료</string>
     <string name="dash_status_syncing">동기화 중</string>
     <string name="dash_status_syncing_library">라이브러리 동기화 중…</string>
-    <string name="dash_status_syncing_playlist_format">플레이리스트 동기화 중: %1$s</string>
     <string name="dash_status_updating_local">로컬 라이브러리 업데이트 중…</string>
     <string name="dash_title_playlists">플레이리스트</string>
     <string name="delimiter_add_title">새 구분 기호 추가</string>

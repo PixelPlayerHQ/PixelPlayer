@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.favorites
 
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.FavoritesEntity
 import kotlinx.coroutines.CancellationException
@@ -187,7 +188,7 @@ class CloudFavoriteSync(
         inFlight.clear()
         syncMutex.withLock {
             val accountKey = currentAccountKey() ?: return@withLock
-            removeStoredState(prefs.edit(), accountKey).apply()
+            prefs.edit { removeStoredState(this, accountKey) }
         }
     }
 
@@ -415,7 +416,7 @@ class CloudFavoriteSync(
         val prefix = keyPrefix(accountKey)
         val storedAccount = prefs.getString(prefix + KEY_ACCOUNT, null)
         if (storedAccount != null && storedAccount != accountKey) {
-            removeStoredState(prefs.edit(), accountKey).apply()
+            prefs.edit { removeStoredState(this, accountKey) }
         }
         return StoredState(
             pendingAdds = prefs.getStringSet(prefix + KEY_PENDING_ADDS, null).orEmpty().toMutableSet(),

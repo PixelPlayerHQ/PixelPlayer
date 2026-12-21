@@ -318,11 +318,17 @@
     <string name="presentation_batch_g_stats_habit_sessions_per_day">Oturum/gün</string>
     <string name="presentation_batch_g_stats_hero_listening">Dinleme</string>
     <string name="presentation_batch_g_stats_hero_plays">Çalma</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d çalma</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="one">%1$d çalma</item>
+        <item quantity="other">%1$d çalma</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Günlük ort.</string>
     <string name="presentation_batch_g_stats_overview_title">Dinleme istatistikleri</string>
     <string name="presentation_batch_g_stats_overview_top_track">En iyi parça</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d çalma</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="one">%1$s • %2$d çalma</item>
+        <item quantity="other">%1$s • %2$d çalma</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_total_plays">Toplam çalma</string>
     <string name="presentation_batch_g_stats_peak_segment">Zirve segment</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>

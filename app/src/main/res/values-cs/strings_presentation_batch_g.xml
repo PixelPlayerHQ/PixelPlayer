@@ -22,7 +22,12 @@
     <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Počet dokončených poslechů v jednotlivých úsecích.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Průměrná délka poslechu</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Průměrná délka poslechu v jednotlivých úsecích.</string>
-    <string name="presentation_batch_g_stats_n_plays">Počet přehrání: %1$d</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="one">Počet přehrání: %1$d</item>
+        <item quantity="few">Počet přehrání: %1$d</item>
+        <item quantity="many">Počet přehrání: %1$d</item>
+        <item quantity="other">Počet přehrání: %1$d</item>
+    </plurals>
     <string name="presentation_batch_g_stats_section_listening_timeline">Časová osa poslechu</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Zatím nejsou údaje o poslechu</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Začněte přehrávat hudbu a vytvoří se vaše časová osa poslechu</string>
@@ -215,7 +220,12 @@
     <string name="presentation_batch_g_stats_overview_total_plays">Celkový počet přehrání</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Průměr za den</string>
     <string name="presentation_batch_g_stats_overview_top_track">Nejhranější skladba</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • přehráno %2$d×</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="one">%1$s • přehráno %2$d×</item>
+        <item quantity="few">%1$s • přehráno %2$d×</item>
+        <item quantity="many">%1$s • přehráno %2$d×</item>
+        <item quantity="other">%1$s • přehráno %2$d×</item>
+    </plurals>
     <string name="presentation_batch_g_recently_played_title">Nedávno přehrané</string>
     <string name="presentation_batch_g_lyrics_offset_minus_half">−0,5</string>
     <string name="presentation_batch_g_lyrics_offset_minus_point_one">−0,1</string>

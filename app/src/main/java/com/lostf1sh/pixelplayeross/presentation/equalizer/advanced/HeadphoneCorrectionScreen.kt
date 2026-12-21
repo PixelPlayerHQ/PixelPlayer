@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -187,8 +188,9 @@ private fun ActiveProfileCard(
                 Text(
                     text = if (profile != null) {
                         stringResource(R.string.headphone_correction_profile_source, profile.source, profile.rig) + "\n" +
-                            stringResource(
-                                R.string.headphone_correction_profile_details,
+                            pluralStringResource(
+                                R.plurals.headphone_correction_profile_details,
+                                profile.filters.size,
                                 formatDb(profile.preampDb),
                                 profile.filters.size,
                             )

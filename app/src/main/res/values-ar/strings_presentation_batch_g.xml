@@ -318,11 +318,25 @@
     <string name="presentation_batch_g_stats_habit_sessions_per_day">جلسة/يوم</string>
     <string name="presentation_batch_g_stats_hero_listening">الاستماع</string>
     <string name="presentation_batch_g_stats_hero_plays">مرات التشغيل</string>
-    <string name="presentation_batch_g_stats_n_plays">%1$d تشغيل</string>
+    <plurals name="presentation_batch_g_stats_n_plays">
+        <item quantity="zero">%1$d تشغيل</item>
+        <item quantity="one">%1$d تشغيل</item>
+        <item quantity="two">%1$d تشغيل</item>
+        <item quantity="few">%1$d تشغيل</item>
+        <item quantity="many">%1$d تشغيل</item>
+        <item quantity="other">%1$d تشغيل</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">المعدل يومياً</string>
     <string name="presentation_batch_g_stats_overview_title">إحصائيات الاستماع</string>
     <string name="presentation_batch_g_stats_overview_top_track">المسار الأعلى</string>
-    <string name="presentation_batch_g_stats_overview_top_track_line">%1$s • %2$d تشغيل</string>
+    <plurals name="presentation_batch_g_stats_overview_top_track_line">
+        <item quantity="zero">%1$s • %2$d تشغيل</item>
+        <item quantity="one">%1$s • %2$d تشغيل</item>
+        <item quantity="two">%1$s • %2$d تشغيل</item>
+        <item quantity="few">%1$s • %2$d تشغيل</item>
+        <item quantity="many">%1$s • %2$d تشغيل</item>
+        <item quantity="other">%1$s • %2$d تشغيل</item>
+    </plurals>
     <string name="presentation_batch_g_stats_overview_total_plays">إجمالي التشغيل</string>
     <string name="presentation_batch_g_stats_peak_segment">شريحة الذروة</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>

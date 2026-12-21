@@ -65,6 +65,14 @@ internal object RemoteArtworkCache {
     var legacyNavidromePartition: String? = null
 
     /**
+     * Finds [legacyNavidromePartition] while the accounts are still opening, set by
+     * [com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountsLoader]. May wait for them, so
+     * it is called without holding any lock; it answers null rather than wait on the main thread.
+     */
+    @Volatile
+    var findLegacyNavidromePartition: (() -> String?)? = null
+
+    /**
      * Name of the file the [scheme] fetcher caches cover [coverId] at [sizePx] in. Navidrome covers
      * are cached per account ([partition]): another server can use the same cover id for another image.
      */
@@ -97,7 +105,7 @@ internal object RemoteArtworkCache {
             val ref = NavidromeCoverUri.parse(rawArtworkUri) ?: return null
             // Hosts with user info or a port would not match the id the fetcher reads.
             if (ref.accountId == null && ref.coverArtId.any { it == '@' || it == ':' || it == '\\' }) return null
-            val partition = ref.accountId ?: legacyNavidromePartition
+            val partition = ref.accountId ?: legacyNavidromePartition ?: findLegacyNavidromePartition?.invoke()
             return File(cacheDir, cacheFileName(scheme, ref.coverArtId, sizePx, partition))
         }
         val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')

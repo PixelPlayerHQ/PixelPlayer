@@ -2,7 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.navidrome.favorites
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountsLoader
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeFavoriteLinkPreview
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeFavoriteSyncChoice
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeFavoriteSyncState
@@ -36,11 +36,14 @@ sealed interface FavoriteLinkPreviewUi {
  * First-link question and on/off switch for syncing liked songs with Subsonic server stars, per
  * account. Unbound (the app-wide prompt) it asks the first switched-on account that has no answer
  * yet; [bindAccount] (the dashboard switch) ties it to one account.
+ *
+ * The app-wide prompt is part of the first frame, so the accounts open in the background, and not
+ * at all while none is saved.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class NavidromeFavoriteLinkViewModel @Inject constructor(
-    private val accounts: NavidromeAccounts
+    accountsLoader: NavidromeAccountsLoader
 ) : ViewModel() {
 
     private val boundAccountId = MutableStateFlow<String?>(null)
@@ -49,26 +52,27 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
     private val dismissedThisSession = MutableStateFlow<Set<String>>(emptySet())
 
     private val waitingAccount: Flow<NavidromeRepository?> = combine(
-        accounts.enabledRepositories.flatMapLatest { repositories ->
-            if (repositories.isEmpty()) {
-                flowOf(emptyList())
-            } else {
-                combine(
-                    repositories.map { repository ->
-                        repository.favoriteSync.state.map { state -> repository.takeIf { state.needsChoice } }
-                    }
-                ) { waiting -> waiting.filterNotNull() }
-            }
-        },
+        accountsLoader.observe(emptyList<NavidromeRepository>()) { it.enabledRepositories }
+            .flatMapLatest { repositories ->
+                if (repositories.isEmpty()) {
+                    flowOf(emptyList())
+                } else {
+                    combine(
+                        repositories.map { repository ->
+                            repository.favoriteSync.state.map { state -> repository.takeIf { state.needsChoice } }
+                        }
+                    ) { waiting -> waiting.filterNotNull() }
+                }
+            },
         dismissedThisSession
     ) { waiting, dismissed -> waiting.firstOrNull { it.accountId !in dismissed } }
 
     private val target: StateFlow<NavidromeRepository?> = combine(
         boundAccountId,
         waitingAccount,
-        accounts.repositories
-    ) { bound, waiting, _ ->
-        if (bound != null) accounts.get(bound) else waiting
+        accountsLoader.observe(emptyList<NavidromeRepository>()) { it.repositories }
+    ) { bound, waiting, repositories ->
+        if (bound != null) repositories.firstOrNull { it.accountId == bound } else waiting
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The id of the account the dialog is currently targeting, or null when none. */

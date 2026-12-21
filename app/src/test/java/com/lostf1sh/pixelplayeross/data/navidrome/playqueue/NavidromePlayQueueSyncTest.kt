@@ -2,9 +2,11 @@ package com.lostf1sh.pixelplayeross.data.navidrome.playqueue
 
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicPlayQueue
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.resolvePlaybackStartIndex
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -14,15 +16,24 @@ import org.junit.jupiter.api.Test
 class NavidromePlayQueueSyncTest {
 
     private val saved = mutableListOf<PlayQueueSnapshot>()
-    private var current: PlayQueueSnapshot? = PlayQueueSnapshot(listOf("a", "b"), 0, 0L)
+    private var current: PlayQueueSnapshot? = PlayQueueSnapshot(listOf("a", "b"), 0, 0L, ACCOUNT)
     private var saveSucceeds = true
+    private var accountsOpen = CompletableDeferred(Unit)
 
     private fun TestScope.scheduler() = PlayQueueSaveScheduler(
         scope = backgroundScope,
         saveScope = backgroundScope,
         debounceMs = 3_000L,
         periodMs = 30_000L,
-        capture = { current },
+        capture = {
+            current?.let { queue ->
+                CapturedPlayQueue(queue.songIds.map { NavidromeSongRef(ACCOUNT, it) }, queue.currentIndex, queue.positionMs)
+            }
+        },
+        resolve = { captured ->
+            accountsOpen.await()
+            captured.toSnapshot { it.accountId }
+        },
         save = { snapshot ->
             saved += snapshot
             saveSucceeds
@@ -64,7 +75,37 @@ class NavidromePlayQueueSyncTest {
 
         advanceTimeBy(2L)
         runCurrent()
-        assertThat(saved).containsExactly(PlayQueueSnapshot(listOf("a", "b"), 1, 10_000L))
+        assertThat(saved).containsExactly(PlayQueueSnapshot(listOf("a", "b"), 1, 10_000L, ACCOUNT))
+    }
+
+    @Test
+    fun `the queue of a service that stops while the accounts are opening is saved once they are`() = runTest {
+        accountsOpen = CompletableDeferred()
+        val scheduler = scheduler()
+        scheduler.onPlayingChanged(true)
+
+        scheduler.saveNow()
+        scheduler.cancel()
+        current = null
+        runCurrent()
+        assertThat(saved).isEmpty()
+
+        accountsOpen.complete(Unit)
+        runCurrent()
+        assertThat(saved).containsExactly(PlayQueueSnapshot(listOf("a", "b"), 0, 0L, ACCOUNT))
+    }
+
+    @Test
+    fun `a queue is saved to the one account all its songs belong to`() {
+        val legacy = NavidromeSongRef(null, "a")
+        val accountOf = { ref: NavidromeSongRef -> ref.resolveAccountId(legacyAccountId = ACCOUNT) }
+
+        // A song of the single-server version belongs to the migrated account.
+        assertThat(CapturedPlayQueue(listOf(legacy, NavidromeSongRef(ACCOUNT, "b")), 1, 5L).toSnapshot(accountOf))
+            .isEqualTo(PlayQueueSnapshot(listOf("a", "b"), 1, 5L, ACCOUNT))
+        assertThat(CapturedPlayQueue(listOf(legacy, NavidromeSongRef(OTHER_ACCOUNT, "b")), 1, 5L).toSnapshot(accountOf))
+            .isNull()
+        assertThat(CapturedPlayQueue(listOf(legacy), 0, 0L).toSnapshot { it.accountId }).isNull()
     }
 
     @Test
@@ -181,5 +222,6 @@ class NavidromePlayQueueSyncTest {
 
     private companion object {
         const val ACCOUNT = "0123456789abcdef"
+        const val OTHER_ACCOUNT = "fedcba9876543210"
     }
 }

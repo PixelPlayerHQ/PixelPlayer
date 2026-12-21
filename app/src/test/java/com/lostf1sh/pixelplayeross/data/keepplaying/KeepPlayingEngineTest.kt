@@ -75,7 +75,7 @@ class KeepPlayingEngineTest {
         }
         coEvery { dailyMix.getAllEngagementStats() } returns engagements
         return KeepPlayingEngine(
-            musicRepository, preferences, navidromeAccounts, subsonic, nlp, dailyMix, mixPreferences,
+            musicRepository, preferences, { navidromeAccounts }, subsonic, nlp, dailyMix, mixPreferences,
         )
     }
 

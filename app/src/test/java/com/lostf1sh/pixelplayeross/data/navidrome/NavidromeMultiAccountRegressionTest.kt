@@ -43,6 +43,7 @@ import io.mockk.verify
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
@@ -257,7 +258,7 @@ class NavidromeMultiAccountRegressionTest {
                     every { this@mockk.get(rec2.id) } returns repo2
                 }
 
-                val viewModel = NavidromeFavoriteLinkViewModel(accounts)
+                val viewModel = NavidromeFavoriteLinkViewModel(accountsLoader(CoroutineScope(testDispatcher)) { accounts })
                 val collectJob = backgroundScope.launch {
                     launch { viewModel.shouldPrompt.collect {} }
                     launch { viewModel.serverName.collect {} }
@@ -417,6 +418,37 @@ class NavidromeMultiAccountRegressionTest {
 
         assertThat(scrobbleQueue.hasPending(acc1.key.value)).isFalse()
         assertThat(scrobbleQueue.pending(acc2.key.value)).containsExactly(PendingScrobble("s2", 200L))
+    }
+
+    @Test
+    fun `a background job that opens the accounts finds the enabled ones at once`() = runTest {
+        val store = NavidromeAccountStore(mapBackedPrefs(mutableMapOf()))
+        val record = store.upsert(accountRecord())
+        val repo = mockk<NavidromeRepository>(relaxed = true) {
+            every { accountId } returns record.id
+            every { isLoggedIn } returns true
+            every { isLoggedInFlow } returns MutableStateFlow(true)
+        }
+        val previousPartition = RemoteArtworkCache.legacyNavidromePartition
+        // Nothing launched in this scope runs before the checks.
+        val appScope = CoroutineScope(StandardTestDispatcher(testScheduler))
+        try {
+            val accounts = NavidromeAccounts(
+                store = store,
+                apiFactory = { mockk(relaxed = true) },
+                repositoryFactory = { _, _ -> repo },
+                appScope = appScope
+            )
+
+            // An empty list here would skip the start-up scrobble flush and the library sync.
+            assertThat(accounts.enabledRepositories.value).containsExactly(repo)
+            assertThat(accounts.hasEnabledAccountFlow.value).isTrue()
+            assertThat(RemoteArtworkCache.legacyNavidromePartition).isEqualTo(record.id)
+        } finally {
+            // Otherwise runTest still runs it after this and sets the partition again.
+            appScope.cancel()
+            RemoteArtworkCache.legacyNavidromePartition = previousPartition
+        }
     }
 
     @Test

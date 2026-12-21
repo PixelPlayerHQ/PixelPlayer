@@ -204,6 +204,20 @@ class RemoteArtworkCacheTest {
     }
 
     @Test
+    fun `a legacy cover read while the accounts are opening is looked up under its account`() {
+        RemoteArtworkCache.findLegacyNavidromePartition = { "0123456789abcdef" }
+        try {
+            assertThat(RemoteArtworkCache.cacheFileFor(cacheDir, "navidrome_cover://al-1"))
+                .isEqualTo(File(cacheDir, "navidrome_cover_0123456789abcdef_al-1_500.jpg"))
+            // A cover that names its account doesn't need the lookup.
+            assertThat(RemoteArtworkCache.cacheFileFor(cacheDir, "navidrome_cover://fedcba9876543210/al-1"))
+                .isEqualTo(File(cacheDir, "navidrome_cover_fedcba9876543210_al-1_500.jpg"))
+        } finally {
+            RemoteArtworkCache.findLegacyNavidromePartition = null
+        }
+    }
+
+    @Test
     fun `cache file is not named for unsupported or malformed cover URIs`() {
         assertThat(RemoteArtworkCache.cacheFileFor(cacheDir, "https://music.example/cover.jpg")).isNull()
         assertThat(RemoteArtworkCache.cacheFileFor(cacheDir, "navidrome_cover://")).isNull()

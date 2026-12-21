@@ -49,6 +49,9 @@ fun interface NavidromeApiFactory {
  *
  * Songs, covers and playlists name their account ([NavidromeSongUri], [NavidromeCoverUri]); legacy
  * single-server URIs without one belong to the migrated account ([NavidromeAccountStore.legacyAccountId]).
+ *
+ * Creating this opens the encrypted store, so code that runs at start-up gets it from
+ * [NavidromeAccountsLoader].
  */
 @Singleton
 class NavidromeAccounts internal constructor(
@@ -100,7 +103,11 @@ class NavidromeAccounts internal constructor(
     )
 
     private val lock = Any()
-    private val _repositories = MutableStateFlow<List<NavidromeRepository>>(emptyList())
+    // This flow and the ones below start with the saved accounts: a background job that opens the
+    // accounts reads them at once, and would take an empty list for "no account".
+    private val _repositories = MutableStateFlow<List<NavidromeRepository>>(
+        store.accounts.value.map { record -> repositoryFactory(record, apiFactory.create()) }
+    )
 
     /** One repository per saved account, switched on or not, in the order they were added. */
     val repositories: StateFlow<List<NavidromeRepository>> = _repositories.asStateFlow()
@@ -116,12 +123,12 @@ class NavidromeAccounts internal constructor(
                 }
             }
         }
-        .stateIn(appScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(appScope, SharingStarted.Eagerly, repositories.value.filter { it.isLoggedIn })
 
     /** Whether at least one account is switched on. */
     val hasEnabledAccountFlow: StateFlow<Boolean> = enabledRepositories
         .map { it.isNotEmpty() }
-        .stateIn(appScope, SharingStarted.Eagerly, false)
+        .stateIn(appScope, SharingStarted.Eagerly, enabledRepositories.value.isNotEmpty())
 
     /** Every saved account as shown on the accounts and dashboard screens. */
     val summaries: StateFlow<List<NavidromeAccountSummary>> = store.accounts
@@ -134,7 +141,6 @@ class NavidromeAccounts internal constructor(
         .stateIn(appScope, SharingStarted.Eagerly, summaries.value.filter { it.enabled })
 
     init {
-        reconcile(store.accounts.value)
         RemoteArtworkCache.legacyNavidromePartition = store.legacyAccountId
         appScope.launch {
             store.accounts.collect { records ->

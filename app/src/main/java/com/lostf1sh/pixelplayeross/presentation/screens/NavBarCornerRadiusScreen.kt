@@ -43,7 +43,6 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -61,12 +60,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.preferences.MAX_NAV_BAR_CORNER_RADIUS
 import com.lostf1sh.pixelplayeross.data.preferences.MIN_NAV_BAR_CORNER_RADIUS
-import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.lostf1sh.pixelplayeross.data.preferences.NavBarStyle
 import com.lostf1sh.pixelplayeross.presentation.components.resolveNavBarSurfaceHeight
@@ -75,24 +71,10 @@ import androidx.compose.ui.res.stringResource
 
 const val DEFAULT_NAV_BAR_CORNER_RADIUS = 28f
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-fun NavBarCornerRadiusScreen(
-    navController: NavController, settingsViewModel: SettingsViewModel = hiltViewModel()
-) {
-    val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val isFullWidth = uiState.navBarStyle == NavBarStyle.FULL_WIDTH
-    
-    NavBarCornerRadiusContent(
-        initialRadius = uiState.navBarCornerRadius.toFloat(),
-        onRadiusChange = { settingsViewModel.setNavBarCornerRadius(it) },
-        onDone = { navController.popBackStack() },
-        onBack = { navController.popBackStack() },
-        isFullWidth = isFullWidth,
-        isCompactMode = uiState.navBarCompactMode
-    )
-}
-
+/**
+ * Full-screen corner radius picker for the setup flow. Settings use [NavBarStyleSettingsScreen],
+ * which adjusts the radius together with the style and compact mode.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NavBarCornerRadiusContent(

@@ -17,6 +17,7 @@ import com.lostf1sh.pixelplayeross.data.backup.model.ValidationError
 import com.lostf1sh.pixelplayeross.data.model.AudioOutputMode
 import com.lostf1sh.pixelplayeross.data.preferences.AppLanguage
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
+import com.lostf1sh.pixelplayeross.data.preferences.BlurPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
 import com.lostf1sh.pixelplayeross.data.preferences.LibraryNavigationMode
 import com.lostf1sh.pixelplayeross.data.preferences.PreviousButtonBehavior
@@ -72,6 +73,7 @@ data class SettingsUiState(
     val globalNowPlayingThemeEnabled: Boolean = false,
     val themePreset: String = ThemePreset.DEFAULT,
     val interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
+    val blurPreferences: BlurPreferences = BlurPreferences(),
     val playerThemePreference: String = ThemePreference.ALBUM_ART,
     val albumArtPaletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default,
     val albumArtColorAccuracy: Int = AlbumArtColorAccuracy.DEFAULT,
@@ -279,6 +281,11 @@ class SettingsViewModel @Inject constructor(
             themePreferencesRepository.interfaceAppearanceFlow.collect { appearance ->
                 _uiState.update { it.copy(interfaceAppearance = appearance) }
             }
+        }
+        viewModelScope.launch {
+            themePreferencesRepository.blurPreferencesFlow
+                .distinctUntilChanged()
+                .collect { blur -> _uiState.update { it.copy(blurPreferences = blur) } }
         }
     }
 
@@ -662,6 +669,18 @@ class SettingsViewModel @Inject constructor(
 
     fun setInterfaceScale(scalePercent: Int) {
         viewModelScope.launch { themePreferencesRepository.setInterfaceScale(scalePercent) }
+    }
+
+    fun setBlurEnabled(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setBlurEnabled(enabled) }
+    }
+
+    fun setPlayerExpansionBlur(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setPlayerExpansionBlur(enabled) }
+    }
+
+    fun setNavigationBlur(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setNavigationBlur(enabled) }
     }
 
     fun setAlbumArtPaletteStyle(style: AlbumArtPaletteStyle) {

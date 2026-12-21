@@ -51,7 +51,9 @@ import com.lostf1sh.pixelplayeross.presentation.screens.GenreDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.HomeScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.LibraryScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.MashupScreen
-import com.lostf1sh.pixelplayeross.presentation.screens.NavBarCornerRadiusScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.BlurSettingsScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.NavBarStyleSettingsScreen
+import com.lostf1sh.pixelplayeross.presentation.screens.NowPlayingSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PaletteStyleSettingsScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.PlaylistDetailScreen
 import com.lostf1sh.pixelplayeross.presentation.screens.RecentlyPlayedScreen
@@ -496,15 +498,57 @@ fun AppNavigation(
                 }
             }
             composable(
-                route = Screen.NavBarCrRad.route,
+                route = Screen.NavBarStyleSettings.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
                 enterTransition = { enterTransition() },
                 exitTransition = { exitTransition() },
                 popEnterTransition = { popEnterTransition() },
                 popExitTransition = { popExitTransition() },
-            ) {
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
-                    NavBarCornerRadiusScreen(navController)
+                    ProvideSettingsHighlight(highlightKey) {
+                        NavBarStyleSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.NowPlayingSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        NowPlayingSettingsScreen(
+                            navController = navController,
+                            highlightKey = highlightKey
+                        )
+                    }
+                }
+            }
+            composable(
+                route = Screen.BlurSettings.route,
+                arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                enterTransition = { enterTransition() },
+                exitTransition = { exitTransition() },
+                popEnterTransition = { popEnterTransition() },
+                popExitTransition = { popExitTransition() },
+            ) { backStackEntry ->
+                val highlightKey = backStackEntry.arguments?.getString("highlightKey")
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel) {
+                    ProvideSettingsHighlight(highlightKey) {
+                        BlurSettingsScreen(
+                            onBackClick = { navController.popBackStack() },
+                            highlightKey = highlightKey
+                        )
+                    }
                 }
             }
             composable(

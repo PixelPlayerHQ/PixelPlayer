@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
+import android.os.Build
 import androidx.annotation.OptIn
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -23,6 +25,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
@@ -30,6 +33,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.navigation.isMainRootRoute
 
+
+private val NavigationBlurRadius = 24.dp
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -39,12 +44,19 @@ fun ScreenWrapper(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
-    ScreenSurface(navController = navController, modifier = modifier, content = content)
+    val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
+    ScreenSurface(
+        navController = navController,
+        navigationBlur = blurPreferences.navigationBlurActive,
+        modifier = modifier,
+        content = content
+    )
 }
 
 @Composable
 internal fun ScreenSurface(
     navController: NavController,
+    navigationBlur: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
@@ -102,6 +114,19 @@ internal fun ScreenSurface(
         label = "dimAlpha"
     )
 
+    // Navigation blur: the screen behind is blurred along with the dim. RenderEffect needs S.
+    val targetBlur = if (navigationBlur && shouldRunDepthEffects && shouldDim) {
+        NavigationBlurRadius
+    } else {
+        0.dp
+    }
+    val blurRadius by animateDpAsState(
+        targetValue = targetBlur,
+        animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing),
+        label = "blurRadius"
+    )
+    val blurEffectCache = remember { BlurEffectCache() }
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -116,6 +141,11 @@ internal fun ScreenSurface(
                     this.clip = true
                 } else {
                     this.clip = false
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    // Quantized to 2px steps so the cached RenderEffect is reused between them.
+                    val quantizedPx = (blurRadius.toPx() / 2f).roundToInt() * 2f
+                    renderEffect = blurEffectCache.get(quantizedPx)
                 }
             }
             .background(MaterialTheme.colorScheme.background)

@@ -98,6 +98,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
+import com.lostf1sh.pixelplayeross.presentation.components.BlurEffectCache
+import androidx.compose.ui.draw.drawWithContent
+import kotlin.math.roundToInt
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -195,6 +198,9 @@ private data class DismissUndoBarSlice(
 )
 
 private const val SYSTEM_SPLASH_HANDOFF_MS = 150L
+
+/** Blur radius, in pixels, behind the fully expanded player when player expansion blur is on. */
+private const val PlayerExpansionBlurMaxPx = 120f
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
@@ -727,7 +733,9 @@ class MainActivity : ComponentActivity() {
                 Screen.AlbumDetail.route,
                 Screen.ArtistDetail.route,
                 Screen.DJSpace.route,
-                Screen.NavBarCrRad.route,
+                Screen.NavBarStyleSettings.route,
+                Screen.NowPlayingSettings.route,
+                Screen.BlurSettings.route,
                 Screen.About.route,
                 Screen.Licenses.route,
                 Screen.Stats.route,
@@ -916,7 +924,8 @@ class MainActivity : ComponentActivity() {
                 // The recap story is full screen; its own Play button closes it so the
                 // player shows up again.
                 val routesWithHiddenMiniPlayer = remember {
-                    setOf(Screen.NavBarCrRad.route, Screen.Recap.route)
+                    // The nav bar style screen draws its own stand-in mini player in the preview.
+                    setOf(Screen.NavBarStyleSettings.route, Screen.Recap.route)
                 }
                 val shouldHideMiniPlayer by remember(currentRoute) {
                     derivedStateOf { currentRoute in routesWithHiddenMiniPlayer }
@@ -936,9 +945,48 @@ class MainActivity : ComponentActivity() {
                     bottomSpacerPx = spacerPx
                 )
 
+                val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
+                val playerExpansionBlurActive = blurPreferences.playerExpansionBlurActive &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                // Read only in the draw and layer phases below, so a back gesture never
+                // recomposes this tree.
+                val playerSheetState = playerViewModel.sheetState.collectAsStateWithLifecycle()
+                val predictiveBackCollapseFraction =
+                    playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
+                val expansionBlurCache = remember { BlurEffectCache() }
+
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
+                        .then(
+                            if (playerExpansionBlurActive) {
+                                Modifier
+                                    .drawWithContent {
+                                        // Once the player is settled fully open it covers this
+                                        // tree, so skip re-running the blur for content that
+                                        // cannot be seen. Any drag or back gesture draws again.
+                                        val fullyCovered =
+                                            playerSheetState.value == PlayerSheetState.EXPANDED &&
+                                                predictiveBackCollapseFraction.value <= 0f &&
+                                                playerViewModel.playerContentExpansionFraction.value >= 0.999f
+                                        if (!fullyCovered) drawContent()
+                                    }
+                                    .graphicsLayer {
+                                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                            val fraction = (
+                                                playerViewModel.playerContentExpansionFraction.value *
+                                                    (1f - predictiveBackCollapseFraction.value)
+                                                ).coerceIn(0f, 1f)
+                                            // 2px steps: the cached RenderEffect is rebuilt only
+                                            // when the blur crosses a step.
+                                            val quantizedPx = (fraction * PlayerExpansionBlurMaxPx / 2f).roundToInt() * 2f
+                                            renderEffect = expansionBlurCache.get(quantizedPx)
+                                        }
+                                    }
+                            } else {
+                                Modifier
+                            }
+                        )
                         .background(MaterialTheme.colorScheme.surfaceContainer)
                 ) {
                     if (useNavigationRail) {

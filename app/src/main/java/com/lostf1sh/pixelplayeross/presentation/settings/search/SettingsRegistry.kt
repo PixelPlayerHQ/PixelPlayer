@@ -464,12 +464,70 @@ object SettingsRegistry {
                 onToggle = { viewModel, checked -> viewModel.setShowScrollbar(checked) }
             ),
             SettingSpec(
+                id = "appearance_blur_settings",
+                itemKey = "item_appearance_blur_settings",
+                titleRes = R.string.blur_settings_title,
+                subtitleRes = R.string.blur_settings_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("blur", "background", "transparency", "frosted", "effects")
+            ),
+            // Rows of the blur settings page.
+            SettingSpec(
+                id = "appearance_blur_effects",
+                itemKey = "item_appearance_blur_effects",
+                titleRes = R.string.blur_settings_use_blur_effects,
+                subtitleRes = R.string.blur_settings_use_blur_effects_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "disable blur", "performance", "battery", "effects"),
+                getValue = { it.blurPreferences.blurEnabled },
+                onToggle = { viewModel, checked -> viewModel.setBlurEnabled(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_player_expansion_blur",
+                itemKey = "item_appearance_player_expansion_blur",
+                titleRes = R.string.blur_settings_player_expansion_title,
+                subtitleRes = R.string.blur_settings_player_expansion_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "player", "expand", "open player", "background"),
+                getValue = { it.blurPreferences.playerExpansionBlur },
+                onToggle = { viewModel, checked -> viewModel.setPlayerExpansionBlur(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_navigation_blur",
+                itemKey = "item_appearance_navigation_blur",
+                titleRes = R.string.blur_settings_navigation_title,
+                subtitleRes = R.string.blur_settings_navigation_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.BlurSettings.createRoute(),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("blur", "navigation", "transition", "back gesture", "screen behind"),
+                getValue = { it.blurPreferences.navigationBlur },
+                onToggle = { viewModel, checked -> viewModel.setNavigationBlur(checked) }
+            ),
+            SettingSpec(
+                id = "appearance_now_playing",
+                itemKey = "item_appearance_now_playing",
+                titleRes = R.string.setcat_now_playing,
+                subtitleRes = R.string.now_playing_settings_entry_subtitle,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("now playing", "player", "full screen player", "player settings")
+            ),
+            // Rows of the Now Playing settings page.
+            SettingSpec(
                 id = "appearance_player_theme",
                 itemKey = "item_appearance_player_theme",
                 titleRes = R.string.setcat_player_theme_label,
                 subtitleRes = R.string.setcat_player_theme_desc,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("player theme", "album art", "dynamic colors", "now playing")
             ),
@@ -479,7 +537,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_show_player_file_info_title,
                 subtitleRes = R.string.setcat_show_player_file_info_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("codec", "bitrate", "sample rate", "file info", "format"),
                 getValue = { it.showPlayerFileInfo },
@@ -500,7 +558,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_carousel_style_label,
                 subtitleRes = R.string.setcat_carousel_style_desc,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("carousel", "peek", "album covers", "swipe")
             ),
@@ -532,7 +590,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_navbar_style_label,
                 subtitleRes = R.string.setcat_navbar_style_desc,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NavBarStyleSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("navbar", "navigation bar", "full width", "bottom bar")
             ),
@@ -542,7 +600,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_compact_mode_title,
                 subtitleRes = R.string.setcat_compact_mode_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.SettingsCategory.createRoute("appearance"),
+                subscreenRoute = Screen.NavBarStyleSettings.createRoute(),
                 type = SettingType.SWITCH,
                 keywordsStatic = listOf("compact", "navbar", "icons", "height", "small"),
                 getValue = { it.navBarCompactMode },
@@ -554,7 +612,7 @@ object SettingsRegistry {
                 titleRes = R.string.setcat_navbar_corner_title,
                 subtitleRes = R.string.setcat_navbar_corner_subtitle,
                 category = SettingsCategory.APPEARANCE,
-                subscreenRoute = Screen.NavBarCrRad.createRoute(),
+                subscreenRoute = Screen.NavBarStyleSettings.createRoute(),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("corner radius", "rounded", "navbar", "roundness")
             ),

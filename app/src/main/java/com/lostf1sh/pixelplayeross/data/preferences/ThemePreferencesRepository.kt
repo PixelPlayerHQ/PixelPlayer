@@ -57,6 +57,20 @@ class ThemePreferencesRepository @Inject constructor(
         AlbumArtColorAccuracy.clamp(preferences[Keys.ALBUM_ART_COLOR_ACCURACY] ?: AlbumArtColorAccuracy.DEFAULT)
     }
 
+    val blurPreferencesFlow: Flow<BlurPreferences> = dataStore.data.map(BlurPreferences::from)
+
+    suspend fun setBlurEnabled(enabled: Boolean) = dataStore.edit { preferences ->
+        preferences[BlurPreferences.DISABLE_BLUR_ALL_OVER] = !enabled
+    }
+
+    suspend fun setPlayerExpansionBlur(enabled: Boolean) = dataStore.edit { preferences ->
+        preferences[BlurPreferences.PLAYER_EXPANSION_BLUR] = enabled
+    }
+
+    suspend fun setNavigationBlur(enabled: Boolean) = dataStore.edit { preferences ->
+        preferences[BlurPreferences.NAVIGATION_BLUR_ENABLED] = enabled
+    }
+
     suspend fun setPlayerThemePreference(themeMode: String) =
         dataStore.edit { preferences ->
             preferences[Keys.PLAYER_THEME_PREFERENCE] = themeMode

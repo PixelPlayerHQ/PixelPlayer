@@ -107,6 +107,29 @@ class SettingsRegistryTest {
     }
 
     @Test
+    fun `appearance sub-page rows open their own page with their highlight key`() {
+        val expected = mapOf(
+            "appearance_player_theme" to "now_playing_settings?highlightKey=item_appearance_player_theme",
+            "appearance_show_player_file_info" to
+                "now_playing_settings?highlightKey=item_appearance_show_player_file_info",
+            "appearance_carousel_style" to "now_playing_settings?highlightKey=item_appearance_carousel_style",
+            "appearance_navbar_style" to "nav_bar_style_settings?highlightKey=item_appearance_navbar_style",
+            "appearance_navbar_compact" to "nav_bar_style_settings?highlightKey=item_appearance_navbar_compact",
+            "appearance_navbar_corner" to "nav_bar_style_settings?highlightKey=item_appearance_navbar_corner",
+            "appearance_blur_effects" to "blur_settings?highlightKey=item_appearance_blur_effects",
+            "appearance_player_expansion_blur" to
+                "blur_settings?highlightKey=item_appearance_player_expansion_blur",
+            "appearance_navigation_blur" to "blur_settings?highlightKey=item_appearance_navigation_blur",
+        )
+
+        expected.forEach { (id, route) ->
+            val spec = spec(id)
+            assertThat(spec.category).isEqualTo(SettingsCategory.APPEARANCE)
+            assertThat(spec.createNavigationRoute()).isEqualTo(route)
+        }
+    }
+
+    @Test
     fun `listening stats is an action found by statistics keywords`() {
         val stats = spec("listening_stats")
 

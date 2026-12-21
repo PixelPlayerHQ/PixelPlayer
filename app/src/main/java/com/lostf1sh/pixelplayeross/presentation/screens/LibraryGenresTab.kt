@@ -69,7 +69,8 @@ fun LibraryGenresTab(
         state.genres.isEmpty() -> LibraryExpressiveEmptyState(
             tabId = LibraryTabId.GENRES,
             storageFilter = StorageFilter.ALL,
-            bottomBarHeight = bottomBarHeight
+            bottomBarHeight = bottomBarHeight,
+            onRescan = onRefresh
         )
 
         else -> {

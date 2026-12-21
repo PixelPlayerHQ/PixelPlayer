@@ -258,7 +258,8 @@ fun LibrarySongsTab(
             LibraryExpressiveEmptyState(
                 tabId = LibraryTabId.SONGS,
                 storageFilter = storageFilter,
-                bottomBarHeight = bottomBarHeight
+                bottomBarHeight = bottomBarHeight,
+                onRescan = onRefresh
             )
         }
         else -> {

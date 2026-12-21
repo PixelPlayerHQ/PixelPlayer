@@ -775,9 +775,12 @@ fun QueueBottomSheet(
                             .padding(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(
-                            stringResource(R.string.presentation_batch_e_queue_empty),
-                            color = colors.onSurface
+                        com.lostf1sh.pixelplayeross.presentation.components.expressive.ExpressiveEmptyState(
+                            icon = androidx.compose.ui.graphics.vector.rememberVectorPainter(
+                                Icons.AutoMirrored.Rounded.QueueMusic
+                            ),
+                            title = stringResource(R.string.library_m3e_queue_empty_title),
+                            body = stringResource(R.string.library_m3e_queue_empty_body)
                         )
                     }
                 } else {

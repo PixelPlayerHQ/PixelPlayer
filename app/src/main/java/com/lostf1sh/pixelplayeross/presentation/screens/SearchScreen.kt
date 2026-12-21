@@ -84,6 +84,8 @@ import com.lostf1sh.pixelplayeross.data.model.SearchHistoryItem
 import com.lostf1sh.pixelplayeross.data.model.SearchResultItem
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImage
+import com.lostf1sh.pixelplayeross.presentation.components.expressive.ExpressiveEmptyState
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import com.lostf1sh.pixelplayeross.presentation.components.SmartImageListTargetSize
 import com.lostf1sh.pixelplayeross.presentation.components.SongInfoBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.albumTitleMarquee
@@ -1123,39 +1125,22 @@ fun SearchHistoryListItem(
 
 @Composable
 fun EmptySearchResults(searchQuery: String, colorScheme: ColorScheme) {
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(horizontal = 24.dp, vertical = 32.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Icon(
-            imageVector = Icons.Rounded.Search,
-            contentDescription = stringResource(R.string.cd_no_search_results),
-            modifier = Modifier
-                .size(80.dp)
-                .padding(bottom = 16.dp),
-            tint = colorScheme.primary.copy(alpha = 0.6f)
-        )
-
-        Text(
-            text = if (searchQuery.isNotBlank()) {
+        ExpressiveEmptyState(
+            icon = rememberVectorPainter(Icons.Rounded.Search),
+            title = if (searchQuery.isNotBlank()) {
                 stringResource(R.string.search_no_results_for_query, searchQuery)
             } else {
                 stringResource(R.string.search_nothing_found)
             },
-            style = MaterialTheme.typography.titleLarge,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = stringResource(R.string.search_try_different_or_filters),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center
+            body = stringResource(R.string.search_try_different_or_filters),
+            containerColor = colorScheme.tertiaryContainer,
+            iconTint = colorScheme.onTertiaryContainer
         )
     }
 }
@@ -1199,10 +1184,16 @@ fun SearchResultsList(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
+                .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(stringResource(R.string.search_no_results_found), style = MaterialTheme.typography.bodyLarge)
+            ExpressiveEmptyState(
+                icon = rememberVectorPainter(Icons.Rounded.Search),
+                title = stringResource(R.string.library_m3e_search_empty_title),
+                body = stringResource(R.string.search_no_results_found),
+                containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                iconTint = MaterialTheme.colorScheme.onTertiaryContainer
+            )
         }
         return
     }

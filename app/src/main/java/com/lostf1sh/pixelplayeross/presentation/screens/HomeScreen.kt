@@ -101,6 +101,13 @@ import com.lostf1sh.pixelplayeross.presentation.components.HomeGradientTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.HomeOptionsBottomSheet
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
 import com.lostf1sh.pixelplayeross.presentation.components.SmartMixEntry
+import com.lostf1sh.pixelplayeross.presentation.components.ContinueListeningCard
+import com.lostf1sh.pixelplayeross.presentation.components.JumpBackInItem
+import com.lostf1sh.pixelplayeross.presentation.components.JumpBackInMinItems
+import com.lostf1sh.pixelplayeross.presentation.components.JumpBackInSection
+import com.lostf1sh.pixelplayeross.presentation.components.buildJumpBackInItems
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.JumpBackInViewModel
+import androidx.compose.runtime.Immutable
 import com.lostf1sh.pixelplayeross.presentation.components.WhatsNewDialog
 import com.lostf1sh.pixelplayeross.presentation.components.whatsNewAnchorBounds
 import com.lostf1sh.pixelplayeross.presentation.components.RecentlyAddedSection
@@ -254,6 +261,50 @@ fun HomeScreen(
         recentlyPlayedSongs.map { it.song }.toImmutableList()
     }
 
+    val jumpBackInViewModel: JumpBackInViewModel = hiltViewModel()
+    val lastPlaylist by jumpBackInViewModel.lastPlaylist.collectAsStateWithLifecycle()
+    val lastPlaylistCoverSongId = lastPlaylist?.songIds?.firstOrNull()
+    val lastPlaylistArtwork by remember(lastPlaylistCoverSongId, playerViewModel) {
+        playerViewModel.observeSongs(listOfNotNull(lastPlaylistCoverSongId))
+            .map { songs -> songs.firstOrNull()?.albumArtUriString }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val jumpBackInItems = remember(recentlyPlayedQueue, lastPlaylist, lastPlaylistArtwork) {
+        buildJumpBackInItems(recentlyPlayedQueue, lastPlaylist, lastPlaylistArtwork).toImmutableList()
+    }
+    val onJumpBackInClick: (JumpBackInItem) -> Unit = remember(navController) {
+        { item ->
+            when (item) {
+                is JumpBackInItem.AlbumEntry -> navController.navigateSafelyReplacing(
+                    route = Screen.AlbumDetail.createRoute(item.albumId),
+                    patternToPop = Screen.AlbumDetail.route
+                )
+                is JumpBackInItem.PlaylistEntry -> navController.navigateSafely(
+                    Screen.PlaylistDetail.createRoute(item.playlistId)
+                )
+            }
+        }
+    }
+
+    // A paused or restored queue gets a "Continue listening" card; it leaves once playback runs.
+    val continueListening by remember(playerViewModel) {
+        playerViewModel.stablePlayerState
+            .map { state ->
+                val song = state.currentSong?.takeIf { it != Song.emptySong() }
+                if (song == null || state.playWhenReady) {
+                    null
+                } else {
+                    HomeContinueListening(song, state.currentMediaItemIndex, state.totalDuration)
+                }
+            }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = null)
+    val queueSize by remember(playerViewModel) {
+        playerViewModel.playerUiState
+            .map { it.currentPlaybackQueue.size }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = 0)
+
     ReportDrawnWhen {
         yourMixSongs.isNotEmpty() || hasHomeLoadingMinimumElapsed || isBenchmarkMode
     }
@@ -344,7 +395,9 @@ fun HomeScreen(
         recentlyPlayedSongs.size,
         homeStatsOverviewState,
         recapHomeCard,
-        bottomPadding
+        bottomPadding,
+        jumpBackInItems.size,
+        continueListening != null
     ) {
         if (!needsScrollRestore || !isHomeResumed) return@LaunchedEffect
         val totalItems = listState.layoutInfo.totalItemsCount
@@ -559,6 +612,26 @@ fun HomeScreen(
                     }
                 }
 
+                continueListening?.let { resume ->
+                    item(
+                        key = "continue_listening",
+                        contentType = "continue_listening"
+                    ) {
+                        ContinueListeningCard(
+                            song = resume.song,
+                            queueIndex = resume.queueIndex,
+                            queueSize = queueSize,
+                            durationMs = resume.durationMs,
+                            positionFlow = playerViewModel.currentPlaybackPosition,
+                            onResume = { playerViewModel.playPause() },
+                            onOpenPlayer = { playerViewModel.expandPlayerSheet() },
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .animateItem()
+                        )
+                    }
+                }
+
                 if (useNavigationRail && dailyMixSongs.isNotEmpty()) {
                     if (recentlyPlayedSongs.size >= RecentlyPlayedSectionMinSongsToShow) {
                         item(
@@ -633,6 +706,16 @@ fun HomeScreen(
                         }
                     }
 
+                    if (jumpBackInItems.size >= JumpBackInMinItems) {
+                        item(key = "jump_back_in", contentType = "jump_back_in") {
+                            JumpBackInSection(
+                                items = jumpBackInItems,
+                                onItemClick = onJumpBackInClick,
+                                modifier = Modifier.animateItem()
+                            )
+                        }
+                    }
+
                     item(key = "smart_mix_entry", contentType = "smart_mix_entry") {
                         SmartMixEntry(
                             onClick = { smartMixViewModel.open(SmartMixTarget.Library) },
@@ -704,6 +787,16 @@ fun HomeScreen(
                                     }
                                 },
                                 playerViewModel = playerViewModel
+                            )
+                        }
+                    }
+
+                    if (jumpBackInItems.size >= JumpBackInMinItems) {
+                        item(key = "jump_back_in", contentType = "jump_back_in") {
+                            JumpBackInSection(
+                                items = jumpBackInItems,
+                                onItemClick = onJumpBackInClick,
+                                modifier = Modifier.animateItem()
                             )
                         }
                     }
@@ -893,6 +986,14 @@ fun HomeScreen(
         )
     }
 }
+
+/** The paused queue Home offers to continue. */
+@Immutable
+private data class HomeContinueListening(
+    val song: Song,
+    val queueIndex: Int,
+    val durationMs: Long,
+)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play split button on album, artist, playlist and genre headers -->
+    <string name="library_m3e_play_options">More play options</string>
+
+    <!-- Playlists tab FAB menu -->
+    <string name="library_m3e_playlist_actions">Playlist actions</string>
+    <string name="library_m3e_close_playlist_actions">Close playlist actions</string>
+    <string name="library_m3e_new_playlist">New playlist</string>
+    <string name="library_m3e_smart_mix">Smart mix</string>
+    <string name="library_m3e_import_m3u">Import M3U</string>
+    <string name="library_m3e_export_all">Export all</string>
+
+    <!-- Home -->
+    <string name="library_m3e_jump_back_in">Jump back in</string>
+    <string name="library_m3e_continue_listening">Continue listening</string>
+    <string name="library_m3e_track_of">Track %1$d of %2$d</string>
+    <string name="library_m3e_time_left">%1$s left</string>
+    <string name="library_m3e_resume">Resume</string>
+    <string name="library_m3e_album_kind">Album</string>
+    <string name="library_m3e_playlist_kind">Playlist</string>
+
+    <!-- Library status chip -->
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="one">Scanning %d file</item>
+        <item quantity="other">Scanning %d files</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Library up to date</string>
+
+    <!-- Expressive empty states -->
+    <string name="library_m3e_scan_library">Scan library</string>
+    <string name="library_m3e_search_empty_title">Nothing matches</string>
+    <string name="library_m3e_queue_empty_title">Queue is empty</string>
+    <string name="library_m3e_queue_empty_body">Play a song, an album or a playlist and it shows up here.</string>
+    <string name="library_m3e_shuffle_library">Shuffle library</string>
+
+    <!-- Now playing indicator in lists -->
+    <string name="library_m3e_now_playing">Now playing</string>
+</resources>

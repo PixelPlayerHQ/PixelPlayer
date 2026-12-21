@@ -705,18 +705,18 @@ constructor(
             )
         }
         
-        val songsByAlbum = correctedSongs.groupByTo(linkedMapOf(), SongEntity::albumId)
-        if (groupAlbumsByTitle && includeUnchangedAlbumTracks) {
-            val affectedAlbumIds = songs.mapNotNullTo(songsByAlbum.keys.toMutableSet()) { it.previousAlbumId }
-            val updatedSongIds = correctedSongs.mapTo(hashSetOf(), SongEntity::id)
-            affectedAlbumIds.chunked(500).forEach { albumIds ->
-                musicDao.getLocalSongsByAlbumIdsForSync(albumIds).forEach { storedSong ->
-                    if (storedSong.id !in updatedSongIds) {
-                        songsByAlbum.getOrPut(storedSong.albumId) { mutableListOf() }.add(storedSong)
-                    }
-                }
+        val storedAlbumTracks = if (includeUnchangedAlbumTracks) {
+            val affectedAlbumIds = songs.mapNotNullTo(correctedSongs.mapTo(hashSetOf(), SongEntity::albumId)) {
+                it.previousAlbumId
             }
+            affectedAlbumIds.chunked(500).flatMap { albumIds ->
+                musicDao.getLocalSongsByAlbumIdsForSync(albumIds)
+            }
+        } else {
+            emptyList()
         }
+        val songsByAlbum = mergeAlbumTracks(updated = correctedSongs, stored = storedAlbumTracks)
+            .groupBy(SongEntity::albumId)
         val albumEntities = songsByAlbum.map { (catAlbumId, members) ->
              val songsInAlbum = if (groupAlbumsByTitle) members.sortedBy(SongEntity::id) else members
              val firstSong = songsInAlbum.first()

@@ -22,6 +22,7 @@ import com.lostf1sh.pixelplayeross.data.diagnostics.AdvancedPerformanceDiagnosti
 import com.lostf1sh.pixelplayeross.data.diagnostics.DebugPerformanceReportCollector
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.service.player.ActiveDecoderInfo
+import com.lostf1sh.pixelplayeross.data.service.player.AudioDecoderPolicy
 import com.lostf1sh.pixelplayeross.data.service.player.DualPlayerEngine
 import com.lostf1sh.pixelplayeross.data.service.player.HiFiCapabilityChecker
 import com.lostf1sh.pixelplayeross.utils.AudioMetaUtils
@@ -421,13 +422,19 @@ class DeviceCapabilitiesViewModel @Inject constructor(
 
         return audioFormatCandidates().map { candidate ->
             val acceptedMimes = compatibleMimeTypes(candidate.mimeType)
+            // A plain E-AC-3 decoder can play JOC, but E-AC-3 files are not JOC files.
+            val libraryMimes = if (candidate.mimeType == "audio/eac3-joc") {
+                setOf(candidate.mimeType)
+            } else {
+                acceptedMimes
+            }
             FormatSupportInfo(
                 label = candidate.label,
                 mimeType = candidate.mimeType,
                 isDecoderAvailable = acceptedMimes.any { isMimeTypeSupported(it, supportedTypes) },
                 isHardwareAccelerated = acceptedMimes.any { isMimeTypeSupported(it, hardwareTypes) },
                 isOffloadSupported = candidate.label in offloadFormats,
-                librarySongCount = acceptedMimes.sumOf { libraryCountsByMime[it] ?: 0 }
+                librarySongCount = libraryMimes.sumOf { libraryCountsByMime[it] ?: 0 }
             )
         }
     }
@@ -584,6 +591,8 @@ private fun audioFormatCandidates(): List<AudioFormatCandidate> {
         add(AudioFormatCandidate("ALAC", "audio/alac", null))
         add(AudioFormatCandidate("AIFF", "audio/x-aiff", null))
         add(AudioFormatCandidate("AC3", "audio/ac3", null))
+        add(AudioFormatCandidate("E-AC-3", "audio/eac3", null))
+        add(AudioFormatCandidate("E-AC-3 JOC", "audio/eac3-joc", null))
         add(AudioFormatCandidate("DTS", "audio/vnd.dts", null))
         add(AudioFormatCandidate("AMR-NB", "audio/3gpp", null))
         add(AudioFormatCandidate("AMR-WB", "audio/amr-wb", null))
@@ -597,7 +606,7 @@ private fun audioFormatCandidates(): List<AudioFormatCandidate> {
 private fun DeviceCapabilitySongRow.codecMimeType(): String? =
     AudioMetaUtils.resolveCodecMimeType(mimeType, filePath)?.let(::normalizeMimeType)
 
-private fun normalizeMimeType(mimeType: String): String {
+internal fun normalizeMimeType(mimeType: String): String {
     return when (val mime = mimeType.lowercase(Locale.US).substringBefore(";").trim()) {
         "audio/mp3", "audio/x-mp3", "audio/mpeg3" -> "audio/mpeg"
         "audio/x-wav", "audio/wave", "audio/vnd.wave" -> "audio/wav"
@@ -606,7 +615,6 @@ private fun normalizeMimeType(mimeType: String): String {
         "audio/ogg", "audio/x-vorbis", "application/ogg" -> "audio/vorbis"
         "audio/x-ms-wma", "audio/wma" -> "audio/x-ms-wma"
         "audio/x-aiff", "audio/aiff", "audio/aif", "audio/x-aifc" -> "audio/x-aiff"
-        "audio/ac3", "audio/eac3", "audio/eac3-joc" -> "audio/ac3"
         "audio/vnd.dts", "audio/vnd.dts.hd" -> "audio/vnd.dts"
         "audio/3gpp", "audio/amr" -> "audio/3gpp"
         "audio/amr-wb" -> "audio/amr-wb"
@@ -627,7 +635,7 @@ private fun compatibleMimeTypes(mimeType: String): Set<String> {
         "audio/vorbis" -> setOf("audio/vorbis", "audio/ogg", "audio/x-vorbis", "application/ogg")
         "audio/x-ms-wma" -> setOf("audio/x-ms-wma", "audio/wma")
         "audio/x-aiff" -> setOf("audio/x-aiff", "audio/aiff", "audio/aif", "audio/x-aifc")
-        "audio/ac3" -> setOf("audio/ac3", "audio/eac3", "audio/eac3-joc")
+        "audio/eac3-joc" -> AudioDecoderPolicy.platformDecoderMimeTypes(normalized).toSet()
         "audio/vnd.dts" -> setOf("audio/vnd.dts", "audio/vnd.dts.hd")
         "audio/3gpp" -> setOf("audio/3gpp", "audio/amr")
         "audio/amr-wb" -> setOf("audio/amr-wb")
@@ -638,7 +646,7 @@ private fun compatibleMimeTypes(mimeType: String): Set<String> {
     }
 }
 
-private fun isMimeTypeSupported(
+internal fun isMimeTypeSupported(
     mimeType: String,
     supportedTypes: Set<String>
 ): Boolean {

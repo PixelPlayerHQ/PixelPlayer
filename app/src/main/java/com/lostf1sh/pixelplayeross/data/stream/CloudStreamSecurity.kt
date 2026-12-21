@@ -1,7 +1,14 @@
 package com.lostf1sh.pixelplayeross.data.stream
 
 import io.ktor.http.HttpStatusCode
+import okhttp3.Dns
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
+import java.net.InetAddress
+import java.net.UnknownHostException
 
 /**
  * Lightweight validation utilities shared by cloud streaming proxies.
@@ -11,13 +18,44 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object CloudStreamSecurity {
     const val MAX_STREAM_CONTENT_LENGTH_BYTES: Long = 2L * 1024L * 1024L * 1024L
+    const val MAX_REDIRECT_HOPS: Int = 5
 
     private const val MAX_RANGE_HEADER_LENGTH = 64
     private const val MAX_RANGE_VALUE_BYTES = 8L * 1024L * 1024L * 1024L
 
     private const val MAX_NAVIDROME_SONG_ID_LENGTH = 1024
     private val JELLYFIN_ITEM_ID_REGEX = Regex("^[A-Za-z0-9]{1,100}$")
-    private val FORBIDDEN_HOSTS = setOf("localhost", "127.0.0.1", "0.0.0.0", "::1", "[::1]")
+    /**
+     * Upstream hosts that are never valid stream sources, even when they match the allowlist:
+     * loopback (the proxy itself listens there), unspecified addresses, and the cloud
+     * instance-metadata endpoints (AWS/GCP/Azure IPv4 and AWS IPv6). Bracket-free, lowercase.
+     */
+    private val FORBIDDEN_HOSTS = setOf(
+        "localhost",
+        "0.0.0.0",
+        "::",
+        "::1",
+        "169.254.169.254",
+        "fd00:ec2::254",
+        "metadata.google.internal"
+    )
+    private val NUMERIC_LABEL_REGEX = Regex("^(?:0x[0-9a-f]+|[0-9]+)$")
+    // AWS IPv6 IMDS endpoint: fd00:ec2::254
+    private val AWS_IPV6_METADATA_BYTES = byteArrayOf(
+        0xfd.toByte(), 0x00, 0x0e, 0xc2.toByte(),
+        0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x02, 0x54
+    )
+    private val REDIRECT_STATUS_CODES = setOf(301, 302, 303, 307, 308)
+    private val SENSITIVE_REDIRECT_HEADERS = listOf(
+        "Authorization",
+        "Proxy-Authorization",
+        "Cookie",
+        "X-Emby-Token",
+        "X-Emby-Authorization",
+        "X-MediaBrowser-Token"
+    )
     private val LOCAL_SERVER_DNS_SUFFIXES =
         listOf(".local", ".lan", ".home", ".internal", ".home.arpa", ".ts.net")
     private val EXTRA_ALLOWED_AUDIO_TYPES = setOf(
@@ -126,26 +164,229 @@ object CloudStreamSecurity {
         return parsed in 0..MAX_STREAM_CONTENT_LENGTH_BYTES
     }
 
+    /**
+     * Whether [url] is an acceptable upstream for a cloud stream or download.
+     *
+     * The host must match [allowedHostSuffixes] and must not be loopback, unspecified or a cloud
+     * metadata endpoint. Cleartext HTTP is accepted only when [allowHttpForAllowedHosts] is set
+     * and the host is a local network or VPN address ([isLocalServerHost]); public hosts always
+     * need HTTPS, matching the login-time server URL rules.
+     */
     fun isSafeRemoteStreamUrl(
         url: String,
         allowedHostSuffixes: Set<String> = emptySet(),
         allowHttpForAllowedHosts: Boolean = false
     ): Boolean {
         val httpUrl = url.toHttpUrlOrNull() ?: return false
-        val host = httpUrl.host.lowercase()
+        val host = normalizeHost(httpUrl.host)
 
         if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) return false
 
-        if (host in FORBIDDEN_HOSTS) return false
+        if (isForbiddenUpstreamHost(host)) return false
 
         if (allowedHostSuffixes.isEmpty()) return false
         if (!hostMatchesAllowedSuffix(host, allowedHostSuffixes)) return false
 
         return when (httpUrl.scheme.lowercase()) {
             "https" -> true
-            "http" -> allowHttpForAllowedHosts
+            "http" -> allowHttpForAllowedHosts && isLocalServerHost(host)
             else -> false
         }
+    }
+
+    /**
+     * Builds the next request for a redirect from [originalRequest] to [locationHeader], or returns
+     * null when the hop is unsafe: a missing/unparseable location, an HTTPS to HTTP downgrade, or a
+     * target rejected by [isSafeRemoteStreamUrl]. Credential headers are dropped when the hop leaves
+     * the original origin (scheme, host and port).
+     */
+    fun resolveSafeRedirectRequest(
+        originalRequest: Request,
+        locationHeader: String?,
+        allowedHostSuffixes: Set<String>,
+        allowHttpForAllowedHosts: Boolean = false
+    ): Request? {
+        if (locationHeader.isNullOrBlank()) return null
+        val originalUrl = originalRequest.url
+        val targetUrl = originalUrl.resolve(locationHeader.trim()) ?: return null
+        if (originalUrl.isHttps && !targetUrl.isHttps) return null
+
+        if (!isSafeRemoteStreamUrl(
+                url = targetUrl.toString(),
+                allowedHostSuffixes = allowedHostSuffixes,
+                allowHttpForAllowedHosts = allowHttpForAllowedHosts
+            )
+        ) {
+            return null
+        }
+
+        val sameOrigin = targetUrl.scheme == originalUrl.scheme &&
+            targetUrl.host.equals(originalUrl.host, ignoreCase = true) &&
+            targetUrl.port == originalUrl.port
+
+        val builder = originalRequest.newBuilder().url(targetUrl)
+        if (!sameOrigin) {
+            SENSITIVE_REDIRECT_HEADERS.forEach(builder::removeHeader)
+        }
+        return builder.build()
+    }
+
+    /**
+     * Executes [initialRequest], following at most [MAX_REDIRECT_HOPS] redirects and validating each
+     * hop with [resolveSafeRedirectRequest], so an upstream (or open redirect) cannot steer the
+     * proxy to loopback/metadata hosts, downgrade to HTTP, or receive credentials on another host.
+     *
+     * [client] must have redirect following disabled; otherwise OkHttp would follow hops unchecked.
+     *
+     * @throws IOException when a redirect is rejected or the hop limit is exceeded.
+     */
+    fun executeSafeStreamCall(
+        client: OkHttpClient,
+        initialRequest: Request,
+        allowedHostSuffixes: Set<String>,
+        allowHttpForAllowedHosts: Boolean = false
+    ): Response {
+        require(!client.followRedirects) { "executeSafeStreamCall needs a client that does not follow redirects" }
+        require(!client.followSslRedirects) { "executeSafeStreamCall needs a client that does not follow SSL redirects" }
+
+        if (!isSafeRemoteStreamUrl(
+                url = initialRequest.url.toString(),
+                allowedHostSuffixes = allowedHostSuffixes,
+                allowHttpForAllowedHosts = allowHttpForAllowedHosts
+            )
+        ) {
+            throw IOException("Rejected unsafe upstream stream URL")
+        }
+
+        var request = initialRequest
+        var redirects = 0
+        while (true) {
+            val response = client.newCall(request).execute()
+            if (response.code !in REDIRECT_STATUS_CODES) return response
+
+            val location = response.header("Location")
+            response.close()
+            if (redirects == MAX_REDIRECT_HOPS) {
+                throw IOException("Too many upstream stream redirects")
+            }
+            request = resolveSafeRedirectRequest(
+                originalRequest = request,
+                locationHeader = location,
+                allowedHostSuffixes = allowedHostSuffixes,
+                allowHttpForAllowedHosts = allowHttpForAllowedHosts
+            ) ?: throw IOException("Rejected unsafe upstream stream redirect")
+            redirects++
+        }
+    }
+
+    /**
+     * OkHttp [Dns] wrapper that blocks DNS rebinding and alternate-encoding SSRF by rejecting
+     * forbidden hostnames and any resolved [InetAddress] pointing to loopback, unspecified,
+     * link-local/cloud-metadata, or multicast ranges (and optionally RFC1918/CGNAT/ULA ranges
+     * when [allowPrivateNetwork] is false) right before OkHttp opens a socket.
+     */
+    fun createSafeStreamDns(
+        delegate: Dns = Dns.SYSTEM,
+        allowPrivateNetwork: Boolean = true
+    ): Dns = Dns { hostname ->
+        val normalized = normalizeHost(hostname)
+        if (isForbiddenUpstreamHost(normalized)) {
+            throw UnknownHostException("Blocked unsafe upstream host: $hostname")
+        }
+        val resolved = delegate.lookup(hostname)
+        if (resolved.isEmpty() || resolved.any { isForbiddenResolvedAddress(it, allowPrivateNetwork) }) {
+            throw UnknownHostException("Blocked unsafe resolved address for host: $hostname")
+        }
+        resolved
+    }
+
+    internal fun isForbiddenResolvedAddress(
+        address: InetAddress,
+        allowPrivateNetwork: Boolean = true
+    ): Boolean {
+        val bytes = address.address
+        if (bytes.size == 4) {
+            return isForbiddenIpv4Bytes(bytes, allowPrivateNetwork)
+        }
+        if (bytes.size == 16) {
+            return isForbiddenIpv6Bytes(bytes, address, allowPrivateNetwork)
+        }
+        return true
+    }
+
+    private fun isForbiddenIpv4Bytes(bytes: ByteArray, allowPrivateNetwork: Boolean): Boolean {
+        val first = bytes[0].toInt() and 0xFF
+        val second = bytes[1].toInt() and 0xFF
+        // Always forbidden: 0.0.0.0/8 (unspecified), 127.0.0.0/8 (loopback),
+        // 169.254.0.0/16 (link-local & cloud metadata), 224.0.0.0/4 (multicast), 240.0.0.0/4 (reserved).
+        if (first == 0 || first == 127 || (first == 169 && second == 254) || first >= 224) {
+            return true
+        }
+        if (!allowPrivateNetwork) {
+            if (first == 10 ||
+                (first == 100 && second in 64..127) ||
+                (first == 172 && second in 16..31) ||
+                (first == 192 && second == 168)
+            ) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun isForbiddenIpv6Bytes(
+        bytes: ByteArray,
+        address: InetAddress,
+        allowPrivateNetwork: Boolean
+    ): Boolean {
+        if (address.isLoopbackAddress ||
+            address.isAnyLocalAddress ||
+            address.isLinkLocalAddress ||
+            address.isMulticastAddress
+        ) {
+            return true
+        }
+        if (bytes.contentEquals(AWS_IPV6_METADATA_BYTES)) return true
+
+        // Check embedded IPv4 prefixes:
+        // - IPv4-compatible (::/96)
+        // - IPv4-mapped (::ffff:0:0/96)
+        // - IPv4-translated (::ffff:0:0:0/96)
+        // - NAT64 well-known prefix (64:ff9b::/96)
+        val embeddedV4 = extractEmbeddedIpv4Bytes(bytes)
+        if (embeddedV4 != null && isForbiddenIpv4Bytes(embeddedV4, allowPrivateNetwork)) {
+            return true
+        }
+
+        if (!allowPrivateNetwork) {
+            val firstByte = bytes[0].toInt() and 0xFF
+            // Unique-local fc00::/7 or deprecated site-local fec0::/10
+            if ((firstByte and 0xFE) == 0xFC || address.isSiteLocalAddress) {
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun extractEmbeddedIpv4Bytes(bytes: ByteArray): ByteArray? {
+        val tail = bytes.copyOfRange(12, 16)
+        val isZeroPrefix8 = (0 until 8).all { bytes[it] == 0.toByte() }
+        val isZeroPrefix10 = isZeroPrefix8 && bytes[8] == 0.toByte() && bytes[9] == 0.toByte()
+        // ::w.x.y.z (non-zero tail; :: and ::1 already handled above)
+        if (isZeroPrefix10 && bytes[10] == 0.toByte() && bytes[11] == 0.toByte()) return tail
+        // ::ffff:w.x.y.z
+        if (isZeroPrefix10 && bytes[10] == 0xFF.toByte() && bytes[11] == 0xFF.toByte()) return tail
+        // ::ffff:0:w.x.y.z
+        if (isZeroPrefix8 &&
+            bytes[8] == 0xFF.toByte() && bytes[9] == 0xFF.toByte() &&
+            bytes[10] == 0.toByte() && bytes[11] == 0.toByte()
+        ) return tail
+        // 64:ff9b::w.x.y.z (RFC 6052)
+        if (bytes[0] == 0x00.toByte() && bytes[1] == 0x64.toByte() &&
+            bytes[2] == 0xFF.toByte() && bytes[3] == 0x9B.toByte() &&
+            (4 until 12).all { bytes[it] == 0.toByte() }
+        ) return tail
+        return null
     }
 
     fun mapUpstreamStatusToProxyStatus(code: Int): HttpStatusCode {
@@ -161,12 +402,58 @@ object CloudStreamSecurity {
         }
     }
 
+    private fun normalizeHost(host: String): String =
+        host.lowercase().removePrefix("[").removeSuffix("]").trimEnd('.')
+
     private fun hostMatchesAllowedSuffix(host: String, allowedHostSuffixes: Set<String>): Boolean {
         if (allowedHostSuffixes.isEmpty()) return false
         return allowedHostSuffixes.any { suffix ->
-            val normalized = suffix.lowercase()
-            host == normalized || host.endsWith(".$normalized")
+            val normalized = normalizeHost(suffix)
+            if (normalized.isEmpty()) {
+                false
+            } else if (isIpLiteral(normalized)) {
+                host == normalized
+            } else {
+                host == normalized || host.endsWith(".$normalized")
+            }
         }
+    }
+
+    private fun isIpLiteral(host: String): Boolean {
+        if (host.contains(':')) return true
+        val parts = host.split('.')
+        return parts.size == 4 && parts.all { part -> part.toIntOrNull()?.let { it in 0..255 } == true }
+    }
+
+    /**
+     * [host] is lowercase, bracket-free and trailing-dot-free. Covers [FORBIDDEN_HOSTS],
+     * `*.localhost`, `0.0.0.0/8`, `127.0.0.0/8`, `169.254.0.0/16`, non-canonical numeric IPv4
+     * encodings (decimal/octal/hex), and forbidden IPv6 literals including embedded IPv4 prefixes.
+     */
+    private fun isForbiddenUpstreamHost(host: String): Boolean {
+        val normalized = normalizeHost(host)
+        if (normalized.isEmpty()) return true
+        if (normalized in FORBIDDEN_HOSTS || normalized.endsWith(".localhost")) return true
+
+        if (normalized.contains(':')) {
+            val address = runCatching { InetAddress.getByName(normalized) }.getOrNull() ?: return true
+            return isForbiddenResolvedAddress(address, allowPrivateNetwork = true)
+        }
+
+        val parts = normalized.split('.')
+        if (parts.all { NUMERIC_LABEL_REGEX.matches(it) }) {
+            // Reject shorthand (e.g. 127.1), single-integer (2130706433), hex (0x7f000001),
+            // or octal-prefixed (0177.0.0.1) IPv4 literals.
+            if (parts.size != 4) return true
+            if (parts.any { it.startsWith("0x") || (it.length > 1 && it.startsWith('0')) }) return true
+            val octets = parts.map { it.toIntOrNull() ?: return true }
+            if (octets.any { it !in 0..255 }) return true
+            val first = octets[0]
+            val second = octets[1]
+            return first == 0 || first == 127 || (first == 169 && second == 254) || first >= 224
+        }
+
+        return false
     }
 
     /**

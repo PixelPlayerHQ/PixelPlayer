@@ -571,6 +571,9 @@ class PlaybackStateHolderTest {
                 items.addAll(fromIndex, thirdArg<List<MediaItem>>())
                 segmentReplaceCount++
             }
+            every { controller.addMediaItems(any<Int>(), any<List<MediaItem>>()) } answers {
+                items.addAll(firstArg<Int>(), secondArg<List<MediaItem>>())
+            }
             every { controller.setMediaItems(any(), any(), any()) } answers {
                 items.clear()
                 items.addAll(firstArg<List<MediaItem>>())
@@ -672,32 +675,6 @@ class PlaybackStateHolderTest {
     }
 
     @Test
-    fun `shuffling through one setMediaItems call keeps a hand-added copy of the playing song untagged`() = runTest {
-        val playlistSongs = playlistOf(81)
-        val duplicated = playlistSongs[5]
-        val songs = playlistSongs + duplicated
-        val queue = TaggedQueue(songs, playlistSongs.map { "playlist" } + null, currentIndex = 5)
-        val playing = queue.playing
-        // The player reports another current index once the entries after the playing one are
-        // replaced, so the shuffle replaces the whole queue in one call instead.
-        every { queue.controller.currentMediaItemIndex } answers {
-            if (queue.segmentReplaceCount > 0) 3 else 5
-        }
-
-        withPlaylistTagsIn(queue.tags) {
-            val holder = holderFor(queue.controller)
-
-            holder.toggleShuffleAndWait(songs, duplicated)
-
-            verify(exactly = 1) { queue.controller.setMediaItems(any(), 0, any()) }
-            assertSame(playing, queue.items[0])
-            val rebuilt = queue.entries().drop(1)
-            assertEquals(listOf(null), rebuilt.filter { it.first == duplicated.id }.map { it.second })
-            assertEquals(playlistSongs.size - 1, rebuilt.count { it.second != null })
-        }
-    }
-
-    @Test
     fun `turning shuffle on moves the playing song to the front without restarting it`() = runTest {
         val songs = playlistOf(10)
         val queue = TaggedQueue(songs, songs.map { null }, currentIndex = 4)
@@ -726,14 +703,52 @@ class PlaybackStateHolderTest {
         val playlistIds = songs.indices.map { index -> if (index == 3) null else "playlist" }
         val queue = TaggedQueue(songs, playlistIds, currentIndex = 2)
         val originalEntries = queue.entries()
+        val playing = queue.playing
 
         withPlaylistTagsIn(queue.tags) {
             val holder = holderFor(queue.controller, queueStateHolder = QueueStateHolder())
 
             val shuffled = holder.toggleShuffleAndWait(songs, playlistSongs[2])
+            assertSame(playing, queue.items[0])
             holder.toggleShuffleAndWait(shuffled, playlistSongs[2])
 
             assertEquals(originalEntries, queue.entries())
+            // The playing entry is moved, never rebuilt or seeked, so it plays on undisturbed.
+            assertSame(playing, queue.items[2])
+            verify(exactly = 0) { queue.controller.setMediaItems(any(), any(), any()) }
+            verify(exactly = 0) { queue.controller.seekTo(any(), any()) }
+        }
+    }
+
+    @Test
+    fun `turning shuffle off leaves the queue alone when another song started meanwhile`() = runTest {
+        val original = playlistOf(81)
+        val queueStateHolder = QueueStateHolder().apply { setOriginalQueueOrder(original, null) }
+        val shuffled = original.reversed()
+        val queue = TaggedQueue(shuffled, shuffled.map { null }, currentIndex = 0)
+        val entriesBefore = queue.entries()
+
+        withPlaylistTagsIn(queue.tags) {
+            val holder = holderFor(queue.controller, queueStateHolder = queueStateHolder)
+            holder.updateStablePlayerState { it.copy(isShuffleEnabled = true) }
+            // The toggle reads the playing entry, then the queue's tags; by the time it edits
+            // the queue, the player has moved on to the next entry.
+            var queueRead = false
+            every { queue.controller.getMediaItemAt(any()) } answers {
+                queueRead = true
+                queue.items[firstArg<Int>()]
+            }
+            every { queue.controller.currentMediaItem } answers {
+                if (queueRead) queue.items[1] else queue.playing
+            }
+
+            holder.toggleShuffle(shuffled, shuffled.first()) {}
+            holder.stablePlayerState.first { it.isShuffleTransitionInProgress }
+            holder.stablePlayerState.first { !it.isShuffleTransitionInProgress }
+
+            assertEquals(entriesBefore, queue.entries())
+            assertEquals(true, holder.stablePlayerState.value.isShuffleEnabled)
+            verify(exactly = 0) { queue.controller.setMediaItems(any(), any(), any()) }
         }
     }
 

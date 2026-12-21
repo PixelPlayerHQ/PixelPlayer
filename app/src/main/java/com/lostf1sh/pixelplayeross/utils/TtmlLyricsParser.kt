@@ -13,6 +13,8 @@ import org.xml.sax.InputSource
 
 internal object TtmlLyricsParser {
     private const val MAX_TTML_PARAGRAPHS = 5_000
+    private const val MAX_TTML_CHARS = 512 * 1024
+    private const val MAX_DOM_DEPTH = 64
     private const val TTML_METADATA_NS = "http://www.w3.org/ns/ttml#metadata"
     private const val XML_NS = "http://www.w3.org/XML/1998/namespace"
     private const val GROUP_AGENT_VOICE = 1_000
@@ -35,6 +37,7 @@ internal object TtmlLyricsParser {
 
     fun parseToEnhancedLrc(ttmlText: String): String? {
         return runCatching {
+            if (ttmlText.length > MAX_TTML_CHARS) return null
             val normalizedTtml = normalizeTtmlDocument(ttmlText)
             if (normalizedTtml.isBlank() || DOCUMENT_TYPE_DECLARATION_REGEX.containsMatchIn(normalizedTtml)) {
                 return null
@@ -178,20 +181,22 @@ internal object TtmlLyricsParser {
                 .takeIf { it.isNotEmpty() }
     }
 
-    private fun serializeChildren(node: Node, extras: ParagraphExtras?): String {
+    private fun serializeChildren(node: Node, extras: ParagraphExtras?, depth: Int = 0): String {
+        if (depth >= MAX_DOM_DEPTH) return ""
         val builder = StringBuilder()
         var child = node.firstChild
         while (child != null) {
-            builder.append(serializeNode(child, extras))
+            builder.append(serializeNode(child, extras, depth))
             child = child.nextSibling
         }
         return builder.toString()
     }
 
-    private fun serializeNode(node: Node, extras: ParagraphExtras?): String {
+    private fun serializeNode(node: Node, extras: ParagraphExtras?, depth: Int): String {
+        if (depth >= MAX_DOM_DEPTH) return ""
         return when (node.nodeType) {
             Node.TEXT_NODE, Node.CDATA_SECTION_NODE -> sanitizeTextFragment(node.nodeValue.orEmpty())
-            Node.ELEMENT_NODE -> serializeElement(node as Element, extras)
+            Node.ELEMENT_NODE -> serializeElement(node as Element, extras, depth + 1)
             else -> ""
         }
     }
@@ -200,12 +205,13 @@ internal object TtmlLyricsParser {
      * [extras] is null inside a backing-vocal span: its own translation and nested parts are
      * dropped rather than mixed into the main line.
      */
-    private fun serializeElement(element: Element, extras: ParagraphExtras?): String {
+    private fun serializeElement(element: Element, extras: ParagraphExtras?, depth: Int): String {
+        if (depth >= MAX_DOM_DEPTH) return ""
         return when (localNameOf(element)) {
             "br" -> "\n"
             "span" -> when (roleOf(element)) {
                 "x-bg" -> {
-                    extras?.background?.appendSegment(serializeTimedSpan(element, extras = null))
+                    extras?.background?.appendSegment(serializeTimedSpan(element, extras = null, depth = depth))
                     ""
                 }
                 "x-translation" -> {
@@ -214,22 +220,28 @@ internal object TtmlLyricsParser {
                 }
                 // Romanization is generated when the lyrics are parsed; inlined it would repeat the line.
                 "x-roman" -> ""
-                else -> serializeTimedSpan(element, extras)
+                else -> serializeTimedSpan(element, extras, depth)
             }
-            else -> serializeChildren(element, extras)
+            else -> serializeChildren(element, extras, depth)
         }
     }
 
-    private fun serializeTimedSpan(element: Element, extras: ParagraphExtras?): String {
-        val content = normalizeInlineText(serializeChildren(element, extras))
-        if (content.isBlank()) return ""
+    private fun serializeTimedSpan(element: Element, extras: ParagraphExtras?, depth: Int): String {
+        val content = normalizeInlineText(serializeChildren(element, extras, depth))
+        // A separator may have a (even timed) span of its own. Keep the space so the words
+        // around it stay apart, without making a timed word out of whitespace alone.
+        if (content.isBlank()) return content
         val beginMs = parseTimeExpression(element.getAttribute("begin")) ?: return content
         // The closing tag tells the highlight when this syllable stops being sung.
         val endTag = parseTimeExpression(element.getAttribute("end"))
             ?.takeIf { it > beginMs }
             ?.let { "<${formatLrcTimestamp(it)}>" }
             .orEmpty()
-        return "<${formatLrcTimestamp(beginMs)}>$content$endTag"
+        // Spaces at the edges go outside the tags, so they merge with a neighbouring separator
+        // instead of doubling once the tags are stripped for display.
+        val leading = if (content.startsWith(' ')) " " else ""
+        val trailing = if (content.endsWith(' ')) " " else ""
+        return "$leading<${formatLrcTimestamp(beginMs)}>${content.trim(' ')}$endTag$trailing"
     }
 
     private fun String.withoutRedundantEndTags(): String = replace(REDUNDANT_END_TAG_REGEX, "$2")
@@ -243,7 +255,7 @@ internal object TtmlLyricsParser {
     private fun StringBuilder.appendSegment(segment: String) {
         if (segment.isBlank()) return
         if (isNotEmpty()) append(' ')
-        append(segment)
+        append(segment.trim(' '))
     }
 
     private fun localNameOf(element: Element): String {
@@ -263,9 +275,8 @@ internal object TtmlLyricsParser {
             }
 
         if (cleaned.isEmpty()) return ""
-        if (cleaned.all { it.isWhitespace() }) {
-            return if (cleaned.any { it == '\n' || it == '\t' }) "" else " "
-        }
+        // XML line breaks and tabs between spans separate words too; dropping them joins words.
+        if (cleaned.all { it.isWhitespace() }) return " "
 
         return cleaned.replace(Regex("\\s+"), " ")
     }

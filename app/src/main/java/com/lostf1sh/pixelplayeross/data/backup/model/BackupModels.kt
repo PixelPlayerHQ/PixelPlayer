@@ -47,7 +47,16 @@ data class RestorePlan(
     val availableModules: Set<BackupSection>,
     val selectedModules: Set<BackupSection>,
     val moduleDetails: Map<BackupSection, ModuleRestoreDetail>,
-    val warnings: List<String> = emptyList()
+    val warnings: List<RestoreIssue> = emptyList()
+)
+
+/** Something the user should know about a backup. It never prevents restoring it. */
+data class RestoreIssue(
+    val message: String,
+    /** The module it concerns, or null when it is about the backup as a whole. */
+    val section: BackupSection? = null,
+    /** How many entries share this problem; 0 when it isn't about individual entries. */
+    val entryCount: Int = 0
 )
 
 data class ModuleRestoreDetail(

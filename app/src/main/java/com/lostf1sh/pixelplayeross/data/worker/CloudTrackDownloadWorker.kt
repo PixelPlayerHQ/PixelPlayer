@@ -44,9 +44,13 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
     private val exports: CloudDownloadExports,
     baseOkHttpClient: OkHttpClient
 ) : CoroutineWorker(appContext, workerParams) {
+    // Redirects are followed hop by hop in CloudStreamSecurity.executeSafeStreamCall.
     private val client = baseOkHttpClient.newBuilder()
         .readTimeout(5, TimeUnit.MINUTES)
         .writeTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .dns(CloudStreamSecurity.createSafeStreamDns(baseOkHttpClient.dns))
         .build()
 
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -91,7 +95,12 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             val requestBuilder = Request.Builder().url(source.url)
             source.headers.forEach { (name, value) -> requestBuilder.header(name, value) }
 
-            client.newCall(requestBuilder.get().build()).execute().use { response ->
+            CloudStreamSecurity.executeSafeStreamCall(
+                client = client,
+                initialRequest = requestBuilder.get().build(),
+                allowedHostSuffixes = setOfNotNull(source.allowedHost?.toHttpUrlOrNull()?.host),
+                allowHttpForAllowedHosts = true
+            ).use { response ->
                 if (!response.isSuccessful) {
                     throw DownloadHttpException(response.code)
                 }

@@ -162,6 +162,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
 import com.lostf1sh.pixelplayeross.presentation.components.PermissionIconCollage
 import com.lostf1sh.pixelplayeross.presentation.components.BackupModuleSelectionDialog
 import com.lostf1sh.pixelplayeross.presentation.components.BackupPasswordPromptDialog
+import com.lostf1sh.pixelplayeross.presentation.components.RestoreIssueText
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.MaterialYouVectorDrawable
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.SineWaveLine
 import com.lostf1sh.pixelplayeross.presentation.components.FileExplorerDialog
@@ -2205,9 +2206,8 @@ private fun SetupRestoreDialog(
                                 shape = RoundedCornerShape(18.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text(
-                                    text = warning,
-                                    style = MaterialTheme.typography.bodySmall,
+                                RestoreIssueText(
+                                    issue = warning,
                                     color = MaterialTheme.colorScheme.onErrorContainer,
                                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                                 )

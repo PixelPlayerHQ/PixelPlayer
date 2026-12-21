@@ -183,6 +183,78 @@ class AlbumGroupingUtilsTest {
         assertThat(displayArtist).isEqualTo("The Weeknd & Justice")
     }
 
+    @Test
+    fun `incremental guest edit keeps the full album credit and track count`() {
+        val stored = listOf(
+            testSong("Main Artist", "Main Artist").copy(id = 1),
+            testSong("Main Artist", "Main Artist").copy(id = 2),
+            testSong("Main Artist", "Main Artist").copy(id = 3)
+        )
+        val updated = listOf(stored.last().copy(artistName = "Main Artist & Guest"))
+
+        val release = mergeAlbumTracks(updated = updated, stored = stored)
+
+        assertThat(release.map { it.id }).containsExactly(3L, 1L, 2L).inOrder()
+        assertThat(release.first().artistName).isEqualTo("Main Artist & Guest")
+        assertThat(chooseAlbumDisplayArtist(release, preferAlbumArtist = true)).isEqualTo("Main Artist")
+        assertThat(chooseAlbumDisplayArtist(release, preferAlbumArtist = false)).isEqualTo("Main Artist")
+    }
+
+    @Test
+    fun `collaboration single keeps all performers despite primary-only album tag`() {
+        assertThat(chooseAlbumDisplayArtist(listOf(testSong("Artist A & Artist B", "Artist A")), true))
+            .isEqualTo("Artist A & Artist B")
+    }
+
+    @Test
+    fun `untagged compilation does not borrow a track artist`() {
+        val songs = listOf(testSong("Artist A", null), testSong("Artist B", null), testSong("Artist C", null))
+
+        assertThat(chooseAlbumDisplayArtist(songs, true)).isEqualTo("Various Artists")
+        assertThat(
+            resolveAlbumDisplayArtistId("Various Artists", songs, mapOf("Artist A" to 1L), listOf("&"))
+        ).isEqualTo(0L)
+    }
+
+    @Test
+    fun `unknown album artist tag is ignored`() {
+        val songs = listOf(testSong("Artist A", "<unknown>"), testSong("Artist B", "<unknown>"))
+
+        assertThat(chooseAlbumDisplayArtist(songs, true)).isEqualTo("Various Artists")
+    }
+
+    @Test
+    fun `nfd and mojibake track artists are normalized before majority comparison`() {
+        val nfdSongs = listOf(
+            testSong("Beyonce\u0301", null),
+            testSong("Beyonce\u0301", null),
+            testSong("Beyonce\u0301 & Jay-Z", null)
+        )
+        assertThat(chooseAlbumDisplayArtist(nfdSongs, preferAlbumArtist = false)).isEqualTo("Beyoncé")
+
+        val mojibakeSongs = listOf(
+            testSong("Beyonc\u00C3\u00A9", null),
+            testSong("Beyonc\u00C3\u00A9", null),
+            testSong("Beyonc\u00C3\u00A9 & Guest", null)
+        )
+        assertThat(chooseAlbumDisplayArtist(mojibakeSongs, preferAlbumArtist = false)).isEqualTo("Beyoncé")
+    }
+
+    @Test
+    fun `uniform unknown track artist does not override valid album artist`() {
+        val unknownTagSongs = listOf(
+            testSong("<unknown>", "Daft Punk"),
+            testSong("<unknown>", "Daft Punk")
+        )
+        assertThat(chooseAlbumDisplayArtist(unknownTagSongs, preferAlbumArtist = true)).isEqualTo("Daft Punk")
+
+        val unknownArtistSongs = listOf(
+            testSong("Unknown Artist", "Daft Punk"),
+            testSong("Unknown Artist", "Daft Punk")
+        )
+        assertThat(chooseAlbumDisplayArtist(unknownArtistSongs, preferAlbumArtist = true)).isEqualTo("Daft Punk")
+    }
+
     private fun testSong(
         artistName: String,
         albumArtist: String?,

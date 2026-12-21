@@ -398,9 +398,8 @@ fun BackupModuleSelectionDialog(
                                                 tint = MaterialTheme.colorScheme.error,
                                                 modifier = Modifier.size(18.dp)
                                             )
-                                            Text(
-                                                text = warning,
-                                                style = MaterialTheme.typography.bodySmall,
+                                            RestoreIssueText(
+                                                issue = warning,
                                                 color = MaterialTheme.colorScheme.onErrorContainer
                                             )
                                         }

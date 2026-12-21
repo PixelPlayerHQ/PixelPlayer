@@ -18,6 +18,7 @@ import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.network.lyrics.LrcLibApiService
 import com.lostf1sh.pixelplayeross.data.network.lyrics.LrcLibResponse
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.utils.EmbeddedLyricsInspector
 import com.lostf1sh.pixelplayeross.utils.LyricsImportSecurity
 import com.lostf1sh.pixelplayeross.utils.LyricsImportValidationResult
 import com.lostf1sh.pixelplayeross.utils.LogUtils
@@ -56,8 +57,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
-private val EMBEDDED_LYRICS_KEYS = listOf("LYRICS", "SYNCEDLYRICS", "TTML", "UNSYNCEDLYRICS")
-
 private fun Lyrics.isValid(): Boolean = !synced.isNullOrEmpty() || !plain.isNullOrEmpty()
 
 private const val REPLACEMENT_CHARACTER = '\uFFFD'
@@ -79,24 +78,26 @@ private fun SyncedLine.containsReplacementCharacter(): Boolean =
                 backing.words.orEmpty().any { REPLACEMENT_CHARACTER in it.word }
         } == true
 
-internal fun parseBestEmbeddedLyricsField(propertyMap: Map<String, Array<String>>?): Lyrics? {
-    var firstPlainLyrics: Lyrics? = null
-
-    EMBEDDED_LYRICS_KEYS.forEach { key ->
-        propertyMap?.get(key).orEmpty().forEach { field ->
-            if (field.isBlank()) return@forEach
-
-            val parsedLyrics = LyricsUtils.parseLyrics(field)
-            if (!parsedLyrics.isValid()) return@forEach
-
-            val localLyrics = parsedLyrics.copy(areFromRemote = false)
-            if (!localLyrics.synced.isNullOrEmpty()) return localLyrics
-            if (firstPlainLyrics == null) firstPlainLyrics = localLyrics
+/**
+ * The song's usable embedded lyrics, or null. A tag that is present but unreadable (JSON, foreign
+ * XML, broken TTML, binary data) counts as no lyrics, so the next source gets a turn instead of
+ * the raw payload being shown as plain text.
+ */
+internal fun parseBestEmbeddedLyricsField(propertyMap: Map<String, Array<String>>?): Lyrics? =
+    when (val inspected = EmbeddedLyricsInspector.inspect(propertyMap)) {
+        is EmbeddedLyricsInspector.Result.Usable -> inspected.lyrics
+        is EmbeddedLyricsInspector.Result.Unusable -> {
+            Timber.tag("LyricsRepository").w(
+                "Skipping unreadable embedded lyrics: key=%s kind=%s format=%s length=%d",
+                inspected.tagKey,
+                inspected.kind,
+                inspected.formatLabel,
+                inspected.contentLength
+            )
+            null
         }
+        EmbeddedLyricsInspector.Result.Absent -> null
     }
-
-    return firstPlainLyrics
-}
 
 /**
  * LyricsData for JSON disk cache (matches Rhythm's format)
@@ -1128,6 +1129,8 @@ class LyricsRepositoryImpl @Inject constructor(
     }
 
     private fun parseStoredLyrics(rawLyrics: String): Lyrics? {
+        // Scans before the embedded-lyrics check could store JSON/XML/binary tags verbatim.
+        if (EmbeddedLyricsInspector.isUnreadablePayload(rawLyrics)) return null
         val parsedLyrics = LyricsUtils.parseLyrics(rawLyrics)
         return parsedLyrics
             .takeIf { it.isValid() }

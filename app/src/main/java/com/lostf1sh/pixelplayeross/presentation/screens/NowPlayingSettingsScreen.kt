@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,9 +47,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.preferences.CarouselStyle
+import com.lostf1sh.pixelplayeross.data.preferences.SeekbarStyle
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreference
 import com.lostf1sh.pixelplayeross.presentation.components.CollapsibleCommonTopBar
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.player.seekbar.SeekbarStyleViewModel
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
@@ -70,6 +73,8 @@ fun NowPlayingSettingsScreen(
     highlightKey: String? = null
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val seekbarStyleViewModel: SeekbarStyleViewModel = hiltViewModel()
+    val seekbarStyle by seekbarStyleViewModel.seekbarStyle.collectAsStateWithLifecycle()
 
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
@@ -163,6 +168,24 @@ fun NowPlayingSettingsScreen(
                                 Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             },
                             onClick = { navController.navigateSafely(Screen.PaletteStyle.createRoute()) }
+                        )
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.seekbar_style_label),
+                            description = stringResource(R.string.seekbar_style_desc),
+                            options = mapOf(
+                                SeekbarStyle.WAVY.storageValue to stringResource(R.string.seekbar_style_wavy),
+                                SeekbarStyle.WAVEFORM.storageValue to stringResource(R.string.seekbar_style_waveform),
+                                SeekbarStyle.FLAT.storageValue to stringResource(R.string.seekbar_style_flat)
+                            ),
+                            optionDescriptions = mapOf(
+                                SeekbarStyle.WAVY.storageValue to stringResource(R.string.seekbar_style_wavy_desc),
+                                SeekbarStyle.WAVEFORM.storageValue to stringResource(R.string.seekbar_style_waveform_desc),
+                                SeekbarStyle.FLAT.storageValue to stringResource(R.string.seekbar_style_flat_desc)
+                            ),
+                            selectedKey = (seekbarStyle ?: SeekbarStyle.DEFAULT).storageValue,
+                            onSelectionChanged = { seekbarStyleViewModel.setSeekbarStyle(SeekbarStyle.fromStorage(it)) },
+                            leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },
+                            modifier = Modifier.settingHighlight("item_appearance_seekbar_style", highlightKey)
                         )
                     }
 

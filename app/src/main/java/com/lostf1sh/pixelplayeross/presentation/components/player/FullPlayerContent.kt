@@ -157,7 +157,7 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import timber.log.Timber
 import java.util.Locale
 import kotlin.math.roundToLong
-import com.lostf1sh.pixelplayeross.presentation.components.WavySliderExpressive
+import com.lostf1sh.pixelplayeross.presentation.components.player.seekbar.PlayerSeekbar
 import com.lostf1sh.pixelplayeross.presentation.components.ToggleSegmentButton
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.collect
@@ -2056,7 +2056,7 @@ private fun EfficientSlider(
         }
     }
 
-    WavySliderExpressive(
+    PlayerSeekbar(
         value = { valueState.value },
         onValueChange = onValueChangeWithHaptics,
         onValueCommit = onValueCommit,

@@ -160,6 +160,7 @@ constructor(
         val NAV_BAR_STYLE = stringPreferencesKey("nav_bar_style")
         val NAV_BAR_COMPACT_MODE = booleanPreferencesKey("nav_bar_compact_mode")
         val CAROUSEL_STYLE = stringPreferencesKey("carousel_style")
+        val SEEKBAR_STYLE = stringPreferencesKey("seekbar_style")
         val LIBRARY_NAVIGATION_MODE = stringPreferencesKey("library_navigation_mode")
         val LAUNCH_TAB = stringPreferencesKey("launch_tab")
 
@@ -1707,6 +1708,15 @@ constructor(
 
     suspend fun setCarouselStyle(style: String) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.CAROUSEL_STYLE] = style }
+    }
+
+    val seekbarStyleFlow: Flow<SeekbarStyle> =
+            dataStore.data.map { preferences ->
+                SeekbarStyle.fromStorage(preferences[PreferencesKeys.SEEKBAR_STYLE])
+            }
+
+    suspend fun setSeekbarStyle(style: SeekbarStyle) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SEEKBAR_STYLE] = style.storageValue }
     }
 
     val launchTabFlow: Flow<String> =

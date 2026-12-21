@@ -642,6 +642,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("carousel", "peek", "album covers", "swipe")
             ),
             SettingSpec(
+                id = "appearance_seekbar_style",
+                itemKey = "item_appearance_seekbar_style",
+                titleRes = R.string.seekbar_style_label,
+                subtitleRes = R.string.seekbar_style_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("seekbar", "seek bar", "progress bar", "waveform", "wavy", "flat", "slider")
+            ),
+            SettingSpec(
                 id = "appearance_collage_pattern",
                 itemKey = "item_appearance_collage_pattern",
                 titleRes = R.string.setcat_collage_pattern_label,

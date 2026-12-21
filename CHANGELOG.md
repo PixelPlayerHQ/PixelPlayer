@@ -60,6 +60,10 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 ### Changed
 - New default artist separators are `;`, `,` and `&`; word separators drop "with" and "prod" and add "x". Unchanged old defaults are upgraded and custom lists are kept. "Group by album artist" is on unless you turned it off.
 - Opening a screen is quicker and going back settles more smoothly.
+- The player opens and closes more smoothly.
+- Home and the player keep the processor less busy while you aren't touching the screen: the collage, the wavy seek bar and the playing bars move at 60 fps instead of the display's full rate.
+- The app starts faster, and on Android 15 or later so does its first start after installing it.
+- Adding a song no longer rescans the whole library.
 - PixelPlayer continues as one free, open-source Android app (`com.pixel.player`). Install it alongside PixelPlayerOSS, export a `.pxpl` backup and restore it before removing the old app.
 - Both Stable and Alpha now come from PixelPlayer on GitHub. Automatic update checks are opt-in. A channel switch waits for a newer compatible build and never requires uninstalling a signed release.
 - On the first launch after an upgrade, PixelPlayer shows the installed version and a link to its release notes.

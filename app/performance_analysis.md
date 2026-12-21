@@ -27,7 +27,7 @@ This document summarizes the performance architecture of PixelPlayer (unified FO
   - `SegmentedItemShape`: caches all 16 corner-bitmask `RoundedCornerShape` combinations in `getSegmentedGridItemShape` (for `CardOuterCornerRadius` and `SongOuterCornerRadius`) and caches `startHalfShape()` / `endHalfShape()` singletons for standard segmented rows (zero per-item shape allocations across Albums/Artists/Playlists/Genres grids and Album list rows).
   - `RoundedStarShape`: precomputes and caches the unit star `android.graphics.Path` per `(sides, curve, iterations)` and applies rotation/scale/translation via `Matrix`, with static `Outline` caching by `Size.packedValue` — eliminating 360 `Pair<Float, Float>` / 720 boxed `Float` allocations and 1,080 trig calls per frame on the spinning Classic Collage star (~129,600 allocations/sec at 120fps).
   - `CollageShapes`, `CollageLayouts` & `CollageStage`: lazily builds per-ID masks, caches `fixedShape(id)`, writes `MorphMask.writePath` directly into `outPath.asAndroidPath()` using a reusable `android.graphics.Matrix`, and uses `rectsInto` + `DynamicCollageFrameCache` (`FloatArray`) with unrolled scalar 3-track math for `flux` and `seesaw` (**0 allocations per 60–120fps frame**).
-  - `PlayerSheetDynamicShape` (`SheetInteractionState.kt`) caches computed `Outline`s across `.graphicsLayer`, `.background`, and `.clip` (67% fewer `Outline`/`Path` allocations per drag frame).
+  - `PlayerSheetDynamicShape` (`SheetInteractionState.kt`) caches its `Outline` for the shadow layer and the background. The card is clipped by two `PlayerCardClipShape`s with one radius each. Never clip a resizing surface to a round rect with different top and bottom radii: Skia has no analytic clip for it, so HWUI rasterises a mask of the whole surface on the CPU and uploads it on every frame.
   - `AlbumCarouselSelection` & `AutoSizingText`: removed nested `BoxWithConstraints` subcomposition in `AlbumCarouselSelection` (passing `carouselWidthOverride` from `FullPlayerContent`), moved `isFocusedItem` to `derivedStateOf`, and hoisted `AnnotatedString`/`Constraints` out of `AutoSizingText`'s binary search loop (retaining `BoxWithConstraints` incoming constraints so wrap-content modal sheet headers always measure accurately).
   - **Lossless variable font instancing & shared cache (`Type.kt`, `StatsScreen.kt`, `RecapComponents.kt`, `AudioBookmarksScreen.kt`):** Unused variable axes pinned via `fonttools.varLib.instancer` while preserving 100% of glyphs and all active axes (`gflex_variable.ttf`: `3.81 MB → 1.34 MB` [-64.9%]; `genre_variable.ttf`: `1.69 MB → 0.39 MB` [-76.8%]; `-3.86 MB` total), paired with a process-wide `ConcurrentHashMap` `FontFamily` cache.
   - `PlayPauseMorphButton` reuses a scratch `Matrix` and caches resting `pausedShape`/`playingShape` outlines by `Size.packedValue`; `NeuralMixDesign.MixPolygonShape` caches outlines by `Size.packedValue` with reusable `RectF`/`Matrix`.
@@ -36,6 +36,8 @@ This document summarizes the performance architecture of PixelPlayer (unified FO
   - `ExpressiveSongListItem` uses `ShapeCache.smooth12` directly on `SmartImage`; `DailyMixSection` memoizes header gradient `Brush` and pre-allocates `DailyMixStarShape` / `DailyMixDefaultThirdShape`.
 - **Zero-allocation draw loops:** Canvas animations and custom shaders (`ShimmerBox`, `WaveformSeekbar` [primitive `FloatArray.sort()`], `BubblesLine`, `SineWaveLine`, `WavyArcSlider`, `LyricsLoadingPlaceholder`, `MarqueeText`, `SettingHighlightModifier`, `ExpressiveScrollBar`, `MorphingPlayPauseIcon`, `NeuralMixDesign`, `MiniPlayerContentInternal` [cached ring `Stroke` + memoized `TextStyle`], `EqualizerScreen` [`EqualizerCurve`, `VerticalSlider`, `HybridFrequencyResponseGraph` cached `Path`/`Stroke`/`Brush`/`PathEffect` + primitive `FloatArray` coordinates]) pre-allocate `Path` objects with `rewind()`, cache `Brush`/`Stroke`/`Outline` in `drawWithCache`, and defer animated values to draw phase. `MarqueeText` uses a cached `BlendMode.DstOut` horizontal gradient brush with animated `Float` alpha for zero per-frame allocations.
 - **Offscreen compositing (`ScreenWrapper.kt`):** `CompositingStrategy.Offscreen` stays on for as long as a non-root screen is open, on that screen and on the main tab behind it. Main tabs alone use `Auto`. The cost of the permanent layer has not been measured.
+- **Half-resolution expansion blur (`HalfResolutionBlur.kt`):** The app behind the expanding player is blurred in a layer of half its width and height with half the radius. A new radius only swaps the effect and does not record the content again. Full-screen blur buffers took 7.5–9.5 ms each to allocate.
+- **Decorative motion runs at 60 fps (`DecorativeFrames.kt`):** The collage, the wavy seek bar and the equaliser bars move through `runOnDecorativeFrames`, `advanceOnDecorativeFrames` or `rememberLoopingPhase`, which share one pacer so that all of them update on the same vsyncs. New endless animations should use them too; a plain `withFrameNanos` or `rememberInfiniteTransition` loop keeps the whole screen drawing at 120 fps. `WavyProgressTrack` draws Material's determinate wave itself because Material's phase cannot be paced. `Modifier.preferredFrameRate` is not used: its vote applies to the window and could slow other animations.
 - **Lazy layout slot reuse & scroll isolation:**
   - All scrolling `LazyColumn` / `LazyRow` / `LazyVerticalGrid` `items(...)` and `itemsIndexed(...)` blocks provide stable `key`s and explicit `contentType`s across Library, Home, Search, Queue, Lyrics, Song Picker, File Explorer, Radio, Navidrome/Jellyfin dashboards, Cloud Downloads, Settings, Backup/Setup, Stats, Licenses, and About screens.
   - `LibrarySongsTab`, `LibrarySongsAndFavoritesTabs`, and `LibraryMediaTabs` wrap `canScrollForward || canScrollBackward` inside `derivedStateOf` so scrollbar visibility checks do not recompose the parent list container on every scroll frame.
@@ -49,7 +51,7 @@ This document summarizes the performance architecture of PixelPlayer (unified FO
   - `HomeScreen` no longer instantiates `SettingsViewModel` (eliminating `FileExplorerStateHolder`, `BackupManager`, `HiFiCapabilityChecker`, and 12+ `combine` coroutines across 85+ settings from app launch); it reads a dedicated 4-field `@Immutable HomeCollageSettings` slice and `refreshLibrary()` directly on `PlayerViewModel`.
   - `QueueBottomSheet` and `EmbeddedQueuePane` no longer instantiate `SettingsViewModel`; they read `showQueueHistory` and `defaultPlaybackSpeed` directly from `PlayerViewModel`, keeping the entire `SettingsViewModel` graph off Full Player and Queue expansion.
   - `FullPlayerContent` instantiates `AudioBookmarksViewModel` lazily inside `if (showSaveBookmarkDialog)`, keeping bookmarks DB observation off Full Player prewarm and playback.
-  - `HomeScreen` instantiates `StreamingProviderLoginViewModel` lazily inside `if (showStreamingProviderSheet)`. `NavidromeAccounts` still opens its `EncryptedSharedPreferences` on the main thread before the first frame, through `MusicService` or `NavidromeFavoriteLinkPromptHost` (25–32 ms on the S24 Ultra).
+  - `HomeScreen` instantiates `StreamingProviderLoginViewModel` lazily inside `if (showStreamingProviderSheet)`. `NavidromeAccounts` opens its `EncryptedSharedPreferences` through the Keystore, so anything created with `MusicService` or the first frame takes `NavidromeAccountsLoader`, which opens it on IO. `NavidromeAccountPresence` tells whether an account may exist without opening the store.
   - `StatsViewModel.init` computes the initial `WEEK` summary once (`loadInitialWeekAndHomeOverview`) and shares it across `uiState`, `weeklyOverview`, and `homeOverviewState`, halving cold-start history crunching.
   - `LibraryScreen` instantiates `SongInfoBottomSheetViewModel` lazily only when `SongInfoBottomSheet` opens; `SettingsCategoryScreen` defers `M3uSyncViewModel`/`SmartMixViewModel` to `SettingsCategory.LIBRARY` and `StatsViewModel` to the regenerate-stats dialog.
 - **Lazy `LibraryStateHolder` & Split DataStore (`EqualizerDataStore`, `UserPreferencesRepository`):**
@@ -94,7 +96,7 @@ This document summarizes the performance architecture of PixelPlayer (unified FO
     - Replaced all 17 per-character/in-loop `Regex` compilations with `HashSet<Char>` / cached `Regex` constants and cached `HanyuPinyinOutputFormat` & ICU `Transliterator`.
     - Replaced bundled 31.88 MB `kuromoji-ipadic` with 97 KB `kuromoji-core` + SHA-256-verified on-demand `.bin` dictionary download into `filesDir` and instant Android API 30+ ICU Kana fallback.
     - Replaced `snakeyaml` with a self-contained fuzz-hardened YAML subset parser in `LyricsfileParser`.
-  - `SyncWorker` uses `INCREMENTAL` periodic maintenance, chunks LRC lookups by 900, and gates `MediaExtractor` with `finally { release() }`.
+  - `SyncWorker` uses `INCREMENTAL` periodic maintenance, chunks LRC lookups by 900, and gates `MediaExtractor` with `finally { release() }`. `isSongUnchanged` compares only path, duration and MediaStore dates, which are stored as MediaStore reports them. Artist and album ids are the app's own and tags come from the files, so comparing those makes one added song rescan the whole library.
 
 ---
 
@@ -155,6 +157,8 @@ Audited via bytecode reflection inspection (`javap`) and AGP 9.3.1 `:app:analyze
 
 Key bytecode-verified rule & dependency cleanups (`app/proguard-rules.pro`, `app/build.gradle.kts`):
 - Removed `capturable` (replaced by Compose `rememberGraphicsLayer().toImageBitmap()`), `coreLibraryDesugaring` (`minSdk = 30` provides native Java 8 APIs), `snakeyaml`, `accompanist-permissions`, `accompanist-drawablepainter`, dead `assets/vm_new.js`, and bundled 31.88 MB `kuromoji-ipadic` (replaced with 97 KB `kuromoji-core` on-demand loader); stored `assets/nlp/artist-genres.txt.gzip` gzipped (about 10 KB smaller than the APK's own compression). The extension must not be `.gz`: the Android build unpacks such assets and drops the extension.
+- Fonts are stored uncompressed (`noCompress += "ttf"`) so that Android maps them from the APK instead of inflating them before the first frame.
+- `EmbedArtProfileTask` packages the baseline profile as `assets/art-profile/baseline.prof`. ART on Android 15 and later compiles the app with it during installation, also outside app stores; `assets/dexopt/` still serves older versions through ProfileInstaller.
 - Added narrow JNI keep rule for `EqualizerNativeDsp { native <methods>; }` and removed redundant rules subsumed by bundled library consumer rules (`media3-*`, `glance-appwidget`, `gson` 2.14.0, `jsyn`, `jaudiotagger`, `ktor`, `pinyin4j`, `data.model.**`).
 
 ---
@@ -173,7 +177,25 @@ Verified after regenerating fresh Wave 1–12 Baseline & Startup Profiles (`star
 
 - The cold start rows compare one build with and without its Baseline Profile (`CompilationMode.None`). They show what the profile gains, not what these changes gain over `master`.
 - About 68% of the player sheet frames come from static screens between gestures, so the percentiles do not describe the gestures alone.
-- No benchmark covers list scrolling yet.
+
+### Against `master`, same phone and benchmark APK
+
+Medians, with the range in brackets. "PR 3056" is `24eef1fc3`; the last column adds the single-radius card clip, the half-resolution blur, 60 fps decorative motion, the background Navidrome store, stored fonts and the embedded profile.
+
+| Metric | `master` (`5f40c17b3`) | PR 3056 | With the changes above |
+| --- | --- | --- | --- |
+| Sheet gestures: frames past the app deadline (`PlayerSheetGestureBenchmarks`) | 4.9% (4.4–6.7) | 6.2% (5.2–7.8) | **1.8%** (1.6–3.3) |
+| Sheet gestures: frame CPU time P50 / P90 | 11.9 / 19.6 ms | 12.6 / 21.4 ms | **9.1 / 12.5 ms** |
+| Sheet gestures: card-sized texture uploads | 457 | 443 | **0** |
+| Sheet gestures: GPU memory allocation | 832 ms | 817 ms | **47 ms** |
+| Untouched Home, music playing (`IdleScreenBenchmarks`) | 120 fps, 1,072 ms app CPU/s | not measured | **62 fps, 862 ms/s** |
+| Untouched full player, music playing | 120 fps, 945 ms app CPU/s | not measured | **62 fps, 632 ms/s** |
+| Cold start TTID / TTFD, baseline profile | 291 / 359 ms | 286 / 319 ms | **238 / 276 ms** |
+| Library flings: frames past the app deadline (`LibraryScrollBenchmarks`) | 0.2% (0–0.7) | not measured | not measured |
+
+- First launch after a clean sideload, 10 installs each, embedded profile and stored fonts against the same dex without them: median 284 → 241 ms (227–324 against 186–274).
+- CPU figures include tracing overhead, and the CPU clocks were not fixed.
+- The baseline profiles were not regenerated for these changes.
 
 ---
 

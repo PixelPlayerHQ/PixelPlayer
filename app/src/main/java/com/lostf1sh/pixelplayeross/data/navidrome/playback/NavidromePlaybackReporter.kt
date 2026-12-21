@@ -228,8 +228,8 @@ class NavidromePlaybackReporter @Inject constructor(
     private suspend fun submit(accountId: String, accountKey: String, scrobble: PendingScrobble) {
         val api = apiOf(accountId)
         if (api == null) {
-            // Played from an account that is now switched off or removed: keep it for when it is back.
-            queue.enqueue(accountKey, scrobble)
+            // Keep scrobbles while an account is merely switched off; drop them if it was removed.
+            if (accounts.get(accountId) != null) queue.enqueue(accountKey, scrobble)
             return
         }
         if (api.isEndpointMissing(ENDPOINT_SCROBBLE)) return

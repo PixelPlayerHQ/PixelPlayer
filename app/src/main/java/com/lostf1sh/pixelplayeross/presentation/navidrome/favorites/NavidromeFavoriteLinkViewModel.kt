@@ -63,9 +63,18 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
         dismissedThisSession
     ) { waiting, dismissed -> waiting.firstOrNull { it.accountId !in dismissed } }
 
-    private val target: StateFlow<NavidromeRepository?> = combine(boundAccountId, waitingAccount) { bound, waiting ->
+    private val target: StateFlow<NavidromeRepository?> = combine(
+        boundAccountId,
+        waitingAccount,
+        accounts.repositories
+    ) { bound, waiting, _ ->
         if (bound != null) accounts.get(bound) else waiting
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** The id of the account the dialog is currently targeting, or null when none. */
+    val targetAccountId: StateFlow<String?> = target
+        .map { it?.accountId }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val syncState: StateFlow<NavidromeFavoriteSyncState> = target
         .flatMapLatest { it?.favoriteSync?.state ?: flowOf(NavidromeFavoriteSyncState()) }
@@ -81,10 +90,15 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
     private var previewJob: Job? = null
 
     /** The account and its server, for the dialog text. */
-    val serverName: String?
-        get() = target.value?.accountFlow?.value?.let { summary ->
-            if (summary.displayName == summary.serverHost) summary.serverHost else "${summary.displayName} · ${summary.serverHost}"
+    val serverName: StateFlow<String?> = target
+        .flatMapLatest { repository ->
+            repository?.accountFlow?.map { summary ->
+                summary?.let {
+                    if (it.displayName == it.serverHost) it.serverHost else "${it.displayName} · ${it.serverHost}"
+                }
+            } ?: flowOf(null)
         }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Ties the switch and dialog to [accountId] (null: back to the next account waiting for an answer). */
     fun bindAccount(accountId: String?) {
@@ -96,7 +110,7 @@ class NavidromeFavoriteLinkViewModel @Inject constructor(
         previewJob?.cancel()
         _preview.value = FavoriteLinkPreviewUi.Loading
         previewJob = viewModelScope.launch {
-            _preview.value = repository.favoriteSync.previewFirstLink().fold(
+            _preview.value = repository.previewFavoriteLink().fold(
                 onSuccess = { preview ->
                     preview?.let(FavoriteLinkPreviewUi::Ready) ?: FavoriteLinkPreviewUi.LibraryPending
                 },

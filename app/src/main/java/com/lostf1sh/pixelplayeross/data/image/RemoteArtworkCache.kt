@@ -250,6 +250,15 @@ internal object RemoteArtworkCache {
         files.forEach { it.delete() }
     }
 
+    /** Deletes only [accountId]'s cached Navidrome cover files in [cacheDir]. */
+    fun clearNavidromeAccountCache(cacheDir: File, accountId: String) {
+        val prefix = "${NAVIDROME_SCHEME}_${accountId}_"
+        val files = cacheDir.listFiles { candidate ->
+            candidate.isFile && candidate.name.startsWith(prefix)
+        } ?: return
+        files.forEach { it.delete() }
+    }
+
     private fun evictOldEntriesIfNeeded(cacheDir: File, preserve: File) {
         val files = cacheDir.listFiles { candidate ->
             candidate.isFile && COVER_FILE_PREFIXES.any { candidate.name.startsWith(it) }

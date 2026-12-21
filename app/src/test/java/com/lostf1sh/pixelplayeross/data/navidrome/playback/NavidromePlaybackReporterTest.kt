@@ -198,6 +198,19 @@ class NavidromePlaybackReporterTest {
         coVerify(exactly = 0) { otherApi.reportNowPlaying("s2", any(), any(), any(), any()) }
     }
 
+    @Test
+    fun `scrobbles for a permanently removed account are dropped instead of enqueued`() = runTest {
+        val reporter = reporter()
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        clock.advance(31_000)
+        // Simulate account removal before the track finishes.
+        every { accounts.get(ACCOUNT) } returns null
+        reporter.onPlaybackStopped(positionMs = 31_000, playbackRate = 1f)
+
+        coVerify(exactly = 0) { api.scrobble(any(), any(), any()) }
+        coVerify(exactly = 0) { queue.enqueue(any(), any()) }
+    }
+
     private companion object {
         const val ACCOUNT = "0123456789abcdef"
         const val OTHER_ACCOUNT = "fedcba9876543210"

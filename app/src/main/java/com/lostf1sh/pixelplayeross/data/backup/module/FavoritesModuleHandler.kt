@@ -25,6 +25,7 @@ private data class FavoriteBackupEntry(
     val isFavorite: Boolean = true,
     @SerializedName(value = "timestamp", alternate = ["addedAt", "added_at"])
     val timestamp: Long = System.currentTimeMillis(),
+    @SerializedName("metadata")
     val metadata: BackupSongMetadata? = null
 ) {
     fun toEntity(songId: Long) = FavoritesEntity(songId = songId, isFavorite = isFavorite, timestamp = timestamp)

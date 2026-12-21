@@ -1,18 +1,21 @@
 package com.lostf1sh.pixelplayeross.data.navidrome
 
 import android.content.Context
+import androidx.work.WorkManager
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.image.RemoteArtworkCache
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
+import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeScrobbleQueue
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.navidrome.sync.NavidromeSyncStateStore
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.ServerCapabilities
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.worker.NavidromeSyncWorker
 import com.lostf1sh.pixelplayeross.di.AppScope
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -53,7 +56,9 @@ class NavidromeAccounts internal constructor(
     private val apiFactory: NavidromeApiFactory,
     private val repositoryFactory: (NavidromeAccountRecord, NavidromeApiService) -> NavidromeRepository,
     private val legacyDataMigration: suspend () -> Unit,
-    private val appScope: CoroutineScope
+    private val appScope: CoroutineScope,
+    private val onAccountInvalidated: (String) -> Unit = {},
+    private val cancelAccountSyncs: (String) -> Unit = {}
 ) {
     @Inject
     constructor(
@@ -68,6 +73,9 @@ class NavidromeAccounts internal constructor(
         @ApplicationContext context: Context,
         syncStateStore: NavidromeSyncStateStore,
         legacyDataMigration: NavidromeLegacyDataMigration,
+        scrobbleQueue: NavidromeScrobbleQueue,
+        streamProxy: Lazy<NavidromeStreamProxy>,
+        workManager: Lazy<WorkManager>,
         @AppScope appScope: CoroutineScope
     ) : this(
         store = store,
@@ -85,11 +93,14 @@ class NavidromeAccounts internal constructor(
                 playlistWriteBack = playlistWriteBack.get(),
                 context = context,
                 syncStateStore = syncStateStore,
-                awaitDataReady = legacyDataMigration::ensureDone
+                awaitDataReady = legacyDataMigration::ensureDone,
+                scrobbleQueue = scrobbleQueue
             )
         },
         legacyDataMigration = legacyDataMigration::ensureDone,
-        appScope = appScope
+        appScope = appScope,
+        onAccountInvalidated = { accountId -> streamProxy.get().invalidateAccount(accountId) },
+        cancelAccountSyncs = { accountId -> NavidromeSyncWorker.cancelAllSync(workManager.get(), accountId) }
     )
 
     private val lock = Any()
@@ -129,6 +140,12 @@ class NavidromeAccounts internal constructor(
     init {
         reconcile(store.accounts.value)
         RemoteArtworkCache.legacyNavidromePartition = store.legacyAccountId
+        if (store.pendingLegacyDataMigration != null) {
+            appScope.launch(Dispatchers.IO) {
+                runCatching { awaitDataReady() }
+                    .onFailure { Timber.e(it, "NavidromeAccounts: eager legacy data migration failed") }
+            }
+        }
         appScope.launch {
             store.accounts.collect { records ->
                 reconcile(records)
@@ -235,6 +252,7 @@ class NavidromeAccounts internal constructor(
                 ) ?: fresh
             )
             reconcile(store.accounts.value)
+            if (existing != null) onAccountInvalidated(saved.id)
             val repository = get(saved.id) ?: error("The saved account has no repository")
             repository.onSignedIn(saved)
             Timber.d("NavidromeAccounts: Login successful for ${saved.toSummary().displayName}@${saved.credentials.normalizedServerUrl}")
@@ -260,6 +278,7 @@ class NavidromeAccounts internal constructor(
         if (enabled) {
             repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
         } else {
+            onAccountInvalidated(accountId)
             repository.hideFromLibrary()
         }
     }
@@ -267,6 +286,8 @@ class NavidromeAccounts internal constructor(
     /** Removes [accountId] and only its data; the other accounts are untouched. */
     suspend fun remove(accountId: String) {
         val repository = get(accountId) ?: return
+        onAccountInvalidated(accountId)
+        cancelAccountSyncs(accountId)
         repository.removeAccountData()
         store.remove(accountId, repository.accountKey)
         reconcile(store.accounts.value)

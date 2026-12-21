@@ -253,6 +253,11 @@ abstract class CloudStreamProxy<K : Any>(
         }
     }
 
+    /** Evicts cached upstream stream URLs whose cache key matches [predicate]. */
+    protected fun removeCachedUrls(predicate: (Any) -> Boolean) {
+        urlCache.keys.removeIf { predicate(it) }
+    }
+
     /** The upstream request for a player request for [id] with the validated [range]. */
     protected open suspend fun planStream(
         id: K,

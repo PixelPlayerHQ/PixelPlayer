@@ -4,6 +4,7 @@ import androidx.media3.common.MediaItem
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.toSong
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
@@ -219,8 +220,15 @@ fun MediaItem.navidromeSongRef(): NavidromeSongRef? {
     val extras = mediaMetadata.extras
     extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)?.let(NavidromeSongUri::parse)?.let { return it }
     localConfiguration?.uri?.toString()?.let(NavidromeSongUri::parse)?.let { return it }
-    val songId = extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_NAVIDROME_ID)
-        ?: mediaId.takeIf { it.startsWith("navidrome_") }?.substringAfter("navidrome_")
+    val directId = mediaId.takeIf { it.startsWith("navidrome_") }?.substringAfter("navidrome_")
+    if (directId != null) {
+        val colon = directId.indexOf(':')
+        if (colon > 0 && NavidromeAccountKey.isAccountId(directId.substring(0, colon))) {
+            val songId = directId.substring(colon + 1)
+            if (songId.isNotEmpty()) return NavidromeSongRef(directId.substring(0, colon), songId)
+        }
+    }
+    val songId = extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_NAVIDROME_ID) ?: directId
     return songId?.let { NavidromeSongRef(null, it) }
 }
 

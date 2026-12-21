@@ -249,6 +249,15 @@ class NavidromeStreamProxy @Inject constructor(
     fun resolveNavidromeUri(uriString: String): String? = resolveUri(uriString)
 
     /**
+     * Evicts cached stream URLs and active transcoding sessions for [accountId], e.g. when its
+     * credentials change or the account is disabled or removed.
+     */
+    fun invalidateAccount(accountId: String) {
+        removeCachedUrls { key -> key is StreamUrlKey && key.song.accountId == accountId }
+        sessions.keys.removeIf { it.accountId == accountId }
+    }
+
+    /**
      * Pre-builds and caches the stream URL for a song for the current profile, so the proxy can
      * serve it instantly when ExoPlayer makes its HTTP request.
      */

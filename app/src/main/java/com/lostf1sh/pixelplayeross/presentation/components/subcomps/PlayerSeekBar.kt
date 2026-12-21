@@ -47,9 +47,9 @@ fun PlayerSeekBar(
     currentPosition: Long,
     totalDuration: Long,
     onSeek: (Long) -> Unit,
-    onSeekPreview: ((Long?) -> Unit)? = null,
     isPlaying: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSeekPreview: ((Long?) -> Unit)? = null
 ) {
     val currentPositionState = androidx.compose.runtime.rememberUpdatedState(currentPosition)
     PlayerSeekBar(
@@ -59,9 +59,9 @@ fun PlayerSeekBar(
         currentPositionProvider = { currentPositionState.value },
         totalDuration = totalDuration,
         onSeek = onSeek,
-        onSeekPreview = onSeekPreview,
         isPlaying = isPlaying,
-        modifier = modifier
+        modifier = modifier,
+        onSeekPreview = onSeekPreview
     )
 }
 
@@ -73,9 +73,9 @@ fun PlayerSeekBar(
     currentPositionProvider: () -> Long,
     totalDuration: Long,
     onSeek: (Long) -> Unit,
-    onSeekPreview: ((Long?) -> Unit)? = null,
     isPlaying: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onSeekPreview: ((Long?) -> Unit)? = null
 ) {
     val hapticFeedback = LocalHapticFeedback.current
     val latestPositionProvider = androidx.compose.runtime.rememberUpdatedState(currentPositionProvider)

@@ -23,4 +23,13 @@ internal class NavidromeSongCacheLock(
         stateStore.update(serverKey) { it.copy(songCacheRevision = it.songCacheRevision + 1) }
         write()
     }
+
+    /**
+     * Runs [write] for non-song metadata (such as playlist headers) under the account lock without
+     * bumping [NavidromeSyncState.songCacheRevision], still aborting if the account was removed.
+     */
+    suspend fun <T> writeMetadata(serverKey: String, write: suspend () -> T): T = mutex.withLock {
+        check(currentServerKey() == serverKey) { "The Navidrome / Subsonic account changed during sync" }
+        write()
+    }
 }

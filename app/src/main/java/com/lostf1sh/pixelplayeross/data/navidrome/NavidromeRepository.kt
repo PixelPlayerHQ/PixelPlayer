@@ -13,9 +13,11 @@ import com.lostf1sh.pixelplayeross.data.database.SongArtistCrossRef
 import com.lostf1sh.pixelplayeross.data.database.SongEntity
 import com.lostf1sh.pixelplayeross.data.database.SourceType
 import com.lostf1sh.pixelplayeross.data.database.toSong
+import com.lostf1sh.pixelplayeross.data.image.RemoteArtworkCache
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
+import com.lostf1sh.pixelplayeross.data.navidrome.playback.NavidromeScrobbleQueue
 import com.lostf1sh.pixelplayeross.data.navidrome.playback.SubsonicStreamParams
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromeAppPlaylistIds
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
@@ -48,7 +50,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -78,7 +82,8 @@ class NavidromeRepository internal constructor(
     private val context: Context,
     private val syncStateStore: NavidromeSyncStateStore,
     /** Waits for the one-time migration of the single-server data, before touching the database. */
-    private val awaitDataReady: suspend () -> Unit = {}
+    private val awaitDataReady: suspend () -> Unit = {},
+    private val scrobbleQueue: NavidromeScrobbleQueue? = null
 ) {
     companion object {
         const val SYNC_THRESHOLD_MS = 24 * 60 * 60 * 1000L
@@ -144,7 +149,11 @@ class NavidromeRepository internal constructor(
     /** Called with the saved account whenever it changes (name, auth method, capabilities, on/off). */
     internal fun onRecordChanged(record: NavidromeAccountRecord) {
         if (removed || record.id != accountId) return
-        if (record.credentials != _record.value.credentials) {
+        val previous = _record.value
+        if (record.credentials != previous.credentials ||
+            record.authMethod != previous.authMethod ||
+            record.capabilities != previous.capabilities
+        ) {
             api.setCredentials(record.credentials, record.authMethod, record.capabilities)
         }
         _record.value = record
@@ -179,6 +188,13 @@ class NavidromeRepository internal constructor(
         if (!isLoggedIn) return Result.success(Unit)
         awaitDataReady()
         return favoriteSync.sync()
+    }
+
+    /** Counts for the favourite first-link dialog, after the single-server URI migration has landed. */
+    suspend fun previewFavoriteLink(): Result<NavidromeFavoriteLinkPreview?> {
+        if (!isLoggedIn) return Result.success(null)
+        awaitDataReady()
+        return favoriteSync.previewFirstLink()
     }
 
     val serverUrl: String
@@ -282,18 +298,22 @@ class NavidromeRepository internal constructor(
                             context.getString(R.string.navidrome_sync_playlists_progress_format, done, total)
                         )
                     )
-                }.also { applyAppPlaylistChanges(it) }
+                }.also { if (!removed) applyAppPlaylistChanges(it) }
             }
             playlistResult.onFailure { Timber.w(it, "$TAG: Playlist sync failed") }
+
+            if (removed) return@withLock Result.failure(CancellationException("Account removed"))
 
             progress(NavidromeSyncProgress(0.95f, context.getString(R.string.dash_status_updating_local)))
             val rebuildResult = runCatchingSync { rebuildUnifiedLibraryIfChanged() }
             rebuildResult.onFailure { Timber.e(it, "$TAG: Unified library update failed") }
             // Stars map through the unified ids, so they follow a successful rebuild. A favourite
             // sync failure is retried on the next sync and doesn't fail the library sync.
-            if (rebuildResult.isSuccess) {
+            if (rebuildResult.isSuccess && !removed) {
                 syncFavorites().onFailure { Timber.w(it, "$TAG: Favourite sync failed") }
             }
+
+            if (removed) return@withLock Result.failure(CancellationException("Account removed"))
 
             val playlists = playlistResult.getOrNull()
             val error = libraryResult.exceptionOrNull()
@@ -434,26 +454,36 @@ class NavidromeRepository internal constructor(
     }
 
     /** This account's playlists, or its library as a playlist when it has none. */
-    fun getPlaylists(): Flow<List<NavidromePlaylistEntity>> = dao.getAllPlaylists(accountId)
-        .combine(dao.getLibrarySongCount(accountId)) { playlists, librarySongCount ->
-            navidromePlaylistsWithLibraryFallback(
-                accountId = accountId,
-                playlists = playlists,
-                librarySongCount = librarySongCount,
-                libraryName = context.getString(R.string.dash_library_playlist_title)
-            )
-        }
+    fun getPlaylists(): Flow<List<NavidromePlaylistEntity>> = flow {
+        awaitDataReady()
+        emitAll(
+            dao.getAllPlaylists(accountId)
+                .combine(dao.getLibrarySongCount(accountId)) { playlists, librarySongCount ->
+                    navidromePlaylistsWithLibraryFallback(
+                        accountId = accountId,
+                        playlists = playlists,
+                        librarySongCount = librarySongCount,
+                        libraryName = context.getString(R.string.dash_library_playlist_title)
+                    )
+                }
+        )
+    }
 
     /** Songs in one of this account's playlists. */
-    fun getPlaylistSongs(playlistId: String): Flow<List<Song>> {
-        return dao.getSongsByPlaylist(accountId, playlistId).map { entities ->
-            entities.map { it.toSong() }
-        }
+    fun getPlaylistSongs(playlistId: String): Flow<List<Song>> = flow {
+        awaitDataReady()
+        emitAll(
+            dao.getSongsByPlaylist(accountId, playlistId).map { entities ->
+                entities.map { it.toSong() }
+            }
+        )
     }
 
     /** This account's cached copy of server song [navidromeId], if any. */
-    suspend fun cachedSong(navidromeId: String): NavidromeSongEntity? =
-        dao.getSongByNavidromeId(accountId, navidromeId)
+    suspend fun cachedSong(navidromeId: String): NavidromeSongEntity? {
+        awaitDataReady()
+        return dao.getSongByNavidromeId(accountId, navidromeId)
+    }
 
     /**
      * Get the streaming URL for a song.
@@ -497,6 +527,7 @@ class NavidromeRepository internal constructor(
         if (!isLoggedIn) return@withContext
         awaitDataReady()
         songCacheLock.mutex.withLock {
+            if (!isLoggedIn) return@withLock
             rebuildAndSaveState(
                 userPreferencesRepository.groupByAlbumArtistFlow.first(),
                 CloudArtistParsingSettings.read(userPreferencesRepository)
@@ -509,6 +540,7 @@ class NavidromeRepository internal constructor(
         if (!isLoggedIn) return
         awaitDataReady()
         songCacheLock.mutex.withLock {
+            if (!isLoggedIn) return@withLock
             val groupByAlbumArtist = userPreferencesRepository.groupByAlbumArtistFlow.first()
             val artistSettings = CloudArtistParsingSettings.read(userPreferencesRepository)
             val state = syncStateStore.read(serverKey)
@@ -777,7 +809,8 @@ class NavidromeRepository internal constructor(
 
     /**
      * Removes everything of this account: its songs (with their likes and lyrics), cached rows,
-     * remembered ids, app playlists, queued playlist edits and sync state. Other accounts keep theirs.
+     * remembered ids, app playlists, queued playlist edits, sync state, cached covers and queued
+     * scrobbles. Other accounts keep theirs.
      */
     suspend fun removeAccountData() = withContext(Dispatchers.IO) {
         removed = true
@@ -785,15 +818,19 @@ class NavidromeRepository internal constructor(
         _account.value = null
         favoriteSync.onAccountChanged()
         awaitDataReady()
-        playlistWriteBack.onAccountRemoved(accountId)
-        dao.getAllPlaylistsList(accountId).forEach { playlist -> deleteAppPlaylistForNavidromePlaylist(playlist.id) }
-        songCacheLock.mutex.withLock {
-            musicDao.clearNavidromeSongsWithUriPrefix(uriPrefix)
-            dao.clearAccount(accountId)
+        syncMutex.withLock {
+            playlistWriteBack.onAccountRemoved(accountId)
+            dao.getAllPlaylistsList(accountId).forEach { playlist -> deleteAppPlaylistForNavidromePlaylist(playlist.id) }
+            songCacheLock.mutex.withLock {
+                musicDao.clearNavidromeSongsWithUriPrefix(uriPrefix)
+                dao.clearAccount(accountId)
+            }
+            syncStateStore.clear(serverKey)
+            RemoteArtworkCache.clearNavidromeAccountCache(context.cacheDir, accountId)
+            scrobbleQueue?.clear(serverKey)
+            api.clearCredentials()
+            legacySongIdCache = null
         }
-        syncStateStore.clear(serverKey)
-        api.clearCredentials()
-        legacySongIdCache = null
     }
 }
 
@@ -838,7 +875,7 @@ internal fun selectedNavidromeMusicFolderIds(
  */
 fun NavidromeSong.toSong(accountId: String): Song {
     return Song(
-        id = "navidrome_$id",
+        id = "navidrome_$accountId:$id",
         title = title,
         artist = artist,
         artistId = -1L,

@@ -43,6 +43,7 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeCoverUri
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeMusicFolder
 import com.lostf1sh.pixelplayeross.data.navidrome.selectedNavidromeMusicFolderIds
@@ -1069,7 +1070,7 @@ private fun PlaylistCard(
             ) {
                 if (playlist.coverArtId != null) {
                     SmartImage(
-                        model = "navidrome_cover://${playlist.coverArtId}",
+                        model = NavidromeCoverUri.build(playlist.accountId, playlist.coverArtId),
                         contentDescription = playlist.name,
                         contentScale = ContentScale.Crop,
                         shape = RoundedCornerShape(12.dp),

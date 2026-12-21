@@ -362,6 +362,33 @@ class NavidromePlaylistWriteBackTest {
         coVerify { otherRepository.syncPlaylistSongs("p9") }
     }
 
+    @Test
+    fun `flush without playlist reload skips syncPlaylistSongs to avoid syncMutex re-entry`() = runTest {
+        serverPlaylist("p1", "navidrome_a")
+        server.on("updatePlaylist", ok())
+        edit("navidrome_playlist:p1") { it.copy(songIds = it.songIds + "navidrome_b") }
+
+        assertThat(writeBack.flush(ACCOUNT, reloadSyncedPlaylists = false))
+            .isEqualTo(NavidromePlaylistWriteBack.FlushResult.DONE)
+        assertThat(server.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("b")
+        coVerify(exactly = 0) { repository.syncPlaylistSongs(any()) }
+    }
+
+    @Test
+    fun `account-scoped direct song ids match only their own non-legacy server`() = runTest {
+        val appId = "navidrome_playlist:$OTHER_ACCOUNT:p9"
+        appPlaylists[appId] = Playlist(id = appId, name = "Theirs", songIds = emptyList(), source = "NAVIDROME")
+        otherServer.on("updatePlaylist", ok())
+
+        val notOnServer = edit(appId) {
+            it.copy(songIds = listOf("navidrome_$OTHER_ACCOUNT:song-9", "navidrome_$ACCOUNT:song-1", "navidrome_legacy"))
+        }
+        writeBack.flush(OTHER_ACCOUNT, reloadSyncedPlaylists = false)
+
+        assertThat(notOnServer).isEqualTo(2)
+        assertThat(otherServer.requestsTo("updatePlaylist").single().paramValues("songIdToAdd")).containsExactly("song-9")
+    }
+
     private class InMemoryStore : NavidromePlaylistWriteBackStore {
         val ops = mutableMapOf<String, List<NavidromePlaylistOp>>()
         private val readOnly = mutableMapOf<String, Set<String>>()

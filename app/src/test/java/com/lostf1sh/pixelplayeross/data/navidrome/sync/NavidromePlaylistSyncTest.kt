@@ -149,7 +149,7 @@ class NavidromePlaylistSyncTest {
         sync.syncAll(serverKey)
 
         coVerifyOrder {
-            writeBack.flush(ACCOUNT)
+            writeBack.flush(ACCOUNT, reloadSyncedPlaylists = false)
             api.getPlaylists()
         }
         verify { writeBack.onServerPlaylistsSynced(ACCOUNT, match { list -> list.map { it.id } == listOf("p1", "p2", "p3") }) }
@@ -157,6 +157,25 @@ class NavidromePlaylistSyncTest {
         coVerify(exactly = 0) { api.getPlaylist("p2") }
         assertThat(written.captured.keys).containsExactly("p3")
         assertThat(entities.captured.map { it.id }).containsExactly("p1", "p3")
+    }
+
+    @Test
+    fun `metadata-only playlist upsert aborts if the account was removed mid-sync`() = runTest {
+        val updated = playlistJson("p1", "2026-01-01T10:00:00Z", 1).put("name", "Renamed on server")
+        serve(updated)
+        coEvery { dao.getAllPlaylistsList(ACCOUNT) } returns listOf(cached(playlistJson("p1", "2026-01-01T10:00:00Z", 1)))
+        store.update(serverKey) { it.copy(playlistFingerprints = mapOf("p1" to fingerprint(updated))) }
+        var activeKey: String? = serverKey
+        coEvery { api.getPlaylists() } coAnswers {
+            activeKey = null
+            Result.success(listOf(updated))
+        }
+        val guardedSync = NavidromePlaylistSync(ACCOUNT, api, dao, store, NavidromeSongCacheLock(store) { activeKey })
+
+        val error = runCatching { guardedSync.syncAll(serverKey) }.exceptionOrNull()
+
+        assertThat(error).isInstanceOf(IllegalStateException::class.java)
+        coVerify(exactly = 0) { dao.insertPlaylists(any()) }
     }
 
     private companion object {

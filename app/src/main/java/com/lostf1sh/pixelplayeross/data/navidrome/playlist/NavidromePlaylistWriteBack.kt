@@ -4,6 +4,7 @@ import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Playlist
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
@@ -138,14 +139,16 @@ class NavidromePlaylistWriteBack @Inject constructor(
         val repository = accounts.get().get(accountId) ?: return
         val storageId = storageIdOf(repository.accountKey.value)
         updateReadOnly { it - accountId }
-        queueMutex.withLock { store.clear(storageId) }
-        val legacyAccountId = accounts.get().legacyAccountId
-        playlistPreferencesRepository.getPlaylistsOnce()
-            .filter { playlist ->
-                val ref = NavidromeAppPlaylistIds.parse(playlist.id) as? NavidromeAppPlaylistRef.Pending
-                ref != null && (ref.accountId ?: legacyAccountId) == accountId
-            }
-            .forEach { playlistPreferencesRepository.deletePlaylist(it.id) }
+        flushMutex.withLock {
+            queueMutex.withLock { store.clear(storageId) }
+            val legacyAccountId = accounts.get().legacyAccountId
+            playlistPreferencesRepository.getPlaylistsOnce()
+                .filter { playlist ->
+                    val ref = NavidromeAppPlaylistIds.parse(playlist.id) as? NavidromeAppPlaylistRef.Pending
+                    ref != null && (ref.accountId ?: legacyAccountId) == accountId
+                }
+                .forEach { playlistPreferencesRepository.deletePlaylist(it.id) }
+        }
     }
 
     fun isServerPlaylist(appPlaylistId: String): Boolean = NavidromeAppPlaylistIds.isServerPlaylist(appPlaylistId)
@@ -301,42 +304,57 @@ class NavidromePlaylistWriteBack @Inject constructor(
         return result
     }
 
-    /** Sends [accountId]'s queued ops, in order, stopping at the first one to retry later. */
-    suspend fun flush(accountId: String): FlushResult = flushMutex.withLock {
-        val acct = account(accountId) ?: return@withLock FlushResult.DONE
-        val reload = LinkedHashSet<String>()
-        val deleted = HashSet<String>()
-        while (acct.repository.isLoggedIn) {
-            val op = queueMutex.withLock { store.ops(acct.storageId).firstOrNull() } ?: break
-            val outcome = try {
-                execute(acct, op)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                if (isRetryableWriteBackFailure(e)) Outcome.Retry else Outcome.Dropped(op.playlistId, e)
-            }
-            when (outcome) {
-                Outcome.Retry -> {
-                    Timber.w("NavidromePlaylists: %s failed, retrying later", op::class.simpleName)
-                    return@withLock FlushResult.RETRY
+    /**
+     * Sends [accountId]'s queued ops, in order, stopping at the first one to retry later.
+     *
+     * @param reloadSyncedPlaylists False when called from inside a full playlist sync (which holds
+     *   `syncMutex` and is about to fetch all playlists itself, avoiding re-entering `syncMutex`).
+     */
+    suspend fun flush(accountId: String, reloadSyncedPlaylists: Boolean = true): FlushResult {
+        var acctForReload: Account? = null
+        var toReload: List<String> = emptyList()
+        val flushResult = flushMutex.withLock {
+            val acct = account(accountId) ?: return@withLock FlushResult.DONE
+            acctForReload = acct
+            val reload = LinkedHashSet<String>()
+            val deleted = HashSet<String>()
+            while (acct.repository.isLoggedIn) {
+                val op = queueMutex.withLock { store.ops(acct.storageId).firstOrNull() } ?: break
+                val outcome = try {
+                    execute(acct, op)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (isRetryableWriteBackFailure(e)) Outcome.Retry else Outcome.Dropped(op.playlistId, e)
                 }
-                is Outcome.Applied -> outcome.playlistId?.let(reload::add)
-                is Outcome.Deleted -> deleted += outcome.playlistId
-                is Outcome.Dropped -> {
-                    Timber.w(outcome.error, "NavidromePlaylists: server refused %s", op::class.simpleName)
-                    outcome.playlistId?.let(reload::add)
+                when (outcome) {
+                    Outcome.Retry -> {
+                        Timber.w("NavidromePlaylists: %s failed, retrying later", op::class.simpleName)
+                        return@withLock FlushResult.RETRY
+                    }
+                    is Outcome.Applied -> outcome.playlistId?.let(reload::add)
+                    is Outcome.Deleted -> deleted += outcome.playlistId
+                    is Outcome.Dropped -> {
+                        Timber.w(outcome.error, "NavidromePlaylists: server refused %s", op::class.simpleName)
+                        outcome.playlistId?.let(reload::add)
+                    }
+                }
+                queueMutex.withLock {
+                    val queue = store.ops(acct.storageId)
+                    val index = queue.indexOf(op)
+                    if (index >= 0) store.setOps(acct.storageId, queue.toMutableList().apply { removeAt(index) })
                 }
             }
-            queueMutex.withLock {
-                val queue = store.ops(acct.storageId)
-                val index = queue.indexOf(op)
-                if (index >= 0) store.setOps(acct.storageId, queue.toMutableList().apply { removeAt(index) })
+            toReload = reload.filterNot { it in deleted || hasPendingChanges(accountId, it) }
+            FlushResult.DONE
+        }
+        if (flushResult == FlushResult.DONE && reloadSyncedPlaylists) {
+            val acct = acctForReload
+            if (acct != null && acct.repository.isLoggedIn) {
+                toReload.forEach { playlistId -> acct.repository.syncPlaylistSongs(playlistId) }
             }
         }
-        reload.filterNot { it in deleted || hasPendingChanges(accountId, it) }.forEach { playlistId ->
-            acct.repository.syncPlaylistSongs(playlistId)
-        }
-        FlushResult.DONE
+        return flushResult
     }
 
     private fun requestFlush(acct: Account) {
@@ -398,6 +416,7 @@ class NavidromePlaylistWriteBack @Inject constructor(
         val sentSongs = local.songIds.mapNotNull(localServerIds::get)
         val created = acct.api.createPlaylist(local.name, sentSongs).getOrThrow()
             ?: findCreatedPlaylist(acct, local.name)
+        if (!acct.repository.isLoggedIn) return Outcome.Dropped(null, null)
         if (created == null) {
             // Created, but the server didn't say under which id: the next sync brings it in.
             Timber.w("NavidromePlaylists: server did not return the created playlist")
@@ -458,9 +477,15 @@ class NavidromePlaylistWriteBack @Inject constructor(
         val unifiedIds = LinkedHashSet<Long>()
         appSongIds.forEach { appId ->
             if (appId.startsWith(DIRECT_SONG_ID_PREFIX)) {
-                // Played straight from the server without a library copy; only the migrated
-                // account used these ids, newer songs carry their account in the URI.
-                if (acct.repository.legacyIds) result[appId] = appId.removePrefix(DIRECT_SONG_ID_PREFIX)
+                val tail = appId.removePrefix(DIRECT_SONG_ID_PREFIX)
+                val colon = tail.indexOf(':')
+                if (colon > 0 && NavidromeAccountKey.isAccountId(tail.substring(0, colon))) {
+                    val songId = tail.substring(colon + 1)
+                    if (tail.substring(0, colon) == acct.id && songId.isNotEmpty()) result[appId] = songId
+                } else if (acct.repository.legacyIds && tail.isNotEmpty()) {
+                    // Played straight from the server without a library copy; legacy ids had no account prefix.
+                    result[appId] = tail
+                }
             } else {
                 // Server songs have negative unified ids; MediaStore songs are never looked up.
                 appId.toLongOrNull()?.takeIf { it < 0 }?.let(unifiedIds::add)

@@ -59,8 +59,9 @@ internal class NavidromePlaylistSync(
         serverKey: String,
         onProgress: (done: Int, total: Int) -> Unit = { _, _ -> }
     ): Outcome {
-        // Local edits go first, so the list below already has them.
-        writeBack?.flush(accountId)
+        // Local edits go first, so the list below already has them. Skip per-playlist reloads here
+        // because syncAll is already inside syncMutex and is about to fetch all playlists itself.
+        writeBack?.flush(accountId, reloadSyncedPlaylists = false)
         val playlistJsons = api.getPlaylists().getOrThrow()
         val parsed = NavidromeResponseParser.parsePlaylists(playlistJsons).filter { it.id.isNotBlank() }
         if (parsed.isEmpty() && playlistJsons.isNotEmpty()) throw NavidromePlaylistParseException()
@@ -125,7 +126,7 @@ internal class NavidromePlaylistSync(
             }
         } else if (entities.any { it != localById[it.id] }) {
             // Only playlist details changed; no cached song moved, so the unified library stays current.
-            dao.insertPlaylists(entities)
+            songCacheLock.writeMetadata(serverKey) { dao.insertPlaylists(entities) }
         }
 
         stateStore.update(serverKey) { state ->

@@ -72,11 +72,6 @@ object MediaStorePermissionHelper {
     fun getMediaStoreUris(context: Context, songIds: Collection<Long>): List<Uri> {
         val localIds = songIds.filter { it > 0L }.distinct()
         if (localIds.isEmpty()) return emptyList()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return localIds.map { id ->
-                ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, id)
-            }
-        }
 
         val volumeById = HashMap<Long, String>(localIds.size)
         val projection = arrayOf(MediaStore.Audio.Media._ID, MediaStore.Audio.Media.VOLUME_NAME)

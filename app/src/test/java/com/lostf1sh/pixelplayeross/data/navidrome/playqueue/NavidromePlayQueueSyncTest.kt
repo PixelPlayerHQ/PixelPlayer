@@ -139,7 +139,9 @@ class NavidromePlayQueueSyncTest {
 
         val loaded = mapServerPlayQueue(queue, mapOf("b" to librarySong), ACCOUNT)!!
 
-        assertThat(loaded.songs.map { it.id }).containsExactly("navidrome_a", "-42", "navidrome_c").inOrder()
+        assertThat(loaded.songs.map { it.id })
+            .containsExactly("navidrome_$ACCOUNT:a", "-42", "navidrome_$ACCOUNT:c")
+            .inOrder()
         // Server songs without a library copy play from the queue's own account.
         assertThat(loaded.songs.first().contentUriString).isEqualTo("navidrome://$ACCOUNT/a")
         assertThat(loaded.startIndex).isEqualTo(1)

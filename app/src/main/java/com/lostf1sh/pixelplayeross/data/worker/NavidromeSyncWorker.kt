@@ -109,6 +109,10 @@ class NavidromeSyncWorker @AssistedInject constructor(
     companion object {
         private const val WORK_NAME_ALL_PREFIX = "navidrome_sync_all_"
         private const val WORK_NAME_PLAYLIST_PREFIX = "navidrome_sync_playlist_"
+        private const val WORK_TAG_ACCOUNT_PREFIX = "navidrome_sync_account_"
+
+        /** WorkManager tag shared by every sync job (full or single-playlist) of [accountId]. */
+        fun accountWorkTag(accountId: String): String = "$WORK_TAG_ACCOUNT_PREFIX$accountId"
 
         /** Unique name of [accountId]'s full sync job. */
         fun allSyncWorkName(accountId: String): String = "$WORK_NAME_ALL_PREFIX$accountId"
@@ -143,6 +147,7 @@ class NavidromeSyncWorker @AssistedInject constructor(
         fun startAllSync(accountId: String, force: Boolean = false, expedited: Boolean = false): OneTimeWorkRequest =
             OneTimeWorkRequestBuilder<NavidromeSyncWorker>()
                 .setInputData(workDataOf(KEY_ACCOUNT_ID to accountId, KEY_SYNC_TYPE to SYNC_TYPE_ALL, KEY_FORCE to force))
+                .addTag(accountWorkTag(accountId))
                 .setConstraints(networkConstraints)
                 .apply { if (expedited) setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST) }
                 .build()
@@ -165,9 +170,10 @@ class NavidromeSyncWorker @AssistedInject constructor(
             )
         }
 
-        /** Stops [accountId]'s full sync job, as removing the account does. */
+        /** Stops all sync jobs (full and per-playlist) of [accountId], as removing the account does. */
         fun cancelAllSync(workManager: WorkManager, accountId: String) {
             workManager.cancelUniqueWork(allSyncWorkName(accountId))
+            workManager.cancelAllWorkByTag(accountWorkTag(accountId))
         }
 
         fun startPlaylistSync(accountId: String, playlistId: String): OneTimeWorkRequest =
@@ -179,6 +185,7 @@ class NavidromeSyncWorker @AssistedInject constructor(
                         KEY_PLAYLIST_ID to playlistId
                     )
                 )
+                .addTag(accountWorkTag(accountId))
                 .setConstraints(networkConstraints)
                 .build()
     }

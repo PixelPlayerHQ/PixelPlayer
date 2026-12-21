@@ -32,6 +32,7 @@
 -keep class com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry { *; }
 -keep class com.lostf1sh.pixelplayeross.data.backup.model.** { *; }
 -keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.BackupSongMetadata { *; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.FavoriteBackupEntry { *; }
 -keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PlaylistsBackupPayload { *; }
 -keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PendingPlaylistRestore { *; }
 -keep class com.lostf1sh.pixelplayeross.data.database.FavoritesEntity { *; }

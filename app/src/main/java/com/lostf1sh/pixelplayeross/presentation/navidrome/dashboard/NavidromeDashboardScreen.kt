@@ -237,11 +237,14 @@ private fun DashboardContent(
         )
     }
 
-    Column(
+    // One scrolling list, so the servers, settings and playlists all fit on small screens.
+    LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(paddingValues)
+            .padding(paddingValues),
+        contentPadding = PaddingValues(bottom = 16.dp)
     ) {
+        item(key = "sync_message") {
         AnimatedVisibility(
             visible = syncMessage != null,
             enter = slideInVertically(
@@ -304,8 +307,11 @@ private fun DashboardContent(
             }
         }
 
-        accountsSection()
+        }
 
+        item(key = "accounts") { accountsSection() }
+
+        item(key = "account") {
         account?.let { signedIn ->
             Card(
                 modifier = Modifier
@@ -365,6 +371,9 @@ private fun DashboardContent(
             }
         }
 
+        }
+
+        item(key = "menu") {
         SubsonicMenuCard(
             accountId = account?.id,
             isSyncing = isSyncing,
@@ -378,9 +387,12 @@ private fun DashboardContent(
             cardShape = cardShape
         )
 
-        NavidromePlayQueueCard(shape = cardShape)
-        NavidromeStreamingQualityCard(onClick = onOpenStreamingSettings, shape = cardShape)
+        }
 
+        item(key = "play_queue") { NavidromePlayQueueCard(shape = cardShape) }
+        item(key = "streaming") { NavidromeStreamingQualityCard(onClick = onOpenStreamingSettings, shape = cardShape) }
+
+        item(key = "playlists_header") {
         Spacer(modifier = Modifier.height(8.dp))
 
         Row(
@@ -409,7 +421,10 @@ private fun DashboardContent(
             }
         }
 
+        }
+
         if (playlists.isEmpty() && !isSyncing) {
+            item(key = "playlists_empty") {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -441,27 +456,26 @@ private fun DashboardContent(
                     )
                 }
             }
+            }
         } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
+            run {
                 items(
                     items = playlists,
                     key = { "playlist_${it.id}" }
                 ) { playlist ->
                     val canDelete = playlist.id != NavidromeRepository.LIBRARY_PLAYLIST_ID &&
                         playlist.id !in readOnlyPlaylistIds
-                    PlaylistCard(
-                        playlist = playlist,
-                        onSyncClick = { onSyncPlaylist(playlist.id) },
-                        onDeleteClick = { if (canDelete) playlistPendingDelete = playlist },
-                        onClick = { onLoadPlaylistSongs(playlist) },
-                        cardShape = cardShape,
-                        isSyncing = isSyncing,
-                        canDelete = canDelete
-                    )
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                        PlaylistCard(
+                            playlist = playlist,
+                            onSyncClick = { onSyncPlaylist(playlist.id) },
+                            onDeleteClick = { if (canDelete) playlistPendingDelete = playlist },
+                            onClick = { onLoadPlaylistSongs(playlist) },
+                            cardShape = cardShape,
+                            isSyncing = isSyncing,
+                            canDelete = canDelete
+                        )
+                    }
                 }
 
                 if (selectedPlaylistName != null && selectedPlaylistSongs.isNotEmpty()) {
@@ -471,7 +485,7 @@ private fun DashboardContent(
                             style = MaterialTheme.typography.titleMedium,
                             fontFamily = RoundedSans,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(start = 8.dp, top = 14.dp, bottom = 4.dp)
+                            modifier = Modifier.padding(start = 24.dp, top = 14.dp, bottom = 4.dp)
                         )
                     }
 
@@ -479,10 +493,12 @@ private fun DashboardContent(
                         items = selectedPlaylistSongs,
                         key = { "song_${it.id}" }
                     ) { song ->
-                        SongCard(
-                            song = song,
-                            cardShape = cardShape
-                        )
+                        Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+                            SongCard(
+                                song = song,
+                                cardShape = cardShape
+                            )
+                        }
                     }
                 }
             }

@@ -13,6 +13,7 @@ import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.fromPlaylistSource
 import com.lostf1sh.pixelplayeross.data.model.isSmartPlaylist
 import com.lostf1sh.pixelplayeross.data.model.toPlaylistSource
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.jellyfin.playlist.JellyfinPlaylistWriteBack
 import com.lostf1sh.pixelplayeross.data.playlist.M3uManager
@@ -96,6 +97,9 @@ class PlaylistViewModel @Inject constructor(
             SharingStarted.Eagerly,
             serverPlaylists.readOnlyPlaylistIds.value + jellyfinPlaylists.readOnlyPlaylistIds.value
         )
+
+    /** The Navidrome/Subsonic servers a new playlist can go to; more than one asks which. */
+    val serverPlaylistAccounts: StateFlow<List<NavidromeAccountSummary>> = serverPlaylists.playlistAccounts
 
     /** Whether playlists can be created on a Navidrome/Subsonic server. */
     val canCreateServerPlaylists: StateFlow<Boolean> = serverPlaylists.isAvailable
@@ -319,7 +323,9 @@ class PlaylistViewModel @Inject constructor(
         source: String = "LOCAL",
         smartRuleKey: String? = null,
         onServer: Boolean = false,
-        onJellyfin: Boolean = false
+        onJellyfin: Boolean = false,
+        /** The server for [onServer]; null picks the one holding most of [songIds]. */
+        serverAccountId: String? = null
     ) {
         viewModelScope.launch {
             var savedCoverPath: String? = null
@@ -346,7 +352,7 @@ class PlaylistViewModel @Inject constructor(
             }
             // A smart playlist is rebuilt here, so it can't live on the server.
             val serverAccountId = if (onServer && resolvedSmartRule == null) {
-                serverPlaylists.accountForNewPlaylist(resolvedSongIds)
+                serverAccountId ?: serverPlaylists.accountForNewPlaylist(resolvedSongIds)
             } else {
                 null
             }

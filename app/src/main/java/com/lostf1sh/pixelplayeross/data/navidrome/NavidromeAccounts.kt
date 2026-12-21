@@ -121,6 +121,11 @@ class NavidromeAccounts internal constructor(
         .map { records -> records.map { it.toSummary() } }
         .stateIn(appScope, SharingStarted.Eagerly, store.accounts.value.map { it.toSummary() })
 
+    /** The switched-on accounts, as shown on screens. */
+    val enabledSummaries: StateFlow<List<NavidromeAccountSummary>> = summaries
+        .map { list -> list.filter { it.enabled } }
+        .stateIn(appScope, SharingStarted.Eagerly, summaries.value.filter { it.enabled })
+
     init {
         reconcile(store.accounts.value)
         RemoteArtworkCache.legacyNavidromePartition = store.legacyAccountId

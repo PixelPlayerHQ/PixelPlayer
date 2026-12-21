@@ -415,6 +415,8 @@ fun LibraryScreen(
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
     var showPlaylistCreationTypeDialog by remember { mutableStateOf(false) }
     var createPlaylistOnServer by remember { mutableStateOf(false) }
+    var createPlaylistServerAccountId by remember { mutableStateOf<String?>(null) }
+    val serverPlaylistAccounts by playlistViewModel.serverPlaylistAccounts.collectAsStateWithLifecycle()
     var createPlaylistOnJellyfin by remember { mutableStateOf(false) }
     val canCreateServerPlaylists by playlistViewModel.canCreateServerPlaylists.collectAsStateWithLifecycle()
     val canCreateJellyfinPlaylists by playlistViewModel.canCreateJellyfinPlaylists.collectAsStateWithLifecycle()
@@ -1926,11 +1928,22 @@ fun LibraryScreen(
             {
                 showPlaylistCreationTypeDialog = false
                 createPlaylistOnServer = true
+                createPlaylistServerAccountId = null
                 createPlaylistOnJellyfin = false
                 showCreatePlaylistDialog = true
             }
         } else {
             null
+        },
+        serverAccounts = serverPlaylistAccounts.map { account ->
+            account.id to stringResource(R.string.navidrome_accounts_source_badge, account.displayName, account.serverHost)
+        },
+        onServerAccountSelected = { accountId ->
+            showPlaylistCreationTypeDialog = false
+            createPlaylistOnServer = true
+            createPlaylistServerAccountId = accountId
+            createPlaylistOnJellyfin = false
+            showCreatePlaylistDialog = true
         },
         onJellyfinSelected = if (canCreateJellyfinPlaylists) {
             {
@@ -1965,7 +1978,8 @@ fun LibraryScreen(
                 coverShapeDetail4 = d4,
                 smartRuleKey = smartRuleKey,
                 onServer = createPlaylistOnServer,
-                onJellyfin = createPlaylistOnJellyfin
+                onJellyfin = createPlaylistOnJellyfin,
+                serverAccountId = createPlaylistServerAccountId
             )
         }
     )

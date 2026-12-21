@@ -4,6 +4,7 @@ import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromeDao
 import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Playlist
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
@@ -96,6 +97,10 @@ class NavidromePlaylistWriteBack @Inject constructor(
     /** Whether a server account is connected, so server playlists can be created. */
     val isAvailable: StateFlow<Boolean>
         get() = accounts.get().hasEnabledAccountFlow
+
+    /** The switched-on accounts a new server playlist can be created on. */
+    val playlistAccounts: StateFlow<List<NavidromeAccountSummary>>
+        get() = accounts.get().enabledSummaries
 
     /** App playlist ids of the server playlists their account can't edit. */
     val readOnlyPlaylistIds: StateFlow<Set<String>> = _readOnlyPlaylistIds.asStateFlow()

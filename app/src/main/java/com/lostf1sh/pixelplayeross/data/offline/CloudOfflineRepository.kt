@@ -141,6 +141,7 @@ class CloudOfflineRepository @Inject constructor(
         withContext(NonCancellable + Dispatchers.IO) {
             schedulingMutex.withLock {
                 val activeIds = activeDownloadIds(excludeWorkId)
+                requeueOrphanedDownloads(activeIds)
                 if (activeIds.size >= MAX_ACTIVE_DOWNLOADS) return@withLock
 
                 val pending = pendingDownloadsToSchedule(
@@ -171,6 +172,28 @@ class CloudOfflineRepository @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * A track shown as downloading with no worker behind it (its work was lost, for example when
+     * the app's scheduled work was cleared) would never finish; it goes back into the queue.
+     */
+    private suspend fun requeueOrphanedDownloads(activeDownloadIds: Set<String>) {
+        dao.getDownloading()
+            .filter { it.downloadId !in activeDownloadIds }
+            .forEach { orphan ->
+                deleteAttemptFiles(context, orphan.downloadId, orphan.attemptId)
+                dao.updateState(
+                    downloadId = orphan.downloadId,
+                    attemptId = orphan.attemptId,
+                    state = OfflineDownloadStatus.QUEUED.storageValue,
+                    bytesDownloaded = 0L,
+                    totalBytes = null,
+                    localPath = null,
+                    errorMessage = null,
+                    updatedAt = System.currentTimeMillis()
+                )
+            }
     }
 
     /** Resumes tracks left queued by an interrupted batch download. */
@@ -328,10 +351,12 @@ class CloudOfflineRepository @Inject constructor(
         attemptId: String,
         sourceUri: String
     ) = OneTimeWorkRequestBuilder<CloudTrackDownloadWorker>()
+        // No storage-not-low constraint: while the system reports low storage it held every
+        // download back without telling anyone, so the queue looked stuck. A full disk fails the
+        // write instead, which the worker reports.
         .setConstraints(
             Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
-                .setRequiresStorageNotLow(true)
                 .build()
         )
         .setInputData(

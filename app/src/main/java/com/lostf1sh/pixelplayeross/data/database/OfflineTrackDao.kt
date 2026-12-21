@@ -38,6 +38,9 @@ interface OfflineTrackDao {
     )
     suspend fun getQueuedDownloads(limit: Int): List<OfflineTrackEntity>
 
+    @Query("SELECT * FROM offline_tracks WHERE state = 'downloading'")
+    suspend fun getDownloading(): List<OfflineTrackEntity>
+
     @Query("SELECT * FROM offline_tracks WHERE state = 'complete'")
     suspend fun getCompleted(): List<OfflineTrackEntity>
 

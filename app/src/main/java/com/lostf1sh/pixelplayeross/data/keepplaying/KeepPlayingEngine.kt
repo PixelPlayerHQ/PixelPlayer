@@ -7,6 +7,8 @@ import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.playlist.NlpPlaylistGenerator
+import com.lostf1sh.pixelplayeross.data.playlist.nlp.MixReason
+import com.lostf1sh.pixelplayeross.data.playlist.nlp.MixReasons
 import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
@@ -18,6 +20,9 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** A song Keep playing adds, with why it was picked. */
+data class KeepPlayingPick(val song: Song, val reasons: List<MixReason>)
 
 /**
  * Chooses the songs Keep playing and Start radio add: library songs similar to the end of a
@@ -47,13 +52,13 @@ class KeepPlayingEngine @Inject constructor(
 
     /**
      * Up to [count] songs to play after [tailIds] (the end of the queue, its last song last),
-     * none of them in [excludedIds].
+     * none of them in [excludedIds], each with why it was picked.
      */
     suspend fun continuationFor(
         tailIds: List<String>,
         excludedIds: Set<String>,
         count: Int,
-    ): List<Song> = withContext(Dispatchers.IO) {
+    ): List<KeepPlayingPick> = withContext(Dispatchers.IO) {
         if (tailIds.isEmpty() || count <= 0) return@withContext emptyList()
         val library = musicRepository.getAllSongsOnce()
         val tailSet = tailIds.toHashSet()
@@ -87,7 +92,17 @@ class KeepPlayingEngine @Inject constructor(
         if (!result.isFull) {
             result.offer(similarFromLibrary(library, seedIds, source, result, engagements) { it in recentlyPlayed })
         }
-        result.toList()
+        val serverIds = server.mapTo(HashSet()) { it.id }
+        val seeds = seedIds.mapNotNull(tailById::get)
+        result.toList().map { song ->
+            val plays = engagements[song.id]?.playCount ?: 0
+            val reasons = if (song.id in serverIds) {
+                MixReasons.forServerPick(song, anchor, plays)
+            } else {
+                MixReasons.forContinuation(song, seeds, plays)
+            }
+            KeepPlayingPick(song, reasons)
+        }
     }
 
     /** Library songs the server suggests after [anchor], in the server's order. */

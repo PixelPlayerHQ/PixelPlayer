@@ -108,7 +108,16 @@ fun DailyMixScreen(
     playerViewModel: PlayerViewModel,
     navController: NavController,
     smartMixViewModel: SmartMixViewModel = hiltViewModel(),
+    mixReasonsViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.MixReasonsViewModel = hiltViewModel(),
 ) = traceSection("DailyMixScreen.Composition") {
+    val explainedSong by mixReasonsViewModel.explained.collectAsStateWithLifecycle()
+    explainedSong?.let { (song, reasons) ->
+        com.lostf1sh.pixelplayeross.presentation.components.WhyThisSongDialog(
+            song = song,
+            reasons = reasons,
+            onDismiss = mixReasonsViewModel::dismiss,
+        )
+    }
     val dailyMixTitle = stringResource(R.string.presentation_batch_b_daily_mix_title)
     val playItLabel = stringResource(R.string.presentation_batch_b_play_it)
     val shuffleLabel = stringResource(R.string.shortcut_shuffle_short)
@@ -311,6 +320,15 @@ fun DailyMixScreen(
                     }
                 }
 
+                item(key = "why_this_song_hint") {
+                    Text(
+                        text = stringResource(R.string.why_this_song_daily_mix_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                    )
+                }
+
                 itemsIndexed(
                     items = dailyMixSongs,
                     key = { _, song -> song.id },
@@ -325,6 +343,7 @@ fun DailyMixScreen(
                         isPlaying = currentSongId == song.id && isPlaying,
                         onClick = { playerViewModel.onSongListTap(song, dailyMixSongs, dailyMixTitle, isVoluntaryPlay = false) },
                         onSwipeToQueue = swipeToQueue?.let { { it(song) } },
+                        onLongPress = { mixReasonsViewModel.explainDailyMixSong(song) },
                         onMoreOptionsClick = {
                             playerViewModel.selectSongForInfo(song)
                             showSongInfoSheet = true

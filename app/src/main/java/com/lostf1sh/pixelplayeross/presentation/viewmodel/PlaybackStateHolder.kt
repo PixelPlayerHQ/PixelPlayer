@@ -1028,8 +1028,9 @@ class PlaybackStateHolder @Inject constructor(
         val wasPlaying = player.isPlaying
         val currentMediaItem = player.currentMediaItem
 
+        val rules = queueStateHolder.shuffleRules()
         val shuffledQueue = withContext(Dispatchers.Default) {
-            QueueUtils.buildAnchoredShuffleQueueSuspending(songs, currentIndex)
+            QueueUtils.buildAnchoredShuffleQueueSuspending(songs, currentIndex, rules = rules)
         }
 
         val applied = applyQueueAroundCurrent(
@@ -1084,11 +1085,13 @@ class PlaybackStateHolder @Inject constructor(
             Timber.tag(TAG).e(error, "Could not load the library to shuffle")
             return
         }
+        val rules = queueStateHolder.shuffleRules()
         val shuffled = withContext(Dispatchers.Default) {
             QueueUtils.buildAnchoredShuffleQueueSuspending(
                 source,
                 source.indexOfFirst { it.id == anchor.id },
-                startAtZero = true
+                startAtZero = true,
+                rules = rules
             )
         }
         val untagged = List<String?>(shuffled.size) { null }

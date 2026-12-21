@@ -81,6 +81,7 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.SettingsRemote
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Close
@@ -994,6 +995,14 @@ fun SettingsCategoryScreen(
 
                             SettingsSubsection(title = stringResource(R.string.setcat_qs_tile_section)) {
                                 PlayMusicTileSettingItem(uiState, settingsViewModel, highlightKey)
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.automation_allow_title),
+                                    subtitle = stringResource(R.string.automation_allow_subtitle),
+                                    checked = uiState.allowAutomationApps,
+                                    onCheckedChange = { settingsViewModel.setAllowAutomationApps(it) },
+                                    leadingIcon = { Icon(Icons.Rounded.SettingsRemote, null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_allow_automation", highlightKey)
+                                )
                             }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_queue_transitions)) {
@@ -1123,6 +1132,22 @@ fun SettingsCategoryScreen(
                                     trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_playback_shuffle_mode", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.ShuffleModeSettings.route) }
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.shuffle_rule_favor_liked_title),
+                                    subtitle = stringResource(R.string.shuffle_rule_favor_liked_subtitle),
+                                    checked = uiState.shuffleFavorLiked,
+                                    onCheckedChange = { settingsViewModel.setShuffleFavorLiked(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_favorite_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_shuffle_favor_liked", highlightKey)
+                                )
+                                SwitchSettingItem(
+                                    title = stringResource(R.string.shuffle_rule_spread_artists_title),
+                                    subtitle = stringResource(R.string.shuffle_rule_spread_artists_subtitle),
+                                    checked = uiState.shuffleSpreadArtists,
+                                    onCheckedChange = { settingsViewModel.setShuffleSpreadArtists(it) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.rounded_person_24), null, tint = MaterialTheme.colorScheme.secondary) },
+                                    modifier = Modifier.settingHighlight("item_playback_shuffle_spread_artists", highlightKey)
                                 )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.search_continuous_playback),

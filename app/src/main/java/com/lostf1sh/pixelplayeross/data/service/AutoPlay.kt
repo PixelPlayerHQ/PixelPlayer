@@ -20,7 +20,13 @@ enum class AutoPlayTrigger(val action: String) {
     BLUETOOTH("com.pixel.player.ACTION_BLUETOOTH_AUTOPLAY"),
 
     /** The Play music Quick Settings tile: pauses what plays, otherwise starts its source. */
-    QS_TILE("com.pixel.player.ACTION_QS_TILE_PLAY");
+    QS_TILE("com.pixel.player.ACTION_QS_TILE_PLAY"),
+
+    /**
+     * A command from an automation app; the extras carry an
+     * [com.lostf1sh.pixelplayeross.data.automation.AutomationCommand].
+     */
+    AUTOMATION("com.pixel.player.ACTION_AUTOMATION_COMMAND");
 
     companion object {
         fun fromAction(action: String?): AutoPlayTrigger? = entries.firstOrNull { it.action == action }
@@ -53,7 +59,7 @@ internal object AutoPlayPolicy {
 
 /**
  * Starts an auto play in [MusicService] from the background (the Bluetooth receiver, the Quick
- * Settings tile).
+ * Settings tile, automation apps).
  *
  * Android 12+ lets a background app start a foreground service only under an exemption, and
  * Android 15+ refuses audio focus to a background app that runs none, so the service has to be
@@ -69,10 +75,12 @@ internal object AutoPlayPolicy {
 internal object AutoPlayStarter {
     private const val TAG = "AutoPlay"
 
-    fun start(context: Context, trigger: AutoPlayTrigger) {
+    /** [args] reach the service as the start intent's extras or the custom command's arguments. */
+    fun start(context: Context, trigger: AutoPlayTrigger, args: Bundle = Bundle.EMPTY) {
         val appContext = context.applicationContext
         val intent = Intent(appContext, MusicService::class.java)
             .setAction(trigger.action)
+            .putExtras(args)
             .putExtra(MusicService.EXTRA_FORCE_FOREGROUND_ON_START, true)
         // Promoted in onCreate on a cold start, before Hilt and the session can eat the deadline.
         MusicService.markPendingTemporaryForegroundStart()
@@ -82,11 +90,11 @@ internal object AutoPlayStarter {
             // ForegroundServiceStartNotAllowedException is an IllegalStateException.
             MusicService.unmarkPendingTemporaryForegroundStart()
             Timber.tag(TAG).w(refused, "Foreground start refused for %s; asking the session", trigger)
-            startThroughSession(appContext, trigger)
+            startThroughSession(appContext, trigger, args)
         }
     }
 
-    private fun startThroughSession(context: Context, trigger: AutoPlayTrigger) {
+    private fun startThroughSession(context: Context, trigger: AutoPlayTrigger, args: Bundle) {
         val token = SessionToken(context, ComponentName(context, MusicService::class.java))
         val controllerFuture = MediaController.Builder(context, token)
             .setApplicationLooper(Looper.getMainLooper())
@@ -97,7 +105,7 @@ internal object AutoPlayStarter {
                 Timber.tag(TAG).w(error, "Could not connect to the session for %s", trigger)
                 return@addListener
             }
-            val result = controller.sendCustomCommand(SessionCommand(trigger.action, Bundle.EMPTY), Bundle.EMPTY)
+            val result = controller.sendCustomCommand(SessionCommand(trigger.action, Bundle.EMPTY), args)
             result.addListener({ holdWhilePlaying(controller) }, mainExecutor)
         }, mainExecutor)
     }

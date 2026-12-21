@@ -1,0 +1,225 @@
+package com.lostf1sh.pixelplayeross.presentation.importer
+
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.annotation.StringRes
+import androidx.compose.runtime.Immutable
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.playlist.importer.ImportEntry
+import com.lostf1sh.pixelplayeross.data.playlist.importer.MatchConfidence
+import com.lostf1sh.pixelplayeross.data.playlist.importer.PlaylistMatcher
+import com.lostf1sh.pixelplayeross.data.playlist.importer.PlaylistTextParser
+import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import javax.inject.Inject
+
+/** How a row of the import review stands. */
+enum class ImportRowStatus { MATCHED, REVIEW, MISSING, SKIPPED }
+
+@Immutable
+data class ImportRow(val index: Int, val entry: ImportEntry, val song: Song?, val status: ImportRowStatus)
+
+@Immutable
+data class PlaylistImportState(
+    val phase: Phase = Phase.SOURCE,
+    val name: String = "",
+    val rows: ImmutableList<ImportRow> = persistentListOf(),
+    @StringRes val error: Int? = null,
+    val isCreating: Boolean = false,
+) {
+    enum class Phase { SOURCE, MATCHING, REVIEW }
+
+    /** Songs the playlist will get: matched and not skipped. */
+    val songCount: Int get() = rows.count { it.song != null && it.status != ImportRowStatus.SKIPPED }
+}
+
+/**
+ * Imports a playlist from a CSV export, an M3U file or a pasted text list: parses it, matches
+ * every song to the library ([PlaylistMatcher]), lets the user check and fix matches, then
+ * creates the playlist.
+ */
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+@HiltViewModel
+class PlaylistImportViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val musicRepository: MusicRepository,
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(PlaylistImportState())
+    val state: StateFlow<PlaylistImportState> = _state.asStateFlow()
+
+    private val _created = Channel<String>(Channel.BUFFERED)
+    /** The id of a created playlist, once. */
+    val created: Flow<String> = _created.receiveAsFlow()
+
+    private val searchQuery = MutableStateFlow("")
+    /** Library songs for the fix-up search. */
+    val searchResults: StateFlow<List<Song>> = searchQuery
+        .debounce(SEARCH_DEBOUNCE_MS)
+        .flatMapLatest { query ->
+            if (query.isBlank()) flowOf(emptyList()) else musicRepository.searchSongs(query.trim()).map { it.take(MAX_RESULTS) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private var matchJob: Job? = null
+
+    fun importFile(uri: Uri) {
+        startMatching {
+            val name = displayNameOf(uri)
+            val size = runCatching {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use { cursor ->
+                    if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getLong(0) else null
+                }
+            }.getOrNull()
+            if (size != null && size > MAX_FILE_BYTES) throw ImportFailure(R.string.import_list_too_large)
+            val text = context.contentResolver.openInputStream(uri)?.use { stream ->
+                val out = java.io.ByteArrayOutputStream()
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val read = stream.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    if (out.size() > MAX_FILE_BYTES) throw ImportFailure(R.string.import_list_too_large)
+                }
+                out.toString(Charsets.UTF_8.name())
+            } ?: throw ImportFailure(R.string.import_list_read_failed)
+            PlaylistTextParser.parse(text, name)
+        }
+    }
+
+    fun importText(text: String) {
+        if (text.isBlank()) return
+        startMatching { PlaylistTextParser.parse(text.take(MAX_FILE_BYTES)) }
+    }
+
+    private fun startMatching(parse: suspend () -> com.lostf1sh.pixelplayeross.data.playlist.importer.ParsedImport) {
+        matchJob?.cancel()
+        _state.value = PlaylistImportState(phase = PlaylistImportState.Phase.MATCHING)
+        matchJob = viewModelScope.launch {
+            try {
+                val parsed = withContext(Dispatchers.IO) { parse() }
+                if (parsed.entries.isEmpty()) throw ImportFailure(R.string.import_list_empty)
+                val library = musicRepository.getAllSongsOnce()
+                val rows = withContext(Dispatchers.Default) {
+                    val matcher = PlaylistMatcher(library)
+                    parsed.entries.mapIndexed { index, entry ->
+                        val match = matcher.match(entry)
+                        val status = when (match.confidence) {
+                            MatchConfidence.EXACT -> ImportRowStatus.MATCHED
+                            MatchConfidence.LIKELY -> ImportRowStatus.REVIEW
+                            MatchConfidence.NONE -> ImportRowStatus.MISSING
+                        }
+                        ImportRow(index, entry, match.song, status)
+                    }
+                }
+                _state.value = PlaylistImportState(
+                    phase = PlaylistImportState.Phase.REVIEW,
+                    name = parsed.suggestedName?.trim()?.take(MAX_NAME_LENGTH)
+                        ?: context.getString(R.string.import_list_default_name),
+                    rows = rows.toImmutableList(),
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: ImportFailure) {
+                _state.value = PlaylistImportState(error = failure.messageRes)
+            } catch (error: Exception) {
+                Timber.tag(TAG).w(error, "Playlist import failed")
+                _state.value = PlaylistImportState(error = R.string.import_list_read_failed)
+            }
+        }
+    }
+
+    fun setName(name: String) = _state.update { it.copy(name = name.take(MAX_NAME_LENGTH)) }
+
+    fun search(query: String) {
+        searchQuery.value = query
+    }
+
+    /** The user checked a likely match and it is right. */
+    fun confirm(index: Int) = updateRow(index) { it.copy(status = ImportRowStatus.MATCHED) }
+
+    fun replace(index: Int, song: Song) = updateRow(index) { it.copy(song = song, status = ImportRowStatus.MATCHED) }
+
+    fun skip(index: Int) = updateRow(index) { it.copy(status = ImportRowStatus.SKIPPED) }
+
+    private fun updateRow(index: Int, change: (ImportRow) -> ImportRow) = _state.update { state ->
+        state.copy(rows = state.rows.map { if (it.index == index) change(it) else it }.toImmutableList())
+    }
+
+    fun startOver() {
+        matchJob?.cancel()
+        _state.value = PlaylistImportState()
+    }
+
+    fun create() {
+        val current = _state.value
+        if (current.isCreating || current.phase != PlaylistImportState.Phase.REVIEW) return
+        val songIds = current.rows
+            .filter { it.status != ImportRowStatus.SKIPPED }
+            .mapNotNull { it.song?.id }
+            .distinct()
+        if (songIds.isEmpty()) return
+        val name = current.name.trim().ifEmpty { context.getString(R.string.import_list_default_name) }
+        _state.update { it.copy(isCreating = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val playlist = playlistPreferencesRepository.createPlaylist(name = name, songIds = songIds)
+                _created.send(playlist.id)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag(TAG).e(error, "Creating the imported playlist failed")
+                _state.update { it.copy(error = R.string.import_list_create_failed) }
+            } finally {
+                _state.update { it.copy(isCreating = false) }
+            }
+        }
+    }
+
+    private fun displayNameOf(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0) else null
+        }
+    }.getOrNull()
+
+    private class ImportFailure(@StringRes val messageRes: Int) : Exception()
+
+    private companion object {
+        const val TAG = "PlaylistImport"
+        const val MAX_FILE_BYTES = 4 * 1024 * 1024
+        const val MAX_NAME_LENGTH = 80
+        const val MAX_RESULTS = 30
+        const val SEARCH_DEBOUNCE_MS = 250L
+    }
+}

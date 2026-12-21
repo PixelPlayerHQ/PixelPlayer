@@ -208,6 +208,9 @@ constructor(
         val IS_SHUFFLE_ON = booleanPreferencesKey("is_shuffle_on")
         val PERSISTENT_SHUFFLE_ENABLED = booleanPreferencesKey("persistent_shuffle_enabled")
         val SHUFFLE_MODE = stringPreferencesKey("shuffle_mode")
+        val SHUFFLE_FAVOR_LIKED = booleanPreferencesKey("shuffle_favor_liked")
+        val SHUFFLE_SPREAD_ARTISTS = booleanPreferencesKey("shuffle_spread_artists")
+        val ALLOW_AUTOMATION_APPS = booleanPreferencesKey("allow_automation_apps")
         val SEARCH_CONTINUOUS_PLAYBACK = booleanPreferencesKey("search_continuous_playback")
         val RESUME_ON_HEADSET_RECONNECT = booleanPreferencesKey("resume_on_headset_reconnect")
         val BLUETOOTH_AUTOPLAY = booleanPreferencesKey("bluetooth_autoplay")
@@ -562,6 +565,36 @@ constructor(
 
     suspend fun setShuffleMode(mode: ShuffleMode) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_MODE] = mode.storageKey }
+    }
+
+    /** Shuffle rule: liked songs come up earlier more often. */
+    val shuffleFavorLikedFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SHUFFLE_FAVOR_LIKED] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setShuffleFavorLiked(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_FAVOR_LIKED] = enabled }
+    }
+
+    /** Shuffle rule: the same artist does not play twice in a row where possible. */
+    val shuffleSpreadArtistsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.SHUFFLE_SPREAD_ARTISTS] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setShuffleSpreadArtists(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_SPREAD_ARTISTS] = enabled }
+    }
+
+    /** Whether automation apps (Tasker, Automate, MacroDroid) may control playback by intent. */
+    val allowAutomationAppsFlow: Flow<Boolean> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.ALLOW_AUTOMATION_APPS] ?: false
+            }.distinctUntilChanged()
+
+    suspend fun setAllowAutomationApps(enabled: Boolean) {
+        dataStore.edit { preferences -> preferences[PreferencesKeys.ALLOW_AUTOMATION_APPS] = enabled }
     }
 
     /** Whether playing a search result queues the rest of the library after the results. */

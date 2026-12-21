@@ -83,7 +83,7 @@ class KeepPlayingEngineTest {
 
         val result = engine(library).continuationFor(listOf("seed"), excludedIds = setOf("seed"), count = 5)
 
-        assertThat(result.map { it.id }).containsExactly("l1", "l2").inOrder()
+        assertThat(result.map { it.song.id }).containsExactly("l1", "l2").inOrder()
         coVerify { nlp.similarSongs(library, match { "seed" in it }, any(), any(), any()) }
     }
 
@@ -95,7 +95,7 @@ class KeepPlayingEngineTest {
 
         val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed"), count = 2)
 
-        assertThat(result.map { it.id }).containsExactly("nd-b")
+        assertThat(result.map { it.song.id }).containsExactly("nd-b")
     }
 
     @Test
@@ -104,7 +104,7 @@ class KeepPlayingEngineTest {
 
         val result = engine(library).continuationFor(listOf("nd-c1", "l1"), excludedIds = setOf("l1"), count = 5)
 
-        assertThat(result.map { it.id }).containsExactly("l2", "l3")
+        assertThat(result.map { it.song.id }).containsExactly("l2", "l3")
         coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any()) }
     }
 
@@ -115,7 +115,7 @@ class KeepPlayingEngineTest {
 
         val result = engine(library).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed", "nd-queued"), count = 2)
 
-        assertThat(result.map { it.id }).containsExactly("nd-b", "nd-a").inOrder()
+        assertThat(result.map { it.song.id }).containsExactly("nd-b", "nd-a").inOrder()
     }
 
     @Test
@@ -129,7 +129,7 @@ class KeepPlayingEngineTest {
             engagements = mapOf("nd-recent" to SongEngagementStats(lastPlayedTimestamp = now - 60_000)),
         ).continuationFor(listOf("nd-seed"), excludedIds = setOf("nd-seed"), count = 3)
 
-        assertThat(result.map { it.id }).containsExactly("nd-fresh", "nd-offline", "nd-recent").inOrder()
+        assertThat(result.map { it.song.id }).containsExactly("nd-fresh", "nd-offline", "nd-recent").inOrder()
     }
 
     @Test
@@ -138,7 +138,7 @@ class KeepPlayingEngineTest {
 
         val result = engine(library, loggedIn = false).continuationFor(listOf("nd-seed"), setOf("nd-seed"), 5)
 
-        assertThat(result.map { it.id }).containsExactly("nd-a")
+        assertThat(result.map { it.song.id }).containsExactly("nd-a")
         coVerify(exactly = 0) { subsonic.similarTo(any(), any(), any(), any()) }
     }
 

@@ -935,6 +935,18 @@ object SettingsRegistry {
                 keywordsStatic = listOf("quick settings", "tile", "play music", "notification shade", "shortcut")
             ),
             SettingSpec(
+                id = "playback_allow_automation",
+                itemKey = "item_playback_allow_automation",
+                titleRes = R.string.automation_allow_title,
+                subtitleRes = R.string.automation_allow_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("automation", "tasker", "automate", "macrodroid", "intent", "broadcast", "routine"),
+                getValue = { it.allowAutomationApps },
+                onToggle = { viewModel, checked -> viewModel.setAllowAutomationApps(checked) }
+            ),
+            SettingSpec(
                 id = "playback_crossfade",
                 itemKey = "item_playback_crossfade",
                 titleRes = R.string.setcat_crossfade_label,
@@ -1029,6 +1041,30 @@ object SettingsRegistry {
                 subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
                 type = SettingType.NAVIGABLE_CARD,
                 keywordsStatic = listOf("shuffle", "library", "queue", "all songs", "random", "mode")
+            ),
+            SettingSpec(
+                id = "playback_shuffle_favor_liked",
+                itemKey = "item_playback_shuffle_favor_liked",
+                titleRes = R.string.shuffle_rule_favor_liked_title,
+                subtitleRes = R.string.shuffle_rule_favor_liked_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("shuffle", "liked", "favorites", "weighted", "rules"),
+                getValue = { it.shuffleFavorLiked },
+                onToggle = { viewModel, checked -> viewModel.setShuffleFavorLiked(checked) }
+            ),
+            SettingSpec(
+                id = "playback_shuffle_spread_artists",
+                itemKey = "item_playback_shuffle_spread_artists",
+                titleRes = R.string.shuffle_rule_spread_artists_title,
+                subtitleRes = R.string.shuffle_rule_spread_artists_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.SettingsCategory.createRoute("playback"),
+                type = SettingType.SWITCH,
+                keywordsStatic = listOf("shuffle", "artist", "spread", "back to back", "repeat", "rules"),
+                getValue = { it.shuffleSpreadArtists },
+                onToggle = { viewModel, checked -> viewModel.setShuffleSpreadArtists(checked) }
             ),
             SettingSpec(
                 id = "playback_search_continuous",

@@ -709,7 +709,7 @@ class PlaybackStateHolderTest {
         val playing = queue.playing
         val musicRepository = mockk<MusicRepository>()
         coEvery { musicRepository.getAllSongsOnce() } returns library
-        val queueStateHolder = QueueStateHolder(musicRepository)
+        val queueStateHolder = QueueStateHolder(musicRepository, mockk(relaxed = true))
         every { appContext.getString(any()) } returns "All songs"
 
         withPlaylistTagsIn(queue.tags) {
@@ -769,7 +769,7 @@ class PlaybackStateHolderTest {
         val playing = queue.playing
 
         withPlaylistTagsIn(queue.tags) {
-            val holder = holderFor(queue.controller, queueStateHolder = QueueStateHolder(mockk(relaxed = true)))
+            val holder = holderFor(queue.controller, queueStateHolder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true)))
 
             val shuffled = holder.toggleShuffleAndWait(songs, playlistSongs[2])
             assertSame(playing, queue.items[0])
@@ -786,7 +786,7 @@ class PlaybackStateHolderTest {
     @Test
     fun `turning shuffle off leaves the queue alone when another song started meanwhile`() = runTest {
         val original = playlistOf(81)
-        val queueStateHolder = QueueStateHolder(mockk(relaxed = true)).apply { setOriginalQueueOrder(original, null) }
+        val queueStateHolder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true)).apply { setOriginalQueueOrder(original, null) }
         val shuffled = original.reversed()
         val queue = TaggedQueue(shuffled, shuffled.map { null }, currentIndex = 0)
         val entriesBefore = queue.entries()
@@ -822,7 +822,7 @@ class PlaybackStateHolderTest {
         // The copy added through Play next sits at 3, the playlist's own copy at 51.
         val original = playlistSongs.take(3) + duplicated + playlistSongs.drop(3)
         val originalIds = original.indices.map { index -> if (index == 3) null else "playlist" }
-        val queueStateHolder = QueueStateHolder(mockk(relaxed = true)).apply { setOriginalQueueOrder(original, originalIds) }
+        val queueStateHolder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true)).apply { setOriginalQueueOrder(original, originalIds) }
         // Shuffled around the playing entry, the playlist's copy, which shuffle keeps in place.
         val shuffledOrder = (original.indices - 51).reversed().toMutableList().apply { add(51, 51) }
         val shuffled = shuffledOrder.map { original[it] }
@@ -848,7 +848,7 @@ class PlaybackStateHolderTest {
         // The copy added through Play next sits at 3, the playlist's own copy at 7.
         val original = playlistSongs.take(3) + duplicated + playlistSongs.drop(3)
         val originalIds = original.indices.map { index -> if (index == 3) null else "playlist" }
-        val queueStateHolder = QueueStateHolder(mockk(relaxed = true)).apply { setOriginalQueueOrder(original, originalIds) }
+        val queueStateHolder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true)).apply { setOriginalQueueOrder(original, originalIds) }
         // Reversed, so the playlist's copy comes before the hand-added one.
         val shuffledOrder = original.indices.reversed()
         val shuffled = shuffledOrder.map { original[it] }

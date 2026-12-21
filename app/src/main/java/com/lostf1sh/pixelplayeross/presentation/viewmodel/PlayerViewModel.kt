@@ -3082,11 +3082,13 @@ class PlayerViewModel @Inject constructor(
             queueStateHolder.setOriginalQueueOrder(source, List(source.size) { effectivePlaylistId })
 
             val finalSongsToPlay = if (isPersistent && isShuffleOn) {
+                val rules = queueStateHolder.shuffleRules()
                 withContext(dispatchers.default) {
                     QueueUtils.buildAnchoredShuffleQueueSuspending(
                         source,
                         source.indexOfFirst { it.id == validStartSong.id }.coerceAtLeast(0),
-                        startAtZero = librarySource != null
+                        startAtZero = librarySource != null,
+                        rules = rules
                     )
                 }
             } else {

@@ -51,6 +51,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Repeat
@@ -306,6 +307,7 @@ fun QueueBottomSheet(
     val settingsState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val showQueueHistory = settingsState.showQueueHistory
     val keepPlayingAddedIds by keepPlayingViewModel.addedMediaIds.collectAsStateWithLifecycle()
+    val showKeepPlayingReasons = rememberWhyThisSong(keepPlayingViewModel::reasonsFor)
     // Kept as State and read only where it is shown, so a speed change does not recompose
     // the whole sheet.
     val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
@@ -872,6 +874,7 @@ fun QueueBottomSheet(
                                         isFromPlaylist = true,
                                         onMoreOptionsClick = { onSongInfoClick(song) },
                                         addedByKeepPlaying = song.id in keepPlayingAddedIds,
+                                        onKeepPlayingInfoClick = showKeepPlayingReasons,
                                         dragHandle = {
                                             IconButton(
                                                 onClick = {},
@@ -1976,6 +1979,8 @@ fun QueuePlaylistSongItem(
     isFromPlaylist: Boolean,
     selectionChecked: Boolean? = null,
     addedByKeepPlaying: Boolean = false,
+    /** Opens "Why this song?" from the Keep playing label. */
+    onKeepPlayingInfoClick: ((Song) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
 
@@ -2178,8 +2183,17 @@ fun QueuePlaylistSongItem(
                             color = if (isCurrentSong) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant
                         )
                         if (addedByKeepPlaying) {
+                            val whyLabel = stringResource(R.string.why_this_song_action)
                             Row(
-                                modifier = Modifier.padding(top = 2.dp),
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .then(
+                                        if (onKeepPlayingInfoClick != null) {
+                                            Modifier
+                                                .clip(RoundedCornerShape(8.dp))
+                                                .clickable(onClickLabel = whyLabel) { onKeepPlayingInfoClick(song) }
+                                        } else Modifier
+                                    ),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -2196,6 +2210,15 @@ fun QueuePlaylistSongItem(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = colors.tertiary
                                 )
+                                if (onKeepPlayingInfoClick != null) {
+                                    Spacer(Modifier.width(4.dp))
+                                    Icon(
+                                        imageVector = Icons.Outlined.Info,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(12.dp),
+                                        tint = colors.tertiary
+                                    )
+                                }
                             }
                         }
                     }

@@ -17,6 +17,7 @@ import com.lostf1sh.pixelplayeross.data.model.PlaybackQueueSnapshot
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.model.SortOption
 import com.lostf1sh.pixelplayeross.data.model.FolderSource
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.AudioOutputMode
 import com.lostf1sh.pixelplayeross.data.model.TransitionSettings
@@ -247,6 +248,7 @@ constructor(
         val LYRICS_SYNC_OFFSETS = stringPreferencesKey("lyrics_sync_offsets_json")
 
         val LYRICS_SOURCE_PREFERENCE = stringPreferencesKey("lyrics_source_preference")
+        val EMBEDDED_LYRICS_FALLBACK_POLICY = stringPreferencesKey("embedded_lyrics_fallback_policy")
         val AUTO_SCAN_LRC_FILES = booleanPreferencesKey("auto_scan_lrc_files")
         val EXTERNAL_LYRICS_ENABLED = booleanPreferencesKey("external_lyrics_enabled")
         val EXTERNAL_ARTIST_IMAGES_ENABLED = booleanPreferencesKey("external_artist_images_enabled")
@@ -745,6 +747,21 @@ constructor(
     suspend fun setLyricsSourcePreference(preference: LyricsSourcePreference) {
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.LYRICS_SOURCE_PREFERENCE] = preference.name
+        }
+    }
+
+    /** What to do when a song's embedded lyrics exist but cannot be read. Asked once, then kept. */
+    val embeddedLyricsFallbackPolicyFlow: Flow<EmbeddedLyricsFallbackPolicy> =
+            dataStore.data.map { preferences ->
+                EmbeddedLyricsFallbackPolicy.fromName(preferences[PreferencesKeys.EMBEDDED_LYRICS_FALLBACK_POLICY])
+            }.distinctUntilChanged()
+
+    suspend fun getEmbeddedLyricsFallbackPolicy(): EmbeddedLyricsFallbackPolicy =
+        embeddedLyricsFallbackPolicyFlow.first()
+
+    suspend fun setEmbeddedLyricsFallbackPolicy(policy: EmbeddedLyricsFallbackPolicy) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.EMBEDDED_LYRICS_FALLBACK_POLICY] = policy.name
         }
     }
 

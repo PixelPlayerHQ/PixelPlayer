@@ -4,7 +4,10 @@ import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.media.AudioMetadataReader
 import com.lostf1sh.pixelplayeross.data.media.CoverArtUpdate
 import com.lostf1sh.pixelplayeross.data.media.SongMetadataEditor
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsIssue
 import com.lostf1sh.pixelplayeross.data.model.Lyrics
+import com.lostf1sh.pixelplayeross.data.model.LyricsResolution
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
@@ -74,6 +77,17 @@ class LyricsStateHolder @Inject constructor(
     )
     val songUpdates = _songUpdates.asSharedFlow()
 
+    // Set when a song's embedded lyrics exist but are unusable and the user has not yet decided
+    // whether to look online. Nothing has gone online for that song while this is non-null.
+    private val _embeddedLyricsIssue = MutableStateFlow<EmbeddedLyricsIssue?>(null)
+    val embeddedLyricsIssue: StateFlow<EmbeddedLyricsIssue?> = _embeddedLyricsIssue.asStateFlow()
+
+    // A dismissed prompt is not an answer, but asking again on every track would be nagging.
+    // For the rest of the session an undecided user is treated as "don't go online".
+    private var embeddedPromptDismissed = false
+    /** The latest automatic load, kept so an answer to the prompt can reload that song. */
+    private var lastLoadRequest: Pair<Song, LyricsSourcePreference>? = null
+
     private val _messageEvents = kotlinx.coroutines.flow.MutableSharedFlow<String>(
         extraBufferCapacity = 1,
         onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST
@@ -114,27 +128,70 @@ class LyricsStateHolder @Inject constructor(
         val targetSongId = song.id
         val request = song to sourcePreference
         pendingLoad = request
+        lastLoadRequest = request
         loadingScope = scope
 
         loadingJob = scope?.launch {
             loadCallback?.onLoadingStarted(targetSongId)
 
-            val fetchedLyrics = try {
+            val resolution = try {
                 withContext(Dispatchers.IO) {
-                    musicRepository.getLyrics(
+                    musicRepository.resolveLyrics(
                         song = song,
-                        sourcePreference = sourcePreference
+                        sourcePreference = sourcePreference,
+                        embeddedFallback = effectiveEmbeddedFallbackPolicy()
                     )
                 }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (_: Exception) {
-                null
+                LyricsResolution.NotFound
             }
 
             if (pendingLoad === request) pendingLoad = null
+            val fetchedLyrics = when (resolution) {
+                is LyricsResolution.Found -> resolution.lyrics
+                LyricsResolution.NotFound -> null
+                is LyricsResolution.EmbeddedUnusable -> {
+                    _embeddedLyricsIssue.value = resolution.issue
+                    null
+                }
+            }
             loadCallback?.onLyricsLoaded(targetSongId, fetchedLyrics)
         }
+    }
+
+    private suspend fun effectiveEmbeddedFallbackPolicy(): EmbeddedLyricsFallbackPolicy {
+        val stored = userPreferencesRepository.getEmbeddedLyricsFallbackPolicy()
+        return if (stored == EmbeddedLyricsFallbackPolicy.ASK && embeddedPromptDismissed) {
+            EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED
+        } else {
+            stored
+        }
+    }
+
+    /**
+     * Records the user's answer to the unusable-embedded-lyrics prompt and, if the song they were
+     * asked about is still the latest one loaded, loads it again under that answer.
+     */
+    fun answerEmbeddedLyricsIssue(choice: EmbeddedLyricsFallbackPolicy) {
+        require(choice != EmbeddedLyricsFallbackPolicy.ASK) { "ASK is not an answer" }
+        val issue = _embeddedLyricsIssue.value ?: return
+        _embeddedLyricsIssue.value = null
+        embeddedPromptDismissed = false
+
+        scope?.launch {
+            userPreferencesRepository.setEmbeddedLyricsFallbackPolicy(choice)
+            lastLoadRequest
+                ?.takeIf { (song, _) -> song.id == issue.songId }
+                ?.let { (song, preference) -> loadLyricsForSong(song, preference) }
+        }
+    }
+
+    /** The prompt was closed without an answer; ask again next session rather than next track. */
+    fun dismissEmbeddedLyricsIssue() {
+        embeddedPromptDismissed = true
+        _embeddedLyricsIssue.value = null
     }
 
     /**

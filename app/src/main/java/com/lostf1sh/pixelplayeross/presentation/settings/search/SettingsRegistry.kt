@@ -342,6 +342,16 @@ object SettingsRegistry {
                 keywordsStatic = listOf("lyrics source", "embedded", "online", "priority", "lrc", "lrclib")
             ),
             SettingSpec(
+                id = "lyrics_embedded_fallback",
+                itemKey = "item_lyrics_embedded_fallback",
+                titleRes = R.string.settings_lyrics_embedded_fallback_title,
+                subtitleRes = R.string.settings_lyrics_embedded_fallback_subtitle,
+                category = SettingsCategory.PLAYBACK,
+                subscreenRoute = Screen.LyricsSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf("embedded lyrics", "unreadable lyrics", "broken lyrics", "online", "ask", "ttml")
+            ),
+            SettingSpec(
                 id = "lyrics_reset_imported",
                 itemKey = "item_lyrics_reset_imported",
                 titleRes = R.string.setcat_reset_imported_lyrics_title,

@@ -42,6 +42,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.FullPlayerLoadingTweaks
 import com.lostf1sh.pixelplayeross.data.preferences.ThemePreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.LyricsRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
+import com.lostf1sh.pixelplayeross.data.model.EmbeddedLyricsFallbackPolicy
 import com.lostf1sh.pixelplayeross.data.model.LyricsSourcePreference
 import com.lostf1sh.pixelplayeross.data.worker.SyncManager
 import com.lostf1sh.pixelplayeross.data.worker.SyncProgress
@@ -909,6 +910,16 @@ class SettingsViewModel @Inject constructor(
     fun setLyricsSourcePreference(preference: LyricsSourcePreference) {
         viewModelScope.launch {
             userPreferencesRepository.setLyricsSourcePreference(preference)
+        }
+    }
+
+    val embeddedLyricsFallbackPolicy: StateFlow<EmbeddedLyricsFallbackPolicy> =
+        userPreferencesRepository.embeddedLyricsFallbackPolicyFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), EmbeddedLyricsFallbackPolicy.ASK)
+
+    fun setEmbeddedLyricsFallbackPolicy(policy: EmbeddedLyricsFallbackPolicy) {
+        viewModelScope.launch {
+            userPreferencesRepository.setEmbeddedLyricsFallbackPolicy(policy)
         }
     }
 

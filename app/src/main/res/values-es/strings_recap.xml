@@ -100,7 +100,5 @@
     <string name="recap_share_chooser_title">Compartir tu resumen</string>
     <string name="recap_share_text">Mi %1$d en música, creado con PixelPlayer</string>
     <string name="recap_share_failed">No se pudo crear la imagen del resumen</string>
-    <string name="recap_play_top_songs">Reproducir top</string>
-    <string name="recap_top_songs_queue_name">Canciones top de %1$d</string>
     <string name="recap_replay">Ver de nuevo</string>
 </resources>

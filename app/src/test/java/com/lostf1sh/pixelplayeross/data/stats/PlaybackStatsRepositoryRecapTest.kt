@@ -45,8 +45,15 @@ class PlaybackStatsRepositoryRecapTest {
         events: List<PlaybackStatsRepository.PlaybackEvent>,
         songs: List<Song> = emptyList(),
         now: LocalDateTime = LocalDateTime.of(2026, 2, 1, 12, 0)
+    ): ListeningRecap? = recap(RecapPeriod.Year(year), events, songs, now)
+
+    private fun recap(
+        period: RecapPeriod,
+        events: List<PlaybackStatsRepository.PlaybackEvent>,
+        songs: List<Song> = emptyList(),
+        now: LocalDateTime = LocalDateTime.of(2026, 2, 1, 12, 0)
     ): ListeningRecap? = repository.buildRecapFromEvents(
-        year = year,
+        period = period,
         songs = songs,
         nowMillis = millis(now),
         allEvents = events,
@@ -77,7 +84,7 @@ class PlaybackStatsRepositoryRecapTest {
 
         val result = recap(2025, events, songs = listOf(song("song-1"), song("song-2")))!!
 
-        assertThat(result.isYearComplete).isTrue()
+        assertThat(result.isComplete).isTrue()
         assertThat(result.daysInRange).isEqualTo(365)
         assertThat(result.monthlyDurationsMs).hasSize(12)
         assertThat(result.monthlyDurationsMs.sum()).isEqualTo(result.summary.totalDurationMs)
@@ -98,9 +105,45 @@ class PlaybackStatsRepositoryRecapTest {
 
         val result = recap(2026, events, songs = listOf(song("song-1")), now = now)!!
 
-        assertThat(result.isYearComplete).isFalse()
+        assertThat(result.isComplete).isFalse()
         assertThat(result.daysInRange).isEqualTo(LocalDate.of(2026, 3, 15).dayOfYear)
         assertThat(result.summary.totalDurationMs).isEqualTo(minutes(40))
+    }
+
+    @Test
+    fun `month recap keeps only that calendar month and has no month chart`() {
+        val events = listOf(
+            play("song-1", LocalDateTime.of(2025, 6, 30, 23, 50), minutes(20)),
+            play("song-2", LocalDateTime.of(2025, 7, 12, 20, 0), minutes(45)),
+            play("song-1", LocalDateTime.of(2025, 8, 1, 9, 0), minutes(30))
+        )
+
+        val july = recap(RecapPeriod.Month(2025, 7), events, songs = listOf(song("song-1"), song("song-2")))!!
+
+        assertThat(july.period).isEqualTo(RecapPeriod.Month(2025, 7))
+        assertThat(july.isComplete).isTrue()
+        assertThat(july.daysInRange).isEqualTo(31)
+        // Ten minutes of the June play ran past midnight into July.
+        assertThat(july.summary.totalDurationMs).isEqualTo(minutes(45) + minutes(10))
+        assertThat(july.firstSong?.songId).isEqualTo("song-1")
+        assertThat(july.monthlyDurationsMs).isEmpty()
+        assertThat(july.hourlyDurationsMs.sum()).isEqualTo(july.summary.totalDurationMs)
+    }
+
+    @Test
+    fun `running month recap ends at now`() {
+        val now = LocalDateTime.of(2026, 3, 15, 12, 0)
+        val events = listOf(
+            play("song-1", LocalDateTime.of(2026, 3, 1, 10, 0), minutes(40)),
+            play("song-1", LocalDateTime.of(2026, 3, 15, 18, 0), minutes(40))
+        )
+
+        val result = recap(RecapPeriod.Month(2026, 3), events, songs = listOf(song("song-1")), now = now)!!
+
+        assertThat(result.isComplete).isFalse()
+        assertThat(result.daysInRange).isEqualTo(15)
+        assertThat(result.summary.totalDurationMs).isEqualTo(minutes(40))
+        assertThat(recap(RecapPeriod.Month(2026, 4), events, now = now)).isNull()
     }
 
     @Test
@@ -224,7 +267,7 @@ class PlaybackStatsRepositoryRecapTest {
     }
 
     @Test
-    fun `recapYearTotals splits listening by local calendar year and merges overlapping events`() {
+    fun `recapTotals splits listening by local calendar year and merges overlapping events`() {
         val events = listOf(
             play("song-1", LocalDateTime.of(2024, 6, 1, 10, 0), minutes(30)),
             // Two overlapping events (e.g. a crossfade) count once.
@@ -233,12 +276,30 @@ class PlaybackStatsRepositoryRecapTest {
             play("song-3", LocalDateTime.of(2025, 12, 31, 23, 45), minutes(30))
         )
 
-        val totals = repository.recapYearTotals(events, zone)
+        val totals = repository.recapTotals(events, RecapCadence.YEARLY, zone)
 
         assertThat(totals).containsExactly(
-            RecapYearTotal(year = 2024, listenedMs = minutes(30)),
-            RecapYearTotal(year = 2025, listenedMs = minutes(50) + minutes(15)),
-            RecapYearTotal(year = 2026, listenedMs = minutes(15))
+            RecapPeriodTotal(RecapPeriod.Year(2024), listenedMs = minutes(30)),
+            RecapPeriodTotal(RecapPeriod.Year(2025), listenedMs = minutes(50) + minutes(15)),
+            RecapPeriodTotal(RecapPeriod.Year(2026), listenedMs = minutes(15))
+        ).inOrder()
+    }
+
+    @Test
+    fun `recapTotals splits listening by local calendar month`() {
+        val events = listOf(
+            play("song-1", LocalDateTime.of(2025, 5, 31, 23, 50), minutes(30)),
+            play("song-2", LocalDateTime.of(2025, 6, 10, 10, 0), minutes(15)),
+            play("song-3", LocalDateTime.of(2025, 9, 2, 10, 0), minutes(5))
+        )
+
+        val totals = repository.recapTotals(events, RecapCadence.MONTHLY, zone)
+
+        // Months without listening are simply absent.
+        assertThat(totals).containsExactly(
+            RecapPeriodTotal(RecapPeriod.Month(2025, 5), listenedMs = minutes(10)),
+            RecapPeriodTotal(RecapPeriod.Month(2025, 6), listenedMs = minutes(20) + minutes(15)),
+            RecapPeriodTotal(RecapPeriod.Month(2025, 9), listenedMs = minutes(5))
         ).inOrder()
     }
 

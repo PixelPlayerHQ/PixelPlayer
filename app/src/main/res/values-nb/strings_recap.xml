@@ -93,7 +93,5 @@
     <string name="recap_share_chooser_title">Del oppsummeringen</string>
     <string name="recap_share_text">Mitt %1$d i musikk, laget med PixelPlayer</string>
     <string name="recap_share_failed">Kunne ikke lage oppsummeringsbildet</string>
-    <string name="recap_play_top_songs">Spill toppsanger</string>
-    <string name="recap_top_songs_queue_name">Toppsanger %1$d</string>
     <string name="recap_replay">Se igjen</string>
 </resources>

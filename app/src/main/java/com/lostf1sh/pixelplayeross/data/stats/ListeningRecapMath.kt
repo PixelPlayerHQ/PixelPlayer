@@ -2,17 +2,16 @@ package com.lostf1sh.pixelplayeross.data.stats
 
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.PlaybackSpan
 import java.time.Instant
-import java.time.LocalDate
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** The part of a calendar year a recap covers. */
+/** The part of a recap period a recap covers. */
 internal data class RecapBounds(
     val startMillis: Long,
-    /** Inclusive: the last millisecond of the year, or now while the year is still running. */
+    /** Inclusive: the last millisecond of the period, or now while the period is still running. */
     val endMillis: Long,
-    val isYearComplete: Boolean,
-    /** Calendar days from January 1 to [endMillis], both included. */
+    val isComplete: Boolean,
+    /** Calendar days from the period's first day to [endMillis], both included. */
     val daysInRange: Int
 )
 
@@ -32,22 +31,22 @@ private const val MIN_DECADE_SHARE_OF_TAGGED = 0.25f
 private val PlausibleReleaseYears = 1900..2100
 
 /**
- * Bounds of [year] in [zoneId] as of [nowMillis]: January 1 up to the end of the year, or up to
- * now while the year is still running. Null for a year that has not started yet.
+ * Bounds of [period] in [zoneId] as of [nowMillis]: its first day up to its end, or up to now
+ * while the period is still running. Null for a period that has not started yet.
  */
-internal fun recapYearBounds(year: Int, zoneId: ZoneId, nowMillis: Long): RecapBounds? {
-    if (year !in RecapYearRange) return null
-    val firstDay = LocalDate.of(year, 1, 1)
+internal fun recapBounds(period: RecapPeriod, zoneId: ZoneId, nowMillis: Long): RecapBounds? {
+    if (period.year !in RecapYearRange) return null
+    val firstDay = period.firstDay
     val start = firstDay.atStartOfDay(zoneId).toInstant().toEpochMilli()
     if (start > nowMillis) return null
-    val nextYearStart = firstDay.plusYears(1).atStartOfDay(zoneId).toInstant().toEpochMilli()
-    val isYearComplete = nowMillis >= nextYearStart
-    val end = if (isYearComplete) nextYearStart - 1 else nowMillis
+    val nextStart = period.nextFirstDay.atStartOfDay(zoneId).toInstant().toEpochMilli()
+    val isComplete = nowMillis >= nextStart
+    val end = if (isComplete) nextStart - 1 else nowMillis
     val lastDay = Instant.ofEpochMilli(end).atZone(zoneId).toLocalDate()
     return RecapBounds(
         startMillis = start,
         endMillis = end,
-        isYearComplete = isYearComplete,
+        isComplete = isComplete,
         daysInRange = (ChronoUnit.DAYS.between(firstDay, lastDay) + 1).toInt()
     )
 }

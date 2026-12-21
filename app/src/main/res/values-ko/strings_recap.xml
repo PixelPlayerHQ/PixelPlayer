@@ -86,7 +86,5 @@
     <string name="recap_share_chooser_title">리캡 공유</string>
     <string name="recap_share_text">음악으로 본 나의 %1$d, PixelPlayer로 만들었어요</string>
     <string name="recap_share_failed">리캡 이미지를 만들지 못했어요</string>
-    <string name="recap_play_top_songs">인기곡 재생</string>
-    <string name="recap_top_songs_queue_name">%1$d 인기곡</string>
     <string name="recap_replay">다시 보기</string>
 </resources>

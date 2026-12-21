@@ -2,9 +2,12 @@ package com.lostf1sh.pixelplayeross.presentation.viewmodel
 
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.MainCoroutineExtension
-import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.preferences.RecapPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.preferences.RecapSettings
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository
-import com.lostf1sh.pixelplayeross.data.stats.RecapYearTotal
+import com.lostf1sh.pixelplayeross.data.stats.RecapCadence
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriodTotal
 import com.lostf1sh.pixelplayeross.di.DispatcherProvider
 import com.lostf1sh.pixelplayeross.presentation.recap.RecapEntry
 import io.mockk.coEvery
@@ -45,19 +48,26 @@ class RecapEntryViewModelTest {
     private val refreshVersion = MutableStateFlow(0L)
 
     @Volatile
-    private var totals: List<RecapYearTotal> = emptyList()
+    private var totals: List<RecapPeriodTotal> = emptyList()
 
     private val playbackStatsRepository = mockk<PlaybackStatsRepository> {
         every { refreshFlow } returns refreshVersion
-        coEvery { loadRecapYearTotals() } coAnswers { totals }
+        // Like the repository: totals of the requested cadence only.
+        coEvery { loadRecapTotals(any()) } coAnswers { totals.filter { it.period.cadence == firstArg() } }
     }
 
-    private val dismissedYear = MutableStateFlow(0)
+    private val dismissedPeriod = MutableStateFlow<String?>(null)
+    private val settings = MutableStateFlow(RecapSettings())
 
-    private val userPreferencesRepository = mockk<UserPreferencesRepository> {
-        every { recapHomeCardDismissedYearFlow } returns dismissedYear
-        coEvery { setRecapHomeCardDismissedYear(any()) } coAnswers { dismissedYear.value = firstArg() }
+    private val recapPreferencesRepository = mockk<RecapPreferencesRepository> {
+        every { settingsFlow } returns settings
+        every { homeCardDismissedPeriodFlow } returns dismissedPeriod
+        coEvery { setHomeCardDismissed(any()) } coAnswers { dismissedPeriod.value = firstArg<RecapPeriod>().id }
     }
+
+    private fun yearTotal(year: Int, listenedMs: Long) = RecapPeriodTotal(RecapPeriod.Year(year), listenedMs)
+    private fun monthTotal(year: Int, month: Int, listenedMs: Long) =
+        RecapPeriodTotal(RecapPeriod.Month(year, month), listenedMs)
 
     private val dispatchers = object : DispatcherProvider {
         override val main: CoroutineDispatcher get() = Dispatchers.Main
@@ -67,32 +77,32 @@ class RecapEntryViewModelTest {
 
     @Test
     fun `home card is null outside december and early january without reading history`() = runTest {
-        totals = listOf(RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2026, enough))
         val viewModel = createViewModel(today = LocalDate.of(2026, 10, 23))
 
         assertThat(currentValue(viewModel.homeCard)).isNull()
-        coVerify(exactly = 0) { playbackStatsRepository.loadRecapYearTotals() }
+        coVerify(exactly = 0) { playbackStatsRepository.loadRecapTotals(any()) }
     }
 
     @Test
     fun `home card shown in december when the year has enough listening`() = runTest {
-        totals = listOf(RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2026, enough))
         val viewModel = createViewModel(today = LocalDate.of(2026, 12, 20))
 
-        assertThat(currentValue(viewModel.homeCard)).isEqualTo(RecapEntry(year = 2026, isSoFar = false))
+        assertThat(currentValue(viewModel.homeCard)).isEqualTo(RecapEntry(period = RecapPeriod.Year(2026), isSoFar = false))
     }
 
     @Test
     fun `home card offers the year that just ended in early january`() = runTest {
-        totals = listOf(RecapYearTotal(2026, enough), RecapYearTotal(2027, enough))
+        totals = listOf(yearTotal(2026, enough), yearTotal(2027, enough))
         val viewModel = createViewModel(today = LocalDate.of(2027, 1, 9))
 
-        assertThat(currentValue(viewModel.homeCard)).isEqualTo(RecapEntry(year = 2026, isSoFar = false))
+        assertThat(currentValue(viewModel.homeCard)).isEqualTo(RecapEntry(period = RecapPeriod.Year(2026), isSoFar = false))
     }
 
     @Test
     fun `home card hidden when that year has too little listening`() = runTest {
-        totals = listOf(RecapYearTotal(2026, TimeUnit.MINUTES.toMillis(10)))
+        totals = listOf(yearTotal(2026, TimeUnit.MINUTES.toMillis(10)))
         val viewModel = createViewModel(today = LocalDate.of(2026, 12, 20))
 
         assertThat(currentValue(viewModel.homeCard)).isNull()
@@ -100,11 +110,11 @@ class RecapEntryViewModelTest {
 
     @Test
     fun `home card hidden after dismissing that year`() = runTest {
-        totals = listOf(RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2026, enough))
         val december = createViewModel(today = LocalDate.of(2026, 12, 20))
         assertThat(currentValue(december.homeCard)).isNotNull()
 
-        december.dismissHomeCard(2026)
+        december.dismissHomeCard(RecapPeriod.Year(2026))
         runCurrent()
 
         assertThat(december.homeCard.value).isNull()
@@ -115,12 +125,12 @@ class RecapEntryViewModelTest {
 
     @Test
     fun `stats entries list qualifying years`() = runTest {
-        totals = listOf(RecapYearTotal(2024, enough), RecapYearTotal(2025, enough), RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2024, enough), yearTotal(2025, enough), yearTotal(2026, enough))
         val viewModel = createViewModel(today = LocalDate.of(2026, 10, 23))
 
         assertThat(currentValue(viewModel.statsEntries)).containsExactly(
-            RecapEntry(year = 2025, isSoFar = false),
-            RecapEntry(year = 2026, isSoFar = true)
+            RecapEntry(period = RecapPeriod.Year(2025), isSoFar = false),
+            RecapEntry(period = RecapPeriod.Year(2026), isSoFar = true)
         ).inOrder()
     }
 
@@ -129,16 +139,16 @@ class RecapEntryViewModelTest {
         val viewModel = createViewModel(today = LocalDate.of(2026, 10, 23))
         assertThat(currentValue(viewModel.statsEntries)).isEmpty()
 
-        totals = listOf(RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2026, enough))
         refreshVersion.update { it + 1 }
         runCurrent()
 
-        assertThat(viewModel.statsEntries.value).containsExactly(RecapEntry(year = 2026, isSoFar = true))
+        assertThat(viewModel.statsEntries.value).containsExactly(RecapEntry(period = RecapPeriod.Year(2026), isSoFar = true))
     }
 
     @Test
     fun `home card appears when december starts while home stays open`() = runTest {
-        totals = listOf(RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2026, enough))
         val viewModel = createViewModel(clock = virtualClock(LocalDateTime.of(2026, 11, 30, 23, 58)))
         assertThat(currentValue(viewModel.homeCard)).isNull()
 
@@ -146,14 +156,14 @@ class RecapEntryViewModelTest {
         advanceTimeBy(TimeUnit.MINUTES.toMillis(5))
         runCurrent()
 
-        assertThat(viewModel.homeCard.value).isEqualTo(RecapEntry(year = 2026, isSoFar = false))
+        assertThat(viewModel.homeCard.value).isEqualTo(RecapEntry(period = RecapPeriod.Year(2026), isSoFar = false))
     }
 
     @Test
     fun `home card leaves after january 15 while home stays open`() = runTest {
-        totals = listOf(RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2026, enough))
         val viewModel = createViewModel(clock = virtualClock(LocalDateTime.of(2027, 1, 15, 23, 30)))
-        assertThat(currentValue(viewModel.homeCard)).isEqualTo(RecapEntry(year = 2026, isSoFar = false))
+        assertThat(currentValue(viewModel.homeCard)).isEqualTo(RecapEntry(period = RecapPeriod.Year(2026), isSoFar = false))
 
         advanceTimeBy(TimeUnit.HOURS.toMillis(1))
         runCurrent()
@@ -163,23 +173,23 @@ class RecapEntryViewModelTest {
 
     @Test
     fun `stats entries move on at new year while stats stays open`() = runTest {
-        totals = listOf(RecapYearTotal(2025, enough), RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2025, enough), yearTotal(2026, enough))
         val viewModel = createViewModel(clock = virtualClock(LocalDateTime.of(2026, 12, 31, 23, 59)))
         assertThat(currentValue(viewModel.statsEntries)).containsExactly(
-            RecapEntry(year = 2026, isSoFar = false),
-            RecapEntry(year = 2025, isSoFar = false)
+            RecapEntry(period = RecapPeriod.Year(2026), isSoFar = false),
+            RecapEntry(period = RecapPeriod.Year(2025), isSoFar = false)
         ).inOrder()
 
         advanceTimeBy(TimeUnit.MINUTES.toMillis(2))
         runCurrent()
 
         // 2025 is no longer the running or the previous year.
-        assertThat(viewModel.statsEntries.value).containsExactly(RecapEntry(year = 2026, isSoFar = false))
+        assertThat(viewModel.statsEntries.value).containsExactly(RecapEntry(period = RecapPeriod.Year(2026), isSoFar = false))
     }
 
     @Test
     fun `home card follows a time zone change that crosses into december`() = runTest {
-        totals = listOf(RecapYearTotal(2026, enough))
+        totals = listOf(yearTotal(2026, enough))
         // One instant: still November 30 in UTC, already December 1 in Seoul.
         val instant = LocalDateTime.of(2026, 12, 1, 1, 0).atZone(zone).toInstant()
         val viewModel = createViewModel(clock = Clock.fixed(instant, ZoneId.of("UTC")))
@@ -189,7 +199,26 @@ class RecapEntryViewModelTest {
         advanceTimeBy(TimeUnit.MINUTES.toMillis(2))
         runCurrent()
 
-        assertThat(viewModel.homeCard.value).isEqualTo(RecapEntry(year = 2026, isSoFar = false))
+        assertThat(viewModel.homeCard.value).isEqualTo(RecapEntry(period = RecapPeriod.Year(2026), isSoFar = false))
+    }
+
+    @Test
+    fun `monthly cadence offers last month on home and months in stats`() = runTest {
+        settings.value = RecapSettings(cadence = RecapCadence.MONTHLY)
+        totals = listOf(yearTotal(2026, enough), monthTotal(2026, 9, enough), monthTotal(2026, 10, enough))
+        val viewModel = createViewModel(today = LocalDate.of(2026, 10, 3))
+
+        assertThat(currentValue(viewModel.homeCard))
+            .isEqualTo(RecapEntry(period = RecapPeriod.Month(2026, 9), isSoFar = false))
+        assertThat(currentValue(viewModel.statsEntries)).containsExactly(
+            RecapEntry(period = RecapPeriod.Month(2026, 9), isSoFar = false),
+            RecapEntry(period = RecapPeriod.Month(2026, 10), isSoFar = true)
+        ).inOrder()
+
+        viewModel.dismissHomeCard(RecapPeriod.Month(2026, 9))
+        runCurrent()
+
+        assertThat(viewModel.homeCard.value).isNull()
     }
 
     private fun createViewModel(today: LocalDate) =
@@ -197,7 +226,7 @@ class RecapEntryViewModelTest {
 
     private fun createViewModel(clock: Clock) = RecapEntryViewModel(
         playbackStatsRepository = playbackStatsRepository,
-        userPreferencesRepository = userPreferencesRepository,
+        recapPreferencesRepository = recapPreferencesRepository,
         dispatchers = dispatchers
     ).apply {
         this.clock = clock

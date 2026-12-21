@@ -118,7 +118,5 @@
     <string name="recap_share_chooser_title">Share your recap</string>
     <string name="recap_share_text">My %1$d in music, made with PixelPlayer</string>
     <string name="recap_share_failed">Couldn’t create the recap image</string>
-    <string name="recap_play_top_songs">Play top songs</string>
-    <string name="recap_top_songs_queue_name">Top songs of %1$d</string>
     <string name="recap_replay">Watch again</string>
 </resources>

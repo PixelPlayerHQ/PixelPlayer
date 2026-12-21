@@ -86,7 +86,5 @@
     <string name="recap_share_chooser_title">Bagikan rekapmu</string>
     <string name="recap_share_text">%1$d-ku dalam musik, dibuat dengan PixelPlayer</string>
     <string name="recap_share_failed">Gagal membuat gambar rekap</string>
-    <string name="recap_play_top_songs">Putar lagu teratas</string>
-    <string name="recap_top_songs_queue_name">Lagu teratas %1$d</string>
     <string name="recap_replay">Tonton lagi</string>
 </resources>

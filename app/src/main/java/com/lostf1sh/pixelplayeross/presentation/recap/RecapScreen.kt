@@ -5,6 +5,7 @@ package com.lostf1sh.pixelplayeross.presentation.recap
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.res.Resources
 import android.view.accessibility.AccessibilityManager
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
@@ -74,6 +75,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -92,8 +94,11 @@ import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.presentation.utils.rememberSystemAnimationsEnabled
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
+import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapMixSaveResult
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapViewModel
+import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
 import com.lostf1sh.pixelplayeross.ui.theme.ShapeCache
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
@@ -148,41 +153,59 @@ fun RecapScreen(
         }
 
         is RecapUiState.NotEnoughData -> RecapStatusPage(onClose = onClose) {
-            RecapNotEnoughData(year = state.year, onClose = onClose)
+            RecapNotEnoughData(period = state.period, onClose = onClose)
         }
 
         is RecapUiState.Ready -> {
-            val queueName = stringResource(R.string.recap_top_songs_queue_name, state.model.year)
+            val period = state.model.period
+            val resources = LocalResources.current
+            val mixName = remember(period, resources) { recapMixName(resources, period) }
             val shareFailed = stringResource(R.string.recap_share_failed)
             val scope = rememberCoroutineScope()
-            RecapStory(
-                model = state.model,
-                onClose = onClose,
-                onShare = { layer ->
-                    scope.launch {
-                        try {
-                            if (!layer.hasContent) error("Summary card has not been drawn yet")
-                            shareRecapImage(context, layer, state.model.year)
-                        } catch (cancellation: CancellationException) {
-                            throw cancellation
-                        } catch (throwable: Exception) {
-                            Timber.e(throwable, "Failed to share the %d recap", state.model.year)
-                            Toast.makeText(context, shareFailed, Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                },
-                onPlayTopSongs = {
-                    val queue = recapViewModel.topSongsQueue
-                    if (queue.isNotEmpty()) {
-                        playerViewModel.playSongs(queue, queue.first(), queueName = queueName)
-                        // The mini player is hidden while the story is open; closing it shows
-                        // what just started.
-                        onClose()
-                    }
+            LaunchedEffect(recapViewModel) {
+                recapViewModel.mixSaveResults.collect { result ->
+                    Toast.makeText(context, result.message(resources), Toast.LENGTH_SHORT).show()
                 }
-            )
+            }
+            val isDark = LocalPixelPlayerDarkTheme.current
+            val artworkColors = state.model.artworkScheme?.let { if (isDark) it.dark else it.light }
+            MaterialTheme(colorScheme = artworkColors ?: MaterialTheme.colorScheme) {
+                RecapStory(
+                    model = state.model,
+                    onClose = onClose,
+                    onShare = { layer ->
+                        scope.launch {
+                            try {
+                                if (!layer.hasContent) error("Summary card has not been drawn yet")
+                                shareRecapImage(context, layer, period)
+                            } catch (cancellation: CancellationException) {
+                                throw cancellation
+                            } catch (throwable: Exception) {
+                                Timber.e(throwable, "Failed to share the %s recap", period.id)
+                                Toast.makeText(context, shareFailed, Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    onPlayMix = {
+                        val queue = recapViewModel.mix
+                        if (queue.isNotEmpty()) {
+                            playerViewModel.playSongs(queue, queue.first(), queueName = mixName)
+                            // The mini player is hidden while the story is open; closing it shows
+                            // what just started.
+                            onClose()
+                        }
+                    },
+                    onSaveMix = { recapViewModel.saveMix(mixName) }
+                )
+            }
         }
     }
+}
+
+/** What to tell the user after saving a recap mix. */
+internal fun RecapMixSaveResult.message(resources: Resources): String = when (this) {
+    is RecapMixSaveResult.Saved -> resources.getString(R.string.recap_mix_saved, name)
+    RecapMixSaveResult.Failed -> resources.getString(R.string.recap_mix_save_failed)
 }
 
 @Composable
@@ -190,7 +213,8 @@ private fun RecapStory(
     model: RecapUiModel,
     onClose: () -> Unit,
     onShare: (GraphicsLayer) -> Unit,
-    onPlayTopSongs: () -> Unit
+    onPlayMix: () -> Unit,
+    onSaveMix: () -> Unit
 ) {
     val slides = model.slides
     val lastIndex = slides.lastIndex
@@ -201,7 +225,7 @@ private fun RecapStory(
 
     val motionEnabled = rememberSystemAnimationsEnabled()
     val touchExploration = rememberTouchExplorationEnabled()
-    val autoAdvance = motionEnabled && !touchExploration
+    val autoAdvance = motionEnabled && !touchExploration && model.autoAdvance
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isResumed = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
 
@@ -285,10 +309,11 @@ private fun RecapStory(
         top = safeDrawing.calculateTopPadding() + ChromeHeight,
         bottom = safeDrawing.calculateBottomPadding() + 24.dp
     )
-    val summaryActions = remember(onShare, onPlayTopSongs) {
+    val summaryActions = remember(onShare, onPlayMix, onSaveMix) {
         RecapSummaryActions(
             onShare = onShare,
-            onPlayTopSongs = onPlayTopSongs,
+            onPlayMix = onPlayMix,
+            onSaveMix = onSaveMix,
             onReplay = { scope.launch { pagerState.scrollToPage(0) } }
         )
     }
@@ -477,7 +502,7 @@ private fun RecapStatusPage(onClose: () -> Unit, content: @Composable () -> Unit
 }
 
 @Composable
-private fun RecapNotEnoughData(year: Int, onClose: () -> Unit) {
+private fun RecapNotEnoughData(period: RecapPeriod, onClose: () -> Unit) {
     Column(
         modifier = Modifier.padding(horizontal = RecapGutter),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -505,7 +530,7 @@ private fun RecapNotEnoughData(year: Int, onClose: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Text(
-            text = stringResource(R.string.recap_not_enough_subtitle, year),
+            text = recapPeriodString(period, R.string.recap_not_enough_subtitle, R.string.recap_not_enough_subtitle_month),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center

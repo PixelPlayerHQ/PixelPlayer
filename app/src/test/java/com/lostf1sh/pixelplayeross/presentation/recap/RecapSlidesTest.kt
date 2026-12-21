@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.recap
 
 import com.google.common.truth.Truth.assertThat
+import com.lostf1sh.pixelplayeross.data.preferences.RecapChapter
 import com.lostf1sh.pixelplayeross.data.stats.ListeningPersonality
 import com.lostf1sh.pixelplayeross.data.stats.ListeningRecap
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository
@@ -9,6 +10,7 @@ import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.ArtistPlay
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.GenrePlaybackSummary
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.PlaybackStatsSummary
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository.SongPlaybackSummary
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 import com.lostf1sh.pixelplayeross.data.stats.RecapSong
 import com.lostf1sh.pixelplayeross.data.stats.StatsTimeRange
 import java.time.DayOfWeek
@@ -22,7 +24,7 @@ class RecapSlidesTest {
 
     @Test
     fun `a full year tells every slide in story order`() {
-        val slides = buildRecapSlides(recap(), isSoFar = false, artistImages = emptyMap(), canPlayTopSongs = true)
+        val slides = buildRecapSlides(recap(), isSoFar = false, artistImages = emptyMap(), hasMix = true)
 
         assertThat(slides.map { it::class }).containsExactly(
             RecapSlide.Intro::class,
@@ -40,8 +42,33 @@ class RecapSlidesTest {
     }
 
     @Test
+    fun `hidden chapters are left out but intro and summary always stay`() {
+        val slides = buildRecapSlides(
+            recap(),
+            isSoFar = false,
+            artistImages = emptyMap(),
+            hasMix = true,
+            hiddenChapters = setOf(RecapChapter.INTRO, RecapChapter.MONTHS, RecapChapter.TOP_SONGS, RecapChapter.SUMMARY)
+        )
+
+        assertThat(slides.map { it.chapter }).containsExactly(
+            RecapChapter.INTRO,
+            RecapChapter.MINUTES,
+            RecapChapter.CLOCK,
+            RecapChapter.DEDICATION,
+            RecapChapter.GENRES,
+            RecapChapter.DECADE,
+            RecapChapter.TOP_ALBUMS,
+            RecapChapter.TOP_ARTISTS,
+            RecapChapter.SUMMARY
+        ).inOrder()
+        // The summary still names the top song even when its own slide is hidden.
+        assertThat((slides.last() as RecapSlide.Summary).topSong?.title).isEqualTo("Morning Static")
+    }
+
+    @Test
     fun `slide keys are unique`() {
-        val slides = buildRecapSlides(recap(), isSoFar = false, artistImages = emptyMap(), canPlayTopSongs = true)
+        val slides = buildRecapSlides(recap(), isSoFar = false, artistImages = emptyMap(), hasMix = true)
 
         assertThat(slides.map { it.key }).containsNoDuplicates()
     }
@@ -56,7 +83,7 @@ class RecapSlidesTest {
             topDecade = null
         )
 
-        val slides = buildRecapSlides(bare, isSoFar = true, artistImages = emptyMap(), canPlayTopSongs = false)
+        val slides = buildRecapSlides(bare, isSoFar = true, artistImages = emptyMap(), hasMix = false)
 
         assertThat(slides.map { it::class }).containsExactly(
             RecapSlide.Intro::class,
@@ -65,7 +92,7 @@ class RecapSlidesTest {
         ).inOrder()
         val summary = slides.last() as RecapSlide.Summary
         assertThat(summary.isSoFar).isTrue()
-        assertThat(summary.canPlayTopSongs).isFalse()
+        assertThat(summary.hasMix).isFalse()
         assertThat(summary.topArtist).isNull()
     }
 
@@ -75,7 +102,7 @@ class RecapSlidesTest {
             summary = summary(genres = listOf(genre(PlaybackStatsRepository.UNKNOWN_GENRE, 3 * hour)))
         )
 
-        val slides = buildRecapSlides(onlyUnknown, isSoFar = false, artistImages = emptyMap(), canPlayTopSongs = true)
+        val slides = buildRecapSlides(onlyUnknown, isSoFar = false, artistImages = emptyMap(), hasMix = true)
 
         assertThat(slides.none { it is RecapSlide.Genres }).isTrue()
         assertThat((slides.last() as RecapSlide.Summary).topGenre).isNull()
@@ -95,7 +122,7 @@ class RecapSlidesTest {
             )
         )
 
-        val slides = buildRecapSlides(cloudLed, isSoFar = false, artistImages = emptyMap(), canPlayTopSongs = true)
+        val slides = buildRecapSlides(cloudLed, isSoFar = false, artistImages = emptyMap(), hasMix = true)
 
         val genres = slides.filterIsInstance<RecapSlide.Genres>().single().genres
         assertThat(genres.map { it.name }).containsExactly("Indie Rock", "Electronic").inOrder()
@@ -114,7 +141,7 @@ class RecapSlidesTest {
             )
         )
 
-        val slides = buildRecapSlides(onlyPlaceholders, isSoFar = false, artistImages = emptyMap(), canPlayTopSongs = true)
+        val slides = buildRecapSlides(onlyPlaceholders, isSoFar = false, artistImages = emptyMap(), hasMix = true)
 
         assertThat(slides.none { it is RecapSlide.Genres }).isTrue()
         assertThat((slides.last() as RecapSlide.Summary).topGenre).isNull()
@@ -139,7 +166,7 @@ class RecapSlidesTest {
             withUnknowns,
             isSoFar = false,
             artistImages = mapOf("Aurora Fields" to "content://artist/aurora"),
-            canPlayTopSongs = true
+            hasMix = true
         )
 
         val artists = slides.filterIsInstance<RecapSlide.TopArtists>().single().artists
@@ -157,7 +184,7 @@ class RecapSlidesTest {
             )
         )
 
-        val slides = buildRecapSlides(onlyUnknown, isSoFar = false, artistImages = emptyMap(), canPlayTopSongs = true)
+        val slides = buildRecapSlides(onlyUnknown, isSoFar = false, artistImages = emptyMap(), hasMix = true)
 
         assertThat(slides.none { it is RecapSlide.TopArtists }).isTrue()
     }
@@ -168,7 +195,7 @@ class RecapSlidesTest {
             recap(topDecade = null),
             isSoFar = false,
             artistImages = emptyMap(),
-            canPlayTopSongs = true
+            hasMix = true
         )
 
         assertThat(slides.none { it is RecapSlide.Decade }).isTrue()
@@ -186,7 +213,7 @@ class RecapSlidesTest {
             ),
             isSoFar = false,
             artistImages = emptyMap(),
-            canPlayTopSongs = true
+            hasMix = true
         )
 
         val topSong = slides.filterIsInstance<RecapSlide.TopSongs>().single().songs.single()
@@ -200,7 +227,7 @@ class RecapSlidesTest {
             recap(summary = summary(totalMs = 300 * hour, averageDailyMs = 2 * hour), daysInRange = 296),
             isSoFar = true,
             artistImages = emptyMap(),
-            canPlayTopSongs = true
+            hasMix = true
         )
 
         val minutes = slides.filterIsInstance<RecapSlide.Minutes>().single()
@@ -215,7 +242,7 @@ class RecapSlidesTest {
             recap(summary = summary(totalMs = 10 * hour, genres = listOf(genre("Indie Rock", 4 * hour)))),
             isSoFar = false,
             artistImages = emptyMap(),
-            canPlayTopSongs = true
+            hasMix = true
         )
 
         val genres = slides.filterIsInstance<RecapSlide.Genres>().single().genres
@@ -230,8 +257,8 @@ class RecapSlidesTest {
         topDecade: Int? = 1990,
         daysInRange: Int = 365
     ) = ListeningRecap(
-        year = 2025,
-        isYearComplete = true,
+        period = RecapPeriod.Year(2025),
+        isComplete = true,
         summary = summary,
         daysInRange = daysInRange,
         uniqueArtists = 12,

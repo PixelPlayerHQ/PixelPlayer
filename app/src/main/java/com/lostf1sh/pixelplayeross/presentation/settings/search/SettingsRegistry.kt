@@ -111,6 +111,21 @@ object SettingsRegistry {
                 ),
                 onAction = { it.navigateSafely(Screen.Stats.route) }
             ),
+            // An action for the same reason: the recap hub declares no highlightKey argument.
+            SettingSpec(
+                id = "recap_hub",
+                itemKey = "item_recap_hub",
+                titleRes = R.string.recap_hub_title,
+                subtitleRes = R.string.recap_hub_search_subtitle,
+                category = SettingsCategory.LIBRARY,
+                subscreenRoute = Screen.RecapHub.route,
+                type = SettingType.ACTION,
+                keywordsStatic = listOf(
+                    "recap", "wrapped", "year in review", "monthly recap", "yearly recap", "cadence",
+                    "story", "slides", "auto advance", "colors", "artwork", "mix", "playlist"
+                ),
+                onAction = { it.navigateSafely(Screen.RecapHub.route) }
+            ),
             SettingSpec(
                 id = "library_min_duration",
                 itemKey = "item_library_min_duration",

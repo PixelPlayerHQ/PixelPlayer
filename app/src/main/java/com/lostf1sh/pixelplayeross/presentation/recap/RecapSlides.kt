@@ -94,7 +94,8 @@ private const val HOURS_PER_DAY = 24
 @Immutable
 internal data class RecapSummaryActions(
     val onShare: (GraphicsLayer) -> Unit,
-    val onPlayTopSongs: () -> Unit,
+    val onPlayMix: () -> Unit,
+    val onSaveMix: () -> Unit,
     val onReplay: () -> Unit
 )
 
@@ -170,7 +171,9 @@ private fun IntroSlide(
         ) {
             RecapMorphBlob(color = palette.accent, active = isActive, modifier = Modifier.fillMaxSize())
             RecapHeadline(
-                text = String.format(LocalConfiguration.current.locales[0], "%d", slide.year),
+                text = LocalConfiguration.current.locales[0].let { locale ->
+                    remember(slide.period, locale) { recapPeriodHeadline(slide.period, locale) }
+                },
                 color = palette.onAccent,
                 maxFontSize = 104.sp,
                 minFontSize = 48.sp,
@@ -183,7 +186,11 @@ private fun IntroSlide(
         Spacer(Modifier.height(28.dp))
         RecapHeadline(
             text = stringResource(
-                if (slide.isSoFar) R.string.recap_intro_title_so_far else R.string.recap_intro_title
+                if (slide.isSoFar) {
+                    slide.period.pick(R.string.recap_intro_title_so_far, R.string.recap_intro_title_so_far_month)
+                } else {
+                    slide.period.pick(R.string.recap_intro_title, R.string.recap_intro_title_month)
+                }
             ),
             color = palette.content,
             textAlign = TextAlign.Center,
@@ -191,7 +198,7 @@ private fun IntroSlide(
         )
         Spacer(Modifier.height(12.dp))
         RecapBody(
-            text = stringResource(R.string.recap_intro_subtitle),
+            text = stringResource(slide.period.pick(R.string.recap_intro_subtitle, R.string.recap_intro_subtitle_month)),
             color = palette.content,
             textAlign = TextAlign.Center,
             modifier = Modifier.recapReveal(reveal, order = 4)
@@ -251,7 +258,7 @@ private fun MinutesSlide(
         )
         RecapSlideColumn(contentPadding = contentPadding, scrollState = scrollState) {
             RecapKicker(
-                text = stringResource(R.string.recap_minutes_kicker, slide.year),
+                text = recapPeriodString(slide.period, R.string.recap_minutes_kicker, R.string.recap_minutes_kicker_month),
                 color = palette.content,
                 modifier = Modifier.recapReveal(reveal, order = 0)
             )
@@ -709,7 +716,9 @@ private fun DedicationSlide(
                     )
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.recap_dedication_first_song),
+                            text = stringResource(
+                                slide.period.pick(R.string.recap_dedication_first_song, R.string.recap_dedication_first_song_month)
+                            ),
                             style = MaterialTheme.typography.labelLarge,
                             color = palette.content.copy(alpha = 0.78f),
                             maxLines = 1,

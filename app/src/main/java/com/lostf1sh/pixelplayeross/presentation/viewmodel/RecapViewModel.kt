@@ -4,10 +4,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.RecapColorSource
+import com.lostf1sh.pixelplayeross.data.preferences.RecapPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.preferences.RecapSettings
 import com.lostf1sh.pixelplayeross.data.repository.ArtistImageRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.data.stats.ListeningRecap
 import com.lostf1sh.pixelplayeross.data.stats.PlaybackStatsRepository
+import com.lostf1sh.pixelplayeross.data.stats.RecapMix
+import com.lostf1sh.pixelplayeross.data.stats.RecapMixRepository
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 import com.lostf1sh.pixelplayeross.di.DispatcherProvider
 import com.lostf1sh.pixelplayeross.presentation.recap.RecapSchedule
 import com.lostf1sh.pixelplayeross.presentation.recap.RecapSlide
@@ -21,16 +27,27 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
 
+/** Outcome of saving the recap mix as a playlist. */
+sealed interface RecapMixSaveResult {
+    data class Saved(val name: String) : RecapMixSaveResult
+    data object Failed : RecapMixSaveResult
+}
+
 /**
- * Builds the recap story for the year in the `year` navigation argument. The story is a
- * snapshot: plays recorded while it is open do not reshuffle the slides under the reader.
+ * Builds the recap story for the period in the `period` navigation argument. The story is a
+ * snapshot: plays recorded, or recap settings changed, while it is open do not reshuffle the
+ * slides under the reader.
  */
 @HiltViewModel
 class RecapViewModel @Inject constructor(
@@ -38,17 +55,21 @@ class RecapViewModel @Inject constructor(
     private val playbackStatsRepository: PlaybackStatsRepository,
     private val musicRepository: MusicRepository,
     private val artistImageRepository: ArtistImageRepository,
+    private val recapPreferencesRepository: RecapPreferencesRepository,
+    private val recapMixRepository: RecapMixRepository,
+    private val themeStateHolder: ThemeStateHolder,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
-    val year: Int = savedStateHandle.get<Int>(YEAR_ARG) ?: LocalDate.now().year
+    val period: RecapPeriod = RecapPeriod.parse(savedStateHandle.get<String>(PERIOD_ARG))
+        ?: RecapPeriod.Year(LocalDate.now().year)
 
     private val _uiState = MutableStateFlow<RecapUiState>(RecapUiState.Loading)
     val uiState: StateFlow<RecapUiState> = _uiState.asStateFlow()
 
-    /** The year's most played songs still in the library, most played first. */
+    /** The period's recap mix ([RecapMix]), favourite first. */
     @Volatile
-    var topSongsQueue: List<Song> = emptyList()
+    var mix: List<Song> = emptyList()
         private set
 
     init {
@@ -58,8 +79,29 @@ class RecapViewModel @Inject constructor(
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (throwable: Exception) {
-                Timber.e(throwable, "Failed to build the %d recap", year)
-                _uiState.value = RecapUiState.NotEnoughData(year)
+                Timber.e(throwable, "Failed to build the %s recap", period.id)
+                _uiState.value = RecapUiState.NotEnoughData(period)
+            }
+        }
+    }
+
+    private val _mixSaveResults = MutableSharedFlow<RecapMixSaveResult>(extraBufferCapacity = 1)
+
+    /** One result per [saveMix] call, for the screen to announce. */
+    val mixSaveResults: SharedFlow<RecapMixSaveResult> = _mixSaveResults.asSharedFlow()
+
+    private var isSavingMix = false
+
+    /** Saves the mix as a playlist called [name] (numbered when taken); repeat taps while saving are ignored. */
+    fun saveMix(name: String) {
+        val songs = mix
+        if (songs.isEmpty() || isSavingMix) return
+        isSavingMix = true
+        viewModelScope.launch {
+            try {
+                _mixSaveResults.emit(saveRecapMix(recapMixRepository, period, name, songs))
+            } finally {
+                isSavingMix = false
             }
         }
     }
@@ -70,22 +112,25 @@ class RecapViewModel @Inject constructor(
      */
     private suspend fun load() {
         val songs = withContext(dispatchers.io) { musicRepository.getAllSongsOnce() }
-        val recap = playbackStatsRepository.loadRecap(year, songs)
+        val recap = playbackStatsRepository.loadRecap(period, songs)
         if (recap == null || recap.summary.totalDurationMs < RecapSchedule.MIN_RECAP_LISTENING_MS) {
-            _uiState.value = RecapUiState.NotEnoughData(year)
+            _uiState.value = RecapUiState.NotEnoughData(period)
             return
         }
+        val settings = recapPreferencesRepository.settingsFlow.first()
 
         val songsById = songs.associateBy { it.id }
-        topSongsQueue = recap.summary.songs.mapNotNull { songsById[it.songId] }
+        mix = withContext(dispatchers.default) { RecapMix.build(recap.summary.songs, songsById) }
 
-        // The recap ends today while the year is still running.
-        val lastDay = LocalDate.ofYearDay(year, recap.daysInRange)
-        val isSoFar = RecapSchedule.isSoFar(year, lastDay)
+        // The recap ends today while the period is still running; a finished one never reads
+        // "so far", even though its last day lies inside it.
+        val lastDay = period.firstDay.plusDays(recap.daysInRange - 1L)
+        val isSoFar = !recap.isComplete && RecapSchedule.isSoFar(period, lastDay)
         val covers = recap.summary.topArtists
             .mapNotNull { artist -> recap.mostPlayedCoverOf(artist.artist, songsById)?.let { artist.artist to it } }
             .toMap()
-        val model = buildModel(recap, isSoFar, covers)
+        val artworkScheme = if (settings.colorSource == RecapColorSource.TOP_SONG_ARTWORK) loadArtworkScheme(recap) else null
+        val model = buildModel(recap, isSoFar, covers, settings, artworkScheme)
         _uiState.value = RecapUiState.Ready(model)
 
         val shownArtists = model.slides
@@ -103,34 +148,71 @@ class RecapViewModel @Inject constructor(
             throw cancellation
         } catch (throwable: Exception) {
             // The story is already up with cover stand-ins; keep it rather than failing it.
-            Timber.w(throwable, "Failed to load artist pictures for the %d recap", year)
+            Timber.w(throwable, "Failed to load artist pictures for the %s recap", period.id)
             return
         }
         if (pictures.isNotEmpty()) {
-            _uiState.value = RecapUiState.Ready(buildModel(recap, isSoFar, covers + pictures))
+            _uiState.value = RecapUiState.Ready(buildModel(recap, isSoFar, covers + pictures, settings, artworkScheme))
+        }
+    }
+
+    /** Colours from the top song's cover; null (the app theme) when there is none or it fails. */
+    private suspend fun loadArtworkScheme(recap: ListeningRecap): ColorSchemePair? {
+        val uri = recap.summary.topSongs.firstNotNullOfOrNull { it.albumArtUri?.takeIf(String::isNotBlank) } ?: return null
+        return try {
+            themeStateHolder.getOrGenerateColorScheme(uri)
+        } catch (cancellation: CancellationException) {
+            throw cancellation
+        } catch (throwable: Exception) {
+            Timber.w(throwable, "No artwork colours for the %s recap", period.id)
+            null
         }
     }
 
     private suspend fun buildModel(
         recap: ListeningRecap,
         isSoFar: Boolean,
-        artistImages: Map<String, String>
+        artistImages: Map<String, String>,
+        settings: RecapSettings,
+        artworkScheme: ColorSchemePair?
     ): RecapUiModel {
         val slides = withContext(dispatchers.default) {
             buildRecapSlides(
                 recap = recap,
                 isSoFar = isSoFar,
                 artistImages = artistImages,
-                canPlayTopSongs = topSongsQueue.isNotEmpty()
+                hasMix = mix.isNotEmpty(),
+                hiddenChapters = settings.hiddenChapters
             )
         }
-        return RecapUiModel(year = year, isSoFar = isSoFar, slides = slides.toImmutableList())
+        return RecapUiModel(
+            period = period,
+            isSoFar = isSoFar,
+            slides = slides.toImmutableList(),
+            autoAdvance = settings.autoAdvance,
+            artworkScheme = artworkScheme
+        )
     }
 
     companion object {
-        /** Navigation argument holding the recap's calendar year. */
-        const val YEAR_ARG = "year"
+        /** Navigation argument holding the recap's [RecapPeriod.id]. */
+        const val PERIOD_ARG = "period"
     }
+}
+
+/** Saves [songs] as the recap mix of [period]; failures are logged and reported, never thrown. */
+internal suspend fun saveRecapMix(
+    repository: RecapMixRepository,
+    period: RecapPeriod,
+    name: String,
+    songs: List<Song>
+): RecapMixSaveResult = try {
+    RecapMixSaveResult.Saved(repository.saveAsPlaylist(name, songs))
+} catch (cancellation: CancellationException) {
+    throw cancellation
+} catch (throwable: Exception) {
+    Timber.e(throwable, "Failed to save the %s recap mix", period.id)
+    RecapMixSaveResult.Failed
 }
 
 /**

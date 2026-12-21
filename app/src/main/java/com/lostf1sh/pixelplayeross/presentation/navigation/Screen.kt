@@ -2,6 +2,7 @@ package com.lostf1sh.pixelplayeross.presentation.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
+import com.lostf1sh.pixelplayeross.data.stats.RecapPeriod
 
 
 @Immutable
@@ -54,9 +55,10 @@ sealed class Screen(val route: String) {
     object  DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
     object Stats : Screen("stats")
-    object Recap : Screen("recap/{year}") {
-        fun createRoute(year: Int) = "recap/$year"
+    object Recap : Screen("recap/{period}") {
+        fun createRoute(period: RecapPeriod) = "recap/${period.id}"
     }
+    object RecapHub : Screen("recap_hub")
     object Duplicates : Screen("duplicates?highlightKey={highlightKey}") {
         fun createRoute(highlightKey: String? = null) =
             if (highlightKey != null) "duplicates?highlightKey=$highlightKey" else "duplicates"

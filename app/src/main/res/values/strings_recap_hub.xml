@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Monthly recaps. %1$s is a month and year, e.g. "November 2026". -->
+    <string name="recap_card_title_month">Your %1$s Recap</string>
+    <string name="recap_card_title_so_far_month">Your %1$s so far</string>
+    <string name="recap_card_subtitle_month">Relive your month in music</string>
+    <string name="recap_card_subtitle_so_far_month">See how your month in music is shaping up</string>
+    <string name="recap_home_card_title_month">Your %1$s Recap is here</string>
+    <string name="recap_home_card_subtitle_month">Relive the songs, artists and moments that defined your month.</string>
+    <string name="recap_not_enough_subtitle_month">Keep playing music and your %1$s recap will fill up.</string>
+    <string name="recap_intro_title_month">Your month in music</string>
+    <string name="recap_intro_title_so_far_month">Your month so far</string>
+    <string name="recap_intro_subtitle_month">A look back at the songs, artists and moments that soundtracked your month.</string>
+    <string name="recap_minutes_kicker_month">In %1$s you listened for</string>
+    <string name="recap_dedication_first_song_month">First song of the month</string>
+    <string name="recap_summary_kicker_month">Your month at a glance</string>
+    <string name="recap_summary_title_month">My %1$s in music</string>
+    <string name="recap_summary_title_so_far_month">My %1$s so far</string>
+    <string name="recap_share_text_month">My %1$s in music, made with PixelPlayer</string>
+
+    <!-- Recap mix. %1$s is a year or a month and year, e.g. "2026" or "November 2026". -->
+    <string name="recap_mix_name">%1$s Recap mix</string>
+    <string name="recap_play_mix">Play recap mix</string>
+    <string name="recap_save_mix">Save as playlist</string>
+    <!-- %1$s is the name of the new playlist. -->
+    <string name="recap_mix_saved">Saved as “%1$s”</string>
+    <string name="recap_mix_save_failed">Couldn’t save the recap mix</string>
+    <string name="recap_mix_unavailable">None of these songs are on this device anymore</string>
+    <string name="recap_cd_play_mix">Play the %1$s Recap mix</string>
+
+    <!-- Recap hub -->
+    <string name="recap_hub_title">Recaps</string>
+    <string name="recap_hub_search_subtitle">Monthly and yearly recaps, their mixes, and story settings</string>
+    <string name="recap_stats_all_recaps">All recaps</string>
+    <string name="recap_hub_cadence_yearly">Yearly</string>
+    <string name="recap_hub_cadence_monthly">Monthly</string>
+    <string name="recap_hub_cadence_body">Choose the recaps listed here and announced on Home and Stats.</string>
+    <string name="recap_hub_open">Open recap</string>
+    <string name="recap_hub_more_recaps">More recaps</string>
+    <string name="recap_hub_empty_title">No recaps yet</string>
+    <string name="recap_hub_empty_body">Keep listening. A recap shows up here once a year or month has enough music in it.</string>
+    <string name="recap_hub_privacy">Recaps are made on this device from your listening history. Nothing is uploaded.</string>
+    <string name="recap_hub_section_recaps">Your recaps</string>
+    <string name="recap_hub_section_story">Story</string>
+    <string name="recap_settings_auto_advance">Advance automatically</string>
+    <string name="recap_settings_auto_advance_body">Move to the next slide after a few seconds</string>
+    <string name="recap_settings_colors">Story colors</string>
+    <string name="recap_settings_colors_body">Use the app theme, or colors from your top song’s cover</string>
+    <string name="recap_color_app_theme">App theme</string>
+    <string name="recap_color_artwork">Top song cover</string>
+    <string name="recap_hub_section_slides">Slides</string>
+    <string name="recap_settings_slides_body">Slides without anything to show are skipped anyway.</string>
+    <string name="recap_chapter_minutes">Listening time</string>
+    <string name="recap_chapter_minutes_body">Minutes listened and days with music</string>
+    <string name="recap_chapter_months">Biggest month</string>
+    <string name="recap_chapter_months_body">Your busiest month, in yearly recaps</string>
+    <string name="recap_chapter_clock">Listening clock</string>
+    <string name="recap_chapter_clock_body">When in the day you listen most</string>
+    <string name="recap_chapter_dedication">Streak and biggest day</string>
+    <string name="recap_chapter_dedication_body">Longest streak, longest session and first song</string>
+    <string name="recap_chapter_genres">Top genres</string>
+    <string name="recap_chapter_genres_body">The genres you played most</string>
+    <string name="recap_chapter_decade">Your era</string>
+    <string name="recap_chapter_decade_body">The decade most of your music came from</string>
+    <string name="recap_chapter_top_albums">Top albums</string>
+    <string name="recap_chapter_top_albums_body">The albums you played most</string>
+    <string name="recap_chapter_top_artists">Top artists</string>
+    <string name="recap_chapter_top_artists_body">The artists you played most</string>
+    <string name="recap_chapter_top_songs">Top songs</string>
+    <string name="recap_chapter_top_songs_body">The songs you played most</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Background layer of the "amoled" alternate launcher icon (see presentation/settings/icons/AppIcon.kt). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="483"
+    android:viewportHeight="483">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M0,0h483v483h-483z" />
+</vector>

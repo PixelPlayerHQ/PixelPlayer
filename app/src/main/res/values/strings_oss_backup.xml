@@ -12,4 +12,26 @@
     <string name="oss_playlist_custom_color_saturation">Saturation</string>
     <string name="oss_playlist_custom_color_brightness">Brightness</string>
     <string name="oss_playlist_custom_color_hex">Hex</string>
+
+    <!-- About: Material 3 icon export -->
+    <string name="cd_about_export_icon">Export Material 3 app icon</string>
+    <string name="about_icon_export_title">Material 3 icon</string>
+    <string name="about_icon_export_subtitle">Export a high-resolution icon matching your current theme.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Square</string>
+    <string name="about_icon_export_shape_rounded">Rounded</string>
+    <string name="about_icon_export_shape_circle">Circle</string>
+    <string name="about_icon_export_palette_primary_container">Primary container</string>
+    <string name="about_icon_export_palette_primary">Primary</string>
+    <string name="about_icon_export_palette_secondary">Secondary</string>
+    <string name="about_icon_export_palette_tertiary">Tertiary</string>
+    <string name="about_icon_export_palette_surface">Monochrome surface</string>
+    <string name="about_icon_export_action">Export</string>
+    <string name="cd_about_icon_export_save_as">Save icon as…</string>
+    <string name="cd_about_icon_export_share">Share icon</string>
+    <string name="cd_about_icon_export_preview">Material 3 app icon preview</string>
+    <string name="about_icon_export_share_chooser">Share Material 3 icon</string>
+    <string name="toast_about_icon_exported_gallery">Icon saved to Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">Icon exported</string>
+    <string name="toast_about_icon_export_failed">Couldn\'t export icon</string>
 </resources>

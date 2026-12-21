@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Lyrics</string>
+    <string name="widget_lyrics_desc">The current lyric line and the next one, with play/pause</string>
+    <string name="widget_lyrics_idle">Play a song to see its lyrics here</string>
+    <string name="widget_lyrics_none">No lyrics for this song</string>
+    <string name="widget_lyrics_preview_line">The line you\'re hearing now</string>
+    <string name="widget_lyrics_preview_next_line">and the one that comes next</string>
+    <string name="widget_pill_label">Now playing pill</string>
+    <string name="widget_pill_wide_label">Now playing pill (wide)</string>
+    <string name="widget_pill_desc">Album art, title and a play button in a pill</string>
+    <string name="widget_pill_wide_desc">Album art, title, artist and a play button in a wide pill</string>
+</resources>

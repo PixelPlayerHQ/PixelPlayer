@@ -200,6 +200,7 @@ constructor(
         val HI_FI_MODE_ENABLED = booleanPreferencesKey("hi_fi_mode_enabled")
         val CROSSFADE_DURATION = intPreferencesKey("crossfade_duration")
         val PLAY_PAUSE_FADE_DURATION = intPreferencesKey("play_pause_fade_duration_ms")
+        val LAST_SLEEP_TIMER_MINUTES = intPreferencesKey("last_sleep_timer_minutes")
         val PLAYBACK_SPEED = androidx.datastore.preferences.core.floatPreferencesKey("playback_speed")
         val CUSTOM_GENRES = androidx.datastore.preferences.core.stringSetPreferencesKey("custom_genres")
         val CUSTOM_GENRE_ICONS = stringPreferencesKey("custom_genre_icons")
@@ -427,6 +428,19 @@ constructor(
 
     enum class EqualizerViewMode {
         SLIDERS, GRAPH, HYBRID
+    }
+
+    /** The last duration sleep timer the user started; the Quick Settings tile starts it again. */
+    val lastSleepTimerMinutesFlow: Flow<Int?> =
+            dataStore.data.map { preferences ->
+                preferences[PreferencesKeys.LAST_SLEEP_TIMER_MINUTES]?.takeIf { it > 0 }
+            }
+
+    suspend fun setLastSleepTimerMinutes(minutes: Int) {
+        if (minutes <= 0) return
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.LAST_SLEEP_TIMER_MINUTES] = minutes
+        }
     }
 
     val crossfadeDurationFlow: Flow<Int> =

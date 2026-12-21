@@ -78,12 +78,12 @@ class SharedStateHolderHandoverTest {
             runCurrent()
 
             clear(externalPlayerOwner) { holder.onCleared(it) }
-            session.setTimer(SleepTimerSession.Timer.Duration(endsAtMillis = 0L, minutes = 30))
+            session.setTimer(SleepTimerSession.Timer.Duration(endsAtMillis = 0L, totalMillis = 30 * 60_000L))
             holder.setEndOfTrackTimer(enable = true, currentSongId = null)
             holder.setSleepTimer(durationMinutes = 15)
             runCurrent()
 
-            assertEquals(30, holder.activeTimerDurationMinutes.value)
+            assertEquals(30, holder.activeDurationTimer.value?.totalMinutes)
             assertEquals(listOf("No song playing"), mainToasts)
             assertTrue(externalToasts.isEmpty())
             assertEquals(1, mainControllerRequests)
@@ -99,10 +99,10 @@ class SharedStateHolderHandoverTest {
             runCurrent()
 
             clear(owner) { holder.onCleared(it) }
-            session.setTimer(SleepTimerSession.Timer.Duration(endsAtMillis = 0L, minutes = 30))
+            session.setTimer(SleepTimerSession.Timer.Duration(endsAtMillis = 0L, totalMillis = 30 * 60_000L))
             runCurrent()
 
-            assertEquals(null, holder.activeTimerDurationMinutes.value)
+            assertEquals(null, holder.activeDurationTimer.value)
         }
     }
 

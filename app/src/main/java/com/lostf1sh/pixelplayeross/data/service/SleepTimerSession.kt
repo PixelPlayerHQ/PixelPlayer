@@ -18,7 +18,25 @@ import javax.inject.Singleton
 class SleepTimerSession @Inject constructor() {
 
     sealed interface Timer {
-        data class Duration(val endsAtMillis: Long, val minutes: Int) : Timer
+        /**
+         * A countdown of [totalMillis] (the chosen duration plus any extensions). While running
+         * it ends at the wall-clock [endsAtMillis]; while paused [pausedRemainingMillis] holds
+         * what is left and [endsAtMillis] is stale.
+         */
+        data class Duration(
+            val endsAtMillis: Long,
+            val totalMillis: Long,
+            val pausedRemainingMillis: Long? = null,
+        ) : Timer {
+            val isPaused: Boolean get() = pausedRemainingMillis != null
+
+            /** Whole minutes of [totalMillis]; matches a preset when the timer was never extended. */
+            val totalMinutes: Int get() = (totalMillis / 60_000L).toInt()
+
+            fun remainingMillis(nowMillis: Long): Long =
+                pausedRemainingMillis ?: (endsAtMillis - nowMillis).coerceAtLeast(0L)
+        }
+
         data class EndOfTrack(val songId: String) : Timer
     }
 

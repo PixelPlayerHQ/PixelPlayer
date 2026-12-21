@@ -1,11 +1,10 @@
 package com.lostf1sh.pixelplayeross.presentation.components.subcomps
 
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -13,7 +12,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
@@ -33,7 +31,6 @@ fun AutoSizingTextToFill(
 
     var currentFontSize by remember { mutableStateOf(minFontSize) }
     var readyToDraw by remember { mutableStateOf(false) }
-    var boxSize by remember { mutableStateOf(IntSize.Zero) }
 
     // Measure with the family and weight the final Text draws with: a size picked for the
     // regular face can wrap past maxLines once the text is drawn bold.
@@ -41,16 +38,13 @@ fun AutoSizingTextToFill(
         style.merge(TextStyle(fontFamily = fontFamily, fontWeight = fontWeight))
     }
 
-    Box(
-        modifier = modifier.onSizeChanged { next ->
-            if (next != boxSize) boxSize = next
-        }
-    ) {
-        val maxWidthPx = boxSize.width
-        val maxHeightPx = boxSize.height
+    // Use parent incoming constraints so wrap-content callers (where an empty initial Box would
+    // measure 0x0 before readyToDraw flips true) still resolve available width/height immediately.
+    BoxWithConstraints(modifier = modifier) {
+        val maxWidthPx = constraints.maxWidth
+        val maxHeightPx = constraints.maxHeight
 
         LaunchedEffect(text, measuredStyle, minFontSize, maxFontSizeLimit, lineHeightRatio, maxLines, maxWidthPx, maxHeightPx) {
-            if (maxWidthPx <= 0 || maxHeightPx <= 0) return@LaunchedEffect
             readyToDraw = false
             var bestFitFontSize = minFontSize
 

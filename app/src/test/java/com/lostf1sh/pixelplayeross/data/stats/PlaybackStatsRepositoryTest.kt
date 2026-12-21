@@ -1,9 +1,18 @@
 package com.lostf1sh.pixelplayeross.data.stats
 
+import android.content.Context
 import com.google.common.truth.Truth.assertThat
+import com.google.gson.Gson
 import com.lostf1sh.pixelplayeross.R
+import com.lostf1sh.pixelplayeross.data.database.PlaybackEventDao
+import com.lostf1sh.pixelplayeross.data.database.PlaybackEventEntity
+import com.lostf1sh.pixelplayeross.data.database.PlaybackHistoryRow
 import com.lostf1sh.pixelplayeross.data.model.ArtistRef
 import com.lostf1sh.pixelplayeross.data.model.Song
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.runBlocking
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -523,6 +532,77 @@ class PlaybackStatsRepositoryTest {
         assertThat(summary.topArtists.map { it.artist }).containsExactly("Artist")
         assertThat(summary.topAlbums.map { it.album }).containsExactly("Album")
         assertThat(summary.topGenres.map { it.genre }).containsExactly("Rock")
+    }
+
+    @Test
+    fun `concurrent recordPlayback and loadPlayedSongIds or loadSummary never throw ConcurrentModificationException`() {
+        val tempDir = createTempDirectory("stats-concurrency").toFile()
+        try {
+            val context = mockk<Context>(relaxed = true) {
+                every { filesDir } returns tempDir
+                every { getString(any()) } returns ""
+                every { getString(any(), *anyVararg()) } returns ""
+            }
+            val rows = java.util.Collections.synchronizedList(mutableListOf<PlaybackEventEntity>())
+            val fakeDao = object : PlaybackEventDao {
+                override suspend fun insert(event: PlaybackEventEntity): Long {
+                    rows.add(event)
+                    return rows.size.toLong()
+                }
+                override suspend fun insertAll(events: List<PlaybackEventEntity>) {
+                    rows.addAll(events)
+                }
+                override suspend fun getAllOrdered(): List<PlaybackEventEntity> = synchronized(rows) { rows.toList() }
+                override suspend fun getDistinctSongIds(): List<String> = synchronized(rows) { rows.map { it.songId }.distinct() }
+                override suspend fun getRecentHistory(limit: Int): List<PlaybackHistoryRow> =
+                    synchronized(rows) { rows.takeLast(limit).reversed().map { PlaybackHistoryRow(it.songId, it.timestamp) } }
+                override suspend fun count(): Int = rows.size
+                override suspend fun deleteOlderThan(cutoffMs: Long) {
+                    synchronized(rows) { rows.removeAll { it.endTimestamp < cutoffMs } }
+                }
+                override suspend fun deleteAll() {
+                    rows.clear()
+                }
+            }
+
+            val repository = PlaybackStatsRepository(
+                context = context,
+                gsonProvider = dagger.Lazy { Gson() },
+                playbackEventDao = fakeDao
+            )
+            val baseTime = 1_770_000_000_000L
+            runBlocking {
+                // Prime cachedEvents via readEvents()
+                repository.recordPlayback("seed", 30_000L, baseTime)
+                assertThat(repository.loadSummary(StatsTimeRange.ALL, listOf(song("seed")), baseTime).totalPlayCount).isEqualTo(1)
+
+                coroutineScope {
+                    val writer = async(Dispatchers.IO) {
+                        repeat(400) { i ->
+                            repository.recordPlayback("song-$i", 20_000L, baseTime + (i + 1) * 60_000L)
+                        }
+                    }
+                    val idReader = async(Dispatchers.IO) {
+                        repeat(400) {
+                            val ids = repository.loadPlayedSongIds()
+                            assertThat(ids).contains("seed")
+                        }
+                    }
+                    val summaryReader = async(Dispatchers.IO) {
+                        repeat(100) {
+                            val summary = repository.loadSummary(StatsTimeRange.ALL, listOf(song("seed")), baseTime + 50_000_000L)
+                            assertThat(summary.totalPlayCount).isAtLeast(1)
+                        }
+                    }
+                    writer.await()
+                    idReader.await()
+                    summaryReader.await()
+                }
+                assertThat(repository.loadPlayedSongIds()).hasSize(401)
+            }
+        } finally {
+            tempDir.deleteRecursively()
+        }
     }
 
     private fun song(

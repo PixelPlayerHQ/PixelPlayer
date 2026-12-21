@@ -53,26 +53,26 @@ internal val EQUALIZER_DATASTORE_KEY_NAMES: Set<String> = setOf(
  * One-time atomic migration copying all equalizer keys from the legacy shared `"settings"`
  * DataStore into `"equalizer_settings"` and pruning them from `"settings"` once persisted.
  */
-internal class EqualizerPreferencesMigration(
-    private val context: Context
+internal class EqualizerPreferencesMigration internal constructor(
+    private val legacyDataStore: DataStore<Preferences>
 ) : DataMigration<Preferences> {
+
+    constructor(context: Context) : this(context.applicationContext.dataStore)
 
     override suspend fun shouldMigrate(currentData: Preferences): Boolean {
         return currentData[EQUALIZER_MIGRATED_FLAG] != true
     }
 
     override suspend fun migrate(currentData: Preferences): Preferences {
-        val legacyPrefs = runCatching { context.applicationContext.dataStore.data.first() }
-            .onFailure { Timber.w(it, "Failed to read legacy settings DataStore during EQ migration") }
-            .getOrNull()
+        // Let read failures propagate so DataStore aborts and retries the migration rather than
+        // marking it complete and letting cleanUp() delete uncopied legacy equalizer settings.
+        val legacyPrefs = legacyDataStore.data.first()
 
         val mutable = currentData.toMutablePreferences()
-        if (legacyPrefs != null) {
-            for ((key, value) in legacyPrefs.asMap()) {
-                if (key.name in EQUALIZER_DATASTORE_KEY_NAMES && !mutable.contains(key)) {
-                    @Suppress("UNCHECKED_CAST")
-                    mutable[key as Preferences.Key<Any>] = value
-                }
+        for ((key, value) in legacyPrefs.asMap()) {
+            if (key.name in EQUALIZER_DATASTORE_KEY_NAMES && !mutable.contains(key)) {
+                @Suppress("UNCHECKED_CAST")
+                mutable[key as Preferences.Key<Any>] = value
             }
         }
         mutable[EQUALIZER_MIGRATED_FLAG] = true
@@ -81,7 +81,7 @@ internal class EqualizerPreferencesMigration(
 
     override suspend fun cleanUp() {
         runCatching {
-            context.applicationContext.dataStore.edit { legacy ->
+            legacyDataStore.edit { legacy ->
                 val keysToRemove = legacy.asMap().keys.filter { it.name in EQUALIZER_DATASTORE_KEY_NAMES }
                 keysToRemove.forEach { key ->
                     @Suppress("UNCHECKED_CAST")

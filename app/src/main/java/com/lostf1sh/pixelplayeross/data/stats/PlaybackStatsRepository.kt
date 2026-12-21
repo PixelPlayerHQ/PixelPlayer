@@ -266,9 +266,9 @@ class PlaybackStatsRepository private constructor(
         val dao = playbackEventDao
         if (dao != null) {
             ensureMigratedToRoomIfNeeded(dao)
-            synchronized(fileLock) { cachedEvents }?.let { cached ->
-                return@withContext cached.mapTo(HashSet()) { it.songId }
-            }
+            synchronized(fileLock) {
+                cachedEvents?.mapTo(HashSet()) { it.songId }
+            }?.let { return@withContext it }
             return@withContext dao.getDistinctSongIds().toHashSet()
         }
         readEvents().mapTo(HashSet()) { it.songId }
@@ -818,21 +818,23 @@ class PlaybackStatsRepository private constructor(
     }
 
     private suspend fun readEvents(): List<PlaybackEvent> {
-        synchronized(fileLock) { cachedEvents }?.let { return it.toList() }
+        synchronized(fileLock) { cachedEvents?.toList() }?.let { return it }
         val dao = playbackEventDao
         if (dao != null) {
             ensureMigratedToRoomIfNeeded(dao)
-            synchronized(fileLock) { cachedEvents }?.let { return it.toList() }
+            synchronized(fileLock) { cachedEvents?.toList() }?.let { return it }
             val loaded = dao.getAllOrdered().mapTo(mutableListOf()) { it.toEvent() }
-            synchronized(fileLock) {
+            return synchronized(fileLock) {
                 if (cachedEvents == null) cachedEvents = loaded
+                cachedEvents!!.toList()
             }
-            return loaded.toList()
         }
         val raw = synchronized(fileLock) { readRawHistoryLocked() }
-        return parseEvents(raw).also { parsed ->
-            synchronized(fileLock) { if (cachedEvents == null) cachedEvents = parsed }
-        }.toList()
+        val parsed = parseEvents(raw)
+        return synchronized(fileLock) {
+            if (cachedEvents == null) cachedEvents = parsed
+            cachedEvents!!.toList()
+        }
     }
 
     private fun PlaybackEvent.toEntity(): PlaybackEventEntity {

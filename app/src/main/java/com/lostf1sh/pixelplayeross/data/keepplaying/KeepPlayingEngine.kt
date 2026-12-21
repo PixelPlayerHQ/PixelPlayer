@@ -7,6 +7,7 @@ import com.lostf1sh.pixelplayeross.data.model.StorageFilter
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeSong
 import com.lostf1sh.pixelplayeross.data.playlist.NlpPlaylistGenerator
+import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.utils.GenreParser
@@ -29,7 +30,8 @@ import javax.inject.Singleton
  *
  * Only songs the library shows are used: excluded folders are left out by
  * [MusicRepository.getAllSongsOnce], and nothing is added when the storage filter hides the
- * source. Songs played in the last few hours come last.
+ * source. Songs and albums excluded from mixes ([MixPreferences.mixExclusions]) are never
+ * added, though they still seed the continuation. Songs played in the last few hours come last.
  */
 @Singleton
 class KeepPlayingEngine @Inject constructor(
@@ -40,6 +42,7 @@ class KeepPlayingEngine @Inject constructor(
     private val subsonicRadioSource: SubsonicRadioSource,
     private val nlpPlaylistGenerator: NlpPlaylistGenerator,
     private val dailyMixManager: DailyMixManager,
+    private val mixPreferences: MixPreferences,
 ) {
 
     /**
@@ -62,7 +65,13 @@ class KeepPlayingEngine @Inject constructor(
 
         val engagements = loadEngagements()
         val recentlyPlayed = KeepPlayingPolicy.recentlyPlayedIds(engagements, System.currentTimeMillis())
-        val result = AppendableSongs(count, excludedIds)
+        val mixExclusions = mixPreferences.mixExclusions()
+        val blockedIds = if (mixExclusions.isEmpty) {
+            excludedIds
+        } else {
+            HashSet(excludedIds).apply { for (song in library) if (mixExclusions.excludes(song)) add(song.id) }
+        }
+        val result = AppendableSongs(count, blockedIds)
         val seedIds = tailIds.filter { it in tailById }
 
         val server = if (source == KeepPlayingSource.NAVIDROME) {

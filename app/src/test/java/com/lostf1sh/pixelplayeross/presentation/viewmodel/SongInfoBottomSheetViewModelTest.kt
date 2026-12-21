@@ -12,6 +12,7 @@ class SongInfoBottomSheetViewModelTest {
         musicDao = mockk(relaxed = true),
         cloudOfflineRepository = mockk(relaxed = true),
         musicBrainzRepository = mockk(relaxed = true),
+        mixPreferences = mockk(relaxed = true),
         appContext = mockk(relaxed = true),
     )
 

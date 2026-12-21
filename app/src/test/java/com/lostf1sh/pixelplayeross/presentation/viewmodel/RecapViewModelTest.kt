@@ -7,6 +7,8 @@ import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.MainCoroutineExtension
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
+import com.lostf1sh.pixelplayeross.data.preferences.MixExclusions
+import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.RecapChapter
 import com.lostf1sh.pixelplayeross.data.preferences.RecapColorSource
 import com.lostf1sh.pixelplayeross.data.preferences.RecapPreferencesRepository
@@ -86,6 +88,12 @@ class RecapViewModelTest {
 
     private val artistImageRepository = mockk<ArtistImageRepository> {
         coEvery { getEffectiveArtistImageUrl(any(), any()) } returns null
+    }
+
+    private var excludedFromMixes = MixExclusions()
+
+    private val mixPreferences = mockk<MixPreferences> {
+        coEvery { mixExclusions() } answers { excludedFromMixes }
     }
 
     private val settings = MutableStateFlow(RecapSettings())
@@ -168,6 +176,18 @@ class RecapViewModelTest {
             awaitResult()
             // "b" was the second most played song but has since been deleted.
             assertThat(viewModel.mix.map { it.id }).containsExactly("a", "c").inOrder()
+        }
+    }
+
+    @Test
+    fun `mix leaves out songs excluded from mixes`() = runTest {
+        events = yearOfListening()
+        excludedFromMixes = MixExclusions(songIds = setOf("a"))
+        val viewModel = createViewModel(year = 2025)
+
+        viewModel.uiState.test {
+            awaitResult()
+            assertThat(viewModel.mix.map { it.id }).containsExactly("c")
         }
     }
 
@@ -277,7 +297,12 @@ class RecapViewModelTest {
         musicRepository = musicRepository,
         artistImageRepository = artistImageRepository,
         recapPreferencesRepository = recapPreferencesRepository,
-        recapMixRepository = mockk<RecapMixRepository>(),
+        recapMixRepository = RecapMixRepository(
+            playbackStatsRepository = playbackStatsRepository,
+            musicRepository = musicRepository,
+            playlistPreferencesRepository = mockk(),
+            mixPreferences = mixPreferences
+        ),
         themeStateHolder = themeStateHolder,
         dispatchers = dispatchers
     )

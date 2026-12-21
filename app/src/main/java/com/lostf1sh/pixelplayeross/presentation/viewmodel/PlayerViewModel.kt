@@ -1448,6 +1448,24 @@ class PlayerViewModel @Inject constructor(
 
 
 
+    /**
+     * Your Mix shuffle: plays the shown mix, or a random library sample when Home falls back to
+     * the library ([fromLibrary]), never songs or albums excluded from mixes.
+     */
+    fun shuffleYourMix(songs: List<Song>, queueName: String, fromLibrary: Boolean) {
+        viewModelScope.launch {
+            val source = if (fromLibrary) {
+                musicRepository.getRandomSongs(limit = QueueStateHolder.SHUFFLE_ALL_SONG_LIMIT)
+            } else {
+                songs
+            }
+            val eligible = dailyMixStateHolder.eligibleMixSongs(source)
+            if (eligible.isNotEmpty()) {
+                playSongsShuffled(eligible, queueName, startAtZero = true)
+            }
+        }
+    }
+
     fun shuffleAllSongs(queueName: String = context.getString(R.string.queue_name_all_songs_shuffled)) {
         Timber.tag("ShuffleDebug").d("shuffleAllSongs called.")
         

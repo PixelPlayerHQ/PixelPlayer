@@ -7,4 +7,10 @@
     <string name="setcat_song_tap_action_play_now_description">Replaces the queue and plays the song right away.</string>
     <string name="setcat_song_tap_action_ask">Ask me</string>
     <string name="setcat_song_tap_action_ask_description">Shows the three choices every time you tap a song.</string>
+
+    <!-- Mix exclusions -->
+    <string name="mix_exclude_song">Exclude from Mix</string>
+    <string name="mix_include_song">Include in Mix</string>
+    <string name="mix_exclude_album">Exclude album from Mix</string>
+    <string name="mix_include_album">Include album in Mix</string>
 </resources>

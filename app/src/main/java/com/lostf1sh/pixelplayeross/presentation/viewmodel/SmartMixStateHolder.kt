@@ -123,7 +123,8 @@ class SmartMixStateHolder @Inject constructor(
         suggestionsJob?.cancel()
         suggestionsJob = scope.launch(Dispatchers.Default) {
             try {
-                val songs = musicRepository.getAllSongsOnce()
+                // Excluded songs and albums never enter a mix, so they suggest nothing either.
+                val songs = mixPreferences.mixExclusions().filter(musicRepository.getAllSongsOnce())
                 val plays = dailyMixManager.getAllEngagementStats()
                     .mapValues { (_, stats) -> MixSuggestionPlays(stats.playCount, stats.lastPlayedTimestamp) }
                 // Only offer what would actually produce a mix from this library.

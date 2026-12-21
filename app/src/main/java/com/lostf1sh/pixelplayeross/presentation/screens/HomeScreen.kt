@@ -456,7 +456,9 @@ fun HomeScreen(
                                     song = yourMixSubtitle,
                                     isShuffleEnabled = isShuffleEnabled,
                                     onPlayShuffled = {
-                                        playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
+                                        playerViewModel.shuffleYourMix(
+                                            yourMixSongs, yourMixQueueName, fromLibrary = usesFallbackHomeMix
+                                        )
                                     }
                                 )
                             }
@@ -494,7 +496,9 @@ fun HomeScreen(
                             song = yourMixSubtitle,
                             isShuffleEnabled = isShuffleEnabled,
                             onPlayShuffled = {
-                                playerViewModel.shuffleAllSongs(queueName = yourMixQueueName)
+                                playerViewModel.shuffleYourMix(
+                                    yourMixSongs, yourMixQueueName, fromLibrary = usesFallbackHomeMix
+                                )
                             }
                         )
                     }

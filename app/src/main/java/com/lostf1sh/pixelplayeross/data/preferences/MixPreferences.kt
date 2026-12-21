@@ -8,13 +8,30 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.lostf1sh.pixelplayeross.data.model.Song
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** Songs/albums the user asked to keep out of every generated mix. */
+data class MixExclusions(
+    val songIds: Set<String> = emptySet(),
+    val albumIds: Set<Long> = emptySet(),
+) {
+    val isEmpty: Boolean get() = songIds.isEmpty() && albumIds.isEmpty()
+
+    fun excludes(song: Song): Boolean = song.id in songIds || song.albumId in albumIds
+
+    /** [songs] without the excluded ones; the same list when nothing is excluded. */
+    fun filter(songs: List<Song>): List<Song> = if (isEmpty) songs else songs.filterNot(::excludes)
+}
 
 private val Context.smartMixDataStore: DataStore<Preferences> by preferencesDataStore(name = "smart_mix")
 
@@ -22,6 +39,9 @@ private val Context.smartMixDataStore: DataStore<Preferences> by preferencesData
  * Smart Mix memory: requests that produced a mix (for the composer's suggestions), the songs of
  * the last few mixes (so a new mix does not repeat them), and which saved playlists came from
  * Smart Mix (generated playlists are exposure, never evidence of taste).
+ *
+ * Also holds the songs and albums the user excluded from mixes ([MixExclusions]); clearing the
+ * Smart Mix history keeps them.
  *
  * Kept in its own store, not the shared settings store, because it is device-local listening
  * history: song ids from a backup would not match another library.
@@ -39,6 +59,8 @@ class MixPreferences internal constructor(
         /** JSON array, newest first. */
         val RECENT_REQUESTS = stringPreferencesKey("smart_mix_recent_requests_v1")
         val SAVED_PLAYLIST_IDS = stringSetPreferencesKey("smart_mix_saved_playlist_ids_v1")
+        val EXCLUDED_SONG_IDS = stringSetPreferencesKey("excluded_song_ids")
+        val EXCLUDED_ALBUM_IDS = stringSetPreferencesKey("excluded_album_ids")
     }
 
     /** Songs of the last [GENERATIONS] mixes made within [FRESHNESS_WINDOW_MS]. Missing keys are neutral. */
@@ -88,6 +110,37 @@ class MixPreferences internal constructor(
             prefs[Keys.SAVED_PLAYLIST_IDS] = prefs[Keys.SAVED_PLAYLIST_IDS].orEmpty() + playlistId
         }
     }
+
+    val mixExclusionsFlow: Flow<MixExclusions> =
+        dataStore.data.map { prefs -> prefs.toMixExclusions() }.distinctUntilChanged()
+
+    val excludedSongIdsFlow: Flow<Set<String>> = mixExclusionsFlow.map { it.songIds }.distinctUntilChanged()
+
+    val excludedAlbumIdsFlow: Flow<Set<Long>> = mixExclusionsFlow.map { it.albumIds }.distinctUntilChanged()
+
+    suspend fun mixExclusions(): MixExclusions = dataStore.data.first().toMixExclusions()
+
+    /** Flips whether [songId] is kept out of mixes; returns the new state. */
+    suspend fun toggleSongExcludedFromMix(songId: String): Boolean = toggle(Keys.EXCLUDED_SONG_IDS, songId)
+
+    /** Flips whether the album [albumId] is kept out of mixes; returns the new state. */
+    suspend fun toggleAlbumExcludedFromMix(albumId: Long): Boolean =
+        toggle(Keys.EXCLUDED_ALBUM_IDS, albumId.toString())
+
+    private suspend fun toggle(key: Preferences.Key<Set<String>>, id: String): Boolean {
+        var excluded = false
+        dataStore.edit { prefs ->
+            val current = prefs[key].orEmpty()
+            excluded = id !in current
+            prefs[key] = if (excluded) current + id else current - id
+        }
+        return excluded
+    }
+
+    private fun Preferences.toMixExclusions() = MixExclusions(
+        songIds = this[Keys.EXCLUDED_SONG_IDS].orEmpty(),
+        albumIds = this[Keys.EXCLUDED_ALBUM_IDS].orEmpty().mapNotNullTo(HashSet(), String::toLongOrNull),
+    )
 
     /** Forgets recent requests and the freshness memory that keeps new mixes from repeating old ones. */
     suspend fun clearSmartMixHistory() {

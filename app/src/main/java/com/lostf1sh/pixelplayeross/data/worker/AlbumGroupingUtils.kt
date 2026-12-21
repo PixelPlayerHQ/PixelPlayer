@@ -131,9 +131,7 @@ internal fun chooseAlbumDisplayArtist(
     if (songs.isEmpty()) return "Unknown Artist"
 
     val albumArtist = mostCommonValue(
-        songs.mapNotNull { song ->
-            song.albumArtist.normalizeMetadataText()?.takeIf { it.isNotBlank() }
-        }
+        songs.mapNotNull { song -> resolveAlbumArtist(song.albumArtist, null) }
     )
     val trackArtist = mostCommonValue(
         songs.map { song ->
@@ -142,11 +140,28 @@ internal fun chooseAlbumDisplayArtist(
     )
 
     return when {
+        // A single's full collaboration credit is more useful than a primary-only album tag.
+        // This also applies to releases with the same credit on every track.
+        trackArtist != null && songs.all { it.artistName.trim() == songs.first().artistName.trim() } -> trackArtist
         preferAlbumArtist && albumArtist != null -> albumArtist
+        // Without album tags, avoid crediting a compilation to an arbitrary track artist.
+        trackArtist != null &&
+            songs.count { it.artistName.trim().equals(trackArtist, ignoreCase = true) } * 2 <= songs.size ->
+            VARIOUS_ARTISTS
         trackArtist != null -> trackArtist
         albumArtist != null -> albumArtist
         else -> "Unknown Artist"
     }
+}
+
+/**
+ * An incremental update must choose album metadata from the whole release, not only from its
+ * changed tracks. Changed tracks come first and replace their [stored] rows.
+ */
+internal fun mergeAlbumTracks(updated: List<SongEntity>, stored: List<SongEntity>): List<SongEntity> {
+    if (stored.isEmpty()) return updated
+    val updatedIds = updated.mapTo(HashSet(updated.size)) { it.id }
+    return updated + stored.filterNot { it.id in updatedIds }
 }
 
 internal fun resolveAlbumDisplayArtistId(
@@ -157,6 +172,8 @@ internal fun resolveAlbumDisplayArtistId(
     wordDelimiters: List<String> = emptyList()
 ): Long {
     artistNameToId[displayArtist.trim()]?.let { return it }
+    // A compilation credit must not fall back to one of its track artists.
+    if (displayArtist.equals(VARIOUS_ARTISTS, ignoreCase = true)) return 0L
 
     val primaryArtistName = displayArtist
         .splitArtistsByDelimiters(artistDelimiters, wordDelimiters)
@@ -168,6 +185,8 @@ internal fun resolveAlbumDisplayArtistId(
 
     return songs.firstOrNull()?.artistId ?: 0L
 }
+
+private const val VARIOUS_ARTISTS = "Various Artists"
 
 private fun mostCommonValue(values: List<String>): String? {
     return values

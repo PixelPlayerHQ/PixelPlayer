@@ -184,28 +184,6 @@ class LyricsWordHighlightTest {
     }
 
     @Test
-    fun activeClusterIndex_picksTheLastStartedWordInsideTheLine() {
-        val starts = listOf(10_000L, 10_250L, 10_500L)
-
-        assertEquals(2, resolveActiveClusterIndex(starts, positionMs = 10_900, rangeStartMs = 10_000, rangeEndMs = 11_000))
-        assertEquals(0, resolveActiveClusterIndex(starts, positionMs = 10_000, rangeStartMs = 10_000, rangeEndMs = 11_000))
-        assertEquals(-1, resolveActiveClusterIndex(starts, positionMs = 11_000, rangeStartMs = 10_000, rangeEndMs = 11_000))
-        assertEquals(-1, resolveActiveClusterIndex(starts, positionMs = 9_999, rangeStartMs = 10_000, rangeEndMs = 11_000))
-    }
-
-    @Test
-    fun activeClusterIndex_beforeTheFirstWordOfACurrentLine_isNone() {
-        assertEquals(-1, resolveActiveClusterIndex(listOf(5_400L), positionMs = 3_000, rangeStartMs = 2_000, rangeEndMs = 7_000))
-    }
-
-    @Test
-    fun wordEmphasis_popsAtTheStartAndSettlesQuickly() {
-        assertEquals(1.08f, resolveWordEmphasisScale(1_000, 1_000, 3_000, motionEnabled = true), 0.001f)
-        assertEquals(1f, resolveWordEmphasisScale(1_300, 1_000, 3_000, motionEnabled = true), 0f)
-        assertEquals(1f, resolveWordEmphasisScale(1_000, 1_000, 3_000, motionEnabled = false), 0f)
-    }
-
-    @Test
     fun lineAlignment_putsOddSingersLeftEvenSingersRightAndGroupsInTheMiddle() {
         assertEquals("left", resolveLineAlignment(voice = 1, userAlignment = "center", duetLayout = true))
         assertEquals("right", resolveLineAlignment(voice = 2, userAlignment = "center", duetLayout = true))

@@ -79,6 +79,8 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- The progress bar on the lyrics screen follows the song again instead of staying at 0:00, or where you last dragged it.
+- Animated lyrics move smoothly: the sung line arrives right away with the lines below following one after another, words rise gently as they are sung instead of popping, held words glow, and a finished line fades out. Lines no longer jump when an instrumental break starts or ends, turn bold and rewrap as they are sung, or run words together.
 - Playback no longer stops or skips when the audio output fails briefly (Bluetooth disconnect, audio route change, offload error); the track continues where it was. The 32-bit float output switches to standard output if it fails, and while speed or pitch is changed, so speed changes work in that mode.
 - Starting a long queue no longer briefly shortens the queue shown in the player.
 - Player colours no longer show the previous song's palette after quick skips, the first song after launch uses your chosen palette style, and changing the style restyles album cards, lists and genres too.

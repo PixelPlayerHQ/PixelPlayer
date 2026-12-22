@@ -249,7 +249,7 @@ class LyricsSheetLogicTest {
 
         assertEquals(LitLyricLines.None, lit)
         assertEquals(-1, resolveCurrentLineIndex(lines, position = 1_000L))
-        assertTrue(lit.distanceTo(0) > 2)
+        assertEquals(1, lit.distanceTo(0))
     }
 
     @Test

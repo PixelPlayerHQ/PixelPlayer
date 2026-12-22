@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Téma prehrávača, obal albumu a informácie o súbore</string>
+    <string name="now_playing_settings_group_style">Štýl</string>
+    <string name="now_playing_settings_group_artwork">Obal albumu a informácie</string>
+    <string name="blur_settings_title">Nastavenia rozostrenia</string>
+    <string name="blur_settings_subtitle">Prispôsobte efekty rozostrenia v celej aplikácii</string>
+    <string name="blur_settings_use_blur_effects">Používať efekty rozostrenia</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Vypnutím odstránite všetky rozostrenia vrátane rozostrenia textu skladby.</string>
+    <string name="blur_settings_player_expansion_title">Rozostrenie pri otvorení prehrávača</string>
+    <string name="blur_settings_player_expansion_subtitle">Pri otvorení prehrávača postupne rozostrí obsah aplikácie.</string>
+    <string name="blur_settings_navigation_title">Rozostrenie navigácie</string>
+    <string name="blur_settings_navigation_subtitle">Rozostruje obrazovku v pozadí pri navigácii a počas gest späť. Ak je vypnuté, obrazovky oddeľuje jednoduchá tmavá vrstva.</string>
+    <string name="blur_settings_unsupported">Efekty rozostrenia vyžadujú Android 12 alebo novší. Na tomto zariadení tieto nastavenia nemajú účinok.</string>
+    <string name="navbar_style_settings_styles_section">Štýly</string>
+    <string name="navbar_style_settings_options_section">Možnosti</string>
+    <string name="navbar_style_settings_default_description">Plávajúci panel so zaoblenými rohmi nad systémovou navigáciou</string>
+    <string name="navbar_style_settings_full_width_description">Panel od okraja po okraj pripevnený k spodnej časti obrazovky</string>
+    <string name="navbar_style_settings_corner_subtitle">Zlaďte zaoblenie navigačného panela s fyzickými rohmi zariadenia, aby všetko pôsobilo celistvo.</string>
+    <string name="navbar_style_settings_note">Ukážka je vykreslená v skutočnej veľkosti panela a vo vašich farbách. Ťuknutím na karty uvidíte indikátor výberu; ak chcete zobrazené nastavenie ponechať, použite tlačidlo Použiť.</string>
+    <string name="navbar_style_settings_apply">Použiť</string>
+    <string name="navbar_style_settings_applied">Použité</string>
+</resources>

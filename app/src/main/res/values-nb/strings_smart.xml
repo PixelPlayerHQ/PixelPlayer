@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_rule_favor_liked_title">Prioriter likte sanger</string>
+    <string name="shuffle_rule_favor_liked_subtitle">Blandingen spiller likte sanger oftere tidligere i køen</string>
+    <string name="shuffle_rule_spread_artists_title">Spred ut artister</string>
+    <string name="shuffle_rule_spread_artists_subtitle">Blandingen unngår å spille samme artist to ganger på rad</string>
+    <string name="automation_allow_title">Tillat automatiseringsapper</string>
+    <string name="automation_allow_subtitle">La Tasker, Automate, MacroDroid og lignende apper styre avspillingen. Alle apper på denne enheten kan da sende disse kommandoene.</string>
+    <string name="why_this_song_title">Hvorfor denne sangen?</string>
+    <string name="why_this_song_action">Hvorfor denne sangen?</string>
+    <string name="why_this_song_dismiss">Skjønner</string>
+    <string name="why_this_song_song">%1$s · %2$s</string>
+    <string name="why_reason_requested_artist">Av %1$s, som du ba om</string>
+    <string name="why_reason_similar_artist">Har samme sjangre som %1$s</string>
+    <string name="why_reason_genre">Samsvarer med sjangeren %1$s</string>
+    <string name="why_reason_era">Fra %1$d, årene du ba om</string>
+    <string name="why_reason_mood_chill">Sjangeren passer til en avslappet stemning</string>
+    <string name="why_reason_mood_workout">Sjangeren passer til trening</string>
+    <string name="why_reason_mood_sad">Sjangeren passer til en melankolsk stemning</string>
+    <string name="why_reason_mood_happy">Sjangeren passer til en oppstemt stemning</string>
+    <string name="why_reason_mood_generic">Sjangeren passer til stemningen du ba om</string>
+    <string name="why_reason_tempo">Tempoet, %1$d BPM, er nær det du ba om</string>
+    <string name="why_reason_words">Tittelen eller albumet inneholder ord fra forespørselen din</string>
+    <string name="why_reason_liked">Du likte den</string>
+    <plurals name="why_reason_played_often">
+        <item quantity="one">Du har spilt den %1$d gang</item>
+        <item quantity="other">Du har spilt den %1$d ganger</item>
+    </plurals>
+    <string name="why_reason_not_played">Du har ikke spilt den ennå</string>
+    <string name="why_reason_recently_added">Nylig lagt til i biblioteket ditt</string>
+    <string name="why_reason_frequent_artist">Du spiller ofte %1$s</string>
+    <string name="why_reason_frequent_genre">Du hører ofte på %1$s</string>
+    <string name="why_this_song_daily_mix_hint">Trykk og hold på en sang for å se hvorfor den er i miksen din</string>
+    <string name="why_reason_same_artist">Samme artist som «%1$s» i køen din</string>
+    <string name="why_reason_same_genre">%2$s, som «%1$s» i køen din</string>
+    <string name="why_reason_same_era">Fra %2$d, nær «%1$s» i køen din</string>
+    <string name="why_reason_server_similar">Serveren din oppgir at den ligner «%1$s»</string>
+    <string name="why_reason_rounds_out">Den utfyller miksen med noe litt annerledes</string>
+    <string name="import_list_creation_title">Importer en liste</string>
+    <string name="import_list_creation_subtitle">Fra en CSV-eksport, en M3U-fil eller en tekstliste med sanger</string>
+    <string name="import_list_title">Importer en liste</string>
+    <string name="import_list_intro">Hent en spilleliste fra en annen app. PixelPlayer finner hver sang i biblioteket ditt; du kan kontrollere og rette treffene før du lagrer.</string>
+    <string name="import_list_formats">Fungerer med Exportify CSV-filer, M3U- eller M3U8-filer og vanlige lister med én «Artist - Tittel» per linje.</string>
+    <string name="import_list_choose_file">Velg en fil</string>
+    <string name="import_list_paste_label">Eller lim inn en liste</string>
+    <string name="import_list_paste_hint">Artist - Tittel</string>
+    <string name="import_list_match_action">Finn sanger</string>
+    <string name="import_list_matching">Finner sanger i biblioteket ditt…</string>
+    <string name="import_list_read_failed">Kunne ikke lese filen</string>
+    <string name="import_list_too_large">Filen er for stor til å importere</string>
+    <string name="import_list_empty">Fant ingen sanger i listen</string>
+    <string name="import_list_name_label">Navn på spilleliste</string>
+    <string name="import_list_default_name">Importert spilleliste</string>
+    <plurals name="import_list_summary">
+        <item quantity="one">%1$d av %2$d sang funnet</item>
+        <item quantity="other">%1$d av %2$d sanger funnet</item>
+    </plurals>
+    <string name="import_list_filter_all">Alle</string>
+    <string name="import_list_filter_review">Til kontroll</string>
+    <string name="import_list_filter_missing">Ikke funnet</string>
+    <string name="import_list_status_review">Kontroller dette treffet</string>
+    <string name="import_list_status_missing">Ikke i biblioteket ditt</string>
+    <string name="import_list_status_skipped">Hoppet over</string>
+    <string name="import_list_fix_title">Velg sangen</string>
+    <string name="import_list_fix_search">Søk i biblioteket ditt</string>
+    <string name="import_list_fix_skip">Utelat den</string>
+    <string name="import_list_fix_no_results">Ingen sanger passer</string>
+    <string name="import_list_confirm_match">Ser riktig ut</string>
+    <plurals name="import_list_create_action">
+        <item quantity="one">Opprett spilleliste med %1$d sang</item>
+        <item quantity="other">Opprett spilleliste med %1$d sanger</item>
+    </plurals>
+    <string name="import_list_created">Opprettet «%1$s»</string>
+    <string name="import_list_create_failed">Kunne ikke opprette spillelisten</string>
+    <string name="import_list_start_over">Begynn på nytt</string>
+</resources>

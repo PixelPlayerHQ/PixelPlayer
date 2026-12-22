@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Sangtekster</string>
+    <string name="widget_lyrics_desc">Nåværende og neste sangtekstlinje, med spill av/pause</string>
+    <string name="widget_lyrics_idle">Spill av en sang for å se sangteksten her</string>
+    <string name="widget_lyrics_none">Ingen sangtekst for denne sangen</string>
+    <string name="widget_lyrics_preview_line">Linjen du hører nå</string>
+    <string name="widget_lyrics_preview_next_line">og den som kommer etter</string>
+    <string name="widget_pill_label">«Spiller nå»-pille</string>
+    <string name="widget_pill_wide_label">«Spiller nå»-pille (bred)</string>
+    <string name="widget_pill_desc">Albumkunst, tittel og en avspillingsknapp i en pille</string>
+    <string name="widget_pill_wide_desc">Albumkunst, tittel, artist og en avspillingsknapp i en bred pille</string>
+</resources>

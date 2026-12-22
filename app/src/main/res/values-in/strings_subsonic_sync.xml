@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Playlist Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Disimpan di server Anda, jadi juga muncul di aplikasi lain Anda.</string>
+    <string name="subsonic_playlist_read_only">Playlist server ini hanya-baca, jadi tidak dapat diubah di sini.</string>
+    <string name="subsonic_playlist_delete_confirm_body">“%1$s” juga akan dihapus dari server Navidrome / Subsonic Anda.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="other">%d lagu tidak ada di server Anda, jadi tidak ditambahkan.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Simpan antrean putar ke server</string>
+    <string name="subsonic_play_queue_sync_subtitle">Saat antrean hanya berisi lagu dari server Anda, simpan di sana agar Anda dapat melanjutkan di perangkat lain.</string>
+    <string name="subsonic_play_queue_continue">Lanjutkan dari server</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Tidak ada antrean yang disimpan di server Anda.</string>
+    <string name="subsonic_play_queue_load_failed">Tidak dapat memuat antrean dari server Anda. Periksa koneksi Anda dan coba lagi.</string>
+</resources>

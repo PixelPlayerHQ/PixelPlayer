@@ -2,7 +2,7 @@
 <resources>
     <string name="setcat_song_lists">Списки треков</string>
     <string name="setcat_swipe_to_queue_title">Свайп по треку</string>
-    <string name="setcat_swipe_to_queue_description">Проведите строку трека к концу экрана в плейлистах, альбомах, исполнителях, жанрах и миксах.</string>
+    <string name="setcat_swipe_to_queue_description">Проведите строку трека к правому краю экрана в плейлистах, альбомах, исполнителях, жанрах и миксах.</string>
     <string name="setcat_swipe_to_queue_add">Добавить в очередь</string>
     <string name="setcat_swipe_to_queue_add_description">Добавляет трек в конец очереди.</string>
     <string name="setcat_swipe_to_queue_next">Воспроизвести следующим</string>

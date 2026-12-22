@@ -33,7 +33,7 @@
     <string name="presentation_batch_f_change">Zmeniť</string>
     <string name="presentation_batch_f_remove">Odstrániť</string>
     <string name="presentation_batch_f_playlist_name_label">Názov zoznamu skladieb</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Môj obľúbený mix</string>
+    <string name="presentation_batch_f_playlist_name_placeholder">Môj úžasný mix</string>
     <string name="presentation_batch_f_edit_cover_title">Upraviť obal</string>
     <string name="presentation_batch_f_adjust_cover_title">Upraviť výrez obalu</string>
     <string name="presentation_batch_f_adjust_cover_hint">Priblížením dvoma prstami a posúvaním upravte výrez</string>
@@ -131,4 +131,8 @@
     <string name="presentation_batch_f_album_art_quality_original_line">Pôvodné – najvyššia kvalita</string>
     <string name="presentation_batch_f_percent">%1$d %%</string>
     <string name="presentation_batch_f_done">Hotovo</string>
+    <string name="presentation_batch_f_sync_progress_indeterminate">%1$s…</string>
+    <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">· %1$s</string>
+    <string name="presentation_batch_f_unknown_short">\?</string>
 </resources>

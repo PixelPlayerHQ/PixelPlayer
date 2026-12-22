@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">스트리밍 품질</string>
+    <string name="navidrome_streaming_search_subtitle">Wi-Fi, 모바일 데이터 및 다운로드 시 Navidrome / Subsonic 트랜스코딩</string>
+    <string name="navidrome_streaming_card_summary">비종량제: %1$s · 종량제: %2$s</string>
+    <string name="navidrome_streaming_note">네트워크 전환을 포함한 변경 사항은 다음 곡부터 적용됩니다.</string>
+    <string name="navidrome_streaming_no_transcoding">이 서버는 트랜스코딩하지 않으므로 노래가 항상 원본 파일로 스트리밍됩니다.</string>
+    <string name="navidrome_streaming_unmetered_section">비종량제 네트워크</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi 및 데이터 제한이 없는 기타 네트워크</string>
+    <string name="navidrome_streaming_metered_section">종량제 네트워크</string>
+    <string name="navidrome_streaming_metered_desc">모바일 데이터, 핫스팟 및 Android가 종량제로 표시한 모든 네트워크</string>
+    <string name="navidrome_streaming_download_section">오프라인 다운로드</string>
+    <string name="navidrome_streaming_download_desc">오프라인 감상을 위해 저장한 노래</string>
+    <string name="navidrome_streaming_format_title">형식</string>
+    <string name="navidrome_streaming_bitrate_title">비트레이트</string>
+    <string name="navidrome_streaming_bitrate_desc">서버가 전송하는 최대값. 낮을수록 데이터를 절약합니다</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">원본</string>
+    <string name="navidrome_streaming_format_original_desc">저장된 파일 그대로입니다. 서버에서 PixelPlayer용으로 설정한 트랜스코딩은 여전히 적용됩니다.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">같은 품질에서 가장 작은 용량</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">트랜스코딩을 지원하는 모든 서버에서 작동</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">중간 비트레이트에서도 좋은 품질</string>
+    <string name="navidrome_streaming_format_unsupported">이 서버는 제공하지 않음</string>
+</resources>

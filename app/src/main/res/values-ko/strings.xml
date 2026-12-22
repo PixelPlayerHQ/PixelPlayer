@@ -47,9 +47,9 @@
     <string name="batch_edit_failed">곡 업데이트 실패</string>
     <string name="batch_edit_info_message">수정된 필드만 업데이트됩니다. 기존 값을 유지하려면 필드를 비워 두세요.</string>
     <string name="batch_edit_mixed_values">(혼합된 값)</string>
-    <string name="batch_edit_multiple_covers">(여러 개의 다른 커버)</string>
+    <string name="batch_edit_multiple_covers">(서로 다른 커버 여러 개)</string>
     <string name="batch_edit_optional">(선택 사항 - 건너뛰려면 비워 둠)</string>
-    <string name="batch_edit_partial_success">%2$d곡 중 %1$d곡이 업데이트되었습니다. 일부 파일은 편집할 수 없습니다.</string>
+    <string name="batch_edit_partial_success">%2$d곡 중 %1$d곡이 업데이트되었습니다. 일부 파일은 편집하지 못했습니다.</string>
     <string name="batch_edit_remove_all_art">모든 커버 아트 제거</string>
     <string name="batch_edit_set_cover_art">모든 곡에 커버 아트 설정</string>
     <string name="batch_edit_success">%d곡이 성공적으로 업데이트되었습니다</string>
@@ -62,7 +62,7 @@
     <string name="data_restored_successfully">데이터가 성공적으로 복구되었습니다</string>
     <string name="delete_action">삭제</string>
     <string name="delete_songs_permanent_message">이 곡들은 기기에서 영구적으로 삭제되며 복구할 수 없습니다.</string>
-    <string name="dev_test_crash_message">개발자 옵션에서 테스트 크래시가 발생했습니다 - 이것은 크래시 보고 시스템을 테스트하기 위한 의도적인 현상입니다</string>
+    <string name="dev_test_crash_message">개발자 옵션에서 테스트 크래시가 발생했습니다 - 이것은 크래시 보고 시스템을 테스트하기 위해 의도적으로 발생시킨 것입니다</string>
     <string name="disc_number_header">디스크 %d</string>
     <string name="dismiss">닫기</string>
     <string name="do_not_show_again">다시 보지 않기</string>
@@ -119,7 +119,7 @@
     <string name="open_full_player">전체 플레이어 열기</string>
     <string name="play_playback">재생</string>
     <string name="player_albums_added_to_queue_format">앨범 %1$d개가 대기열에 추가되었습니다</string>
-    <string name="player_albums_queued_format">%1$d개의 앨범 대기열 추가 (%2$d곡)</string>
+    <string name="player_albums_queued_format">앨범 %1$d개가 대기열에 추가되었습니다 (%2$d곡)</string>
     <string name="player_albums_will_play_next_format">앨범 %1$d개가 다음에 재생됩니다</string>
     <string name="player_all_songs_already_in_favorites">모든 곡이 이미 즐겨찾기에 있습니다</string>
     <string name="player_batch_delete_files_deleted_skipped_format">%1$d개 파일 삭제됨 (%2$d개 건너뜀 - 재생 중)</string>
@@ -194,7 +194,7 @@
     <string name="shortcut_shuffle_short">셔플</string>
     <string name="sleep_timer_cancelled_toast">타이머가 취소되었습니다.</string>
     <string name="sleep_timer_display_eot">트랙 끝</string>
-    <string name="sleep_timer_eot_no_song_toast">트랙 끝 설정을 활성화할 수 없음: 활성 노래 없음.</string>
+    <string name="sleep_timer_eot_no_song_toast">트랙 끝 설정을 활성화할 수 없음: 재생 중인 곡 없음.</string>
     <string name="sleep_timer_eot_song_changed_toast">트랙 끝 타이머 비활성화됨: 노래가 %1$s에서 %2$s로 변경되었습니다.</string>
     <string name="sleep_timer_eot_stop_at_end_toast">트랙 끝에서 재생이 중지됩니다.</string>
     <string name="sleep_timer_label_current_track">현재 트랙</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_match_score">일치도: %1$d%%</string>
     <string name="musicbrainz_applied">MusicBrainz 식별자가 저장되었습니다. 누락된 연도와 임시 이름이 보완되었습니다.</string>
     <string name="cloud_playlist_download">플레이리스트 다운로드</string>
+    <string name="cloud_download_all_action">클라우드 트랙 모두 다운로드</string>
+    <string name="cloud_download_all_title">클라우드 트랙을 모두 다운로드할까요?</string>
+    <string name="cloud_download_all_description">동기화된 클라우드 라이브러리의 트랙을 오프라인 감상용으로 대기열에 추가합니다. 이미 다운로드되었거나 진행 중인 트랙은 건너뜁니다.</string>
+    <string name="cloud_download_queueing">다운로드 대기열 추가 중…</string>
+    <string name="cloud_download_no_synced_tracks">동기화된 클라우드 트랙이 없습니다. 먼저 클라우드 라이브러리를 동기화하세요.</string>
+    <string name="cloud_download_nothing_to_queue">동기화된 클라우드 트랙이 모두 이미 다운로드되었거나 대기 중입니다.</string>
+    <string name="cloud_download_batch_queued">대기 중인 다운로드: %1$d</string>
+    <string name="cloud_download_batch_failed">모든 클라우드 다운로드를 대기열에 추가할 수 없습니다. 다운로드에서 이미 대기 중인 트랙을 확인하세요.</string>
+    <string name="cloud_download_export_folder_title">내보내기 폴더</string>
+    <string name="cloud_download_export_folder_description">오프라인 사본은 항상 PixelPlayer 비공개로 유지됩니다. Music 같은 폴더를 선택하면 새 다운로드의 별도 사본도 함께 저장됩니다.</string>
+    <string name="cloud_download_export_folder_selected">사본 저장 위치: %1$s</string>
+    <string name="cloud_download_export_choose_folder">폴더 선택</string>
+    <string name="cloud_download_export_change_folder">폴더 변경</string>
+    <string name="cloud_download_export_disable">사본 저장 중지</string>
+    <string name="cloud_download_export_folder_failed">해당 폴더를 사용할 수 없습니다. 쓰기 가능한 폴더를 선택하세요.</string>
+    <string name="cloud_download_export_copy">사본 내보내기</string>
+    <string name="cloud_download_export_completed">사본이 내보내기 폴더에 저장되었습니다.</string>
+    <string name="cloud_download_export_failed">사본을 저장할 수 없습니다. 내보내기 폴더에 대한 접근 권한을 확인하세요.</string>
+    <string name="cloud_download_results_channel">클라우드 다운로드 결과</string>
+    <string name="cloud_download_saved_offline">트랙이 오프라인 재생용으로 저장됨</string>
+    <string name="cloud_download_saved_and_exported">트랙이 오프라인으로 저장 및 내보내기됨</string>
+    <string name="cloud_download_saved_export_failed">트랙은 오프라인으로 저장되었지만 내보내기 실패</string>
 </resources>

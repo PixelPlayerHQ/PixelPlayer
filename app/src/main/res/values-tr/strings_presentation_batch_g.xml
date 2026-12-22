@@ -10,7 +10,7 @@
     <string name="device_capabilities_finding_clear_title">Önemli bir uyumsuzluk yok</string>
     <string name="device_capabilities_finding_resample_body">Kitaplık, mevcut çıkış örnekleme hızının üzerinde olan %1$d Hz değerine ulaşıyor.</string>
     <string name="device_capabilities_finding_resample_title">%1$d yerel parça yeniden örneklenebilir</string>
-    <string name="device_capabilities_finding_unknown_body">Tam bir kitaplık yeniden taraması; eksik MIME, bit hızı (bitrate) ve örnekleme hızı verilerini doldurabilir.</string>
+    <string name="device_capabilities_finding_unknown_body">Tam bir kitaplık yeniden taraması, eksik MIME, bit hızı (bitrate) ve örnekleme hızı verilerini doldurabilir.</string>
     <string name="device_capabilities_finding_unknown_title">%1$d parçanın meta verisi bilinmiyor</string>
     <string name="device_capabilities_finding_unsupported_body">Gözden geçirilecek formatlar: %1$s.</string>
     <string name="device_capabilities_finding_unsupported_title">%1$d parça yerel olarak çözülemeyebilir</string>
@@ -25,7 +25,7 @@
     <string name="device_capabilities_formats_unknown_count">%1$d bilinmeyen format</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">32-bit float çıkış yolu</string>
-    <string name="device_capabilities_memory_available_of">%1$s üzerinden kullanılabilir</string>
+    <string name="device_capabilities_memory_available_of">kullanılabilir, toplam %1$s</string>
     <string name="device_capabilities_memory_title">Bellek</string>
     <string name="device_capabilities_metric_formats">Formatlar</string>
     <string name="device_capabilities_metric_hw_decoders">Donanım çözücüler</string>
@@ -55,10 +55,10 @@
     <string name="device_capabilities_review_title">Oynatmanın gözden geçirilmesi gerekiyor</string>
     <string name="device_capabilities_storage_available">Kullanılabilir</string>
     <string name="device_capabilities_storage_cloud_count">%1$d bulut şarkısı</string>
-    <string name="device_capabilities_storage_device_used">Kullanılan cihaz</string>
+    <string name="device_capabilities_storage_device_used">Cihazda kullanılan alan</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
     <string name="device_capabilities_storage_music_count">%1$d yerel şarkı</string>
-    <string name="device_capabilities_storage_music_footprint">Müzik ayak izi</string>
+    <string name="device_capabilities_storage_music_footprint">Müziğin kapladığı alan</string>
     <string name="device_capabilities_storage_music_size">Müzik boyutu</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">Yerel Müzik Depolama Alanı</string>
@@ -158,8 +158,8 @@
     <string name="presentation_batch_g_beta_sheet_issue_type_feature">Özellik isteği: Yeni bir özellik veya iyileştirme ekle.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_question">Soru: Etkinse Tartışmalar\'ı kullanın veya soru etiketiyle bir sorun açın.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Hangi sorun türü?</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_access">Mevcutsa deponun GitHub Actions iş akışı artifacts bölümünden erişin.</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_body">Gecelik yapılar en son commit\'ten oluşturulur ve tamamlanmamış değişiklikler, geçici hatalar veya gerilimler içerebilir. Resmi sürümlerden daha deneyseldir.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_access">Mevcutsa deponun GitHub Actions iş akışı çıktıları bölümünden bunlara erişin.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_body">Gecelik yapılar en son commit\'ten oluşturulur ve tamamlanmamış değişiklikler, geçici hatalar veya gerilemeler içerebilir. Resmi sürümlerden daha deneyseldir.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_body">Gecelik bir yapıdan sorun bildirirken, bunun resmi sürümde değil gecelik bir yapıda gerçekleştiğini her zaman belirtin. Mümkünse yapı tarihi, iş akışı çalıştırma adı veya numarası ya da commit SHA ekleyin. Aynı sorunun en son resmi sürümde de oluşup oluşmadığını da kontrol edin.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Gecelik sorunları bildirme</string>
     <string name="presentation_batch_g_beta_sheet_nightly_summary">Geceliklerin sürümlerden farkı ve bozulduğunda ne eklenmeli.</string>
@@ -167,7 +167,7 @@
     <string name="presentation_batch_g_beta_sheet_open_issues">Mevcut sorunları aç</string>
     <string name="presentation_batch_g_beta_sheet_privacy_body">Günlük, ekran görüntüsü veya video paylaşmadan önce kişisel veya özel bilgileri kaldırın.</string>
     <string name="presentation_batch_g_beta_sheet_privacy_title">Gizlilik notu</string>
-    <string name="presentation_batch_g_beta_sheet_quality_summary">Raporu önceliklendirmesi kolay ve paylaşmaya güvenli yapın.</string>
+    <string name="presentation_batch_g_beta_sheet_quality_summary">Raporu kolayca önceliklendirilebilir ve güvenle paylaşılabilir hale getirin.</string>
     <string name="presentation_batch_g_beta_sheet_quality_title">Başlıklar, gizlilik ve kapsam</string>
     <string name="presentation_batch_g_beta_sheet_report_bug">Sorun veya çökme bildir</string>
     <string name="presentation_batch_g_beta_sheet_report_summary">Yeni bir sorun açmadan önce hızlı kontrol listesi.</string>
@@ -185,7 +185,7 @@
     <string name="presentation_batch_g_brick_high_score">EN YÜKSEK PUAN  %1$d</string>
     <string name="presentation_batch_g_brick_level_complete">SEVİYE TAMAMLANDI!</string>
     <string name="presentation_batch_g_brick_next_level">Sonraki Seviye</string>
-    <string name="presentation_batch_g_brick_play">Oynat</string>
+    <string name="presentation_batch_g_brick_play">Oyna</string>
     <string name="presentation_batch_g_brick_play_random">Rastgele Müzik Çal</string>
     <string name="presentation_batch_g_brick_restart">Oyunu Yeniden Başlat</string>
     <string name="presentation_batch_g_brick_score_line">Puan: %1$d</string>
@@ -209,7 +209,7 @@
     <string name="presentation_batch_g_daily_mix_based_on_history">Geçmişe Dayalı</string>
     <string name="presentation_batch_g_daily_mix_heading">GÜNLÜK MİKS</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Günlük Miks</string>
-    <string name="presentation_batch_g_daily_mix_see_all">Tüm Günlük Mix\'i Gör</string>
+    <string name="presentation_batch_g_daily_mix_see_all">Tüm Günlük Miks\'i Gör</string>
     <string name="presentation_batch_g_device_info_title">Cihaz Bilgisi</string>
     <string name="presentation_batch_g_device_key_android_version">Android Sürümü</string>
     <string name="presentation_batch_g_device_key_brand">Marka</string>
@@ -242,8 +242,8 @@
     <string name="presentation_batch_g_genre_sort_title_opt">Başlık</string>
     <string name="presentation_batch_g_list_cd_album_art_for">%1$s için albüm kapağı</string>
     <string name="presentation_batch_g_list_cd_more_for_title">%1$s için daha fazla seçenek</string>
-    <string name="presentation_batch_g_list_cd_playing">Playing</string>
-    <string name="presentation_batch_g_list_cd_selected">Seçildi</string>
+    <string name="presentation_batch_g_list_cd_playing">Çalıyor</string>
+    <string name="presentation_batch_g_list_cd_selected">Seçili</string>
     <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
     <string name="presentation_batch_g_lyrics_cd_options">Şarkı sözü seçenekleri</string>
     <string name="presentation_batch_g_lyrics_mode_static">Statik</string>
@@ -324,7 +324,7 @@
     </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Günlük ort.</string>
     <string name="presentation_batch_g_stats_overview_title">Dinleme istatistikleri</string>
-    <string name="presentation_batch_g_stats_overview_top_track">En iyi parça</string>
+    <string name="presentation_batch_g_stats_overview_top_track">En çok dinlenen parça</string>
     <plurals name="presentation_batch_g_stats_overview_top_track_line">
         <item quantity="one">%1$s • %2$d çalma</item>
         <item quantity="other">%1$s • %2$d çalma</item>
@@ -338,7 +338,7 @@
     <string name="presentation_batch_g_stats_range_week_to_date">Bu Hafta</string>
     <string name="presentation_batch_g_stats_week_label">%1$d. Hafta</string>
     <string name="presentation_batch_g_stats_range_year_to_date">Bu Yıl</string>
-    <string name="presentation_batch_g_stats_rhythm_all_time">Tüm zamanlar ilerleme</string>
+    <string name="presentation_batch_g_stats_rhythm_all_time">Tüm zamanlardaki ilerleme</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Günlük ritim</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Aylık ritim</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Haftalık ritim</string>
@@ -362,9 +362,9 @@
     <string name="presentation_batch_g_stats_title">Dinleme İstatistikleri</string>
     <string name="presentation_batch_g_stats_top_three_share_label">İlk 3 payı</string>
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Dinleme sürenizin en iyi parçalarınıza nasıl dağıldığı.</string>
-    <string name="presentation_batch_g_streaming_subtitle">Bulut hesaplarınızdan müzik akışı yapın</string>
+    <string name="presentation_batch_g_streaming_subtitle">Bulut hesaplarınızdaki müzikleri akış olarak dinleyin</string>
     <string name="presentation_batch_g_streaming_title">Bulut Akışı</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
+    <string name="presentation_batch_g_sync_percent">%%%1$d</string>
     <string name="presentation_batch_g_topbar_build_debug">Hata Ayıklama</string>
     <string name="presentation_batch_g_topbar_build_stable">Kararlı</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Değişiklik Günlüğü</string>
@@ -374,7 +374,7 @@
 "Başlıktan Sanatçıları Çıkar" seçeneği, şarkı başlıklarındaki (feat. Artist) gibi kalıpları algılar.
 
 Karakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\) kullanılabilir.</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_title">Hoş geldiniz: PixelPlayer %1$s</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_title">PixelPlayer %1$s sürümüne hoş geldiniz</string>
     <string name="presentation_batch_g_beta_sheet_before_2">En son PixelPlayer sürümüne güncelleyin ve sorunun hâlâ devam ettiğini doğrulayın.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer sürümü:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
@@ -483,7 +483,7 @@ Karakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\) 
         <item>F-Droid meta verileri, Fastlane mağaza meta verileri, gizlilik notları, güvenlik notları, bağımlılık/lisans belgeleri ve katkıda bulunanlar için rehber eklendi.</item>
         <item>Yerel imzalama anahtarları yoksa sürüm derlemeleri imzasız kalır.</item>
         <item>Tekrarlanabilir imzasız doğrulama derlemeleri için pixelplayer.disableReleaseSigning=true eklendi.</item>
-        <item>Yerel/ikili Maven yapıtları ve JitPack bağımlılıkları dahil olmak üzere varlık ve bağımlılık lisans izleri belgelendi.</item>
+        <item>Yerel/ikili Maven çıktıları ve JitPack bağımlılıkları dahil olmak üzere varlık ve bağımlılık lisans kayıtları belgelendi.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_added">
         <item>Loopback bulut akışı artık oturum başına bir jeton gerektiriyor.</item>
@@ -505,4 +505,5 @@ Karakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\) 
         <item>Yedekleme, geri yükleme ve kurulum olayları artık ekran döndürme sırasında kaybolamıyor.</item>
         <item>Bahar temizliği: ölü kod kaldırıldı, kullanımdan kaldırılmış API\'ler taşındı ve bağımlılıklar güncellendi.</item>
     </string-array>
+    <string name="selection_select_between">Seçili parçalar arasındakilerin tümünü seç</string>
 </resources>

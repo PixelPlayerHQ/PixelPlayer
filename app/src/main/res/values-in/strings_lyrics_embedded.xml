@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">File ini berisi lirik tersimpan, tetapi dalam format yang tidak dapat dibaca PixelPlayer, jadi lirik tersebut dilewati.</string>
+    <string name="lyrics_embedded_unreadable_damaged">File ini berisi lirik tersimpan, tetapi datanya tampak rusak, jadi lirik tersebut dilewati.</string>
+    <string name="lyrics_embedded_issue_title">Tidak dapat membaca lirik lagu ini</string>
+    <string name="lyrics_embedded_issue_body_format">File ini berisi lirik tersimpan, tetapi dalam format yang tidak dapat dibaca PixelPlayer (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">File ini berisi lirik tersimpan, tetapi datanya tampak rusak, sehingga tidak dapat ditampilkan.</string>
+    <string name="lyrics_embedded_issue_question">Apakah Anda lebih suka mencari lirik lagu ini secara online?</string>
+    <string name="lyrics_embedded_issue_remember">Kami akan mengingat pilihan Anda. Anda dapat mengubahnya kapan saja di pengaturan Lirik.</string>
+    <string name="lyrics_embedded_issue_use_online">Gunakan lirik online</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Pertahankan yang tersemat</string>
+    <string name="lyrics_embedded_issue_detail_tag">Tag: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">File: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Data rusak</string>
+    <string name="settings_lyrics_embedded_fallback_title">Saat lirik tersemat tidak dapat dibaca</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Apa yang dilakukan saat lirik tersimpan pada lagu menggunakan format yang tidak dapat dibaca PixelPlayer.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Tanya saya</string>
+    <string name="settings_lyrics_embedded_fallback_online">Gunakan lirik online</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Pertahankan yang tersemat</string>
+</resources>

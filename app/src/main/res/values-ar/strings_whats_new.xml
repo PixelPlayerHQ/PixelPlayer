@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">ما الجديد</string>
+    <string name="whats_new_notes_online">تفاصيل هذا الإصدار متاحة في ملاحظات الإصدار على GitHub.</string>
+    <string name="whats_new_view_changelog">عرض سجل التغييرات الكامل</string>
+    <string name="whats_new_back">رجوع</string>
+    <string name="whats_new_close">إغلاق</string>
+    <string name="smart_mix_home_subtitle">أخبرنا بما تريد أن تسمع</string>
+</resources>

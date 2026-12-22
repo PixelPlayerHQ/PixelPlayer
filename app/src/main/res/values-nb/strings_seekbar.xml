@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Søkelinjens stil</string>
+    <string name="seekbar_style_desc">Hvordan fullspilleren viser sangens fremdrift</string>
+    <string name="seekbar_style_wavy">Bølgete</string>
+    <string name="seekbar_style_waveform">Bølgeform</string>
+    <string name="seekbar_style_flat">Flat</string>
+    <string name="seekbar_style_wavy_desc">En bølge som beveger seg mens musikken spilles</string>
+    <string name="seekbar_style_waveform_desc">Stolper som følger lydnivået i sangen. Sanger som strømmes uten å være lastet ned bruker Bølgete</string>
+    <string name="seekbar_style_flat_desc">En enkel linje uten håndtak som blir tykkere mens du drar i den</string>
+</resources>

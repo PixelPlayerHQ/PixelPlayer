@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Tippen auf einen Song</string>
+    <string name="setcat_song_tap_action_description">Legt fest, was das Antippen eines Songs in einer Liste bewirkt, während ein anderer Song läuft oder pausiert ist.</string>
+    <string name="setcat_song_tap_action_play_now">Sofort abspielen</string>
+    <string name="setcat_song_tap_action_play_now_description">Ersetzt die Queue und spielt den Song sofort ab.</string>
+    <string name="setcat_song_tap_action_ask">Nachfragen</string>
+    <string name="setcat_song_tap_action_ask_description">Zeigt bei jedem Antippen eines Songs die drei Auswahlmöglichkeiten.</string>
+    <string name="mix_exclude_song">Aus Mix ausschließen</string>
+    <string name="mix_include_song">In Mix aufnehmen</string>
+    <string name="mix_exclude_album">Album vom Mix ausschließen</string>
+    <string name="mix_include_album">Album in den Mix einbeziehen</string>
+    <string name="tile_play_music">Musik abspielen</string>
+    <string name="setcat_bluetooth_autoplay_title">Bluetooth-Autoplay</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Startet die Musikwiedergabe, wenn ein Bluetooth-Audiogerät verbunden wird.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Aktion für Bluetooth-Autoplay</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Was beim Verbinden abgespielt wird</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Letzte Queue fortsetzen</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Alle Titel zufällig abspielen</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist nicht verfügbar (setzt letzte Queue fort)</string>
+    <string name="setcat_qs_tile_section">Kachel für Schnelleinstellungen</string>
+    <string name="setcat_qs_tile_source_title">Was die Kachel „Musik abspielen“ startet</string>
+    <string name="setcat_qs_tile_hint">Füge die Kachel „Musik abspielen“ über das Bearbeiten-Menü der Schnelleinstellungen hinzu. Tippe darauf, um abzuspielen, und erneut, um zu pausieren.</string>
+</resources>

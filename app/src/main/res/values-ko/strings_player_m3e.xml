@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">재생 출처</string>
+    <string name="player_playing_from_open_cd">%1$s 열기</string>
+    <string name="player_output_chip_cd">오디오 출력: %1$s. 출력 변경</string>
+    <string name="player_audio_quality_chip_cd">오디오 품질 %1$s. 오디오 정보 표시</string>
+    <string name="audio_info_title">오디오 정보</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res 무손실</string>
+    <string name="audio_quality_lossless">무손실</string>
+    <string name="audio_quality_lossy">손실 압축</string>
+    <string name="audio_quality_unknown">알 수 없는 품질</string>
+    <string name="audio_info_codec">코덱</string>
+    <string name="audio_info_bitrate">비트레이트</string>
+    <string name="audio_info_sample_rate">샘플 레이트</string>
+    <string name="audio_info_bit_depth">비트 심도</string>
+    <string name="audio_info_bit_depth_value">%1$d비트</string>
+    <string name="audio_info_channels">채널</string>
+    <string name="audio_info_channels_mono">모노</string>
+    <string name="audio_info_channels_stereo">스테레오</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="other">%1$d개 채널</item>
+    </plurals>
+    <string name="audio_info_file">파일</string>
+    <string name="audio_info_unknown_value">알 수 없음</string>
+    <string name="audio_info_copy_path">파일 경로 복사</string>
+    <string name="audio_info_path_copied">파일 경로를 복사했습니다</string>
+    <string name="player_cover_seek_back_cd">10초 뒤로 이동</string>
+    <string name="player_cover_seek_forward_cd">10초 앞으로 건너뛰기</string>
+    <string name="player_cover_seek_seconds">%1$d초</string>
+    <string name="now_playing_settings_group_controls">컨트롤</string>
+    <string name="setting_play_pause_shape_title">재생 버튼 모양</string>
+    <string name="setting_play_pause_shape_desc">음악 재생 중일 때 재생 버튼의 모양입니다. 일시정지하면 다시 알약 모양으로 돌아갑니다.</string>
+    <string name="setting_play_pause_shape_rounded_square">둥근 사각형</string>
+    <string name="setting_play_pause_shape_cookie">쿠키</string>
+    <string name="setting_play_pause_shape_spinning_cookie">회전하는 쿠키</string>
+    <string name="setting_player_buttons_title">플레이어 버튼</string>
+    <string name="setting_player_buttons_desc">재생 컨트롤 아래에 표시할 버튼과 순서를 선택하세요. 나머지 버튼은 ⋯ 메뉴에 있습니다.</string>
+    <string name="player_buttons_visible_title">플레이어에 표시</string>
+    <string name="player_buttons_hidden_title">⋯ 메뉴에 표시</string>
+    <string name="player_buttons_show_action">플레이어에 표시</string>
+    <string name="player_buttons_hide_action">⋯ 메뉴로 이동</string>
+    <string name="player_buttons_reset_dialog_title">버튼 초기화</string>
+    <string name="player_buttons_reset_dialog_body">기본 버튼과 순서로 되돌릴까요?</string>
+    <string name="player_buttons_saving">버튼 저장 중…</string>
+    <string name="setting_mini_player_progress_title">미니 플레이어 진행 표시</string>
+    <string name="setting_mini_player_progress_desc">미니 플레이어에 곡의 재생 진행률을 표시하는 방식입니다.</string>
+    <string name="setting_mini_player_progress_ring">링</string>
+    <string name="setting_mini_player_progress_fill">채우기</string>
+    <string name="setting_mini_player_progress_line">선</string>
+    <string name="setting_mini_player_progress_off">끄기</string>
+    <string name="setting_cover_double_tap_seek_title">앨범 아트를 두 번 탭하여 탐색</string>
+    <string name="setting_cover_double_tap_seek_subtitle">앨범 아트의 왼쪽 또는 오른쪽을 두 번 탭하면 10초 뒤로 가거나 앞으로 건너뜁니다.</string>
+</resources>

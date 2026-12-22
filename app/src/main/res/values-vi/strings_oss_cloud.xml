@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">Danh sách phát Jellyfin</string>
+    <string name="jellyfin_playlist_create_subtitle">Được lưu trên máy chủ Jellyfin của bạn, nên cũng hiển thị trong các ứng dụng khác của bạn.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">“%1$s” cũng sẽ bị xóa khỏi máy chủ Jellyfin của bạn.</string>
+</resources>

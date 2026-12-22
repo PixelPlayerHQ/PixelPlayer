@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">Другие варианты воспроизведения</string>
+    <string name="library_m3e_playlist_actions">Действия с плейлистом</string>
+    <string name="library_m3e_close_playlist_actions">Закрыть действия с плейлистом</string>
+    <string name="library_m3e_new_playlist">Новый плейлист</string>
+    <string name="library_m3e_smart_mix">Умный микс</string>
+    <string name="library_m3e_import_m3u">Импорт M3U</string>
+    <string name="library_m3e_export_all">Экспортировать все</string>
+    <string name="library_m3e_jump_back_in">Вернуться к музыке</string>
+    <string name="library_m3e_continue_listening">Продолжить прослушивание</string>
+    <string name="library_m3e_track_of">Трек %1$d из %2$d</string>
+    <string name="library_m3e_time_left">Осталось %1$s</string>
+    <string name="library_m3e_resume">Продолжить</string>
+    <string name="library_m3e_album_kind">Альбом</string>
+    <string name="library_m3e_playlist_kind">Плейлист</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="one">Сканируется %d файл</item>
+        <item quantity="few">Сканируется %d файла</item>
+        <item quantity="many">Сканируется %d файлов</item>
+        <item quantity="other">Сканируется %d файла</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Медиатека актуальна</string>
+    <string name="library_m3e_scan_library">Сканировать медиатеку</string>
+    <string name="library_m3e_search_empty_title">Ничего не найдено</string>
+    <string name="library_m3e_queue_empty_title">Очередь пуста</string>
+    <string name="library_m3e_queue_empty_body">Включите трек, альбом или плейлист — и он появится здесь.</string>
+    <string name="library_m3e_now_playing">Сейчас играет</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Estilo da colagem</string>
+    <string name="collage_settings_styles_section">Estilo</string>
+    <string name="collage_settings_styles_summary">A disposição das formas na colagem Seu mix.</string>
+    <string name="collage_settings_motion_section">Movimento</string>
+    <string name="collage_settings_spacing_section">Espaçamento</string>
+    <string name="collage_settings_options_section">Opções</string>
+    <string name="collage_settings_classic_note">O Clássico mantém seu layout fixo, por isso o espaçamento só se aplica aos estilos de formas.</string>
+    <string name="collage_settings_note">As formas nunca se encostam, e um toque reproduz apenas a música da forma tocada.</string>
+    <string name="collage_style_classic">Clássico</string>
+    <string name="collage_style_cookie_garden">Jardim de Cookies</string>
+    <string name="collage_style_orbit">Órbita</string>
+    <string name="collage_style_pyramid">Pirâmide</string>
+    <string name="collage_style_playground">Parquinho</string>
+    <string name="collage_style_cascade">Cascata</string>
+    <string name="collage_style_gallery">Galeria</string>
+    <string name="collage_style_confetti">Confete</string>
+    <string name="collage_style_shapeshift">Transformação</string>
+    <string name="collage_style_flux">Fluxo</string>
+    <string name="collage_style_seesaw">Gangorra</string>
+    <string name="collage_motion_still">Parado</string>
+    <string name="collage_motion_gentle">Suave</string>
+    <string name="collage_motion_lively">Vivo</string>
+    <string name="collage_motion_summary">Formas arredondadas giram, outras balançam, respiram ou se transformam, e Fluxo e Gangorra redimensionam a grade enquanto se movem. Pausa quando o aplicativo fica em segundo plano e permanece imóvel enquanto as animações do sistema estão desativadas.</string>
+    <string name="collage_spacing_snug">Justo</string>
+    <string name="collage_spacing_balanced">Equilibrado</string>
+    <string name="collage_spacing_airy">Arejado</string>
+    <string name="collage_spacing_summary">Quanto espaço há entre as formas.</string>
+</resources>

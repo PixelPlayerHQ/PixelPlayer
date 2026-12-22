@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Akış kalitesi</string>
+    <string name="navidrome_streaming_search_subtitle">Wi-Fi, mobil veri ve indirmeler için Navidrome / Subsonic kod dönüştürme</string>
+    <string name="navidrome_streaming_card_summary">Ölçülü olmayan: %1$s · Ölçülü: %2$s</string>
+    <string name="navidrome_streaming_note">Ağ değiştirme dahil olmak üzere değişiklikler sonraki şarkıdan itibaren geçerli olur.</string>
+    <string name="navidrome_streaming_no_transcoding">Bu sunucu kod dönüştürme yapmıyor, bu yüzden şarkılar her zaman orijinal dosyalar olarak aktarılır.</string>
+    <string name="navidrome_streaming_unmetered_section">Ölçülü olmayan ağlar</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi ve veri limiti olmayan diğer ağlar</string>
+    <string name="navidrome_streaming_metered_section">Ölçülü ağlar</string>
+    <string name="navidrome_streaming_metered_desc">Mobil veri, hotspotlar ve Android\'in ölçülü olarak işaretlediği tüm ağlar</string>
+    <string name="navidrome_streaming_download_section">Çevrimdışı indirmeler</string>
+    <string name="navidrome_streaming_download_desc">Çevrimdışı dinlemek için kaydettiğiniz şarkılar</string>
+    <string name="navidrome_streaming_format_title">Biçim</string>
+    <string name="navidrome_streaming_bitrate_title">Bit hızı</string>
+    <string name="navidrome_streaming_bitrate_desc">Sunucunun gönderebileceği en yüksek değer; düşürmek veri tasarrufu sağlar.</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">Orijinal</string>
+    <string name="navidrome_streaming_format_original_desc">Dosya, kayıtlı olduğu haliyle. Sunucuda PixelPlayer için ayarlanan kod dönüştürme yine de geçerlidir.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Belirli bir kalitede en küçük boyut</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Kod dönüştürme yapan tüm sunucularla çalışır</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Orta bit hızlarında iyi kalite</string>
+    <string name="navidrome_streaming_format_unsupported">Bu sunucu bunu sunmuyor</string>
+</resources>

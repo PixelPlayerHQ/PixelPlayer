@@ -3,7 +3,7 @@
     <string name="presentation_batch_e_action_clear_queue">مسح قائمة الانتظار</string>
     <string name="presentation_batch_e_action_locate_current_song">تحديد موقع الأغنية الحالية</string>
     <string name="presentation_batch_e_action_save_as_playlist">حفظ كقائمة تشغيل</string>
-    <string name="presentation_batch_e_cd_dismiss_song">تجاهل الأغنية</string>
+    <string name="presentation_batch_e_cd_dismiss_song">إزالة الأغنية</string>
     <string name="presentation_batch_e_cd_hidden">مخفي</string>
     <string name="presentation_batch_e_cd_queue_actions">إجراءات قائمة الانتظار</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">إزالة من قائمة التشغيل</string>
@@ -17,7 +17,7 @@
     <string name="presentation_batch_e_create_playlist_subtitle">اختر طريقة الإنشاء.</string>
     <string name="presentation_batch_e_create_playlist_title">إنشاء قائمة تشغيل</string>
     <string name="presentation_batch_e_creation_mode_manual">يدوياً</string>
-    <string name="presentation_batch_e_creation_mode_manual_subtitle">صمم الغلاف، الأيقونة، الشكل، واشحن الأغاني بنفسك.</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">صمم الغلاف والأيقونة والشكل واختر الأغاني بنفسك.</string>
     <string name="presentation_batch_e_deselect_all">إلغاء تحديد الكل</string>
     <string name="presentation_batch_e_enter_playlist_name">أدخل اسماً لقائمة التشغيل</string>
     <string name="presentation_batch_e_manage_presets_title">إدارة الإعدادات المسبقة</string>

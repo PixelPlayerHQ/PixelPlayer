@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Mode acak</string>
+    <string name="shuffle_mode_current_queue">Antrean saat ini</string>
+    <string name="shuffle_mode_library">Seluruh pustaka</string>
+    <string name="shuffle_mode_current_queue_description">Mengacak lagu dalam antrean saat ini. Lagu yang sedang diputar pindah ke awal.</string>
+    <string name="shuffle_mode_library_description">Tetap putar lagu ini, lalu acak seluruh pustaka musik Anda.</string>
+    <string name="shuffle_mode_search_description">Pilih antara antrean saat ini dan seluruh pustaka musik</string>
+    <string name="shuffle_mode_note">Berlaku saat Anda mengaktifkan mode acak berikutnya.</string>
+    <string name="shuffle_mode_library_queue_name">Semua lagu</string>
+    <string name="shuffle_mode_preview">Lihat cara kerjanya</string>
+    <string name="shuffle_mode_before">Urutan asli</string>
+    <string name="shuffle_mode_after">Setelah diacak</string>
+    <string name="shuffle_mode_keeps_playing">Lagu saat ini tetap diputar</string>
+    <string name="shuffle_mode_replay">Putar ulang contoh</string>
+    <string name="shuffle_mode_library_preview_description">Antrean menjadi seluruh pustaka Anda. Lagu yang sedang diputar pindah ke awal dan lagu lainnya menyusul dalam urutan acak.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Lagu yang sedang diputar pindah ke awal. Lagu lain dalam antrean menyusul dalam urutan acak.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="other">Antrean Anda berisi %1$d lagu. Sisa pustaka Anda tidak termasuk di dalamnya.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="other">%1$d lagu yang sama, urutan baru, tepat setelah lagu yang sedang diputar.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="other">Semua %1$d lagu dicampur, tepat setelah lagu yang sedang diputar.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Menerapkan %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Hanya antrean Anda yang diacak. Lagu yang sedang diputar pindah ke awal.</string>
+    <string name="shuffle_mode_preview_apply_library">Seluruh pustaka Anda bergabung ke antrean dan lagu yang sedang diputar pindah ke awal.</string>
+    <string name="playback_speed_current_song_only">Hanya lagu ini</string>
+    <string name="playback_speed_current_song_only_description">Lagu lain diputar pada kecepatan biasa Anda.</string>
+    <string name="search_continuous_playback">Pemutaran berkelanjutan dari pencarian</string>
+    <string name="search_continuous_playback_description">Saat Anda memutar hasil pencarian, putar sisa pustaka Anda setelah lagu yang cocok.</string>
+    <string name="search_continuous_playback_unavailable">Tidak dapat memuat sisa pustaka. Hanya memutar hasil pencarian.</string>
+</resources>

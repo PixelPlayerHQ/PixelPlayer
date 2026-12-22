@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">곡 탭 동작</string>
+    <string name="setcat_song_tap_action_description">다른 곡이 재생 중이거나 일시정지된 상태에서 목록의 곡을 탭하면 실행할 동작입니다.</string>
+    <string name="setcat_song_tap_action_play_now">지금 재생</string>
+    <string name="setcat_song_tap_action_play_now_description">대기열을 바꾸고 곡을 바로 재생합니다.</string>
+    <string name="setcat_song_tap_action_ask">매번 묻기</string>
+    <string name="setcat_song_tap_action_ask_description">곡을 탭할 때마다 세 가지 선택지를 표시합니다.</string>
+    <string name="mix_exclude_song">믹스에서 제외</string>
+    <string name="mix_include_song">믹스에 포함</string>
+    <string name="mix_exclude_album">믹스에서 앨범 제외</string>
+    <string name="mix_include_album">믹스에 앨범 포함</string>
+    <string name="tile_play_music">음악 재생</string>
+    <string name="setcat_bluetooth_autoplay_title">Bluetooth 자동 재생</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Bluetooth 오디오 기기가 연결되면 음악 재생을 시작합니다.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Bluetooth 자동 재생 동작</string>
+    <string name="setcat_bluetooth_autoplay_source_description">연결 시 재생할 항목</string>
+    <string name="setcat_bluetooth_autoplay_source_last">마지막 대기열 이어서 재생</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">모든 곡 셔플</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">플레이리스트를 사용할 수 없음(마지막 대기열 이어서 재생)</string>
+    <string name="setcat_qs_tile_section">빠른 설정 타일</string>
+    <string name="setcat_qs_tile_source_title">음악 재생 타일이 시작할 항목</string>
+    <string name="setcat_qs_tile_hint">빠른 설정 편집 메뉴에서 \"음악 재생\" 타일을 추가하세요. 탭하면 재생되고 다시 탭하면 일시정지됩니다.</string>
+</resources>

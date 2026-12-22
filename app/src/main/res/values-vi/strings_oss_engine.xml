@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Thời gian tăng giảm âm lượng khi phát/tạm dừng</string>
+    <string name="setcat_play_pause_fade_duration_desc">Tăng giảm âm lượng dần khi phát hoặc tạm dừng. Đặt thành Tắt để cắt ngay lập tức.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

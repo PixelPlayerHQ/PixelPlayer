@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_section">Icône de l\'application</string>
+    <string name="app_icon_title">Icône de l\'application</string>
+    <string name="app_icon_subtitle">Choisissez l\'icône affichée sur l\'écran d\'accueil. Certains lanceurs mettent un moment à l\'actualiser ou la replacent dans le tiroir d\'applications.</string>
+    <string name="app_icon_default">Par défaut</string>
+    <string name="app_icon_monochrome">Monochrome</string>
+    <string name="app_icon_midnight">Minuit</string>
+    <string name="app_icon_amoled">AMOLED</string>
+    <string name="app_icon_retro">Rétro</string>
+    <string name="app_icon_vinyl">Vinyle</string>
+    <string name="app_icon_changed_toast">Icône de l\'application modifiée en %1$s</string>
+    <string name="app_icon_change_failed_toast">Impossible de changer l\'icône de l\'application</string>
+</resources>

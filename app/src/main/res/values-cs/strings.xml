@@ -127,7 +127,7 @@
     <string name="data_restored_successfully">Data byla obnovena</string>
     <string name="restore_partial_unresolved_format">Obnovení je hotové, ale některé položky selhaly: %1$s</string>
     <string name="dev_test_crash_message">Z možností pro vývojáře byl záměrně vyvolán pád k otestování systému hlášení chyb</string>
-    <string name="player_song_not_found_in_list">Skladba v aktuálním seznamu není</string>
+    <string name="player_song_not_found_in_list">Skladba se v aktuálním seznamu nenašla</string>
     <string name="player_could_not_locate_song">Skladbu se nepodařilo najít</string>
     <string name="player_no_songs_in_library_toast">V knihovně nejsou žádné skladby</string>
     <string name="player_playback_stopped_eot">Přehrávání bylo zastaveno po skončení skladby %1$s.</string>
@@ -144,13 +144,13 @@
     <string name="player_no_playable_songs_in_genres">Ve vybraných žánrech nejsou žádné skladby k přehrání</string>
     <string name="player_queue_name_selected_genres">Vybrané žánry</string>
     <string name="player_could_not_queue_genres">Skladby z vybraných žánrů se nepodařilo zařadit do fronty</string>
-    <string name="player_only_first_n_albums_queued">Do fronty byla zařazena jen první alba, celkem %1$d</string>
+    <string name="player_only_first_n_albums_queued">Do fronty bylo zařazeno jen prvních %1$d alb</string>
     <string name="player_albums_queued_format">Ve frontě: %1$d alb (skladeb: %2$d)</string>
     <string name="player_could_not_queue_albums">Vybraná alba se nepodařilo zařadit do fronty</string>
-    <string name="player_only_first_n_albums_next">K přehrání jako další byla zařazena jen první alba, celkem %1$d</string>
-    <string name="player_albums_will_play_next_format">Jako další se přehrají alba v počtu %1$d</string>
+    <string name="player_only_first_n_albums_next">Jako další bylo přidáno jen prvních %1$d alb</string>
+    <string name="player_albums_will_play_next_format">Jako další se přehraje %1$d alb</string>
     <string name="player_could_not_add_albums_next">Vybraná alba se nepodařilo zařadit k přehrání jako další</string>
-    <string name="player_only_first_n_albums_added_queue">Do fronty byla přidána jen první alba, celkem %1$d</string>
+    <string name="player_only_first_n_albums_added_queue">Do fronty bylo přidáno jen prvních %1$d alb</string>
     <string name="player_albums_added_to_queue_format">Do fronty přidáno alb: %1$d</string>
     <string name="player_could_not_add_albums_queue">Vybraná alba se nepodařilo přidat do fronty</string>
     <string name="player_all_songs_already_in_favorites">Všechny skladby už jsou v oblíbených</string>
@@ -192,7 +192,7 @@
     <string name="sleep_timer_ui_title">Časovač vypnutí</string>
     <string name="sleep_timer_ui_end_of_current_track">Konec aktuální skladby</string>
     <string name="sleep_timer_ui_custom_time">Vlastní čas</string>
-    <string name="sleep_timer_ui_set_custom_duration">Nastavit vlastní dobu</string>
+    <string name="sleep_timer_ui_set_custom_duration">Nastavit vlastní délku</string>
     <string name="sleep_timer_ui_play_count_label">Počet přehrání: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">Jednou</string>
     <string name="cd_switch_on">Zapnout</string>
@@ -212,7 +212,7 @@
     <string name="player_error_skipping">Skladbu nelze přehrát, přeskakuje se</string>
     <string name="player_unsupported_format">Skladbu %1$s nelze přehrát: zařízení nemá dekodér pro %2$s</string>
     <string name="player_unsupported_format_unknown">tento formát</string>
-    <string name="sync_failed_toast">Synchronizace knihovny se nezdařila. Tažením dolů ji zkuste obnovit.</string>
+    <string name="sync_failed_toast">Synchronizace knihovny se nezdařila. Tažením dolů aktualizujte a zkuste to znovu.</string>
     <string name="a11y_toggle_on">Zapnuto</string>
     <string name="a11y_toggle_off">Vypnuto</string>
     <string name="setcat_playback_speed">Rychlost přehrávání</string>
@@ -276,4 +276,12 @@
     <string name="musicbrainz_no_results">Nenašly se žádné vhodné nahrávky.</string>
     <string name="musicbrainz_match_score">Spolehlivost shody: %1$d %%</string>
     <string name="musicbrainz_applied">Identifikátory MusicBrainz byly uloženy. Chybějící rok byl doplněn a zástupné názvy nahrazeny.</string>
+    <string name="ok">OK</string>
+    <string name="accounts_listenbrainz_title">ListenBrainz</string>
+    <string name="accounts_listenbrainz_now_playing_format">%1$s — %2$s</string>
+    <string name="shortcut_playlist_short">Playlist</string>
+    <string name="backup_manifest_schema_v">v%1$d</string>
+    <string name="backup_manifest_device_line">%1$s %2$s</string>
+    <string name="duplicates_group_title_format">%1$s — %2$s</string>
+    <string name="cloud_downloads_section_count">%1$s · %2$d</string>
 </resources>

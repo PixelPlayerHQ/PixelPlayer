@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">مزامنة الأغاني المعجبة مع Navidrome / Subsonic؟</string>
+    <string name="navidrome_favorites_link_body">يمكن لـ PixelPlayer إبقاء أغانيك المعجبة والنجوم على %1$s متزامنة في الاتجاهين. اختر كيفية دمجهما هذه المرة الأولى.</string>
+    <string name="navidrome_favorites_link_body_generic">يمكن لـ PixelPlayer إبقاء أغانيك المعجبة والنجوم على خادمك متزامنة في الاتجاهين. اختر كيفية دمجهما هذه المرة الأولى.</string>
+    <string name="navidrome_favorites_mode_merge_title">دمج كليهما</string>
+    <string name="navidrome_favorites_mode_merge_body">ستُضاف نجمة على الخادم للأغاني التي أعجبتك في التطبيق، وستصبح الأغاني المميزة بنجمة على الخادم معجبة في التطبيق. لن يُحذف شيء.</string>
+    <string name="navidrome_favorites_mode_server_title">استخدام نجوم الخادم</string>
+    <string name="navidrome_favorites_mode_server_body">ستطابق الأغاني المعجبة من هذا الخادم نجومه. ستُزال الإعجابات في التطبيق غير المميزة بنجمة على الخادم.</string>
+    <string name="navidrome_favorites_mode_app_title">الاحتفاظ بإعجابات التطبيق</string>
+    <string name="navidrome_favorites_mode_app_body">سيطابق الخادم إعجاباتك في التطبيق. ستُزال من الخادم النجوم الموجودة على أغانٍ لم تعجبك في التطبيق.</string>
+    <string name="navidrome_favorites_counts_merge">التطبيق: +%1$d · الخادم: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">التطبيق: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">الخادم: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">جاري التحقق من أغانيك المعجبة والنجوم…</string>
+    <string name="navidrome_favorites_counts_library_pending">لا تزال أغاني هذا الخادم تُضاف إلى مكتبتك. سيُطبّق اختيارك بعد اكتمال ذلك.</string>
+    <string name="navidrome_favorites_counts_failed">تعذر الوصول إلى الخادم لحساب التغييرات. سيُطبّق اختيارك عند المزامنة التالية.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">لم تعجبك أي أغنية من هذا الخادم في التطبيق، لذا سيؤدي هذا إلى إزالة النجوم فقط.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">متاح بمجرد إمكانية حساب التغييرات.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="zero">إلغاء الإعجاب بأي أغنية في التطبيق؟</item>
+        <item quantity="one">إلغاء الإعجاب بأغنية واحدة في التطبيق (%1$d)؟</item>
+        <item quantity="two">إلغاء الإعجاب بأغنيتين في التطبيق (%1$d)؟</item>
+        <item quantity="few">إلغاء الإعجاب بـ %1$d أغانٍ في التطبيق؟</item>
+        <item quantity="many">إلغاء الإعجاب بـ %1$d أغنية في التطبيق؟</item>
+        <item quantity="other">إلغاء الإعجاب بـ %1$d أغنية في التطبيق؟</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="zero">لا توجد أغانٍ أعجبتك في التطبيق بدون نجمة على الخادم. لن تتم إزالة أي أغنية من أغانيك المعجبة في PixelPlayer.</item>
+        <item quantity="one">أغنية واحدة أعجبتك في التطبيق (%1$d) ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
+        <item quantity="two">أغنيتان أعجبتاك في التطبيق (%1$d) ليستا مميزتين بنجمة على الخادم. ستُزالان من أغانيك المعجبة في PixelPlayer.</item>
+        <item quantity="few">%1$d أغانٍ أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
+        <item quantity="many">%1$d أغنية أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
+        <item quantity="other">%1$d أغنية أعجبتك في التطبيق ليست مميزة بنجمة على الخادم. ستُزال من أغانيك المعجبة في PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="zero">إزالة أي نجمة من الخادم؟</item>
+        <item quantity="one">إزالة نجمة واحدة من الخادم (%1$d)؟</item>
+        <item quantity="two">إزالة نجمتين من الخادم (%1$d)؟</item>
+        <item quantity="few">إزالة %1$d نجوم من الخادم؟</item>
+        <item quantity="many">إزالة %1$d نجمة من الخادم؟</item>
+        <item quantity="other">إزالة %1$d نجمة من الخادم؟</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="zero">لا توجد أغانٍ مميزة بنجمة على الخادم غير معجبة في التطبيق. لن تُزال أي نجمة من الخادم.</item>
+        <item quantity="one">أغنية واحدة مميزة بنجمة على الخادم (%1$d) غير معجبة في التطبيق. ستُزال نجمتها من الخادم.</item>
+        <item quantity="two">أغنيتان مميزتان بنجمة على الخادم (%1$d) غير معجبتين في التطبيق. ستُزال نجمتاهما من الخادم.</item>
+        <item quantity="few">%1$d أغانٍ مميزة بنجمة على الخادم غير معجبة في التطبيق. ستُزال نجومها من الخادم.</item>
+        <item quantity="many">%1$d أغنية مميزة بنجمة على الخادم غير معجبة في التطبيق. ستُزال نجومها من الخادم.</item>
+        <item quantity="other">%1$d أغنية مميزة بنجمة على الخادم غير معجبة في التطبيق. ستُزال نجومها من الخادم.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">إزالة %1$d</string>
+    <string name="navidrome_favorites_confirm_back">رجوع</string>
+    <string name="navidrome_favorites_link_footer">تُزامن الأغاني فقط، وليس الألبومات أو الفنانين. يمكنك إيقاف ذلك في أي وقت من لوحة تحكم Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">متابعة</string>
+    <string name="navidrome_favorites_link_decline">عدم المزامنة</string>
+    <string name="navidrome_favorites_link_cancel">إلغاء</string>
+    <string name="navidrome_favorites_setting_title">مزامنة الأغاني المعجب بها</string>
+    <string name="navidrome_favorites_setting_subtitle">مزامنة ثنائية الاتجاه للأغاني المعجب بها مع علامات النجمة على الخادم</string>
+</resources>

@@ -30,16 +30,16 @@
 
     <string name="presentation_batch_d_mashup_title">DJ 工作台</string>
     <string name="presentation_batch_d_loading">正在加载…</string>
-    <string name="presentation_batch_d_mashup_deck_n">混音台 %1$d</string>
+    <string name="presentation_batch_d_mashup_deck_n">唱盘 %1$d</string>
     <string name="presentation_batch_d_mashup_load_song_cd">载入歌曲</string>
     <string name="presentation_batch_d_mashup_no_song_loaded">尚未载入歌曲</string>
     <string name="presentation_batch_d_mashup_artist_placeholder">…</string>
-    <string name="presentation_batch_d_mashup_stem_separation_unavailable">人声/伴奏分离功能暂不可用。</string>
+    <string name="presentation_batch_d_mashup_stem_separation_unavailable">分轨功能暂不可用。</string>
     <string name="presentation_batch_d_mashup_volume">音量</string>
     <string name="presentation_batch_d_mashup_speed">播放速度</string>
     <string name="presentation_batch_d_mashup_crossfader">交叉推子</string>
-    <string name="presentation_batch_d_mashup_deck_1">混音台 1</string>
-    <string name="presentation_batch_d_mashup_deck_2">混音台 2</string>
+    <string name="presentation_batch_d_mashup_deck_1">唱盘 1</string>
+    <string name="presentation_batch_d_mashup_deck_2">唱盘 2</string>
     <string name="presentation_batch_d_mashup_select_song_title">选择歌曲</string>
 
     <string name="presentation_batch_d_eq_change_view_mode_cd">切换视图模式</string>
@@ -98,7 +98,7 @@
     <string name="presentation_batch_d_cd_play_title">播放 %1$s</string>
     <string name="presentation_batch_d_cd_collapse_title">收起 %1$s</string>
     <string name="presentation_batch_d_cd_expand_title">展开 %1$s</string>
-    <string name="presentation_batch_d_edit_artist_image_cd">编辑艺术家封面</string>
+    <string name="presentation_batch_d_edit_artist_image_cd">编辑艺术家图片</string>
     <string name="presentation_batch_d_change_photo">更换图片</string>
     <string name="presentation_batch_d_reset_to_default">恢复默认</string>
     <string name="presentation_batch_d_cd_shuffle_play_artist">随机播放该艺术家</string>

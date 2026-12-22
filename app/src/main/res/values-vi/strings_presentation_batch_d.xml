@@ -5,7 +5,7 @@
     <string name="presentation_batch_d_edit_library_tabs_cd">Chỉnh sửa</string>
     <string name="presentation_batch_d_reorder_tabs_cd">Sắp xếp lại các thẻ</string>
     <string name="presentation_batch_d_sort_by">Sắp xếp theo</string>
-    <string name="presentation_batch_d_view_section_view">Xem</string>
+    <string name="presentation_batch_d_view_section_view">Chế độ xem</string>
     <string name="presentation_batch_d_view_section_layout">Bố cục</string>
     <string name="presentation_batch_d_playlist_view">Chế độ xem danh sách phát</string>
     <string name="presentation_batch_d_view_grid">Lưới</string>
@@ -65,16 +65,16 @@
     <string name="presentation_batch_d_eq_band_mid_high">Trung / Cao</string>
     <string name="presentation_batch_d_eq_page_n">Trang %1$d</string>
 
-    <string name="presentation_batch_d_transition_snackbar_using_global">Đang dùng mặc định toàn cầu</string>
+    <string name="presentation_batch_d_transition_snackbar_using_global">Đang dùng mặc định chung</string>
     <string name="presentation_batch_d_transition_snackbar_saved">Đã lưu thay đổi thành công</string>
     <string name="presentation_batch_d_transition_title_playlist_rules">Quy tắc danh sách phát</string>
-    <string name="presentation_batch_d_transition_title_global">Hiệu ứng chuyển bài toàn cầu</string>
+    <string name="presentation_batch_d_transition_title_global">Hiệu ứng chuyển bài chung</string>
     <string name="presentation_batch_d_transition_save_cd">Lưu</string>
     <string name="presentation_batch_d_transition_intro_playlist">Cấu hình hành vi mặc định cho riêng danh sách phát này.</string>
     <string name="presentation_batch_d_transition_intro_global">Cấu hình này áp dụng cho mọi nguồn phát trừ khi được ghi đè riêng.</string>
     <string name="presentation_batch_d_transition_active_status">Trạng thái hoạt động</string>
-    <string name="presentation_batch_d_transition_status_global_default">Mặc định toàn cầu</string>
-    <string name="presentation_batch_d_transition_status_following_global">Theo toàn cầu</string>
+    <string name="presentation_batch_d_transition_status_global_default">Mặc định chung</string>
+    <string name="presentation_batch_d_transition_status_following_global">Theo cài đặt chung</string>
     <string name="presentation_batch_d_transition_status_custom_override">Ghi đè tùy chỉnh</string>
     <string name="presentation_batch_d_transition_status_playlist_default">Mặc định của danh sách phát</string>
     <string name="presentation_batch_d_transition_custom_override_title">Ghi đè tùy chỉnh</string>

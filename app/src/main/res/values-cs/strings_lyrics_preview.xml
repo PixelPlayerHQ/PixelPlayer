@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Náhled</string>
+    <string name="settings_lyrics_preview_title">Živý náhled</string>
+    <string name="settings_lyrics_preview_subtitle">Podívejte se, jak text skladby vypadá, když ho upravujete.</string>
+    <string name="settings_lyrics_preview_ambient_label">Nadcházející řádek</string>
+    <string name="settings_lyrics_preview_focused_label">Aktuální řádek</string>
+    <string name="settings_lyrics_preview_ambient">Tichý řádek čekající na svou chvíli</string>
+    <string name="settings_lyrics_preview_focused">Slova se rozsvítí spolu s hudbou</string>
+</resources>

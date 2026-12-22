@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_subtitle">Stasiun siaran langsung dari seluruh dunia</string>
+    <string name="radio_back">Kembali</string>
+    <string name="radio_live">LIVE</string>
+    <string name="radio_now_playing">Sedang diputar</string>
+    <string name="radio_action_play">Putar</string>
+    <string name="radio_action_details">Detail stasiun</string>
+    <string name="radio_action_favorite">Tambahkan ke stasiun favorit</string>
+    <string name="radio_action_unfavorite">Hapus dari stasiun favorit</string>
+    <string name="radio_action_homepage">Buka situs web stasiun</string>
+    <string name="radio_section_favorites">Stasiun favorit</string>
+    <string name="radio_section_recent">Baru diputar</string>
+    <string name="radio_section_genres">Genre</string>
+    <string name="radio_section_country">Populer di %1$s</string>
+    <string name="radio_section_trending">Sedang tren</string>
+    <string name="radio_section_top">Paling banyak didengar</string>
+    <string name="radio_show_more">Tampilkan lebih banyak</string>
+    <string name="radio_show_less">Tampilkan lebih sedikit</string>
+    <string name="radio_search_hint">Cari stasiun</string>
+    <string name="radio_clear_search">Hapus pencarian</string>
+    <string name="radio_search_min_length">Ketik minimal 2 huruf untuk mencari stasiun.</string>
+    <string name="radio_no_results">Tidak ada stasiun yang cocok dengan pencarian Anda.</string>
+    <string name="radio_no_stations">Belum ada stasiun di sini.</string>
+    <string name="radio_error_loading">Tidak dapat menjangkau direktori radio. Periksa koneksi Anda.</string>
+    <string name="radio_retry">Coba lagi</string>
+    <string name="radio_choose_country">Pilih negara</string>
+    <string name="radio_search_countries">Cari negara</string>
+    <plurals name="radio_station_count">
+        <item quantity="other">%1$d stasiun</item>
+    </plurals>
+    <string name="radio_detail_country">Negara</string>
+    <string name="radio_detail_language">Bahasa</string>
+    <string name="radio_detail_format">Stream</string>
+    <string name="radio_detail_votes">Suara</string>
+    <string name="radio_detail_listeners">Diputar hari ini</string>
+    <string name="radio_attribution">Direktori stasiun oleh Radio Browser (radio-browser.info), proyek komunitas gratis.</string>
+</resources>

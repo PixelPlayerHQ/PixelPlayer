@@ -17,7 +17,7 @@
     <string name="accounts_listenbrainz_scrobble_local">Scrobble de archivos locales</string>
     <string name="accounts_listenbrainz_scrobble_navidrome">Scrobble del streaming de Subsonic</string>
     <string name="accounts_listenbrainz_server_hint">URL del servidor (opcional)</string>
-    <string name="accounts_listenbrainz_server_supporting">Déjalo vacío para usar listenbrainz.org. Funciona con servidores autoalojados que hablan la API de ListenBrainz, como Maloja.</string>
+    <string name="accounts_listenbrainz_server_supporting">Déjalo vacío para usar listenbrainz.org. Funciona con servidores autoalojados compatibles con la API de ListenBrainz, como Maloja.</string>
     <string name="accounts_listenbrainz_stat_listens">Escuchas totales</string>
     <string name="accounts_listenbrainz_stat_queued">En cola</string>
     <string name="accounts_listenbrainz_title">ListenBrainz</string>
@@ -46,7 +46,7 @@
     <string name="batch_edit_cover_art_hint">Esto reemplazará la portada de todas las %d canciones seleccionadas</string>
     <string name="batch_edit_failed">Error al actualizar canciones</string>
     <string name="batch_edit_info_message">Solo se actualizarán los campos modificados. Deja los campos vacíos para conservar los valores existentes.</string>
-    <string name="batch_edit_mixed_values">(Valores mezclados)</string>
+    <string name="batch_edit_mixed_values">(Valores mixtos)</string>
     <string name="batch_edit_multiple_covers">(Varias portadas diferentes)</string>
     <string name="batch_edit_optional">(Opcional - dejar vacío para omitir)</string>
     <string name="batch_edit_partial_success">Se han actualizado %1$d de %2$d canciones. Algunos archivos no pudieron ser editados.</string>
@@ -62,7 +62,7 @@
     <string name="data_restored_successfully">Datos restaurados correctamente</string>
     <string name="delete_action">Eliminar</string>
     <string name="delete_songs_permanent_message">Estas canciones se eliminarán permanentemente de tu dispositivo y no se podrán recuperar.</string>
-    <string name="dev_test_crash_message">Cierre forzado de prueba provocado desde las Opciones de Desarrollador - Esto es intencionado para probar el sistema de informe de errores.</string>
+    <string name="dev_test_crash_message">Fallo de prueba provocado desde las Opciones para desarrolladores: es intencional para probar el sistema de informes de errores.</string>
     <string name="disc_number_header">Disco %d</string>
     <string name="dismiss">Descartar</string>
     <string name="do_not_show_again">No volver a mostrar</string>
@@ -90,14 +90,14 @@
     <string name="invalid_artist_id">ID de artista no válido</string>
     <string name="library_background_sync_cache">Limpiando caché de portadas…</string>
     <string name="library_background_sync_cloud">Sincronizando fuentes en la nube…</string>
-    <string name="library_background_sync_lyrics">Buscando letras…</string>
+    <string name="library_background_sync_lyrics">Escaneando letras…</string>
     <string name="loading_lyrics">Cargando letras…</string>
     <string name="local_lrc_already_available">Letras locales (.lrc) ya encontradas. Omitiendo búsqueda en línea.</string>
     <string name="lyrics">Letras</string>
     <string name="lyrics_already_available">Letras ya disponibles. Omitiendo búsqueda en línea.</string>
     <string name="lyrics_custom_search_hint">No pudimos encontrar las letras automáticamente. Puedes editar el título o el artista e intentar buscar manualmente.</string>
     <string name="lyrics_embedded_already_available">Letras incrustadas ya encontradas. Omitiendo búsqueda en línea.</string>
-    <string name="lyrics_fetch_timeout">Se agotó el tiempo de conexión. Comprueba tu conexión a internet.</string>
+    <string name="lyrics_fetch_timeout">Se agotó el tiempo de espera. Comprueba tu conexión a internet.</string>
     <string name="lyrics_network_error">Error de red. Comprueba tu conexión a internet.</string>
     <string name="lyrics_not_found">Letras no encontradas</string>
     <string name="lyrics_provided_by">Letras proporcionadas por</string>
@@ -105,7 +105,7 @@
     <string name="lyrics_save_failed">Error al guardar las letras</string>
     <string name="lyrics_saved_successfully">Letras guardadas correctamente</string>
     <string name="lyrics_server_error">Error del servidor (código %d). Inténtalo de nuevo más tarde.</string>
-    <string name="metadata_edit_write_interrupted">Guardado interrumpido. Se conservó una copia y la canción se restaurará más tarde.</string>
+    <string name="metadata_edit_write_interrupted">Guardado interrumpido. Se conservó una copia completa y la canción se restaurará más tarde.</string>
     <string name="metadata_edit_write_still_pending">No se guardó: hay que restaurar la canción. Permite el acceso, libera espacio y reintenta.</string>
     <string name="metadata_restore_permission_prompt">Permite el acceso para restaurar canciones guardadas de forma incompleta.</string>
     <string name="metadata_restore_done">Se restauraron las canciones guardadas de forma incompleta</string>
@@ -139,7 +139,7 @@
     <string name="player_audio_output_unknown_device">Dispositivo de audio</string>
     <string name="player_audio_output_more_devices">Más dispositivos</string>
     <string name="player_audio_output_more_devices_subtitle">Conecta o cambia con el selector de salida del sistema</string>
-    <string name="player_delete_file_not_found">No se puede eliminar el archivo o archivo no encontrado</string>
+    <string name="player_delete_file_not_found">No se puede eliminar el archivo o no se encontró</string>
     <string name="player_delete_files_failed">Error al eliminar archivos</string>
     <string name="player_deletion_cancelled">Eliminación cancelada</string>
     <string name="player_error_skipping">No se pudo reproducir esta pista; se omite</string>
@@ -177,7 +177,7 @@
     <string name="restore_completed_success">Copia de seguridad restaurada correctamente</string>
     <string name="restore_could_not_complete">No se pudo completar la restauración: %1$s</string>
     <string name="restore_failed_format">Error al restaurar: %1$s</string>
-    <string name="restore_partial_unresolved_format">Restauración completada con problemas sin resolver. Error: %1$s</string>
+    <string name="restore_partial_unresolved_format">Restauración completada con problemas sin resolver. Fallaron: %1$s</string>
     <string name="save_lyrics_dialog_message">Elige qué versión guardar:</string>
     <string name="save_lyrics_dialog_title">Guardar letras</string>
     <string name="save_plain_lyrics">Plana (solo texto)</string>
@@ -219,7 +219,7 @@
     <string name="syncing_library">Sincronizando biblioteca…</string>
     <string name="tile_last_playlist">Última lista</string>
     <string name="tile_last_playlist_unavailable">No hay ninguna lista disponible para abrir</string>
-    <string name="tile_shuffle_all">Reproducción aleatoria</string>
+    <string name="tile_shuffle_all">Todo aleatorio</string>
     <string name="ui_format_percent_d">%1$d%%</string>
     <string name="unknown_album">Álbum desconocido</string>
     <string name="unknown_artist">Artista desconocido</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_match_score">Confianza de la coincidencia: %1$d%%</string>
     <string name="musicbrainz_applied">Identificadores de MusicBrainz guardados. Se completaron el año que faltaba y los nombres provisionales.</string>
     <string name="cloud_playlist_download">Descargar lista de reproducción</string>
+    <string name="cloud_download_all_action">Descargar todas las pistas en la nube</string>
+    <string name="cloud_download_all_title">¿Descargar todas las pistas en la nube?</string>
+    <string name="cloud_download_all_description">Esto pone en cola las pistas de tus bibliotecas en la nube sincronizadas para escucharlas sin conexión. Las pistas ya descargadas o en curso se omiten.</string>
+    <string name="cloud_download_queueing">Poniendo descargas en cola…</string>
+    <string name="cloud_download_no_synced_tracks">No hay pistas en la nube sincronizadas. Sincroniza primero una biblioteca en la nube.</string>
+    <string name="cloud_download_nothing_to_queue">Todas las pistas en la nube sincronizadas ya están descargadas o en cola.</string>
+    <string name="cloud_download_batch_queued">Descargas en cola: %1$d</string>
+    <string name="cloud_download_batch_failed">No se pudieron poner en cola todas las descargas en la nube. Revisa Descargas para ver las pistas ya en cola.</string>
+    <string name="cloud_download_export_folder_title">Carpeta de exportación</string>
+    <string name="cloud_download_export_folder_description">Las copias sin conexión siempre quedan en privado dentro de PixelPlayer. Elige una carpeta, como Music, para guardar también una copia aparte de las descargas nuevas.</string>
+    <string name="cloud_download_export_folder_selected">Guardando copias en: %1$s</string>
+    <string name="cloud_download_export_choose_folder">Elegir carpeta</string>
+    <string name="cloud_download_export_change_folder">Cambiar carpeta</string>
+    <string name="cloud_download_export_disable">Dejar de guardar copias</string>
+    <string name="cloud_download_export_folder_failed">No se pudo usar esa carpeta. Elige una carpeta en la que se pueda escribir.</string>
+    <string name="cloud_download_export_copy">Exportar una copia</string>
+    <string name="cloud_download_export_completed">Copia guardada en la carpeta de exportación.</string>
+    <string name="cloud_download_export_failed">No se pudo guardar la copia. Comprueba el acceso a la carpeta de exportación.</string>
+    <string name="cloud_download_results_channel">Resultados de descargas en la nube</string>
+    <string name="cloud_download_saved_offline">Pista guardada para reproducir sin conexión</string>
+    <string name="cloud_download_saved_and_exported">Pista guardada sin conexión y exportada</string>
+    <string name="cloud_download_saved_export_failed">Pista guardada sin conexión, pero falló la exportación</string>
 </resources>

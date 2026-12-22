@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Přehrávání z</string>
+    <string name="player_playing_from_open_cd">Otevřít %1$s</string>
+    <string name="player_output_chip_cd">Zvukový výstup: %1$s. Změnit výstup</string>
+    <string name="player_audio_quality_chip_cd">Kvalita zvuku %1$s. Zobrazit informace o zvuku</string>
+    <string name="audio_info_title">Informace o zvuku</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res bez ztráty</string>
+    <string name="audio_quality_lossless">Bez ztráty</string>
+    <string name="audio_quality_lossy">Se ztrátou</string>
+    <string name="audio_quality_unknown">Neznámá kvalita</string>
+    <string name="audio_info_codec">Kodek</string>
+    <string name="audio_info_bitrate">Datový tok</string>
+    <string name="audio_info_sample_rate">Vzorkovací frekvence</string>
+    <string name="audio_info_bit_depth">Bitová hloubka</string>
+    <string name="audio_info_bit_depth_value">%1$dbit</string>
+    <string name="audio_info_channels">Kanály</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d kanál</item>
+        <item quantity="few">%1$d kanály</item>
+        <item quantity="many">%1$d kanálů</item>
+        <item quantity="other">%1$d kanálů</item>
+    </plurals>
+    <string name="audio_info_file">Soubor</string>
+    <string name="audio_info_unknown_value">Neznámé</string>
+    <string name="audio_info_copy_path">Kopírovat cestu k souboru</string>
+    <string name="audio_info_path_copied">Cesta k souboru byla zkopírována</string>
+    <string name="player_cover_seek_back_cd">Přejít o 10 sekund zpět</string>
+    <string name="player_cover_seek_forward_cd">Přeskočit o 10 sekund vpřed</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+    <string name="now_playing_settings_group_controls">Ovládání</string>
+    <string name="setting_play_pause_shape_title">Tvar tlačítka přehrávání</string>
+    <string name="setting_play_pause_shape_desc">Tvar tlačítka přehrávání během přehrávání hudby; po pozastavení se vrátí do tvaru pilulky.</string>
+    <string name="setting_play_pause_shape_rounded_square">Zaoblený čtverec</string>
+    <string name="setting_play_pause_shape_cookie">Perníček</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Točící se perníček</string>
+    <string name="setting_player_buttons_title">Tlačítka přehrávače</string>
+    <string name="setting_player_buttons_desc">Vyberte tlačítka pod ovládáním přehrávání a jejich pořadí. Ostatní najdete v nabídce ⋯.</string>
+    <string name="player_buttons_visible_title">V přehrávači</string>
+    <string name="player_buttons_hidden_title">V nabídce ⋯</string>
+    <string name="player_buttons_show_action">Zobrazit v přehrávači</string>
+    <string name="player_buttons_hide_action">Přesunout do nabídky ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Obnovit tlačítka</string>
+    <string name="player_buttons_reset_dialog_body">Chcete se vrátit k výchozím tlačítkům a jejich pořadí?</string>
+    <string name="player_buttons_saving">Ukládání tlačítek…</string>
+    <string name="setting_mini_player_progress_title">Průběh v minipřehrávači</string>
+    <string name="setting_mini_player_progress_desc">Jak minipřehrávač zobrazuje průběh přehrávání skladby.</string>
+    <string name="setting_mini_player_progress_ring">Kruh</string>
+    <string name="setting_mini_player_progress_fill">Výplň</string>
+    <string name="setting_mini_player_progress_line">Čára</string>
+    <string name="setting_mini_player_progress_off">Vypnuto</string>
+    <string name="setting_cover_double_tap_seek_title">Přetáčení dvojitým klepnutím na obal</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Dvojitým klepnutím na levou nebo pravou stranu obalu se vrátíte o 10 sekund zpět nebo přeskočíte o 10 sekund vpřed.</string>
+</resources>

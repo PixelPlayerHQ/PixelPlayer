@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Kiểu thanh tua</string>
+    <string name="seekbar_style_desc">Cách trình phát toàn màn hình hiển thị tiến độ bài hát</string>
+    <string name="seekbar_style_wavy">Lượn sóng</string>
+    <string name="seekbar_style_waveform">Dạng sóng</string>
+    <string name="seekbar_style_flat">Phẳng</string>
+    <string name="seekbar_style_wavy_desc">Sóng chuyển động khi nhạc phát</string>
+    <string name="seekbar_style_waveform_desc">Các vạch theo dõi độ to của bài hát. Bài hát phát trực tuyến chưa tải xuống sẽ dùng Lượn sóng</string>
+    <string name="seekbar_style_flat_desc">Thanh đơn giản không có nút kéo, dày lên khi bạn kéo</string>
+</resources>

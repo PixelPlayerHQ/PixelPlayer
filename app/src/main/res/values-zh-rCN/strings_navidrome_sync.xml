@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">正在检查服务器上的曲库变更…</string>
+    <string name="navidrome_sync_library_unchanged">服务器上的曲库没有变化</string>
+    <string name="navidrome_sync_fetched_songs_format">正在获取歌曲：已有 %1$d 首</string>
+    <string name="navidrome_sync_fetched_songs_of_format">正在获取歌曲：%1$d / %2$d</string>
+    <string name="navidrome_sync_fetched_albums_format">正在读取专辑：%1$d / %2$d</string>
+    <string name="navidrome_sync_playlists_progress_format">正在更新歌单：%1$d / %2$d</string>
+    <string name="navidrome_sync_notification_channel">Navidrome / Subsonic 同步</string>
+    <string name="navidrome_sync_notification_title">正在同步你的 Navidrome / Subsonic 曲库</string>
+    <string name="navidrome_sync_error_empty_library">服务器未返回任何歌曲，曲库保持不变。</string>
+    <string name="navidrome_sync_error_playlists_unreadable">无法读取服务器上的歌单。</string>
+    <string name="navidrome_sync_error_network">无法连接服务器。PixelPlayer 将重试。</string>
+    <string name="navidrome_sync_error_server_format">服务器返回了错误（HTTP %1$d）。</string>
+    <string name="navidrome_sync_error_subsonic_format">服务器拒绝了同步：%1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="other">%1$d 个歌单无法更新。</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">同步失败。</string>
+</resources>

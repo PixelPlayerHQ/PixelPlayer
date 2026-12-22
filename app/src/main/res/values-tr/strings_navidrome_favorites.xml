@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Beğenilen şarkılar Navidrome / Subsonic ile senkronize edilsin mi?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer, beğenilen şarkılarınızı ve %1$s üzerindeki yıldızları iki yönlü olarak senkronize edebilir. İlk seferde bunların nasıl birleştirileceğini seçin.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer, beğenilen şarkılarınızı ve sunucunuzdaki yıldızları iki yönlü olarak senkronize edebilir. İlk seferde bunların nasıl birleştirileceğini seçin.</string>
+    <string name="navidrome_favorites_mode_merge_title">İkisini birleştir</string>
+    <string name="navidrome_favorites_mode_merge_body">Uygulamada beğendiğiniz şarkılara sunucuda yıldız verilir, sunucuda yıldızlanan şarkılar ise uygulamada beğenilir. Hiçbir şey kaldırılmaz.</string>
+    <string name="navidrome_favorites_mode_server_title">Sunucu yıldızlarını kullan</string>
+    <string name="navidrome_favorites_mode_server_body">Bu sunucudaki beğenilen şarkılar sunucunun yıldızlarıyla eşleşir. Uygulamada beğenilen ancak sunucuda yıldızlanmayan şarkıların beğenileri kaldırılır.</string>
+    <string name="navidrome_favorites_mode_app_title">Uygulama beğenilerini koru</string>
+    <string name="navidrome_favorites_mode_app_body">Sunucu, uygulamadaki beğenilerinizle eşleşir. Uygulamada beğenmediğiniz şarkılardaki yıldızlar sunucudan kaldırılır.</string>
+    <string name="navidrome_favorites_counts_merge">Uygulama: +%1$d · Sunucu: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">Uygulama: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Sunucu: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Beğenilen şarkılarınız ve yıldızlarınız denetleniyor…</string>
+    <string name="navidrome_favorites_counts_library_pending">Bu sunucudaki şarkılar kitaplığınıza hâlâ ekleniyor. Seçiminiz bu işlem tamamlandığında uygulanır.</string>
+    <string name="navidrome_favorites_counts_failed">Değişiklikleri saymak için sunucuya ulaşılamadı. Seçiminiz bir sonraki senkronizasyonda uygulanır.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Bu sunucudaki hiçbir şarkıyı uygulamada beğenmediniz; bu yalnızca yıldızları kaldırır.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Değişiklikler sayılabildiğinde kullanılabilir.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">%1$d şarkının beğenisi uygulamada kaldırılsın mı?</item>
+        <item quantity="other">%1$d şarkının beğenisi uygulamada kaldırılsın mı?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">Uygulamada beğendiğiniz %1$d şarkı sunucuda yıldızlanmamış. PixelPlayer\'daki beğenilen şarkılarınızdan kaldırılacak.</item>
+        <item quantity="other">Uygulamada beğendiğiniz %1$d şarkı sunucuda yıldızlanmamış. PixelPlayer\'daki beğenilen şarkılarınızdan kaldırılacak.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">Sunucudan %1$d yıldız kaldırılsın mı?</item>
+        <item quantity="other">Sunucudan %1$d yıldız kaldırılsın mı?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">Sunucuda yıldızlanan %1$d şarkı uygulamada beğenilmemiş. Yıldızı sunucudan kaldırılacak.</item>
+        <item quantity="other">Sunucuda yıldızlanan %1$d şarkı uygulamada beğenilmemiş. Yıldızları sunucudan kaldırılacak.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">%1$d öğeyi kaldır</string>
+    <string name="navidrome_favorites_confirm_back">Geri</string>
+    <string name="navidrome_favorites_link_footer">Yalnızca şarkılar senkronize edilir; albümler veya sanatçılar değil. Bunu istediğiniz zaman Navidrome / Subsonic kontrol panelinden kapatabilirsiniz.</string>
+    <string name="navidrome_favorites_link_confirm">Devam et</string>
+    <string name="navidrome_favorites_link_decline">Senkronize etme</string>
+    <string name="navidrome_favorites_link_cancel">İptal</string>
+    <string name="navidrome_favorites_setting_title">Beğenilen şarkıları senkronize et</string>
+    <string name="navidrome_favorites_setting_subtitle">Beğenilen şarkıların sunucudaki yıldızlarla çift yönlü senkronizasyonu</string>
+</resources>

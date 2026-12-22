@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Blandemodus</string>
+    <string name="shuffle_mode_current_queue">Gjeldende kø</string>
+    <string name="shuffle_mode_library">Hele biblioteket</string>
+    <string name="shuffle_mode_current_queue_description">Bland sangene i gjeldende kø. Sangen som spilles, flyttes til starten.</string>
+    <string name="shuffle_mode_library_description">La denne sangen fortsette å spille, og bland deretter hele musikkbiblioteket ditt.</string>
+    <string name="shuffle_mode_search_description">Velg mellom gjeldende kø og hele musikkbiblioteket</string>
+    <string name="shuffle_mode_note">Gjelder neste gang du slår på blandemodus.</string>
+    <string name="shuffle_mode_library_queue_name">Alle sanger</string>
+    <string name="shuffle_mode_preview">Se hvordan det fungerer</string>
+    <string name="shuffle_mode_before">Opprinnelig rekkefølge</string>
+    <string name="shuffle_mode_after">Etter blanding</string>
+    <string name="shuffle_mode_keeps_playing">Gjeldende sang fortsetter å spille</string>
+    <string name="shuffle_mode_replay">Spill eksempelet på nytt</string>
+    <string name="shuffle_mode_library_preview_description">Køen blir hele biblioteket ditt. Sangen som spilles, flyttes til starten, og alle andre sanger følger i tilfeldig rekkefølge.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Sangen som spilles, flyttes til starten. De andre sangene i køen følger i tilfeldig rekkefølge.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">Køen din har %1$d sang. Resten av biblioteket ditt er ikke en del av den.</item>
+        <item quantity="other">Køen din har %1$d sanger. Resten av biblioteket ditt er ikke en del av den.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">Samme %1$d sang, rett etter sangen som spilles.</item>
+        <item quantity="other">Samme %1$d sanger, ny rekkefølge, rett etter sangen som spilles.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d sang spilles rett etter sangen som spilles.</item>
+        <item quantity="other">Alle %1$d sangene blandes sammen, rett etter sangen som spilles.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Bruker %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Bare køen din blandes. Sangen som spilles, flyttes til starten.</string>
+    <string name="shuffle_mode_preview_apply_library">Hele biblioteket ditt legges til i køen, og sangen som spilles, flyttes til starten.</string>
+    <string name="playback_speed_current_song_only">Bare denne sangen</string>
+    <string name="playback_speed_current_song_only_description">Andre sanger spilles i din vanlige hastighet.</string>
+    <string name="search_continuous_playback">Fortløpende avspilling fra søk</string>
+    <string name="search_continuous_playback_description">Når du spiller et søkeresultat, spiller appen resten av biblioteket ditt etter sangene som samsvarer.</string>
+    <string name="search_continuous_playback_unavailable">Kunne ikke laste inn resten av biblioteket. Spiller bare søkeresultatene.</string>
+</resources>

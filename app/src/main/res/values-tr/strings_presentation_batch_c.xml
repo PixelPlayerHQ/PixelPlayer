@@ -15,7 +15,7 @@
     <string name="lib_empty_artists_all_title">Kullanılabilir sanatçı yok</string>
     <string name="lib_empty_artists_offline_subtitle">Şu anda yerel şarkılar için kullanılabilir sanatçı meta verisi yok.</string>
     <string name="lib_empty_artists_offline_title">Yerel sanatçı bulunamadı</string>
-    <string name="lib_empty_artists_online_subtitle">Uzak şarkılar senkronize edildiğinde bulut sanatçı girişleri görünür.</string>
+    <string name="lib_empty_artists_online_subtitle">Uzak şarkılar senkronize edildiğinde bulut sanatçı kayıtları görünür.</string>
     <string name="lib_empty_artists_online_title">Bulut sanatçısı bulunamadı</string>
     <string name="lib_empty_folders_subtitle">Müzik içeren dahili depolama klasörleri burada görünecektir.</string>
     <string name="lib_empty_folders_title">Klasör bulunamadı</string>

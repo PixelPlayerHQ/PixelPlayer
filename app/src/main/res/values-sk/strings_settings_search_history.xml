@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">Nedávne hľadania</string>
+    <string name="settings_search_clear_history">Vymazať</string>
+    <string name="settings_search_remove_recent">Odstrániť „%1$s“ z nedávnych hľadaní</string>
+    <string name="settings_search_suggestions_title">Skúste vyhľadať</string>
+</resources>

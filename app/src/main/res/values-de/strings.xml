@@ -97,7 +97,7 @@
     <string name="lyrics_already_available">Lyrics bereits vorhanden – Online-Abruf übersprungen.</string>
     <string name="lyrics_custom_search_hint">Nichts gefunden. Titel oder Künstler anpassen und nochmal suchen.</string>
     <string name="lyrics_embedded_already_available">Eingebettete Lyrics gefunden – Online-Abruf übersprungen.</string>
-    <string name="lyrics_fetch_timeout">Verbindung unterbrochen – Internetverbindung prüfen.</string>
+    <string name="lyrics_fetch_timeout">Zeitüberschreitung der Verbindung – Internetverbindung prüfen.</string>
     <string name="lyrics_network_error">Netzwerkfehler – Internetverbindung prüfen.</string>
     <string name="lyrics_not_found">Keine Lyrics gefunden</string>
     <string name="lyrics_provided_by">Lyrics von</string>
@@ -105,12 +105,12 @@
     <string name="lyrics_save_failed">Lyrics konnten nicht gespeichert werden</string>
     <string name="lyrics_saved_successfully">Lyrics gespeichert</string>
     <string name="lyrics_server_error">Serverfehler (Code %d) – später nochmal versuchen.</string>
-    <string name="metadata_edit_write_interrupted">Speichern unterbrochen. Der Song wird später aus einer Kopie wiederhergestellt.</string>
-    <string name="metadata_edit_write_still_pending">Nicht gespeichert. Erlaube Zugriff und schaffe Platz, damit der Song wiederhergestellt wird.</string>
+    <string name="metadata_edit_write_interrupted">Speichern unterbrochen. Eine vollständige Kopie wurde aufbewahrt; der Song wird später wiederhergestellt.</string>
+    <string name="metadata_edit_write_still_pending">Nicht gespeichert: Der Song muss zuerst wiederhergestellt werden. Erlaube den Zugriff, gib Speicherplatz frei und versuche es dann erneut.</string>
     <string name="metadata_restore_permission_prompt">Erlaube den Zugriff, um unvollständig gespeicherte Songs wiederherzustellen.</string>
     <string name="metadata_restore_done">Unvollständig gespeicherte Songs wurden wiederhergestellt</string>
     <string name="metadata_restore_incomplete">Einige Songs sind noch nicht wiederhergestellt. Die App versucht es später erneut.</string>
-    <string name="metadata_restore_permission_denied">Songs nicht wiederhergestellt. Die App fragt später erneut oder wenn du einen bearbeitest.</string>
+    <string name="metadata_restore_permission_denied">Songs nicht wiederhergestellt. Die App fragt später erneut nach der Berechtigung oder wenn du einen bearbeitest.</string>
     <string name="metadata_updated_successfully">Metadaten aktualisiert</string>
     <string name="next_track">Nächster Titel</string>
     <string name="no_lyrics_to_save">Keine Lyrics zum Speichern</string>
@@ -159,7 +159,7 @@
     <string name="player_permission_denied_edit_files">Keine Berechtigung – Dateien können nicht bearbeitet werden</string>
     <string name="player_permission_denied_edit_this_file">Keine Berechtigung – Datei kann nicht bearbeitet werden</string>
     <string name="player_permission_denied_save_lyrics">Keine Berechtigung – Lyrics können nicht gespeichert werden</string>
-    <string name="player_playback_stopped_eot">Wiedergabe beendet: %1$s abgeschlossen.</string>
+    <string name="player_playback_stopped_eot">Wiedergabe gestoppt: %1$s ist zu Ende (Ende des Titels).</string>
     <string name="player_queue_name_selected_albums">Ausgewählte Alben</string>
     <string name="player_share_zip_failed_format">Teilen fehlgeschlagen: %1$s</string>
     <string name="player_song_not_found_in_list">Song nicht in der aktuellen Liste</string>
@@ -172,7 +172,7 @@
     <string name="playlist_share_chooser_title">Playlists teilen</string>
     <string name="playlist_share_failed">Teilen fehlgeschlagen: %1$s</string>
     <string name="previous_track">Vorheriger Titel</string>
-    <string name="reset_imported_lyrics">Lyrics zurücksetzen</string>
+    <string name="reset_imported_lyrics">Importierte Lyrics zurücksetzen</string>
     <string name="restore_completed_partial_issues">Wiederherstellung mit einigen ungelösten Problemen abgeschlossen.</string>
     <string name="restore_completed_success">Backup erfolgreich wiederhergestellt</string>
     <string name="restore_could_not_complete">Wiederherstellung konnte nicht abgeschlossen werden: %1$s</string>
@@ -181,7 +181,7 @@
     <string name="save_lyrics_dialog_message">Version wählen:</string>
     <string name="save_lyrics_dialog_title">Lyrics speichern</string>
     <string name="save_plain_lyrics">Nur Text</string>
-    <string name="save_synced_lyrics">Synchronisiert (mit Timestamps)</string>
+    <string name="save_synced_lyrics">Synchronisiert (mit Zeitstempeln)</string>
     <string name="search">Suchen</string>
     <string name="search_lyrics_online_prompt">Online nach Lyrics suchen?</string>
     <string name="searched_for_x_format">Gesucht nach \"%s\"</string>
@@ -191,7 +191,7 @@
     <string name="setcat_playback_speed">Wiedergabegeschwindigkeit</string>
     <string name="shortcut_playlist_short">Playlist</string>
     <string name="shortcut_shuffle_long">Alle Songs mischen</string>
-    <string name="shortcut_shuffle_short">Shuffle</string>
+    <string name="shortcut_shuffle_short">Zufallswiedergabe</string>
     <string name="sleep_timer_cancelled_toast">Timer abgebrochen.</string>
     <string name="sleep_timer_display_eot">Ende des Titels</string>
     <string name="sleep_timer_eot_no_song_toast">Kein aktiver Song – Titelsende nicht verfügbar.</string>
@@ -206,7 +206,7 @@
     <string name="sleep_timer_ui_play_count_label">Wiedergaben: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 Mal</string>
     <string name="sleep_timer_ui_set_custom_duration">Eigene Dauer festlegen</string>
-    <string name="sleep_timer_ui_title">Sleep Timer</string>
+    <string name="sleep_timer_ui_title">Sleep-Timer</string>
     <string name="sync_complete">Sync abgeschlossen</string>
     <string name="sync_failed_toast">Bibliotheks-Sync fehlgeschlagen. Zum Aktualisieren nach unten ziehen und nochmal versuchen.</string>
     <string name="sync_files_progress">%1$d von %2$d Dateien</string>
@@ -225,7 +225,7 @@
     <string name="unknown_artist">Unbekannter Künstler</string>
     <string name="unknown_song_title">Unbekannter Titel</string>
     <string name="widget_bar_4x1_desc">Kompakte Player-Leiste</string>
-    <string name="widget_control_4x2_desc">Volle Steuerung mit Shuffle und Repeat</string>
+    <string name="widget_control_4x2_desc">Volle Steuerung mit Shuffle und Wiederholung</string>
     <string name="widget_grid_2x2_desc">Minimalistischer quadratischer Player</string>
     <string name="app_name_change_message">Diese App heißt jetzt PixelPlayer. Die Musik spielt weiter!</string>
     <string name="all_files_access_description">Um Song-Metadaten (.mp3-Dateien) zu bearbeiten, benötigt PixelPlayer einen speziellen Zugriff auf alle Dateien. So können wir die Tags der Titel direkt ändern. Erteile diese Berechtigung auf dem nächsten Bildschirm, um die Metadatenbearbeitung zu aktivieren.</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_match_score">Übereinstimmung: %1$d %%</string>
     <string name="musicbrainz_applied">MusicBrainz-IDs gespeichert. Fehlendes Jahr und Platzhalternamen wurden ergänzt.</string>
     <string name="cloud_playlist_download">Playlist herunterladen</string>
+    <string name="cloud_download_all_action">Alle Cloud-Titel herunterladen</string>
+    <string name="cloud_download_all_title">Alle Cloud-Titel herunterladen?</string>
+    <string name="cloud_download_all_description">Reiht Titel aus deinen synchronisierten Cloud-Bibliotheken für die Offline-Wiedergabe in die Warteschlange ein. Bereits heruntergeladene oder laufende Titel werden übersprungen.</string>
+    <string name="cloud_download_queueing">Downloads werden eingereiht…</string>
+    <string name="cloud_download_no_synced_tracks">Keine synchronisierten Cloud-Titel. Synchronisiere zuerst eine Cloud-Bibliothek.</string>
+    <string name="cloud_download_nothing_to_queue">Alle synchronisierten Cloud-Titel sind bereits heruntergeladen oder eingereiht.</string>
+    <string name="cloud_download_batch_queued">Eingereihte Downloads: %1$d</string>
+    <string name="cloud_download_batch_failed">Nicht alle Cloud-Downloads konnten eingereiht werden. Prüfe unter Downloads, welche Titel bereits eingereiht sind.</string>
+    <string name="cloud_download_export_folder_title">Exportordner</string>
+    <string name="cloud_download_export_folder_description">Offline-Kopien bleiben immer privat in PixelPlayer. Wähle einen Ordner wie Musik, um zusätzlich eine separate Kopie neuer Downloads zu speichern.</string>
+    <string name="cloud_download_export_folder_selected">Kopien werden gespeichert in: %1$s</string>
+    <string name="cloud_download_export_choose_folder">Ordner wählen</string>
+    <string name="cloud_download_export_change_folder">Ordner ändern</string>
+    <string name="cloud_download_export_disable">Kopien nicht mehr speichern</string>
+    <string name="cloud_download_export_folder_failed">Dieser Ordner konnte nicht verwendet werden. Wähle einen beschreibbaren Ordner.</string>
+    <string name="cloud_download_export_copy">Kopie exportieren</string>
+    <string name="cloud_download_export_completed">Kopie im Exportordner gespeichert.</string>
+    <string name="cloud_download_export_failed">Kopie konnte nicht gespeichert werden. Prüfe den Zugriff auf den Exportordner.</string>
+    <string name="cloud_download_results_channel">Cloud-Download-Ergebnisse</string>
+    <string name="cloud_download_saved_offline">Titel für die Offline-Wiedergabe gespeichert</string>
+    <string name="cloud_download_saved_and_exported">Titel offline gespeichert und exportiert</string>
+    <string name="cloud_download_saved_export_failed">Titel offline gespeichert, Export fehlgeschlagen</string>
 </resources>

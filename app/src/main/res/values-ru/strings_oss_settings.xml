@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Нажатие на трек</string>
+    <string name="setcat_song_tap_action_description">Что происходит при нажатии на трек в списке, пока играет или стоит на паузе другой трек.</string>
+    <string name="setcat_song_tap_action_play_now">Воспроизвести сейчас</string>
+    <string name="setcat_song_tap_action_play_now_description">Заменяет очередь и сразу воспроизводит трек.</string>
+    <string name="setcat_song_tap_action_ask">Спрашивать</string>
+    <string name="setcat_song_tap_action_ask_description">Показывает три варианта каждый раз при нажатии на трек.</string>
+    <string name="mix_exclude_song">Исключить из микса</string>
+    <string name="mix_include_song">Включить в микс</string>
+    <string name="mix_exclude_album">Исключить альбом из микса</string>
+    <string name="mix_include_album">Включить альбом в микс</string>
+    <string name="tile_play_music">Включить музыку</string>
+    <string name="setcat_bluetooth_autoplay_title">Автозапуск по Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Запускает музыку при подключении аудиоустройства Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Действие автозапуска по Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Что воспроизводить при подключении</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Продолжить последнюю очередь</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Перемешать все треки</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Плейлист недоступен (возобновляется последняя очередь)</string>
+    <string name="setcat_qs_tile_section">Плитка быстрых настроек</string>
+    <string name="setcat_qs_tile_source_title">Что запускает плитка «Включить музыку»</string>
+    <string name="setcat_qs_tile_hint">Добавьте плитку «Включить музыку» в меню редактирования быстрых настроек. Нажмите, чтобы включить воспроизведение, ещё раз — чтобы поставить на паузу.</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Стиль коллажа</string>
+    <string name="collage_settings_styles_section">Стиль</string>
+    <string name="collage_settings_styles_summary">Расположение фигур в коллаже «Ваш микс».</string>
+    <string name="collage_settings_motion_section">Движение</string>
+    <string name="collage_settings_spacing_section">Отступы</string>
+    <string name="collage_settings_options_section">Параметры</string>
+    <string name="collage_settings_classic_note">У классического стиля своя фиксированная раскладка, поэтому отступы применяются только к стилям с фигурами.</string>
+    <string name="collage_settings_note">Фигуры не соприкасаются, а нажатие воспроизводит только трек на той фигуре, по которой вы нажали.</string>
+    <string name="collage_style_classic">Классический</string>
+    <string name="collage_style_cookie_garden">Сад печенья</string>
+    <string name="collage_style_orbit">Орбита</string>
+    <string name="collage_style_pyramid">Пирамида</string>
+    <string name="collage_style_playground">Площадка</string>
+    <string name="collage_style_cascade">Каскад</string>
+    <string name="collage_style_gallery">Галерея</string>
+    <string name="collage_style_confetti">Конфетти</string>
+    <string name="collage_style_shapeshift">Трансформация</string>
+    <string name="collage_style_flux">Поток</string>
+    <string name="collage_style_seesaw">Качели-балансир</string>
+    <string name="collage_motion_still">Неподвижно</string>
+    <string name="collage_motion_gentle">Плавно</string>
+    <string name="collage_motion_lively">Живо</string>
+    <string name="collage_motion_summary">Круглые фигуры вращаются, остальные покачиваются, дышат или меняют форму, а в стилях «Поток» и «Качели» сетка меняет размер при движении. Движение приостанавливается в фоновом режиме и замирает, когда системная анимация отключена.</string>
+    <string name="collage_spacing_snug">Плотно</string>
+    <string name="collage_spacing_balanced">Сбалансированно</string>
+    <string name="collage_spacing_airy">Просторно</string>
+    <string name="collage_spacing_summary">Сколько места оставлять между фигурами.</string>
+</resources>

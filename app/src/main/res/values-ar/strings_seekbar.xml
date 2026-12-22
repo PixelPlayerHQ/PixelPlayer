@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">نمط شريط التقدم</string>
+    <string name="seekbar_style_desc">كيف يعرض المشغل الكامل تقدم الأغنية</string>
+    <string name="seekbar_style_wavy">متموج</string>
+    <string name="seekbar_style_waveform">شكل الموجة</string>
+    <string name="seekbar_style_flat">مسطح</string>
+    <string name="seekbar_style_wavy_desc">موجة تتحرك أثناء تشغيل الموسيقى</string>
+    <string name="seekbar_style_waveform_desc">أعمدة تتبع ارتفاع صوت الأغنية. الأغاني المبثوثة غير المنزّلة تستخدم النمط المتموج</string>
+    <string name="seekbar_style_flat_desc">شريط بسيط بدون مقبض يزداد سمكًا أثناء سحبه</string>
+</resources>

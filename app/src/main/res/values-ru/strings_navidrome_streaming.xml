@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Качество потока</string>
+    <string name="navidrome_streaming_search_subtitle">Транскодирование Navidrome / Subsonic по Wi-Fi, мобильным данным и для загрузок</string>
+    <string name="navidrome_streaming_card_summary">Без лимита: %1$s · С лимитом: %2$s</string>
+    <string name="navidrome_streaming_note">Изменения, в том числе при смене сети, применяются со следующего трека.</string>
+    <string name="navidrome_streaming_no_transcoding">Этот сервер не выполняет транскодирование, поэтому треки всегда воспроизводятся из исходных файлов.</string>
+    <string name="navidrome_streaming_unmetered_section">Сети без лимита</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi и другие сети без ограничения трафика</string>
+    <string name="navidrome_streaming_metered_section">Сети с лимитом трафика</string>
+    <string name="navidrome_streaming_metered_desc">Мобильные данные, точки доступа и любые сети, которые Android помечает как лимитированные</string>
+    <string name="navidrome_streaming_download_section">Офлайн-загрузки</string>
+    <string name="navidrome_streaming_download_desc">Треки, которые вы сохраняете для прослушивания офлайн</string>
+    <string name="navidrome_streaming_format_title">Формат</string>
+    <string name="navidrome_streaming_bitrate_title">Битрейт</string>
+    <string name="navidrome_streaming_bitrate_desc">Максимум, который отправляет сервер; чем ниже, тем меньше расход трафика</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d кбит/с</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d кбит/с</string>
+    <string name="navidrome_streaming_format_original">Оригинал</string>
+    <string name="navidrome_streaming_format_original_desc">Файл в исходном виде. Если на сервере настроено транскодирование для PixelPlayer, оно всё равно применяется.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Наименьший размер при заданном качестве</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Работает с любым сервером, который поддерживает транскодирование</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Хорошее качество при средних битрейтах</string>
+    <string name="navidrome_streaming_format_unsupported">Этот сервер его не предлагает</string>
+</resources>

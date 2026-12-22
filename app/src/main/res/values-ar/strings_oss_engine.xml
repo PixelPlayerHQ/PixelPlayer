@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">مدة تلاشي التشغيل/الإيقاف المؤقت</string>
+    <string name="setcat_play_pause_fade_duration_desc">إظهار الصوت وتلاشيه تدريجياً عند التشغيل أو الإيقاف المؤقت. اضبطه على معطّل للقطع الفوري.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

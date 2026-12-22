@@ -37,7 +37,7 @@
     <string name="presentation_batch_f_exp_album_art_resolution">Cover-Auflösung</string>
     <string name="presentation_batch_f_exp_album_carousel_subtitle">Cover und Karussell bis zum vollständigen Aufklappen verzögern.</string>
     <string name="presentation_batch_f_exp_album_carousel_title">Album-Karussell</string>
-    <string name="presentation_batch_f_exp_animated_lyrics_subtitle">Spring-Animationen und visuelle Effekte für Lyrics. Kann auf schwächeren Geräten Frames kosten.</string>
+    <string name="presentation_batch_f_exp_animated_lyrics_subtitle">Spring-Animationen und visuelle Effekte für Lyrics. Kann auf schwächeren Geräten zu Rucklern führen.</string>
     <string name="presentation_batch_f_exp_animated_lyrics_title">Animierte Lyrics (High-End-Geräte)</string>
     <string name="presentation_batch_f_exp_apply_on_close_subtitle">Schließ-Schwelle verwenden, um beim Einklappen zu Platzhaltern zurückzukehren.</string>
     <string name="presentation_batch_f_exp_apply_on_close_title">Auch beim Schließen anwenden</string>
@@ -46,7 +46,7 @@
     <string name="presentation_batch_f_exp_blur_strength_value">%1$.1fx</string>
     <string name="presentation_batch_f_exp_close_threshold_subtitle">Wie weit das Einklappen fortgeschritten sein muss, bevor Platzhalter übernehmen.</string>
     <string name="presentation_batch_f_exp_close_threshold_title">Schließ-Schwelle</string>
-    <string name="presentation_batch_f_exp_content_appears_at">Inhalt erscheint bei %1$d%% Aufklappung</string>
+    <string name="presentation_batch_f_exp_content_appears_at">Inhalt erscheint bei %1$d%% Aufklapp-Fortschritt</string>
     <string name="presentation_batch_f_exp_delay_all_active_hint">Alle verzögerten Komponenten sind aktiv. \"Alles verzögern\" deaktivieren, um einzelne Teile anzupassen.</string>
     <string name="presentation_batch_f_exp_delay_everything_subtitle">Gesamten Player-Inhalt zurückhalten, bis der Sheet-Hintergrund vollständig aufgeklappt ist.</string>
     <string name="presentation_batch_f_exp_delay_everything_title">Alles verzögern</string>
@@ -55,10 +55,10 @@
     <string name="presentation_batch_f_exp_drag_release_title">Drag-Release</string>
     <string name="presentation_batch_f_exp_expand_threshold_subtitle">Wie weit das Sheet aufgeklappt sein muss, bevor verzögerte Komponenten sichtbar werden.</string>
     <string name="presentation_batch_f_exp_expand_threshold_title">Aufklapp-Schwelle</string>
-    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Inaktive Lyrics mit Tiefenschärfe-Blur versehen.</string>
+    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Inaktive Lyrics mit Tiefenunschärfe-Blur versehen.</string>
     <string name="presentation_batch_f_exp_lyric_blur_title">Lyrics-Blur-Effekt</string>
-    <string name="presentation_batch_f_exp_placeholders_after_collapse">Platzhalter erscheinen nach %1$d%% Einklappung</string>
-    <string name="presentation_batch_f_exp_playback_controls_subtitle">Play/Pause, Suche und Favoriten-Steuerung verzögern.</string>
+    <string name="presentation_batch_f_exp_placeholders_after_collapse">Platzhalter erscheinen nach %1$d%% Einklapp-Fortschritt</string>
+    <string name="presentation_batch_f_exp_playback_controls_subtitle">Play/Pause, Spulen und Favoriten-Steuerung verzögern.</string>
     <string name="presentation_batch_f_exp_playback_controls_title">Wiedergabe-Steuerung</string>
     <string name="presentation_batch_f_exp_player_ui_tweaks_section">PlayerUI-Lade-Tweaks</string>
     <string name="presentation_batch_f_exp_progress_bar_subtitle">Zeitlinie und Zeitangaben bis zum vollständigen Aufklappen verzögern.</string>
@@ -74,7 +74,7 @@
     <string name="presentation_batch_f_exp_transparent_placeholders_subtitle">Platzhalter behalten ihren Layout-Platz, werden aber unsichtbar.</string>
     <string name="presentation_batch_f_exp_transparent_placeholders_title">Transparente Platzhalter</string>
     <string name="presentation_batch_f_exp_trigger_mode_locked">Mindestens eine verzögerte Komponente aktivieren, um den Trigger-Modus freizuschalten.</string>
-    <string name="presentation_batch_f_exp_trigger_mode_unlocked">Einen Modus wählen. Schwellenmodus verwendet Slider; Drag-Release-Modus wartet bis zur Geste-Freigabe.</string>
+    <string name="presentation_batch_f_exp_trigger_mode_unlocked">Einen Modus wählen. Der Schwellenmodus verwendet Slider; der Drag-Release-Modus wartet, bis die Zieh-Geste losgelassen wird.</string>
     <string name="presentation_batch_f_exp_use_placeholders_subtitle">Layout stabil halten, indem leichte Platzhalter gerendert werden, während Komponenten auf das Aufklappen warten.</string>
     <string name="presentation_batch_f_exp_use_placeholders_title">Platzhalter für verzögerte Elemente</string>
     <string name="presentation_batch_f_exp_visual_quality">Bildqualität</string>

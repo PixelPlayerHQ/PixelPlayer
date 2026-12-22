@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Cover exportieren</string>
+    <string name="edit_song_cover_art_exported">Cover exportiert</string>
+    <string name="edit_song_cover_art_export_failed">Cover konnte nicht exportiert werden</string>
+    <string name="edit_song_no_cover_art_to_export">Kein Cover zum Exportieren</string>
+    <string name="oss_playlist_custom_color">Eigene Farbe</string>
+    <string name="oss_playlist_custom_color_hue">Farbton</string>
+    <string name="oss_playlist_custom_color_saturation">Sättigung</string>
+    <string name="oss_playlist_custom_color_brightness">Helligkeit</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">Material-3-App-Symbol exportieren</string>
+    <string name="about_icon_export_title">Material-3-Symbol</string>
+    <string name="about_icon_export_subtitle">Exportiere ein hochauflösendes Symbol, das zu deinem aktuellen Theme passt.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Quadratisch</string>
+    <string name="about_icon_export_shape_rounded">Abgerundet</string>
+    <string name="about_icon_export_shape_circle">Kreis</string>
+    <string name="about_icon_export_palette_primary_container">Primärcontainer</string>
+    <string name="about_icon_export_palette_primary">Primär</string>
+    <string name="about_icon_export_palette_secondary">Sekundär</string>
+    <string name="about_icon_export_palette_tertiary">Tertiär</string>
+    <string name="about_icon_export_palette_surface">Monochrome Oberfläche</string>
+    <string name="about_icon_export_action">Exportieren</string>
+    <string name="cd_about_icon_export_save_as">Symbol speichern unter…</string>
+    <string name="cd_about_icon_export_share">Symbol teilen</string>
+    <string name="cd_about_icon_export_preview">Vorschau des Material-3-App-Symbols</string>
+    <string name="about_icon_export_share_chooser">Material-3-Symbol teilen</string>
+    <string name="toast_about_icon_exported_gallery">Symbol in Pictures/%1$s gespeichert</string>
+    <string name="toast_about_icon_exported_file">Symbol exportiert</string>
+    <string name="toast_about_icon_export_failed">Symbol konnte nicht exportiert werden</string>
+</resources>

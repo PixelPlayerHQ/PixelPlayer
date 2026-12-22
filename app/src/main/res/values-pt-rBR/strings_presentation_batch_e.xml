@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="presentation_batch_e_cd_queue_actions">Ações da fila</string>
+    <string name="presentation_batch_e_action_clear_queue">Limpar fila</string>
+    <string name="presentation_batch_e_action_save_as_playlist">Salvar como playlist</string>
+    <string name="presentation_batch_e_action_locate_current_song">Localizar música atual</string>
+    <string name="presentation_batch_e_queue_named_suffix">Fila de %1$s</string>
+    <string name="presentation_batch_e_queue_current">Fila atual</string>
+    <string name="presentation_batch_e_removed">removida</string>
+    <string name="presentation_batch_e_clear_queue_dialog_title">Limpar fila</string>
+    <string name="presentation_batch_e_clear_queue_dialog_message">Tem certeza de que deseja remover todas as músicas da fila, exceto a atual?</string>
+    <string name="presentation_batch_e_next_up">A seguir</string>
+    <string name="presentation_batch_e_queue_subtitle_empty">A fila está vazia por enquanto.</string>
+    <string name="presentation_batch_e_queue_source_fallback">Fila</string>
+    <string name="presentation_batch_e_cd_toggle_shuffle">Alternar aleatório</string>
+    <string name="presentation_batch_e_cd_toggle_repeat">Alternar repetição</string>
+    <string name="presentation_batch_e_cd_sleep_timer">Temporizador de sono</string>
+    <string name="presentation_batch_e_save_as_playlist_sheet_title">Salvar como playlist</string>
+    <string name="presentation_batch_e_deselect_all">Desmarcar tudo</string>
+    <string name="presentation_batch_e_playlist_name_label">Nome da playlist</string>
+    <string name="presentation_batch_e_search_songs_to_include_placeholder">Pesquisar músicas para incluir…</string>
+    <string name="presentation_batch_e_save_as_format">Salvar como: %1$s</string>
+    <string name="presentation_batch_e_enter_playlist_name">Digite o nome da playlist</string>
+    <string name="presentation_batch_e_no_songs_match_query">Nenhuma música corresponde a \"%1$s\"</string>
+    <string name="presentation_batch_e_cd_dismiss_song">Dispensar música</string>
+    <string name="presentation_batch_e_cd_remove_from_playlist">Remover da playlist</string>
+    <string name="presentation_batch_e_more_options_for_song">Mais opções para %1$s</string>
+    <plurals name="presentation_batch_e_queue_tracks_lined_up">
+        <item quantity="one">%d faixa na fila.</item>
+        <item quantity="many">%d faixas na fila.</item>
+        <item quantity="other">%d faixas na fila.</item>
+    </plurals>
+    <plurals name="presentation_batch_e_n_songs_selected">
+        <item quantity="one">%d música selecionada</item>
+        <item quantity="many">%d músicas selecionadas</item>
+        <item quantity="other">%d músicas selecionadas</item>
+    </plurals>
+    <string name="presentation_batch_e_new_playlist_hint">Toque no botão \'Nova playlist\' para começar.</string>
+    <string name="presentation_batch_e_create_playlist_title">Criar playlist</string>
+    <string name="presentation_batch_e_create_playlist_subtitle">Escolha o fluxo de criação.</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manual</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">Crie a arte, o ícone e a forma e escolha as músicas você mesmo.</string>
+    <string name="presentation_batch_e_reset_presets_title">Redefinir predefinições</string>
+    <string name="presentation_batch_e_reset_presets_message">Isso restaurará a ordem e a visibilidade padrão das predefinições. Continuar?</string>
+    <string name="presentation_batch_e_manage_presets_title">Gerenciar predefinições</string>
+    <string name="presentation_batch_e_presets_drag_hint">Arraste para reordenar • Toque no olho para mostrar ou ocultar</string>
+    <string name="presentation_batch_e_cd_reset_presets_default">Redefinir para o padrão</string>
+    <string name="presentation_batch_e_cd_visible">Visível</string>
+    <string name="presentation_batch_e_cd_hidden">Oculto</string>
+</resources>

@@ -24,7 +24,7 @@
     <string name="library_storage_filter_offline">Cục bộ</string>
     <string name="cd_sort_options">Tùy chọn sắp xếp</string>
 
-    <string name="lyrics_synced_badge">ĐÃ KHỚP LỜI</string>
+    <string name="lyrics_synced_badge">ĐÃ ĐỒNG BỘ</string>
     <string name="song_field_artist_optional">Nghệ sĩ (không bắt buộc)</string>
 
     <string name="song_picker_title">Thêm bài hát</string>

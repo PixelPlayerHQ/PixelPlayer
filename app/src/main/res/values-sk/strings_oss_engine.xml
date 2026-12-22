@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Trvanie prechodu hlasitosti pri prehrávaní a pauze</string>
+    <string name="setcat_play_pause_fade_duration_desc">Pri prehrávaní alebo pauze hlasitosť plynule zosilní alebo stlmí. Pre okamžitú zmenu hlasitosti nastavte Vypnuté.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

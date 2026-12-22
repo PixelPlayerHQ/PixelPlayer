@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Deshacer</string>
+    <string name="eq_editor_reset_curve">Restablecer curva</string>
+    <string name="eq_editor_reset_band">Restablecer a 0 dB</string>
+    <string name="eq_editor_compare">Mantén pulsado para comparar</string>
+    <string name="eq_editor_comparing">Original</string>
+    <string name="eq_editor_compare_state_original">Reproduciendo sin efectos</string>
+    <string name="eq_editor_compare_state_adjusted">Reproduciendo con efectos</string>
+    <string name="eq_preset_name_taken">Ya existe un preajuste con ese nombre</string>
+</resources>

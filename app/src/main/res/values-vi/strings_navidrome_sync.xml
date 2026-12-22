@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">Đang kiểm tra thay đổi thư viện trên máy chủ…</string>
+    <string name="navidrome_sync_library_unchanged">Thư viện trên máy chủ không thay đổi</string>
+    <string name="navidrome_sync_fetched_songs_format">Đang tải bài hát: %1$d bài</string>
+    <string name="navidrome_sync_fetched_songs_of_format">Đang tải bài hát: %1$d / %2$d</string>
+    <string name="navidrome_sync_fetched_albums_format">Đang đọc album: %1$d / %2$d</string>
+    <string name="navidrome_sync_playlists_progress_format">Đang cập nhật danh sách phát: %1$d / %2$d</string>
+    <string name="navidrome_sync_notification_channel">Đồng bộ Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Đang đồng bộ thư viện Navidrome / Subsonic của bạn</string>
+    <string name="navidrome_sync_error_empty_library">Máy chủ không trả về bài hát nào, nên thư viện của bạn được giữ nguyên.</string>
+    <string name="navidrome_sync_error_playlists_unreadable">Không thể đọc danh sách phát của máy chủ.</string>
+    <string name="navidrome_sync_error_network">Không thể kết nối tới máy chủ. PixelPlayer sẽ thử lại.</string>
+    <string name="navidrome_sync_error_server_format">Máy chủ phản hồi lỗi (HTTP %1$d).</string>
+    <string name="navidrome_sync_error_subsonic_format">Máy chủ từ chối đồng bộ: %1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="other">Không thể cập nhật %1$d danh sách phát.</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">Đồng bộ thất bại.</string>
+</resources>

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Синхронизировать любимые треки с Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer может синхронизировать любимые треки и звёзды на %1$s в обе стороны. Выберите, как объединить их в первый раз.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer может синхронизировать любимые треки и звёзды на вашем сервере в обе стороны. Выберите, как объединить их в первый раз.</string>
+    <string name="navidrome_favorites_mode_merge_title">Объединить</string>
+    <string name="navidrome_favorites_mode_merge_body">Треки, отмеченные «Нравится» в приложении, получат звёзды на сервере, а треки со звёздами на сервере станут любимыми в приложении. Ничего не удаляется.</string>
+    <string name="navidrome_favorites_mode_server_title">Использовать звёзды сервера</string>
+    <string name="navidrome_favorites_mode_server_body">Любимые треки с этого сервера будут синхронизированы с его звёздами. Отметки «Нравится» в приложении для треков без звёзд на сервере будут удалены.</string>
+    <string name="navidrome_favorites_mode_app_title">Оставить отметки из приложения</string>
+    <string name="navidrome_favorites_mode_app_body">Сервер приведёт свои звёзды в соответствие с вашими отметками «Нравится» в приложении. Звёзды с треков, которые не отмечены как любимые в приложении, будут удалены с сервера.</string>
+    <string name="navidrome_favorites_counts_merge">Приложение: +%1$d · Сервер: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">Приложение: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Сервер: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Проверка любимых треков и звёзд…</string>
+    <string name="navidrome_favorites_counts_library_pending">Треки с этого сервера ещё добавляются в медиатеку. Ваш выбор применится после завершения.</string>
+    <string name="navidrome_favorites_counts_failed">Не удалось связаться с сервером, чтобы подсчитать изменения. Ваш выбор применится при следующей синхронизации.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">У вас ещё нет любимых треков с этого сервера в приложении, поэтому это только удалит звёзды.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Станет доступно, когда можно будет подсчитать изменения.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">Удалить %1$d трек из любимых в приложении?</item>
+        <item quantity="few">Удалить %1$d трека из любимых в приложении?</item>
+        <item quantity="many">Удалить %1$d треков из любимых в приложении?</item>
+        <item quantity="other">Удалить %1$d трека из любимых в приложении?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d трек, отмеченный как любимый в приложении, не имеет звезды на сервере. Он будет удалён из любимых треков в PixelPlayer.</item>
+        <item quantity="few">%1$d трека, отмеченных как любимые в приложении, не имеют звёзд на сервере. Они будут удалены из любимых треков в PixelPlayer.</item>
+        <item quantity="many">%1$d треков, отмеченных как любимые в приложении, не имеют звёзд на сервере. Они будут удалены из любимых треков в PixelPlayer.</item>
+        <item quantity="other">%1$d трека, отмеченных как любимые в приложении, не имеют звёзд на сервере. Они будут удалены из любимых треков в PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">Удалить %1$d звезду с сервера?</item>
+        <item quantity="few">Удалить %1$d звезды с сервера?</item>
+        <item quantity="many">Удалить %1$d звёзд с сервера?</item>
+        <item quantity="other">Удалить %1$d звезды с сервера?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d трек со звездой на сервере не отмечен как любимый в приложении. Звезда будет удалена с сервера.</item>
+        <item quantity="few">%1$d трека со звёздами на сервере не отмечены как любимые в приложении. Звёзды будут удалены с сервера.</item>
+        <item quantity="many">%1$d треков со звёздами на сервере не отмечены как любимые в приложении. Звёзды будут удалены с сервера.</item>
+        <item quantity="other">%1$d трека со звёздами на сервере не отмечены как любимые в приложении. Звёзды будут удалены с сервера.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Удалить %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Назад</string>
+    <string name="navidrome_favorites_link_footer">Синхронизируются только треки, не альбомы и не исполнители. Отключить это можно в любой момент в панели Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">Продолжить</string>
+    <string name="navidrome_favorites_link_decline">Не синхронизировать</string>
+    <string name="navidrome_favorites_link_cancel">Отмена</string>
+    <string name="navidrome_favorites_setting_title">Синхронизировать любимые треки</string>
+    <string name="navidrome_favorites_setting_subtitle">Двусторонняя синхронизация любимых треков со звёздами на сервере</string>
+</resources>

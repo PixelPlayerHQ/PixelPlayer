@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">تراجع</string>
+    <string name="eq_editor_reset_curve">إعادة تعيين المنحنى</string>
+    <string name="eq_editor_reset_band">إعادة التعيين إلى 0 ديسيبل</string>
+    <string name="eq_editor_compare">اضغط مطولاً للمقارنة</string>
+    <string name="eq_editor_comparing">الأصلي</string>
+    <string name="eq_editor_compare_state_original">التشغيل بدون تأثيرات</string>
+    <string name="eq_editor_compare_state_adjusted">التشغيل مع التأثيرات</string>
+    <string name="eq_preset_name_taken">يوجد إعداد مسبق بهذا الاسم بالفعل</string>
+</resources>

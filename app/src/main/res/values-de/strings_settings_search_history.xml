@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">Letzte Suchanfragen</string>
+    <string name="settings_search_clear_history">Leeren</string>
+    <string name="settings_search_remove_recent">\"%1$s\" aus den letzten Suchanfragen entfernen</string>
+    <string name="settings_search_suggestions_title">Probiere es mit</string>
+</resources>

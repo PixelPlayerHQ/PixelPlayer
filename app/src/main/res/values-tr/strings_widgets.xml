@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Şarkı sözleri</string>
+    <string name="widget_lyrics_desc">Oynat/duraklat düğmesiyle birlikte şu anki şarkı sözü satırı ve bir sonraki satır</string>
+    <string name="widget_lyrics_idle">Şarkı sözlerini burada görmek için bir şarkı oynatın</string>
+    <string name="widget_lyrics_none">Bu şarkının sözleri yok</string>
+    <string name="widget_lyrics_preview_line">Şu anda duyduğunuz satır</string>
+    <string name="widget_lyrics_preview_next_line">ve bir sonraki satır</string>
+    <string name="widget_pill_label">Şimdi çalan kapsülü</string>
+    <string name="widget_pill_wide_label">Şimdi çalan kapsülü (geniş)</string>
+    <string name="widget_pill_desc">Kapsül içinde albüm kapağı, başlık ve oynat düğmesi</string>
+    <string name="widget_pill_wide_desc">Geniş kapsül içinde albüm kapağı, başlık, sanatçı ve oynat düğmesi</string>
+</resources>

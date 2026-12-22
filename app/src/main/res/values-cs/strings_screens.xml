@@ -151,7 +151,7 @@
     <string name="mashup_cd_play_pause">Přehrát / pozastavit</string>
     <string name="cd_song_cover">Obal skladby</string>
     <string name="crash_report_title">Něco se pokazilo</string>
-    <string name="crash_report_subtitle">Při posledním použití aplikace došlo k chybě. Sdílením hlášení nám ji pomůžete opravit.</string>
+    <string name="crash_report_subtitle">Aplikace při posledním použití spadla. Pomozte nám to opravit sdílením hlášení o pádu.</string>
     <string name="crash_report_date_line">Datum: %1$s</string>
     <string name="crash_report_error_label">Chyba:</string>
     <string name="crash_report_stack_preview_label">Trasování zásobníku (náhled):</string>
@@ -218,7 +218,7 @@
     <string name="cd_open_telegram_profile">Otevřít profil na Telegramu</string>
     <string name="cd_contributor_avatar">Profilový obrázek: %1$s</string>
     <string name="cd_contributor_icon">Ikona: %1$s</string>
-    <string name="dash_playlists_synced_count">Synchronizováno playlistů: %1$d</string>
+    <string name="dash_playlists_synced_count">Synchronizované playlisty: %1$d</string>
     <string name="dash_title_playlists">Playlisty</string>
     <string name="dash_library_playlist_title">Knihovna</string>
     <string name="dash_action_sync">Synchronizovat</string>
@@ -226,7 +226,7 @@
     <string name="dash_playlists_empty_hint_subsonic">Klepnutím na Synchronizovat načtete své playlisty</string>
     <string name="dash_playlists_empty_hint_jellyfin">Klepnutím na Synchronizovat načtete své playlisty z Jellyfinu</string>
     <string name="dash_quick_actions">Rychlé akce</string>
-    <string name="dash_quick_actions_subsonic_subtitle">Spravujte servery Navidrome, Airsonic a další servery kompatibilní se Subsonic.</string>
+    <string name="dash_quick_actions_subsonic_subtitle">Spravujte servery Navidrome, Airsonic a další servery kompatibilní se Subsonicem.</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Spravujte připojení k serveru Jellyfin.</string>
     <string name="dash_libraries_title">Knihovny</string>
     <string name="dash_libraries_all">Všechny knihovny</string>
@@ -261,9 +261,16 @@
     <string name="cd_genre_illustration">Ilustrace žánru</string>
     <string name="dash_last_synced_format">Poslední synchronizace: %1$s</string>
     <string name="dash_jellyfin_sync_favorites_title">Synchronizovat oblíbené</string>
-    <string name="dash_jellyfin_sync_favorites_subtitle">Obousměrná synchronizace oblíbených skladeb s Jellyfin</string>
-    <string name="dash_jellyfin_sync_favorites_synced">Oblíbené synchronizovány s Jellyfin</string>
-    <string name="dash_jellyfin_sync_favorites_failed">Nepodařilo se synchronizovat oblíbené s Jellyfin</string>
+    <string name="dash_jellyfin_sync_favorites_subtitle">Obousměrná synchronizace oblíbených skladeb s Jellyfinem</string>
+    <string name="dash_jellyfin_sync_favorites_synced">Oblíbené synchronizovány s Jellyfinem</string>
+    <string name="dash_jellyfin_sync_favorites_failed">Nepodařilo se synchronizovat oblíbené s Jellyfinem</string>
     <string name="home_recently_added_title">Nedávno přidané</string>
     <string name="home_recently_added_play_cd">Přehrát nedávno přidané skladby</string>
+    <string name="setup_beta_symbol">β</string>
+    <string name="setup_beta_label">Beta</string>
+    <string name="album_detail_meta_line">%1$s · %2$s</string>
+    <string name="detail_hero_duration_minutes">%1$d min</string>
+    <string name="detail_hero_duration_hours">%1$d h %2$d min</string>
+    <string name="licenses_tab_data">Data</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
 </resources>

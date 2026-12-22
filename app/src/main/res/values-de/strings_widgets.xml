@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Lyrics</string>
+    <string name="widget_lyrics_desc">Die aktuelle Liedtextzeile und die nächste, mit Wiedergabe/Pause</string>
+    <string name="widget_lyrics_idle">Spiele einen Song ab, um hier seine Lyrics zu sehen</string>
+    <string name="widget_lyrics_none">Keine Lyrics für diesen Song</string>
+    <string name="widget_lyrics_preview_line">Die Zeile, die du gerade hörst</string>
+    <string name="widget_lyrics_preview_next_line">und die nächste Zeile</string>
+    <string name="widget_pill_label">Now-Playing-Pille</string>
+    <string name="widget_pill_wide_label">Now-Playing-Pille (breit)</string>
+    <string name="widget_pill_desc">Cover, Titel und Wiedergabetaste in einer Pille</string>
+    <string name="widget_pill_wide_desc">Cover, Titel, Künstler und Wiedergabetaste in einer breiten Pille</string>
+</resources>

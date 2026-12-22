@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Предпросмотр</string>
+    <string name="settings_lyrics_preview_title">Живой предпросмотр</string>
+    <string name="settings_lyrics_preview_subtitle">Смотрите, как выглядит текст песни, пока вы его настраиваете.</string>
+    <string name="settings_lyrics_preview_ambient_label">Следующая строка</string>
+    <string name="settings_lyrics_preview_focused_label">Текущая строка</string>
+    <string name="settings_lyrics_preview_ambient">Тихая строка в ожидании своего момента</string>
+    <string name="settings_lyrics_preview_focused">Слова подсвечиваются под музыку</string>
+</resources>

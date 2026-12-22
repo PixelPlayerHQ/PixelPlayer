@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">Opakované prehrávanie frontu</string>
+    <string name="settings_circular_queue_subtitle">Po skončení frontu pokračuje od prvej skladby</string>
+</resources>

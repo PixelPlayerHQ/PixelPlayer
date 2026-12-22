@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">Pencarian terbaru</string>
+    <string name="settings_search_clear_history">Bersihkan</string>
+    <string name="settings_search_remove_recent">Hapus \"%1$s\" dari pencarian terbaru</string>
+    <string name="settings_search_suggestions_title">Coba cari</string>
+</resources>

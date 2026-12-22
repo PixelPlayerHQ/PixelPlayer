@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">队列循环播放</string>
+    <string name="settings_circular_queue_subtitle">队列播放到末尾后，从第一首歌继续播放</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">最近搜索</string>
+    <string name="settings_search_clear_history">清除</string>
+    <string name="settings_search_remove_recent">从最近搜索中移除“%1$s”</string>
+    <string name="settings_search_suggestions_title">试试搜索</string>
+</resources>

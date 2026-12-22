@@ -3,7 +3,7 @@
     <string name="lyrics_highlight_style_title">Sorotan kata</string>
     <string name="lyrics_highlight_style_subtitle">Cara lirik tersinkron per kata menyala saat dinyanyikan</string>
     <string name="lyrics_highlight_style_wipe">Sapuan gradien</string>
-    <string name="lyrics_highlight_style_wipe_desc">Tepi lembut meluncur di setiap kata saat dinyanyikan</string>
+    <string name="lyrics_highlight_style_wipe_desc">Tepi lembut meluncur melintasi setiap kata saat dinyanyikan</string>
     <string name="lyrics_highlight_style_fade">Memudar</string>
     <string name="lyrics_highlight_style_fade_desc">Setiap suku kata muncul perlahan saat dinyanyikan</string>
     <string name="lyrics_highlight_style_classic">Instan</string>

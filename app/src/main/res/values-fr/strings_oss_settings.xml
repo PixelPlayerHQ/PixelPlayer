@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Appui sur un titre</string>
+    <string name="setcat_song_tap_action_description">Ce que fait un appui sur un titre dans une liste lorsqu\'un autre titre est en cours de lecture ou en pause.</string>
+    <string name="setcat_song_tap_action_play_now">Lire maintenant</string>
+    <string name="setcat_song_tap_action_play_now_description">Remplace la file d\'attente et lit le titre immédiatement.</string>
+    <string name="setcat_song_tap_action_ask">Me demander</string>
+    <string name="setcat_song_tap_action_ask_description">Affiche les trois choix à chaque appui sur un titre.</string>
+    <string name="mix_exclude_song">Exclure du Mix</string>
+    <string name="mix_include_song">Inclure dans le Mix</string>
+    <string name="mix_exclude_album">Exclure l\'album du Mix</string>
+    <string name="mix_include_album">Inclure l\'album dans le Mix</string>
+    <string name="tile_play_music">Lire de la musique</string>
+    <string name="setcat_bluetooth_autoplay_title">Lecture auto Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Commence à lire de la musique lorsqu\'un appareil audio Bluetooth se connecte.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Action de lecture auto Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Que lire à la connexion</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Reprendre la dernière file</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Tout lire en aléatoire</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist indisponible (reprend la dernière file)</string>
+    <string name="setcat_qs_tile_section">Tuile Paramètres rapides</string>
+    <string name="setcat_qs_tile_source_title">Ce que lance la tuile Lire de la musique</string>
+    <string name="setcat_qs_tile_hint">Ajoutez la tuile « Lire de la musique » depuis le menu de modification des Paramètres rapides. Appuyez pour lire, appuyez à nouveau pour mettre en pause.</string>
+</resources>

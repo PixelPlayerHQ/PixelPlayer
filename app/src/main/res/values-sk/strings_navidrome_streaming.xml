@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Kvalita streamovania</string>
+    <string name="navidrome_streaming_search_subtitle">Prekódovanie Navidrome / Subsonic pri Wi-Fi, mobilných dátach a sťahovaní</string>
+    <string name="navidrome_streaming_card_summary">Bez limitu: %1$s · S limitom: %2$s</string>
+    <string name="navidrome_streaming_note">Zmeny vrátane prepnutia siete sa prejavia od nasledujúcej skladby.</string>
+    <string name="navidrome_streaming_no_transcoding">Tento server neprekódava, takže skladby sa vždy streamujú ako pôvodné súbory.</string>
+    <string name="navidrome_streaming_unmetered_section">Siete bez limitu</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi a ďalšie siete bez dátového limitu</string>
+    <string name="navidrome_streaming_metered_section">Siete s limitom</string>
+    <string name="navidrome_streaming_metered_desc">Mobilné dáta, hotspoty a každá sieť, ktorú Android označí ako účtovanú</string>
+    <string name="navidrome_streaming_download_section">Offline sťahovanie</string>
+    <string name="navidrome_streaming_download_desc">Skladby, ktoré uložíte na offline počúvanie</string>
+    <string name="navidrome_streaming_format_title">Formát</string>
+    <string name="navidrome_streaming_bitrate_title">Bitová rýchlosť</string>
+    <string name="navidrome_streaming_bitrate_desc">Najvyššia hodnota, ktorú server odosiela; nižšia šetrí dáta</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">Pôvodný</string>
+    <string name="navidrome_streaming_format_original_desc">Súbor tak, ako je uložený. Prekódovanie nastavené pre PixelPlayer na serveri sa stále uplatní.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Najmenšie pri danej kvalite</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Funguje s každým serverom, ktorý prekódava</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Dobrá kvalita pri stredných bitových rýchlostiach</string>
+    <string name="navidrome_streaming_format_unsupported">Tento server ho neponúka</string>
+</resources>

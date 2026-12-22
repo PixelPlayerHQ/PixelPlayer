@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_action_eq_preset">Preajuste del ecualizador</string>
+    <string name="playlist_eq_hint">Se aplica en lugar de los ajustes de tu ecualizador mientras se reproduce esta lista.</string>
+    <string name="playlist_eq_none">Ninguno</string>
+    <string name="eq_playlist_preset_active">Preajuste de la lista: %1$s</string>
+    <string name="eq_playlist_preset_explanation">Este preajuste se aplica en lugar de tu ecualizador mientras se reproduce la lista. Si cambias el ecualizador aquí, volverás a tus propios ajustes.</string>
+    <string name="eq_playlist_preset_suspended_explanation">Se están usando tus propios ajustes. La lista conserva su preajuste para la próxima vez.</string>
+    <string name="eq_playlist_preset_use_personal">Usar mis ajustes</string>
+    <string name="eq_playlist_preset_resume">Usar preajuste de la lista</string>
+</resources>

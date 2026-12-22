@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">Karta ke sdílení</string>
+    <string name="share_card_cd_close">Zavřít</string>
+    <string name="share_card_cd_next_theme">Další motiv</string>
+    <string name="share_card_cd_randomize">Náhodně</string>
+    <string name="share_card_cd_save">Uložit do galerie</string>
+    <string name="share_card_cd_share">Sdílet obrázek</string>
+    <string name="share_card_chooser_title">Sdílet kartu</string>
+    <string name="share_card_saved">Uloženo do Pictures/PixelPlayer</string>
+    <string name="share_card_save_failed">Obrázek se nepodařilo uložit</string>
+    <string name="share_card_share_failed">Obrázek se nepodařilo sdílet</string>
+    <string name="share_card_preview_description">Náhled karty ke sdílení</string>
+    <string name="share_card_option_cover">Obal</string>
+    <string name="share_card_option_title_artist">Název a interpret</string>
+    <string name="share_card_tone_light">Světlý</string>
+    <string name="share_card_tone_dark">Tmavý</string>
+    <string name="share_card_aspect_story">Příběh</string>
+    <string name="share_card_aspect_portrait">Na výšku</string>
+    <string name="share_card_aspect_square">Čtverec</string>
+    <string name="share_card_theme_artwork">Obal</string>
+    <string name="share_card_theme_minimal">Citát</string>
+    <string name="share_card_theme_poster">Plakát</string>
+    <string name="share_card_theme_polaroid">Polaroid</string>
+    <string name="share_card_theme_block">Barevný blok</string>
+    <string name="share_card_theme_receipt">Účtenka</string>
+    <string name="share_card_now_playing">Právě hraje</string>
+    <string name="share_card_song_pick">Poslechněte si</string>
+    <string name="share_card_my_listening">Můj poslech</string>
+    <string name="share_card_top_songs">Nejčastější skladby</string>
+    <string name="share_card_top_artists">Nejčastější interpreti</string>
+    <string name="share_card_total_time">Celkový čas</string>
+    <string name="share_card_plays">Přehrání</string>
+    <string name="share_card_unique_songs">Skladby</string>
+    <string name="share_card_receipt_lyrics">Text skladby</string>
+    <string name="share_card_receipt_date">Datum</string>
+    <string name="share_card_receipt_thanks">Děkujeme za poslech</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="one">%d přehrání</item>
+        <item quantity="few">%d přehrání</item>
+        <item quantity="many">%d přehrání</item>
+        <item quantity="other">%d přehrání</item>
+    </plurals>
+    <string name="lyrics_share_as_image">Sdílet text jako obrázek</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="one">%1$d z %2$d řádku</item>
+        <item quantity="few">%1$d z %2$d řádků</item>
+        <item quantity="many">%1$d z %2$d řádku</item>
+        <item quantity="other">%1$d z %2$d řádků</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="one">Sdílet můžete až %1$d řádek</item>
+        <item quantity="few">Sdílet můžete až %1$d řádky</item>
+        <item quantity="many">Sdílet můžete až %1$d řádku</item>
+        <item quantity="other">Sdílet můžete až %1$d řádků</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">Klepnutím na řádky je vyberte</string>
+    <string name="lyrics_share_cd_exit_selection">Ukončit výběr řádků</string>
+    <string name="song_share_card_action">Sdílet jako obrázek</string>
+    <string name="stats_share_card_cd">Sdílet účtenku poslechu</string>
+</resources>

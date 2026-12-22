@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Расширенное аудио</string>
+    <string name="advanced_audio_entry_subtitle">Параметрический эквалайзер, коррекция наушников, кроссфид и ночной режим</string>
+    <string name="headphone_correction_title">Коррекция наушников</string>
+    <string name="headphone_correction_subtitle">Настройте звук наушников под нейтральный эталон с помощью профилей AutoEq</string>
+    <string name="headphone_correction_none">Наушники не выбраны</string>
+    <string name="headphone_correction_pick_hint">Найдите свои наушники ниже и нажмите на них, чтобы применить коррекцию.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Предусилитель %1$s · %2$d фильтр</item>
+        <item quantity="few">Предусилитель %1$s · %2$d фильтра</item>
+        <item quantity="many">Предусилитель %1$s · %2$d фильтров</item>
+        <item quantity="other">Предусилитель %1$s · %2$d фильтра</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Использовать коррекцию наушников</string>
+    <string name="headphone_correction_on">Коррекция включена</string>
+    <string name="headphone_correction_off">Коррекция выключена</string>
+    <string name="headphone_correction_search_hint">Поиск наушников</string>
+    <string name="headphone_correction_clear_search_cd">Очистить поиск</string>
+    <string name="headphone_correction_recommended">Рекомендуемые</string>
+    <string name="headphone_correction_selected_cd">Выбрано</string>
+    <string name="headphone_correction_no_results">Нет наушников по запросу «%1$s»</string>
+    <string name="headphone_correction_load_failed">Не удалось загрузить список наушников</string>
+    <string name="headphone_correction_attribution">Профили коррекции из AutoEq от Jaakko Pasanen (лицензия MIT), измерения oratory1990, crinacle, Rtings и других. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">Параметрический эквалайзер</string>
+    <string name="parametric_eq_subtitle">Ваши собственные фильтры поверх графического эквалайзера</string>
+    <string name="parametric_eq_preamp">Предусилитель</string>
+    <string name="parametric_eq_add_filter">Добавить фильтр</string>
+    <string name="parametric_eq_reset">Сбросить</string>
+    <string name="parametric_eq_empty">Фильтров пока нет. Добавьте фильтр, чтобы настроить диапазон частот.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Фильтр %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Удалить фильтр</string>
+    <string name="parametric_eq_done">Готово</string>
+    <string name="parametric_eq_type_peaking">Пик</string>
+    <string name="parametric_eq_type_low_shelf">Низкая полка</string>
+    <string name="parametric_eq_type_high_shelf">Высокая полка</string>
+    <string name="parametric_eq_frequency">Частота</string>
+    <string name="parametric_eq_gain">Усиление</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Кривая АЧХ параметрического эквалайзера</string>
+    <string name="audio_value_db">%1$s дБ</string>
+    <string name="audio_value_hz">%1$s Гц</string>
+    <string name="audio_value_khz">%1$s кГц</string>
+    <string name="crossfeed_title">Кроссфид</string>
+    <string name="crossfeed_subtitle">Подмешивает часть каждого канала в другое ухо, как колонки в комнате. Смягчает резкое стерео в наушниках.</string>
+    <string name="crossfeed_level_light">Лёгкий</string>
+    <string name="crossfeed_level_medium">Средний</string>
+    <string name="crossfeed_level_strong">Сильный</string>
+    <string name="night_mode_title">Ночной режим</string>
+    <string name="night_mode_subtitle">Выравнивает громкие и тихие места, чтобы слушать тихо и не крутить постоянно громкость</string>
+    <string name="night_mode_light">Лёгкий</string>
+    <string name="night_mode_medium">Средний</string>
+    <string name="night_mode_strong">Сильный</string>
+</resources>

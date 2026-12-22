@@ -2,7 +2,7 @@
 <resources>
     <string name="collage_settings_title">Estilo del collage</string>
     <string name="collage_settings_styles_section">Estilo</string>
-    <string name="collage_settings_styles_summary">La disposición de las formas en el collage de Tu mezcla.</string>
+    <string name="collage_settings_styles_summary">La disposición de las formas en el collage de Tu Mix.</string>
     <string name="collage_settings_motion_section">Movimiento</string>
     <string name="collage_settings_spacing_section">Separación</string>
     <string name="collage_settings_options_section">Opciones</string>

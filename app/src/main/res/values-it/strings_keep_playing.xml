@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">Riproduzione continua</string>
+    <string name="settings_keep_playing_subtitle">Quando la coda sta per finire, aggiungi brani simili. Per i brani da Navidrome / Subsonic vengono usati i suggerimenti del server.</string>
+    <string name="keep_playing_added_label">Aggiunto da Riproduzione continua</string>
+    <string name="keep_playing_clear_action">Cancella i brani di Riproduzione continua</string>
+    <string name="keep_playing_start_radio">Avvia radio</string>
+    <string name="keep_playing_radio_queue_name">Radio %1$s</string>
+</resources>

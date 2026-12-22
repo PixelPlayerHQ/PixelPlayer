@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">셔플 모드</string>
+    <string name="shuffle_mode_current_queue">현재 대기열</string>
+    <string name="shuffle_mode_library">전체 라이브러리</string>
+    <string name="shuffle_mode_current_queue_description">현재 대기열의 곡을 섞습니다. 재생 중인 곡이 맨 앞으로 이동합니다.</string>
+    <string name="shuffle_mode_library_description">이 곡을 계속 재생하면서 전체 음악 라이브러리를 섞습니다.</string>
+    <string name="shuffle_mode_search_description">현재 대기열과 전체 음악 라이브러리 중에서 선택합니다</string>
+    <string name="shuffle_mode_note">다음에 셔플을 켤 때 적용됩니다.</string>
+    <string name="shuffle_mode_library_queue_name">모든 곡</string>
+    <string name="shuffle_mode_preview">작동 방식 보기</string>
+    <string name="shuffle_mode_before">원래 순서</string>
+    <string name="shuffle_mode_after">셔플 후</string>
+    <string name="shuffle_mode_keeps_playing">현재 곡은 계속 재생됩니다</string>
+    <string name="shuffle_mode_replay">예시 다시 보기</string>
+    <string name="shuffle_mode_library_preview_description">대기열이 전체 라이브러리로 바뀝니다. 재생 중인 곡이 맨 앞으로 이동하고 나머지 곡이 무작위 순서로 이어집니다.</string>
+    <string name="shuffle_mode_current_queue_preview_description">재생 중인 곡이 맨 앞으로 이동합니다. 대기열의 다른 곡이 무작위 순서로 이어집니다.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="other">대기열에 %1$d곡이 있습니다. 라이브러리의 나머지 곡은 포함되지 않습니다.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="other">같은 %1$d곡이 새로운 순서로 재생 중인 곡 바로 뒤에 이어집니다.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="other">%1$d곡 전체가 섞여 재생 중인 곡 바로 뒤에 이어집니다.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">%1$s 적용 중</string>
+    <string name="shuffle_mode_preview_apply_current_queue">대기열만 섞입니다. 재생 중인 곡이 맨 앞으로 이동합니다.</string>
+    <string name="shuffle_mode_preview_apply_library">전체 라이브러리가 대기열에 추가되고 재생 중인 곡이 맨 앞으로 이동합니다.</string>
+    <string name="playback_speed_current_song_only">이 곡에만 적용</string>
+    <string name="playback_speed_current_song_only_description">다른 곡은 평소 속도로 재생됩니다.</string>
+    <string name="search_continuous_playback">검색에서 연속 재생</string>
+    <string name="search_continuous_playback_description">검색 결과를 재생하면 일치하는 곡 다음에 라이브러리의 나머지 곡을 이어서 재생합니다.</string>
+    <string name="search_continuous_playback_unavailable">라이브러리의 나머지 곡을 불러오지 못했습니다. 검색 결과만 재생합니다.</string>
+</resources>

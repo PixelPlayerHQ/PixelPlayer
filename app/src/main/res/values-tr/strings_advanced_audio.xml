@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Gelişmiş ses</string>
+    <string name="advanced_audio_entry_subtitle">Parametrik EQ, kulaklık düzeltme, çapraz besleme ve gece modu</string>
+    <string name="headphone_correction_title">Kulaklık düzeltme</string>
+    <string name="headphone_correction_subtitle">AutoEq profilleriyle kulaklıklarınızı nötr bir referansa yaklaştırın</string>
+    <string name="headphone_correction_none">Kulaklık seçilmedi</string>
+    <string name="headphone_correction_pick_hint">Aşağıda kulaklığınızı arayın ve düzeltmesini uygulamak için dokunun.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Ön yükseltici %1$s · %2$d filtre</item>
+        <item quantity="other">Ön yükseltici %1$s · %2$d filtre</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Kulaklık düzeltmesini kullan</string>
+    <string name="headphone_correction_on">Düzeltme açık</string>
+    <string name="headphone_correction_off">Düzeltme kapalı</string>
+    <string name="headphone_correction_search_hint">Kulaklık ara</string>
+    <string name="headphone_correction_clear_search_cd">Aramayı temizle</string>
+    <string name="headphone_correction_recommended">Önerilen</string>
+    <string name="headphone_correction_selected_cd">Seçili</string>
+    <string name="headphone_correction_no_results">“%1$s” ile eşleşen kulaklık yok</string>
+    <string name="headphone_correction_load_failed">Kulaklık listesi yüklenemedi</string>
+    <string name="headphone_correction_attribution">Düzeltme profilleri Jaakko Pasanen\'in AutoEq projesinden (MIT Lisansı) alınmıştır; ölçümler oratory1990, crinacle, Rtings ve diğerleri tarafından yapılmıştır. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">Parametrik EQ</string>
+    <string name="parametric_eq_subtitle">Grafik ekolayzerin üzerine kendi filtreleriniz</string>
+    <string name="parametric_eq_preamp">Ön yükseltici</string>
+    <string name="parametric_eq_add_filter">Filtre ekle</string>
+    <string name="parametric_eq_reset">Sıfırla</string>
+    <string name="parametric_eq_empty">Henüz filtre yok. Bir frekans aralığını şekillendirmek için filtre ekleyin.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filtre %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Filtreyi sil</string>
+    <string name="parametric_eq_done">Tamam</string>
+    <string name="parametric_eq_type_peaking">Tepe</string>
+    <string name="parametric_eq_type_low_shelf">Alt raf</string>
+    <string name="parametric_eq_type_high_shelf">Üst raf</string>
+    <string name="parametric_eq_frequency">Frekans</string>
+    <string name="parametric_eq_gain">Kazanç</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Parametrik EQ yanıt eğrisi</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Çapraz besleme</string>
+    <string name="crossfeed_subtitle">Bir odadaki hoparlörler gibi her kanalın bir kısmını diğer kulağa da karıştırır. Kulaklıkta sert panlanmış stereoyu yumuşatır.</string>
+    <string name="crossfeed_level_light">Hafif</string>
+    <string name="crossfeed_level_medium">Orta</string>
+    <string name="crossfeed_level_strong">Güçlü</string>
+    <string name="night_mode_title">Gece modu</string>
+    <string name="night_mode_subtitle">Yüksek ve alçak bölümleri dengeler; ses düğmesiyle uğraşmadan düşük seste dinleyebilirsiniz</string>
+    <string name="night_mode_light">Hafif</string>
+    <string name="night_mode_medium">Orta</string>
+    <string name="night_mode_strong">Güçlü</string>
+</resources>

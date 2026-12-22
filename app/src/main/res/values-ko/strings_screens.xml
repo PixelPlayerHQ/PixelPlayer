@@ -27,7 +27,7 @@
     <string name="about_project_subtitle">소스 코드, 릴리스, 커뮤니티로 이어지는 링크입니다.</string>
     <string name="about_project_title">프로젝트</string>
     <string name="about_signal_community_first">커뮤니티 중심</string>
-    <string name="about_signal_material3">Material 3 디자인</string>
+    <string name="about_signal_material3">Material 3 Expressive</string>
     <string name="about_signal_open_source">오픈 소스</string>
     <string name="about_support_body">FOSS 버전이 계속 관리되고, 검토되고, 실제 Android 기기에서 테스트될 수 있도록 도와주세요.</string>
     <string name="about_support_chip_ci">CI 및 릴리스</string>
@@ -112,7 +112,7 @@
     <string name="crash_report_error_label">오류:</string>
     <string name="crash_report_share_chooser">크래시 보고서 공유</string>
     <string name="crash_report_stack_preview_label">스택 트레이스 (미리보기):</string>
-    <string name="crash_report_subtitle">지난 세션 중에 앱이 종료되었습니다. 문제 해결을 위해 크래시 보고서를 공유해 주세요.</string>
+    <string name="crash_report_subtitle">지난 세션 중에 앱이 비정상 종료되었습니다. 문제 해결을 위해 크래시 보고서를 공유해 주세요.</string>
     <string name="crash_report_title">문제가 발생했습니다</string>
     <string name="customize_corner_radius">모서리 반경 사용자 지정</string>
     <string name="dash_action_disconnect">연결 해제</string>
@@ -124,7 +124,7 @@
     <string name="dash_libraries_change">변경</string>
     <string name="dash_libraries_folder_subtitle">다음 라이브러리 동기화에 이 라이브러리를 포함합니다</string>
     <string name="dash_libraries_load_failed">라이브러리를 불러올 수 없어 전체를 동기화합니다</string>
-    <string name="dash_libraries_more_count">+%1$d개 더 보기</string>
+    <string name="dash_libraries_more_count">+%1$d개 더</string>
     <string name="dash_libraries_not_music">음악 라이브러리가 아님</string>
     <string name="dash_libraries_selected_count">%2$d개 중 %1$d개 선택됨</string>
     <string name="dash_libraries_sheet_subtitle">메인 라이브러리를 동기화할 때 포함할 서버 라이브러리를 선택하세요.</string>
@@ -173,7 +173,7 @@
     <string name="restore_selected">선택 항목 복구</string>
     <string name="restoring">복구 중</string>
     <string name="screen_about">정보</string>
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">\"%1$s\"에 대한 결과가 없습니다</string>
     <string name="search_no_results_found">검색 결과가 없습니다.</string>
     <string name="search_nothing_found">검색 결과가 없습니다</string>
@@ -192,7 +192,7 @@
     <string name="setup_checking_backup">백업 패키지 확인 중…</string>
     <string name="setup_choose_folders_ignore">무시할 폴더 선택</string>
     <string name="setup_compact_mode">컴팩트 모드</string>
-    <string name="setup_compact_mode_pill_hint">최소 알약 내비게이션 사용 중</string>
+    <string name="setup_compact_mode_pill_hint">미니멀한 알약형 내비게이션 사용 중</string>
     <string name="setup_compact_mode_tab_hint">표준 탭 행 사용 중</string>
     <string name="setup_enable_notifications">알림 활성화</string>
     <string name="setup_excluded_folders_description">기본적으로 모든 폴더가 스캔됩니다. 라이브러리 구축 시 무시할 위치를 선택하세요.</string>

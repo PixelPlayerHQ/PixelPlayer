@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">¿Sincronizar tus canciones favoritas con Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer puede mantener sincronizadas tus canciones favoritas y las estrellas en %1$s, en ambos sentidos. Elige cómo combinarlas la primera vez.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer puede mantener sincronizadas tus canciones favoritas y las estrellas de tu servidor, en ambos sentidos. Elige cómo combinarlas la primera vez.</string>
+    <string name="navidrome_favorites_mode_merge_title">Fusionar ambos</string>
+    <string name="navidrome_favorites_mode_merge_body">Las canciones que marques como favoritas en la app recibirán una estrella en el servidor, y las que tengan estrella en el servidor pasarán a ser favoritas en la app. No se quita nada.</string>
+    <string name="navidrome_favorites_mode_server_title">Usar las estrellas del servidor</string>
+    <string name="navidrome_favorites_mode_server_body">Las canciones favoritas de este servidor coincidirán con sus estrellas. Las favoritas de la app que no tengan estrella en el servidor se quitarán.</string>
+    <string name="navidrome_favorites_mode_app_title">Conservar las favoritas de la app</string>
+    <string name="navidrome_favorites_mode_app_body">El servidor se adaptará a tus favoritas de la app. Las estrellas de las canciones que no hayas marcado como favoritas en la app se quitarán del servidor.</string>
+    <string name="navidrome_favorites_counts_merge">App: +%1$d · Servidor: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">App: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Servidor: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Comprobando tus canciones favoritas y estrellas…</string>
+    <string name="navidrome_favorites_counts_library_pending">Las canciones de este servidor aún se están añadiendo a tu biblioteca. Tu elección se aplicará cuando termine.</string>
+    <string name="navidrome_favorites_counts_failed">No se pudo conectar con el servidor para contar los cambios. Tu elección se aplicará en la próxima sincronización.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">No has marcado como favorita ninguna canción de este servidor en la app, así que esto solo quitaría estrellas.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Disponible cuando se puedan contar los cambios.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">¿Quitar %1$d canción de tus favoritas en la app?</item>
+        <item quantity="many">¿Quitar %1$d canciones de tus favoritas en la app?</item>
+        <item quantity="other">¿Quitar %1$d canciones de tus favoritas en la app?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d canción que marcaste como favorita en la app no tiene estrella en el servidor. Se quitará de tus favoritas en PixelPlayer.</item>
+        <item quantity="many">%1$d canciones que marcaste como favoritas en la app no tienen estrella en el servidor. Se quitarán de tus favoritas en PixelPlayer.</item>
+        <item quantity="other">%1$d canciones que marcaste como favoritas en la app no tienen estrella en el servidor. Se quitarán de tus favoritas en PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">¿Quitar %1$d estrella del servidor?</item>
+        <item quantity="many">¿Quitar %1$d estrellas del servidor?</item>
+        <item quantity="other">¿Quitar %1$d estrellas del servidor?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d canción con estrella en el servidor no está marcada como favorita en la app. Se quitará su estrella del servidor.</item>
+        <item quantity="many">%1$d canciones con estrella en el servidor no están marcadas como favoritas en la app. Se quitarán sus estrellas del servidor.</item>
+        <item quantity="other">%1$d canciones con estrella en el servidor no están marcadas como favoritas en la app. Se quitarán sus estrellas del servidor.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Quitar %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Atrás</string>
+    <string name="navidrome_favorites_link_footer">Solo se sincronizan canciones, no álbumes ni artistas. Puedes desactivarlo cuando quieras en el panel de Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">Continuar</string>
+    <string name="navidrome_favorites_link_decline">No sincronizar</string>
+    <string name="navidrome_favorites_link_cancel">Cancelar</string>
+    <string name="navidrome_favorites_setting_title">Sincronizar canciones favoritas</string>
+    <string name="navidrome_favorites_setting_subtitle">Sincronización bidireccional de tus favoritas con las estrellas del servidor</string>
+</resources>

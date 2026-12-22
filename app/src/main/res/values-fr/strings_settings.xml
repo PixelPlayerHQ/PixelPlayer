@@ -37,7 +37,7 @@
     <string name="dialog_palette_progress_format">%1$d sur %2$d terminés</string>
     <string name="dialog_palette_regenerate_failed">Impossible de régénérer la palette pour %1$s</string>
     <string name="dialog_palette_regenerated">Palette régénérée pour %1$s</string>
-    <string name="dialog_rebuild_database_message">Cela reconstruira complètement votre bibliothèque musicale à partir de zéro. Toutes les paroles importées, les favoris et les métadonnées personnalisées seront perdus. Cette action ne peut pas être annulée.</string>
+    <string name="dialog_rebuild_database_message">Cela reconstruira les fichiers locaux à partir de MediaStore et supprimera les paroles importées locales, les favoris et les métadonnées personnalisées de ces chansons. Les chansons Navidrome et Jellyfin sont conservées. Cette action ne peut pas être annulée.</string>
     <string name="dialog_rebuild_database_title">Reconstruire la base de données ?</string>
     <string name="dialog_regenerate">Régénérer</string>
     <string name="dialog_regenerate_daily_mix_body">Cela supprimera le mix actuel et en générera un nouveau basé sur vos habitudes d\'écoute récentes.</string>
@@ -61,7 +61,7 @@
     <string name="label_off">Désactivé</string>
     <string name="label_on">Activé</string>
     <string name="palette_force_regenerate_subtitle">Sélectionnez une chanson pour effacer les données de thème en cache et régénérer tous les styles de palette à partir de la pochette.</string>
-    <string name="palette_force_regenerate_title">Forcer la régénération de la palette</string>
+    <string name="palette_force_regenerate_title">Forcer la régénération de la palette d\'album</string>
     <string name="palette_regenerating_progress">Régénération de la palette…</string>
     <string name="rebuild">Reconstruire</string>
     <string name="search_no_songs_match">Aucune chanson ne correspond à votre recherche.</string>
@@ -72,7 +72,7 @@
     <string name="setcat_album_art_palette_title">Style de palette de pochette</string>
     <string name="setcat_app_language_desc">Choisissez la langue utilisée dans l\'interface de l\'application.</string>
     <string name="setcat_app_language_label">Langue de l\'application</string>
-    <string name="setcat_app_navigation_section">Navigation application</string>
+    <string name="setcat_app_navigation_section">Navigation dans l\'application</string>
     <string name="setcat_app_theme_desc">Passer du mode clair au mode sombre, ou suivre l\'apparence du système.</string>
     <string name="setcat_theme_preset_label">Préréglage du thème</string>
     <string name="setcat_theme_preset_desc">Par défaut suit les couleurs de votre fond d\'écran. AMOLED utilise des surfaces noir pur et reste toujours sombre.</string>
@@ -113,7 +113,7 @@
     <string name="setcat_diagnostics">Diagnostics</string>
     <string name="setcat_excluded_directories_subtitle">Les dossiers listés ici seront ignorés lors de l\'analyse.</string>
     <string name="setcat_excluded_directories_title">Répertoires exclus</string>
-    <string name="setcat_experimental_subtitle">Expérimentations de chargement de l\'interface du lecteur.</string>
+    <string name="setcat_experimental_subtitle">Expérimentations et options de chargement de l\'interface du lecteur.</string>
     <string name="setcat_experimental_title">Expérimental</string>
     <string name="setcat_experiments">Expérimentations</string>
     <string name="setcat_export_backup_subtitle">%1$s Crée un fichier de sauvegarde .pxpl.</string>
@@ -149,11 +149,11 @@
     <string name="setcat_headphones_resume_subtitle">Si la lecture a été mise en pause car le casque a été retiré, elle reprendra automatiquement lors de sa reconnexion.</string>
     <string name="setcat_headphones_resume_title">Reprendre lors de la reconnexion du casque</string>
     <string name="setcat_home_collage">Pêle-mêle d\'accueil</string>
-    <string name="setcat_immersive_lyrics_subtitle">Masquer auto les contrôles et agrandir le texte.</string>
+    <string name="setcat_immersive_lyrics_subtitle">Masquer automatiquement les contrôles et agrandir le texte.</string>
     <string name="setcat_immersive_lyrics_title">Paroles immersives</string>
     <string name="setcat_import_backup_subtitle">Parcourir ou choisir parmi les sauvegardes récentes. Les données sélectionnées remplaceront les données actuelles.</string>
     <string name="setcat_import_backup_title">Importer une sauvegarde</string>
-    <string name="setcat_keep_playing_desc">Si désactivé, supprimer l\'application des récentes arrêtera la lecture.</string>
+    <string name="setcat_keep_playing_desc">Si désactivé, retirer l\'application des applications récentes arrêtera la lecture.</string>
     <string name="setcat_battery_optimization_title">Optimisation de la batterie</string>
     <string name="setcat_battery_optimization_subtitle">Désactiver l\'optimisation de la batterie pour éviter les interruptions de lecture.</string>
     <string name="setcat_toast_battery_already_disabled">L\'optimisation de la batterie est déjà désactivée</string>
@@ -163,7 +163,7 @@
     <string name="setcat_library_nav_compact_pill">Pastille compacte et grille</string>
     <string name="setcat_library_nav_tab_row">Barre d\'onglets (défaut)</string>
     <string name="setcat_library_navigation_desc">Choisissez comment passer d\'un onglet à l\'autre dans la bibliothèque.</string>
-    <string name="setcat_library_navigation_label">Navigation bibliothèque</string>
+    <string name="setcat_library_navigation_label">Navigation dans la bibliothèque</string>
     <string name="setcat_library_structure">Structure de la bibliothèque</string>
     <string name="setcat_lyrics_delay_3s">3s</string>
     <string name="setcat_lyrics_delay_4s">4s</string>
@@ -195,7 +195,7 @@
     <string name="setcat_audio_output_mode_direct">Sortie directe (expérimentale)</string>
     <string name="setcat_audio_output_mode_direct_description">Tente d’utiliser la même fréquence d’échantillonnage que le son sur la plupart des appareils afin d’éviter un rééchantillonnage inutile.</string>
     <string name="setcat_audio_output_mode_pcm_float">PCM flottant 32 bits</string>
-    <string name="setcat_audio_output_mode_pcm_float_description">Plus de marge de traitement pour le PCM haute résolution. Android peut encore le rééchantillonner ; cela ne garantit pas une sortie bit-perfect.</string>
+    <string name="setcat_audio_output_mode_pcm_float_description">Plus de marge de traitement pour le PCM haute résolution. Android peut encore le rééchantillonner ; ce n’est pas bit-perfect.</string>
     <string name="setcat_audio_output_mode_pcm_float_unsupported">Indisponible car cet appareil n’a pas pu initialiser un AudioTrack PCM_FLOAT.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb">USB bit-perfect (expérimental)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Envoie chaque piste sans modification à un DAC USB, à sa propre fréquence d’échantillonnage. Le téléphone et le DAC doivent prendre en charge la sortie USB bit-perfect, sinon le chemin normal est utilisé. Le volume est alors réglé par le DAC, et activer l’égaliseur modifie le signal.</string>
@@ -205,7 +205,7 @@
     <string name="setcat_player_gestures">Gestes du lecteur</string>
     <string name="setcat_player_theme_album_art">Pochette d\'album</string>
     <string name="setcat_player_theme_desc">Choisissez l\'apparence du lecteur flottant.</string>
-    <string name="setcat_player_theme_dynamic">Dynamique système</string>
+    <string name="setcat_player_theme_dynamic">Dynamique du système</string>
     <string name="setcat_player_theme_label">Thème du lecteur</string>
     <string name="setcat_queue_transitions">File d\'attente et transitions</string>
     <string name="setcat_regenerate_all">Tout régénérer</string>
@@ -227,8 +227,8 @@
     <string name="setcat_restore_backup_section">Restaurer une sauvegarde</string>
     <string name="setcat_select_export">Sélectionner et exporter</string>
     <string name="setcat_select_restore">Sélectionner et restaurer</string>
-    <string name="setcat_show_player_file_info_subtitle">Afficher le codec, le débit et le taux d\'échantillonnage dans la section progression.</string>
-    <string name="setcat_show_player_file_info_title">Infos fichier dans le lecteur</string>
+    <string name="setcat_show_player_file_info_subtitle">Afficher le codec, le débit et le taux d\'échantillonnage dans la section de progression du lecteur.</string>
+    <string name="setcat_show_player_file_info_title">Afficher les infos du fichier dans le lecteur</string>
     <string name="setcat_show_queue_history_subtitle">Afficher les chansons lues précédemment dans la file d\'attente.</string>
     <string name="setcat_show_queue_history_title">Afficher l\'historique de la file</string>
     <string name="setcat_smart_crossfade_subtitle">Adapte la durée du fondu enchaîné au tempo des chansons lorsque leurs tags BPM sont compatibles.</string>
@@ -248,7 +248,7 @@
     <string name="setcat_theme_dark">Thème sombre</string>
     <string name="setcat_theme_follow_system">Suivre le système</string>
     <string name="setcat_theme_light">Thème clair</string>
-    <string name="setcat_trigger_crash_subtitle">Simuler un crash pour tester le système de rapport.</string>
+    <string name="setcat_trigger_crash_subtitle">Simuler un crash pour tester le système de rapport de crash.</string>
     <string name="setcat_trigger_crash_title">Déclencher un crash de test</string>
     <string name="settings_accounts_row_subtitle">Gérer les services Navidrome et Jellyfin</string>
     <string name="settings_accounts_row_title">Comptes</string>
@@ -326,7 +326,7 @@
     <string name="updates_action_switch">Comment changer</string>
     <string name="updates_action_dismiss">Ignorer</string>
     <string name="updates_switch_dialog_title">Réinstallation requise</string>
-    <string name="updates_switch_dialog_body">Cet APK ne peut pas mettre à jour l’application installée. Créez et vérifiez une sauvegarde avant toute désinstallation.</string>
+    <string name="updates_switch_dialog_body">Cet APK ne peut pas mettre à jour l\'application installée. Enregistrez une sauvegarde avant de changer de version. Ne désinstallez qu\'après avoir vérifié votre sauvegarde.</string>
     <string name="updates_switch_step_backup">1. Créez une sauvegarde et enregistrez le fichier en dehors de l\'application.</string>
     <string name="updates_switch_step_download">2. Téléchargez l\'APK %1$s.</string>
     <string name="updates_switch_action_backup">Sauvegarder</string>
@@ -354,7 +354,7 @@
     <string name="setcat_autoplay_on_skip_subtitle">Lance automatiquement la lecture lorsque vous passez à une autre chanson pendant une pause.</string>
     <string name="playback_speed_description">La hauteur du son reste la même. S\'applique à tout ce que vous écoutez.</string>
     <string name="playback_speed_value">%1$s×</string>
-    <string name="playback_speed_state_description">%1$s fois</string>
+    <string name="playback_speed_state_description">Vitesse %1$s×</string>
     <string name="playback_speed_decrease">Diminuer la vitesse de lecture</string>
     <string name="playback_speed_increase">Augmenter la vitesse de lecture</string>
     <string name="playback_speed_presets">Préréglages</string>
@@ -364,4 +364,12 @@
     <string name="playback_speed_custom_supporting">De %1$s× à %2$s×, deux décimales maximum</string>
     <string name="playback_speed_custom_error">Saisissez une vitesse comprise entre %1$s× et %2$s×</string>
     <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="setcat_min_tracks_per_artist">Titres minimum par artiste</string>
+    <string name="setcat_system_font_title">Utiliser la police du système</string>
+    <string name="setcat_system_font_subtitle">Utiliser la police par défaut d\'Android au lieu de la police arrondie de PixelPlayer.</string>
+    <string name="setcat_interface_scale_title">Taille de l\'interface</string>
+    <string name="setcat_interface_scale_subtitle">Redimensionner l\'interface de l\'application sans modifier les paramètres d\'affichage d\'Android.</string>
+    <string name="setcat_interface_scale_percent">%1$d%%</string>
+    <string name="backup_warning_payload_too_large">La charge utile fait %1$d Mo, la validation de l\'aperçu a donc été ignorée pour éviter de manquer de mémoire.</string>
+    <string name="backup_warning_legacy_schema">Il s\'agit d\'une ancienne sauvegarde (v%1$d). Certains nouveaux modules peuvent ne pas être disponibles.</string>
 </resources>

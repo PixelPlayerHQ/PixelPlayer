@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Exporter la pochette</string>
+    <string name="edit_song_cover_art_exported">Pochette exportée</string>
+    <string name="edit_song_cover_art_export_failed">Impossible d\'exporter la pochette</string>
+    <string name="edit_song_no_cover_art_to_export">Aucune pochette à exporter</string>
+    <string name="oss_playlist_custom_color">Couleur personnalisée</string>
+    <string name="oss_playlist_custom_color_hue">Teinte</string>
+    <string name="oss_playlist_custom_color_saturation">Saturation</string>
+    <string name="oss_playlist_custom_color_brightness">Luminosité</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">Exporter l\'icône d\'application Material 3</string>
+    <string name="about_icon_export_title">Icône Material 3</string>
+    <string name="about_icon_export_subtitle">Exportez une icône haute résolution assortie à votre thème actuel.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Carré</string>
+    <string name="about_icon_export_shape_rounded">Arrondi</string>
+    <string name="about_icon_export_shape_circle">Cercle</string>
+    <string name="about_icon_export_palette_primary_container">Conteneur primaire</string>
+    <string name="about_icon_export_palette_primary">Primaire</string>
+    <string name="about_icon_export_palette_secondary">Secondaire</string>
+    <string name="about_icon_export_palette_tertiary">Tertiaire</string>
+    <string name="about_icon_export_palette_surface">Surface monochrome</string>
+    <string name="about_icon_export_action">Exporter</string>
+    <string name="cd_about_icon_export_save_as">Enregistrer l\'icône sous…</string>
+    <string name="cd_about_icon_export_share">Partager l\'icône</string>
+    <string name="cd_about_icon_export_preview">Aperçu de l\'icône d\'application Material 3</string>
+    <string name="about_icon_export_share_chooser">Partager l\'icône Material 3</string>
+    <string name="toast_about_icon_exported_gallery">Icône enregistrée dans Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">Icône exportée</string>
+    <string name="toast_about_icon_export_failed">Impossible d\'exporter l\'icône</string>
+</resources>

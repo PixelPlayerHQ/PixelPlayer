@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_section">Ícone do aplicativo</string>
+    <string name="app_icon_title">Ícone do aplicativo</string>
+    <string name="app_icon_subtitle">Escolha o ícone exibido na tela inicial. Alguns launchers demoram um pouco para atualizá-lo ou o movem de volta para a gaveta de aplicativos.</string>
+    <string name="app_icon_default">Padrão</string>
+    <string name="app_icon_monochrome">Monocromático</string>
+    <string name="app_icon_midnight">Meia-noite</string>
+    <string name="app_icon_amoled">AMOLED</string>
+    <string name="app_icon_retro">Retrô</string>
+    <string name="app_icon_vinyl">Vinil</string>
+    <string name="app_icon_changed_toast">Ícone do aplicativo alterado para %1$s</string>
+    <string name="app_icon_change_failed_toast">Não foi possível alterar o ícone do aplicativo</string>
+</resources>

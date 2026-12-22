@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Исправить название, исполнителя и альбом</string>
+    <string name="metadata_cleanup_title">Предлагаемая очистка</string>
+    <string name="metadata_cleanup_body">Исправляет лишние пробелы и названия, набранные целиком заглавными или строчными буквами. Проверьте изменения в редакторе, затем сохраните их в файл.</string>
+    <string name="metadata_cleanup_review">Проверить и сохранить</string>
+    <string name="metadata_cleanup_nothing">Название, исполнитель и альбом уже в порядке</string>
+</resources>

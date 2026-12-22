@@ -23,8 +23,8 @@
     <string name="presentation_batch_b_edit_playlist">Modifica playlist</string>
     <string name="presentation_batch_b_export_playlist">Esporta playlist</string>
     <string name="presentation_batch_b_genre_label_format">Genere: %1$s</string>
-    <string name="presentation_batch_b_genre_name_label">Genere Name</string>
-    <string name="presentation_batch_b_genre_shuffle_label">%1$s Shuffle</string>
+    <string name="presentation_batch_b_genre_name_label">Nome genere</string>
+    <string name="presentation_batch_b_genre_shuffle_label">%1$s casuale</string>
     <string name="presentation_batch_b_more_options">Altre opzioni</string>
     <string name="presentation_batch_b_navbar_adjust_subtitle">Abbina gli angoli della barra di navigazione con quelli del tuo dispositivo per un aspetto senza soluzione di continuità.</string>
     <string name="presentation_batch_b_navbar_adjust_title">Regola raggio angoli</string>

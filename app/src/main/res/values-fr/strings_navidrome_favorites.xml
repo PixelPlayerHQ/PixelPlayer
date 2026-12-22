@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Synchroniser les titres aimés avec Navidrome / Subsonic ?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer peut garder vos titres aimés et les étoiles sur %1$s synchronisés dans les deux sens. Choisissez comment les combiner cette première fois.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer peut garder vos titres aimés et les étoiles de votre serveur synchronisés dans les deux sens. Choisissez comment les combiner cette première fois.</string>
+    <string name="navidrome_favorites_mode_merge_title">Fusionner les deux</string>
+    <string name="navidrome_favorites_mode_merge_body">Les titres aimés dans l\'application reçoivent une étoile sur le serveur, et les titres étoilés sur le serveur sont ajoutés à vos titres aimés dans l\'application. Rien n\'est supprimé.</string>
+    <string name="navidrome_favorites_mode_server_title">Utiliser les étoiles du serveur</string>
+    <string name="navidrome_favorites_mode_server_body">Les titres aimés de ce serveur correspondront à ses étoiles. Les titres aimés dans l\'application qui n\'ont pas d\'étoile sur le serveur seront retirés.</string>
+    <string name="navidrome_favorites_mode_app_title">Conserver les titres aimés de l\'application</string>
+    <string name="navidrome_favorites_mode_app_body">Le serveur correspondra à vos titres aimés dans l\'application. Les étoiles sur les titres que vous n\'avez pas aimés dans l\'application seront retirées du serveur.</string>
+    <string name="navidrome_favorites_counts_merge">Appli : +%1$d · Serveur : +%2$d</string>
+    <string name="navidrome_favorites_counts_server">Appli : +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Serveur : +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Vérification de vos titres aimés et étoiles…</string>
+    <string name="navidrome_favorites_counts_library_pending">Les titres de ce serveur sont encore en cours d\'ajout à votre bibliothèque. Votre choix s\'appliquera une fois l\'ajout terminé.</string>
+    <string name="navidrome_favorites_counts_failed">Impossible de joindre le serveur pour compter les modifications. Votre choix s\'appliquera à la prochaine synchronisation.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Vous n\'avez aimé aucun titre de ce serveur dans l\'application ; cela supprimerait seulement des étoiles.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Disponible une fois les modifications comptabilisées.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">Retirer %1$d titre de vos titres aimés dans l\'application ?</item>
+        <item quantity="many">Retirer %1$d titres de vos titres aimés dans l\'application ?</item>
+        <item quantity="other">Retirer %1$d titres de vos titres aimés dans l\'application ?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d titre que vous avez aimé dans l\'application n\'a pas d\'étoile sur le serveur. Il sera retiré de vos titres aimés dans PixelPlayer.</item>
+        <item quantity="many">%1$d titres que vous avez aimés dans l\'application n\'ont pas d\'étoile sur le serveur. Ils seront retirés de vos titres aimés dans PixelPlayer.</item>
+        <item quantity="other">%1$d titres que vous avez aimés dans l\'application n\'ont pas d\'étoile sur le serveur. Ils seront retirés de vos titres aimés dans PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">Retirer %1$d étoile du serveur ?</item>
+        <item quantity="many">Retirer %1$d étoiles du serveur ?</item>
+        <item quantity="other">Retirer %1$d étoiles du serveur ?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d titre étoilé sur le serveur n\'est pas aimé dans l\'application. Son étoile sera retirée du serveur.</item>
+        <item quantity="many">%1$d titres étoilés sur le serveur ne sont pas aimés dans l\'application. Leurs étoiles seront retirées du serveur.</item>
+        <item quantity="other">%1$d titres étoilés sur le serveur ne sont pas aimés dans l\'application. Leurs étoiles seront retirées du serveur.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Retirer %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Retour</string>
+    <string name="navidrome_favorites_link_footer">Seuls les titres sont synchronisés, pas les albums ni les artistes. Vous pouvez désactiver cette option à tout moment dans le tableau de bord Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">Continuer</string>
+    <string name="navidrome_favorites_link_decline">Ne pas synchroniser</string>
+    <string name="navidrome_favorites_link_cancel">Annuler</string>
+    <string name="navidrome_favorites_setting_title">Synchroniser les titres aimés</string>
+    <string name="navidrome_favorites_setting_subtitle">Synchronisation bidirectionnelle des titres aimés avec les étoiles du serveur</string>
+</resources>

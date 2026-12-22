@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Sincronizar músicas curtidas com o Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">O PixelPlayer pode manter suas músicas curtidas e as favoritas com estrela em %1$s sincronizadas nos dois sentidos. Escolha como combiná-las nesta primeira vez.</string>
+    <string name="navidrome_favorites_link_body_generic">O PixelPlayer pode manter suas músicas curtidas e as favoritas com estrela no seu servidor sincronizadas nos dois sentidos. Escolha como combiná-las nesta primeira vez.</string>
+    <string name="navidrome_favorites_mode_merge_title">Mesclar ambos</string>
+    <string name="navidrome_favorites_mode_merge_body">As músicas curtidas no aplicativo recebem estrela no servidor, e as músicas com estrela no servidor passam a ser curtidas no aplicativo. Nada é removido.</string>
+    <string name="navidrome_favorites_mode_server_title">Usar estrelas do servidor</string>
+    <string name="navidrome_favorites_mode_server_body">As músicas curtidas deste servidor vão corresponder às estrelas dele. As curtidas no aplicativo que não têm estrela no servidor serão removidas.</string>
+    <string name="navidrome_favorites_mode_app_title">Manter curtidas do aplicativo</string>
+    <string name="navidrome_favorites_mode_app_body">O servidor ficará igual às suas curtidas no aplicativo. As estrelas de músicas que você não curtiu no aplicativo serão removidas do servidor.</string>
+    <string name="navidrome_favorites_counts_merge">Aplicativo: +%1$d · Servidor: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">Aplicativo: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Servidor: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Verificando suas músicas curtidas e estrelas…</string>
+    <string name="navidrome_favorites_counts_library_pending">As músicas deste servidor ainda estão sendo adicionadas à sua biblioteca. Sua escolha será aplicada quando isso terminar.</string>
+    <string name="navidrome_favorites_counts_failed">Não foi possível acessar o servidor para contar as alterações. Sua escolha será aplicada na próxima sincronização.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Você não curtiu nenhuma música deste servidor no aplicativo, então isso só removeria estrelas.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Disponível quando for possível contar as alterações.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">Descurtir %1$d música no aplicativo?</item>
+        <item quantity="many">Descurtir %1$d músicas no aplicativo?</item>
+        <item quantity="other">Descurtir %1$d músicas no aplicativo?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d música que você curtiu no aplicativo não está com estrela no servidor. Ela será removida das suas músicas curtidas no PixelPlayer.</item>
+        <item quantity="many">%1$d músicas que você curtiu no aplicativo não estão com estrela no servidor. Elas serão removidas das suas músicas curtidas no PixelPlayer.</item>
+        <item quantity="other">%1$d músicas que você curtiu no aplicativo não estão com estrela no servidor. Elas serão removidas das suas músicas curtidas no PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">Remover %1$d estrela do servidor?</item>
+        <item quantity="many">Remover %1$d estrelas do servidor?</item>
+        <item quantity="other">Remover %1$d estrelas do servidor?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d música com estrela no servidor não foi curtida no aplicativo. A estrela dela será removida do servidor.</item>
+        <item quantity="many">%1$d músicas com estrela no servidor não foram curtidas no aplicativo. As estrelas delas serão removidas do servidor.</item>
+        <item quantity="other">%1$d músicas com estrela no servidor não foram curtidas no aplicativo. As estrelas delas serão removidas do servidor.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Remover %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Voltar</string>
+    <string name="navidrome_favorites_link_footer">Somente músicas são sincronizadas, não álbuns ou artistas. Você pode desativar isso a qualquer momento no painel do Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">Continuar</string>
+    <string name="navidrome_favorites_link_decline">Não sincronizar</string>
+    <string name="navidrome_favorites_link_cancel">Cancelar</string>
+    <string name="navidrome_favorites_setting_title">Sincronizar músicas curtidas</string>
+    <string name="navidrome_favorites_setting_subtitle">Sincronização bidirecional entre músicas curtidas e estrelas do servidor</string>
+</resources>

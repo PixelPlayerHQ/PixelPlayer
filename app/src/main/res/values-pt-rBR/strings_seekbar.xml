@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Estilo da barra de progresso</string>
+    <string name="seekbar_style_desc">Como o reprodutor completo mostra o progresso da música</string>
+    <string name="seekbar_style_wavy">Ondulada</string>
+    <string name="seekbar_style_waveform">Forma de onda</string>
+    <string name="seekbar_style_flat">Plana</string>
+    <string name="seekbar_style_wavy_desc">Uma onda que se move enquanto a música é reproduzida</string>
+    <string name="seekbar_style_waveform_desc">Barras que acompanham o volume da música. Músicas em streaming que não foram baixadas usam o estilo Ondulada</string>
+    <string name="seekbar_style_flat_desc">Uma barra simples sem alça que fica mais espessa enquanto você a arrasta</string>
+</resources>

@@ -8,8 +8,8 @@
     <string name="presentation_batch_e_cd_queue_actions">Tindakan antrean</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Hapus dari playlist</string>
     <string name="presentation_batch_e_cd_reset_presets_default">Reset ke default</string>
-    <string name="presentation_batch_e_cd_sleep_timer">Sleep timer</string>
-    <string name="presentation_batch_e_cd_toggle_repeat">Alihkan ulangi</string>
+    <string name="presentation_batch_e_cd_sleep_timer">Timer tidur</string>
+    <string name="presentation_batch_e_cd_toggle_repeat">Alihkan pengulangan</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Alihkan acak</string>
     <string name="presentation_batch_e_cd_visible">Terlihat</string>
     <string name="presentation_batch_e_clear_queue_dialog_message">Apakah Anda yakin ingin menghapus semua lagu dari antrean kecuali yang sedang diputar?</string>
@@ -36,8 +36,7 @@
     <string name="presentation_batch_e_queue_source_fallback">Antrean</string>
     <string name="presentation_batch_e_queue_subtitle_empty">Antrean saat ini kosong.</string>
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
-        <item quantity="one">1 trek telah siap.</item>
-        <item quantity="other">%d trek telah siap.</item>
+        <item quantity="other">%d trek dalam antrean.</item>
     </plurals>
     <string name="presentation_batch_e_removed">dihapus</string>
     <string name="presentation_batch_e_reset_presets_message">Ini akan memulihkan urutan dan visibilitas preset default. Lanjutkan?</string>

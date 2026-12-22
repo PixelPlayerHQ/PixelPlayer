@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Spiller fra</string>
+    <string name="player_playing_from_open_cd">Åpne %1$s</string>
+    <string name="player_output_chip_cd">Lydutgang: %1$s. Endre utgang</string>
+    <string name="player_audio_quality_chip_cd">Lydkvalitet %1$s. Vis lydinformasjon</string>
+    <string name="audio_info_title">Lydinformasjon</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res-tapeløst</string>
+    <string name="audio_quality_lossless">Tapeløst</string>
+    <string name="audio_quality_lossy">Tapelig</string>
+    <string name="audio_quality_unknown">Ukjent kvalitet</string>
+    <string name="audio_info_codec">Kodek</string>
+    <string name="audio_info_bitrate">Bitrate</string>
+    <string name="audio_info_sample_rate">Samplingsfrekvens</string>
+    <string name="audio_info_bit_depth">Bitdybde</string>
+    <string name="audio_info_bit_depth_value">%1$d-bit</string>
+    <string name="audio_info_channels">Kanaler</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d kanal</item>
+        <item quantity="other">%1$d kanaler</item>
+    </plurals>
+    <string name="audio_info_file">Fil</string>
+    <string name="audio_info_unknown_value">Ukjent</string>
+    <string name="audio_info_copy_path">Kopier filsti</string>
+    <string name="audio_info_path_copied">Filsti kopiert</string>
+    <string name="player_cover_seek_back_cd">Gå 10 sekunder tilbake</string>
+    <string name="player_cover_seek_forward_cd">Hopp 10 sekunder fremover</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+    <string name="now_playing_settings_group_controls">Kontroller</string>
+    <string name="setting_play_pause_shape_title">Form på avspillingsknappen</string>
+    <string name="setting_play_pause_shape_desc">Formen spillknappen har mens musikken spilles; når den er satt på pause, blir den en pille igjen.</string>
+    <string name="setting_play_pause_shape_rounded_square">Avrundet kvadrat</string>
+    <string name="setting_play_pause_shape_cookie">Cookie</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Roterende cookie</string>
+    <string name="setting_player_buttons_title">Spillerknapper</string>
+    <string name="setting_player_buttons_desc">Velg knappene under avspillingskontrollene og rekkefølgen deres. De andre ligger i ⋯-menyen.</string>
+    <string name="player_buttons_visible_title">I spilleren</string>
+    <string name="player_buttons_hidden_title">I ⋯-menyen</string>
+    <string name="player_buttons_show_action">Vis i spilleren</string>
+    <string name="player_buttons_hide_action">Flytt til ⋯-menyen</string>
+    <string name="player_buttons_reset_dialog_title">Tilbakestill knapper</string>
+    <string name="player_buttons_reset_dialog_body">Gå tilbake til standardknappene og standardrekkefølgen?</string>
+    <string name="player_buttons_saving">Lagrer knapper…</string>
+    <string name="setting_mini_player_progress_title">Fremdrift i minispiller</string>
+    <string name="setting_mini_player_progress_desc">Hvordan minispilleren viser hvor langt avspillingen har kommet.</string>
+    <string name="setting_mini_player_progress_ring">Ring</string>
+    <string name="setting_mini_player_progress_fill">Fyll</string>
+    <string name="setting_mini_player_progress_line">Linje</string>
+    <string name="setting_mini_player_progress_off">Av</string>
+    <string name="setting_cover_double_tap_seek_title">Dobbelttrykk på coveret for å spole</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Dobbelttrykk på venstre eller høyre side av coveret for å gå tilbake eller hoppe 10 sekunder fremover.</string>
+</resources>

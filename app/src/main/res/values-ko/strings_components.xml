@@ -44,7 +44,7 @@
     <string name="cd_pause">일시정지</string>
     <string name="cd_play">재생</string>
     <string name="cd_play_all">모두 재생</string>
-    <string name="cd_play_next_in_queue">대기열의 다음에 재생</string>
+    <string name="cd_play_next_in_queue">대기열에서 다음에 재생</string>
     <string name="cd_play_selected_albums">선택한 앨범 재생</string>
     <string name="cd_play_selected_albums_next">선택한 앨범 다음에 재생</string>
     <string name="cd_play_song_action">곡 재생</string>

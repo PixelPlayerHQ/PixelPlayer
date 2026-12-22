@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Klepnutie na skladbu</string>
+    <string name="setcat_song_tap_action_description">Čo urobí klepnutie na skladbu v zozname, keď sa prehráva alebo je pozastavená iná skladba.</string>
+    <string name="setcat_song_tap_action_play_now">Prehrať teraz</string>
+    <string name="setcat_song_tap_action_play_now_description">Nahradí front a skladba sa okamžite prehrá.</string>
+    <string name="setcat_song_tap_action_ask">Opýtať sa</string>
+    <string name="setcat_song_tap_action_ask_description">Pri každom klepnutí na skladbu zobrazí tri možnosti.</string>
+    <string name="mix_exclude_song">Vylúčiť z Mixu</string>
+    <string name="mix_include_song">Zahrnúť do Mixu</string>
+    <string name="mix_exclude_album">Vylúčiť album z Mixu</string>
+    <string name="mix_include_album">Zahrnúť album do Mixu</string>
+    <string name="tile_play_music">Prehrať hudbu</string>
+    <string name="setcat_bluetooth_autoplay_title">Automatické prehrávanie cez Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Spustí prehrávanie hudby po pripojení zvukového zariadenia Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Akcia automatického prehrávania cez Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Čo prehrať po pripojení</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Pokračovať v poslednom fronte</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Náhodne prehrať všetky skladby</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Zoznam skladieb nie je dostupný (pokračuje v poslednom fronte)</string>
+    <string name="setcat_qs_tile_section">Dlaždica rýchlych nastavení</string>
+    <string name="setcat_qs_tile_source_title">Čo spustí dlaždica „Prehrávať hudbu“</string>
+    <string name="setcat_qs_tile_hint">Dlaždicu „Prehrávať hudbu“ pridáte v ponuke úpravy Rýchlych nastavení. Ťuknutím ju spustíte, ďalším ťuknutím pozastavíte.</string>
+</resources>

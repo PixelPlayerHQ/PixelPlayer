@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Xuất ảnh bìa</string>
+    <string name="edit_song_cover_art_exported">Đã xuất ảnh bìa</string>
+    <string name="edit_song_cover_art_export_failed">Không thể xuất ảnh bìa</string>
+    <string name="edit_song_no_cover_art_to_export">Không có ảnh bìa để xuất</string>
+    <string name="oss_playlist_custom_color">Màu tùy chỉnh</string>
+    <string name="oss_playlist_custom_color_hue">Sắc thái</string>
+    <string name="oss_playlist_custom_color_saturation">Độ bão hòa</string>
+    <string name="oss_playlist_custom_color_brightness">Độ sáng</string>
+    <string name="oss_playlist_custom_color_hex">Mã Hex</string>
+    <string name="cd_about_export_icon">Xuất biểu tượng ứng dụng Material 3</string>
+    <string name="about_icon_export_title">Biểu tượng Material 3</string>
+    <string name="about_icon_export_subtitle">Xuất biểu tượng độ phân giải cao khớp với chủ đề hiện tại của bạn.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Vuông</string>
+    <string name="about_icon_export_shape_rounded">Bo góc</string>
+    <string name="about_icon_export_shape_circle">Tròn</string>
+    <string name="about_icon_export_palette_primary_container">Vùng chứa chính</string>
+    <string name="about_icon_export_palette_primary">Chính</string>
+    <string name="about_icon_export_palette_secondary">Phụ</string>
+    <string name="about_icon_export_palette_tertiary">Bậc ba</string>
+    <string name="about_icon_export_palette_surface">Bề mặt đơn sắc</string>
+    <string name="about_icon_export_action">Xuất</string>
+    <string name="cd_about_icon_export_save_as">Lưu biểu tượng thành…</string>
+    <string name="cd_about_icon_export_share">Chia sẻ biểu tượng</string>
+    <string name="cd_about_icon_export_preview">Xem trước biểu tượng ứng dụng Material 3</string>
+    <string name="about_icon_export_share_chooser">Chia sẻ biểu tượng Material 3</string>
+    <string name="toast_about_icon_exported_gallery">Đã lưu biểu tượng vào Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">Đã xuất biểu tượng</string>
+    <string name="toast_about_icon_export_failed">Không thể xuất biểu tượng</string>
+</resources>

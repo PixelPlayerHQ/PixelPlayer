@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_highlight_style_title">Destaque de palavras</string>
+    <string name="lyrics_highlight_style_subtitle">Como as letras sincronizadas por palavra se iluminam conforme são cantadas</string>
+    <string name="lyrics_highlight_style_wipe">Varredura em gradiente</string>
+    <string name="lyrics_highlight_style_wipe_desc">Uma borda suave atravessa cada palavra conforme ela é cantada</string>
+    <string name="lyrics_highlight_style_fade">Esmaecer</string>
+    <string name="lyrics_highlight_style_fade_desc">Cada sílaba surge gradualmente enquanto é cantada</string>
+    <string name="lyrics_highlight_style_classic">Instantâneo</string>
+    <string name="lyrics_highlight_style_classic_desc">Cada sílaba se ilumina no instante em que começa</string>
+    <string name="lyrics_duet_layout_title">Layout de dueto</string>
+    <string name="lyrics_duet_layout_subtitle">Coloca cada cantor de um lado quando a letra marca as vozes (v1:, v2:)</string>
+    <string name="lyrics_background_vocals_title">Vocais de fundo</string>
+    <string name="lyrics_background_vocals_subtitle">Mostra os vocais de apoio em texto menor abaixo da linha principal</string>
+</resources>

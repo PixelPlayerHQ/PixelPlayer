@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Eksporter coverkunst</string>
+    <string name="edit_song_cover_art_exported">Coverkunst eksportert</string>
+    <string name="edit_song_cover_art_export_failed">Kunne ikke eksportere coverkunst</string>
+    <string name="edit_song_no_cover_art_to_export">Ingen coverkunst å eksportere</string>
+    <string name="oss_playlist_custom_color">Egendefinert farge</string>
+    <string name="oss_playlist_custom_color_hue">Fargetone</string>
+    <string name="oss_playlist_custom_color_saturation">Metning</string>
+    <string name="oss_playlist_custom_color_brightness">Lysstyrke</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">Eksporter Material 3-appikon</string>
+    <string name="about_icon_export_title">Material 3-ikon</string>
+    <string name="about_icon_export_subtitle">Eksporter et ikon med høy oppløsning som passer til det gjeldende temaet ditt.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Firkant</string>
+    <string name="about_icon_export_shape_rounded">Avrundet</string>
+    <string name="about_icon_export_shape_circle">Sirkel</string>
+    <string name="about_icon_export_palette_primary_container">Primærbeholder</string>
+    <string name="about_icon_export_palette_primary">Primær</string>
+    <string name="about_icon_export_palette_secondary">Sekundær</string>
+    <string name="about_icon_export_palette_tertiary">Tertiær</string>
+    <string name="about_icon_export_palette_surface">Monokrom flate</string>
+    <string name="about_icon_export_action">Eksporter</string>
+    <string name="cd_about_icon_export_save_as">Lagre ikon som…</string>
+    <string name="cd_about_icon_export_share">Del ikon</string>
+    <string name="cd_about_icon_export_preview">Forhåndsvisning av Material 3-appikon</string>
+    <string name="about_icon_export_share_chooser">Del Material 3-ikon</string>
+    <string name="toast_about_icon_exported_gallery">Ikonet er lagret i Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">Ikonet er eksportert</string>
+    <string name="toast_about_icon_export_failed">Kunne ikke eksportere ikonet</string>
+</resources>

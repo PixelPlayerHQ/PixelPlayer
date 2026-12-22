@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Tocar em uma música</string>
+    <string name="setcat_song_tap_action_description">O que acontece ao tocar em uma música de uma lista enquanto outra música está sendo reproduzida ou pausada.</string>
+    <string name="setcat_song_tap_action_play_now">Reproduzir agora</string>
+    <string name="setcat_song_tap_action_play_now_description">Substitui a fila e reproduz a música imediatamente.</string>
+    <string name="setcat_song_tap_action_ask">Perguntar</string>
+    <string name="setcat_song_tap_action_ask_description">Mostra as três opções sempre que você tocar em uma música.</string>
+    <string name="mix_exclude_song">Excluir do Mix</string>
+    <string name="mix_include_song">Incluir no Mix</string>
+    <string name="mix_exclude_album">Excluir álbum do Mix</string>
+    <string name="mix_include_album">Incluir álbum no Mix</string>
+    <string name="tile_play_music">Reproduzir música</string>
+    <string name="setcat_bluetooth_autoplay_title">Reprodução automática por Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Começa a reproduzir música quando um dispositivo de áudio Bluetooth se conecta.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Ação da reprodução automática por Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">O que reproduzir ao conectar</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Retomar a última fila</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Reproduzir todas as músicas aleatoriamente</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist indisponível (retoma a última fila)</string>
+    <string name="setcat_qs_tile_section">Bloco das Configurações rápidas</string>
+    <string name="setcat_qs_tile_source_title">O que o bloco Reproduzir música inicia</string>
+    <string name="setcat_qs_tile_hint">Adicione o bloco \"Reproduzir música\" no menu de edição das Configurações rápidas. Toque para reproduzir e toque novamente para pausar.</string>
+</resources>

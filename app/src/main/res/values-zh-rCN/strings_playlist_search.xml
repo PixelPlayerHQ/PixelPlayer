@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_search_placeholder">在此歌单中搜索</string>
+    <string name="playlist_search_open_cd">在此歌单中搜索歌曲</string>
+    <string name="playlist_search_close_cd">关闭搜索</string>
+    <string name="playlist_search_no_results">没有与“%1$s”匹配的歌曲</string>
+    <string name="playlist_search_toggle_label">搜索按钮</string>
+</resources>

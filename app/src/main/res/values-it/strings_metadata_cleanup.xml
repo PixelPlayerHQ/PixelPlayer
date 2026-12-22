@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Pulisci titolo, artista e album</string>
+    <string name="metadata_cleanup_title">Pulizia suggerita</string>
+    <string name="metadata_cleanup_body">Corregge spazi in eccesso e nomi scritti tutti in maiuscolo o tutti in minuscolo. Controlla le modifiche nell\'editor, poi salvale nel file.</string>
+    <string name="metadata_cleanup_review">Controlla e salva</string>
+    <string name="metadata_cleanup_nothing">Titolo, artista e album sono già a posto</string>
+</resources>

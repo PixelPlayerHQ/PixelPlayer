@@ -174,7 +174,7 @@
     <string name="previous_track">Önceki parça</string>
     <string name="reset_imported_lyrics">İçe aktarılan sözleri sıfırla</string>
     <string name="restore_completed_partial_issues">Geri yükleme bazı çözülmemiş sorunlarla tamamlandı.</string>
-    <string name="restore_completed_success">Yedekleme başarıyla geri yüklendi</string>
+    <string name="restore_completed_success">Yedek başarıyla geri yüklendi</string>
     <string name="restore_could_not_complete">Geri yükleme tamamlanamadı: %1$s</string>
     <string name="restore_failed_format">Geri yükleme başarısız oldu: %1$s</string>
     <string name="restore_partial_unresolved_format">Geri yükleme çözülmemiş sorunlarla tamamlandı. Başarısız olanlar: %1$s</string>
@@ -241,7 +241,7 @@
     <string name="cloud_downloads_storage_used">Kullanılan çevrimdışı depolama</string>
     <string name="cloud_downloads_storage_summary">%1$d tamamlandı · toplam %2$d</string>
     <string name="cloud_downloads_active_section">Kuyruktaki ve inenler</string>
-    <string name="cloud_downloads_failed_section">Hatalı</string>
+    <string name="cloud_downloads_failed_section">Başarısız</string>
     <string name="cloud_downloads_completed_section">Tamamlanan</string>
     <string name="cloud_downloads_section_count">%1$s · %2$d</string>
     <string name="cloud_downloads_unknown_track">Bilinmeyen parça</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_no_results">Uygun kayıt bulunamadı.</string>
     <string name="musicbrainz_match_score">Eşleşme güveni: %%%1$d</string>
     <string name="musicbrainz_applied">MusicBrainz tanımlayıcıları kaydedildi. Eksik yıl ve yer tutucu adlar tamamlandı.</string>
+    <string name="cloud_download_all_action">Tüm bulut parçalarını indir</string>
+    <string name="cloud_download_all_title">Tüm bulut parçaları indirilsin mi?</string>
+    <string name="cloud_download_all_description">Bu işlem, senkronize edilmiş bulut kitaplıklarınızdaki parçaları çevrimdışı dinleme için kuyruğa alır. Zaten indirilmiş veya indirilmekte olan parçalar atlanır.</string>
+    <string name="cloud_download_queueing">İndirmeler kuyruğa alınıyor…</string>
+    <string name="cloud_download_no_synced_tracks">Senkronize bulut parçası yok. Önce bir bulut kitaplığını senkronize edin.</string>
+    <string name="cloud_download_nothing_to_queue">Senkronize edilmiş tüm bulut parçaları zaten indirilmiş veya kuyrukta.</string>
+    <string name="cloud_download_batch_queued">Kuyruğa alınan indirme: %1$d</string>
+    <string name="cloud_download_batch_failed">Tüm bulut indirmeleri kuyruğa alınamadı. Kuyruğa alınmış parçalar için İndirilenler bölümünü kontrol edin.</string>
+    <string name="cloud_download_export_folder_title">Dışa aktarma klasörü</string>
+    <string name="cloud_download_export_folder_description">Çevrimdışı kopyalar her zaman yalnızca PixelPlayer\'a özeldir. Yeni indirmelerin ayrıca bir kopyasını kaydetmek için Music gibi bir klasör seçin.</string>
+    <string name="cloud_download_export_folder_selected">Kopyalar şuraya kaydediliyor: %1$s</string>
+    <string name="cloud_download_export_choose_folder">Klasör seç</string>
+    <string name="cloud_download_export_change_folder">Klasörü değiştir</string>
+    <string name="cloud_download_export_disable">Kopya kaydetmeyi durdur</string>
+    <string name="cloud_download_export_folder_failed">Bu klasör kullanılamadı. Yazılabilir bir klasör seçin.</string>
+    <string name="cloud_download_export_copy">Kopya dışa aktar</string>
+    <string name="cloud_download_export_completed">Kopya dışa aktarma klasörüne kaydedildi.</string>
+    <string name="cloud_download_export_failed">Kopya kaydedilemedi. Dışa aktarma klasörüne erişimi kontrol edin.</string>
+    <string name="cloud_download_results_channel">Bulut indirme sonuçları</string>
+    <string name="cloud_download_saved_offline">Parça çevrimdışı oynatım için kaydedildi</string>
+    <string name="cloud_download_saved_and_exported">Parça çevrimdışına kaydedildi ve dışa aktarıldı</string>
+    <string name="cloud_download_saved_export_failed">Parça çevrimdışına kaydedildi ancak dışa aktarma başarısız oldu</string>
 </resources>

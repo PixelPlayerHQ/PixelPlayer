@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_auth_method_label">Påloggingsmetode</string>
+    <string name="navidrome_auth_method_token">Token</string>
+    <string name="navidrome_auth_method_password">Passord</string>
+    <string name="navidrome_auth_method_api_key">API-nøkkel</string>
+    <string name="navidrome_auth_method_token_hint">Sender et saltet token i stedet for passordet ditt. Fungerer med de fleste servere.</string>
+    <string name="navidrome_auth_method_password_hint">Sender passordet ditt, kodet, med hver forespørsel. Trengs for Nextcloud Music og for LDAP-kontoer på Airsonic.</string>
+    <string name="navidrome_auth_method_api_key_hint">Opprett en API-nøkkel i nettgrensesnittet på serveren. Brukernavnet er valgfritt.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">LMS logger på med en API-nøkkel. Opprett én i nettgrensesnittet til LMS. Brukernavnet er valgfritt.</string>
+    <string name="navidrome_username_optional">Brukernavn (valgfritt)</string>
+    <string name="navidrome_api_key_placeholder">Lim inn API-nøkkelen din</string>
+    <string name="navidrome_show_api_key">Vis API-nøkkel</string>
+    <string name="navidrome_hide_api_key">Skjul API-nøkkel</string>
+    <string name="navidrome_probe_detecting">Oppdager server…</string>
+    <string name="navidrome_probe_failed">Kunne ikke oppdage serveren. Du kan fortsatt prøve å koble til.</string>
+    <string name="subsonic_server_opensubsonic">OpenSubsonic-server</string>
+    <string name="subsonic_server_legacy">Subsonic-server</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">Sangtekster</string>
+    <string name="subsonic_feature_fast_sync">Rask synkronisering</string>
+    <string name="subsonic_feature_play_queue">Spillekø</string>
+    <string name="subsonic_feature_playback_report">Spilles nå</string>
+    <string name="subsonic_feature_transcode_seek">Søking i transkodede strømmer</string>
+    <string name="subsonic_feature_sonic_similarity">Sonisk likhet</string>
+    <string name="subsonic_features_none">Grunnleggende Subsonic-funksjoner</string>
+    <string name="subsonic_server_unknown">Serverdetaljene er ikke tilgjengelige ennå.</string>
+    <string name="navidrome_error_wrong_credentials">Feil brukernavn eller passord. Kontroller dem før du prøver igjen: Navidrome og enkelte andre servere blokkerer pålogging en kort stund etter flere mislykkede forsøk.</string>
+    <string name="navidrome_error_invalid_api_key">Serveren avviste denne API-nøkkelen. Kontroller den før du prøver igjen: Navidrome og enkelte andre servere blokkerer pålogging en kort stund etter flere mislykkede forsøk.</string>
+    <string name="navidrome_error_token_unsupported">Denne serveren godtar ikke pålogging med token. Velg Passord og prøv igjen.</string>
+    <string name="navidrome_error_auth_method_unsupported">Denne serveren støtter ikke den valgte påloggingsmetoden. Velg en annen og prøv igjen.</string>
+    <string name="navidrome_error_not_authorized">Serveren avslo tilgangen. Hvis den ligger bak en omvendt proxy med egen pålogging, må forespørsler til /rest/ slippes gjennom.</string>
+    <string name="navidrome_error_server_too_old">Subsonic-API-et på denne serveren er for gammelt for PixelPlayer.</string>
+    <string name="navidrome_error_client_too_old">Denne serveren krever en nyere Subsonic-klient.</string>
+    <string name="navidrome_error_not_subsonic">Fant ingen Subsonic-API på denne adressen. Kontroller URL-en, porten og eventuelt baneprefiks.</string>
+    <string name="navidrome_error_rate_limited">Serveren begrenser antall forespørsler. Vent et øyeblikk og prøv igjen.</string>
+    <string name="navidrome_error_server_error">Serveren returnerte en feil (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">Kan ikke nå serveren. Kontroller adressen og tilkoblingen.</string>
+    <string name="navidrome_error_secure_connection">Sikker tilkobling mislyktes. Kontroller serverens sertifikat.</string>
+    <string name="navidrome_error_server_message">Serverfeil %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">Kunne ikke logge på. Prøv igjen.</string>
+    <string name="navidrome_error_unknown_detail">Kunne ikke logge på: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="one">Serveren begrenser antall forespørsler. Prøv igjen om %1$d sekund.</item>
+        <item quantity="other">Serveren begrenser antall forespørsler. Prøv igjen om %1$d sekunder.</item>
+    </plurals>
+</resources>

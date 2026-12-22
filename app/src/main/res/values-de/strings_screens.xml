@@ -26,7 +26,7 @@
     <string name="about_maintainer_title">Maintainer</string>
     <string name="about_project_subtitle">Quellcode, Releases und Einstiegspunkte für die Community.</string>
     <string name="about_project_title">Projekt</string>
-    <string name="about_signal_community_first">Community first</string>
+    <string name="about_signal_community_first">Community zuerst</string>
     <string name="about_signal_material3">Material 3 Expressiv</string>
     <string name="about_signal_open_source">Open Source</string>
     <string name="about_support_body">Hilf mit, die FOSS-Version gepflegt, geprüft und auf echten Android-Geräten getestet zu halten.</string>
@@ -48,7 +48,7 @@
     <string name="audio_bookmarks_cd_selected">Ausgewählt</string>
     <string name="audio_bookmarks_cd_delete_selected">Ausgewählte löschen</string>
     <plurals name="audio_bookmarks_delete_folders_title">
-        <item quantity="one">%1$d Ordner löschen?</item>
+        <item quantity="one">Diesen Ordner löschen?</item>
         <item quantity="other">%1$d Ordner löschen?</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_folders_message">
@@ -56,13 +56,13 @@
         <item quantity="other">%1$d gespeicherte Lesezeichen werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_moments_title">
-        <item quantity="one">%1$d Lesezeichen löschen?</item>
+        <item quantity="one">Dieses Lesezeichen löschen?</item>
         <item quantity="other">%1$d Lesezeichen löschen?</item>
     </plurals>
     <string name="audio_bookmarks_delete_moments_message">Die ausgewählten Lesezeichen werden dauerhaft gelöscht. Das kann nicht rückgängig gemacht werden.</string>
     <string name="audio_bookmarks_cd_open">Audio-Lesezeichen</string>
     <string name="audio_bookmarks_back_to_top">Nach oben</string>
-    <string name="audio_bookmarks_clear_filter">Filter löschen</string>
+    <string name="audio_bookmarks_clear_filter">Filter zurücksetzen</string>
     <string name="audio_bookmarks_name_label">Name des Lesezeichens</string>
     <string name="audio_bookmarks_actions">Lesezeichen-Aktionen</string>
     <string name="audio_bookmarks_title">Lesezeichen</string>
@@ -93,15 +93,15 @@
     <string name="cd_reset_defaults">Standardwerte wiederherstellen</string>
     <string name="cd_search_history_icon">Verlauf</string>
     <string name="cd_search_icon">Suchen</string>
-    <string name="cd_shuffle_play">Shuffle Play</string>
+    <string name="cd_shuffle_play">Zufallswiedergabe starten</string>
     <string name="cd_shuffle_play_album">Album zufällig abspielen</string>
-    <string name="detail_hero_shuffle">Shuffle</string>
+    <string name="detail_hero_shuffle">Zufallswiedergabe</string>
     <string name="detail_hero_play">Abspielen</string>
     <string name="detail_hero_pause">Pause</string>
     <string name="detail_hero_resume">Fortsetzen</string>
     <string name="detail_hero_add_to_playlist">Zu Playlist hinzufügen</string>
     <string name="detail_hero_play_next">Als Nächstes abspielen</string>
-    <string name="detail_hero_add_to_queue">Zur Queue</string>
+    <string name="detail_hero_add_to_queue">Zur Queue hinzufügen</string>
     <string name="detail_hero_album_count_many">%1$d Alben</string>
     <string name="detail_hero_album_count_one">1 Album</string>
     <string name="detail_hero_duration_minutes">%1$d Min.</string>
@@ -116,7 +116,7 @@
     <string name="crash_report_share_chooser">Absturzbericht teilen</string>
     <string name="crash_report_stack_preview_label">Stacktrace (Vorschau):</string>
     <string name="crash_report_subtitle">Die App ist während deiner letzten Sitzung abgestürzt. Hilf uns, dies zu beheben, indem du den Absturzbericht teilst.</string>
-    <string name="crash_report_title">Oops! Etwas ist schiefgelaufen</string>
+    <string name="crash_report_title">Ups! Etwas ist schiefgelaufen</string>
     <string name="customize_corner_radius">Eckenradius anpassen</string>
     <string name="dash_action_disconnect">Trennen</string>
     <string name="dash_action_sync">Synchronisieren</string>
@@ -162,13 +162,13 @@
     <string name="delimiter_toast_invalid">Trennzeichen bereits vorhanden oder ungültig</string>
     <string name="delimiter_toast_reset">Trennzeichen auf Standard zurückgesetzt</string>
     <string name="dialog_delete_song_message">\"%1$s\" von %2$s\n\nDieser Song wird dauerhaft vom Gerät gelöscht und kann nicht wiederhergestellt werden.</string>
-    <string name="dialog_delete_song_title">Song-Metadaten bearbeiten</string>
+    <string name="dialog_delete_song_title">Song löschen?</string>
     <string name="error_share_song_format">Song konnte nicht geteilt werden: %1$s</string>
     <string name="genre_quick_fill">Genre schnell befüllen</string>
     <string name="home_empty_placeholder_refresh">Aktualisieren</string>
     <string name="home_empty_placeholder_title">Noch keine Daten vorhanden</string>
-    <string name="home_your_mix_title">Mein\nMix</string>
-    <string name="mashup_cd_play_pause">Play/Pause</string>
+    <string name="home_your_mix_title">Dein\nMix</string>
+    <string name="mashup_cd_play_pause">Wiedergabe/Pause</string>
     <string name="nav_error_genre_id_missing">Fehler: Genre-ID fehlt</string>
     <string name="no_genres_available">Keine Genres verfügbar.</string>
     <string name="path_delimiters_toolbar_title">Trennzeichen</string>
@@ -176,7 +176,7 @@
     <string name="restore_selected">Ausgewählte wiederherstellen</string>
     <string name="restoring">Wiederherstellen</string>
     <string name="screen_about">Über</string>
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Keine Ergebnisse für \"%1$s\"</string>
     <string name="search_no_results_found">Keine Ergebnisse gefunden.</string>
     <string name="search_nothing_found">Nichts gefunden</string>
@@ -238,7 +238,7 @@
     <string name="setup_theme_follow_description">Passt sich dem aktuellen System-Design an.</string>
     <string name="setup_theme_follow_title">System folgen</string>
     <string name="setup_theme_footer">Änderbar unter Einstellungen &gt; Darstellung &gt; App-Design.</string>
-    <string name="setup_theme_light_description">Das helle Material 3 Expressiv-Design.</string>
+    <string name="setup_theme_light_description">Ein helleres Material-3-Design für die gesamte App.</string>
     <string name="setup_theme_light_title">Hell</string>
     <string name="setup_theme_subtitle">Design wählen, bevor es losgeht.</string>
     <string name="setup_theme_title">App-Design</string>
@@ -264,7 +264,7 @@
     <string name="word_delimiter_hint">z. B. feat. oder ft.</string>
     <string name="word_delimiter_reset_message">Dadurch werden alle deine benutzerdefinierten Wort-Trennzeichen gelöscht und die Standardwerte wiederhergestellt. Diese Aktion kann nicht rückgängig gemacht werden.</string>
     <string name="word_delimiter_reset_title">Wort-Trennzeichen zurücksetzen?</string>
-    <string name="word_delimiter_section_subtitle">Diese Schlüsselwörter trennen Künstlernamen, wenn sie von Leerzeichen umgeben sind. Groß-/Kleinschreibung ignoriert. Tippe zum Entfernen.</string>
+    <string name="word_delimiter_section_subtitle">Diese Schlüsselwörter trennen Künstlernamen, wenn sie von Leerzeichen umgeben sind. Groß-/Kleinschreibung wird ignoriert. Tippe zum Entfernen.</string>
     <string name="word_delimiter_section_title">Aktuelle Wort-Trennzeichen</string>
     <string name="word_delimiter_toast_added">Wort-Trennzeichen hinzugefügt</string>
     <string name="word_delimiter_toast_invalid">Bereits vorhanden oder ungültig</string>

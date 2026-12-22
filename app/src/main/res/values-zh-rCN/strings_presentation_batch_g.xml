@@ -64,7 +64,7 @@
     <string name="presentation_batch_g_stats_top_three_share_label">前三曲目占比</string>
     <string name="presentation_batch_g_stats_avatar_placeholder">？</string>
     <string name="presentation_batch_g_stats_hero_per_day">每天 %1$s</string>
-    <string name="presentation_batch_g_stats_section_heavy_rotation">单曲循环</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">高频播放</string>
     <string name="presentation_batch_g_stats_heavy_rotation_subtitle">这段时间里你反复收听的内容。</string>
     <string name="presentation_batch_g_stats_tab_tracks">歌曲</string>
     <string name="presentation_batch_g_stats_tab_artists">艺人</string>
@@ -89,7 +89,7 @@
     <string name="presentation_batch_g_device_key_sdk_version">SDK版本</string>
     <string name="presentation_batch_g_device_key_hardware">硬件</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="device_capabilities_ready_title">播放状态正常</string>
+    <string name="device_capabilities_ready_title">已准备好播放</string>
     <string name="device_capabilities_review_title">播放能力需要检查</string>
     <string name="device_capabilities_metric_formats">格式</string>
     <string name="device_capabilities_metric_hw_decoders">硬件解码器</string>
@@ -128,7 +128,7 @@
     <string name="device_capabilities_finding_clear_title">无重大兼容问题</string>
     <string name="device_capabilities_finding_clear_body">索引的曲目均可匹配本设备Android提供的解码器。</string>
     <string name="device_capabilities_finding_unsupported_title">%1$d 首曲目可能无法原生解码</string>
-    <string name="device_capabilities_finding_unsupported_body">需要检查格式：%1$s。</string>
+    <string name="device_capabilities_finding_unsupported_body">需要检查的格式：%1$s。</string>
     <string name="device_capabilities_finding_resample_title">%1$d 首本地曲目可能会被重采样</string>
     <string name="device_capabilities_finding_resample_body">曲库最高采样率达到 %1$d 赫兹，高于当前输出采样率。</string>
     <string name="device_capabilities_finding_unknown_title">%1$d 首曲目元数据未知</string>
@@ -156,7 +156,7 @@
     <string name="presentation_batch_g_artist_section_multi_parsing">多艺术家解析</string>
     <string name="presentation_batch_g_artist_item_char_delimiters">字符分隔符</string>
     <string name="presentation_batch_g_artist_item_char_delimiters_current">当前：%1$s</string>
-    <string name="presentation_batch_g_artist_item_word_delimiters">关键词分隔符</string>
+    <string name="presentation_batch_g_artist_item_word_delimiters">词语分隔符</string>
     <string name="presentation_batch_g_artist_word_none">无</string>
     <string name="presentation_batch_g_artist_word_current_prefix">当前：%1$s</string>
     <string name="presentation_batch_g_artist_cd_configure">配置</string>
@@ -166,11 +166,7 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">按专辑艺术家分组</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">艺术家列表与专辑将按照专辑艺术家分组，避免合作、合辑艺术家扰乱列表。</string>
     <string name="presentation_batch_g_artist_info_title">关于多艺术家解析</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer 使用字符分隔符（/、;、&amp;）以及关键词分隔符（feat.、ft.、vs.、x）拆分艺术家标签，关键词分隔符匹配不区分大小写。
-
-“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。
-
-反斜杠(\)可用来转义字符分隔符。</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer 使用字符分隔符（;、,、&amp;）以及词语分隔符（feat.、ft.、vs.、x）拆分艺术家标签，词语分隔符匹配不区分大小写。“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。反斜杠 () 可用来转义字符分隔符。</string>
     <string name="presentation_batch_g_artist_example_arrow"> → </string>
     <string name="presentation_batch_g_artist_examples_title">示例</string>
     <string name="presentation_batch_g_artist_ex_1_in">"Artist1; Artist2"</string>
@@ -263,12 +259,12 @@
     <string name="presentation_batch_g_beta_sheet_welcome_title">欢迎使用 PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body">你正在使用测试版本，可能存在漏洞、崩溃或者实验性功能。遇到问题欢迎反馈，帮助项目改进。</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body_stable">你正在使用正式发布版本。查看更新日志了解新功能，遇到异常可以提交反馈。</string>
-    <string name="presentation_batch_g_beta_sheet_expect_title">版本说明</string>
-    <string name="presentation_batch_g_beta_sheet_expect_1">可能会意外出现漏洞、闪退或未完成功能。</string>
+    <string name="presentation_batch_g_beta_sheet_expect_title">注意事项</string>
+    <string name="presentation_batch_g_beta_sheet_expect_1">可能会意外出现问题、闪退或功能不完整的情况。</string>
     <string name="presentation_batch_g_beta_sheet_expect_2">部分功能可能未经通知就被修改或移除。</string>
     <string name="presentation_batch_g_beta_sheet_expect_3">测试版稳定性会低于正式发布版本。</string>
     <string name="presentation_batch_g_beta_sheet_expect_4">提交问题前，请确认已经更新到最新版本。</string>
-    <string name="presentation_batch_g_beta_sheet_expect_summary">测试版在测试期间功能可能发生变动、故障或优化。</string>
+    <string name="presentation_batch_g_beta_sheet_expect_summary">测试版在测试期间可能出现变更、故障或改进。</string>
     <string name="presentation_batch_g_beta_sheet_github_title">GitHub 快速反馈入口</string>
     <string name="presentation_batch_g_beta_sheet_github_body">先搜索已有问题，再提交清晰的故障、崩溃、功能需求或疑问报告。</string>
     <string name="presentation_batch_g_beta_sheet_open_issues">查看已有问题</string>
@@ -276,17 +272,17 @@
     <string name="presentation_batch_g_beta_sheet_report_title">如何提交反馈</string>
     <string name="presentation_batch_g_beta_sheet_report_summary">新建反馈前的简易检查清单。</string>
     <string name="presentation_batch_g_beta_sheet_before_title">提交反馈前</string>
-    <string name="presentation_batch_g_beta_sheet_before_1">检索已存在的开放/已关闭问题，避免重复提交。</string>
+    <string name="presentation_batch_g_beta_sheet_before_1">搜索已有的未关闭和已关闭问题，避免重复提交。</string>
     <string name="presentation_batch_g_beta_sheet_before_2">更新到最新 PixelPlayer，确认问题依旧存在。</string>
-    <string name="presentation_batch_g_beta_sheet_before_3">重启应用，确认故障可以复现。</string>
+    <string name="presentation_batch_g_beta_sheet_before_3">重启应用，确认问题仍然存在。</string>
     <string name="presentation_batch_g_beta_sheet_before_4">尽量复现问题，记录完整操作步骤。</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">反馈类型</string>
-    <string name="presentation_batch_g_beta_sheet_issue_type_bug">漏洞报告：功能行为不符合预期。</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_bug">问题报告：功能行为不符合预期。</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_feature">功能请求：希望新增或优化功能。</string>
-    <string name="presentation_batch_g_beta_sheet_issue_type_question">疑问：优先使用讨论区，或带上question标签新建问题。</string>
-    <string name="presentation_batch_g_beta_sheet_bug_title">漏洞报告</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_question">疑问：如已启用讨论区，请在讨论区提问；否则带上 question 标签新建问题。</string>
+    <string name="presentation_batch_g_beta_sheet_bug_title">问题报告</string>
     <string name="presentation_batch_g_beta_sheet_bug_summary_text">出现异常、闪退时复制下面模板填写。</string>
-    <string name="presentation_batch_g_beta_sheet_bug_template_title">漏洞报告</string>
+    <string name="presentation_batch_g_beta_sheet_bug_template_title">问题报告</string>
     <string name="presentation_batch_g_beta_sheet_bug_summary">简短描述：</string>
     <string name="presentation_batch_g_beta_sheet_bug_expected">预期行为：</string>
     <string name="presentation_batch_g_beta_sheet_bug_actual">实际现象：</string>
@@ -321,10 +317,10 @@
     <string name="presentation_batch_g_beta_sheet_privacy_body">上传日志、截图、视频前，请抹除个人隐私信息。</string>
     <string name="presentation_batch_g_beta_sheet_nightly_title">每日构建版本</string>
     <string name="presentation_batch_g_beta_sheet_nightly_summary">每日构建与正式版区别，以及故障反馈注意事项。</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_body">每日构建来自最新提交，包含尚未完工的改动，会引入临时漏洞或者功能回退，实验性高于正式发布包。</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_body">每日构建来自最新提交，可能包含尚未完成的改动、临时问题或功能回退，比正式发布版更具实验性。</string>
     <string name="presentation_batch_g_beta_sheet_nightly_access">如可用，可以在仓库GitHub Actions产物中获取。</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">反馈每日构建版本的问题</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_report_body">反馈每日构建的故障时，务必注明是每日构建而非正式版本；尽可能附带构建日期、工作流编号或者提交哈希，同时确认该问题在正式版是否同样存在。</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_body">反馈每日构建的问题时，务必注明问题发生在每日构建版而非正式版；尽可能附上构建日期、工作流运行名称或编号、提交 SHA，同时确认最新正式版是否也存在同样问题。</string>
     <string name="presentation_batch_g_album_sel_count">%1$d 张专辑</string>
     <string name="presentation_batch_g_album_sel_selected">已选择</string>
     <string name="presentation_batch_g_album_sel_queue_hint">加入队列并播放将严格遵循你的选中顺序。</string>
@@ -470,8 +466,8 @@
         <item>保留自建Navidrome/Subsonic、Jellyfin服务支持，可选接入LRCLIB歌词与Deezer艺术家封面查询。</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_070_improvements">
-        <item>移除Telegram、网易云、QQ音乐、Google云端、Gemini、投屏、Wear OS、应用商店付费、Firebase、崩溃收集、Google服务框架依赖。</item>
-        <item>移除公共Last.fm、ListenBrainz歌曲打卡；自建Navidrome/Subsonic上报仅限于用户私有服务器。</item>
+        <item>移除Telegram、网易云音乐、QQ音乐、Google Drive、Gemini、Cast、Wear OS、应用商店付费、Firebase、Crashlytics、Google Play 服务运行时依赖。</item>
+        <item>移除公开的Last.fm、ListenBrainz播放记录上报；自建Navidrome/Subsonic上报仍仅限于用户自己的服务器。</item>
         <item>首个开源版本移除内置多语言包与应用内语言切换，优先提供英文资源。</item>
         <item>去除依赖本地私有签名、虚拟签名值、商店专属条件的发布流程。</item>
     </string-array>
@@ -505,4 +501,5 @@
         <item>屏幕旋转不会丢失备份、恢复、初始化流程事件。</item>
         <item>代码清理：删除废弃代码，迁移废弃API，升级第三方依赖。</item>
     </string-array>
+    <string name="selection_select_between">选择所选曲目之间的全部曲目</string>
 </resources>

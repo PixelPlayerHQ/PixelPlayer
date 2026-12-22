@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Pratinjau</string>
+    <string name="settings_lyrics_preview_title">Pratinjau langsung</string>
+    <string name="settings_lyrics_preview_subtitle">Lihat tampilan lirik saat Anda menyesuaikannya.</string>
+    <string name="settings_lyrics_preview_ambient_label">Baris berikutnya</string>
+    <string name="settings_lyrics_preview_focused_label">Baris saat ini</string>
+    <string name="settings_lyrics_preview_ambient">Baris tenang yang menunggu gilirannya</string>
+    <string name="settings_lyrics_preview_focused">Kata-katanya menyala mengikuti musik</string>
+</resources>

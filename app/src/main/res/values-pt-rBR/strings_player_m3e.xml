@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Reproduzindo de</string>
+    <string name="player_playing_from_open_cd">Abrir %1$s</string>
+    <string name="player_output_chip_cd">Saída de áudio: %1$s. Alterar saída</string>
+    <string name="player_audio_quality_chip_cd">Qualidade do áudio %1$s. Mostrar informações do áudio</string>
+    <string name="audio_info_title">Informações do áudio</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res sem perdas</string>
+    <string name="audio_quality_lossless">Sem perdas</string>
+    <string name="audio_quality_lossy">Com perdas</string>
+    <string name="audio_quality_unknown">Qualidade desconhecida</string>
+    <string name="audio_info_codec">Codec</string>
+    <string name="audio_info_bitrate">Bitrate</string>
+    <string name="audio_info_sample_rate">Taxa de amostragem</string>
+    <string name="audio_info_bit_depth">Profundidade de bits</string>
+    <string name="audio_info_bit_depth_value">%1$d bits</string>
+    <string name="audio_info_channels">Canais</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Estéreo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d canal</item>
+        <item quantity="many">%1$d canais</item>
+        <item quantity="other">%1$d canais</item>
+    </plurals>
+    <string name="audio_info_file">Arquivo</string>
+    <string name="audio_info_unknown_value">Desconhecido</string>
+    <string name="audio_info_copy_path">Copiar caminho do arquivo</string>
+    <string name="audio_info_path_copied">Caminho do arquivo copiado</string>
+    <string name="player_cover_seek_back_cd">Voltar 10 segundos</string>
+    <string name="player_cover_seek_forward_cd">Avançar 10 segundos</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+    <string name="now_playing_settings_group_controls">Controles</string>
+    <string name="setting_play_pause_shape_title">Formato do botão de reprodução</string>
+    <string name="setting_play_pause_shape_desc">Formato que o botão de reprodução assume enquanto a música toca; ele volta ao formato de pílula quando pausado.</string>
+    <string name="setting_play_pause_shape_rounded_square">Quadrado arredondado</string>
+    <string name="setting_play_pause_shape_cookie">Cookie</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Cookie giratório</string>
+    <string name="setting_player_buttons_title">Botões do reprodutor</string>
+    <string name="setting_player_buttons_desc">Escolha os botões abaixo dos controles de reprodução e a ordem deles. Os demais ficam no menu ⋯.</string>
+    <string name="player_buttons_visible_title">No reprodutor</string>
+    <string name="player_buttons_hidden_title">No menu ⋯</string>
+    <string name="player_buttons_show_action">Mostrar no reprodutor</string>
+    <string name="player_buttons_hide_action">Mover para o menu ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Redefinir botões</string>
+    <string name="player_buttons_reset_dialog_body">Voltar aos botões e à ordem padrão?</string>
+    <string name="player_buttons_saving">Salvando botões…</string>
+    <string name="setting_mini_player_progress_title">Progresso do mini reprodutor</string>
+    <string name="setting_mini_player_progress_desc">Como o mini reprodutor mostra o quanto da música já foi reproduzido.</string>
+    <string name="setting_mini_player_progress_ring">Anel</string>
+    <string name="setting_mini_player_progress_fill">Preenchimento</string>
+    <string name="setting_mini_player_progress_line">Linha</string>
+    <string name="setting_mini_player_progress_off">Desligado</string>
+    <string name="setting_cover_double_tap_seek_title">Tocar duas vezes na capa para navegar na faixa</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Toque duas vezes no lado esquerdo ou direito da capa para voltar ou avançar 10 segundos.</string>
+</resources>

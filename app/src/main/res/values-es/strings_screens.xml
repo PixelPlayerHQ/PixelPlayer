@@ -48,7 +48,8 @@
     <string name="audio_bookmarks_cd_selected">Seleccionado</string>
     <string name="audio_bookmarks_cd_delete_selected">Eliminar seleccionados</string>
     <plurals name="audio_bookmarks_delete_folders_title">
-        <item quantity="one">¿Eliminar %1$d carpeta?</item>
+        <item quantity="one">¿Eliminar esta carpeta?</item>
+        <item quantity="many">¿Eliminar %1$d carpetas?</item>
         <item quantity="other">¿Eliminar %1$d carpetas?</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_folders_message">
@@ -56,7 +57,8 @@
         <item quantity="other">Se eliminarán permanentemente %1$d momentos guardados. Esta acción no se puede deshacer.</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_moments_title">
-        <item quantity="one">¿Eliminar %1$d momento?</item>
+        <item quantity="one">¿Eliminar este momento?</item>
+        <item quantity="many">¿Eliminar %1$d momentos?</item>
         <item quantity="other">¿Eliminar %1$d momentos?</item>
     </plurals>
     <string name="audio_bookmarks_delete_moments_message">Los momentos guardados seleccionados se eliminarán permanentemente. Esta acción no se puede deshacer.</string>
@@ -99,7 +101,7 @@
     <string name="detail_hero_play">Reproducir</string>
     <string name="detail_hero_pause">Pausa</string>
     <string name="detail_hero_resume">Reanudar</string>
-    <string name="detail_hero_add_to_playlist">Añadir a una lista</string>
+    <string name="detail_hero_add_to_playlist">Añadir a la lista de reproducción</string>
     <string name="detail_hero_play_next">Reproducir a continuación</string>
     <string name="detail_hero_add_to_queue">Añadir a la cola</string>
     <string name="detail_hero_album_count_many">%1$d álbumes</string>
@@ -166,7 +168,7 @@
     <string name="error_share_song_format">No se pudo compartir la canción: %1$s</string>
     <string name="genre_quick_fill">Rellenar género rápido</string>
     <string name="home_empty_placeholder_refresh">Actualizar</string>
-    <string name="home_empty_placeholder_title">Aun no hay datos para mostrar</string>
+    <string name="home_empty_placeholder_title">Aún no hay datos para mostrar</string>
     <string name="home_your_mix_title">Tu\nMix</string>
     <string name="mashup_cd_play_pause">Reproducir/Pausa</string>
     <string name="nav_error_genre_id_missing">Error: falta el ID del género</string>
@@ -176,7 +178,7 @@
     <string name="restore_selected">Restaurar selección</string>
     <string name="restoring">Restaurando</string>
     <string name="screen_about">Acerca de</string>
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Sin resultados para \"%1$s\"</string>
     <string name="search_no_results_found">No se encontraron resultados.</string>
     <string name="search_nothing_found">No se encontró nada</string>
@@ -222,11 +224,11 @@
     <string name="setup_navbar_footer">Puedes cambiarlo después en Ajustes &gt; Apariencia &gt; Estilo de la barra.</string>
     <string name="setup_permission_alarms_title">Alarmas y recordatorios</string>
     <string name="setup_battery_optimization_title">Optimización de batería</string>
-    <string name="setup_battery_optimization_description">Algunos dispositivos cierran apps en segundo plano con fuerza. Desactiva la optimización de batería para PixelPlayer y evita cortes inesperados.</string>
+    <string name="setup_battery_optimization_description">Algunos dispositivos Android cierran apps en segundo plano de forma agresiva. Desactiva la optimización de batería para PixelPlayer y evita cortes inesperados.</string>
     <string name="setup_disable_battery_optimization">Desactivar optimización</string>
     <string name="setup_permission_granted">Permiso concedido</string>
     <string name="setup_permission_media_title">Permiso de medios</string>
-    <string name="setup_permission_notifications_description">Activa las notificaciones para controlar la música desde la pantalla de bloqueo y el panel.</string>
+    <string name="setup_permission_notifications_description">Activa las notificaciones para controlar la música desde la pantalla de bloqueo y el panel de notificaciones.</string>
     <string name="setup_permission_notifications_title">Notificaciones</string>
     <string name="setup_preview_songs_label">Canciones</string>
     <string name="setup_recommended">Recomendado</string>
@@ -259,7 +261,7 @@
     <string name="unknown_version">Versión desconocida</string>
     <string name="word_delimiter_add_title">Añadir nuevo delimitador de palabra</string>
     <string name="word_delimiter_empty">No hay delimitadores de palabra configurados</string>
-    <string name="word_delimiter_help_body">Los delimitadores de palabra coinciden sin distinguir mayúsculas con espacios alrededor.\n\nLos delimitadores de un solo carácter (como \"x\") requieren espacios a ambos lados para evitar coincidencias erróneas.\n\nEjemplos:\n  \"Drake feat. Rihanna\" -&gt; Drake, Rihanna\n  \"Marshmello x Bastille\" -&gt; Marshmello, Bastille\n  \"A vs. B\" -&gt; A, B</string>
+    <string name="word_delimiter_help_body">Los delimitadores de palabra se comparan sin distinguir mayúsculas de minúsculas y deben ir rodeados de espacios.\n\nLos delimitadores de un solo carácter (como \"x\") requieren espacios a ambos lados para evitar coincidencias erróneas.\n\nEjemplos:\n  \"Drake feat. Rihanna\" -&gt; Drake, Rihanna\n  \"Marshmello x Bastille\" -&gt; Marshmello, Bastille\n  \"A vs. B\" -&gt; A, B</string>
     <string name="word_delimiter_help_title">Cómo funcionan los delimitadores de palabra</string>
     <string name="word_delimiter_hint">p. ej., feat. o ft.</string>
     <string name="word_delimiter_reset_message">Esto borrará todos tus delimitadores de palabras personalizados y restaurará las palabras clave predeterminadas. Esta acción no se puede deshacer.</string>
@@ -276,11 +278,11 @@
     <string name="setup_permission_alarms_description">Opcional, pero recomendado si usas el temporizador de apagado y quieres que PixelPlayer detenga la reproducción justo a tiempo.</string>
     <string name="setup_backup_have_description">Si ya tienes una copia de seguridad de PixelPlayer, restáurala ahora y sáltate la mayor parte de la configuración restante en este dispositivo.</string>
     <string name="setup_theme_dark_description">El aspecto oscuro Material 3 predeterminado de PixelPlayer.</string>
-    <string name="home_empty_placeholder_subtitle">Tu mezcla aparecerá aquí cuando PixelPlayer encuentre canciones o sincronice una fuente.</string>
+    <string name="home_empty_placeholder_subtitle">Tu Mix aparecerá aquí cuando PixelPlayer encuentre canciones o sincronice una fuente.</string>
     <string name="crash_report_share_subject">Informe de error de PixelPlayer</string>
     <string name="about_support_title">Apoya a PixelPlayer</string>
     <string name="dash_jellyfin_sync_favorites_title">Sincronizar favoritos</string>
-    <string name="dash_jellyfin_sync_favorites_subtitle">Sincronización bidireccional de canciones favoritas con Jellyfin</string>
+    <string name="dash_jellyfin_sync_favorites_subtitle">Sincronización bidireccional de canciones que te gustan con los favoritos de Jellyfin</string>
     <string name="dash_jellyfin_sync_favorites_synced">Favoritos sincronizados con Jellyfin</string>
     <string name="dash_jellyfin_sync_favorites_failed">No se pudieron sincronizar los favoritos con Jellyfin</string>
     <string name="home_recently_added_title">Añadido recientemente</string>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">معاينة</string>
+    <string name="settings_lyrics_preview_title">معاينة مباشرة</string>
+    <string name="settings_lyrics_preview_subtitle">شاهد كيف تبدو الكلمات أثناء ضبطها.</string>
+    <string name="settings_lyrics_preview_ambient_label">السطر التالي</string>
+    <string name="settings_lyrics_preview_focused_label">السطر الحالي</string>
+    <string name="settings_lyrics_preview_ambient">سطر هادئ ينتظر دوره</string>
+    <string name="settings_lyrics_preview_focused">تضيء الكلمات مع الموسيقى</string>
+</resources>

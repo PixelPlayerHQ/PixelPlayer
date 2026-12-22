@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">Jellyfin 플레이리스트</string>
+    <string name="jellyfin_playlist_create_subtitle">Jellyfin 서버에 저장되므로 다른 앱에서도 표시됩니다.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">“%1$s”도 Jellyfin 서버에서 삭제됩니다.</string>
+</resources>

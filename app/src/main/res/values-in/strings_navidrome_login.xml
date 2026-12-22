@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_auth_method_label">Metode masuk</string>
+    <string name="navidrome_auth_method_token">Token</string>
+    <string name="navidrome_auth_method_password">Kata sandi</string>
+    <string name="navidrome_auth_method_api_key">Kunci API</string>
+    <string name="navidrome_auth_method_token_hint">Mengirim token yang sudah diberi salt sebagai pengganti kata sandi Anda. Berfungsi di sebagian besar server.</string>
+    <string name="navidrome_auth_method_password_hint">Mengirim kata sandi Anda, dalam bentuk terenkode, pada setiap permintaan. Diperlukan untuk Nextcloud Music dan akun LDAP di Airsonic.</string>
+    <string name="navidrome_auth_method_api_key_hint">Buat kunci API di antarmuka web server Anda. Nama pengguna bersifat opsional.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">LMS masuk menggunakan kunci API. Buat kunci di antarmuka web LMS. Nama pengguna bersifat opsional.</string>
+    <string name="navidrome_username_optional">Nama pengguna (opsional)</string>
+    <string name="navidrome_api_key_placeholder">Tempel kunci API Anda</string>
+    <string name="navidrome_show_api_key">Tampilkan kunci API</string>
+    <string name="navidrome_hide_api_key">Sembunyikan kunci API</string>
+    <string name="navidrome_probe_detecting">Mendeteksi server…</string>
+    <string name="navidrome_probe_failed">Tidak dapat mendeteksi server. Anda tetap dapat mencoba terhubung.</string>
+    <string name="subsonic_server_opensubsonic">Server OpenSubsonic</string>
+    <string name="subsonic_server_legacy">Server Subsonic</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">Lirik</string>
+    <string name="subsonic_feature_fast_sync">Sinkronisasi cepat</string>
+    <string name="subsonic_feature_play_queue">Antrean putar</string>
+    <string name="subsonic_feature_playback_report">Sedang diputar</string>
+    <string name="subsonic_feature_transcode_seek">Mencari posisi di stream yang ditranskode</string>
+    <string name="subsonic_feature_sonic_similarity">Kemiripan sonik</string>
+    <string name="subsonic_features_none">Fitur dasar Subsonic</string>
+    <string name="subsonic_server_unknown">Detail server belum tersedia.</string>
+    <string name="navidrome_error_wrong_credentials">Nama pengguna atau kata sandi salah. Periksa sebelum mencoba lagi: Navidrome dan beberapa server lain memblokir masuk untuk sementara setelah beberapa kali percobaan gagal.</string>
+    <string name="navidrome_error_invalid_api_key">Server menolak kunci API ini. Periksa sebelum mencoba lagi: Navidrome dan beberapa server lain memblokir masuk untuk sementara setelah beberapa kali percobaan gagal.</string>
+    <string name="navidrome_error_token_unsupported">Server ini tidak menerima masuk dengan token. Pilih Kata sandi dan coba lagi.</string>
+    <string name="navidrome_error_auth_method_unsupported">Server ini tidak mendukung metode masuk yang dipilih. Pilih metode lain dan coba lagi.</string>
+    <string name="navidrome_error_not_authorized">Server menolak akses. Jika berada di balik reverse proxy dengan proses masuk sendiri, izinkan permintaan ke /rest/ lewat.</string>
+    <string name="navidrome_error_server_too_old">API Subsonic server ini terlalu lama untuk PixelPlayer.</string>
+    <string name="navidrome_error_client_too_old">Server ini membutuhkan klien Subsonic yang lebih baru.</string>
+    <string name="navidrome_error_not_subsonic">API Subsonic tidak ditemukan di alamat ini. Periksa URL, port, dan prefiks jalur.</string>
+    <string name="navidrome_error_rate_limited">Server sedang membatasi permintaan. Tunggu sebentar dan coba lagi.</string>
+    <string name="navidrome_error_server_error">Server mengembalikan kesalahan (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">Tidak dapat menjangkau server. Periksa alamat dan koneksi Anda.</string>
+    <string name="navidrome_error_secure_connection">Koneksi aman gagal. Periksa sertifikat server.</string>
+    <string name="navidrome_error_server_message">Kesalahan server %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">Tidak dapat masuk. Coba lagi.</string>
+    <string name="navidrome_error_unknown_detail">Tidak dapat masuk: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="other">Server sedang membatasi permintaan. Coba lagi dalam %1$d detik.</item>
+    </plurals>
+</resources>

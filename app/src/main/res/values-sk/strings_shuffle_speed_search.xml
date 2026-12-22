@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Režim náhodného prehrávania</string>
+    <string name="shuffle_mode_current_queue">Aktuálny front</string>
+    <string name="shuffle_mode_library">Celá knižnica</string>
+    <string name="shuffle_mode_current_queue_description">Zamieša skladby v aktuálnom fronte. Prehrávaná skladba sa presunie na začiatok.</string>
+    <string name="shuffle_mode_library_description">Nechá pokračovať túto skladbu a potom zamieša celú hudobnú knižnicu.</string>
+    <string name="shuffle_mode_search_description">Vyberte medzi aktuálnym frontom a celou hudobnou knižnicou</string>
+    <string name="shuffle_mode_note">Uplatní sa pri najbližšom zapnutí náhodného prehrávania.</string>
+    <string name="shuffle_mode_library_queue_name">Všetky skladby</string>
+    <string name="shuffle_mode_preview">Pozrieť, ako to funguje</string>
+    <string name="shuffle_mode_before">Pôvodné poradie</string>
+    <string name="shuffle_mode_after">Po zamiešaní</string>
+    <string name="shuffle_mode_keeps_playing">Prehrávaná skladba pokračuje</string>
+    <string name="shuffle_mode_replay">Prehrať ukážku znova</string>
+    <string name="shuffle_mode_library_preview_description">Front sa zmení na celú vašu knižnicu. Prehrávaná skladba sa presunie na začiatok a všetky ostatné nasledujú v náhodnom poradí.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Prehrávaná skladba sa presunie na začiatok. Ostatné skladby vo fronte nasledujú v náhodnom poradí.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">Vo fronte máte %1$d skladbu. Zvyšok knižnice doň nepatrí.</item>
+        <item quantity="few">Vo fronte máte %1$d skladby. Zvyšok knižnice doň nepatrí.</item>
+        <item quantity="many">Vo fronte máte %1$d skladieb. Zvyšok knižnice doň nepatrí.</item>
+        <item quantity="other">Vo fronte máte %1$d skladieb. Zvyšok knižnice doň nepatrí.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">Tá istá %1$d skladba, hneď po prehrávanej skladbe.</item>
+        <item quantity="few">Tie isté %1$d skladby, nové poradie, hneď po prehrávanej skladbe.</item>
+        <item quantity="many">Tých istých %1$d skladieb, nové poradie, hneď po prehrávanej skladbe.</item>
+        <item quantity="other">Tých istých %1$d skladieb, nové poradie, hneď po prehrávanej skladbe.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d skladba sa prehrá hneď po prehrávanej skladbe.</item>
+        <item quantity="few">Všetky %1$d skladby sa zamiešajú hneď po prehrávanej skladbe.</item>
+        <item quantity="many">Všetkých %1$d skladieb sa zamieša hneď po prehrávanej skladbe.</item>
+        <item quantity="other">Všetkých %1$d skladieb sa zamieša hneď po prehrávanej skladbe.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Aplikuje sa %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Zamieša sa iba váš front. Prehrávaná skladba sa presunie na začiatok.</string>
+    <string name="shuffle_mode_preview_apply_library">Celá vaša knižnica sa pridá do frontu a prehrávaná skladba sa presunie na začiatok.</string>
+    <string name="playback_speed_current_song_only">Iba táto skladba</string>
+    <string name="playback_speed_current_song_only_description">Ostatné skladby sa prehrávajú vašou obvyklou rýchlosťou.</string>
+    <string name="search_continuous_playback">Nepretržité prehrávanie z vyhľadávania</string>
+    <string name="search_continuous_playback_description">Keď spustíte výsledok vyhľadávania, po nájdených skladbách sa prehrá zvyšok knižnice.</string>
+    <string name="search_continuous_playback_unavailable">Zvyšok knižnice sa nepodarilo načítať. Prehrávajú sa iba výsledky hľadania.</string>
+</resources>

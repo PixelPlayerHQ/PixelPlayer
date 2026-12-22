@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Hva er nytt</string>
+    <string name="whats_new_notes_online">Notatene for denne versjonen finnes i utgivelsesnotatene på GitHub.</string>
+    <string name="whats_new_view_changelog">Vis hele endringsloggen</string>
+    <string name="whats_new_back">Tilbake</string>
+    <string name="whats_new_close">Lukk</string>
+    <string name="smart_mix_home_subtitle">Fortell oss hva du vil høre på</string>
+</resources>

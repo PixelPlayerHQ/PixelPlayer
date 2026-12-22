@@ -3,7 +3,7 @@
     <string name="presentation_batch_e_action_clear_queue">Vider la file d\'attente</string>
     <string name="presentation_batch_e_action_locate_current_song">Localiser la chanson en cours</string>
     <string name="presentation_batch_e_action_save_as_playlist">Enregistrer comme liste de lecture</string>
-    <string name="presentation_batch_e_cd_dismiss_song">Ignorer la chanson</string>
+    <string name="presentation_batch_e_cd_dismiss_song">Retirer la chanson</string>
     <string name="presentation_batch_e_cd_hidden">Masqué</string>
     <string name="presentation_batch_e_cd_queue_actions">Actions de la file d\'attente</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Retirer de la liste de lecture</string>

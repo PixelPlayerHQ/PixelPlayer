@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">الكلمات</string>
+    <string name="widget_lyrics_desc">سطر الكلمات الحالي والتالي، مع زر التشغيل/الإيقاف المؤقت</string>
+    <string name="widget_lyrics_idle">شغّل أغنية لتظهر كلماتها هنا</string>
+    <string name="widget_lyrics_none">لا توجد كلمات لهذه الأغنية</string>
+    <string name="widget_lyrics_preview_line">السطر الذي تسمعه الآن</string>
+    <string name="widget_lyrics_preview_next_line">والسطر الذي يليه</string>
+    <string name="widget_pill_label">شريط التشغيل الحالي</string>
+    <string name="widget_pill_wide_label">شريط التشغيل الحالي (عريض)</string>
+    <string name="widget_pill_desc">غلاف الألبوم والعنوان وزر التشغيل داخل شريط على شكل كبسولة</string>
+    <string name="widget_pill_wide_desc">غلاف الألبوم والعنوان والفنان وزر التشغيل داخل شريط عريض على شكل كبسولة</string>
+</resources>

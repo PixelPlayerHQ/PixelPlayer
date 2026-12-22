@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Kiểu ghép</string>
+    <string name="collage_settings_styles_section">Kiểu</string>
+    <string name="collage_settings_styles_summary">Cách sắp xếp các hình trong bố cục ghép Your Mix.</string>
+    <string name="collage_settings_motion_section">Chuyển động</string>
+    <string name="collage_settings_spacing_section">Khoảng cách</string>
+    <string name="collage_settings_options_section">Tùy chọn</string>
+    <string name="collage_settings_classic_note">Kiểu Cổ điển có bố cục cố định riêng, nên khoảng cách chỉ áp dụng cho các kiểu xếp hình.</string>
+    <string name="collage_settings_note">Các hình không bao giờ chạm nhau và nhấn vào chỉ phát bài hát trên hình bạn chạm.</string>
+    <string name="collage_style_classic">Cổ điển</string>
+    <string name="collage_style_cookie_garden">Vườn bánh quy</string>
+    <string name="collage_style_orbit">Quỹ đạo</string>
+    <string name="collage_style_pyramid">Kim tự tháp</string>
+    <string name="collage_style_playground">Sân chơi</string>
+    <string name="collage_style_cascade">Xếp tầng</string>
+    <string name="collage_style_gallery">Phòng trưng bày</string>
+    <string name="collage_style_confetti">Pháo giấy</string>
+    <string name="collage_style_shapeshift">Biến hình</string>
+    <string name="collage_style_flux">Dòng chảy</string>
+    <string name="collage_style_seesaw">Bập bênh</string>
+    <string name="collage_motion_still">Đứng yên</string>
+    <string name="collage_motion_gentle">Nhẹ nhàng</string>
+    <string name="collage_motion_lively">Sống động</string>
+    <string name="collage_motion_summary">Các hình tròn xoay, các hình khác đung đưa, phồng lên hoặc biến dạng, còn Dòng chảy và Bập bênh thay đổi kích thước lưới khi chuyển động. Chuyển động tạm dừng khi ứng dụng chạy nền và đứng yên khi hoạt ảnh hệ thống bị tắt.</string>
+    <string name="collage_spacing_snug">Sát nhau</string>
+    <string name="collage_spacing_balanced">Cân bằng</string>
+    <string name="collage_spacing_airy">Thoáng</string>
+    <string name="collage_spacing_summary">Độ rộng khoảng trống giữa các hình.</string>
+</resources>

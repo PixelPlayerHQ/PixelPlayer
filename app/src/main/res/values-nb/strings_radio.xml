@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_subtitle">Direktesendte stasjoner fra hele verden</string>
+    <string name="radio_back">Tilbake</string>
+    <string name="radio_live">DIREKTE</string>
+    <string name="radio_now_playing">Spilles nå</string>
+    <string name="radio_action_play">Spill av</string>
+    <string name="radio_action_details">Stasjonsdetaljer</string>
+    <string name="radio_action_favorite">Legg til i favorittstasjoner</string>
+    <string name="radio_action_unfavorite">Fjern fra favorittstasjoner</string>
+    <string name="radio_action_homepage">Åpne stasjonens nettsted</string>
+    <string name="radio_section_favorites">Favorittstasjoner</string>
+    <string name="radio_section_recent">Nylig spilt</string>
+    <string name="radio_section_genres">Sjangre</string>
+    <string name="radio_section_country">Populære i %1$s</string>
+    <string name="radio_section_trending">Trender nå</string>
+    <string name="radio_section_top">Mest lyttet til</string>
+    <string name="radio_show_more">Vis mer</string>
+    <string name="radio_show_less">Vis mindre</string>
+    <string name="radio_search_hint">Søk etter stasjoner</string>
+    <string name="radio_clear_search">Tøm søket</string>
+    <string name="radio_search_min_length">Skriv inn minst 2 bokstaver for å søke etter stasjoner.</string>
+    <string name="radio_no_results">Ingen stasjoner samsvarer med søket ditt.</string>
+    <string name="radio_no_stations">Ingen stasjoner her ennå.</string>
+    <string name="radio_error_loading">Kunne ikke nå radiokatalogen. Sjekk tilkoblingen din.</string>
+    <string name="radio_retry">Prøv igjen</string>
+    <string name="radio_choose_country">Velg et land</string>
+    <string name="radio_search_countries">Søk etter land</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d stasjon</item>
+        <item quantity="other">%1$d stasjoner</item>
+    </plurals>
+    <string name="radio_detail_country">Land</string>
+    <string name="radio_detail_language">Språk</string>
+    <string name="radio_detail_format">Strøm</string>
+    <string name="radio_detail_votes">Stemmer</string>
+    <string name="radio_detail_listeners">Avspillinger i dag</string>
+    <string name="radio_attribution">Stasjonskatalog fra Radio Browser (radio-browser.info), et gratis fellesskapsprosjekt.</string>
+</resources>

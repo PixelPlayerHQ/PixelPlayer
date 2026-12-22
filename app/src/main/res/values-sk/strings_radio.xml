@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Rádio</string>
+    <string name="radio_subtitle">Živé stanice z celého sveta</string>
+    <string name="radio_back">Späť</string>
+    <string name="radio_live">NAŽIVO</string>
+    <string name="radio_now_playing">Práve sa prehráva</string>
+    <string name="radio_action_play">Prehrať</string>
+    <string name="radio_action_details">Podrobnosti stanice</string>
+    <string name="radio_action_favorite">Pridať medzi obľúbené stanice</string>
+    <string name="radio_action_unfavorite">Odstrániť z obľúbených staníc</string>
+    <string name="radio_action_homepage">Otvoriť webovú stránku stanice</string>
+    <string name="radio_section_favorites">Obľúbené stanice</string>
+    <string name="radio_section_recent">Nedávno prehrávané</string>
+    <string name="radio_section_genres">Žánre</string>
+    <string name="radio_section_country">Populárne v krajine %1$s</string>
+    <string name="radio_section_trending">Aktuálne trendy</string>
+    <string name="radio_section_top">Najpočúvanejšie</string>
+    <string name="radio_show_more">Zobraziť viac</string>
+    <string name="radio_show_less">Zobraziť menej</string>
+    <string name="radio_search_hint">Hľadať stanice</string>
+    <string name="radio_clear_search">Vymazať hľadanie</string>
+    <string name="radio_search_min_length">Na hľadanie staníc zadajte aspoň 2 písmená.</string>
+    <string name="radio_no_results">Hľadaniu nezodpovedajú žiadne stanice.</string>
+    <string name="radio_no_stations">Zatiaľ tu nie sú žiadne stanice.</string>
+    <string name="radio_error_loading">Nepodarilo sa pripojiť k adresáru rádií. Skontrolujte pripojenie.</string>
+    <string name="radio_retry">Skúsiť znova</string>
+    <string name="radio_choose_country">Vyberte krajinu</string>
+    <string name="radio_search_countries">Hľadať krajiny</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d stanica</item>
+        <item quantity="few">%1$d stanice</item>
+        <item quantity="many">%1$d stanice</item>
+        <item quantity="other">%1$d staníc</item>
+    </plurals>
+    <string name="radio_detail_country">Krajina</string>
+    <string name="radio_detail_language">Jazyk</string>
+    <string name="radio_detail_format">Stream</string>
+    <string name="radio_detail_votes">Hlasy</string>
+    <string name="radio_detail_listeners">Počet prehratí dnes</string>
+    <string name="radio_attribution">Adresár staníc od služby Radio Browser (radio-browser.info), slobodný komunitný projekt.</string>
+</resources>

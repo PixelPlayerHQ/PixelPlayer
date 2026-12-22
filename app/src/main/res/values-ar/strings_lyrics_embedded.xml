@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">يحتوي هذا الملف على كلمات أغنية محفوظة بداخله، ولكن بتنسيق لا يستطيع PixelPlayer قراءته، لذلك تم تخطيها.</string>
+    <string name="lyrics_embedded_unreadable_damaged">يحتوي هذا الملف على كلمات أغنية محفوظة بداخله، ولكن يبدو أن البيانات تالفة، لذلك تم تخطيها.</string>
+    <string name="lyrics_embedded_issue_title">تعذرت قراءة كلمات هذه الأغنية</string>
+    <string name="lyrics_embedded_issue_body_format">يحتوي هذا الملف على كلمات أغنية محفوظة بداخله، ولكن بتنسيق لا يستطيع PixelPlayer قراءته (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">يحتوي هذا الملف على كلمات أغنية محفوظة بداخله، ولكن يبدو أن البيانات تالفة، لذا لا يمكن عرضها.</string>
+    <string name="lyrics_embedded_issue_question">هل تفضّل البحث عن كلمات هذه الأغنية عبر الإنترنت؟</string>
+    <string name="lyrics_embedded_issue_remember">سنتذكر اختيارك. يمكنك تغييره في أي وقت من إعدادات الكلمات.</string>
+    <string name="lyrics_embedded_issue_use_online">استخدام الكلمات من الإنترنت</string>
+    <string name="lyrics_embedded_issue_keep_embedded">الاكتفاء بالكلمات المضمّنة</string>
+    <string name="lyrics_embedded_issue_detail_tag">الوسم: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">الملف: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">بيانات تالفة</string>
+    <string name="settings_lyrics_embedded_fallback_title">عند تعذّر قراءة الكلمات المضمّنة</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">ما الذي يجب فعله عندما تكون كلمات الأغنية المحفوظة بتنسيق لا يستطيع PixelPlayer قراءته.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">اسألني</string>
+    <string name="settings_lyrics_embedded_fallback_online">استخدام الكلمات من الإنترنت</string>
+    <string name="settings_lyrics_embedded_fallback_keep">الاكتفاء بالكلمات المضمّنة</string>
+</resources>

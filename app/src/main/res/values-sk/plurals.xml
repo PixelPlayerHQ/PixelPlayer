@@ -126,4 +126,10 @@
         <item quantity="many">pred %d dňami</item>
         <item quantity="other">pred %d dňami</item>
     </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="one">%1$d záznam</item>
+        <item quantity="few">%1$d záznamy</item>
+        <item quantity="many">%1$d záznamov</item>
+        <item quantity="other">%1$d záznamu</item>
+    </plurals>
 </resources>

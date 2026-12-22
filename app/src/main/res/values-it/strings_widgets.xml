@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Testi</string>
+    <string name="widget_lyrics_desc">La riga corrente del testo e la successiva, con riproduci/pausa</string>
+    <string name="widget_lyrics_idle">Riproduci un brano per vedere qui il testo</string>
+    <string name="widget_lyrics_none">Nessun testo per questo brano</string>
+    <string name="widget_lyrics_preview_line">La riga che stai ascoltando ora</string>
+    <string name="widget_lyrics_preview_next_line">e quella che viene dopo</string>
+    <string name="widget_pill_label">Pillola in riproduzione</string>
+    <string name="widget_pill_wide_label">Pillola in riproduzione (larga)</string>
+    <string name="widget_pill_desc">Copertina album, titolo e pulsante di riproduzione in una pillola</string>
+    <string name="widget_pill_wide_desc">Copertina album, titolo, artista e pulsante di riproduzione in una pillola larga</string>
+</resources>

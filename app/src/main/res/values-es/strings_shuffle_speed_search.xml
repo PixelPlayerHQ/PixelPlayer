@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Modo aleatorio</string>
+    <string name="shuffle_mode_current_queue">Cola actual</string>
+    <string name="shuffle_mode_library">Toda la biblioteca</string>
+    <string name="shuffle_mode_current_queue_description">Mezcla las canciones de la cola actual. La canción en reproducción pasa al principio.</string>
+    <string name="shuffle_mode_library_description">Mantén esta canción sonando y luego mezcla toda tu biblioteca de música.</string>
+    <string name="shuffle_mode_search_description">Elige entre la cola actual y toda la biblioteca de música</string>
+    <string name="shuffle_mode_note">Se aplicará la próxima vez que actives el modo aleatorio.</string>
+    <string name="shuffle_mode_library_queue_name">Todas las canciones</string>
+    <string name="shuffle_mode_preview">Mira cómo funciona</string>
+    <string name="shuffle_mode_before">Orden original</string>
+    <string name="shuffle_mode_after">Después de mezclar</string>
+    <string name="shuffle_mode_keeps_playing">La canción actual sigue sonando</string>
+    <string name="shuffle_mode_replay">Repetir ejemplo</string>
+    <string name="shuffle_mode_library_preview_description">La cola pasa a ser toda tu biblioteca. La canción que suena pasa al principio y el resto sigue en orden aleatorio.</string>
+    <string name="shuffle_mode_current_queue_preview_description">La canción que suena pasa al principio. Las demás canciones en cola siguen en orden aleatorio.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">Tu cola tiene %1$d canción. El resto de tu biblioteca no forma parte de ella.</item>
+        <item quantity="many">Tu cola tiene %1$d canciones. El resto de tu biblioteca no forma parte de ella.</item>
+        <item quantity="other">Tu cola tiene %1$d canciones. El resto de tu biblioteca no forma parte de ella.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">La misma canción (%1$d), justo después de la que suena.</item>
+        <item quantity="many">Las mismas %1$d canciones, en un nuevo orden, justo después de la que suena.</item>
+        <item quantity="other">Las mismas %1$d canciones, en un nuevo orden, justo después de la que suena.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d canción suena justo después de la canción actual.</item>
+        <item quantity="many">Las %1$d canciones se mezclan, justo después de la canción actual.</item>
+        <item quantity="other">Las %1$d canciones se mezclan, justo después de la canción actual.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Aplicando %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Solo se mezcla tu cola. La canción que suena pasa al principio.</string>
+    <string name="shuffle_mode_preview_apply_library">Toda tu biblioteca se une a la cola y la canción que suena pasa al principio.</string>
+    <string name="playback_speed_current_song_only">Solo esta canción</string>
+    <string name="playback_speed_current_song_only_description">Las demás canciones suenan a tu velocidad habitual.</string>
+    <string name="search_continuous_playback">Reproducción continua desde la búsqueda</string>
+    <string name="search_continuous_playback_description">Al reproducir un resultado de búsqueda, reproduce el resto de tu biblioteca después de las canciones que coinciden.</string>
+    <string name="search_continuous_playback_unavailable">No se pudo cargar el resto de la biblioteca. Solo se reproducen los resultados de búsqueda.</string>
+</resources>

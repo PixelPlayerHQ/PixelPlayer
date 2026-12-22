@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">Riproduzione coda circolare</string>
+    <string name="settings_circular_queue_subtitle">Quando la coda finisce, continua dal primo brano</string>
+</resources>

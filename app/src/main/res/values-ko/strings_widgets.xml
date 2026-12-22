@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">가사</string>
+    <string name="widget_lyrics_desc">현재 가사 줄과 다음 가사 줄, 재생/일시정지 버튼이 함께 표시됩니다</string>
+    <string name="widget_lyrics_idle">노래를 재생하면 여기에 가사가 표시됩니다</string>
+    <string name="widget_lyrics_none">이 노래에는 가사가 없습니다</string>
+    <string name="widget_lyrics_preview_line">지금 듣고 있는 가사</string>
+    <string name="widget_lyrics_preview_next_line">그다음에 나올 가사</string>
+    <string name="widget_pill_label">알약형 재생 위젯</string>
+    <string name="widget_pill_wide_label">알약형 재생 위젯 (와이드)</string>
+    <string name="widget_pill_desc">알약 모양에 앨범 아트, 제목, 재생 버튼이 표시됩니다</string>
+    <string name="widget_pill_wide_desc">넓은 알약 모양에 앨범 아트, 제목, 아티스트, 재생 버튼이 표시됩니다</string>
+</resources>

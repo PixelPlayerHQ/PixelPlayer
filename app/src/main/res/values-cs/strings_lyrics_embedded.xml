@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Tento soubor má uvnitř uložený text skladby, ale ve formátu, který PixelPlayer nedokáže přečíst, takže byl přeskočen.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Tento soubor má uvnitř uložený text skladby, ale data vypadají poškozeně, takže byl přeskočen.</string>
+    <string name="lyrics_embedded_issue_title">Text této skladby nejde přečíst</string>
+    <string name="lyrics_embedded_issue_body_format">Tento soubor má uvnitř uložený text skladby, ale ve formátu, který PixelPlayer nedokáže přečíst (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Tento soubor má uvnitř uložený text skladby, ale data vypadají poškozeně, takže je nelze zobrazit.</string>
+    <string name="lyrics_embedded_issue_question">Chcete raději hledat text této skladby online?</string>
+    <string name="lyrics_embedded_issue_remember">Vaši volbu si zapamatujeme. Kdykoli ji můžete změnit v nastavení textů skladeb.</string>
+    <string name="lyrics_embedded_issue_use_online">Použít text online</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Ponechat jen vestavěný text</string>
+    <string name="lyrics_embedded_issue_detail_tag">Značka: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Soubor: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Poškozená data</string>
+    <string name="settings_lyrics_embedded_fallback_title">Když vestavěný text skladby nejde přečíst</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Co dělat, když uložený text skladby používá formát, který PixelPlayer nedokáže přečíst.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Zeptat se mě</string>
+    <string name="settings_lyrics_embedded_fallback_online">Použít text online</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Ponechat jen vestavěný text</string>
+</resources>

@@ -40,7 +40,7 @@
     <string name="presentation_batch_e_removed">제거됨</string>
     <string name="presentation_batch_e_reset_presets_message">프리셋 순서와 표시 여부가 기본값으로 복원됩니다. 계속하시겠습니까?</string>
     <string name="presentation_batch_e_reset_presets_title">프리셋 초기화</string>
-    <string name="presentation_batch_e_save_as_format">저장 형식: %1$s</string>
+    <string name="presentation_batch_e_save_as_format">다른 이름으로 저장: %1$s</string>
     <string name="presentation_batch_e_save_as_playlist_sheet_title">플레이리스트로 저장</string>
     <string name="presentation_batch_e_search_songs_to_include_placeholder">포함할 곡 검색…</string>
 </resources>

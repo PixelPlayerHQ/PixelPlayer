@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">تخطي الصمت</string>
+    <string name="engine_skip_silence_subtitle">يتخطى الأجزاء الهادئة في بداية الأغاني ونهايتها ووسطها. لا يُطبق مع إخراج 32-bit float أو bit-perfect.</string>
+    <string name="engine_playback_extras_section">إضافات التشغيل</string>
+    <string name="engine_rhythm_haptics_title">الاهتزاز الإيقاعي</string>
+    <string name="engine_rhythm_haptics_subtitle">يهتز هاتفك مع الموسيقى.</string>
+    <string name="engine_rhythm_haptics_unsupported">لا يمكن لهذا الجهاز الاهتزاز مع الموسيقى.</string>
+    <string name="engine_loudness_analysis_title">تحليل جهارة الأغاني غير الموسومة</string>
+    <string name="engine_loudness_analysis_subtitle">يقيس الأغاني التي لا تحمل وسوم ReplayGain أثناء شحن هاتفك، حتى توازن ReplayGain مستوياتها أيضاً.</string>
+    <string name="engine_loudness_scan_now_title">تحليل الآن</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="zero">لم تُقس أي أغنية. حلّل الباقي الآن بدلاً من انتظار الشاحن.</item>
+        <item quantity="one">تم قياس %1$d أغنية. حلّل الباقي الآن بدلاً من انتظار الشاحن.</item>
+        <item quantity="two">تم قياس أغنيتين (%1$d). حلّل الباقي الآن بدلاً من انتظار الشاحن.</item>
+        <item quantity="few">تم قياس %1$d أغانٍ. حلّل الباقي الآن بدلاً من انتظار الشاحن.</item>
+        <item quantity="many">تم قياس %1$d أغنية. حلّل الباقي الآن بدلاً من انتظار الشاحن.</item>
+        <item quantity="other">تم قياس %1$d أغنية. حلّل الباقي الآن بدلاً من انتظار الشاحن.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">جاري تحليل مستوى الصوت…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="zero">تم فحص %1$d من أصل %2$d</item>
+        <item quantity="one">تم فحص %1$d من أصل %2$d</item>
+        <item quantity="two">تم فحص %1$d من أصل %2$d</item>
+        <item quantity="few">تم فحص %1$d من أصل %2$d</item>
+        <item quantity="many">تم فحص %1$d من أصل %2$d</item>
+        <item quantity="other">تم فحص %1$d من أصل %2$d</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">بدأ تحليل مستوى الصوت</string>
+    <string name="engine_ab_loop_title">تكرار A-B</string>
+    <string name="engine_ab_loop_set_a">تعيين A</string>
+    <string name="engine_ab_loop_set_b">تعيين B</string>
+    <string name="engine_ab_loop_clear">مسح</string>
+    <string name="engine_ab_loop_idle">عيّن A عند بداية المقطع، ثم B عند نهايته. يتكرر حتى تمسحه أو تتغير الأغنية.</string>
+    <string name="engine_ab_loop_a_only">A عند %1$s. الآن عيّن B.</string>
+    <string name="engine_ab_loop_active">تكرار من %1$s إلى %2$s</string>
+    <string name="engine_ab_loop_b_too_close">يجب أن تكون B بعد A بنصف ثانية على الأقل.</string>
+    <string name="engine_ab_loop_long_press_label">تعيين نقطة تكرار A-B</string>
+</resources>

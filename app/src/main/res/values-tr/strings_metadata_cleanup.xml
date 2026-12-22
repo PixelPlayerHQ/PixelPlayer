@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Başlığı, sanatçıyı ve albümü temizle</string>
+    <string name="metadata_cleanup_title">Önerilen temizlik</string>
+    <string name="metadata_cleanup_body">Fazladan boşlukları ve tamamı büyük harf ya da tamamı küçük harfle yazılmış adları düzeltir. Değişiklikleri düzenleyicide inceleyin, ardından dosyaya kaydedin.</string>
+    <string name="metadata_cleanup_review">İncele ve kaydet</string>
+    <string name="metadata_cleanup_nothing">Başlık, sanatçı ve albüm zaten düzgün görünüyor</string>
+</resources>

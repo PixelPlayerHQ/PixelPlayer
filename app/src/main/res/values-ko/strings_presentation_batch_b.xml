@@ -38,7 +38,7 @@
     <string name="presentation_batch_b_playlist_empty_title">이 플레이리스트는 비어 있습니다.</string>
     <string name="presentation_batch_b_playlist_options_title">플레이리스트 옵션</string>
     <string name="presentation_batch_b_queue_recently_played">최근 재생함</string>
-    <string name="presentation_batch_b_quick_fill">Quick Fill</string>
+    <string name="presentation_batch_b_quick_fill">빠른 채우기</string>
     <string name="presentation_batch_b_quick_fill_choose_genre">장르 선택</string>
     <string name="presentation_batch_b_quick_fill_select_songs">곡 선택</string>
     <string name="presentation_batch_b_recent_empty_subtitle">기간을 변경하거나 곡을 더 재생하여 타임라인을 채워보세요.</string>

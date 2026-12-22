@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">서버</string>
+    <string name="navidrome_accounts_add">서버 추가</string>
+    <string name="navidrome_accounts_add_cd">Navidrome 또는 Subsonic 서버 추가</string>
+    <string name="navidrome_accounts_more_cd">%1$s의 추가 옵션</string>
+    <string name="navidrome_accounts_rename">이름 변경</string>
+    <string name="navidrome_accounts_remove">제거</string>
+    <string name="navidrome_accounts_off">꺼짐. 다시 켤 때까지 이 서버의 곡은 숨겨집니다.</string>
+    <string name="navidrome_accounts_syncing">동기화 중…</string>
+    <string name="navidrome_accounts_syncing_percent">동기화 중… %1$d%%</string>
+    <string name="navidrome_accounts_never_synced">아직 동기화되지 않음</string>
+    <string name="navidrome_accounts_rename_title">서버 이름 변경</string>
+    <string name="navidrome_accounts_rename_label">이름</string>
+    <string name="navidrome_accounts_rename_hint">비워 두면 %1$s이(가) 표시됩니다</string>
+    <string name="navidrome_accounts_save">저장</string>
+    <string name="navidrome_accounts_remove_title">%1$s을(를) 제거할까요?</string>
+    <string name="navidrome_accounts_remove_body">이 서버의 곡, 플레이리스트, 좋아요 및 가사가 앱에서 제거됩니다. 서버에는 아무런 변경이 없으며 다른 서버는 그대로 유지됩니다.</string>
+    <string name="navidrome_accounts_source_badge">%2$s의 %1$s</string>
+</resources>

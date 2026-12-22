@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Kualitas streaming</string>
+    <string name="navidrome_streaming_search_subtitle">Transkode Navidrome / Subsonic di Wi-Fi, data seluler, dan untuk unduhan</string>
+    <string name="navidrome_streaming_card_summary">Tanpa batas data: %1$s · Berbatas data: %2$s</string>
+    <string name="navidrome_streaming_note">Perubahan, termasuk saat berpindah jaringan, berlaku mulai lagu berikutnya.</string>
+    <string name="navidrome_streaming_no_transcoding">Server ini tidak melakukan transkode, jadi lagu selalu dialirkan sebagai file asli.</string>
+    <string name="navidrome_streaming_unmetered_section">Jaringan tanpa batas data</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi dan jaringan lain tanpa batas data</string>
+    <string name="navidrome_streaming_metered_section">Jaringan berbatas data</string>
+    <string name="navidrome_streaming_metered_desc">Data seluler, hotspot, dan jaringan apa pun yang ditandai Android sebagai berbatas data</string>
+    <string name="navidrome_streaming_download_section">Unduhan offline</string>
+    <string name="navidrome_streaming_download_desc">Lagu yang Anda simpan untuk didengarkan secara offline</string>
+    <string name="navidrome_streaming_format_title">Format</string>
+    <string name="navidrome_streaming_bitrate_title">Bitrate</string>
+    <string name="navidrome_streaming_bitrate_desc">Batas maksimum yang dikirim server; lebih rendah menghemat data</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">Asli</string>
+    <string name="navidrome_streaming_format_original_desc">File seperti yang tersimpan. Transkode yang diatur untuk PixelPlayer di server tetap berlaku.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Paling kecil pada kualitas tertentu</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Berfungsi di semua server yang melakukan transkode</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Kualitas bagus pada bitrate sedang</string>
+    <string name="navidrome_streaming_format_unsupported">Tidak disediakan server ini</string>
+</resources>

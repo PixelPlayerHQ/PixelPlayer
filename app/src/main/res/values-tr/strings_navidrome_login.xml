@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_auth_method_label">Oturum açma yöntemi</string>
+    <string name="navidrome_auth_method_token">Jeton</string>
+    <string name="navidrome_auth_method_password">Parola</string>
+    <string name="navidrome_auth_method_api_key">API anahtarı</string>
+    <string name="navidrome_auth_method_token_hint">Parolanız yerine tuzlanmış bir jeton gönderir. Çoğu sunucuyla çalışır.</string>
+    <string name="navidrome_auth_method_password_hint">Parolanızı kodlayarak her istekle birlikte gönderir. Nextcloud Music ve Airsonic\'teki LDAP hesapları için gerekir.</string>
+    <string name="navidrome_auth_method_api_key_hint">Sunucunuzun web arayüzünde bir API anahtarı oluşturun. Kullanıcı adı isteğe bağlıdır.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">LMS, API anahtarıyla oturum açar. LMS web arayüzünde bir tane oluşturun. Kullanıcı adı isteğe bağlıdır.</string>
+    <string name="navidrome_username_optional">Kullanıcı adı (isteğe bağlı)</string>
+    <string name="navidrome_api_key_placeholder">API anahtarınızı yapıştırın</string>
+    <string name="navidrome_show_api_key">API anahtarını göster</string>
+    <string name="navidrome_hide_api_key">API anahtarını gizle</string>
+    <string name="navidrome_probe_detecting">Sunucu algılanıyor…</string>
+    <string name="navidrome_probe_failed">Sunucu algılanamadı. Yine de bağlanmayı deneyebilirsiniz.</string>
+    <string name="subsonic_server_opensubsonic">OpenSubsonic sunucusu</string>
+    <string name="subsonic_server_legacy">Subsonic sunucusu</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">Şarkı sözleri</string>
+    <string name="subsonic_feature_fast_sync">Hızlı senkronizasyon</string>
+    <string name="subsonic_feature_play_queue">Oynatma kuyruğu</string>
+    <string name="subsonic_feature_playback_report">Şu an oynatılıyor</string>
+    <string name="subsonic_feature_transcode_seek">Kod dönüştürülen akışlarda konum atlama</string>
+    <string name="subsonic_feature_sonic_similarity">Ses benzerliği</string>
+    <string name="subsonic_features_none">Temel Subsonic özellikleri</string>
+    <string name="subsonic_server_unknown">Sunucu ayrıntıları henüz mevcut değil.</string>
+    <string name="navidrome_error_wrong_credentials">Kullanıcı adı veya parola yanlış. Tekrar denemeden önce kontrol edin: Navidrome ve bazı diğer sunucular birkaç başarısız denemeden sonra oturum açmayı kısa süreliğine engeller.</string>
+    <string name="navidrome_error_invalid_api_key">Sunucu bu API anahtarını reddetti. Tekrar denemeden önce kontrol edin: Navidrome ve bazı diğer sunucular birkaç başarısız denemeden sonra oturum açmayı kısa süreliğine engeller.</string>
+    <string name="navidrome_error_token_unsupported">Bu sunucu jetonla oturum açmayı kabul etmiyor. Parola\'yı seçip tekrar deneyin.</string>
+    <string name="navidrome_error_auth_method_unsupported">Bu sunucu seçilen oturum açma yöntemini desteklemiyor. Başka bir yöntem seçip tekrar deneyin.</string>
+    <string name="navidrome_error_not_authorized">Sunucu erişimi reddetti. Kendi oturum açma ekranı olan bir ters proxy arkasındaysa /rest/ adresine giden isteklere izin verin.</string>
+    <string name="navidrome_error_server_too_old">Bu sunucunun Subsonic API\'si PixelPlayer için çok eski.</string>
+    <string name="navidrome_error_client_too_old">Bu sunucu daha yeni bir Subsonic istemcisi gerektiriyor.</string>
+    <string name="navidrome_error_not_subsonic">Bu adreste Subsonic API bulunamadı. URL\'yi, bağlantı noktasını ve varsa yol önekini kontrol edin.</string>
+    <string name="navidrome_error_rate_limited">Sunucu istekleri sınırlıyor. Bir an bekleyip tekrar deneyin.</string>
+    <string name="navidrome_error_server_error">Sunucu bir hata döndürdü (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">Sunucuya ulaşılamıyor. Adresi ve bağlantınızı kontrol edin.</string>
+    <string name="navidrome_error_secure_connection">Güvenli bağlantı başarısız oldu. Sunucunun sertifikasını kontrol edin.</string>
+    <string name="navidrome_error_server_message">Sunucu hatası %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">Oturum açılamadı. Tekrar deneyin.</string>
+    <string name="navidrome_error_unknown_detail">Oturum açılamadı: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="one">Sunucu istekleri sınırlıyor. %1$d saniye sonra tekrar deneyin.</item>
+        <item quantity="other">Sunucu istekleri sınırlıyor. %1$d saniye sonra tekrar deneyin.</item>
+    </plurals>
+</resources>

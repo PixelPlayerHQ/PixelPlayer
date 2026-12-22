@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Lewati keheningan</string>
+    <string name="engine_skip_silence_subtitle">Melewati bagian pelan di awal, akhir, dan tengah lagu. Tidak diterapkan pada output 32-bit float atau bit-perfect.</string>
+    <string name="engine_playback_extras_section">Tambahan pemutaran</string>
+    <string name="engine_rhythm_haptics_title">Haptik ritme</string>
+    <string name="engine_rhythm_haptics_subtitle">Ponsel Anda bergetar mengikuti musik.</string>
+    <string name="engine_rhythm_haptics_unsupported">Perangkat ini tidak dapat bergetar mengikuti musik.</string>
+    <string name="engine_loudness_analysis_title">Analisis kenyaringan lagu tanpa tag</string>
+    <string name="engine_loudness_analysis_subtitle">Mengukur lagu tanpa tag ReplayGain saat ponsel sedang diisi daya, agar ReplayGain juga meratakannya.</string>
+    <string name="engine_loudness_scan_now_title">Analisis sekarang</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="other">%1$d lagu telah diukur. Analisis sisanya sekarang tanpa menunggu pengisi daya.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Menganalisis kenyaringan…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="other">%1$d dari %2$d lagu diperiksa</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Analisis kenyaringan dimulai</string>
+    <string name="engine_ab_loop_title">Ulangi A-B</string>
+    <string name="engine_ab_loop_set_a">Atur A</string>
+    <string name="engine_ab_loop_set_b">Atur B</string>
+    <string name="engine_ab_loop_clear">Hapus</string>
+    <string name="engine_ab_loop_idle">Atur A di awal bagian, lalu B di akhirnya. Bagian itu diulang sampai Anda menghapusnya atau lagu berganti.</string>
+    <string name="engine_ab_loop_a_only">A di %1$s. Sekarang atur B.</string>
+    <string name="engine_ab_loop_active">Mengulang %1$s hingga %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B harus setidaknya setengah detik setelah A.</string>
+    <string name="engine_ab_loop_long_press_label">Atur titik ulang A-B</string>
+</resources>

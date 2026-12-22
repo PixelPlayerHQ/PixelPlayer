@@ -8,7 +8,7 @@
     <string name="presentation_batch_b_accounts_open_service">Ouvrir le service</string>
     <string name="presentation_batch_b_accounts_status_connected">Connecté</string>
     <string name="presentation_batch_b_add">Ajouter</string>
-    <string name="presentation_batch_b_add_custom_genre">Ajouter personnalisé</string>
+    <string name="presentation_batch_b_add_custom_genre">Ajouter un genre personnalisé</string>
     <string name="presentation_batch_b_add_custom_genre_title">Ajouter un genre personnalisé</string>
     <string name="presentation_batch_b_add_songs">Ajouter des chansons</string>
     <string name="presentation_batch_b_clear">Effacer</string>
@@ -26,8 +26,8 @@
     <string name="presentation_batch_b_genre_name_label">Nom du genre</string>
     <string name="presentation_batch_b_genre_shuffle_label">%1$s en aléatoire</string>
     <string name="presentation_batch_b_more_options">Plus d\'options</string>
-    <string name="presentation_batch_b_navbar_adjust_subtitle">Faites correspondre les angles de la barre de navigation avec les angles physiques de votre appareil pour un rendu uniforme.</string>
-    <string name="presentation_batch_b_navbar_adjust_title">Ajuster le rayon des angles</string>
+    <string name="presentation_batch_b_navbar_adjust_subtitle">Faites correspondre les coins de la barre de navigation aux coins physiques de votre appareil pour un rendu uniforme.</string>
+    <string name="presentation_batch_b_navbar_adjust_title">Ajuster le rayon des coins</string>
     <string name="presentation_batch_b_new_genre">Nouveau genre</string>
     <string name="presentation_batch_b_new_name">Nouveau nom</string>
     <string name="presentation_batch_b_play_it">Lancer</string>

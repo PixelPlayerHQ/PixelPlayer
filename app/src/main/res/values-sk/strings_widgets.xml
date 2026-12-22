@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Text skladby</string>
+    <string name="widget_lyrics_desc">Aktuálny a nasledujúci riadok textu skladby s tlačidlom prehrať/pozastaviť</string>
+    <string name="widget_lyrics_idle">Prehrajte skladbu a zobrazí sa tu jej text</string>
+    <string name="widget_lyrics_none">Pre túto skladbu nie je text</string>
+    <string name="widget_lyrics_preview_line">Riadok, ktorý práve počujete</string>
+    <string name="widget_lyrics_preview_next_line">a riadok, ktorý bude nasledovať</string>
+    <string name="widget_pill_label">Prehrávacia pilulka</string>
+    <string name="widget_pill_wide_label">Prehrávacia pilulka (široká)</string>
+    <string name="widget_pill_desc">Obal albumu, názov a tlačidlo prehrávania v pilulke</string>
+    <string name="widget_pill_wide_desc">Obal albumu, názov, interpret a tlačidlo prehrávania v širokej pilulke</string>
+</resources>

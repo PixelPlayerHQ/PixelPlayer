@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Štýl posuvníka</string>
+    <string name="seekbar_style_desc">Ako prehrávač na celej obrazovke zobrazuje priebeh skladby</string>
+    <string name="seekbar_style_wavy">Vlnitý</string>
+    <string name="seekbar_style_waveform">Vlnový priebeh</string>
+    <string name="seekbar_style_flat">Plochý</string>
+    <string name="seekbar_style_wavy_desc">Vlna, ktorá sa počas prehrávania hudby pohybuje</string>
+    <string name="seekbar_style_waveform_desc">Stĺpce, ktoré sledujú hlasitosť skladby. Streamované skladby, ktoré nie sú stiahnuté, používajú vlnitý štýl.</string>
+    <string name="seekbar_style_flat_desc">Jednoduchá lišta bez úchytu, ktorá hrubne, keď ňou ťaháte</string>
+</resources>

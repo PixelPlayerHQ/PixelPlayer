@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="equalizer_flat_hint">Плоский режим — звук не меняется, пока вы не сдвинете полосу или не выберете пресет.</string>
+</resources>

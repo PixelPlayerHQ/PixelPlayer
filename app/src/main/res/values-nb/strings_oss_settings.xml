@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Trykk på en sang</string>
+    <string name="setcat_song_tap_action_description">Hva som skjer når du trykker på en sang i en liste mens en annen sang spilles av eller er satt på pause.</string>
+    <string name="setcat_song_tap_action_play_now">Spill av nå</string>
+    <string name="setcat_song_tap_action_play_now_description">Erstatter køen og spiller sangen med en gang.</string>
+    <string name="setcat_song_tap_action_ask">Spør meg</string>
+    <string name="setcat_song_tap_action_ask_description">Viser de tre valgene hver gang du trykker på en sang.</string>
+    <string name="mix_exclude_song">Utelat fra miksen</string>
+    <string name="mix_include_song">Ta med i miksen</string>
+    <string name="mix_exclude_album">Utelat album fra miks</string>
+    <string name="mix_include_album">Ta med album i miks</string>
+    <string name="tile_play_music">Spill av musikk</string>
+    <string name="setcat_bluetooth_autoplay_title">Bluetooth-autospilling</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Starter avspilling når en Bluetooth-lydenhet kobles til.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Handling for Bluetooth-autospilling</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Hva som skal spilles av ved tilkobling</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Gjenoppta siste kø</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Bland alle sanger</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Spilleliste utilgjengelig (gjenopptar siste kø)</string>
+    <string name="setcat_qs_tile_section">Flis i Hurtiginnstillinger</string>
+    <string name="setcat_qs_tile_source_title">Hva flisen «Spill av musikk» starter</string>
+    <string name="setcat_qs_tile_hint">Legg til flisen «Spill av musikk» fra redigeringsmenyen for Hurtiginnstillinger. Trykk på den for å spille av, og trykk igjen for å sette på pause.</string>
+</resources>

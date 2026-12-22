@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Letras</string>
+    <string name="widget_lyrics_desc">La línea actual de la letra y la siguiente, con reproducir/pausar</string>
+    <string name="widget_lyrics_idle">Reproduce una canción para ver su letra aquí</string>
+    <string name="widget_lyrics_none">Esta canción no tiene letra</string>
+    <string name="widget_lyrics_preview_line">La línea que suena ahora</string>
+    <string name="widget_lyrics_preview_next_line">y la que viene después</string>
+    <string name="widget_pill_label">Píldora en reproducción</string>
+    <string name="widget_pill_wide_label">Píldora en reproducción (ancha)</string>
+    <string name="widget_pill_desc">Portada, título y botón de reproducir en una píldora</string>
+    <string name="widget_pill_wide_desc">Portada del álbum, título, artista y un botón de reproducir en una píldora ancha</string>
+</resources>

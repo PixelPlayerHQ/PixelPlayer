@@ -38,14 +38,14 @@
     <string name="presentation_batch_d_library_tabs_sheet_subtitle">원하는 탭으로 바로 이동하거나 순서를 변경하세요.</string>
     <string name="presentation_batch_d_library_tabs_sheet_title">라이브러리 탭</string>
     <string name="presentation_batch_d_library_title">라이브러리</string>
-    <string name="presentation_batch_d_loading">로딩 중…</string>
+    <string name="presentation_batch_d_loading">불러오는 중…</string>
     <string name="presentation_batch_d_mashup_artist_placeholder">…</string>
     <string name="presentation_batch_d_mashup_crossfader">크로스페이더</string>
     <string name="presentation_batch_d_mashup_deck_1">데크 1</string>
     <string name="presentation_batch_d_mashup_deck_2">데크 2</string>
     <string name="presentation_batch_d_mashup_deck_n">데크 %1$d</string>
-    <string name="presentation_batch_d_mashup_load_song_cd">곡 로드</string>
-    <string name="presentation_batch_d_mashup_no_song_loaded">로드된 곡 없음</string>
+    <string name="presentation_batch_d_mashup_load_song_cd">곡 불러오기</string>
+    <string name="presentation_batch_d_mashup_no_song_loaded">불러온 곡 없음</string>
     <string name="presentation_batch_d_mashup_select_song_title">곡 선택</string>
     <string name="presentation_batch_d_mashup_speed">속도</string>
     <string name="presentation_batch_d_mashup_stem_separation_unavailable">음원 분리 기능은 아직 사용할 수 없습니다.</string>
@@ -66,7 +66,7 @@
     <string name="presentation_batch_d_storage_internal">내부 저장공간</string>
     <string name="presentation_batch_d_storage_sd_card">SD 카드</string>
     <string name="presentation_batch_d_transition_active_status">활성 상태</string>
-    <string name="presentation_batch_d_transition_curves_subtitle">오디오 슬로프 미세 조정</string>
+    <string name="presentation_batch_d_transition_curves_subtitle">오디오 기울기 미세 조정</string>
     <string name="presentation_batch_d_transition_curves_title">볼륨 곡선</string>
     <string name="presentation_batch_d_transition_custom_override_body">이 플레이리스트에 대해 특정 규칙을 설정하려면 활성화하세요.</string>
     <string name="presentation_batch_d_transition_custom_override_title">사용자 지정 재정의</string>

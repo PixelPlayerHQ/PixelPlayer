@@ -24,13 +24,13 @@
     <string name="presentation_batch_b_export_playlist">Çalma Listesini Dışa Aktar</string>
     <string name="presentation_batch_b_genre_label_format">Tür: %1$s</string>
     <string name="presentation_batch_b_genre_name_label">Tür Adı</string>
-    <string name="presentation_batch_b_genre_shuffle_label">%1$s Karışık</string>
+    <string name="presentation_batch_b_genre_shuffle_label">%1$s Karıştır</string>
     <string name="presentation_batch_b_more_options">Daha Fazla Seçenek</string>
     <string name="presentation_batch_b_navbar_adjust_subtitle">Kusursuz bir görünüm için gezinme çubuğunun köşelerini cihazınızın fiziksel köşeleriyle eşleştirin.</string>
     <string name="presentation_batch_b_navbar_adjust_title">Köşe Yarıçapını Ayarla</string>
     <string name="presentation_batch_b_new_genre">Yeni Tür</string>
     <string name="presentation_batch_b_new_name">Yeni ad</string>
-    <string name="presentation_batch_b_play_it">Çal</string>
+    <string name="presentation_batch_b_play_it">Oynat</string>
     <string name="presentation_batch_b_play_latest">En sonuncuyu oynat</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">Başlamak için \'Şarkı Ekle\' seçeneğine dokunun.</string>
     <string name="presentation_batch_b_playlist_empty_folder_body">Bu klasör şarkı içermiyor.</string>

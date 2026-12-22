@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_info_open_source">Abrir fonte</string>
+    <string name="song_info_open_source_failed">Nenhum aplicativo conseguiu abrir este link</string>
+</resources>

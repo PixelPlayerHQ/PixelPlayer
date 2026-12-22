@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Vyčistiť názov, interpreta a album</string>
+    <string name="metadata_cleanup_title">Navrhované vyčistenie</string>
+    <string name="metadata_cleanup_body">Opraví prebytočné medzery a názvy napísané iba veľkými alebo iba malými písmenami. Skontrolujte zmeny v editore a potom ich uložte do súboru.</string>
+    <string name="metadata_cleanup_review">Skontrolovať a uložiť</string>
+    <string name="metadata_cleanup_nothing">Názov, interpret a album už vyzerajú v poriadku</string>
+</resources>

@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">Daha fazla oynatma seçeneği</string>
+    <string name="library_m3e_playlist_actions">Çalma listesi işlemleri</string>
+    <string name="library_m3e_close_playlist_actions">Çalma listesi işlemlerini kapat</string>
+    <string name="library_m3e_new_playlist">Yeni çalma listesi</string>
+    <string name="library_m3e_smart_mix">Akıllı miks</string>
+    <string name="library_m3e_import_m3u">M3U içe aktar</string>
+    <string name="library_m3e_export_all">Tümünü dışa aktar</string>
+    <string name="library_m3e_jump_back_in">Hemen devam et</string>
+    <string name="library_m3e_continue_listening">Dinlemeye devam et</string>
+    <string name="library_m3e_track_of">%2$d parçadan %1$d</string>
+    <string name="library_m3e_time_left">%1$s kaldı</string>
+    <string name="library_m3e_resume">Devam et</string>
+    <string name="library_m3e_album_kind">Albüm</string>
+    <string name="library_m3e_playlist_kind">Çalma listesi</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="one">%d dosya taranıyor</item>
+        <item quantity="other">%d dosya taranıyor</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Kitaplık güncel</string>
+    <string name="library_m3e_scan_library">Kitaplığı tara</string>
+    <string name="library_m3e_search_empty_title">Eşleşen bir şey yok</string>
+    <string name="library_m3e_queue_empty_title">Kuyruk boş</string>
+    <string name="library_m3e_queue_empty_body">Bir şarkı, albüm veya çalma listesi oynatın; burada görünür.</string>
+    <string name="library_m3e_now_playing">Şimdi oynatılıyor</string>
+</resources>

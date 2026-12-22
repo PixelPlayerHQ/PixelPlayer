@@ -23,7 +23,7 @@
     <string name="lib_empty_liked_all_title">لا توجد أغانٍ مفضلة بعد</string>
     <string name="lib_empty_liked_offline_subtitle">قم بتغيير فلتر المصدر أو أضف إعجاباً بالأغاني الموجودة على جهازك.</string>
     <string name="lib_empty_liked_offline_title">لا توجد أغانٍ محلية مفضلة</string>
-    <string name="lib_empty_liked_online_subtitle">أضف إعجاباً بمسارات Telegram أو NetEase لرؤيتها في هذا العرض.</string>
+    <string name="lib_empty_liked_online_subtitle">أضف إعجاباً بمسارات Navidrome أو Jellyfin لرؤيتها في هذا العرض.</string>
     <string name="lib_empty_liked_online_title">لا توجد أغانٍ سحابية مفضلة</string>
     <string name="lib_empty_playlists_subtitle">أنشئ قائمة تشغيلك الأولى لتنظيم مكتبتك الموسيقية.</string>
     <string name="lib_empty_playlists_title">لا توجد قوائم تشغيل بعد</string>
@@ -31,7 +31,7 @@
     <string name="lib_empty_songs_all_title">لا توجد أغانٍ بعد</string>
     <string name="lib_empty_songs_offline_subtitle">جرّب فلتراً آخر للمصادر أو أعد فحص مكتبة جهازك.</string>
     <string name="lib_empty_songs_offline_title">لم يتم العثور على أغانٍ محلية</string>
-    <string name="lib_empty_songs_online_subtitle">قم بمزامنة أغانٍ من Telegram أو NetEase، أو تحوّل إلى المصدر المحلي.</string>
+    <string name="lib_empty_songs_online_subtitle">قم بمزامنة أغانٍ من Navidrome أو Jellyfin، أو تحوّل إلى المصدر المحلي.</string>
     <string name="lib_empty_songs_online_title">لم يتم العثور على أغانٍ سحابية</string>
     <string name="library_action_new">جديد</string>
     <string name="library_error_loading_albums">خطأ أثناء تحميل الألبومات</string>

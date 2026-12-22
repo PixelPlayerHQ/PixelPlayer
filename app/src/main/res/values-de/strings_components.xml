@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="action_add_to_queue">Zur Queue</string>
+    <string name="action_add_to_queue">Zur Warteschlange hinzufügen</string>
     <string name="action_create">Erstellen</string>
     <string name="action_delete_all">Alle löschen</string>
     <string name="action_done">Fertig</string>
@@ -11,11 +11,11 @@
     <string name="action_rename">Umbenennen</string>
     <string name="action_save">Speichern</string>
     <string name="action_undo">Rückgängig</string>
-    <string name="cd_add_all_to_queue">Alle zur Queue</string>
+    <string name="cd_add_all_to_queue">Alle zur Warteschlange hinzufügen</string>
     <string name="cd_add_selected_albums_to_queue">Ausgewählte Alben zur Queue hinzufügen</string>
     <string name="cd_add_to_favorites">Zu Favoriten hinzufügen</string>
-    <string name="cd_add_to_playlist">Zu Playlist hinzufügen</string>
-    <string name="cd_add_to_queue">Zur Queue hinzufügen</string>
+    <string name="cd_add_to_playlist">Zur Playlist hinzufügen</string>
+    <string name="cd_add_to_queue">Zur Warteschlange hinzufügen</string>
     <string name="cd_album_art_of">Cover von %1$s</string>
     <string name="cd_album_art_placeholder">Platzhalter für %1$s</string>
     <string name="cd_album_icon">Album</string>
@@ -52,7 +52,7 @@
     <string name="cd_remove_from_favorites">Aus Favoriten entfernen</string>
     <string name="cd_repeat">Wiederholen</string>
     <string name="cd_replaygain_album">ReplayGain Album</string>
-    <string name="cd_replaygain_track">ReplayGain Track</string>
+    <string name="cd_replaygain_track">ReplayGain Titel</string>
     <string name="cd_reset">Zurücksetzen</string>
     <string name="cd_search_lyrics_lrclib">Lyrics auf lrclib.net suchen</string>
     <string name="cd_share_all">Alle teilen</string>
@@ -69,8 +69,8 @@
     <string name="edit_song_apply_cover_art">Cover übernehmen</string>
     <string name="edit_song_change_cover_art">Cover ändern</string>
     <string name="edit_song_cover_art_heading">Cover</string>
-    <string name="edit_song_cover_art_hint">Quadratisches Bild wählen – damit sieht das Cover überall gut aus.</string>
-    <string name="edit_song_crop_dialog_hint">Zum Zoomen zusammendrücken, zum Verschieben ziehen.</string>
+    <string name="edit_song_cover_art_hint">Wähle ein quadratisches Bild und passe es an, damit dein Cover in der ganzen App gut aussieht.</string>
+    <string name="edit_song_crop_dialog_hint">Mit zwei Fingern zoomen und ziehen, um den perfekten Ausschnitt zu wählen.</string>
     <string name="edit_song_crop_dialog_title">Cover zuschneiden</string>
     <string name="edit_song_delete_cover_art">Cover löschen</string>
     <string name="edit_song_got_it">Verstanden</string>
@@ -110,7 +110,7 @@
     <string name="placeholder_replaygain_album_example">-8.20</string>
     <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">Playlist erstellt und Songs hinzugefügt</string>
-    <string name="playlist_dismissed_message">Playlist geschlossen</string>
+    <string name="playlist_dismissed_message">Playlist verworfen</string>
     <string name="playlist_picker_add_songs_title">%1$d Songs hinzufügen zu…</string>
     <string name="playlist_picker_select_playlists">Playlists auswählen</string>
     <string name="playlist_saved_toast">Gespeichert</string>
@@ -137,11 +137,11 @@
     <string name="song_info_choose_tone">Als Sound festlegen</string>
     <string name="song_info_label_duration">Dauer</string>
     <string name="song_info_label_song_metadata">Song-Info</string>
-    <string name="song_info_ringtone_failed">Sound konnte nicht geändert werden: %1$s</string>
-    <string name="song_info_ringtone_local_only">Nur lokale Songs können als Systemsounds verwendet werden.</string>
-    <string name="song_info_ringtone_missing_file">Diese Audiodatei konnte nicht vorbereitet werden.</string>
+    <string name="song_info_ringtone_failed">Klingelton konnte nicht festgelegt werden: %1$s</string>
+    <string name="song_info_ringtone_local_only">Nur lokale Songs können als Klingeltöne verwendet werden.</string>
+    <string name="song_info_ringtone_missing_file">Diese Audiodatei konnte nicht als Klingelton vorbereitet werden.</string>
     <string name="song_info_ringtone_permission_missing">Systemeinstellungen ändern wurde nicht aktiviert.</string>
-    <string name="song_info_set_as_short">Als</string>
+    <string name="song_info_set_as_short">Festlegen als</string>
     <string name="song_info_share_chooser_title">Song-Datei teilen via</string>
     <string name="song_info_tab_details">Details</string>
     <string name="song_info_tab_info_badge">INFO</string>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Серверы</string>
+    <string name="navidrome_accounts_add">Добавить сервер</string>
+    <string name="navidrome_accounts_add_cd">Добавить сервер Navidrome или Subsonic</string>
+    <string name="navidrome_accounts_more_cd">Дополнительные параметры для %1$s</string>
+    <string name="navidrome_accounts_rename">Переименовать</string>
+    <string name="navidrome_accounts_remove">Удалить</string>
+    <string name="navidrome_accounts_off">Выключен. Его треки скрыты, пока вы не включите его снова.</string>
+    <string name="navidrome_accounts_syncing">Синхронизация…</string>
+    <string name="navidrome_accounts_syncing_percent">Синхронизация… %1$d%%</string>
+    <string name="navidrome_accounts_never_synced">Ещё не синхронизирован</string>
+    <string name="navidrome_accounts_rename_title">Переименовать сервер</string>
+    <string name="navidrome_accounts_rename_label">Название</string>
+    <string name="navidrome_accounts_rename_hint">Оставьте пустым, чтобы отображать %1$s</string>
+    <string name="navidrome_accounts_save">Сохранить</string>
+    <string name="navidrome_accounts_remove_title">Удалить %1$s?</string>
+    <string name="navidrome_accounts_remove_body">Его треки, плейлисты, отметки «Нравится» и тексты песен будут удалены из приложения. На сервере ничего не изменится, а остальные серверы останутся как есть.</string>
+    <string name="navidrome_accounts_source_badge">%1$s на %2$s</string>
+</resources>

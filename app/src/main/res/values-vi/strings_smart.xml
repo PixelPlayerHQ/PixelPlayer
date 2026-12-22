@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_rule_favor_liked_title">Ưu tiên bài hát đã thích</string>
+    <string name="shuffle_rule_favor_liked_subtitle">Xáo trộn thường phát các bài bạn đã thích sớm hơn</string>
+    <string name="shuffle_rule_spread_artists_title">Xen kẽ nghệ sĩ</string>
+    <string name="shuffle_rule_spread_artists_subtitle">Tránh phát cùng một nghệ sĩ hai lần liên tiếp</string>
+    <string name="automation_allow_title">Cho phép ứng dụng tự động hóa</string>
+    <string name="automation_allow_subtitle">Cho phép Tasker, Automate, MacroDroid và các ứng dụng tương tự điều khiển việc phát nhạc. Khi đó, mọi ứng dụng trên thiết bị này đều có thể gửi các lệnh này.</string>
+    <string name="why_this_song_title">Vì sao có bài này?</string>
+    <string name="why_this_song_action">Vì sao có bài này?</string>
+    <string name="why_this_song_dismiss">Đã hiểu</string>
+    <string name="why_this_song_song">%1$s · %2$s</string>
+    <string name="why_reason_requested_artist">Của %1$s, đúng như bạn yêu cầu</string>
+    <string name="why_reason_similar_artist">Cùng thể loại với %1$s</string>
+    <string name="why_reason_genre">Phù hợp với thể loại %1$s</string>
+    <string name="why_reason_era">Từ năm %1$d, đúng giai đoạn bạn yêu cầu</string>
+    <string name="why_reason_mood_chill">Thể loại phù hợp với tâm trạng thư giãn</string>
+    <string name="why_reason_mood_workout">Thể loại phù hợp để tập luyện</string>
+    <string name="why_reason_mood_sad">Thể loại phù hợp với tâm trạng buồn</string>
+    <string name="why_reason_mood_happy">Thể loại phù hợp với tâm trạng vui tươi</string>
+    <string name="why_reason_mood_generic">Thể loại phù hợp với tâm trạng bạn yêu cầu</string>
+    <string name="why_reason_tempo">Nhịp độ %1$d BPM của bài gần với yêu cầu của bạn</string>
+    <string name="why_reason_words">Tên bài hoặc album có từ khóa trong yêu cầu của bạn</string>
+    <string name="why_reason_liked">Bạn đã thích bài này</string>
+    <plurals name="why_reason_played_often">
+        <item quantity="other">Bạn đã nghe %1$d lần</item>
+    </plurals>
+    <string name="why_reason_not_played">Bạn chưa nghe bài này</string>
+    <string name="why_reason_recently_added">Mới thêm vào thư viện của bạn</string>
+    <string name="why_reason_frequent_artist">Bạn thường phát %1$s</string>
+    <string name="why_reason_frequent_genre">Bạn thường nghe %1$s</string>
+    <string name="why_this_song_daily_mix_hint">Nhấn và giữ một bài hát để xem vì sao bài đó có trong mix của bạn</string>
+    <string name="why_reason_same_artist">Cùng nghệ sĩ với “%1$s” trong hàng đợi của bạn</string>
+    <string name="why_reason_same_genre">%2$s, giống “%1$s” trong hàng đợi của bạn</string>
+    <string name="why_reason_same_era">Từ năm %2$d, gần với “%1$s” trong hàng đợi của bạn</string>
+    <string name="why_reason_server_similar">Máy chủ của bạn liệt kê bài này tương tự với “%1$s”</string>
+    <string name="why_reason_rounds_out">Bài này bổ sung thêm một nét khác biệt nhỏ để hoàn thiện mix</string>
+    <string name="import_list_creation_title">Nhập danh sách</string>
+    <string name="import_list_creation_subtitle">Từ tệp CSV xuất ra, tệp M3U hoặc danh sách bài hát dạng văn bản</string>
+    <string name="import_list_title">Nhập danh sách</string>
+    <string name="import_list_intro">Nhập danh sách phát từ ứng dụng khác. PixelPlayer sẽ tìm từng bài hát trong thư viện của bạn; bạn có thể kiểm tra và sửa lại kết quả trước khi lưu.</string>
+    <string name="import_list_formats">Hỗ trợ tệp CSV của Exportify, tệp M3U hoặc M3U8 và danh sách văn bản thường, mỗi dòng một mục “Nghệ sĩ - Tiêu đề”.</string>
+    <string name="import_list_choose_file">Chọn tệp</string>
+    <string name="import_list_paste_label">Hoặc dán danh sách</string>
+    <string name="import_list_paste_hint">Nghệ sĩ - Tiêu đề</string>
+    <string name="import_list_match_action">Tìm bài hát</string>
+    <string name="import_list_matching">Đang tìm bài hát trong thư viện…</string>
+    <string name="import_list_read_failed">Không thể đọc tệp này</string>
+    <string name="import_list_too_large">Tệp này quá lớn để nhập</string>
+    <string name="import_list_empty">Không tìm thấy bài hát nào trong danh sách này</string>
+    <string name="import_list_name_label">Tên danh sách phát</string>
+    <string name="import_list_default_name">Danh sách phát đã nhập</string>
+    <plurals name="import_list_summary">
+        <item quantity="other">Đã tìm thấy %1$d trong %2$d bài hát</item>
+    </plurals>
+    <string name="import_list_filter_all">Tất cả</string>
+    <string name="import_list_filter_review">Cần kiểm tra</string>
+    <string name="import_list_filter_missing">Không tìm thấy</string>
+    <string name="import_list_status_review">Kiểm tra kết quả này</string>
+    <string name="import_list_status_missing">Không có trong thư viện của bạn</string>
+    <string name="import_list_status_skipped">Đã bỏ qua</string>
+    <string name="import_list_fix_title">Chọn bài hát</string>
+    <string name="import_list_fix_search">Tìm trong thư viện của bạn</string>
+    <string name="import_list_fix_skip">Không thêm</string>
+    <string name="import_list_fix_no_results">Không có bài hát phù hợp</string>
+    <string name="import_list_confirm_match">Đúng rồi</string>
+    <plurals name="import_list_create_action">
+        <item quantity="other">Tạo danh sách phát với %1$d bài hát</item>
+    </plurals>
+    <string name="import_list_created">Đã tạo “%1$s”</string>
+    <string name="import_list_create_failed">Không thể tạo danh sách phát này</string>
+    <string name="import_list_start_over">Bắt đầu lại</string>
+</resources>

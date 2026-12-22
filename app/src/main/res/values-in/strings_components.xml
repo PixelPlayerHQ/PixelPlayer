@@ -28,7 +28,7 @@
     <string name="cd_delete_all_songs">Hapus semua</string>
     <string name="cd_details_tab">Detail</string>
     <string name="cd_disc_number_icon">Nomor disc</string>
-    <string name="cd_drag_handle">Drag handle</string>
+    <string name="cd_drag_handle">Pegangan seret</string>
     <string name="cd_duration_icon">Durasi</string>
     <string name="cd_edit_song_metadata">Edit metadata lagu</string>
     <string name="cd_export_all">Ekspor semua</string>
@@ -37,9 +37,9 @@
     <string name="cd_genre_icon">Genre</string>
     <string name="cd_info_icon">Informasi</string>
     <string name="cd_like_all">Sukai semua</string>
-    <string name="cd_lyrics_align_center">Rata tengah lirik</string>
-    <string name="cd_lyrics_align_left">Rata kiri lirik</string>
-    <string name="cd_lyrics_align_right">Rata kanan lirik</string>
+    <string name="cd_lyrics_align_center">Ratakan lirik ke tengah</string>
+    <string name="cd_lyrics_align_left">Ratakan lirik ke kiri</string>
+    <string name="cd_lyrics_align_right">Ratakan lirik ke kanan</string>
     <string name="cd_merge_all">Gabungkan semua</string>
     <string name="cd_pause">Jeda</string>
     <string name="cd_play">Putar</string>
@@ -137,9 +137,9 @@
     <string name="song_info_choose_tone">Jadikan suara</string>
     <string name="song_info_label_duration">Durasi</string>
     <string name="song_info_label_song_metadata">Info lagu</string>
-    <string name="song_info_ringtone_failed">Tidak dapat mengubah suara: %1$s</string>
-    <string name="song_info_ringtone_local_only">Hanya lagu lokal yang dapat digunakan sebagai suara sistem.</string>
-    <string name="song_info_ringtone_missing_file">Tidak dapat menyiapkan file audio ini.</string>
+    <string name="song_info_ringtone_failed">Tidak dapat mengatur nada dering: %1$s</string>
+    <string name="song_info_ringtone_local_only">Hanya lagu lokal yang dapat digunakan sebagai nada dering.</string>
+    <string name="song_info_ringtone_missing_file">Tidak dapat menyiapkan file audio ini sebagai nada dering.</string>
     <string name="song_info_ringtone_permission_missing">Ubah setelan sistem belum diaktifkan.</string>
     <string name="song_info_set_as_short">Jadikan</string>
     <string name="song_info_share_chooser_title">Bagikan file lagu melalui</string>

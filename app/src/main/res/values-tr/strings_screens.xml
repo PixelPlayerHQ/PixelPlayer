@@ -48,7 +48,7 @@
     <string name="audio_bookmarks_cd_selected">Seçildi</string>
     <string name="audio_bookmarks_cd_delete_selected">Seçilenleri sil</string>
     <plurals name="audio_bookmarks_delete_folders_title">
-        <item quantity="one">%1$d klasör silinsin mi?</item>
+        <item quantity="one">Bu klasör silinsin mi?</item>
         <item quantity="other">%1$d klasör silinsin mi?</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_folders_message">
@@ -56,7 +56,7 @@
         <item quantity="other">%1$d kayıtlı an kalıcı olarak kaldırılacak. Bu işlem geri alınamaz.</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_moments_title">
-        <item quantity="one">%1$d an silinsin mi?</item>
+        <item quantity="one">Bu an silinsin mi?</item>
         <item quantity="other">%1$d an silinsin mi?</item>
     </plurals>
     <string name="audio_bookmarks_delete_moments_message">Seçilen kayıtlı anlar kalıcı olarak kaldırılacak. Bu işlem geri alınamaz.</string>
@@ -115,9 +115,9 @@
     <string name="crash_report_error_label">Hata:</string>
     <string name="crash_report_share_chooser">Çökme raporunu paylaş</string>
     <string name="crash_report_stack_preview_label">Yığın izi (önizleme):</string>
-    <string name="crash_report_subtitle">Uygulama son oturumunuzda çöktü. Kilitlenme raporunu paylaşarak bunu düzeltmemize yardımcı olun.</string>
-    <string name="crash_report_title">Oops! Bir şeyler yanlış gitti</string>
-    <string name="customize_corner_radius">Köşe Yuvarlama Çapını Özelleştir</string>
+    <string name="crash_report_subtitle">Uygulama son oturumunuzda çöktü. Çökme raporunu paylaşarak bunu düzeltmemize yardımcı olun.</string>
+    <string name="crash_report_title">Eyvah! Bir şeyler ters gitti</string>
+    <string name="customize_corner_radius">Köşe Yarıçapını Özelleştir</string>
     <string name="dash_action_disconnect">Bağlantıyı kes</string>
     <string name="dash_action_sync">Senkronize et</string>
     <string name="dash_action_sync_library">Kitaplığı senkronize et</string>
@@ -167,7 +167,7 @@
     <string name="genre_quick_fill">Türü Hızlı Doldur</string>
     <string name="home_empty_placeholder_refresh">Yenile</string>
     <string name="home_empty_placeholder_title">Henüz gösterilecek veri yok</string>
-    <string name="home_your_mix_title">Sizin\nMix</string>
+    <string name="home_your_mix_title">Size Özel\nMiks</string>
     <string name="mashup_cd_play_pause">Oynat/Duraklat</string>
     <string name="nav_error_genre_id_missing">Hata: Tür kimliği (Genre ID) eksik</string>
     <string name="no_genres_available">Mevcut tür yok.</string>
@@ -176,7 +176,7 @@
     <string name="restore_selected">Seçilenleri geri yükle</string>
     <string name="restoring">Geri yükleniyor</string>
     <string name="screen_about">Hakkında</string>
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">\"%1$s\" için sonuç bulunamadı</string>
     <string name="search_no_results_found">Sonuç bulunamadı.</string>
     <string name="search_nothing_found">Hiçbir şey bulunamadı</string>
@@ -249,7 +249,7 @@
     <string name="tab_artists">SANATÇILAR</string>
     <string name="tab_library">Kitaplık</string>
     <string name="tab_songs">ŞARKILAR</string>
-    <string name="toast_added_to_queue">Sıraya eklendi</string>
+    <string name="toast_added_to_queue">Kuyruğa eklendi</string>
     <string name="toast_crash_log_copied">Çökme günlüğü panoya kopyalandı</string>
     <string name="toast_grant_all_permissions">Lütfen gerekli tüm izinleri verin.</string>
     <string name="toast_grant_permission_first">Lütfen önce gerekli izni verin.</string>

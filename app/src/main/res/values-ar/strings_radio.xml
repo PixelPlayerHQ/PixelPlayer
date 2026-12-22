@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">الراديو</string>
+    <string name="radio_subtitle">محطات بث مباشر من جميع أنحاء العالم</string>
+    <string name="radio_back">رجوع</string>
+    <string name="radio_live">مباشر</string>
+    <string name="radio_now_playing">قيد التشغيل الآن</string>
+    <string name="radio_action_play">تشغيل</string>
+    <string name="radio_action_details">تفاصيل المحطة</string>
+    <string name="radio_action_favorite">إضافة إلى المحطات المفضلة</string>
+    <string name="radio_action_unfavorite">إزالة من المحطات المفضلة</string>
+    <string name="radio_action_homepage">فتح موقع المحطة</string>
+    <string name="radio_section_favorites">المحطات المفضلة</string>
+    <string name="radio_section_recent">شُغّلت مؤخراً</string>
+    <string name="radio_section_genres">الأنواع</string>
+    <string name="radio_section_country">الأكثر شعبية في %1$s</string>
+    <string name="radio_section_trending">الأكثر رواجاً الآن</string>
+    <string name="radio_section_top">الأكثر استماعاً</string>
+    <string name="radio_show_more">عرض المزيد</string>
+    <string name="radio_show_less">عرض أقل</string>
+    <string name="radio_search_hint">البحث عن المحطات</string>
+    <string name="radio_clear_search">مسح البحث</string>
+    <string name="radio_search_min_length">اكتب حرفين على الأقل للبحث عن المحطات.</string>
+    <string name="radio_no_results">لا توجد محطات تطابق بحثك.</string>
+    <string name="radio_no_stations">لا توجد محطات هنا بعد.</string>
+    <string name="radio_error_loading">تعذّر الوصول إلى دليل الراديو. تحقق من اتصالك.</string>
+    <string name="radio_retry">إعادة المحاولة</string>
+    <string name="radio_choose_country">اختر دولة</string>
+    <string name="radio_search_countries">البحث عن الدول</string>
+    <plurals name="radio_station_count">
+        <item quantity="zero">لا توجد محطات</item>
+        <item quantity="one">محطة واحدة</item>
+        <item quantity="two">محطتان</item>
+        <item quantity="few">%1$d محطات</item>
+        <item quantity="many">%1$d محطة</item>
+        <item quantity="other">%1$d محطة</item>
+    </plurals>
+    <string name="radio_detail_country">الدولة</string>
+    <string name="radio_detail_language">اللغة</string>
+    <string name="radio_detail_format">البث</string>
+    <string name="radio_detail_votes">الأصوات</string>
+    <string name="radio_detail_listeners">مرات التشغيل اليوم</string>
+    <string name="radio_attribution">دليل المحطات من Radio Browser (radio-browser.info)، مشروع مجتمعي مجاني.</string>
+</resources>

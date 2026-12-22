@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_search_placeholder">Rechercher dans cette playlist</string>
+    <string name="playlist_search_open_cd">Rechercher des chansons dans cette playlist</string>
+    <string name="playlist_search_close_cd">Fermer la recherche</string>
+    <string name="playlist_search_no_results">Aucune chanson ne correspond à « %1$s »</string>
+    <string name="playlist_search_toggle_label">Bouton de recherche</string>
+</resources>

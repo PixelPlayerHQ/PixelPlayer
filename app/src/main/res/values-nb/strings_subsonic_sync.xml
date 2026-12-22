@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Navidrome / Subsonic-spilleliste</string>
+    <string name="subsonic_playlist_create_subtitle">Lagres på serveren din, så den vises i de andre appene dine også.</string>
+    <string name="subsonic_playlist_read_only">Denne spillelisten på serveren er skrivebeskyttet, så den kan ikke endres her.</string>
+    <string name="subsonic_playlist_delete_confirm_body">«%1$s» blir også slettet fra Navidrome / Subsonic-serveren din.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d sang ligger ikke på serveren din, så den ble ikke lagt til.</item>
+        <item quantity="other">%d sanger ligger ikke på serveren din, så de ble ikke lagt til.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Lagre avspillingskøen til serveren</string>
+    <string name="subsonic_play_queue_sync_subtitle">Hvis køen bare inneholder sanger fra serveren din, kan du lagre den der og fortsette på en annen enhet.</string>
+    <string name="subsonic_play_queue_continue">Fortsett fra serveren</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Det er ingen lagret kø på serveren din.</string>
+    <string name="subsonic_play_queue_load_failed">Kunne ikke laste inn køen fra serveren din. Sjekk tilkoblingen og prøv igjen.</string>
+</resources>

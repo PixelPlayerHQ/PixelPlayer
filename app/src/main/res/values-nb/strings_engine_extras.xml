@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Hopp over stillhet</string>
+    <string name="engine_skip_silence_subtitle">Hopper over stille partier i begynnelsen, slutten og midten av sanger. Brukes ikke med 32-bit float eller bit-perfect-utgang.</string>
+    <string name="engine_playback_extras_section">Ekstra ved avspilling</string>
+    <string name="engine_rhythm_haptics_title">Rytmevibrasjoner</string>
+    <string name="engine_rhythm_haptics_subtitle">Telefonen din vibrerer i takt med musikken.</string>
+    <string name="engine_rhythm_haptics_unsupported">Denne enheten kan ikke vibrere i takt med musikken.</string>
+    <string name="engine_loudness_analysis_title">Analyser lydstyrken til sanger uten tagger</string>
+    <string name="engine_loudness_analysis_subtitle">Måler sanger uten ReplayGain-tagger mens telefonen lades, slik at ReplayGain kan jevne dem ut også.</string>
+    <string name="engine_loudness_scan_now_title">Analyser nå</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">%1$d sang målt. Analyser resten nå i stedet for å vente på laderen.</item>
+        <item quantity="other">%1$d sanger målt. Analyser resten nå i stedet for å vente på laderen.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Analyserer lydstyrke…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">%1$d av %2$d sang kontrollert</item>
+        <item quantity="other">%1$d av %2$d sanger kontrollert</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Lydstyrkeanalyse startet</string>
+    <string name="engine_ab_loop_title">A-B-gjentakelse</string>
+    <string name="engine_ab_loop_set_a">Sett A</string>
+    <string name="engine_ab_loop_set_b">Sett B</string>
+    <string name="engine_ab_loop_clear">Tøm</string>
+    <string name="engine_ab_loop_idle">Sett A der delen starter, og deretter B der den slutter. Den gjentas til du tømmer den eller sangen byttes.</string>
+    <string name="engine_ab_loop_a_only">A ved %1$s. Sett B nå.</string>
+    <string name="engine_ab_loop_active">Gjentar %1$s til %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B må være minst et halvt sekund etter A.</string>
+    <string name="engine_ab_loop_long_press_label">Sett A-B-gjentakelsespunkt</string>
+</resources>

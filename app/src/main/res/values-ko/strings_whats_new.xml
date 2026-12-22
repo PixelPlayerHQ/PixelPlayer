@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">새로운 기능</string>
+    <string name="whats_new_notes_online">이 버전의 변경 사항은 GitHub 릴리스 노트에 있습니다.</string>
+    <string name="whats_new_view_changelog">전체 변경 로그 보기</string>
+    <string name="whats_new_back">뒤로</string>
+    <string name="whats_new_close">닫기</string>
+    <string name="smart_mix_home_subtitle">듣고 싶은 음악을 알려 주세요</string>
+</resources>

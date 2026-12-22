@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Thème du lecteur, pochette et infos du fichier</string>
+    <string name="now_playing_settings_group_style">Style</string>
+    <string name="now_playing_settings_group_artwork">Pochette et infos</string>
+    <string name="blur_settings_title">Paramètres du flou</string>
+    <string name="blur_settings_subtitle">Personnalisez les effets de flou dans toute l\'application</string>
+    <string name="blur_settings_use_blur_effects">Utiliser les effets de flou</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Désactivez cette option pour supprimer tous les flous, y compris le flou des paroles.</string>
+    <string name="blur_settings_player_expansion_title">Flou d\'ouverture du lecteur</string>
+    <string name="blur_settings_player_expansion_subtitle">Applique un flou progressif au contenu de l\'application à l\'ouverture du lecteur.</string>
+    <string name="blur_settings_navigation_title">Flou de navigation</string>
+    <string name="blur_settings_navigation_subtitle">Floute l\'écran en arrière-plan pendant la navigation et les gestes de retour. Désactivé, un simple calque sombre sépare les écrans.</string>
+    <string name="blur_settings_unsupported">Les effets de flou nécessitent Android 12 ou version ultérieure. Sur cet appareil, ces paramètres n\'ont aucun effet.</string>
+    <string name="navbar_style_settings_styles_section">Styles</string>
+    <string name="navbar_style_settings_options_section">Options</string>
+    <string name="navbar_style_settings_default_description">Une barre flottante aux coins arrondis, située au-dessus de la navigation système</string>
+    <string name="navbar_style_settings_full_width_description">Une barre bord à bord fixée au bas de l\'écran</string>
+    <string name="navbar_style_settings_corner_subtitle">Alignez les coins de la barre de navigation sur les coins physiques de votre appareil pour un rendu harmonieux.</string>
+    <string name="navbar_style_settings_note">L\'aperçu est affiché à la taille réelle de la barre, avec vos couleurs. Appuyez sur ses onglets pour voir l\'indicateur de sélection, et utilisez Appliquer pour conserver ce que vous voyez.</string>
+    <string name="navbar_style_settings_apply">Appliquer</string>
+    <string name="navbar_style_settings_applied">Appliqué</string>
+</resources>

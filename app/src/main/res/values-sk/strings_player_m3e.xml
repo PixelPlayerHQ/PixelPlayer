@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Prehráva sa z</string>
+    <string name="player_playing_from_open_cd">Otvoriť %1$s</string>
+    <string name="player_output_chip_cd">Zvukový výstup: %1$s. Zmeniť výstup</string>
+    <string name="player_audio_quality_chip_cd">Kvalita zvuku %1$s. Zobraziť informácie o zvuku</string>
+    <string name="audio_info_title">Informácie o zvuku</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res bezstratové</string>
+    <string name="audio_quality_lossless">Bezstratové</string>
+    <string name="audio_quality_lossy">Stratové</string>
+    <string name="audio_quality_unknown">Neznáma kvalita</string>
+    <string name="audio_info_codec">Kodek</string>
+    <string name="audio_info_bitrate">Dátový tok</string>
+    <string name="audio_info_sample_rate">Vzorkovacia frekvencia</string>
+    <string name="audio_info_bit_depth">Bitová hĺbka</string>
+    <string name="audio_info_bit_depth_value">%1$d-bit</string>
+    <string name="audio_info_channels">Kanály</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d kanál</item>
+        <item quantity="few">%1$d kanály</item>
+        <item quantity="many">%1$d kanála</item>
+        <item quantity="other">%1$d kanálov</item>
+    </plurals>
+    <string name="audio_info_file">Súbor</string>
+    <string name="audio_info_unknown_value">Neznáme</string>
+    <string name="audio_info_copy_path">Kopírovať cestu k súboru</string>
+    <string name="audio_info_path_copied">Cesta k súboru skopírovaná</string>
+    <string name="player_cover_seek_back_cd">Prejsť o 10 sekúnd späť</string>
+    <string name="player_cover_seek_forward_cd">Posunúť o 10 sekúnd vpred</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+    <string name="now_playing_settings_group_controls">Ovládanie</string>
+    <string name="setting_play_pause_shape_title">Tvar tlačidla prehrávania</string>
+    <string name="setting_play_pause_shape_desc">Tvar tlačidla prehrávania počas hrania hudby; po pozastavení sa vráti do tvaru pilulky.</string>
+    <string name="setting_play_pause_shape_rounded_square">Zaoblený štvorec</string>
+    <string name="setting_play_pause_shape_cookie">Sušienka</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Rotujúca sušienka</string>
+    <string name="setting_player_buttons_title">Tlačidlá prehrávača</string>
+    <string name="setting_player_buttons_desc">Vyberte tlačidlá pod ovládacími prvkami prehrávania a ich poradie. Ostatné nájdete v ponuke ⋯.</string>
+    <string name="player_buttons_visible_title">V prehrávači</string>
+    <string name="player_buttons_hidden_title">V ponuke ⋯</string>
+    <string name="player_buttons_show_action">Zobraziť v prehrávači</string>
+    <string name="player_buttons_hide_action">Presunúť do ponuky ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Obnoviť tlačidlá</string>
+    <string name="player_buttons_reset_dialog_body">Vrátiť sa k predvoleným tlačidlám a poradiu?</string>
+    <string name="player_buttons_saving">Ukladajú sa tlačidlá…</string>
+    <string name="setting_mini_player_progress_title">Priebeh v mini prehrávači</string>
+    <string name="setting_mini_player_progress_desc">Ako mini prehrávač zobrazuje priebeh skladby.</string>
+    <string name="setting_mini_player_progress_ring">Kruh</string>
+    <string name="setting_mini_player_progress_fill">Výplň</string>
+    <string name="setting_mini_player_progress_line">Čiara</string>
+    <string name="setting_mini_player_progress_off">Vypnuté</string>
+    <string name="setting_cover_double_tap_seek_title">Dvojité ťuknutie na obal posúva skladbu</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Dvojitým ťuknutím na ľavú alebo pravú stranu obalu sa posuniete o 10 sekúnd späť alebo vpred.</string>
+</resources>

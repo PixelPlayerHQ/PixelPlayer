@@ -38,4 +38,22 @@
     <plurals name="mix_matching_songs">
         <item quantity="other">%1$d bài hát phù hợp · %2$d phút</item>
     </plurals>
+    <string name="mix_moment_morning">Buổi sáng vui tươi</string>
+    <string name="mix_moment_study">Nhạc để học bài</string>
+    <string name="mix_moment_workout">Tập luyện</string>
+    <string name="mix_moment_feel_good">Sảng khoái</string>
+    <string name="mix_moment_chill_evening">Buổi tối thư giãn</string>
+    <string name="mix_moment_late_night">Đêm khuya êm dịu</string>
+    <string name="mix_moment_party">Tiệc tùng</string>
+    <string name="mix_suggest_decade_genre">%1$s %2$s</string>
+    <string-array name="mix_decades">
+        <item>50s</item>
+        <item>60s</item>
+        <item>70s</item>
+        <item>80s</item>
+        <item>90s</item>
+        <item>2000s</item>
+        <item>2010s</item>
+        <item>2020s</item>
+    </string-array>
 </resources>

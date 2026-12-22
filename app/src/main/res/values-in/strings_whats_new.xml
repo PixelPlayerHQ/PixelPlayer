@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Yang baru</string>
+    <string name="whats_new_notes_online">Catatan untuk versi ini ada di catatan rilisnya di GitHub.</string>
+    <string name="whats_new_view_changelog">Lihat log perubahan lengkap</string>
+    <string name="whats_new_back">Kembali</string>
+    <string name="whats_new_close">Tutup</string>
+    <string name="smart_mix_home_subtitle">Beri tahu kami apa yang ingin Anda dengarkan</string>
+</resources>

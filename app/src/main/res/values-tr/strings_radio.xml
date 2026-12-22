@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radyo</string>
+    <string name="radio_subtitle">Dünyanın dört bir yanından canlı istasyonlar</string>
+    <string name="radio_back">Geri</string>
+    <string name="radio_live">CANLI</string>
+    <string name="radio_now_playing">Şimdi çalıyor</string>
+    <string name="radio_action_play">Oynat</string>
+    <string name="radio_action_details">İstasyon ayrıntıları</string>
+    <string name="radio_action_favorite">Favori istasyonlara ekle</string>
+    <string name="radio_action_unfavorite">Favori istasyonlardan kaldır</string>
+    <string name="radio_action_homepage">İstasyonun web sitesini aç</string>
+    <string name="radio_section_favorites">Favori istasyonlar</string>
+    <string name="radio_section_recent">Son çalınanlar</string>
+    <string name="radio_section_genres">Türler</string>
+    <string name="radio_section_country">%1$s ülkesinde popüler</string>
+    <string name="radio_section_trending">Şu anda trend olanlar</string>
+    <string name="radio_section_top">En çok dinlenenler</string>
+    <string name="radio_show_more">Daha fazla göster</string>
+    <string name="radio_show_less">Daha az göster</string>
+    <string name="radio_search_hint">İstasyon ara</string>
+    <string name="radio_clear_search">Aramayı temizle</string>
+    <string name="radio_search_min_length">İstasyonları aramak için en az 2 harf yazın.</string>
+    <string name="radio_no_results">Aramanızla eşleşen istasyon yok.</string>
+    <string name="radio_no_stations">Burada henüz istasyon yok.</string>
+    <string name="radio_error_loading">Radyo dizinine ulaşılamadı. Bağlantınızı kontrol edin.</string>
+    <string name="radio_retry">Yeniden deneyin</string>
+    <string name="radio_choose_country">Bir ülke seçin</string>
+    <string name="radio_search_countries">Ülke ara</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d istasyon</item>
+        <item quantity="other">%1$d istasyon</item>
+    </plurals>
+    <string name="radio_detail_country">Ülke</string>
+    <string name="radio_detail_language">Dil</string>
+    <string name="radio_detail_format">Yayın</string>
+    <string name="radio_detail_votes">Oylar</string>
+    <string name="radio_detail_listeners">Bugünkü çalmalar</string>
+    <string name="radio_attribution">İstasyon dizini, ücretsiz bir topluluk projesi olan Radio Browser (radio-browser.info) tarafından sağlanır.</string>
+</resources>

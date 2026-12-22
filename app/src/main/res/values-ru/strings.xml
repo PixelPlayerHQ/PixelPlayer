@@ -30,7 +30,7 @@
     <string name="all_files_access_title">Требуется специальное разрешение</string>
     <string name="app_name_change_title">Изменение названия</string>
     <string name="artist_id_not_found">ID исполнителя не найден</string>
-    <string name="artist_picker_count_multiple">%1$d исполнителей</string>
+    <string name="artist_picker_count_multiple">Исполнителей: %1$d</string>
     <string name="artist_picker_count_single">1 исполнитель</string>
     <string name="artist_picker_primary_label">Основной исполнитель</string>
     <string name="artist_picker_shortcut_label">Страница исполнителя</string>
@@ -79,7 +79,7 @@
     <string name="external_playback_error">Не удалось открыть аудиофайл.</string>
     <string name="external_queue_label">Быстрое воспроизведение</string>
     <string name="failed_to_fetch_lyrics_from_remote">Не удалось загрузить текст песни из сети</string>
-    <string name="failed_to_search_for_lyrics">Не удалось найти текст песни</string>
+    <string name="failed_to_search_for_lyrics">Не удалось выполнить поиск текста песни</string>
     <string name="fetch_lyrics_show_options_subtitle">Всегда открывать список вариантов вместо автоматического выбора первого совпадения</string>
     <string name="fetch_lyrics_show_options_title">Показывать варианты текста</string>
     <string name="found_n_matches_format">Найдено совпадений: %d</string>
@@ -105,7 +105,7 @@
     <string name="lyrics_save_failed">Не удалось сохранить текст песни</string>
     <string name="lyrics_saved_successfully">Текст песни успешно сохранён</string>
     <string name="lyrics_server_error">Ошибка сервера (код %d). Повторите попытку позже.</string>
-    <string name="metadata_edit_write_interrupted">Сохранение прервано. Копия сохранена, песня будет восстановлена позже.</string>
+    <string name="metadata_edit_write_interrupted">Сохранение прервано. Сохранена полная копия, песня будет восстановлена позже.</string>
     <string name="metadata_edit_write_still_pending">Не сохранено: песню нужно восстановить. Дайте доступ, освободите место, повторите.</string>
     <string name="metadata_restore_permission_prompt">Дайте доступ, чтобы восстановить не полностью сохранённые песни.</string>
     <string name="metadata_restore_done">Не полностью сохранённые песни восстановлены</string>
@@ -127,7 +127,7 @@
     <string name="player_batch_genre_updated_all">Успешно обновлено %1$d треков!</string>
     <string name="player_batch_genre_updated_partial">Обновлено: %1$d. Ошибок: %2$d</string>
     <string name="player_cannot_delete_currently_playing">Нельзя удалить воспроизводимый в данный момент трек</string>
-    <string name="player_could_not_add_albums_next">Не удалось поставить выбранные альбомы на воспроизведение следующими</string>
+    <string name="player_could_not_add_albums_next">Не удалось поставить выбранные альбомы следующими</string>
     <string name="player_could_not_add_albums_queue">Не удалось добавить выбранные альбомы в очередь</string>
     <string name="player_could_not_locate_song">Не удалось найти трек</string>
     <string name="player_could_not_queue_albums">Не удалось добавить выбранные альбомы в очередь</string>
@@ -170,7 +170,7 @@
     <string name="playlist_not_found">Плейлист не найден.</string>
     <string name="playlist_restored_toast">Плейлист восстановлен</string>
     <string name="playlist_share_chooser_title">Поделиться плейлистами</string>
-    <string name="playlist_share_failed">Ошибка отправки: %1$s</string>
+    <string name="playlist_share_failed">Не удалось поделиться: %1$s</string>
     <string name="previous_track">Предыдущий трек</string>
     <string name="reset_imported_lyrics">Сбросить импортированный текст</string>
     <string name="restore_completed_partial_issues">Восстановление завершено с некоторыми нерешёнными проблемами.</string>
@@ -190,7 +190,7 @@
     <string name="setcat_find_duplicates_title">Поиск дубликатов треков</string>
     <string name="setcat_playback_speed">Скорость воспроизведения</string>
     <string name="shortcut_playlist_short">Плейлист</string>
-    <string name="shortcut_shuffle_long">Перемешать все песни</string>
+    <string name="shortcut_shuffle_long">Перемешать все треки</string>
     <string name="shortcut_shuffle_short">Перемешать</string>
     <string name="sleep_timer_cancelled_toast">Таймер отменён.</string>
     <string name="sleep_timer_display_eot">Конец трека</string>
@@ -201,9 +201,9 @@
     <string name="sleep_timer_label_previous_track">Предыдущий трек</string>
     <string name="sleep_timer_n_minutes_format">%1$d минут</string>
     <string name="sleep_timer_set_for_minutes_toast">Таймер установлен на %1$d мин.</string>
-    <string name="sleep_timer_ui_custom_time">Свое время</string>
+    <string name="sleep_timer_ui_custom_time">Своё время</string>
     <string name="sleep_timer_ui_end_of_current_track">После текущего трека</string>
-    <string name="sleep_timer_ui_play_count_label">Количество повторов: %1$s</string>
+    <string name="sleep_timer_ui_play_count_label">Количество воспроизведений: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 раз</string>
     <string name="sleep_timer_ui_set_custom_duration">Задать своё время</string>
     <string name="sleep_timer_ui_title">Таймер сна</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_match_score">Степень совпадения: %1$d%%</string>
     <string name="musicbrainz_applied">Идентификаторы MusicBrainz сохранены. Отсутствующий год и названия-заглушки были дополнены.</string>
     <string name="cloud_playlist_download">Скачать плейлист</string>
+    <string name="cloud_download_all_action">Скачать все треки из облака</string>
+    <string name="cloud_download_all_title">Скачать все треки из облака?</string>
+    <string name="cloud_download_all_description">Треки из синхронизированных облачных медиатек встанут в очередь на скачивание для прослушивания офлайн. Уже скачанные и загружаемые треки пропускаются.</string>
+    <string name="cloud_download_queueing">Постановка в очередь…</string>
+    <string name="cloud_download_no_synced_tracks">Нет синхронизированных облачных треков. Сначала синхронизируйте облачную медиатеку.</string>
+    <string name="cloud_download_nothing_to_queue">Все синхронизированные облачные треки уже скачаны или стоят в очереди.</string>
+    <string name="cloud_download_batch_queued">В очереди на скачивание: %1$d</string>
+    <string name="cloud_download_batch_failed">Не удалось поставить в очередь все облачные загрузки. Проверьте «Загрузки», чтобы увидеть уже добавленные треки.</string>
+    <string name="cloud_download_export_folder_title">Папка экспорта</string>
+    <string name="cloud_download_export_folder_description">Офлайн-копии всегда доступны только PixelPlayer. Выберите папку, например Music, чтобы также сохранять отдельные копии новых загрузок.</string>
+    <string name="cloud_download_export_folder_selected">Сохранение копий в: %1$s</string>
+    <string name="cloud_download_export_choose_folder">Выбрать папку</string>
+    <string name="cloud_download_export_change_folder">Изменить папку</string>
+    <string name="cloud_download_export_disable">Перестать сохранять копии</string>
+    <string name="cloud_download_export_folder_failed">Не удалось использовать эту папку. Выберите папку с доступом на запись.</string>
+    <string name="cloud_download_export_copy">Экспортировать копию</string>
+    <string name="cloud_download_export_completed">Копия сохранена в папке экспорта.</string>
+    <string name="cloud_download_export_failed">Не удалось сохранить копию. Проверьте доступ к папке экспорта.</string>
+    <string name="cloud_download_results_channel">Результаты облачных загрузок</string>
+    <string name="cloud_download_saved_offline">Трек сохранён для офлайн-воспроизведения</string>
+    <string name="cloud_download_saved_and_exported">Трек сохранён офлайн и экспортирован</string>
+    <string name="cloud_download_saved_export_failed">Трек сохранён офлайн, но экспорт не удался</string>
 </resources>

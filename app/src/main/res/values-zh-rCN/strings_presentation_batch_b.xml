@@ -3,7 +3,7 @@
     <string name="presentation_batch_b_accounts_linked_services">已关联服务</string>
     <string name="presentation_batch_b_accounts_status_connected">已连接</string>
     <string name="presentation_batch_b_accounts_open_service">打开服务</string>
-    <string name="presentation_batch_b_accounts_logging_out">正在登出…</string>
+    <string name="presentation_batch_b_accounts_logging_out">正在退出登录…</string>
     <string name="presentation_batch_b_accounts_no_linked_title">暂无关联账号</string>
     <string name="presentation_batch_b_accounts_no_linked_body">连接一个服务提供商，即可在此页面进行管理。</string>
     <string name="presentation_batch_b_accounts_connect_service">连接 %1$s</string>
@@ -21,7 +21,7 @@
     <string name="presentation_batch_b_playlist_empty_folder_body">该文件夹内没有歌曲</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">点击“添加歌曲”开始编辑。</string>
     <string name="presentation_batch_b_playlist_empty_smart_body">暂未有歌曲满足该智能规则</string>
-    <string name="presentation_batch_b_playlist_options_title">歌单设置</string>
+    <string name="presentation_batch_b_playlist_options_title">歌单选项</string>
     <string name="presentation_batch_b_edit_playlist">编辑歌单</string>
     <string name="presentation_batch_b_delete_playlist">删除歌单</string>
     <string name="presentation_batch_b_set_default_transition">设置默认过渡效果</string>

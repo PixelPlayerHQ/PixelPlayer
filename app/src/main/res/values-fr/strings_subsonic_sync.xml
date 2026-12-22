@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Playlist Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Enregistrée sur votre serveur, elle apparaît aussi dans vos autres applications.</string>
+    <string name="subsonic_playlist_read_only">Cette playlist du serveur est en lecture seule et ne peut pas être modifiée ici.</string>
+    <string name="subsonic_playlist_delete_confirm_body">« %1$s » sera aussi supprimée de votre serveur Navidrome / Subsonic.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d chanson n\'est pas sur votre serveur et n\'a donc pas été ajoutée.</item>
+        <item quantity="many">%d chansons ne sont pas sur votre serveur et n\'ont donc pas été ajoutées.</item>
+        <item quantity="other">%d chansons ne sont pas sur votre serveur et n\'ont donc pas été ajoutées.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Enregistrer la file d\'attente sur le serveur</string>
+    <string name="subsonic_play_queue_sync_subtitle">Tant que la file d\'attente ne contient que des chansons de votre serveur, enregistrez-la sur celui-ci pour continuer sur un autre appareil.</string>
+    <string name="subsonic_play_queue_continue">Continuer depuis le serveur</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Aucune file d\'attente n\'est enregistrée sur votre serveur.</string>
+    <string name="subsonic_play_queue_load_failed">Impossible de charger la file d\'attente depuis votre serveur. Vérifiez votre connexion et réessayez.</string>
+</resources>

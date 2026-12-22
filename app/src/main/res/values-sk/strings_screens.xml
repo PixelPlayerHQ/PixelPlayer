@@ -68,7 +68,7 @@
     <string name="setup_all_set_title">Všetko je pripravené!</string>
     <string name="setup_all_set_body">Teraz si môžete vychutnať svoju hudbu.</string>
     <string name="setup_restore_backup_title">Obnoviť zálohu</string>
-    <string name="setup_restore_backup_subtitle">Pred dokončením nastavenia vyberte, čo chcete importovať.</string>
+    <string name="setup_restore_backup_subtitle">Pred dokončením nastavenia skontrolujte, čo chcete importovať.</string>
     <string name="setup_modules_selected_format">Vybrané moduly: %1$d z %2$d</string>
     <string name="setup_backup_created_format">Vytvorené: %1$s</string>
     <string name="setup_backup_from_version">Záloha z verzie %1$s</string>
@@ -135,7 +135,7 @@
     <string name="cd_shuffle_play">Prehrať náhodne</string>
     <string name="cd_album_art_for_title">Obal albumu %1$s</string>
     <string name="cd_options">Možnosti</string>
-    <string name="genre_quick_fill">Rýchlo naplniť skladbami zo žánru</string>
+    <string name="genre_quick_fill">Rýchlo vyplniť žáner</string>
     <string name="cd_generic_artist">Ilustračný obrázok interpreta</string>
     <string name="cd_play_album">Prehrať album</string>
     <string name="cd_shuffle_play_album">Prehrať album náhodne</string>
@@ -145,7 +145,7 @@
     <string name="detail_hero_pause">Pozastaviť</string>
     <string name="detail_hero_resume">Pokračovať</string>
     <string name="detail_hero_add_to_playlist">Pridať do zoznamu skladieb</string>
-    <string name="detail_hero_play_next">Prehrať ako nasledujúce</string>
+    <string name="detail_hero_play_next">Prehrať ako nasledujúcu</string>
     <string name="detail_hero_add_to_queue">Pridať do frontu</string>
     <string name="detail_hero_album_count_many">Počet albumov: %1$d</string>
     <string name="detail_hero_album_count_one">1 album</string>
@@ -186,7 +186,7 @@
     <string name="about_project_subtitle">Zdrojový kód, vydania a odkazy na komunitu.</string>
     <string name="about_link_source_title">Zdrojový kód</string>
     <string name="about_licenses_title">Licencie a autorstvo</string>
-    <string name="about_licenses_subtitle">Otvorené knižnice, písma a priložené údaje</string>
+    <string name="about_licenses_subtitle">Knižnice s otvoreným zdrojovým kódom, písma a priložené údaje</string>
     <string name="about_licenses_sheet_subtitle">Softvér, písma a údaje od tretích strán, ktoré sú súčasťou aplikácie.</string>
     <string name="licenses_tab_all">Všetko</string>
     <string name="licenses_tab_libraries">Knižnice</string>
@@ -212,7 +212,7 @@
     <string name="about_support_title">Podporte PixelPlayer</string>
     <string name="about_support_body">Pomôžte nám udržiavať, kontrolovať a testovať otvorenú verziu na skutočných zariadeniach s Androidom.</string>
     <string name="about_support_chip_foss">Údržba otvorenej verzie</string>
-    <string name="about_support_chip_ci">Automatické kontroly a vydania</string>
+    <string name="about_support_chip_ci">CI a vydania</string>
     <string name="about_support_chip_streaming">Hudba z vlastného servera</string>
     <string name="about_support_cta">Podporiť na GitHube</string>
     <string name="cd_open_github_profile">Otvoriť profil na GitHube</string>
@@ -232,10 +232,10 @@
     <string name="dash_libraries_title">Knižnice</string>
     <string name="dash_libraries_all">Všetky knižnice</string>
     <string name="dash_libraries_selected_count">Vybrané: %1$d z %2$d</string>
-    <string name="dash_libraries_more_count">Ďalšie: +%1$d</string>
+    <string name="dash_libraries_more_count">Ešte +%1$d</string>
     <string name="dash_libraries_change">Zmeniť</string>
     <string name="dash_libraries_load_failed">Knižnice sa nepodarilo načítať. Synchronizujú sa všetky.</string>
-    <string name="dash_libraries_sheet_subtitle">Vyberte knižnice zo servera, ktoré sa majú synchronizovať s hlavnou knižnicou.</string>
+    <string name="dash_libraries_sheet_subtitle">Vyberte knižnice zo servera, ktoré sa majú zahrnúť pri synchronizácii hlavnej knižnice.</string>
     <string name="dash_libraries_all_subtitle">Zahrnúť všetky knižnice dostupné na tomto serveri</string>
     <string name="dash_libraries_folder_subtitle">Zahrnúť túto knižnicu pri ďalšej synchronizácii</string>
     <string name="dash_libraries_sync_needed">Zmeny sa prejavia po synchronizácii knižnice</string>
@@ -286,4 +286,10 @@
     <string name="dash_jellyfin_sync_favorites_failed">Nepodarilo sa synchronizovať obľúbené s Jellyfin</string>
     <string name="home_recently_added_title">Nedávno pridané</string>
     <string name="home_recently_added_play_cd">Prehrať nedávno pridané skladby</string>
+    <string name="setup_beta_symbol">β</string>
+    <string name="album_detail_meta_line">%1$s · %2$s</string>
+    <string name="detail_hero_duration_minutes">%1$d min</string>
+    <string name="detail_hero_duration_hours">%1$d h %2$d min</string>
+    <string name="about_support_eyebrow">GitHub Sponsors</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
 </resources>

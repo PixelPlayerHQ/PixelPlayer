@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Kolaj stili</string>
+    <string name="collage_settings_styles_section">Stil</string>
+    <string name="collage_settings_styles_summary">Size Özel Miks kolajındaki şekillerin dizilimi.</string>
+    <string name="collage_settings_motion_section">Hareket</string>
+    <string name="collage_settings_spacing_section">Aralık</string>
+    <string name="collage_settings_options_section">Seçenekler</string>
+    <string name="collage_settings_classic_note">Klasik kendi sabit düzenini korur; bu nedenle aralık yalnızca şekil stilleri için geçerlidir.</string>
+    <string name="collage_settings_note">Şekiller asla birbirine değmez ve bir dokunuş yalnızca dokunduğunuz şekildeki şarkıyı çalar.</string>
+    <string name="collage_style_classic">Klasik</string>
+    <string name="collage_style_cookie_garden">Kurabiye Bahçesi</string>
+    <string name="collage_style_orbit">Yörünge</string>
+    <string name="collage_style_pyramid">Piramit</string>
+    <string name="collage_style_playground">Oyun Alanı</string>
+    <string name="collage_style_cascade">Çağlayan</string>
+    <string name="collage_style_gallery">Galeri</string>
+    <string name="collage_style_confetti">Konfeti</string>
+    <string name="collage_style_shapeshift">Şekil Değiştirme</string>
+    <string name="collage_style_flux">Akış</string>
+    <string name="collage_style_seesaw">Tahterevalli</string>
+    <string name="collage_motion_still">Hareketsiz</string>
+    <string name="collage_motion_gentle">Yumuşak</string>
+    <string name="collage_motion_lively">Canlı</string>
+    <string name="collage_motion_summary">Yuvarlak şekiller döner; diğerleri sallanır, nefes alır veya biçim değiştirir; Akış ve Tahterevalli ise hareket ederken ızgaralarını yeniden boyutlandırır. Uygulama arka plandayken duraklar ve sistem animasyonları kapalıyken hareketsiz kalır.</string>
+    <string name="collage_spacing_snug">Sıkı</string>
+    <string name="collage_spacing_balanced">Dengeli</string>
+    <string name="collage_spacing_airy">Ferah</string>
+    <string name="collage_spacing_summary">Şekiller arasında ne kadar boşluk olduğu.</string>
+</resources>

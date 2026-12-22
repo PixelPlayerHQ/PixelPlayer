@@ -22,7 +22,7 @@
     <string name="presentation_batch_e_save_as_format">保存为：%1$s</string>
     <string name="presentation_batch_e_enter_playlist_name">输入歌单名称</string>
     <string name="presentation_batch_e_no_songs_match_query">没有匹配“%1$s”的歌曲</string>
-    <string name="presentation_batch_e_cd_dismiss_song">跳过此歌曲</string>
+    <string name="presentation_batch_e_cd_dismiss_song">移除此歌曲</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">从歌单移除</string>
     <string name="presentation_batch_e_more_options_for_song">%1$s 的更多选项</string>
 
@@ -38,7 +38,7 @@
     <string name="presentation_batch_e_create_playlist_title">新建歌单</string>
     <string name="presentation_batch_e_create_playlist_subtitle">选择创建方式。</string>
     <string name="presentation_batch_e_creation_mode_manual">手动创建</string>
-    <string name="presentation_batch_e_creation_mode_manual_subtitle">自定义封面、图标、样式，并手动挑选歌曲。</string>
+    <string name="presentation_batch_e_creation_mode_manual_subtitle">自定义封面、图标、形状，并手动挑选歌曲。</string>
 
     <string name="presentation_batch_e_reset_presets_title">重置预设</string>
     <string name="presentation_batch_e_reset_presets_message">将会恢复预设的原始顺序与显示状态，是否继续？</string>

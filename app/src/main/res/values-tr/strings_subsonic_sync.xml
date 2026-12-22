@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Navidrome / Subsonic çalma listesi</string>
+    <string name="subsonic_playlist_create_subtitle">Sunucunuza kaydedilir, böylece diğer uygulamalarınızda da görünür.</string>
+    <string name="subsonic_playlist_read_only">Bu sunucu çalma listesi salt okunurdur, bu nedenle burada değiştirilemez.</string>
+    <string name="subsonic_playlist_delete_confirm_body">“%1$s” Navidrome / Subsonic sunucunuzdan da silinecek.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d şarkı sunucunuzda olmadığı için eklenmedi.</item>
+        <item quantity="other">%d şarkı sunucunuzda olmadığı için eklenmedi.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Çalma kuyruğunu sunucuya kaydet</string>
+    <string name="subsonic_play_queue_sync_subtitle">Kuyrukta yalnızca sunucunuzdaki şarkılar varken, başka bir cihazda devam edebilmeniz için kuyruğu oraya kaydedin.</string>
+    <string name="subsonic_play_queue_continue">Sunucudan devam et</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Sunucunuzda kayıtlı kuyruk yok.</string>
+    <string name="subsonic_play_queue_load_failed">Kuyruk sunucunuzdan yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.</string>
+</resources>

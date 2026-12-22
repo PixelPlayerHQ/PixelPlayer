@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">将喜欢的歌曲与 Navidrome / Subsonic 同步？</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer 可以双向同步你喜欢的歌曲与 %1$s 上的星标，首次请选择合并方式。</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer 可以双向同步你喜欢的歌曲与服务器上的星标，首次请选择合并方式。</string>
+    <string name="navidrome_favorites_mode_merge_title">合并两者</string>
+    <string name="navidrome_favorites_mode_merge_body">在应用中喜欢的歌曲会在服务器上添加星标，在服务器上标星的歌曲会在应用中被设为喜欢。不会移除任何内容。</string>
+    <string name="navidrome_favorites_mode_server_title">使用服务器星标</string>
+    <string name="navidrome_favorites_mode_server_body">来自此服务器的喜欢歌曲将与其星标保持一致。应用中未在服务器标星的喜欢记录将被移除。</string>
+    <string name="navidrome_favorites_mode_app_title">保留应用喜欢</string>
+    <string name="navidrome_favorites_mode_app_body">服务器将与你在应用中的喜欢保持一致。你未在应用中喜欢的歌曲，其在服务器上的星标将被移除。</string>
+    <string name="navidrome_favorites_counts_merge">应用：+%1$d · 服务器：+%2$d</string>
+    <string name="navidrome_favorites_counts_server">应用：+%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">服务器：+%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">正在检查你喜欢的歌曲和星标…</string>
+    <string name="navidrome_favorites_counts_library_pending">此服务器的歌曲仍在添加到曲库，完成后你的选择将生效。</string>
+    <string name="navidrome_favorites_counts_failed">无法连接服务器统计更改数量。你的选择将在下次同步时生效。</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">你在应用中还没有喜欢过此服务器的任何歌曲，因此此操作只会移除星标。</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">统计更改数量后即可选择。</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="other">在应用中取消喜欢 %1$d 首歌曲？</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="other">你在应用中喜欢的 %1$d 首歌曲未在服务器标星，它们将从 PixelPlayer 的喜欢歌曲中移除。</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="other">从服务器移除 %1$d 个星标？</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="other">服务器上标星的 %1$d 首歌曲未在应用中被喜欢，它们的星标将从服务器移除。</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">移除 %1$d</string>
+    <string name="navidrome_favorites_confirm_back">返回</string>
+    <string name="navidrome_favorites_link_footer">仅同步歌曲，不同步专辑或歌手。你可以随时在 Navidrome / Subsonic 面板中关闭此功能。</string>
+    <string name="navidrome_favorites_link_confirm">继续</string>
+    <string name="navidrome_favorites_link_decline">不同步</string>
+    <string name="navidrome_favorites_link_cancel">取消</string>
+    <string name="navidrome_favorites_setting_title">同步喜欢的歌曲</string>
+    <string name="navidrome_favorites_setting_subtitle">喜欢的歌曲与服务器星标双向同步</string>
+</resources>

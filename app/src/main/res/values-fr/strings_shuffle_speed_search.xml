@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Mode aléatoire</string>
+    <string name="shuffle_mode_current_queue">File d\'attente actuelle</string>
+    <string name="shuffle_mode_library">Toute la bibliothèque</string>
+    <string name="shuffle_mode_current_queue_description">Mélangez les titres de la file d\'attente actuelle. Le titre en cours passe au début.</string>
+    <string name="shuffle_mode_library_description">Ce titre continue de jouer, puis toute votre bibliothèque musicale est mélangée.</string>
+    <string name="shuffle_mode_search_description">Choisissez entre la file d\'attente actuelle et toute la bibliothèque musicale</string>
+    <string name="shuffle_mode_note">S\'applique la prochaine fois que vous activez la lecture aléatoire.</string>
+    <string name="shuffle_mode_library_queue_name">Tous les titres</string>
+    <string name="shuffle_mode_preview">Voir comment ça marche</string>
+    <string name="shuffle_mode_before">Ordre d\'origine</string>
+    <string name="shuffle_mode_after">Après mélange</string>
+    <string name="shuffle_mode_keeps_playing">Le titre en cours reste en lecture</string>
+    <string name="shuffle_mode_replay">Revoir l\'exemple</string>
+    <string name="shuffle_mode_library_preview_description">La file d\'attente devient toute votre bibliothèque. Le titre en cours passe au début et tous les autres titres suivent dans un ordre aléatoire.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Le titre en cours passe au début. Les autres titres de la file d\'attente suivent dans un ordre aléatoire.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">Votre file d\'attente contient %1$d chanson. Le reste de votre bibliothèque n\'en fait pas partie.</item>
+        <item quantity="many">Votre file d\'attente contient %1$d chansons. Le reste de votre bibliothèque n\'en fait pas partie.</item>
+        <item quantity="other">Votre file d\'attente contient %1$d chansons. Le reste de votre bibliothèque n\'en fait pas partie.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">La même chanson (%1$d), juste après le titre en cours.</item>
+        <item quantity="many">Les mêmes %1$d chansons, dans un nouvel ordre, juste après le titre en cours.</item>
+        <item quantity="other">Les mêmes %1$d chansons, dans un nouvel ordre, juste après le titre en cours.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d chanson est lue juste après le titre en cours.</item>
+        <item quantity="many">Toutes les %1$d chansons sont mélangées, juste après le titre en cours.</item>
+        <item quantity="other">Toutes les %1$d chansons sont mélangées, juste après le titre en cours.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Application de %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Seule votre file d\'attente est mélangée. Le titre en cours passe au début.</string>
+    <string name="shuffle_mode_preview_apply_library">Toute votre bibliothèque rejoint la file d\'attente et le titre en cours passe au début.</string>
+    <string name="playback_speed_current_song_only">Ce titre uniquement</string>
+    <string name="playback_speed_current_song_only_description">Les autres titres sont lus à votre vitesse habituelle.</string>
+    <string name="search_continuous_playback">Lecture continue depuis la recherche</string>
+    <string name="search_continuous_playback_description">Lorsque vous lisez un résultat de recherche, la suite de votre bibliothèque est lue après les titres correspondants.</string>
+    <string name="search_continuous_playback_unavailable">Impossible de charger le reste de la bibliothèque. Seuls les résultats de recherche sont lus.</string>
+</resources>

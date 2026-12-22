@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Пропуск тишины</string>
+    <string name="engine_skip_silence_subtitle">Пропускает тихие участки в начале, конце и середине треков. Не применяется при 32-битном выводе с плавающей точкой или bit-perfect.</string>
+    <string name="engine_playback_extras_section">Дополнительные функции воспроизведения</string>
+    <string name="engine_rhythm_haptics_title">Вибрация в такт</string>
+    <string name="engine_rhythm_haptics_subtitle">Телефон вибрирует в такт музыке.</string>
+    <string name="engine_rhythm_haptics_unsupported">Это устройство не умеет вибрировать в такт музыке.</string>
+    <string name="engine_loudness_analysis_title">Анализировать громкость треков без тегов</string>
+    <string name="engine_loudness_analysis_subtitle">Измеряет громкость треков без тегов ReplayGain, пока телефон заряжается, чтобы ReplayGain выравнивал и их.</string>
+    <string name="engine_loudness_scan_now_title">Анализировать сейчас</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">Измерен %1$d трек. Проанализируйте остальные сейчас, не дожидаясь зарядки.</item>
+        <item quantity="few">Измерено %1$d трека. Проанализируйте остальные сейчас, не дожидаясь зарядки.</item>
+        <item quantity="many">Измерено %1$d треков. Проанализируйте остальные сейчас, не дожидаясь зарядки.</item>
+        <item quantity="other">Измерено %1$d трека. Проанализируйте остальные сейчас, не дожидаясь зарядки.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Анализ громкости…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">Проверен %1$d из %2$d треков</item>
+        <item quantity="few">Проверено %1$d из %2$d треков</item>
+        <item quantity="many">Проверено %1$d из %2$d треков</item>
+        <item quantity="other">Проверено %1$d из %2$d треков</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Анализ громкости запущен</string>
+    <string name="engine_ab_loop_title">Повтор A-B</string>
+    <string name="engine_ab_loop_set_a">Задать A</string>
+    <string name="engine_ab_loop_set_b">Задать B</string>
+    <string name="engine_ab_loop_clear">Сбросить</string>
+    <string name="engine_ab_loop_idle">Задайте A в начале фрагмента, затем B в конце. Он будет повторяться, пока вы его не сбросите или пока не сменится трек.</string>
+    <string name="engine_ab_loop_a_only">A на %1$s. Теперь задайте B.</string>
+    <string name="engine_ab_loop_active">Повтор с %1$s по %2$s</string>
+    <string name="engine_ab_loop_b_too_close">Точка B должна быть как минимум на полсекунды позже A.</string>
+    <string name="engine_ab_loop_long_press_label">Задать точку повтора A-B</string>
+</resources>

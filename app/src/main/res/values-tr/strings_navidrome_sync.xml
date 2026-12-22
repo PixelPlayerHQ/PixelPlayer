@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">Sunucuda kitaplık değişiklikleri kontrol ediliyor…</string>
+    <string name="navidrome_sync_library_unchanged">Sunucuda kitaplıkta değişiklik yok</string>
+    <string name="navidrome_sync_fetched_songs_format">Şarkılar alınıyor: şu ana kadar %1$d</string>
+    <string name="navidrome_sync_fetched_songs_of_format">Şarkılar alınıyor: %2$d şarkıdan %1$d</string>
+    <string name="navidrome_sync_fetched_albums_format">Albümler okunuyor: %2$d albümden %1$d</string>
+    <string name="navidrome_sync_playlists_progress_format">Çalma listeleri güncelleniyor: %2$d listeden %1$d</string>
+    <string name="navidrome_sync_notification_channel">Navidrome / Subsonic senkronizasyonu</string>
+    <string name="navidrome_sync_notification_title">Navidrome / Subsonic kitaplığınız senkronize ediliyor</string>
+    <string name="navidrome_sync_error_empty_library">Sunucu hiç şarkı döndürmedi, bu yüzden kitaplığınız olduğu gibi korundu.</string>
+    <string name="navidrome_sync_error_playlists_unreadable">Sunucunun çalma listeleri okunamadı.</string>
+    <string name="navidrome_sync_error_network">Sunucuya ulaşılamadı. PixelPlayer tekrar deneyecek.</string>
+    <string name="navidrome_sync_error_server_format">Sunucu bir hatayla yanıt verdi (HTTP %1$d).</string>
+    <string name="navidrome_sync_error_subsonic_format">Sunucu senkronizasyonu reddetti: %1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="one">%1$d çalma listesi güncellenemedi.</item>
+        <item quantity="other">%1$d çalma listesi güncellenemedi.</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">Senkronizasyon başarısız oldu.</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Giao diện trình phát, ảnh bìa album và thông tin tệp</string>
+    <string name="now_playing_settings_group_style">Kiểu hiển thị</string>
+    <string name="now_playing_settings_group_artwork">Ảnh bìa &amp; thông tin</string>
+    <string name="blur_settings_title">Cài đặt làm mờ</string>
+    <string name="blur_settings_subtitle">Tùy chỉnh hiệu ứng làm mờ trong toàn ứng dụng</string>
+    <string name="blur_settings_use_blur_effects">Dùng hiệu ứng làm mờ</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Tắt để bỏ mọi hiệu ứng làm mờ, kể cả làm mờ lời bài hát.</string>
+    <string name="blur_settings_player_expansion_title">Làm mờ khi mở rộng trình phát</string>
+    <string name="blur_settings_player_expansion_subtitle">Áp dụng hiệu ứng làm mờ dần cho nội dung ứng dụng khi mở trình phát.</string>
+    <string name="blur_settings_navigation_title">Làm mờ điều hướng</string>
+    <string name="blur_settings_navigation_subtitle">Làm mờ màn hình phía sau khi bạn điều hướng và khi vuốt quay lại. Khi tắt, một lớp tối đơn giản sẽ ngăn cách các màn hình.</string>
+    <string name="blur_settings_unsupported">Hiệu ứng làm mờ cần Android 12 trở lên. Trên thiết bị này, các cài đặt này không có tác dụng.</string>
+    <string name="navbar_style_settings_styles_section">Kiểu dáng</string>
+    <string name="navbar_style_settings_options_section">Tùy chọn</string>
+    <string name="navbar_style_settings_default_description">Thanh nổi với các góc bo tròn, nằm phía trên thanh điều hướng hệ thống</string>
+    <string name="navbar_style_settings_full_width_description">Thanh tràn viền gắn với mép dưới màn hình</string>
+    <string name="navbar_style_settings_corner_subtitle">Khớp góc bo của thanh điều hướng với các góc vật lý của thiết bị để trông liền mạch.</string>
+    <string name="navbar_style_settings_note">Bản xem trước hiển thị đúng kích thước thật của thanh, theo màu của bạn. Nhấn vào các tab để xem chỉ báo mục được chọn và dùng Áp dụng để giữ lại cấu hình này.</string>
+    <string name="navbar_style_settings_apply">Áp dụng</string>
+    <string name="navbar_style_settings_applied">Đã áp dụng</string>
+</resources>

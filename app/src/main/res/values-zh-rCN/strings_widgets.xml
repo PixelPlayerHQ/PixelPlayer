@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">歌词小组件</string>
+    <string name="widget_lyrics_desc">显示当前和下一句歌词，以及播放/暂停按钮</string>
+    <string name="widget_lyrics_idle">播放歌曲即可在此查看歌词</string>
+    <string name="widget_lyrics_none">这首歌没有歌词</string>
+    <string name="widget_lyrics_preview_line">你正在听的这句歌词</string>
+    <string name="widget_lyrics_preview_next_line">以及接下来的一句</string>
+    <string name="widget_pill_label">正在播放胶囊小组件</string>
+    <string name="widget_pill_wide_label">正在播放胶囊小组件（宽版）</string>
+    <string name="widget_pill_desc">胶囊形小组件中显示专辑封面、标题和播放按钮</string>
+    <string name="widget_pill_wide_desc">宽版胶囊小组件中显示专辑封面、标题、艺术家和播放按钮</string>
+</resources>

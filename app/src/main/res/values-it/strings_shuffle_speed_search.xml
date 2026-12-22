@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Modalità casuale</string>
+    <string name="shuffle_mode_current_queue">Coda attuale</string>
+    <string name="shuffle_mode_library">Tutta la libreria</string>
+    <string name="shuffle_mode_current_queue_description">Mescola i brani nella coda attuale. Il brano in riproduzione passa all\'inizio.</string>
+    <string name="shuffle_mode_library_description">Lascia in riproduzione questo brano, poi mescola l\'intera libreria musicale.</string>
+    <string name="shuffle_mode_search_description">Scegli tra la coda attuale e l\'intera libreria musicale</string>
+    <string name="shuffle_mode_note">Si applica la prossima volta che attivi la modalità casuale.</string>
+    <string name="shuffle_mode_library_queue_name">Tutti i brani</string>
+    <string name="shuffle_mode_preview">Vedi come funziona</string>
+    <string name="shuffle_mode_before">Ordine originale</string>
+    <string name="shuffle_mode_after">Dopo il mescolamento</string>
+    <string name="shuffle_mode_keeps_playing">Il brano attuale non si interrompe</string>
+    <string name="shuffle_mode_replay">Ripeti esempio</string>
+    <string name="shuffle_mode_library_preview_description">La coda diventa l\'intera libreria. Il brano in riproduzione passa all\'inizio e tutti gli altri seguono in ordine casuale.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Il brano in riproduzione passa all\'inizio. Gli altri brani in coda seguono in ordine casuale.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">La tua coda contiene %1$d brano. Il resto della tua libreria non ne fa parte.</item>
+        <item quantity="many">La tua coda contiene %1$d brani. Il resto della tua libreria non ne fa parte.</item>
+        <item quantity="other">La tua coda contiene %1$d brani. Il resto della tua libreria non ne fa parte.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">Lo stesso %1$d brano, subito dopo il brano in riproduzione.</item>
+        <item quantity="many">Gli stessi %1$d brani, in un nuovo ordine, subito dopo il brano in riproduzione.</item>
+        <item quantity="other">Gli stessi %1$d brani, in un nuovo ordine, subito dopo il brano in riproduzione.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d brano viene riprodotto subito dopo il brano in riproduzione.</item>
+        <item quantity="many">Tutti i %1$d brani vengono mescolati e inseriti subito dopo il brano in riproduzione.</item>
+        <item quantity="other">Tutti i %1$d brani vengono mescolati e inseriti subito dopo il brano in riproduzione.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Applicazione di %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Viene mescolata solo la coda. Il brano in riproduzione passa all\'inizio.</string>
+    <string name="shuffle_mode_preview_apply_library">L\'intera libreria entra in coda e il brano in riproduzione passa all\'inizio.</string>
+    <string name="playback_speed_current_song_only">Solo questo brano</string>
+    <string name="playback_speed_current_song_only_description">Gli altri brani vengono riprodotti alla velocità abituale.</string>
+    <string name="search_continuous_playback">Riproduzione continua dalla ricerca</string>
+    <string name="search_continuous_playback_description">Quando riproduci un risultato della ricerca, dopo i brani corrispondenti viene riprodotto il resto della tua libreria.</string>
+    <string name="search_continuous_playback_unavailable">Impossibile caricare il resto della libreria. Vengono riprodotti solo i risultati della ricerca.</string>
+</resources>

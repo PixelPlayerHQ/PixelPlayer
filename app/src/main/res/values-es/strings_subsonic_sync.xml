@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Lista de reproducción de Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Se guarda en tu servidor para que también aparezca en tus otras apps.</string>
+    <string name="subsonic_playlist_read_only">Esta lista del servidor es de solo lectura, así que no se puede cambiar aquí.</string>
+    <string name="subsonic_playlist_delete_confirm_body">«%1$s» también se eliminará de tu servidor Navidrome / Subsonic.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d canción no está en tu servidor, así que no se añadió.</item>
+        <item quantity="many">%d canciones no están en tu servidor, así que no se añadieron.</item>
+        <item quantity="other">%d canciones no están en tu servidor, así que no se añadieron.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Guardar cola en el servidor</string>
+    <string name="subsonic_play_queue_sync_subtitle">Si la cola solo tiene canciones de tu servidor, guárdala allí para continuar en otro dispositivo.</string>
+    <string name="subsonic_play_queue_continue">Continuar desde el servidor</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">No hay ninguna cola guardada en tu servidor.</string>
+    <string name="subsonic_play_queue_load_failed">No se pudo cargar la cola de tu servidor. Comprueba tu conexión e inténtalo de nuevo.</string>
+</resources>

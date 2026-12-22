@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Xem trước</string>
+    <string name="settings_lyrics_preview_title">Xem trước trực tiếp</string>
+    <string name="settings_lyrics_preview_subtitle">Xem lời bài hát trông thế nào trong lúc bạn điều chỉnh.</string>
+    <string name="settings_lyrics_preview_ambient_label">Dòng sắp tới</string>
+    <string name="settings_lyrics_preview_focused_label">Dòng hiện tại</string>
+    <string name="settings_lyrics_preview_ambient">Một dòng lặng lẽ chờ đến lượt</string>
+    <string name="settings_lyrics_preview_focused">Lời ca sáng lên theo điệu nhạc</string>
+</resources>

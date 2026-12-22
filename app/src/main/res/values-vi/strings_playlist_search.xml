@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_search_placeholder">Tìm trong danh sách phát này</string>
+    <string name="playlist_search_open_cd">Tìm bài hát trong danh sách phát này</string>
+    <string name="playlist_search_close_cd">Đóng tìm kiếm</string>
+    <string name="playlist_search_no_results">Không có bài hát nào khớp với “%1$s”</string>
+    <string name="playlist_search_toggle_label">Nút tìm kiếm</string>
+</resources>

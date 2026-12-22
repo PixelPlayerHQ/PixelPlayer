@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">Çalmaya devam et</string>
+    <string name="settings_keep_playing_subtitle">Kuyruk sona ermek üzereyken benzer şarkılar ekler. Navidrome / Subsonic kaynaklı şarkılar sunucunuzun önerilerini kullanır.</string>
+    <string name="keep_playing_added_label">Çalmaya devam et ile eklendi</string>
+    <string name="keep_playing_clear_action">Çalmaya devam et şarkılarını temizle</string>
+    <string name="keep_playing_start_radio">Radyoyu başlat</string>
+    <string name="keep_playing_radio_queue_name">%1$s radyosu</string>
+</resources>

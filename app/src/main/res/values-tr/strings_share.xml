@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">Paylaşım kartı</string>
+    <string name="share_card_cd_close">Kapat</string>
+    <string name="share_card_cd_next_theme">Sonraki tema</string>
+    <string name="share_card_cd_randomize">Rastgeleleştir</string>
+    <string name="share_card_cd_save">Galeriye kaydet</string>
+    <string name="share_card_cd_share">Görseli paylaş</string>
+    <string name="share_card_chooser_title">Kartı paylaş</string>
+    <string name="share_card_saved">Pictures/PixelPlayer konumuna kaydedildi</string>
+    <string name="share_card_save_failed">Görsel kaydedilemedi</string>
+    <string name="share_card_share_failed">Görsel paylaşılamadı</string>
+    <string name="share_card_preview_description">Paylaşılacak kartın önizlemesi</string>
+    <string name="share_card_option_cover">Kapak</string>
+    <string name="share_card_option_title_artist">Başlık ve sanatçı</string>
+    <string name="share_card_tone_light">Açık</string>
+    <string name="share_card_tone_dark">Koyu</string>
+    <string name="share_card_aspect_story">Hikâye</string>
+    <string name="share_card_aspect_portrait">Dikey</string>
+    <string name="share_card_aspect_square">Kare</string>
+    <string name="share_card_theme_artwork">Kapak Resmi</string>
+    <string name="share_card_theme_minimal">Alıntı</string>
+    <string name="share_card_theme_poster">Poster</string>
+    <string name="share_card_theme_polaroid">Polaroid</string>
+    <string name="share_card_theme_block">Renk Bloğu</string>
+    <string name="share_card_theme_receipt">Fiş</string>
+    <string name="share_card_now_playing">Şimdi çalıyor</string>
+    <string name="share_card_song_pick">Bunu dinle</string>
+    <string name="share_card_my_listening">Dinlemelerim</string>
+    <string name="share_card_top_songs">En Çok Dinlenen Şarkılar</string>
+    <string name="share_card_top_artists">En Çok Dinlenen Sanatçılar</string>
+    <string name="share_card_total_time">Toplam süre</string>
+    <string name="share_card_plays">Çalma</string>
+    <string name="share_card_unique_songs">Şarkılar</string>
+    <string name="share_card_receipt_lyrics">Şarkı sözleri</string>
+    <string name="share_card_receipt_date">Tarih</string>
+    <string name="share_card_receipt_thanks">Dinlediğiniz için teşekkürler</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="one">%d çalma</item>
+        <item quantity="other">%d çalma</item>
+    </plurals>
+    <string name="lyrics_share_as_image">Şarkı sözlerini resim olarak paylaş</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="one">%1$d / %2$d satır</item>
+        <item quantity="other">%1$d / %2$d satır</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="one">En fazla %1$d satır paylaşabilirsiniz</item>
+        <item quantity="other">En fazla %1$d satır paylaşabilirsiniz</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">Seçmek için satırlara dokunun</string>
+    <string name="lyrics_share_cd_exit_selection">Satır seçimini durdur</string>
+    <string name="song_share_card_action">Resim olarak paylaş</string>
+    <string name="stats_share_card_cd">Dinleme fişini paylaş</string>
+</resources>

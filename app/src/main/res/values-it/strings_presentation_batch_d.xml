@@ -13,7 +13,7 @@
     <string name="presentation_batch_d_edit_artist_image_cd">Modifica immagine artista</string>
     <string name="presentation_batch_d_edit_library_tabs_cd">Modifica</string>
     <string name="presentation_batch_d_eq_band_bass">Bassi</string>
-    <string name="presentation_batch_d_eq_band_bass_low">Bassi / Bassi medi</string>
+    <string name="presentation_batch_d_eq_band_bass_low">Bassi / Bassi profondi</string>
     <string name="presentation_batch_d_eq_band_high_mids">Medi alti</string>
     <string name="presentation_batch_d_eq_band_low_mids">Medi bassi</string>
     <string name="presentation_batch_d_eq_band_mid_high">Medi / Alti</string>
@@ -35,7 +35,7 @@
     <string name="presentation_batch_d_eq_virtualizer">Virtualizzatore</string>
     <string name="presentation_batch_d_eq_volume">Volume</string>
     <string name="presentation_batch_d_folder_name_fallback">Cartella</string>
-    <string name="presentation_batch_d_library_tabs_sheet_subtitle">Passa direttamente a qualsiasi scheda o riordinala.</string>
+    <string name="presentation_batch_d_library_tabs_sheet_subtitle">Passa direttamente a qualsiasi scheda o riordinale.</string>
     <string name="presentation_batch_d_library_tabs_sheet_title">Schede libreria</string>
     <string name="presentation_batch_d_library_title">Libreria</string>
     <string name="presentation_batch_d_loading">Caricamento…</string>
@@ -60,13 +60,13 @@
     <string name="presentation_batch_d_playlist_view">Visualizzazione playlist</string>
     <string name="presentation_batch_d_reorder_tabs_cd">Riordina schede</string>
     <string name="presentation_batch_d_reorder_tabs_label">Riordina schede</string>
-    <string name="presentation_batch_d_reset_to_default">Reimposta a predefinito</string>
+    <string name="presentation_batch_d_reset_to_default">Ripristina predefinito</string>
     <string name="presentation_batch_d_sd_card_unavailable">La scheda SD non è disponibile al momento.</string>
     <string name="presentation_batch_d_sort_by">Ordina per</string>
     <string name="presentation_batch_d_storage_internal">Interna</string>
     <string name="presentation_batch_d_storage_sd_card">Scheda SD</string>
     <string name="presentation_batch_d_transition_active_status">Stato attivo</string>
-    <string name="presentation_batch_d_transition_curves_subtitle">Regola fine la pendenza audio</string>
+    <string name="presentation_batch_d_transition_curves_subtitle">Metti a punto la pendenza audio</string>
     <string name="presentation_batch_d_transition_curves_title">Curve di volume</string>
     <string name="presentation_batch_d_transition_custom_override_body">Abilita per impostare regole specifiche per questa playlist.</string>
     <string name="presentation_batch_d_transition_custom_override_title">Sovrascrittura personalizzata</string>

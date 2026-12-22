@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">跳过静音</string>
+    <string name="engine_skip_silence_subtitle">跳过歌曲开头、结尾和中间的静音片段。在 32 位浮点或位完美输出下不生效。</string>
+    <string name="engine_playback_extras_section">播放附加功能</string>
+    <string name="engine_rhythm_haptics_title">节奏触感</string>
+    <string name="engine_rhythm_haptics_subtitle">你的手机会随音乐振动。</string>
+    <string name="engine_rhythm_haptics_unsupported">此设备无法随音乐振动。</string>
+    <string name="engine_loudness_analysis_title">分析未标记歌曲的响度</string>
+    <string name="engine_loudness_analysis_subtitle">在手机充电时测量没有 ReplayGain 标签的歌曲，让 ReplayGain 也能均衡它们的音量。</string>
+    <string name="engine_loudness_scan_now_title">立即分析</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="other">已测量 %1$d 首歌曲。无需等待充电，立即分析其余歌曲。</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">正在分析响度…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="other">已检查 %1$d / %2$d 首歌曲</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">已开始响度分析</string>
+    <string name="engine_ab_loop_title">A-B 循环</string>
+    <string name="engine_ab_loop_set_a">设置 A</string>
+    <string name="engine_ab_loop_set_b">设置 B</string>
+    <string name="engine_ab_loop_clear">清除</string>
+    <string name="engine_ab_loop_idle">设置片段起点 A，再设置终点 B。循环会一直重复，直到你清除或切换歌曲。</string>
+    <string name="engine_ab_loop_a_only">已设置 A 于 %1$s，现在请设置 B。</string>
+    <string name="engine_ab_loop_active">正在循环 %1$s 至 %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B 至少要在 A 之后半秒。</string>
+    <string name="engine_ab_loop_long_press_label">设置 A-B 循环点</string>
+</resources>

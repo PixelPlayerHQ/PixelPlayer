@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Pular silêncio</string>
+    <string name="engine_skip_silence_subtitle">Pula trechos silenciosos no início, no fim e no meio das músicas. Não é aplicado com saída de ponto flutuante de 32 bits ou bit-perfect.</string>
+    <string name="engine_playback_extras_section">Extras de reprodução</string>
+    <string name="engine_rhythm_haptics_title">Vibração no ritmo</string>
+    <string name="engine_rhythm_haptics_subtitle">Seu celular vibra junto com a música.</string>
+    <string name="engine_rhythm_haptics_unsupported">Este dispositivo não consegue vibrar junto com a música.</string>
+    <string name="engine_loudness_analysis_title">Analisar volume de músicas sem tags</string>
+    <string name="engine_loudness_analysis_subtitle">Mede músicas sem tags de ReplayGain enquanto o celular carrega, para que o ReplayGain também nivele o volume delas.</string>
+    <string name="engine_loudness_scan_now_title">Analisar agora</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">%1$d música medida. Analise o restante agora em vez de esperar pelo carregador.</item>
+        <item quantity="many">%1$d músicas medidas. Analise o restante agora em vez de esperar pelo carregador.</item>
+        <item quantity="other">%1$d músicas medidas. Analise o restante agora em vez de esperar pelo carregador.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Analisando volume…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">%1$d de %2$d música verificada</item>
+        <item quantity="many">%1$d de %2$d músicas verificadas</item>
+        <item quantity="other">%1$d de %2$d músicas verificadas</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Análise de volume iniciada</string>
+    <string name="engine_ab_loop_title">Repetição A-B</string>
+    <string name="engine_ab_loop_set_a">Definir A</string>
+    <string name="engine_ab_loop_set_b">Definir B</string>
+    <string name="engine_ab_loop_clear">Limpar</string>
+    <string name="engine_ab_loop_idle">Defina A onde o trecho começa e B onde ele termina. Ele se repete até você limpar ou a música mudar.</string>
+    <string name="engine_ab_loop_a_only">A em %1$s. Agora defina B.</string>
+    <string name="engine_ab_loop_active">Repetindo de %1$s a %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B deve ficar pelo menos meio segundo depois de A.</string>
+    <string name="engine_ab_loop_long_press_label">Definir ponto de repetição A-B</string>
+</resources>

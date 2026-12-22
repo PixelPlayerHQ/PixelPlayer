@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">Thêm tùy chọn phát</string>
+    <string name="library_m3e_playlist_actions">Thao tác danh sách phát</string>
+    <string name="library_m3e_close_playlist_actions">Đóng thao tác danh sách phát</string>
+    <string name="library_m3e_new_playlist">Danh sách phát mới</string>
+    <string name="library_m3e_smart_mix">Smart Mix</string>
+    <string name="library_m3e_import_m3u">Nhập M3U</string>
+    <string name="library_m3e_export_all">Xuất tất cả</string>
+    <string name="library_m3e_jump_back_in">Nghe tiếp</string>
+    <string name="library_m3e_continue_listening">Tiếp tục nghe</string>
+    <string name="library_m3e_track_of">Bài %1$d/%2$d</string>
+    <string name="library_m3e_time_left">Còn %1$s</string>
+    <string name="library_m3e_resume">Phát tiếp</string>
+    <string name="library_m3e_album_kind">Album</string>
+    <string name="library_m3e_playlist_kind">Danh sách phát</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="other">Đang quét %d tệp</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Thư viện đã cập nhật</string>
+    <string name="library_m3e_scan_library">Quét thư viện</string>
+    <string name="library_m3e_search_empty_title">Không có kết quả phù hợp</string>
+    <string name="library_m3e_queue_empty_title">Hàng đợi trống</string>
+    <string name="library_m3e_queue_empty_body">Phát một bài hát, album hoặc danh sách phát và nó sẽ hiện ở đây.</string>
+    <string name="library_m3e_now_playing">Đang phát</string>
+</resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mix_title">Smart Mix</string>
+    <string name="mix_title">智能混音</string>
     <string name="mix_tune_today">调整今日精选</string>
     <string name="mix_daily_subtitle">先预览更改，再应用到今天</string>
     <string name="mix_library_subtitle">用你的音乐库生成混音歌单</string>
@@ -12,7 +12,7 @@
     <string name="mix_back">返回你的请求</string>
     <string name="mix_done">完成</string>
     <string name="mix_thinking">思考中…</string>
-    <string name="mix_refine">细化你的混音</string>
+    <string name="mix_refine">调整你的混音</string>
     <string name="mix_length">歌单长度</string>
     <string name="mix_auto">自动</string>
     <string name="mix_up_to">最多 %1$d 首</string>
@@ -38,4 +38,22 @@
     <plurals name="mix_matching_songs">
         <item quantity="other">%1$d 首匹配歌曲 · %2$d 分钟</item>
     </plurals>
+    <string name="mix_moment_morning">活力早晨</string>
+    <string name="mix_moment_study">学习时听</string>
+    <string name="mix_moment_workout">健身</string>
+    <string name="mix_moment_feel_good">好心情</string>
+    <string name="mix_moment_chill_evening">惬意夜晚</string>
+    <string name="mix_moment_late_night">舒缓深夜</string>
+    <string name="mix_moment_party">派对</string>
+    <string name="mix_suggest_decade_genre">%1$s %2$s</string>
+    <string-array name="mix_decades">
+        <item>50年代</item>
+        <item>60年代</item>
+        <item>70年代</item>
+        <item>80年代</item>
+        <item>90年代</item>
+        <item>2000年代</item>
+        <item>2010年代</item>
+        <item>2020年代</item>
+    </string-array>
 </resources>

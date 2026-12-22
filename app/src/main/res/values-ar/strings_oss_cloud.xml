@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">قائمة تشغيل Jellyfin</string>
+    <string name="jellyfin_playlist_create_subtitle">تُحفظ على خادم Jellyfin الخاص بك، لذا تظهر أيضاً في تطبيقاتك الأخرى.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">ستُحذف «%1$s» أيضاً من خادم Jellyfin الخاص بك.</string>
+</resources>

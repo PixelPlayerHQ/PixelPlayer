@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Playlist Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Salvata sul tuo server, così compare anche nelle tue altre app.</string>
+    <string name="subsonic_playlist_read_only">Questa playlist del server è di sola lettura, quindi non può essere modificata qui.</string>
+    <string name="subsonic_playlist_delete_confirm_body">“%1$s” verrà eliminata anche dal tuo server Navidrome / Subsonic.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d brano non è sul tuo server, quindi non è stato aggiunto.</item>
+        <item quantity="many">%d di brani non sono sul tuo server, quindi non sono stati aggiunti.</item>
+        <item quantity="other">%d brani non sono sul tuo server, quindi non sono stati aggiunti.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Salva coda di riproduzione sul server</string>
+    <string name="subsonic_play_queue_sync_subtitle">Se la coda contiene solo brani del tuo server, salvala lì per poter continuare su un altro dispositivo.</string>
+    <string name="subsonic_play_queue_continue">Continua dal server</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Non c\'è nessuna coda salvata sul tuo server.</string>
+    <string name="subsonic_play_queue_load_failed">Impossibile caricare la coda dal tuo server. Controlla la connessione e riprova.</string>
+</resources>

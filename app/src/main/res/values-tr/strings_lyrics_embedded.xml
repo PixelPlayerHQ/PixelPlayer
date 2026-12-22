@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Bu dosyada kayıtlı şarkı sözleri var; ancak PixelPlayer\'ın okuyamadığı bir biçimde oldukları için atlandı.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Bu dosyada kayıtlı şarkı sözleri var; ancak veriler hasarlı göründüğü için atlandı.</string>
+    <string name="lyrics_embedded_issue_title">Bu şarkının sözleri okunamıyor</string>
+    <string name="lyrics_embedded_issue_body_format">Bu dosyanın içinde şarkı sözleri kayıtlı, ancak PixelPlayer\'ın okuyamadığı bir biçimde (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Bu dosyada kayıtlı şarkı sözleri var, ancak veriler hasarlı göründüğü için gösterilemiyor.</string>
+    <string name="lyrics_embedded_issue_question">Bu şarkının sözlerini çevrimiçi ortamda aramayı tercih eder misiniz?</string>
+    <string name="lyrics_embedded_issue_remember">Seçiminizi hatırlayacağız. Bunu istediğiniz zaman Şarkı Sözleri ayarlarından değiştirebilirsiniz.</string>
+    <string name="lyrics_embedded_issue_use_online">Çevrimiçi şarkı sözlerini kullan</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Yalnızca gömülüyü koru</string>
+    <string name="lyrics_embedded_issue_detail_tag">Etiket: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Dosya: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Hasarlı veri</string>
+    <string name="settings_lyrics_embedded_fallback_title">Gömülü şarkı sözleri okunamadığında</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Bir şarkının kayıtlı sözleri PixelPlayer\'ın okuyamadığı bir biçimde olduğunda yapılacak işlem.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Bana sor</string>
+    <string name="settings_lyrics_embedded_fallback_online">Çevrimiçi şarkı sözlerini kullan</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Yalnızca gömülüyü koru</string>
+</resources>

@@ -55,7 +55,7 @@
     <string name="presentation_batch_f_exp_drag_release_title">Отпускание жеста</string>
     <string name="presentation_batch_f_exp_expand_threshold_subtitle">Насколько должна раскрыться панель, прежде чем появятся задержанные компоненты.</string>
     <string name="presentation_batch_f_exp_expand_threshold_title">Порог раскрытия</string>
-    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Применяет эффект глубины резкости к неактивным строкам текста.</string>
+    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Размывает неактивные строки текста, создавая эффект глубины резкости.</string>
     <string name="presentation_batch_f_exp_lyric_blur_title">Эффект размытия текста</string>
     <string name="presentation_batch_f_exp_placeholders_after_collapse">Заполнители появляются после сворачивания на %1$d%%</string>
     <string name="presentation_batch_f_exp_playback_controls_subtitle">Задерживать кнопки воспроизведения, перемотки и избранного.</string>
@@ -64,7 +64,7 @@
     <string name="presentation_batch_f_exp_progress_bar_subtitle">Задерживать шкалу времени и метки времени до завершения раскрытия.</string>
     <string name="presentation_batch_f_exp_progress_bar_title">Индикатор прогресса</string>
     <string name="presentation_batch_f_exp_screen_title">Экспериментальные функции</string>
-    <string name="presentation_batch_f_exp_song_metadata_subtitle">Задерживать название, исполнителя и кнопки текстов/очереди.</string>
+    <string name="presentation_batch_f_exp_song_metadata_subtitle">Задерживать название, исполнителя и кнопки текста и очереди.</string>
     <string name="presentation_batch_f_exp_song_metadata_title">Метаданные трека</string>
     <string name="presentation_batch_f_exp_step1_delay_header">Шаг 1 · Выберите элементы для задержки</string>
     <string name="presentation_batch_f_exp_step2_placeholders_header">Шаг 2 · Настройте поведение заполнителей</string>
@@ -83,12 +83,12 @@
     <string name="presentation_batch_f_new_playlist">Новый плейлист</string>
     <string name="presentation_batch_f_new_smart_playlist">Новый умный плейлист</string>
     <string name="presentation_batch_f_next">Далее</string>
-    <string name="presentation_batch_f_palette_label_expressive">Expressive</string>
-    <string name="presentation_batch_f_palette_label_fruit_salad">Fruit Salad</string>
-    <string name="presentation_batch_f_palette_label_tonal_spot">Tonal Spot</string>
-    <string name="presentation_batch_f_palette_label_vibrant">Vibrant</string>
-    <string name="presentation_batch_f_palette_style_expressive_desc">Смелые оттенки и высокий контраст.</string>
-    <string name="presentation_batch_f_palette_style_fruit_salad_desc">Игривые смещённые акценты.</string>
+    <string name="presentation_batch_f_palette_label_expressive">Выразительная</string>
+    <string name="presentation_batch_f_palette_label_fruit_salad">Фруктовый салат</string>
+    <string name="presentation_batch_f_palette_label_tonal_spot">Тональное пятно</string>
+    <string name="presentation_batch_f_palette_label_vibrant">Яркая</string>
+    <string name="presentation_batch_f_palette_style_expressive_desc">Смелые сдвиги оттенков и контраст.</string>
+    <string name="presentation_batch_f_palette_style_fruit_salad_desc">Игривые повёрнутые акценты.</string>
     <string name="presentation_batch_f_palette_style_heading">Стиль палитры</string>
     <string name="presentation_batch_f_palette_style_subtitle">Выберите цвета обложки для интерфейса плеера.</string>
     <string name="presentation_batch_f_palette_style_tonal_spot_desc">Сбалансированный и спокойный.</string>
@@ -112,7 +112,7 @@
     <string name="presentation_batch_f_sides">Стороны</string>
     <string name="presentation_batch_f_smart_rule">Умное правило</string>
     <string name="presentation_batch_f_smart_rule_forgotten_favorites_subtitle">Любимые треки, которые вы давно не включали.</string>
-    <string name="presentation_batch_f_smart_rule_forgotten_favorites_title">Забытые любимые</string>
+    <string name="presentation_batch_f_smart_rule_forgotten_favorites_title">Забытые любимые треки</string>
     <string name="presentation_batch_f_smart_rule_new_gems_subtitle">Недавно добавленные треки с небольшим числом прослушиваний.</string>
     <string name="presentation_batch_f_smart_rule_new_gems_title">Новые находки</string>
     <string name="presentation_batch_f_smart_rule_recently_played_subtitle">Треки, которые вы слушали недавно.</string>

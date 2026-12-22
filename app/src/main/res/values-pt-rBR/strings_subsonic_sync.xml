@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Playlist do Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Salva no seu servidor, então ela também aparece nos seus outros aplicativos.</string>
+    <string name="subsonic_playlist_read_only">Esta playlist do servidor é somente leitura, então não pode ser alterada aqui.</string>
+    <string name="subsonic_playlist_delete_confirm_body">“%1$s” também será excluída do seu servidor Navidrome / Subsonic.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d música não está no seu servidor, então não foi adicionada.</item>
+        <item quantity="many">%d músicas não estão no seu servidor, então não foram adicionadas.</item>
+        <item quantity="other">%d músicas não estão no seu servidor, então não foram adicionadas.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Salvar fila de reprodução no servidor</string>
+    <string name="subsonic_play_queue_sync_subtitle">Enquanto a fila tiver apenas músicas do seu servidor, salve-a lá para continuar em outro dispositivo.</string>
+    <string name="subsonic_play_queue_continue">Continuar do servidor</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Não há nenhuma fila salva no seu servidor.</string>
+    <string name="subsonic_play_queue_load_failed">Não foi possível carregar a fila do servidor. Confira sua conexão e tente novamente.</string>
+</resources>

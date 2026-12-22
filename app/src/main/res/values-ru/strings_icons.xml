@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_section">Значок приложения</string>
+    <string name="app_icon_title">Значок приложения</string>
+    <string name="app_icon_subtitle">Выберите значок, который отображается на главном экране. Некоторые лаунчеры обновляют его не сразу или переносят обратно в меню приложений.</string>
+    <string name="app_icon_default">По умолчанию</string>
+    <string name="app_icon_monochrome">Монохромный</string>
+    <string name="app_icon_midnight">Полночь</string>
+    <string name="app_icon_amoled">AMOLED</string>
+    <string name="app_icon_retro">Ретро</string>
+    <string name="app_icon_vinyl">Винил</string>
+    <string name="app_icon_changed_toast">Значок приложения изменён на «%1$s»</string>
+    <string name="app_icon_change_failed_toast">Не удалось изменить значок приложения</string>
+</resources>

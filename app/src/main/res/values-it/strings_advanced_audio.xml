@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Audio avanzato</string>
+    <string name="advanced_audio_entry_subtitle">EQ parametrico, correzione cuffie, crossfeed e modalità notte</string>
+    <string name="headphone_correction_title">Correzione cuffie</string>
+    <string name="headphone_correction_subtitle">Regola le cuffie verso un riferimento neutro con i profili AutoEq</string>
+    <string name="headphone_correction_none">Nessuna cuffia selezionata</string>
+    <string name="headphone_correction_pick_hint">Cerca le tue cuffie qui sotto e toccale per applicare la correzione.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Preamp %1$s · %2$d filtro</item>
+        <item quantity="many">Preamp %1$s · %2$d filtri</item>
+        <item quantity="other">Preamp %1$s · %2$d filtri</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Usa correzione cuffie</string>
+    <string name="headphone_correction_on">Correzione attiva</string>
+    <string name="headphone_correction_off">Correzione disattivata</string>
+    <string name="headphone_correction_search_hint">Cerca cuffie</string>
+    <string name="headphone_correction_clear_search_cd">Cancella ricerca</string>
+    <string name="headphone_correction_recommended">Consigliate</string>
+    <string name="headphone_correction_selected_cd">Selezionate</string>
+    <string name="headphone_correction_no_results">Nessuna cuffia corrisponde a “%1$s”</string>
+    <string name="headphone_correction_load_failed">Impossibile caricare l\'elenco delle cuffie</string>
+    <string name="headphone_correction_attribution">Profili di correzione da AutoEq di Jaakko Pasanen (licenza MIT), misurati da oratory1990, crinacle, Rtings e altri. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">EQ parametrico</string>
+    <string name="parametric_eq_subtitle">I tuoi filtri, oltre all\'equalizzatore grafico</string>
+    <string name="parametric_eq_preamp">Preamp</string>
+    <string name="parametric_eq_add_filter">Aggiungi filtro</string>
+    <string name="parametric_eq_reset">Reimposta</string>
+    <string name="parametric_eq_empty">Ancora nessun filtro. Aggiungine uno per modellare un intervallo di frequenze.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filtro %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Elimina filtro</string>
+    <string name="parametric_eq_done">Fatto</string>
+    <string name="parametric_eq_type_peaking">Picco</string>
+    <string name="parametric_eq_type_low_shelf">Shelf basso</string>
+    <string name="parametric_eq_type_high_shelf">Shelf alto</string>
+    <string name="parametric_eq_frequency">Frequenza</string>
+    <string name="parametric_eq_gain">Guadagno</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Curva di risposta dell\'EQ parametrico</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Mescola parte di ciascun canale nell\'altro orecchio, come gli altoparlanti in una stanza. Attenua la forte separazione stereo sulle cuffie.</string>
+    <string name="crossfeed_level_light">Leggero</string>
+    <string name="crossfeed_level_medium">Medio</string>
+    <string name="crossfeed_level_strong">Forte</string>
+    <string name="night_mode_title">Modalità notte</string>
+    <string name="night_mode_subtitle">Uniforma i passaggi forti e deboli, così puoi ascoltare a basso volume senza continuare a regolare il volume</string>
+    <string name="night_mode_light">Leggero</string>
+    <string name="night_mode_medium">Medio</string>
+    <string name="night_mode_strong">Forte</string>
+</resources>

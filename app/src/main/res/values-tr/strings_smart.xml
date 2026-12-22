@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_rule_favor_liked_title">Beğenilen şarkıları öne çıkar</string>
+    <string name="shuffle_rule_favor_liked_subtitle">Karıştırma, beğendiğiniz şarkıları daha sık ve daha önce oynatır</string>
+    <string name="shuffle_rule_spread_artists_title">Sanatçıları dağıt</string>
+    <string name="shuffle_rule_spread_artists_subtitle">Karıştırma, aynı sanatçıyı art arda iki kez oynatmaktan kaçınır</string>
+    <string name="automation_allow_title">Otomasyon uygulamalarına izin ver</string>
+    <string name="automation_allow_subtitle">Tasker, Automate, MacroDroid ve benzeri uygulamaların oynatmayı denetlemesine izin verin. Bu cihazdaki herhangi bir uygulama bu komutları gönderebilir.</string>
+    <string name="why_this_song_title">Neden bu şarkı?</string>
+    <string name="why_this_song_action">Neden bu şarkı?</string>
+    <string name="why_this_song_dismiss">Anladım</string>
+    <string name="why_this_song_song">%1$s · %2$s</string>
+    <string name="why_reason_requested_artist">İsteğiniz üzerine: %1$s</string>
+    <string name="why_reason_similar_artist">%1$s ile aynı türleri paylaşıyor</string>
+    <string name="why_reason_genre">%1$s türüyle eşleşiyor</string>
+    <string name="why_reason_era">İstediğiniz döneme ait: %1$d</string>
+    <string name="why_reason_mood_chill">Türü, sakin bir ruh haline uygun</string>
+    <string name="why_reason_mood_workout">Türü, antrenman havasına uygun</string>
+    <string name="why_reason_mood_sad">Türü, melankolik bir ruh haline uygun</string>
+    <string name="why_reason_mood_happy">Türü, neşeli bir ruh haline uygun</string>
+    <string name="why_reason_mood_generic">Türü, istediğiniz ruh haline uygun</string>
+    <string name="why_reason_tempo">Temposu (%1$d BPM) istediğinize yakın</string>
+    <string name="why_reason_words">Başlığında veya albümünde isteğinizden sözcükler var</string>
+    <string name="why_reason_liked">Beğendiniz</string>
+    <plurals name="why_reason_played_often">
+        <item quantity="one">Bunu %1$d kez oynattınız</item>
+        <item quantity="other">Bunu %1$d kez oynattınız</item>
+    </plurals>
+    <string name="why_reason_not_played">Henüz oynatmadınız</string>
+    <string name="why_reason_recently_added">Kitaplığınıza yakın zamanda eklendi</string>
+    <string name="why_reason_frequent_artist">Sık sık %1$s çalıyorsunuz</string>
+    <string name="why_reason_frequent_genre">Sık sık %1$s dinliyorsunuz</string>
+    <string name="why_this_song_daily_mix_hint">Bir şarkıyı basılı tutarak miksinizde neden yer aldığını görün</string>
+    <string name="why_reason_same_artist">Kuyruğunuzdaki “%1$s” ile aynı sanatçı</string>
+    <string name="why_reason_same_genre">%2$s, kuyruğunuzdaki “%1$s” gibi</string>
+    <string name="why_reason_same_era">%2$d yılından, kuyruğunuzdaki “%1$s” şarkısının dönemine yakın</string>
+    <string name="why_reason_server_similar">Sunucunuz bunu “%1$s” ile benzer olarak listeliyor</string>
+    <string name="why_reason_rounds_out">Biraz farklı bir şeyle miksi tamamlıyor</string>
+    <string name="import_list_creation_title">Liste içe aktar</string>
+    <string name="import_list_creation_subtitle">CSV dışa aktarımından, M3U dosyasından veya metin biçimindeki şarkı listesinden</string>
+    <string name="import_list_title">Liste içe aktar</string>
+    <string name="import_list_intro">Başka bir uygulamadaki çalma listesini getirin. PixelPlayer her şarkıyı kitaplığınızda bulur; kaydetmeden önce eşleşmeleri kontrol edip düzeltebilirsiniz.</string>
+    <string name="import_list_formats">Exportify CSV dosyaları, M3U veya M3U8 dosyaları ve her satırda bir “Sanatçı - Başlık” bulunan düz listelerle çalışır.</string>
+    <string name="import_list_choose_file">Dosya seç</string>
+    <string name="import_list_paste_label">Veya liste yapıştırın</string>
+    <string name="import_list_paste_hint">Sanatçı - Başlık</string>
+    <string name="import_list_match_action">Şarkıları bul</string>
+    <string name="import_list_matching">Kitaplığınızda şarkılar bulunuyor…</string>
+    <string name="import_list_read_failed">Bu dosya okunamadı</string>
+    <string name="import_list_too_large">Bu dosya içe aktarmak için çok büyük</string>
+    <string name="import_list_empty">Bu listede şarkı bulunamadı</string>
+    <string name="import_list_name_label">Çalma listesi adı</string>
+    <string name="import_list_default_name">İçe aktarılan çalma listesi</string>
+    <plurals name="import_list_summary">
+        <item quantity="one">%2$d şarkıdan %1$d tanesi bulundu</item>
+        <item quantity="other">%2$d şarkıdan %1$d tanesi bulundu</item>
+    </plurals>
+    <string name="import_list_filter_all">Tümü</string>
+    <string name="import_list_filter_review">Kontrol edilecek</string>
+    <string name="import_list_filter_missing">Bulunamadı</string>
+    <string name="import_list_status_review">Bu eşleşmeyi kontrol edin</string>
+    <string name="import_list_status_missing">Kitaplığınızda yok</string>
+    <string name="import_list_status_skipped">Atlandı</string>
+    <string name="import_list_fix_title">Şarkıyı seç</string>
+    <string name="import_list_fix_search">Kitaplığınızda arayın</string>
+    <string name="import_list_fix_skip">Dışarıda bırak</string>
+    <string name="import_list_fix_no_results">Eşleşen şarkı yok</string>
+    <string name="import_list_confirm_match">Doğru görünüyor</string>
+    <plurals name="import_list_create_action">
+        <item quantity="one">%1$d şarkılık çalma listesi oluştur</item>
+        <item quantity="other">%1$d şarkılık çalma listesi oluştur</item>
+    </plurals>
+    <string name="import_list_created">“%1$s” oluşturuldu</string>
+    <string name="import_list_create_failed">Çalma listesi oluşturulamadı</string>
+    <string name="import_list_start_over">Baştan başla</string>
+</resources>

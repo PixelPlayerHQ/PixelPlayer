@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">무음 건너뛰기</string>
+    <string name="engine_skip_silence_subtitle">곡의 시작, 중간, 끝부분에 있는 조용한 부분을 건너뜁니다. 32비트 플로트 또는 비트퍼펙트 출력에서는 적용되지 않습니다.</string>
+    <string name="engine_playback_extras_section">재생 추가 기능</string>
+    <string name="engine_rhythm_haptics_title">리듬 햅틱</string>
+    <string name="engine_rhythm_haptics_subtitle">음악에 맞춰 휴대폰이 진동합니다.</string>
+    <string name="engine_rhythm_haptics_unsupported">이 기기는 음악에 맞춰 진동할 수 없습니다.</string>
+    <string name="engine_loudness_analysis_title">태그 없는 곡의 음량 분석</string>
+    <string name="engine_loudness_analysis_subtitle">휴대폰을 충전하는 동안 ReplayGain 태그가 없는 곡의 음량을 측정하여, ReplayGain으로도 음량을 고르게 맞춥니다.</string>
+    <string name="engine_loudness_scan_now_title">지금 분석</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="other">%1$d곡 측정됨. 충전기를 기다리지 말고 지금 나머지를 분석하세요.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">음량 분석 중…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="other">%2$d곡 중 %1$d곡 확인됨</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">음량 분석 시작됨</string>
+    <string name="engine_ab_loop_title">A-B 반복</string>
+    <string name="engine_ab_loop_set_a">A 설정</string>
+    <string name="engine_ab_loop_set_b">B 설정</string>
+    <string name="engine_ab_loop_clear">지우기</string>
+    <string name="engine_ab_loop_idle">구간이 시작되는 곳에서 A를, 끝나는 곳에서 B를 설정하세요. 지우거나 곡이 바뀔 때까지 반복됩니다.</string>
+    <string name="engine_ab_loop_a_only">A: %1$s. 이제 B를 설정하세요.</string>
+    <string name="engine_ab_loop_active">%1$s부터 %2$s까지 반복 중</string>
+    <string name="engine_ab_loop_b_too_close">B는 A보다 0.5초 이상 뒤여야 합니다.</string>
+    <string name="engine_ab_loop_long_press_label">A-B 반복 지점 설정</string>
+</resources>

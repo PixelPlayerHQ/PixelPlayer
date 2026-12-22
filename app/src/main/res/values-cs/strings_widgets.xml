@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Text skladby</string>
+    <string name="widget_lyrics_desc">Aktuální řádek textu a následující, s tlačítkem přehrát/pozastavit</string>
+    <string name="widget_lyrics_idle">Přehrávejte skladbu a zde se zobrazí její text</string>
+    <string name="widget_lyrics_none">K této skladbě není text</string>
+    <string name="widget_lyrics_preview_line">Řádek, který právě slyšíte</string>
+    <string name="widget_lyrics_preview_next_line">a ten, který bude následovat</string>
+    <string name="widget_pill_label">Pilulka aktuální skladby</string>
+    <string name="widget_pill_wide_label">Pilulka aktuální skladby (široká)</string>
+    <string name="widget_pill_desc">Obal alba, název a tlačítko přehrávání v pilulce</string>
+    <string name="widget_pill_wide_desc">Obal alba, název, interpret a tlačítko přehrávání v široké pilulce</string>
+</resources>

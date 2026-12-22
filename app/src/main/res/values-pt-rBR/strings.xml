@@ -47,7 +47,7 @@
     <string name="lyrics_custom_search_hint">Não foi possível encontrar a letra automaticamente. Você pode editar o título ou o artista e tentar pesquisar manualmente.</string>
     <string name="failed_to_search_for_lyrics">Não foi possível pesquisar a letra</string>
     <string name="failed_to_fetch_lyrics_from_remote">Não foi possível buscar a letra no servidor remoto</string>
-    <string name="lyrics_fetch_timeout">A conexão expirou. Verifique sua conexão com a internet.</string>
+    <string name="lyrics_fetch_timeout">Tempo limite da conexão esgotado. Verifique sua conexão com a internet.</string>
     <string name="lyrics_network_error">Erro de rede. Verifique sua conexão com a internet.</string>
     <string name="lyrics_server_error">Erro no servidor (código %d). Tente novamente mais tarde.</string>
     <string name="lyrics_remote_disabled">A busca de letras na internet está desativada nas configurações.</string>
@@ -104,7 +104,7 @@
     <string name="shortcut_shuffle_long">Reproduzir todas as músicas aleatoriamente</string>
     <string name="shortcut_playlist_short">Playlist</string>
 
-    <string name="tile_shuffle_all">Reprodução aleatória</string>
+    <string name="tile_shuffle_all">Reproduzir tudo aleatoriamente</string>
     <string name="tile_last_playlist">Última playlist</string>
     <string name="tile_last_playlist_unavailable">Não há nenhuma playlist disponível para abrir</string>
 
@@ -211,7 +211,7 @@
     <string name="sleep_timer_eot_stop_at_end_toast">A reprodução será interrompida ao fim da faixa.</string>
     <string name="sleep_timer_label_previous_track">Faixa anterior</string>
     <string name="sleep_timer_label_current_track">Faixa atual</string>
-    <string name="sleep_timer_ui_title">Temporizador</string>
+    <string name="sleep_timer_ui_title">Temporizador de sono</string>
     <string name="sleep_timer_ui_end_of_current_track">Fim da faixa atual</string>
     <string name="sleep_timer_ui_custom_time">Tempo personalizado</string>
     <string name="sleep_timer_ui_set_custom_duration">Definir duração personalizada</string>
@@ -326,4 +326,26 @@
     <string name="setcat_audio_output_mode_bit_perfect_usb">USB bit-perfect (experimental)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Envia cada faixa sem alterações para um DAC USB em sua própria taxa de amostragem. Requer celular e DAC compatíveis com saída USB bit-perfect; caso contrário, usa o caminho normal. O volume passa a ser controlado pelo DAC e ativar o equalizador altera o sinal.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_unsupported">Requer Android 14 ou superior e suporte à saída PCM_FLOAT.</string>
+    <string name="cloud_download_all_action">Baixar todas as faixas da nuvem</string>
+    <string name="cloud_download_all_title">Baixar todas as faixas da nuvem?</string>
+    <string name="cloud_download_all_description">Isso enfileira faixas das suas bibliotecas de nuvem sincronizadas para ouvir offline. Faixas já baixadas ou em andamento são ignoradas.</string>
+    <string name="cloud_download_queueing">Enfileirando downloads…</string>
+    <string name="cloud_download_no_synced_tracks">Nenhuma faixa de nuvem sincronizada. Sincronize uma biblioteca de nuvem primeiro.</string>
+    <string name="cloud_download_nothing_to_queue">Todas as faixas de nuvem sincronizadas já foram baixadas ou estão na fila.</string>
+    <string name="cloud_download_batch_queued">Downloads na fila: %1$d</string>
+    <string name="cloud_download_batch_failed">Não foi possível enfileirar todos os downloads da nuvem. Verifique em Downloads se há faixas já enfileiradas.</string>
+    <string name="cloud_download_export_folder_title">Pasta de exportação</string>
+    <string name="cloud_download_export_folder_description">As cópias offline sempre ficam privadas no PixelPlayer. Escolha uma pasta, como Music, para também salvar uma cópia separada dos novos downloads.</string>
+    <string name="cloud_download_export_folder_selected">Salvando cópias em: %1$s</string>
+    <string name="cloud_download_export_choose_folder">Escolher pasta</string>
+    <string name="cloud_download_export_change_folder">Alterar pasta</string>
+    <string name="cloud_download_export_disable">Parar de salvar cópias</string>
+    <string name="cloud_download_export_folder_failed">Não foi possível usar essa pasta. Escolha uma pasta com permissão de escrita.</string>
+    <string name="cloud_download_export_copy">Exportar uma cópia</string>
+    <string name="cloud_download_export_completed">Cópia salva na pasta de exportação.</string>
+    <string name="cloud_download_export_failed">Não foi possível salvar a cópia. Verifique o acesso à pasta de exportação.</string>
+    <string name="cloud_download_results_channel">Resultados dos downloads da nuvem</string>
+    <string name="cloud_download_saved_offline">Faixa salva para reprodução offline</string>
+    <string name="cloud_download_saved_and_exported">Faixa salva offline e exportada</string>
+    <string name="cloud_download_saved_export_failed">Faixa salva offline, mas a exportação falhou</string>
 </resources>

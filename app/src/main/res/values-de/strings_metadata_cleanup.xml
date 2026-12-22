@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Titel, Künstler und Album bereinigen</string>
+    <string name="metadata_cleanup_title">Vorgeschlagene Bereinigung</string>
+    <string name="metadata_cleanup_body">Entfernt überflüssige Leerzeichen und korrigiert Namen, die durchgehend groß oder klein geschrieben sind. Prüfe die Änderungen im Editor und speichere sie dann in der Datei.</string>
+    <string name="metadata_cleanup_review">Prüfen und speichern</string>
+    <string name="metadata_cleanup_nothing">Titel, Künstler und Album sehen schon sauber aus</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_subtitle">Livestationen aus aller Welt</string>
+    <string name="radio_back">Zurück</string>
+    <string name="radio_live">LIVE</string>
+    <string name="radio_now_playing">Läuft gerade</string>
+    <string name="radio_action_play">Abspielen</string>
+    <string name="radio_action_details">Senderdetails</string>
+    <string name="radio_action_favorite">Zu Favoritensendern hinzufügen</string>
+    <string name="radio_action_unfavorite">Aus Favoritensendern entfernen</string>
+    <string name="radio_action_homepage">Sender-Website öffnen</string>
+    <string name="radio_section_favorites">Favoritensender</string>
+    <string name="radio_section_recent">Zuletzt gehört</string>
+    <string name="radio_section_genres">Genres</string>
+    <string name="radio_section_country">Beliebt in %1$s</string>
+    <string name="radio_section_trending">Aktuell im Trend</string>
+    <string name="radio_section_top">Meistgehört</string>
+    <string name="radio_show_more">Mehr anzeigen</string>
+    <string name="radio_show_less">Weniger anzeigen</string>
+    <string name="radio_search_hint">Sender suchen</string>
+    <string name="radio_clear_search">Suche leeren</string>
+    <string name="radio_search_min_length">Gib mindestens 2 Buchstaben ein, um nach Sendern zu suchen.</string>
+    <string name="radio_no_results">Keine Sender passen zu deiner Suche.</string>
+    <string name="radio_no_stations">Hier gibt es noch keine Sender.</string>
+    <string name="radio_error_loading">Das Radioverzeichnis ist nicht erreichbar. Prüfe deine Verbindung.</string>
+    <string name="radio_retry">Erneut versuchen</string>
+    <string name="radio_choose_country">Land auswählen</string>
+    <string name="radio_search_countries">Länder suchen</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d Sender</item>
+        <item quantity="other">%1$d Sender</item>
+    </plurals>
+    <string name="radio_detail_country">Land</string>
+    <string name="radio_detail_language">Sprache</string>
+    <string name="radio_detail_format">Stream</string>
+    <string name="radio_detail_votes">Stimmen</string>
+    <string name="radio_detail_listeners">Wiedergaben heute</string>
+    <string name="radio_attribution">Senderverzeichnis von Radio Browser (radio-browser.info), einem kostenlosen Community-Projekt.</string>
+</resources>

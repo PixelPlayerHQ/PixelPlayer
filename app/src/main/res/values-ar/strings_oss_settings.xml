@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">النقر على أغنية</string>
+    <string name="setcat_song_tap_action_description">ما يحدث عند النقر على أغنية في القائمة أثناء تشغيل أغنية أخرى أو إيقافها مؤقتاً.</string>
+    <string name="setcat_song_tap_action_play_now">تشغيل الآن</string>
+    <string name="setcat_song_tap_action_play_now_description">يستبدل قائمة الانتظار ويشغّل الأغنية فوراً.</string>
+    <string name="setcat_song_tap_action_ask">اسألني</string>
+    <string name="setcat_song_tap_action_ask_description">يعرض الخيارات الثلاث في كل مرة تنقر فيها على أغنية.</string>
+    <string name="mix_exclude_song">استبعاد من المزيج</string>
+    <string name="mix_include_song">تضمين في المزيج</string>
+    <string name="mix_exclude_album">استبعاد الألبوم من المزيج</string>
+    <string name="mix_include_album">تضمين الألبوم في المزيج</string>
+    <string name="tile_play_music">تشغيل الموسيقى</string>
+    <string name="setcat_bluetooth_autoplay_title">تشغيل تلقائي عبر Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">يبدأ تشغيل الموسيقى عند اتصال جهاز صوتي عبر Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">إجراء التشغيل التلقائي عبر Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">ما يتم تشغيله عند الاتصال</string>
+    <string name="setcat_bluetooth_autoplay_source_last">استئناف آخر قائمة انتظار</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">تشغيل جميع الأغاني عشوائياً</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">قائمة التشغيل غير متاحة (استئناف آخر قائمة انتظار)</string>
+    <string name="setcat_qs_tile_section">بلاطة الإعدادات السريعة</string>
+    <string name="setcat_qs_tile_source_title">ما تبدأه بلاطة تشغيل الموسيقى</string>
+    <string name="setcat_qs_tile_hint">أضف بلاطة \"تشغيل الموسيقى\" من قائمة تعديل الإعدادات السريعة. انقر عليها للتشغيل، وانقر مرة أخرى للإيقاف المؤقت.</string>
+</resources>

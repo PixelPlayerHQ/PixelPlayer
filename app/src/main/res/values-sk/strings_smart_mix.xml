@@ -6,7 +6,7 @@
     <string name="mix_library_subtitle">Vytvorte mix zo svojej hudobnej knižnice</string>
     <string name="mix_close">Zavrieť mix</string>
     <string name="mix_request_label">Čo chcete počúvať?</string>
-    <string name="mix_request_placeholder">Interpret, žáner alebo nálada či činnosť v angličtine</string>
+    <string name="mix_request_placeholder">Interpret, žáner, nálada alebo činnosť</string>
     <string name="mix_suggest_recent">Nedávna požiadavka: %1$s</string>
     <string name="mix_suggest_rediscover">Objavte znova: %1$s</string>
     <string name="mix_back">Späť k požiadavke</string>
@@ -42,4 +42,22 @@
         <item quantity="many">%1$d zodpovedajúcej skladby · %2$d min</item>
         <item quantity="other">%1$d zodpovedajúcich skladieb · %2$d min</item>
     </plurals>
+    <string name="mix_moment_morning">Veselé ráno</string>
+    <string name="mix_moment_study">Hudba na učenie</string>
+    <string name="mix_moment_workout">Cvičenie</string>
+    <string name="mix_moment_feel_good">Dobrá nálada</string>
+    <string name="mix_moment_chill_evening">Pohodový večer</string>
+    <string name="mix_moment_late_night">Pokojná noc</string>
+    <string name="mix_moment_party">Párty</string>
+    <string name="mix_suggest_decade_genre">%1$s – %2$s</string>
+    <string-array name="mix_decades">
+        <item>50. roky</item>
+        <item>60. roky</item>
+        <item>70. roky</item>
+        <item>80. roky</item>
+        <item>90. roky</item>
+        <item>2000. roky</item>
+        <item>2010. roky</item>
+        <item>2020. roky</item>
+    </string-array>
 </resources>

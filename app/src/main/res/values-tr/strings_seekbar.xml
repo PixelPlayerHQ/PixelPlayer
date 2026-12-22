@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">İlerleme çubuğu stili</string>
+    <string name="seekbar_style_desc">Tam oynatıcının şarkı ilerlemesini nasıl göstereceği</string>
+    <string name="seekbar_style_wavy">Dalgalı</string>
+    <string name="seekbar_style_waveform">Dalga formu</string>
+    <string name="seekbar_style_flat">Düz</string>
+    <string name="seekbar_style_wavy_desc">Müzik çalarken hareket eden bir dalga</string>
+    <string name="seekbar_style_waveform_desc">Şarkının ses yüksekliğini izleyen çubuklar. Akıştan çalınan ve indirilmemiş şarkılar Dalgalı stilini kullanır.</string>
+    <string name="seekbar_style_flat_desc">Sürüklerken kalınlaşan, tutamacı olmayan düz bir çubuk</string>
+</resources>

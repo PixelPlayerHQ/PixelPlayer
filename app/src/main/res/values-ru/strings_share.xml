@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">Карточка для публикации</string>
+    <string name="share_card_cd_close">Закрыть</string>
+    <string name="share_card_cd_next_theme">Следующая тема</string>
+    <string name="share_card_cd_randomize">Выбрать случайную тему</string>
+    <string name="share_card_cd_save">Сохранить в галерею</string>
+    <string name="share_card_cd_share">Поделиться изображением</string>
+    <string name="share_card_chooser_title">Поделиться карточкой</string>
+    <string name="share_card_saved">Сохранено в Pictures/PixelPlayer</string>
+    <string name="share_card_save_failed">Не удалось сохранить изображение</string>
+    <string name="share_card_share_failed">Не удалось поделиться изображением</string>
+    <string name="share_card_preview_description">Предпросмотр карточки для публикации</string>
+    <string name="share_card_option_cover">Обложка</string>
+    <string name="share_card_option_title_artist">Название и исполнитель</string>
+    <string name="share_card_tone_light">Светлая</string>
+    <string name="share_card_tone_dark">Тёмная</string>
+    <string name="share_card_aspect_story">История</string>
+    <string name="share_card_aspect_portrait">Портрет</string>
+    <string name="share_card_aspect_square">Квадрат</string>
+    <string name="share_card_theme_artwork">Обложка</string>
+    <string name="share_card_theme_minimal">Цитата</string>
+    <string name="share_card_theme_poster">Постер</string>
+    <string name="share_card_theme_polaroid">Polaroid</string>
+    <string name="share_card_theme_block">Цветовой блок</string>
+    <string name="share_card_theme_receipt">Чек</string>
+    <string name="share_card_now_playing">Сейчас играет</string>
+    <string name="share_card_song_pick">Послушайте это</string>
+    <string name="share_card_my_listening">Мои прослушивания</string>
+    <string name="share_card_top_songs">Топ треков</string>
+    <string name="share_card_top_artists">Топ исполнителей</string>
+    <string name="share_card_total_time">Общее время</string>
+    <string name="share_card_plays">Прослушивания</string>
+    <string name="share_card_unique_songs">Треки</string>
+    <string name="share_card_receipt_lyrics">Текст песни</string>
+    <string name="share_card_receipt_date">Дата</string>
+    <string name="share_card_receipt_thanks">Спасибо, что слушаете</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="one">%d прослушивание</item>
+        <item quantity="few">%d прослушивания</item>
+        <item quantity="many">%d прослушиваний</item>
+        <item quantity="other">%d прослушивания</item>
+    </plurals>
+    <string name="lyrics_share_as_image">Поделиться текстом как изображением</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="one">%1$d из %2$d строки</item>
+        <item quantity="few">%1$d из %2$d строк</item>
+        <item quantity="many">%1$d из %2$d строк</item>
+        <item quantity="other">%1$d из %2$d строк</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="one">Можно выбрать для отправки до %1$d строки</item>
+        <item quantity="few">Можно выбрать для отправки до %1$d строк</item>
+        <item quantity="many">Можно выбрать для отправки до %1$d строк</item>
+        <item quantity="other">Можно выбрать для отправки до %1$d строк</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">Нажимайте на строки, чтобы выбрать их</string>
+    <string name="lyrics_share_cd_exit_selection">Остановить выбор строк</string>
+    <string name="song_share_card_action">Отправить как изображение</string>
+    <string name="stats_share_card_cd">Поделиться чеком прослушивания</string>
+</resources>

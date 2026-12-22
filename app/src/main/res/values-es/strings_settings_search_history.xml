@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">Búsquedas recientes</string>
+    <string name="settings_search_clear_history">Borrar</string>
+    <string name="settings_search_remove_recent">Quitar \"%1$s\" de las búsquedas recientes</string>
+    <string name="settings_search_suggestions_title">Prueba a buscar</string>
+</resources>

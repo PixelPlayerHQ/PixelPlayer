@@ -77,7 +77,7 @@
     <string name="cd_cover_art_preview">Xem trước ảnh bìa mới</string>
     <string name="cd_current_song_cover_art">Ảnh bìa bài hát hiện tại</string>
     <string name="edit_song_crop_dialog_title">Điều chỉnh ảnh bìa</string>
-    <string name="edit_song_crop_dialog_hint">Dùng cử chỉ chụm và kéo để chọn góc chụp đẹp nhất.</string>
+    <string name="edit_song_crop_dialog_hint">Dùng cử chỉ chụm và kéo để căn khung hình hoàn hảo.</string>
     <string name="edit_song_apply_cover_art">Áp dụng ảnh bìa</string>
     <string name="edit_song_unable_to_load_image">Không thể tải hình ảnh đã chọn</string>
     <string name="edit_song_custom_metadata_heading">Siêu dữ liệu tùy chọn</string>
@@ -108,7 +108,7 @@
     <string name="song_info_tone_ringtone_subtitle">Cuộc gọi đến</string>
     <string name="song_info_tone_notification_title">Âm thanh thông báo</string>
     <string name="song_info_tone_notification_subtitle">Tin nhắn và cảnh báo ứng dụng</string>
-    <string name="song_info_tone_alarm_title">Âm báo thức</string>
+    <string name="song_info_tone_alarm_title">Âm thanh báo thức</string>
     <string name="song_info_tone_alarm_subtitle">Đồng hồ báo thức</string>
     <string name="song_info_tone_confirm_title">Xác nhận thay đổi âm thanh</string>
     <string name="song_info_tone_confirm_body">Đặt \"%1$s\" làm %2$s của bạn?</string>
@@ -116,7 +116,7 @@
     <string name="song_info_tone_success">Đã đặt \"%1$s\" làm %2$s</string>
     <string name="song_info_tone_ringtone_label">nhạc chuông</string>
     <string name="song_info_tone_notification_label">âm thanh thông báo</string>
-    <string name="song_info_tone_alarm_label">âm báo thức</string>
+    <string name="song_info_tone_alarm_label">âm thanh báo thức</string>
     <string name="song_info_ringtone_permission_prompt">Bật quyền Thay đổi cài đặt hệ thống, sau đó quay lại PixelPlayer để tự động hoàn tất.</string>
     <string name="song_info_ringtone_permission_missing">Quyền Thay đổi cài đặt hệ thống chưa được bật.</string>
     <string name="song_info_ringtone_local_only">Chỉ các bài hát cục bộ mới có thể dùng làm nhạc chuông.</string>

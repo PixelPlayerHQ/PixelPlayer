@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">新功能</string>
+    <string name="whats_new_notes_online">此版本的说明见 GitHub 上的发布说明。</string>
+    <string name="whats_new_view_changelog">查看完整更新日志</string>
+    <string name="whats_new_back">返回</string>
+    <string name="whats_new_close">关闭</string>
+    <string name="smart_mix_home_subtitle">告诉我们你想听什么</string>
+</resources>

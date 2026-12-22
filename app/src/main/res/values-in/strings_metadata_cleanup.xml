@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Rapikan judul, artis, dan album</string>
+    <string name="metadata_cleanup_title">Saran pembersihan</string>
+    <string name="metadata_cleanup_body">Memperbaiki spasi berlebih dan nama yang diketik dengan huruf kapital semua atau huruf kecil semua. Tinjau perubahan di editor, lalu simpan ke file.</string>
+    <string name="metadata_cleanup_review">Tinjau dan simpan</string>
+    <string name="metadata_cleanup_nothing">Judul, artis, dan album sudah terlihat rapi</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Klepnutí na skladbu</string>
+    <string name="setcat_song_tap_action_description">Co udělá klepnutí na skladbu v seznamu, když hraje nebo je pozastavená jiná skladba.</string>
+    <string name="setcat_song_tap_action_play_now">Přehrát hned</string>
+    <string name="setcat_song_tap_action_play_now_description">Nahradí frontu a skladbu okamžitě spustí.</string>
+    <string name="setcat_song_tap_action_ask">Zeptat se</string>
+    <string name="setcat_song_tap_action_ask_description">Pokaždé při klepnutí na skladbu zobrazí tři možnosti.</string>
+    <string name="mix_exclude_song">Vyloučit z Mixu</string>
+    <string name="mix_include_song">Zahrnout do Mixu</string>
+    <string name="mix_exclude_album">Vyloučit album z Mixu</string>
+    <string name="mix_include_album">Zahrnout album do mixu</string>
+    <string name="tile_play_music">Přehrát hudbu</string>
+    <string name="setcat_bluetooth_autoplay_title">Automatické přehrávání přes Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Spustí přehrávání hudby po připojení zvukového zařízení Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Akce automatického přehrávání přes Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Co přehrát po připojení</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Pokračovat od poslední fronty</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Všechny skladby náhodně</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist není k dispozici (pokračuje od poslední fronty)</string>
+    <string name="setcat_qs_tile_section">Dlaždice v Rychlém nastavení</string>
+    <string name="setcat_qs_tile_source_title">Co dlaždice Přehrát hudbu spustí</string>
+    <string name="setcat_qs_tile_hint">Přidejte dlaždici „Přehrát hudbu“ z nabídky úprav Rychlého nastavení. Klepnutím spustíte přehrávání, dalším klepnutím pozastavíte.</string>
+</resources>

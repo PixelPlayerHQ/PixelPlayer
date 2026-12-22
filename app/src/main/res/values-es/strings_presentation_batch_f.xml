@@ -11,7 +11,7 @@
     <string name="presentation_batch_f_adjust_cover_title">Ajusta tu portada</string>
     <string name="presentation_batch_f_album_art_quality_high_line">Alta (800px) - Mejor calidad</string>
     <string name="presentation_batch_f_album_art_quality_low_line">Baja (256px) - Mejor rendimiento</string>
-    <string name="presentation_batch_f_album_art_quality_medium_line">Media (512px) - Equilibrado</string>
+    <string name="presentation_batch_f_album_art_quality_medium_line">Media (512px) - Equilibrada</string>
     <string name="presentation_batch_f_album_art_quality_original_line">Original - Máxima calidad</string>
     <string name="presentation_batch_f_apply">Aplicar</string>
     <string name="presentation_batch_f_auto_generated_collage">Collage generado automáticamente</string>
@@ -50,15 +50,15 @@
     <string name="presentation_batch_f_exp_delay_all_active_hint">Todos los componentes retrasados están activos. Desactiva \"Retrasar todo\" para personalizar cada parte.</string>
     <string name="presentation_batch_f_exp_delay_everything_subtitle">Mantener todo el contenido del reproductor hasta que el fondo del panel esté completamente expandido.</string>
     <string name="presentation_batch_f_exp_delay_everything_title">Retrasar todo</string>
-    <string name="presentation_batch_f_exp_drag_release_bypass">El modo Soltar arrastre omite los umbrales y el comportamiento de cierre. El intercambio ocurre solo cuando termina el gesto de arrastre del panel.</string>
+    <string name="presentation_batch_f_exp_drag_release_bypass">El modo Soltar al arrastrar omite los umbrales y el comportamiento de cierre. El intercambio ocurre solo cuando termina el gesto de arrastre del panel.</string>
     <string name="presentation_batch_f_exp_drag_release_subtitle">Cambia solo después de soltar el gesto.</string>
-    <string name="presentation_batch_f_exp_drag_release_title">Soltar arrastre</string>
+    <string name="presentation_batch_f_exp_drag_release_title">Soltar al arrastrar</string>
     <string name="presentation_batch_f_exp_expand_threshold_subtitle">Qué tan expandido debe estar el panel antes de que los componentes retrasados sean visibles.</string>
     <string name="presentation_batch_f_exp_expand_threshold_title">Umbral de expansión</string>
     <string name="presentation_batch_f_exp_lyric_blur_subtitle">Aplica un desenfoque de profundidad de campo a las letras inactivas.</string>
     <string name="presentation_batch_f_exp_lyric_blur_title">Efecto de desenfoque de letras</string>
     <string name="presentation_batch_f_exp_placeholders_after_collapse">Los marcadores de posición aparecen después del %1$d%% de colapso</string>
-    <string name="presentation_batch_f_exp_playback_controls_subtitle">Retrasar los controles de reproducción/pausa, búsqueda y favoritos.</string>
+    <string name="presentation_batch_f_exp_playback_controls_subtitle">Retrasar los controles de reproducción/pausa, avance y favoritos.</string>
     <string name="presentation_batch_f_exp_playback_controls_title">Controles de reproducción</string>
     <string name="presentation_batch_f_exp_player_ui_tweaks_section">Ajustes de carga de la interfaz del reproductor</string>
     <string name="presentation_batch_f_exp_progress_bar_subtitle">Retrasar la línea de tiempo y las etiquetas de tiempo hasta que se complete la expansión.</string>
@@ -74,7 +74,7 @@
     <string name="presentation_batch_f_exp_transparent_placeholders_subtitle">Los marcadores de posición mantienen su espacio de diseño pero se vuelven invisibles.</string>
     <string name="presentation_batch_f_exp_transparent_placeholders_title">Hacer que los marcadores de posición sean transparentes</string>
     <string name="presentation_batch_f_exp_trigger_mode_locked">Activa al menos un componente retrasado para desbloquear el modo de activación.</string>
-    <string name="presentation_batch_f_exp_trigger_mode_unlocked">Selecciona un modo. El modo Umbral usa deslizadores; el modo Soltar arrastre espera hasta que sueltes el gesto del panel.</string>
+    <string name="presentation_batch_f_exp_trigger_mode_unlocked">Selecciona un modo. El modo Umbral usa deslizadores; el modo Soltar al arrastrar espera hasta que sueltes el gesto del panel.</string>
     <string name="presentation_batch_f_exp_use_placeholders_subtitle">Mantener el diseño estable renderizando marcadores de posición ligeros mientras los componentes esperan la expansión.</string>
     <string name="presentation_batch_f_exp_use_placeholders_title">Usar marcadores de posición para los elementos retrasados</string>
     <string name="presentation_batch_f_exp_visual_quality">Calidad visual</string>
@@ -85,7 +85,7 @@
     <string name="presentation_batch_f_next">Siguiente</string>
     <string name="presentation_batch_f_palette_label_expressive">Expresivo</string>
     <string name="presentation_batch_f_palette_label_fruit_salad">Ensalada de frutas</string>
-    <string name="presentation_batch_f_palette_label_tonal_spot">Tonal Spot</string>
+    <string name="presentation_batch_f_palette_label_tonal_spot">Punto tonal</string>
     <string name="presentation_batch_f_palette_label_vibrant">Vibrante</string>
     <string name="presentation_batch_f_palette_style_expressive_desc">Cambios de tono y contraste marcados.</string>
     <string name="presentation_batch_f_palette_style_fruit_salad_desc">Acentos juguetones y rotados.</string>
@@ -97,7 +97,7 @@
     <string name="presentation_batch_f_pick_image">Elegir imagen</string>
     <string name="presentation_batch_f_playlist_name_label">Nombre de la lista</string>
     <string name="presentation_batch_f_playlist_name_placeholder">Mi mezcla genial</string>
-    <string name="presentation_batch_f_rebuild_database">Rebuild base de datos</string>
+    <string name="presentation_batch_f_rebuild_database">Reconstruir base de datos</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Buscar en toda la biblioteca archivos nuevos y modificados.</string>
     <string name="presentation_batch_f_refresh_library_title">Actualizar biblioteca</string>
     <string name="presentation_batch_f_refresh_lyrics_processing">Procesando %1$d de %2$d canciones</string>

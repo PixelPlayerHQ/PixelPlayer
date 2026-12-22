@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">تنظيف العنوان والفنان والألبوم</string>
+    <string name="metadata_cleanup_title">تنظيف مقترح</string>
+    <string name="metadata_cleanup_body">يصلح المسافات الزائدة والأسماء المكتوبة بأحرف كبيرة أو صغيرة بالكامل. راجع التغييرات في المحرر ثم احفظها في الملف.</string>
+    <string name="metadata_cleanup_review">مراجعة وحفظ</string>
+    <string name="metadata_cleanup_nothing">العنوان والفنان والألبوم مرتبة بالفعل</string>
+</resources>

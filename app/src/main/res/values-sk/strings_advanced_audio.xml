@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Pokročilý zvuk</string>
+    <string name="advanced_audio_entry_subtitle">Parametrický ekvalizér, korekcia slúchadiel, crossfeed a nočný režim</string>
+    <string name="headphone_correction_title">Korekcia slúchadiel</string>
+    <string name="headphone_correction_subtitle">Nalaďte slúchadlá na neutrálnu referenciu pomocou profilov AutoEq</string>
+    <string name="headphone_correction_none">Žiadne vybrané slúchadlá</string>
+    <string name="headphone_correction_pick_hint">Nižšie vyhľadajte svoje slúchadlá a ťuknutím na ne použite ich korekciu.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Preamp %1$s · %2$d filter</item>
+        <item quantity="few">Preamp %1$s · %2$d filtre</item>
+        <item quantity="many">Preamp %1$s · %2$d filtrov</item>
+        <item quantity="other">Preamp %1$s · %2$d filtra</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Použiť korekciu slúchadiel</string>
+    <string name="headphone_correction_on">Korekcia zapnutá</string>
+    <string name="headphone_correction_off">Korekcia vypnutá</string>
+    <string name="headphone_correction_search_hint">Hľadať slúchadlá</string>
+    <string name="headphone_correction_clear_search_cd">Vymazať vyhľadávanie</string>
+    <string name="headphone_correction_recommended">Odporúčané</string>
+    <string name="headphone_correction_selected_cd">Vybrané</string>
+    <string name="headphone_correction_no_results">Výrazu „%1$s“ nezodpovedajú žiadne slúchadlá</string>
+    <string name="headphone_correction_load_failed">Zoznam slúchadiel sa nepodarilo načítať</string>
+    <string name="headphone_correction_attribution">Korekčné profily z AutoEq od Jaakka Pasanena (licencia MIT), merania od oratory1990, crinacle, Rtings a ďalších. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">Parametrický ekvalizér</string>
+    <string name="parametric_eq_subtitle">Vlastné filtre navyše ku grafickému ekvalizéru</string>
+    <string name="parametric_eq_preamp">Preamp</string>
+    <string name="parametric_eq_add_filter">Pridať filter</string>
+    <string name="parametric_eq_reset">Obnoviť</string>
+    <string name="parametric_eq_empty">Zatiaľ žiadne filtre. Pridajte filter a upravte frekvenčný rozsah.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Odstrániť filter</string>
+    <string name="parametric_eq_done">Hotovo</string>
+    <string name="parametric_eq_type_peaking">Špička</string>
+    <string name="parametric_eq_type_low_shelf">Nízka polica</string>
+    <string name="parametric_eq_type_high_shelf">Vysoká polica</string>
+    <string name="parametric_eq_frequency">Frekvencia</string>
+    <string name="parametric_eq_gain">Zosilnenie</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Krivka odozvy parametrického ekvalizéra</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Premieša časť každého kanála do druhého ucha, ako keď reproduktory hrajú v miestnosti. Zmierňuje výrazné oddelenie stereo kanálov na slúchadlách.</string>
+    <string name="crossfeed_level_light">Jemná</string>
+    <string name="crossfeed_level_medium">Stredná</string>
+    <string name="crossfeed_level_strong">Silná</string>
+    <string name="night_mode_title">Nočný režim</string>
+    <string name="night_mode_subtitle">Vyrovnáva hlasné a tiché pasáže, aby ste mohli počúvať pri nízkej hlasitosti bez neustáleho upravovania hlasitosti.</string>
+    <string name="night_mode_light">Jemná</string>
+    <string name="night_mode_medium">Stredná</string>
+    <string name="night_mode_strong">Silná</string>
+</resources>

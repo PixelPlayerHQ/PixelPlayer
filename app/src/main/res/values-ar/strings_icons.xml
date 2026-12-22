@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_section">أيقونة التطبيق</string>
+    <string name="app_icon_title">أيقونة التطبيق</string>
+    <string name="app_icon_subtitle">اختر الأيقونة التي تعرضها شاشتك الرئيسية. قد تستغرق بعض مشغّلات التطبيقات لحظة لتحديثها، أو تعيدها إلى درج التطبيقات.</string>
+    <string name="app_icon_default">الافتراضي</string>
+    <string name="app_icon_monochrome">أحادي اللون</string>
+    <string name="app_icon_midnight">منتصف الليل</string>
+    <string name="app_icon_amoled">AMOLED</string>
+    <string name="app_icon_retro">ريترو</string>
+    <string name="app_icon_vinyl">فينيل</string>
+    <string name="app_icon_changed_toast">تم تغيير أيقونة التطبيق إلى %1$s</string>
+    <string name="app_icon_change_failed_toast">تعذر تغيير أيقونة التطبيق</string>
+</resources>

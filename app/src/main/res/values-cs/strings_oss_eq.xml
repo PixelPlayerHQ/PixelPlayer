@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="equalizer_flat_hint">Rovné — zvuk se nezmění, dokud nepohnete pásmem nebo nevyberete předvolbu.</string>
+</resources>

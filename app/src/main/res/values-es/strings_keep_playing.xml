@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">Seguir reproduciendo</string>
+    <string name="settings_keep_playing_subtitle">Cuando la cola esté a punto de terminar, añade canciones similares. Las canciones de Navidrome / Subsonic usan las sugerencias de tu servidor.</string>
+    <string name="keep_playing_added_label">Añadida por Seguir reproduciendo</string>
+    <string name="keep_playing_clear_action">Quitar las canciones de Seguir reproduciendo</string>
+    <string name="keep_playing_start_radio">Iniciar radio</string>
+    <string name="keep_playing_radio_queue_name">Radio de %1$s</string>
+</resources>

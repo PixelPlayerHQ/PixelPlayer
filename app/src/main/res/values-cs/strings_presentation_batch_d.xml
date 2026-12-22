@@ -25,7 +25,7 @@
     <string name="presentation_batch_d_merge_playlists_prompt">Zadejte název sloučeného playlistu:</string>
     <string name="presentation_batch_d_merge_playlists_placeholder">Sloučený playlist</string>
     <string name="presentation_batch_d_merge_playlists_body">Vybrané playlisty (%1$d) se sloučí do jednoho.</string>
-    <string name="presentation_batch_d_mashup_title">DJ mix</string>
+    <string name="presentation_batch_d_mashup_title">DJ Space</string>
     <string name="presentation_batch_d_loading">Načítání…</string>
     <string name="presentation_batch_d_mashup_deck_n">Přehrávač %1$d</string>
     <string name="presentation_batch_d_mashup_load_song_cd">Načíst skladbu</string>
@@ -96,4 +96,6 @@
     <string name="presentation_batch_d_cd_shuffle_play_artist">Přehrát skladby interpreta náhodně</string>
     <string name="presentation_batch_d_cd_artist">Interpret</string>
     <string name="presentation_batch_d_cd_open_album_title">Otevřít album %1$s</string>
+    <string name="presentation_batch_d_mashup_artist_placeholder">…</string>
+    <string name="presentation_batch_d_eq_unit_hz">Hz</string>
 </resources>

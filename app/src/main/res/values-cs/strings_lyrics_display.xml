@@ -3,7 +3,7 @@
     <string name="lyrics_highlight_style_title">Zvýraznění slov</string>
     <string name="lyrics_highlight_style_subtitle">Jak se slova postupně zvýrazňují podle zpěvu</string>
     <string name="lyrics_highlight_style_wipe">Plynulý přechod</string>
-    <string name="lyrics_highlight_style_wipe_desc">Zvýraznění s měkkým okrajem postupuje slovem podle zpěvu</string>
+    <string name="lyrics_highlight_style_wipe_desc">Měkký okraj se při zpěvu posouvá přes každé slovo.</string>
     <string name="lyrics_highlight_style_fade">Postupné zvýraznění</string>
     <string name="lyrics_highlight_style_fade_desc">Každá slabika se zvýrazňuje postupně, jak zaznívá</string>
     <string name="lyrics_highlight_style_classic">Okamžité zvýraznění</string>

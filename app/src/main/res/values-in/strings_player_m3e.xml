@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Memutar dari</string>
+    <string name="player_playing_from_open_cd">Buka %1$s</string>
+    <string name="player_output_chip_cd">Keluaran audio: %1$s. Ubah keluaran</string>
+    <string name="player_audio_quality_chip_cd">Kualitas audio %1$s. Tampilkan info audio</string>
+    <string name="audio_info_title">Info audio</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res Lossless</string>
+    <string name="audio_quality_lossless">Lossless</string>
+    <string name="audio_quality_lossy">Lossy</string>
+    <string name="audio_quality_unknown">Kualitas tidak diketahui</string>
+    <string name="audio_info_codec">Codec</string>
+    <string name="audio_info_bitrate">Bitrate</string>
+    <string name="audio_info_sample_rate">Laju sampel</string>
+    <string name="audio_info_bit_depth">Kedalaman bit</string>
+    <string name="audio_info_bit_depth_value">%1$d-bit</string>
+    <string name="audio_info_channels">Kanal</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="other">%1$d kanal</item>
+    </plurals>
+    <string name="audio_info_file">File</string>
+    <string name="audio_info_unknown_value">Tidak diketahui</string>
+    <string name="audio_info_copy_path">Salin jalur file</string>
+    <string name="audio_info_path_copied">Jalur file disalin</string>
+    <string name="player_cover_seek_back_cd">Mundur 10 detik</string>
+    <string name="player_cover_seek_forward_cd">Maju 10 detik</string>
+    <string name="player_cover_seek_seconds">%1$d dtk</string>
+    <string name="now_playing_settings_group_controls">Kontrol</string>
+    <string name="setting_play_pause_shape_title">Bentuk tombol putar</string>
+    <string name="setting_play_pause_shape_desc">Bentuk tombol putar saat musik diputar; tombolnya kembali berbentuk pil saat dijeda.</string>
+    <string name="setting_play_pause_shape_rounded_square">Persegi membulat</string>
+    <string name="setting_play_pause_shape_cookie">Cookie</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Cookie berputar</string>
+    <string name="setting_player_buttons_title">Tombol pemutar</string>
+    <string name="setting_player_buttons_desc">Pilih tombol di bawah kontrol pemutaran dan urutannya. Tombol lainnya ada di menu ⋯.</string>
+    <string name="player_buttons_visible_title">Di pemutar</string>
+    <string name="player_buttons_hidden_title">Di menu ⋯</string>
+    <string name="player_buttons_show_action">Tampilkan di pemutar</string>
+    <string name="player_buttons_hide_action">Pindahkan ke menu ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Setel ulang tombol</string>
+    <string name="player_buttons_reset_dialog_body">Kembali ke tombol dan urutan bawaan?</string>
+    <string name="player_buttons_saving">Menyimpan tombol…</string>
+    <string name="setting_mini_player_progress_title">Progres pemutar mini</string>
+    <string name="setting_mini_player_progress_desc">Cara pemutar mini menampilkan sejauh mana lagu telah diputar.</string>
+    <string name="setting_mini_player_progress_ring">Cincin</string>
+    <string name="setting_mini_player_progress_fill">Isi</string>
+    <string name="setting_mini_player_progress_line">Garis</string>
+    <string name="setting_mini_player_progress_off">Mati</string>
+    <string name="setting_cover_double_tap_seek_title">Ketuk dua kali sampul untuk mencari posisi</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Ketuk dua kali sisi kiri atau kanan sampul untuk mundur atau maju 10 detik.</string>
+</resources>

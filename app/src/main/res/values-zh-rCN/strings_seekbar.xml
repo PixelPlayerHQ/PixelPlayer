@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">进度条样式</string>
+    <string name="seekbar_style_desc">完整播放器如何显示歌曲进度</string>
+    <string name="seekbar_style_wavy">波浪</string>
+    <string name="seekbar_style_waveform">波形</string>
+    <string name="seekbar_style_flat">平直</string>
+    <string name="seekbar_style_wavy_desc">播放音乐时流动的波浪</string>
+    <string name="seekbar_style_waveform_desc">跟随歌曲响度的柱状条。未下载的流媒体歌曲使用波浪样式</string>
+    <string name="seekbar_style_flat_desc">无滑块的简洁进度条，拖动时会变粗</string>
+</resources>

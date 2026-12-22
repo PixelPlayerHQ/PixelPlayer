@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="presentation_batch_f_accuracy_current">Corrente</string>
+    <string name="presentation_batch_f_accuracy_current">Attuale</string>
     <string name="presentation_batch_f_accuracy_more_accurate">Più accurato</string>
     <string name="presentation_batch_f_accuracy_summary_balanced">%1$d • Bilanciato</string>
-    <string name="presentation_batch_f_accuracy_summary_current">0 • Corrente</string>
+    <string name="presentation_batch_f_accuracy_summary_current">0 • Attuale</string>
     <string name="presentation_batch_f_accuracy_summary_precise">%1$d • Preciso</string>
     <string name="presentation_batch_f_accuracy_summary_subtle">%1$d • Sottile</string>
     <string name="presentation_batch_f_add_songs">Aggiungi brani</string>
@@ -22,7 +22,7 @@
     <string name="presentation_batch_f_cd_refresh_lyrics">Aggiorna testi</string>
     <string name="presentation_batch_f_cd_selected">Selezionato</string>
     <string name="presentation_batch_f_change">Cambia</string>
-    <string name="presentation_batch_f_color_accuracy_subtitle">0 mantiene la sintonizzazione corrente. Valori più alti rimangono più vicini alla tonalità dominante della copertina dell\'album.</string>
+    <string name="presentation_batch_f_color_accuracy_subtitle">0 mantiene la regolazione attuale. Valori più alti rimangono più vicini alla tonalità dominante della copertina dell\'album.</string>
     <string name="presentation_batch_f_color_accuracy_title">Accuratezza del colore</string>
     <string name="presentation_batch_f_colors_title">Colori</string>
     <string name="presentation_batch_f_corner_radius">Raggio angoli</string>
@@ -55,10 +55,10 @@
     <string name="presentation_batch_f_exp_drag_release_title">Rilascio trascinamento</string>
     <string name="presentation_batch_f_exp_expand_threshold_subtitle">Quanto deve essere espanso il foglio prima che i componenti ritardati diventino visibili.</string>
     <string name="presentation_batch_f_exp_expand_threshold_title">Soglia espansione</string>
-    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Applica una sfocatura profondità di campo ai testi inattivi.</string>
+    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Applica una sfocatura con profondità di campo ai testi inattivi.</string>
     <string name="presentation_batch_f_exp_lyric_blur_title">Effetto sfocatura testi</string>
     <string name="presentation_batch_f_exp_placeholders_after_collapse">Placeholder visibili dopo %1$d%% di chiusura</string>
-    <string name="presentation_batch_f_exp_playback_controls_subtitle">Ritarda play/pausa, ricerca e controlli preferiti.</string>
+    <string name="presentation_batch_f_exp_playback_controls_subtitle">Ritarda play/pausa, spostamento e controlli preferiti.</string>
     <string name="presentation_batch_f_exp_playback_controls_title">Controlli riproduzione</string>
     <string name="presentation_batch_f_exp_player_ui_tweaks_section">Ottimizzazioni caricamento PlayerUI</string>
     <string name="presentation_batch_f_exp_progress_bar_subtitle">Ritarda la timeline e le etichette orarie fino al completamento dell\'espansione.</string>
@@ -127,7 +127,7 @@
     <string name="presentation_batch_f_sync_phase_processing_tracks">Elaborazione tracce in corso</string>
     <string name="presentation_batch_f_sync_phase_reading_mediastore">Lettura di MediaStore</string>
     <string name="presentation_batch_f_sync_phase_saving_db">Salvataggio nel database in corso</string>
-    <string name="presentation_batch_f_sync_phase_scanning_lrc">Scansione dei file di testo in corso</string>
+    <string name="presentation_batch_f_sync_phase_scanning_lrc">Scansione dei file dei testi in corso</string>
     <string name="presentation_batch_f_sync_phase_syncing_cloud">Sincronizzazione delle sorgenti cloud in corso</string>
     <string name="presentation_batch_f_sync_progress_detailed">%1$s • %2$d%% (%3$d/%4$d)</string>
     <string name="presentation_batch_f_sync_progress_indeterminate">%1$s…</string>

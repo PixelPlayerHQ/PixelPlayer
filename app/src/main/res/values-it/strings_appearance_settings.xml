@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Tema del lettore, copertina e info file</string>
+    <string name="now_playing_settings_group_style">Stile</string>
+    <string name="now_playing_settings_group_artwork">Copertina e info</string>
+    <string name="blur_settings_title">Impostazioni sfocatura</string>
+    <string name="blur_settings_subtitle">Personalizza gli effetti sfocatura nell\'app</string>
+    <string name="blur_settings_use_blur_effects">Usa effetti sfocatura</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Disattiva per rimuovere ogni sfocatura, inclusa quella dei testi.</string>
+    <string name="blur_settings_player_expansion_title">Sfocatura espansione lettore</string>
+    <string name="blur_settings_player_expansion_subtitle">Applica una sfocatura progressiva al contenuto dell\'app quando apri il lettore.</string>
+    <string name="blur_settings_navigation_title">Sfocatura navigazione</string>
+    <string name="blur_settings_navigation_subtitle">Sfoca lo schermo sottostante mentre navighi e durante i gesti indietro. Se disattivata, un semplice livello scuro separa le schermate.</string>
+    <string name="blur_settings_unsupported">Gli effetti sfocatura richiedono Android 12 o versioni successive. Su questo dispositivo queste impostazioni non hanno effetto.</string>
+    <string name="navbar_style_settings_styles_section">Stili</string>
+    <string name="navbar_style_settings_options_section">Opzioni</string>
+    <string name="navbar_style_settings_default_description">Una barra flottante con angoli arrotondati, sopra la navigazione di sistema</string>
+    <string name="navbar_style_settings_full_width_description">Una barra a tutta larghezza attaccata al bordo inferiore dello schermo</string>
+    <string name="navbar_style_settings_corner_subtitle">Allinea gli angoli della forma della barra di navigazione a quelli fisici del dispositivo per un aspetto senza interruzioni.</string>
+    <string name="navbar_style_settings_note">L\'anteprima viene mostrata alla dimensione reale della barra, nei tuoi colori. Tocca le schede per vedere l\'indicatore di selezione e usa Applica per mantenere ciò che vedi.</string>
+    <string name="navbar_style_settings_apply">Applica</string>
+    <string name="navbar_style_settings_applied">Applicato</string>
+</resources>

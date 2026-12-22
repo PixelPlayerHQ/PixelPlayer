@@ -20,7 +20,7 @@
     <string name="recap_intro_kicker">Итоги PixelPlayer</string>
     <string name="recap_intro_title">Ваш год в музыке</string>
     <string name="recap_intro_title_so_far">Ваш год на данный момент</string>
-    <string name="recap_intro_subtitle">Оглянемся на песни, исполнителей и моменты, которые звучали в вашем году.</string>
+    <string name="recap_intro_subtitle">Оглянемся на песни, исполнителей и моменты, которые стали саундтреком вашего года.</string>
     <string name="recap_tap_hint">Нажмите, чтобы продолжить</string>
     <string name="recap_minutes_kicker">В %1$d году вы слушали музыку</string>
     <plurals name="recap_minutes_unit" tools:ignore="ImpliedQuantity">
@@ -47,9 +47,9 @@
     <string name="recap_months_detail">%1$s прослушивания</string>
     <string name="recap_clock_kicker">Ваши часы прослушивания</string>
     <string name="recap_personality_early_bird">Жаворонок</string>
-    <string name="recap_personality_early_bird_desc">Ваш день начинался с музыки. Утро было вашим временем.</string>
+    <string name="recap_personality_early_bird_desc">Ваш день начинался с музыки. Утро было вашим лучшим временем.</string>
     <string name="recap_personality_daytime">Дневной слушатель</string>
-    <string name="recap_personality_daytime_desc">Музыка сопровождала вас весь день — с позднего утра до середины дня.</string>
+    <string name="recap_personality_daytime_desc">Музыка сопровождала вас в течение дня — с позднего утра до второй половины дня.</string>
     <string name="recap_personality_evening">Вечерний слушатель</string>
     <string name="recap_personality_evening_desc">Когда день затихал, музыка звучала громче.</string>
     <string name="recap_personality_night_owl">Сова</string>

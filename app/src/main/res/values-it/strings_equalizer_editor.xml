@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Annulla</string>
+    <string name="eq_editor_reset_curve">Reimposta curva</string>
+    <string name="eq_editor_reset_band">Reimposta a 0 dB</string>
+    <string name="eq_editor_compare">Tieni premuto per confrontare</string>
+    <string name="eq_editor_comparing">Originale</string>
+    <string name="eq_editor_compare_state_original">Riproduzione senza effetti</string>
+    <string name="eq_editor_compare_state_adjusted">Riproduzione con effetti</string>
+    <string name="eq_preset_name_taken">Esiste già un preset con questo nome</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Làm gọn tiêu đề, nghệ sĩ và album</string>
+    <string name="metadata_cleanup_title">Đề xuất làm gọn</string>
+    <string name="metadata_cleanup_body">Sửa khoảng trắng thừa và tên gõ toàn chữ hoa hoặc toàn chữ thường. Xem lại thay đổi trong trình chỉnh sửa rồi lưu vào tệp.</string>
+    <string name="metadata_cleanup_review">Xem lại và lưu</string>
+    <string name="metadata_cleanup_nothing">Tiêu đề, nghệ sĩ và album đã gọn gàng</string>
+</resources>

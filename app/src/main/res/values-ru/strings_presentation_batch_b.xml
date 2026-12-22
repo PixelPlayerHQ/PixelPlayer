@@ -14,7 +14,7 @@
     <string name="presentation_batch_b_clear">Очистить</string>
     <string name="presentation_batch_b_corner_dp_format">%1$d dp</string>
     <string name="presentation_batch_b_corner_radius_label">Радиус скругления</string>
-    <string name="presentation_batch_b_daily_mix_title">Daily Mix</string>
+    <string name="presentation_batch_b_daily_mix_title">Микс дня</string>
     <string name="presentation_batch_b_date_today">Сегодня</string>
     <string name="presentation_batch_b_date_yesterday">Вчера</string>
     <string name="presentation_batch_b_delete_playlist">Удалить плейлист</string>

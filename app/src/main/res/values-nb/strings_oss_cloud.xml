@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">Jellyfin-spilleliste</string>
+    <string name="jellyfin_playlist_create_subtitle">Lagres på Jellyfin-serveren din, så den vises i de andre appene dine også.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">«%1$s» blir også slettet fra Jellyfin-serveren din.</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sleep_timer_presets_label">Ferma la riproduzione tra</string>
+    <string name="sleep_timer_preset_minutes">%1$d min</string>
+    <string name="sleep_timer_start">Avvia timer</string>
+    <string name="sleep_timer_ends_at">Termina alle %1$s</string>
+    <string name="sleep_timer_action_pause">Pausa</string>
+    <string name="sleep_timer_action_resume">Riprendi</string>
+    <string name="sleep_timer_action_extend">+%1$d min</string>
+    <string name="sleep_timer_action_cancel">Annulla</string>
+    <string name="sleep_timer_notification_channel">Timer sonno</string>
+    <string name="sleep_timer_notification_title">Timer sonno</string>
+    <string name="sleep_timer_notification_running">La musica si ferma alle %1$s</string>
+    <string name="sleep_timer_notification_paused">In pausa · %1$s rimanenti</string>
+    <string name="sleep_timer_notification_paused_chip">In pausa</string>
+    <string name="tile_sleep_timer">Timer sonno</string>
+    <string name="tile_sleep_timer_start_subtitle">Avvia %1$d min</string>
+    <string name="tile_sleep_timer_remaining_subtitle">%1$d min rimanenti</string>
+    <string name="tile_sleep_timer_paused_subtitle">In pausa · %1$d min</string>
+    <string name="tile_sleep_timer_end_of_track_subtitle">Fine traccia</string>
+</resources>

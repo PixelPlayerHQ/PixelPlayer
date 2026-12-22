@@ -8,7 +8,7 @@
     <string name="presentation_batch_e_cd_queue_actions">Kø-handlinger</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Fjern fra spilleliste</string>
     <string name="presentation_batch_e_cd_reset_presets_default">Nullstill til standard</string>
-    <string name="presentation_batch_e_cd_sleep_timer">Sleep timer</string>
+    <string name="presentation_batch_e_cd_sleep_timer">Søvntimer</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Gjenta sanger</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Bland sanger</string>
     <string name="presentation_batch_e_cd_visible">Synlig</string>
@@ -16,10 +16,10 @@
     <string name="presentation_batch_e_clear_queue_dialog_title">Tøm kø</string>
     <string name="presentation_batch_e_create_playlist_subtitle">Velg opprettelsesmetode.</string>
     <string name="presentation_batch_e_create_playlist_title">Opprett spilleliste</string>
-    <string name="presentation_batch_e_creation_mode_manual">Manuelt</string>
+    <string name="presentation_batch_e_creation_mode_manual">Manuell</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">Design grafikk, ikon og form, og velg sanger selv.</string>
     <string name="presentation_batch_e_deselect_all">Velg bort alle</string>
-    <string name="presentation_batch_e_enter_playlist_name">Skriv inn et navn</string>
+    <string name="presentation_batch_e_enter_playlist_name">Skriv inn et navn på spillelisten</string>
     <string name="presentation_batch_e_manage_presets_title">Administrer forhåndsinnstillinger</string>
     <string name="presentation_batch_e_more_options_for_song">Flere alternativer for %1$s</string>
     <plurals name="presentation_batch_e_n_songs_selected">
@@ -40,9 +40,9 @@
         <item quantity="other">%d spor i kø.</item>
     </plurals>
     <string name="presentation_batch_e_removed">fjernet</string>
-    <string name="presentation_batch_e_reset_presets_message">Dette vil gjenopprette standard rekkefølge og synlighet. Fortsette?</string>
+    <string name="presentation_batch_e_reset_presets_message">Dette gjenoppretter standardrekkefølgen og synligheten for forhåndsinnstillingene. Fortsette?</string>
     <string name="presentation_batch_e_reset_presets_title">Nullstill forhåndsinnstillinger</string>
     <string name="presentation_batch_e_save_as_format">Lagre som: %1$s</string>
     <string name="presentation_batch_e_save_as_playlist_sheet_title">Lagre som spilleliste</string>
-    <string name="presentation_batch_e_search_songs_to_include_placeholder">Søk etter sanger…</string>
+    <string name="presentation_batch_e_search_songs_to_include_placeholder">Søk etter sanger å inkludere…</string>
 </resources>

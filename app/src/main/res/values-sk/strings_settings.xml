@@ -16,11 +16,11 @@
     <string name="settings_search_section_top_matches">Najlepšie zhody</string>
     <string name="settings_search_section_related">Súvisiace nastavenia</string>
     <string name="settings_category_library_title">Správa hudby</string>
-    <string name="settings_category_library_subtitle">Správa priečinkov, obnovenie knižnice a rozpoznávanie metadát</string>
+    <string name="settings_category_library_subtitle">Správa priečinkov, obnovenie knižnice a možnosti parsovania</string>
     <string name="settings_category_appearance_title">Vzhľad</string>
     <string name="settings_category_appearance_subtitle">Motívy, rozloženie a vizuálne štýly</string>
     <string name="settings_category_playback_title">Prehrávanie</string>
-    <string name="settings_category_playback_subtitle">Nastavenia zvuku, prelínanie a prehrávanie na pozadí</string>
+    <string name="settings_category_playback_subtitle">Správanie zvuku, prelínanie a prehrávanie na pozadí</string>
     <string name="settings_category_behavior_title">Správanie</string>
     <string name="settings_category_behavior_subtitle">Gestá, vibrácie a správanie navigácie</string>
     <string name="settings_category_backup_title">Zálohovanie a obnovenie</string>
@@ -29,7 +29,7 @@
     <string name="settings_category_developer_subtitle">Experimentálne funkcie a ladenie</string>
     <string name="settings_category_equalizer_title">Ekvalizér</string>
     <string name="settings_category_equalizer_subtitle">Nastavte zvukové frekvencie a predvoľby</string>
-    <string name="settings_category_device_capabilities_title">Možnosti zariadenia</string>
+    <string name="settings_category_device_capabilities_title">Schopnosti zariadenia</string>
     <string name="settings_category_device_capabilities_subtitle">Parametre zvuku, kodeky a údaje o dekodéroch</string>
     <string name="settings_category_about_title">O aplikácii</string>
     <string name="settings_category_about_subtitle">Informácie o aplikácii, verzia a autori</string>
@@ -74,7 +74,7 @@
     <string name="setcat_smart_mix_history_cleared">História inteligentného mixu je vymazaná</string>
     <string name="setcat_lyrics_management">Správa textov skladieb</string>
     <string name="setcat_lyrics_source_priority_label">Poradie zdrojov textov</string>
-    <string name="setcat_lyrics_source_priority_desc">Vyberte zdroj, v ktorom sa majú texty skladieb hľadať ako prvé.</string>
+    <string name="setcat_lyrics_source_priority_desc">Vyberte, ktorý zdroj sa má pri načítaní textov skladieb vyskúšať ako prvý.</string>
     <string name="setcat_lyrics_embedded_first">Najprv vložené</string>
     <string name="setcat_lyrics_online_first">Najprv z internetu</string>
     <string name="setcat_lyrics_local_first">Najprv miestne (.lrc)</string>
@@ -178,7 +178,7 @@
     <string name="setcat_smart_crossfade_title">Inteligentné prelínanie</string>
     <string name="setcat_smart_crossfade_subtitle">Prispôsobiť dĺžku prelínania tempu skladieb, ak sú ich údaje o BPM kompatibilné.</string>
     <string name="setcat_audio_output_mode_title">Režim zvukového výstupu</string>
-    <string name="setcat_audio_output_mode_description">Vyberte spôsob odosielania dekódovaného PCM do Androidu. Zmena režimu na chvíľu preruší zvukový výstup.</string>
+    <string name="setcat_audio_output_mode_description">Vyberte spôsob odosielania dekódovaného PCM do Androidu. Zmena režimu na chvíľu reštartuje zvukový výstup.</string>
     <string name="setcat_audio_output_mode_system_default">Predvolené nastavenie systému</string>
     <string name="setcat_audio_output_mode_system_default_description">Najlepšia kompatibilita. Android môže zvuk miešať alebo prevzorkovať.</string>
     <string name="setcat_audio_output_mode_direct">Priamy výstup (experimentálne)</string>
@@ -230,7 +230,7 @@
     <string name="setcat_test_setup_subtitle">Otvoriť obrazovku úvodného nastavenia na skúšku.</string>
     <string name="setcat_maintenance">Údržba</string>
     <string name="setcat_force_daily_mix_title">Vynútiť vytvorenie nového denného mixu</string>
-    <string name="setcat_force_daily_mix_subtitle">Okamžite vytvoriť nový denný zoznam skladieb.</string>
+    <string name="setcat_force_daily_mix_subtitle">Okamžite znova vytvoriť denný mix.</string>
     <string name="setcat_force_stats_title">Vynútiť prepočet štatistík</string>
     <string name="setcat_force_stats_subtitle">Vymazať vyrovnávaciu pamäť a prepočítať štatistiky prehrávania.</string>
     <string name="setcat_force_palette_title">Vynútiť obnovu palety albumov</string>
@@ -354,7 +354,7 @@
     <string name="updates_action_switch">Ako prejsť na iný kanál</string>
     <string name="updates_action_dismiss">Zavrieť</string>
     <string name="updates_switch_dialog_title">Vyžaduje sa preinštalovanie</string>
-    <string name="updates_switch_dialog_body">Tento súbor APK nemôže aktualizovať nainštalovanú aplikáciu. Pred odinštalovaním vytvor a skontroluj zálohu.</string>
+    <string name="updates_switch_dialog_body">Tento súbor APK nemôže aktualizovať nainštalovanú aplikáciu. Pred prepnutím na inú zostavu vytvorte zálohu. Aplikáciu odinštalujte až po kontrole zálohy.</string>
     <string name="updates_switch_step_backup">1. Vytvorte zálohu a uložte súbor mimo aplikácie.</string>
     <string name="updates_switch_step_download">2. Stiahnite súbor APK verzie %1$s.</string>
     <string name="updates_switch_action_backup">Zálohovať</string>
@@ -365,4 +365,11 @@
     <string name="updates_notification_text">PixelPlayer %1$s je pripravený na inštaláciu.</string>
     <string name="updates_notification_confirm_title">Dokončite aktualizáciu aplikácie PixelPlayer</string>
     <string name="updates_notification_confirm_text">Ťuknutím potvrďte inštaláciu.</string>
+    <string name="setcat_lyrics_font_size_value">%1$.0f sp</string>
+    <string name="setcat_theme_preset_amoled">AMOLED</string>
+    <string name="setcat_gain_mode_album">Album</string>
+    <string name="playback_speed_value">%1$s×</string>
+    <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="backup_warning_payload_too_large">Údaje majú %1$d MB, preto sa overenie náhľadu preskočilo, aby sa nevyčerpala pamäť.</string>
+    <string name="backup_warning_legacy_schema">Toto je staršia záloha (v%1$d). Niektoré nové moduly nemusia byť dostupné.</string>
 </resources>

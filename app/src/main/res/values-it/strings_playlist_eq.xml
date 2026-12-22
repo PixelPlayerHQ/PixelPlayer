@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_action_eq_preset">Preset equalizzatore</string>
+    <string name="playlist_eq_hint">Sostituisce le impostazioni dell\'equalizzatore durante la riproduzione di questa playlist.</string>
+    <string name="playlist_eq_none">Nessuno</string>
+    <string name="eq_playlist_preset_active">Preset playlist: %1$s</string>
+    <string name="eq_playlist_preset_explanation">Questo preset viene usato al posto del tuo equalizzatore durante la riproduzione della playlist. Modificare qui l\'equalizzatore ripristina le tue impostazioni.</string>
+    <string name="eq_playlist_preset_suspended_explanation">Sono in uso le tue impostazioni. La playlist conserva il suo preset per la prossima volta.</string>
+    <string name="eq_playlist_preset_use_personal">Usa le mie impostazioni</string>
+    <string name="eq_playlist_preset_resume">Usa preset playlist</string>
+</resources>

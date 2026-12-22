@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mix_title">Mix inteligente</string>
+    <string name="mix_tune_today">Ajustar o mix de hoje</string>
+    <string name="mix_daily_subtitle">Confira uma prévia da alteração antes de aplicá-la hoje</string>
+    <string name="mix_library_subtitle">Monte um mix com a sua biblioteca de músicas</string>
+    <string name="mix_close">Fechar mix</string>
+    <string name="mix_request_label">O que você quer ouvir?</string>
+    <string name="mix_request_placeholder">Um artista, gênero, clima ou atividade</string>
+    <string name="mix_moment_morning">Manhã animada</string>
+    <string name="mix_moment_study">Música para estudar</string>
+    <string name="mix_moment_workout">Treino</string>
+    <string name="mix_moment_feel_good">Sentir-se bem</string>
+    <string name="mix_moment_chill_evening">Noite tranquila</string>
+    <string name="mix_moment_late_night">Madrugada suave</string>
+    <string name="mix_moment_party">Festa</string>
+    <string name="mix_suggest_decade_genre">%1$s %2$s</string>
+    <string-array name="mix_decades">
+        <item>Anos 50</item>
+        <item>Anos 60</item>
+        <item>Anos 70</item>
+        <item>Anos 80</item>
+        <item>Anos 90</item>
+        <item>Anos 2000</item>
+        <item>Anos 2010</item>
+        <item>Anos 2020</item>
+    </string-array>
+    <string name="mix_suggest_recent">Pedido recente: %1$s</string>
+    <string name="mix_suggest_rediscover">Redescubra %1$s</string>
+    <string name="mix_back">Voltar ao seu pedido</string>
+    <string name="mix_done">Concluir</string>
+    <string name="mix_thinking">Pensando…</string>
+    <string name="mix_refine">Ajuste seu mix</string>
+    <string name="mix_length">Tamanho da playlist</string>
+    <string name="mix_auto">Auto</string>
+    <string name="mix_up_to">Até %1$d</string>
+    <string name="mix_energy">Energia</string>
+    <string name="mix_energy_calm">Calma</string>
+    <string name="mix_energy_steady">Moderada</string>
+    <string name="mix_energy_energetic">Enérgica</string>
+    <string name="mix_refine_hint">Auto segue seu pedido. Escolher a energia adiciona um requisito; menos músicas podem atender aos critérios.</string>
+    <string name="mix_selection_summary">Tamanho: %1$s · Energia: %2$s</string>
+    <string name="mix_edit_request">Editar pedido</string>
+    <string name="mix_playlist_name">Nome da playlist</string>
+    <string name="mix_short_result">Sua biblioteca tem menos músicas correspondentes do que o solicitado. Mantivemos seus requisitos.</string>
+    <string name="mix_preview_action">Ver prévia do mix</string>
+    <string name="mix_play">Reproduzir</string>
+    <string name="mix_use_today">Usar hoje</string>
+    <string name="mix_save">Salvar playlist</string>
+    <string name="mix_saved_action">Salva</string>
+    <string name="mix_saved">Salva como %1$s</string>
+    <string name="mix_save_failed">Não foi possível salvar esta playlist. Sua prévia continua aqui; tente salvar novamente.</string>
+    <string name="mix_no_matches">Nenhuma música correspondente encontrada. Edite seu pedido ou defina a energia como Auto.</string>
+    <string name="mix_daily_updated">Mix diário atualizado</string>
+    <string name="mix_undo">Desfazer</string>
+    <plurals name="mix_matching_songs">
+        <item quantity="one">%1$d música correspondente · %2$d min</item>
+        <item quantity="many">%1$d músicas correspondentes · %2$d min</item>
+        <item quantity="other">%1$d músicas correspondentes · %2$d min</item>
+    </plurals>
+</resources>

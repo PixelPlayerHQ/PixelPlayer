@@ -51,8 +51,8 @@
     <string name="cd_provider_icon">Leverandør</string>
     <string name="cd_remove_from_favorites">Fjern fra favoritter</string>
     <string name="cd_repeat">Gjenta</string>
-    <string name="cd_replaygain_album">ReplayGain album</string>
-    <string name="cd_replaygain_track">ReplayGain spor</string>
+    <string name="cd_replaygain_album">ReplayGain-album</string>
+    <string name="cd_replaygain_track">ReplayGain-spor</string>
     <string name="cd_reset">Tilbakestill</string>
     <string name="cd_search_lyrics_lrclib">Søk etter sangtekster på lrclib.net</string>
     <string name="cd_share_all">Del alle</string>
@@ -62,7 +62,7 @@
     <string name="cd_show_metadata_info">Vis informasjon</string>
     <string name="cd_song_title_icon">Tittel</string>
     <string name="cd_track_number_icon">Spornummer</string>
-    <string name="cd_unlike_all">Fjern liker-markering på alle</string>
+    <string name="cd_unlike_all">Fjern liker fra alle</string>
     <string name="create_playlist_dialog_title">Ny spilleliste</string>
     <string name="create_playlist_name_label">Spillelistenavn</string>
     <string name="create_playlist_name_placeholder">Min spilleliste</string>
@@ -100,12 +100,12 @@
     <string name="lyrics_more_show_translations">Vis oversettelser</string>
     <string name="multi_selection_playlists_count_upper">%1$d SPILLELISTER</string>
     <string name="multi_selection_genres_count_upper">%1$d SJANGERE</string>
-    <string name="multi_selection_genres_queue_hint">Utfør gruppehandlinger på alle sanger i disse sjangerne.</string>
+    <string name="multi_selection_genres_queue_hint">Utfør massehandlinger på alle sanger i disse sjangerne.</string>
     <string name="multi_selection_selected">valgt</string>
     <string name="multi_selection_songs_count_upper">%1$d SANGER</string>
     <string name="no_internet_dialog_message">Dette innholdet krever internettforbindelse. Vennligst sjekk nettverksinnstillingene dine og prøv igjen.</string>
     <string name="no_internet_dialog_title">Ingen internettforbindelse</string>
-    <string name="offline_screen_message">Vennligst sjekk internettforbindelsen din for å få tilgang til dette innholdet.</string>
+    <string name="offline_screen_message">Vennligst sjekk internettforbindelsen din og prøv igjen for å få tilgang til dette innholdet.</string>
     <string name="offline_screen_title">Du er offline</string>
     <string name="placeholder_replaygain_album_example">-8.20</string>
     <string name="placeholder_replaygain_track_example">-6.50</string>

@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Karıştırma modu</string>
+    <string name="shuffle_mode_current_queue">Geçerli kuyruk</string>
+    <string name="shuffle_mode_library">Tüm kitaplık</string>
+    <string name="shuffle_mode_current_queue_description">Geçerli kuyruktaki şarkıları karıştırır. Çalan şarkı başa taşınır.</string>
+    <string name="shuffle_mode_library_description">Bu şarkı çalmaya devam eder, ardından tüm müzik kitaplığınız karıştırılır.</string>
+    <string name="shuffle_mode_search_description">Geçerli kuyruk ile tüm müzik kitaplığı arasında seçim yapın</string>
+    <string name="shuffle_mode_note">Karıştırmayı bir sonraki açışınızda uygulanır.</string>
+    <string name="shuffle_mode_library_queue_name">Tüm şarkılar</string>
+    <string name="shuffle_mode_preview">Nasıl çalıştığını görün</string>
+    <string name="shuffle_mode_before">Özgün sıra</string>
+    <string name="shuffle_mode_after">Karıştırmadan sonra</string>
+    <string name="shuffle_mode_keeps_playing">Çalan şarkı çalmaya devam eder</string>
+    <string name="shuffle_mode_replay">Örneği yeniden oynat</string>
+    <string name="shuffle_mode_library_preview_description">Kuyruk tüm kitaplığınız olur. Çalan şarkı başa taşınır ve diğer tüm şarkılar rastgele sırayla onu izler.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Çalan şarkı başa taşınır. Kuyruktaki diğer şarkılar rastgele sırayla onu izler.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">Kuyruğunuzda %1$d şarkı var. Kitaplığınızın geri kalanı buna dahil değil.</item>
+        <item quantity="other">Kuyruğunuzda %1$d şarkı var. Kitaplığınızın geri kalanı buna dahil değil.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">Çalan şarkının hemen ardından aynı %1$d şarkı.</item>
+        <item quantity="other">Çalan şarkının hemen ardından aynı %1$d şarkı, yeni sırayla.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">Çalan şarkının hemen ardından %1$d şarkı çalınır.</item>
+        <item quantity="other">Toplam %1$d şarkı karıştırılır ve çalan şarkının hemen ardından çalınır.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">%1$s uygulanıyor</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Yalnızca kuyruğunuz karıştırılır. Çalan şarkı başa taşınır.</string>
+    <string name="shuffle_mode_preview_apply_library">Tüm kitaplığınız kuyruğa katılır ve çalan şarkı başa taşınır.</string>
+    <string name="playback_speed_current_song_only">Yalnızca bu şarkı</string>
+    <string name="playback_speed_current_song_only_description">Diğer şarkılar normal hızınızda çalar.</string>
+    <string name="search_continuous_playback">Aramadan kesintisiz oynatma</string>
+    <string name="search_continuous_playback_description">Bir arama sonucunu oynattığınızda eşleşen şarkıların ardından kitaplığınızın geri kalanını oynatın</string>
+    <string name="search_continuous_playback_unavailable">Kitaplığın geri kalanı yüklenemedi. Yalnızca arama sonuçları oynatılıyor.</string>
+</resources>

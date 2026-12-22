@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Navidrome-/Subsonic-Playlist</string>
+    <string name="subsonic_playlist_create_subtitle">Wird auf deinem Server gespeichert und erscheint so auch in deinen anderen Apps.</string>
+    <string name="subsonic_playlist_read_only">Diese Server-Playlist ist schreibgeschützt und kann hier nicht geändert werden.</string>
+    <string name="subsonic_playlist_delete_confirm_body">„%1$s“ wird auch von deinem Navidrome-/Subsonic-Server gelöscht.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d Song ist nicht auf deinem Server und wurde daher nicht hinzugefügt.</item>
+        <item quantity="other">%d Songs sind nicht auf deinem Server und wurden daher nicht hinzugefügt.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Warteschlange auf Server speichern</string>
+    <string name="subsonic_play_queue_sync_subtitle">Solange die Warteschlange nur Songs von deinem Server enthält, speichere sie dort, damit du auf einem anderen Gerät weitermachen kannst.</string>
+    <string name="subsonic_play_queue_continue">Vom Server fortsetzen</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Auf deinem Server ist keine Warteschlange gespeichert.</string>
+    <string name="subsonic_play_queue_load_failed">Warteschlange konnte nicht vom Server geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Stile collage</string>
+    <string name="collage_settings_styles_section">Stile</string>
+    <string name="collage_settings_styles_summary">La disposizione delle forme nel collage Il tuo mix.</string>
+    <string name="collage_settings_motion_section">Movimento</string>
+    <string name="collage_settings_spacing_section">Spaziatura</string>
+    <string name="collage_settings_options_section">Opzioni</string>
+    <string name="collage_settings_classic_note">Classic mantiene il proprio layout fisso, quindi la spaziatura vale solo per gli stili basati su forme.</string>
+    <string name="collage_settings_note">Le forme non si toccano mai e un tocco riproduce solo il brano sulla forma che tocchi.</string>
+    <string name="collage_style_classic">Classic</string>
+    <string name="collage_style_cookie_garden">Cookie Garden</string>
+    <string name="collage_style_orbit">Orbit</string>
+    <string name="collage_style_pyramid">Pyramid</string>
+    <string name="collage_style_playground">Playground</string>
+    <string name="collage_style_cascade">Cascade</string>
+    <string name="collage_style_gallery">Gallery</string>
+    <string name="collage_style_confetti">Confetti</string>
+    <string name="collage_style_shapeshift">Shapeshift</string>
+    <string name="collage_style_flux">Flux</string>
+    <string name="collage_style_seesaw">Seesaw</string>
+    <string name="collage_motion_still">Fermo</string>
+    <string name="collage_motion_gentle">Delicato</string>
+    <string name="collage_motion_lively">Vivace</string>
+    <string name="collage_motion_summary">Le forme tonde ruotano, le altre oscillano, respirano o si trasformano, mentre Flux e Seesaw ridimensionano la griglia muovendosi. In pausa quando l\'app è in background e restano immobili con le animazioni di sistema disattivate.</string>
+    <string name="collage_spacing_snug">Compatto</string>
+    <string name="collage_spacing_balanced">Bilanciato</string>
+    <string name="collage_spacing_airy">Arioso</string>
+    <string name="collage_spacing_summary">Quanto spazio c\'è tra le forme.</string>
+</resources>

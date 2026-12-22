@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Ukážka</string>
+    <string name="settings_lyrics_preview_title">Živá ukážka</string>
+    <string name="settings_lyrics_preview_subtitle">Pozrite si, ako text skladby vyzerá, kým ho upravujete.</string>
+    <string name="settings_lyrics_preview_ambient_label">Nasledujúci riadok</string>
+    <string name="settings_lyrics_preview_focused_label">Aktuálny riadok</string>
+    <string name="settings_lyrics_preview_ambient">Tichý riadok čakajúci na svoju chvíľu</string>
+    <string name="settings_lyrics_preview_focused">Slová sa rozžiaria s hudbou</string>
+</resources>

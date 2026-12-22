@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">이 파일에 저장된 가사가 있지만 PixelPlayer가 읽을 수 없는 형식이라 건너뛰었습니다.</string>
+    <string name="lyrics_embedded_unreadable_damaged">이 파일에 저장된 가사가 있지만 데이터가 손상된 것 같아 건너뛰었습니다.</string>
+    <string name="lyrics_embedded_issue_title">이 곡의 가사를 읽을 수 없습니다</string>
+    <string name="lyrics_embedded_issue_body_format">이 파일에 저장된 가사가 있지만 PixelPlayer가 읽을 수 없는 형식(%1$s)입니다.</string>
+    <string name="lyrics_embedded_issue_body_corrupted">이 파일에 저장된 가사가 있지만 데이터가 손상된 것 같아 표시할 수 없습니다.</string>
+    <string name="lyrics_embedded_issue_question">이 곡의 가사를 온라인에서 찾아볼까요?</string>
+    <string name="lyrics_embedded_issue_remember">선택을 기억합니다. 가사 설정에서 언제든 변경할 수 있습니다.</string>
+    <string name="lyrics_embedded_issue_use_online">온라인 가사 사용</string>
+    <string name="lyrics_embedded_issue_keep_embedded">내장 가사만 유지</string>
+    <string name="lyrics_embedded_issue_detail_tag">태그: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">파일: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">손상된 데이터</string>
+    <string name="settings_lyrics_embedded_fallback_title">내장 가사를 읽을 수 없을 때</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">곡에 저장된 가사가 PixelPlayer가 읽을 수 없는 형식일 때 어떻게 할지 정합니다.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">매번 묻기</string>
+    <string name="settings_lyrics_embedded_fallback_online">온라인 가사 사용</string>
+    <string name="settings_lyrics_embedded_fallback_keep">내장 가사만 유지</string>
+</resources>

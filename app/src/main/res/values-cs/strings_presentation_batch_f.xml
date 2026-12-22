@@ -127,8 +127,12 @@
     <string name="presentation_batch_f_exp_screen_title">Experimentální funkce</string>
     <string name="presentation_batch_f_album_art_quality_low_line">Nízké (256 px) – lepší výkon</string>
     <string name="presentation_batch_f_album_art_quality_medium_line">Střední (512 px) – vyvážené</string>
-    <string name="presentation_batch_f_album_art_quality_high_line">Vysoké (800 px) – vyšší kvalita</string>
+    <string name="presentation_batch_f_album_art_quality_high_line">Vysoké (800 px) – nejlepší kvalita</string>
     <string name="presentation_batch_f_album_art_quality_original_line">Původní – nejvyšší kvalita</string>
     <string name="presentation_batch_f_percent">%1$d %%</string>
     <string name="presentation_batch_f_done">Hotovo</string>
+    <string name="presentation_batch_f_sync_progress_indeterminate">%1$s…</string>
+    <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">· %1$s</string>
+    <string name="presentation_batch_f_unknown_short">\?</string>
 </resources>

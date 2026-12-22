@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">Další možnosti přehrávání</string>
+    <string name="library_m3e_playlist_actions">Akce playlistu</string>
+    <string name="library_m3e_close_playlist_actions">Zavřít akce playlistu</string>
+    <string name="library_m3e_new_playlist">Nový playlist</string>
+    <string name="library_m3e_smart_mix">Chytrý mix</string>
+    <string name="library_m3e_import_m3u">Importovat M3U</string>
+    <string name="library_m3e_export_all">Exportovat vše</string>
+    <string name="library_m3e_jump_back_in">Zpět k poslechu</string>
+    <string name="library_m3e_continue_listening">Pokračovat v poslechu</string>
+    <string name="library_m3e_track_of">Skladba %1$d z %2$d</string>
+    <string name="library_m3e_time_left">zbývá %1$s</string>
+    <string name="library_m3e_resume">Pokračovat</string>
+    <string name="library_m3e_album_kind">Album</string>
+    <string name="library_m3e_playlist_kind">Playlist</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="one">Skenování %d souboru</item>
+        <item quantity="few">Skenování %d souborů</item>
+        <item quantity="many">Skenování %d souboru</item>
+        <item quantity="other">Skenování %d souborů</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Knihovna je aktuální</string>
+    <string name="library_m3e_scan_library">Prohledat knihovnu</string>
+    <string name="library_m3e_search_empty_title">Nic neodpovídá</string>
+    <string name="library_m3e_queue_empty_title">Fronta je prázdná</string>
+    <string name="library_m3e_queue_empty_body">Přehrajte skladbu, album nebo playlist a objeví se tady.</string>
+    <string name="library_m3e_now_playing">Právě hraje</string>
+</resources>

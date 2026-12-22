@@ -8,7 +8,7 @@
     <string name="lyrics_highlight_style_fade_desc">Каждый слог плавно проявляется, пока он звучит</string>
     <string name="lyrics_highlight_style_classic">Мгновенно</string>
     <string name="lyrics_highlight_style_classic_desc">Каждый слог загорается сразу, как только начинается</string>
-    <string name="lyrics_duet_layout_title">Режим дуэта</string>
+    <string name="lyrics_duet_layout_title">Раскладка дуэта</string>
     <string name="lyrics_duet_layout_subtitle">Размещать исполнителей по разные стороны, если в тексте отмечены голоса (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Бэк-вокал</string>
     <string name="lyrics_background_vocals_subtitle">Показывать бэк-вокал мелким шрифтом под основной строкой</string>

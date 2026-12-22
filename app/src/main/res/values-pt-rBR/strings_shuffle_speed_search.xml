@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Modo aleatório</string>
+    <string name="shuffle_mode_current_queue">Fila atual</string>
+    <string name="shuffle_mode_library">Biblioteca inteira</string>
+    <string name="shuffle_mode_current_queue_description">Mistura as músicas da fila atual. A música em reprodução vai para o início.</string>
+    <string name="shuffle_mode_library_description">Mantém esta música tocando e embaralha toda a sua biblioteca de músicas.</string>
+    <string name="shuffle_mode_search_description">Escolha entre a fila atual e toda a biblioteca de músicas</string>
+    <string name="shuffle_mode_note">Aplica-se na próxima vez que você ativar o modo aleatório.</string>
+    <string name="shuffle_mode_library_queue_name">Todas as músicas</string>
+    <string name="shuffle_mode_preview">Veja como funciona</string>
+    <string name="shuffle_mode_before">Ordem original</string>
+    <string name="shuffle_mode_after">Depois de embaralhar</string>
+    <string name="shuffle_mode_keeps_playing">A música atual continua tocando</string>
+    <string name="shuffle_mode_replay">Repetir exemplo</string>
+    <string name="shuffle_mode_library_preview_description">A fila passa a ser toda a sua biblioteca. A música em reprodução vai para o início e todas as outras vêm em ordem aleatória.</string>
+    <string name="shuffle_mode_current_queue_preview_description">A música em reprodução vai para o início. As outras músicas da fila seguem em ordem aleatória.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">Sua fila tem %1$d música. O restante da sua biblioteca não faz parte dela.</item>
+        <item quantity="many">Sua fila tem %1$d músicas. O restante da sua biblioteca não faz parte dela.</item>
+        <item quantity="other">Sua fila tem %1$d músicas. O restante da sua biblioteca não faz parte dela.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">A mesma música (%1$d), logo depois da música em reprodução.</item>
+        <item quantity="many">As mesmas %1$d músicas, em nova ordem, logo depois da música em reprodução.</item>
+        <item quantity="other">As mesmas %1$d músicas, em nova ordem, logo depois da música em reprodução.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d música é reproduzida logo depois da música em reprodução.</item>
+        <item quantity="many">Todas as %1$d músicas são misturadas, logo depois da música em reprodução.</item>
+        <item quantity="other">Todas as %1$d músicas são misturadas, logo depois da música em reprodução.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Aplicando %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Somente sua fila é misturada. A música em reprodução vai para o início.</string>
+    <string name="shuffle_mode_preview_apply_library">Toda a sua biblioteca entra na fila e a música em reprodução vai para o início.</string>
+    <string name="playback_speed_current_song_only">Somente esta música</string>
+    <string name="playback_speed_current_song_only_description">As outras músicas são reproduzidas na sua velocidade habitual.</string>
+    <string name="search_continuous_playback">Reprodução contínua a partir da pesquisa</string>
+    <string name="search_continuous_playback_description">Ao reproduzir um resultado da pesquisa, o restante da sua biblioteca é reproduzido depois das músicas encontradas.</string>
+    <string name="search_continuous_playback_unavailable">Não foi possível carregar o restante da biblioteca. Reproduzindo apenas os resultados da pesquisa.</string>
+</resources>

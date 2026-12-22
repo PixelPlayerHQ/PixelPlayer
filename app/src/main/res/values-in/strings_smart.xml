@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_rule_favor_liked_title">Utamakan lagu yang disukai</string>
+    <string name="shuffle_rule_favor_liked_subtitle">Acak lebih sering memutar lagu yang Anda sukai lebih awal</string>
+    <string name="shuffle_rule_spread_artists_title">Variasikan artis</string>
+    <string name="shuffle_rule_spread_artists_subtitle">Acak menghindari memutar artis yang sama dua kali berturut-turut</string>
+    <string name="automation_allow_title">Izinkan aplikasi otomatisasi</string>
+    <string name="automation_allow_subtitle">Izinkan Tasker, Automate, MacroDroid, dan aplikasi serupa mengontrol pemutaran. Aplikasi apa pun di perangkat ini kemudian dapat mengirim perintah tersebut.</string>
+    <string name="why_this_song_title">Mengapa lagu ini?</string>
+    <string name="why_this_song_action">Mengapa lagu ini?</string>
+    <string name="why_this_song_dismiss">Mengerti</string>
+    <string name="why_this_song_song">%1$s · %2$s</string>
+    <string name="why_reason_requested_artist">Oleh %1$s, sesuai permintaan Anda</string>
+    <string name="why_reason_similar_artist">Memiliki genre yang sama dengan %1$s</string>
+    <string name="why_reason_genre">Cocok dengan genre %1$s</string>
+    <string name="why_reason_era">Dari %1$d, tahun yang Anda minta</string>
+    <string name="why_reason_mood_chill">Genrenya cocok untuk suasana santai</string>
+    <string name="why_reason_mood_workout">Genrenya cocok untuk berolahraga</string>
+    <string name="why_reason_mood_sad">Genrenya cocok untuk suasana melankolis</string>
+    <string name="why_reason_mood_happy">Genrenya cocok untuk suasana ceria</string>
+    <string name="why_reason_mood_generic">Genrenya cocok dengan suasana yang Anda minta</string>
+    <string name="why_reason_tempo">Temponya, %1$d BPM, mendekati yang Anda minta</string>
+    <string name="why_reason_words">Judul atau albumnya memiliki kata dari permintaan Anda</string>
+    <string name="why_reason_liked">Anda menyukainya</string>
+    <plurals name="why_reason_played_often">
+        <item quantity="other">Anda memutarnya %1$d kali</item>
+    </plurals>
+    <string name="why_reason_not_played">Anda belum memutarnya</string>
+    <string name="why_reason_recently_added">Baru ditambahkan ke pustaka Anda</string>
+    <string name="why_reason_frequent_artist">Anda sering memutar %1$s</string>
+    <string name="why_reason_frequent_genre">Anda sering mendengarkan %1$s</string>
+    <string name="why_this_song_daily_mix_hint">Tekan dan tahan lagu untuk melihat mengapa lagu itu ada di mix Anda</string>
+    <string name="why_reason_same_artist">Artis yang sama dengan “%1$s” di antrean Anda</string>
+    <string name="why_reason_same_genre">%2$s, seperti “%1$s” di antrean Anda</string>
+    <string name="why_reason_same_era">Dari %2$d, dekat dengan “%1$s” di antrean Anda</string>
+    <string name="why_reason_server_similar">Server Anda mencantumkannya sebagai lagu yang mirip dengan “%1$s”</string>
+    <string name="why_reason_rounds_out">Ini melengkapi mix dengan sesuatu yang sedikit berbeda</string>
+    <string name="import_list_creation_title">Impor daftar</string>
+    <string name="import_list_creation_subtitle">Dari ekspor CSV, file M3U, atau daftar teks berisi lagu</string>
+    <string name="import_list_title">Impor daftar</string>
+    <string name="import_list_intro">Bawa playlist dari aplikasi lain. PixelPlayer mencari setiap lagu di pustaka Anda; Anda dapat memeriksa dan memperbaiki kecocokannya sebelum menyimpan.</string>
+    <string name="import_list_formats">Berfungsi dengan file CSV Exportify, file M3U atau M3U8, dan daftar biasa dengan satu “Artis - Judul” per baris.</string>
+    <string name="import_list_choose_file">Pilih file</string>
+    <string name="import_list_paste_label">Atau tempel daftar</string>
+    <string name="import_list_paste_hint">Artis - Judul</string>
+    <string name="import_list_match_action">Cari lagu</string>
+    <string name="import_list_matching">Mencari lagu di pustaka Anda…</string>
+    <string name="import_list_read_failed">Tidak dapat membaca file tersebut</string>
+    <string name="import_list_too_large">File tersebut terlalu besar untuk diimpor</string>
+    <string name="import_list_empty">Tidak ada lagu yang ditemukan dalam daftar tersebut</string>
+    <string name="import_list_name_label">Nama playlist</string>
+    <string name="import_list_default_name">Playlist yang diimpor</string>
+    <plurals name="import_list_summary">
+        <item quantity="other">%1$d dari %2$d lagu ditemukan</item>
+    </plurals>
+    <string name="import_list_filter_all">Semua</string>
+    <string name="import_list_filter_review">Perlu dicek</string>
+    <string name="import_list_filter_missing">Tidak ditemukan</string>
+    <string name="import_list_status_review">Periksa kecocokan ini</string>
+    <string name="import_list_status_missing">Tidak ada di pustaka Anda</string>
+    <string name="import_list_status_skipped">Dilewati</string>
+    <string name="import_list_fix_title">Pilih lagu</string>
+    <string name="import_list_fix_search">Cari di pustaka Anda</string>
+    <string name="import_list_fix_skip">Jangan sertakan</string>
+    <string name="import_list_fix_no_results">Tidak ada lagu yang cocok</string>
+    <string name="import_list_confirm_match">Sudah benar</string>
+    <plurals name="import_list_create_action">
+        <item quantity="other">Buat playlist dengan %1$d lagu</item>
+    </plurals>
+    <string name="import_list_created">“%1$s” dibuat</string>
+    <string name="import_list_create_failed">Tidak dapat membuat playlist</string>
+    <string name="import_list_start_over">Mulai ulang</string>
+</resources>

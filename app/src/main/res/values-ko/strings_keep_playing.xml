@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">계속 재생</string>
+    <string name="settings_keep_playing_subtitle">대기열이 끝나갈 때 비슷한 곡을 추가합니다. Navidrome / Subsonic 곡은 서버의 추천을 사용합니다.</string>
+    <string name="keep_playing_added_label">계속 재생으로 추가됨</string>
+    <string name="keep_playing_clear_action">계속 재생 곡 지우기</string>
+    <string name="keep_playing_start_radio">라디오 시작</string>
+    <string name="keep_playing_radio_queue_name">%1$s 라디오</string>
+</resources>

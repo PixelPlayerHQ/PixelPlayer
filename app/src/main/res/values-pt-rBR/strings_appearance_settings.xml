@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Tema do reprodutor, capa do álbum e informações do arquivo</string>
+    <string name="now_playing_settings_group_style">Estilo</string>
+    <string name="now_playing_settings_group_artwork">Capa do álbum e informações</string>
+    <string name="blur_settings_title">Configurações de desfoque</string>
+    <string name="blur_settings_subtitle">Personalize os efeitos de desfoque em todo o aplicativo</string>
+    <string name="blur_settings_use_blur_effects">Usar efeitos de desfoque</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Desative para remover todo o desfoque, inclusive o desfoque das letras.</string>
+    <string name="blur_settings_player_expansion_title">Desfoque de expansão do reprodutor</string>
+    <string name="blur_settings_player_expansion_subtitle">Aplica um desfoque progressivo ao conteúdo do aplicativo ao abrir o reprodutor.</string>
+    <string name="blur_settings_navigation_title">Desfoque de navegação</string>
+    <string name="blur_settings_navigation_subtitle">Desfoca a tela por trás enquanto você navega e durante os gestos de voltar. Quando desativado, uma camada escura simples mantém as telas separadas.</string>
+    <string name="blur_settings_unsupported">Os efeitos de desfoque precisam do Android 12 ou mais recente. Neste dispositivo, essas configurações não têm efeito.</string>
+    <string name="navbar_style_settings_styles_section">Estilos</string>
+    <string name="navbar_style_settings_options_section">Opções</string>
+    <string name="navbar_style_settings_default_description">Uma barra flutuante com cantos arredondados, situada acima da navegação do sistema</string>
+    <string name="navbar_style_settings_full_width_description">Uma barra de ponta a ponta presa à parte inferior da tela</string>
+    <string name="navbar_style_settings_corner_subtitle">Combine os cantos da barra com os cantos físicos do seu dispositivo para um visual contínuo.</string>
+    <string name="navbar_style_settings_note">A prévia é desenhada no tamanho real da barra, com suas cores. Toque nas abas para ver o indicador de seleção e use Aplicar para manter o que você vê.</string>
+    <string name="navbar_style_settings_apply">Aplicar</string>
+    <string name="navbar_style_settings_applied">Aplicado</string>
+</resources>

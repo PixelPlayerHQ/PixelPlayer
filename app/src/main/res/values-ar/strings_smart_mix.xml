@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mix_title">Smart Mix</string>
+    <string name="mix_title">المزيج الذكي</string>
     <string name="mix_tune_today">ضبط مزيج اليوم</string>
     <string name="mix_daily_subtitle">عاين التغيير قبل استخدامه اليوم</string>
     <string name="mix_library_subtitle">أنشئ مزيجاً من مكتبتك الموسيقية</string>
@@ -36,11 +36,29 @@
     <string name="mix_daily_updated">تم تحديث المزيج اليومي</string>
     <string name="mix_undo">تراجع</string>
     <plurals name="mix_matching_songs">
-        <item quantity="zero">%1$d أغنية مطابقة · %2$d د</item>
-        <item quantity="one">%1$d أغنية مطابقة · %2$d د</item>
-        <item quantity="two">%1$d أغنية مطابقة · %2$d د</item>
+        <item quantity="zero">لا توجد أغانٍ مطابقة · %2$d د</item>
+        <item quantity="one">أغنية واحدة مطابقة · %2$d د</item>
+        <item quantity="two">أغنيتان مطابقتان · %2$d د</item>
         <item quantity="few">%1$d أغانٍ مطابقة · %2$d د</item>
         <item quantity="many">%1$d أغنية مطابقة · %2$d د</item>
         <item quantity="other">%1$d أغنية مطابقة · %2$d د</item>
     </plurals>
+    <string name="mix_moment_morning">صباح مفعم بالحيوية</string>
+    <string name="mix_moment_study">موسيقى للدراسة</string>
+    <string name="mix_moment_workout">التمارين الرياضية</string>
+    <string name="mix_moment_feel_good">مزاج رائع</string>
+    <string name="mix_moment_chill_evening">أمسية هادئة</string>
+    <string name="mix_moment_late_night">سهرة هادئة</string>
+    <string name="mix_moment_party">حفلة</string>
+    <string name="mix_suggest_decade_genre">%2$s من %1$s</string>
+    <string-array name="mix_decades">
+        <item>الخمسينيات</item>
+        <item>الستينيات</item>
+        <item>السبعينيات</item>
+        <item>الثمانينيات</item>
+        <item>التسعينيات</item>
+        <item>الألفينيات</item>
+        <item>العشرية الثانية</item>
+        <item>العشرية الثالثة</item>
+    </string-array>
 </resources>

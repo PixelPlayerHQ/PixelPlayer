@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Geri al</string>
+    <string name="eq_editor_reset_curve">Eğriyi sıfırla</string>
+    <string name="eq_editor_reset_band">0 dB\'ye sıfırla</string>
+    <string name="eq_editor_compare">Karşılaştırmak için basılı tutun</string>
+    <string name="eq_editor_comparing">Orijinal</string>
+    <string name="eq_editor_compare_state_original">Efektler olmadan oynatılıyor</string>
+    <string name="eq_editor_compare_state_adjusted">Efektlerle oynatılıyor</string>
+    <string name="eq_preset_name_taken">Bu ada sahip bir ön ayar zaten var</string>
+</resources>

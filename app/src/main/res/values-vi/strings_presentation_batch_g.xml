@@ -18,51 +18,51 @@
     <string name="presentation_batch_g_stats_habit_most_active_day">Ngày nghe nhiều nhất</string>
     <string name="presentation_batch_g_stats_habit_no_playback_yet">Chưa có lượt phát nào</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Thời gian nghe</string>
-    <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Tổng thời lượng phát nhạc</string>
+    <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Tổng thời gian nghe được ghi nhận trong khoảng đã chọn.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Số lượt phát</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Số lần bài hát được phát</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Số phiên bạn hoàn thành trong mỗi phân đoạn.</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Trung bình một phiên</string>
-    <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Độ dài trung bình mỗi phiên nghe</string>
+    <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Độ dài nghe trung bình trong mỗi phân đoạn.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
         <item quantity="other">%1$d lượt phát</item>
     </plurals>
     <string name="presentation_batch_g_stats_section_listening_timeline">Dòng thời gian nghe nhạc</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Chưa có dữ liệu dòng thời gian</string>
-    <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Hãy nghe thêm nhạc để tạo biểu đồ dòng thời gian.</string>
-    <string name="presentation_batch_g_stats_rhythm_daily">Hàng ngày</string>
-    <string name="presentation_batch_g_stats_rhythm_weekly">Hàng tuần</string>
-    <string name="presentation_batch_g_stats_rhythm_monthly">Hàng tháng</string>
-    <string name="presentation_batch_g_stats_rhythm_year">Hàng năm</string>
-    <string name="presentation_batch_g_stats_rhythm_all_time">Tất cả thời gian</string>
+    <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Nhấn Phát để bắt đầu xây dựng dòng thời gian nghe nhạc của bạn.</string>
+    <string name="presentation_batch_g_stats_rhythm_daily">Nhịp nghe hằng ngày</string>
+    <string name="presentation_batch_g_stats_rhythm_weekly">Nhịp nghe hằng tuần</string>
+    <string name="presentation_batch_g_stats_rhythm_monthly">Nhịp nghe hằng tháng</string>
+    <string name="presentation_batch_g_stats_rhythm_year">Tổng quan năm</string>
+    <string name="presentation_batch_g_stats_rhythm_all_time">Diễn tiến toàn thời gian</string>
     <string name="presentation_batch_g_stats_grouped_4h">Nhóm theo 4 giờ</string>
     <string name="presentation_batch_g_stats_grouped_dow">Theo ngày trong tuần</string>
     <string name="presentation_batch_g_stats_grouped_week_of_month">Theo tuần trong tháng</string>
     <string name="presentation_batch_g_stats_grouped_by_month">Theo tháng</string>
     <string name="presentation_batch_g_stats_grouped_by_year">Theo năm</string>
-    <string name="presentation_batch_g_stats_peak_segment">Khung giờ cao điểm</string>
-    <string name="presentation_batch_g_stats_timeline_support_day">Ngày hôm nay</string>
-    <string name="presentation_batch_g_stats_timeline_support_week">Tuần này</string>
-    <string name="presentation_batch_g_stats_timeline_support_month">Tháng này</string>
-    <string name="presentation_batch_g_stats_timeline_support_year">Năm nay</string>
-    <string name="presentation_batch_g_stats_timeline_support_all">Toàn bộ thời gian</string>
+    <string name="presentation_batch_g_stats_peak_segment">Phân đoạn cao điểm</string>
+    <string name="presentation_batch_g_stats_timeline_support_day">Chia thành các khung 4 giờ để hé lộ nhịp nghe hằng ngày của bạn.</string>
+    <string name="presentation_batch_g_stats_timeline_support_week">Các cột theo ngày giúp bạn dễ dàng so sánh thói quen qua từng tuần.</string>
+    <string name="presentation_batch_g_stats_timeline_support_month">Các cột theo tuần cho thấy xu hướng trong tháng.</string>
+    <string name="presentation_batch_g_stats_timeline_support_year">Các cột theo tháng cho thấy tính mùa vụ trong năm.</string>
+    <string name="presentation_batch_g_stats_timeline_support_all">Các cột theo năm tóm tắt toàn bộ lịch sử nghe của bạn.</string>
     <string name="presentation_batch_g_stats_empty_no_category_title">Không có dữ liệu</string>
-    <string name="presentation_batch_g_stats_empty_no_category_subtitle">Chưa có đủ thông tin cho mục này.</string>
+    <string name="presentation_batch_g_stats_empty_no_category_subtitle">Nhấn Phát để xem những điểm nhấn trong việc nghe nhạc của bạn.</string>
     <string name="presentation_batch_g_stats_empty_no_artists_title">Chưa có nghệ sĩ nào</string>
-    <string name="presentation_batch_g_stats_empty_no_artists_subtitle">Nghe thêm các nghệ sĩ để xem bảng xếp hạng.</string>
+    <string name="presentation_batch_g_stats_empty_no_artists_subtitle">Tiếp tục nghe nhạc và các nghệ sĩ yêu thích của bạn sẽ xuất hiện ở đây.</string>
     <string name="presentation_batch_g_stats_empty_no_albums_title">Chưa có album nào</string>
-    <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Nghe thêm album để xem phân tích tại đây.</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Những album bạn thường nghe lại sẽ xuất hiện ở đây.</string>
     <string name="presentation_batch_g_stats_empty_no_tracks_title">Chưa có bài hát nào</string>
-    <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Các bài hát nghe nhiều nhất sẽ hiển thị ở đây.</string>
-    <string name="presentation_batch_g_stats_track_concentration_subtitle">Mức độ tập trung vào các bài hát hàng đầu</string>
+    <string name="presentation_batch_g_stats_empty_no_tracks_subtitle">Nghe những bài hát yêu thích để thấy chúng được làm nổi bật tại đây.</string>
+    <string name="presentation_batch_g_stats_track_concentration_subtitle">Thời gian nghe của bạn được phân bổ như thế nào giữa các bài hát hàng đầu.</string>
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Chưa đủ dữ liệu</string>
-    <string name="presentation_batch_g_stats_empty_no_concentration_subtitle">Cần thêm dữ liệu nghe nhạc để phân tích mức độ tập trung.</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_subtitle">Phát thêm bài hát để xem mức độ tập trung khi nghe của bạn.</string>
     <string name="presentation_batch_g_stats_slice_top_1">Top 1</string>
     <string name="presentation_batch_g_stats_slice_top_2_3">Top 2–3</string>
     <string name="presentation_batch_g_stats_slice_others">Khác</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>
     <string name="presentation_batch_g_stats_avg_plays_per_track">Lượt phát trung bình mỗi bài</string>
     <string name="presentation_batch_g_stats_top_three_share_label">Tỷ trọng Top 3 bài hát</string>
-    <string name="presentation_batch_g_stats_avatar_placeholder">Ảnh đại diện</string>
+    <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
     <string name="presentation_batch_g_stats_hero_per_day">%1$s / ngày</string>
     <string name="presentation_batch_g_stats_section_heavy_rotation">Nghe nhiều nhất</string>
     <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Các bản nhạc và nghệ sĩ bạn nghe lặp lại nhiều nhất</string>
@@ -73,7 +73,7 @@
     <string name="presentation_batch_g_stats_top_pick">Nghe nhiều nhất</string>
     <string name="presentation_batch_g_stats_section_listening_variety">Độ đa dạng âm nhạc</string>
     <string name="presentation_batch_g_stats_habit_longest_streak">Chuỗi ngày nghe dài nhất</string>
-    <string name="presentation_batch_g_device_info_title">Khả năng của thiết bị</string>
+    <string name="presentation_batch_g_device_info_title">Thông tin thiết bị</string>
     <string name="presentation_batch_g_device_section_exoplayer">Trình phát ExoPlayer</string>
     <string name="presentation_batch_g_device_label_sample_rate">Tần số lấy mẫu</string>
     <string name="presentation_batch_g_device_label_low_latency">Độ trễ thấp</string>
@@ -84,9 +84,9 @@
     <string name="presentation_batch_g_device_key_manufacturer">Nhà sản xuất</string>
     <string name="presentation_batch_g_device_key_model">Mẫu máy</string>
     <string name="presentation_batch_g_device_key_brand">Thương hiệu</string>
-    <string name="presentation_batch_g_device_key_device">Mã thiết bị</string>
+    <string name="presentation_batch_g_device_key_device">Thiết bị</string>
     <string name="presentation_batch_g_device_key_android_version">Phiên bản Android</string>
-    <string name="presentation_batch_g_device_key_sdk_version">Cấp SDK</string>
+    <string name="presentation_batch_g_device_key_sdk_version">Phiên bản SDK</string>
     <string name="presentation_batch_g_device_key_hardware">Phần cứng</string>
     <string name="device_capabilities_unknown_short">Không rõ</string>
     <string name="device_capabilities_ready_title">Sẵn sàng</string>
@@ -94,7 +94,7 @@
     <string name="device_capabilities_metric_formats">Định dạng hỗ trợ</string>
     <string name="device_capabilities_metric_hw_decoders">Bộ giải mã phần cứng</string>
     <string name="device_capabilities_metric_local_music">Nhạc cục bộ</string>
-    <string name="device_capabilities_storage_title">Bộ nhớ</string>
+    <string name="device_capabilities_storage_title">Bộ nhớ nhạc cục bộ</string>
     <string name="device_capabilities_storage_music_size">Dung lượng nhạc</string>
     <string name="device_capabilities_storage_music_count">%1$d bài hát cục bộ</string>
     <string name="device_capabilities_storage_available">Còn trống</string>
@@ -106,17 +106,17 @@
     <string name="device_capabilities_storage_cloud_count">%1$d bài hát đám mây</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d tệp không thể đọc</string>
     <string name="device_capabilities_playback_path_title">Đường dẫn phát lại</string>
-    <string name="device_capabilities_buffer_frames">%1$d khung hình mỗi bộ đệm</string>
+    <string name="device_capabilities_buffer_frames">%1$d khung mỗi bộ đệm</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM số thực (Float)</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">Đường truyền đầu ra số thực 32-bit</string>
     <string name="device_capabilities_memory_title">Bộ nhớ RAM</string>
     <string name="device_capabilities_memory_available_of">khả dụng trên %1$s</string>
-    <string name="device_capabilities_offload_title">Định dạng sẵn sàng phần cứng (Offload)</string>
+    <string name="device_capabilities_offload_title">Định dạng sẵn sàng giải mã phần cứng (Offload)</string>
     <string name="device_capabilities_offload_empty">Không có định dạng nén nào báo cáo hỗ trợ giải mã phần cứng.</string>
     <string name="device_capabilities_outputs_title">Đầu ra phát hiện được</string>
     <string name="device_capabilities_outputs_empty">Android không báo cáo tuyến đầu ra âm thanh nào.</string>
     <string name="device_capabilities_renderers_count">%1$s bộ kết xuất (renderers)</string>
-    <string name="device_capabilities_formats_title">Định dạng âm thanh</string>
+    <string name="device_capabilities_formats_title">Tương thích định dạng</string>
     <string name="device_capabilities_formats_supported_count">%1$d bài hát được hỗ trợ</string>
     <string name="device_capabilities_formats_unknown_count">%1$d định dạng không xác định</string>
     <string name="device_capabilities_format_unsupported">Không báo cáo bộ giải mã</string>
@@ -127,7 +127,7 @@
     <string name="device_capabilities_findings_title">Kết quả tương thích</string>
     <string name="device_capabilities_finding_clear_title">Không có vấn đề tương thích lớn</string>
     <string name="device_capabilities_finding_clear_body">Các bài hát đã lập chỉ mục hoàn toàn khớp với bộ giải mã Android báo cáo trên thiết bị.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d bài hát có thể không giải mã được tự nhiên</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d bài hát có thể không giải mã được nguyên bản</string>
     <string name="device_capabilities_finding_unsupported_body">Các định dạng cần kiểm tra: %1$s.</string>
     <string name="device_capabilities_finding_resample_title">%1$d bài hát cục bộ có thể bị lấy mẫu lại (resample)</string>
     <string name="device_capabilities_finding_resample_body">Thư viện đạt tới %1$d Hz, cao hơn tần số lấy mẫu đầu ra hiện tại.</string>
@@ -137,7 +137,7 @@
     <string name="device_capabilities_output_builtin">Loa tích hợp</string>
     <string name="device_capabilities_output_bluetooth">Âm thanh Bluetooth</string>
     <string name="device_capabilities_output_usb">Âm thanh USB</string>
-    <string name="device_capabilities_output_wired">Tai nghe có dây</string>
+    <string name="device_capabilities_output_wired">Âm thanh có dây</string>
     <string name="device_capabilities_output_digital">Đầu ra kỹ thuật số</string>
     <string name="device_capabilities_output_other">Đầu ra khác</string>
     <string name="device_capabilities_report_title">Báo cáo hiệu năng</string>
@@ -211,12 +211,12 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_file_explorer_cd_go_root">Về thư mục gốc</string>
     <string name="presentation_batch_g_file_explorer_mode_folders">Thư mục</string>
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Tất cả thư mục con</string>
-    <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Đang tìm kiếm tất cả thư mục nhạc…</string>
+    <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Đang thu thập tất cả thư mục nhạc…</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
     <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Dựa trên lịch sử nghe</string>
     <string name="presentation_batch_g_daily_mix_see_all">Xem tất cả Daily Mix</string>
-    <string name="presentation_batch_g_selection_one_song">Đã chọn 1 bài hát</string>
+    <string name="presentation_batch_g_selection_one_song">bài hát đã chọn</string>
     <string name="presentation_batch_g_selection_n_songs">bài hát đã chọn</string>
     <string name="presentation_batch_g_selection_cd_share">Chia sẻ mục đã chọn</string>
     <string name="presentation_batch_g_selection_cd_like">Thích mục đã chọn</string>
@@ -243,8 +243,8 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_lyrics_offset_minus_point_one">−.1</string>
     <string name="presentation_batch_g_lyrics_offset_plus_point_one">+.1</string>
     <string name="presentation_batch_g_lyrics_offset_plus_half">+.5</string>
-    <string name="presentation_batch_g_lyrics_offset_zero">0gi</string>
-    <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1fgi</string>
+    <string name="presentation_batch_g_lyrics_offset_zero">0 giây</string>
+    <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1f giây</string>
     <string name="presentation_batch_g_genre_sort_title">Sắp xếp &amp; Phát</string>
     <string name="presentation_batch_g_genre_sort_shuffle">Xáo trộn</string>
     <string name="presentation_batch_g_genre_sort_by">Sắp xếp theo</string>
@@ -261,77 +261,77 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_presets_cd_rename">Đổi tên</string>
     <string name="presentation_batch_g_presets_cd_delete">Xóa</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Chào mừng bạn đến với PixelPlayer %1$s</string>
-    <string name="presentation_batch_g_beta_sheet_welcome_body">Các tính năng mới có thể chưa hoàn thiện hoặc có lỗi. Ý kiến đóng góp của bạn giúp ứng dụng ngày càng tốt hơn.</string>
+    <string name="presentation_batch_g_beta_sheet_welcome_body">Bạn đang dùng bản dựng beta, có thể có lỗi, treo ứng dụng hoặc tính năng thử nghiệm. Hãy giúp chúng tôi cải thiện bằng cách báo cáo vấn đề.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_body_stable">Bạn đang dùng bản dựng ổn định chính thức. Xem nhật ký thay đổi để khám phá tính năng mới và báo cáo sự cố nếu có.</string>
     <string name="presentation_batch_g_beta_sheet_expect_title">Những điều cần lưu ý</string>
-    <string name="presentation_batch_g_beta_sheet_expect_1">Các tính năng thử nghiệm có thể thay đổi hoặc bị gỡ bỏ</string>
-    <string name="presentation_batch_g_beta_sheet_expect_2">Hiệu năng và mức tiêu thụ pin đang tiếp tục được tối ưu</string>
-    <string name="presentation_batch_g_beta_sheet_expect_3">Thường xuyên có các bản dựng cập nhật sửa lỗi</string>
-    <string name="presentation_batch_g_beta_sheet_expect_4">Dữ liệu cấu hình có thể cần được đặt lại giữa các phiên bản lớn</string>
-    <string name="presentation_batch_g_beta_sheet_expect_summary">Tổng quan chương trình thử nghiệm</string>
-    <string name="presentation_batch_g_beta_sheet_github_title">Mã nguồn mở trên GitHub</string>
-    <string name="presentation_batch_g_beta_sheet_github_body">Theo dõi tiến độ phát triển, gửi phản hồi và tham gia đóng góp mã nguồn.</string>
-    <string name="presentation_batch_g_beta_sheet_open_issues">Xem các vấn đề mở trên GitHub</string>
-    <string name="presentation_batch_g_beta_sheet_report_bug">Báo cáo lỗi</string>
-    <string name="presentation_batch_g_beta_sheet_report_title">Gửi báo cáo sự cố</string>
-    <string name="presentation_batch_g_beta_sheet_report_summary">Mô tả chi tiết giúp chúng tôi nhanh chóng khắc phục lỗi.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_1">Lỗi, treo ứng dụng hoặc tính năng chưa hoàn thiện có thể xảy ra bất ngờ.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_2">Một số tính năng có thể thay đổi hoặc bị gỡ bỏ mà không báo trước.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_3">Bản dựng beta có thể kém ổn định hơn bản phát hành chính thức.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_4">Luôn kiểm tra bản cập nhật trước khi báo cáo một vấn đề đã biết.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_summary">Những gì bản beta có thể thay đổi, làm hỏng hoặc cải thiện trong quá trình thử nghiệm.</string>
+    <string name="presentation_batch_g_beta_sheet_github_title">Lối tắt mở vấn đề trên GitHub</string>
+    <string name="presentation_batch_g_beta_sheet_github_body">Hãy tìm kiếm trước, sau đó mở báo cáo cụ thể về lỗi, treo ứng dụng, yêu cầu hoặc câu hỏi.</string>
+    <string name="presentation_batch_g_beta_sheet_open_issues">Mở các vấn đề hiện có trên GitHub</string>
+    <string name="presentation_batch_g_beta_sheet_report_bug">Báo cáo vấn đề hoặc treo ứng dụng</string>
+    <string name="presentation_batch_g_beta_sheet_report_title">Cách báo cáo</string>
+    <string name="presentation_batch_g_beta_sheet_report_summary">Danh sách kiểm tra nhanh trước khi mở vấn đề mới.</string>
     <string name="presentation_batch_g_beta_sheet_before_title">Trước khi báo lỗi</string>
-    <string name="presentation_batch_g_beta_sheet_before_1">Đảm bảo bạn đang sử dụng phiên bản mới nhất</string>
-    <string name="presentation_batch_g_beta_sheet_before_2">Tìm kiếm xem lỗi này đã được ai báo cáo chưa</string>
-    <string name="presentation_batch_g_beta_sheet_before_3">Chuẩn bị các bước cụ thể để tái hiện lại lỗi</string>
-    <string name="presentation_batch_g_beta_sheet_before_4">Sao chép nhật ký sự cố hoặc ảnh chụp màn hình nếu có</string>
+    <string name="presentation_batch_g_beta_sheet_before_1">Tìm kiếm các vấn đề đang mở và đã đóng để tránh trùng lặp.</string>
+    <string name="presentation_batch_g_beta_sheet_before_2">Cập nhật lên phiên bản PixelPlayer mới nhất và xác nhận vấn đề vẫn xảy ra.</string>
+    <string name="presentation_batch_g_beta_sheet_before_3">Khởi động lại ứng dụng và xác nhận vấn đề vẫn tiếp diễn.</string>
+    <string name="presentation_batch_g_beta_sheet_before_4">Thử tái hiện và ghi lại các bước chính xác.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Loại vấn đề</string>
-    <string name="presentation_batch_g_beta_sheet_issue_type_bug">Lỗi (Bug)</string>
-    <string name="presentation_batch_g_beta_sheet_issue_type_feature">Đề xuất tính năng (Feature Request)</string>
-    <string name="presentation_batch_g_beta_sheet_issue_type_question">Câu hỏi / Thảo luận</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_bug">Báo cáo lỗi: Có gì đó hoạt động không đúng.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_feature">Đề xuất tính năng: Thêm tính năng mới hoặc cải tiến.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_question">Câu hỏi: Dùng Discussions nếu được bật, hoặc mở vấn đề với nhãn câu hỏi.</string>
     <string name="presentation_batch_g_beta_sheet_bug_title">Báo cáo lỗi phần mềm</string>
-    <string name="presentation_batch_g_beta_sheet_bug_summary_text">Mô tả ngắn gọn về sự cố bạn gặp phải</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary_text">Sao chép các trường này khi có gì đó hoạt động không đúng hoặc bị treo.</string>
     <string name="presentation_batch_g_beta_sheet_bug_template_title">Mẫu báo cáo lỗi</string>
     <string name="presentation_batch_g_beta_sheet_bug_summary">Tóm tắt sự cố</string>
     <string name="presentation_batch_g_beta_sheet_bug_expected">Kết quả mong đợi</string>
     <string name="presentation_batch_g_beta_sheet_bug_actual">Kết quả thực tế xảy ra</string>
-    <string name="presentation_batch_g_beta_sheet_bug_steps">Các bước tái hiện lỗi</string>
-    <string name="presentation_batch_g_beta_sheet_bug_frequency">Tần suất xảy ra</string>
-    <string name="presentation_batch_g_beta_sheet_bug_screenshot">Ảnh chụp màn hình minh họa</string>
-    <string name="presentation_batch_g_beta_sheet_bug_logs">Nhật ký hệ thống</string>
+    <string name="presentation_batch_g_beta_sheet_bug_steps">Các bước tái hiện: 1. 2. 3.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_frequency">Tần suất xảy ra? Luôn luôn / Thỉnh thoảng / Hiếm khi.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_screenshot">Ảnh chụp màn hình / video: nếu có.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_logs">Nhật ký / stack trace: nếu có.</string>
     <string name="presentation_batch_g_beta_sheet_env_title">Môi trường thiết bị</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Phiên bản ứng dụng</string>
-    <string name="presentation_batch_g_beta_sheet_env_source">Nguồn cài đặt</string>
+    <string name="presentation_batch_g_beta_sheet_env_source">Nguồn cài đặt: GitHub Release, bản dựng debug, bản dựng nightly, v.v.</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Phiên bản Android</string>
     <string name="presentation_batch_g_beta_sheet_env_device">Tên thiết bị</string>
-    <string name="presentation_batch_g_beta_sheet_env_extra">Thông tin bổ sung</string>
+    <string name="presentation_batch_g_beta_sheet_env_extra">Thông tin bổ sung: dùng thẻ SD, cài đặt đặc biệt, quyền, v.v.</string>
     <string name="presentation_batch_g_beta_sheet_feature_title">Đề xuất tính năng mới</string>
-    <string name="presentation_batch_g_beta_sheet_feature_summary">Mô tả ngắn gọn về ý tưởng</string>
-    <string name="presentation_batch_g_beta_sheet_feature_problem">Vấn đề bạn đang gặp phải</string>
-    <string name="presentation_batch_g_beta_sheet_feature_solution">Giải pháp bạn đề xuất</string>
-    <string name="presentation_batch_g_beta_sheet_feature_alternatives">Các giải pháp thay thế đã cân nhắc</string>
-    <string name="presentation_batch_g_beta_sheet_feature_scope">Phạm vi áp dụng</string>
-    <string name="presentation_batch_g_beta_sheet_feature_mockup">Hình ảnh phác thảo / Minh họa</string>
-    <string name="presentation_batch_g_beta_sheet_quality_title">Chất lượng báo cáo</string>
-    <string name="presentation_batch_g_beta_sheet_quality_summary">Báo cáo chi tiết giúp giải quyết nhanh hơn</string>
+    <string name="presentation_batch_g_beta_sheet_feature_summary">Sao chép các trường này khi bạn muốn một tính năng mới hoặc cải tiến.</string>
+    <string name="presentation_batch_g_beta_sheet_feature_problem">Mô tả vấn đề: Bạn đang cố giải quyết vấn đề gì?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_solution">Giải pháp đề xuất: Nó nên hoạt động như thế nào?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_alternatives">Các giải pháp thay thế đã cân nhắc: Có cách tiếp cận nào khác không?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_scope">Phạm vi: Những màn hình hoặc luồng nào bị ảnh hưởng?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_mockup">Ảnh mockup hoặc ảnh tham khảo nếu có.</string>
+    <string name="presentation_batch_g_beta_sheet_quality_title">Tiêu đề, quyền riêng tư và phạm vi</string>
+    <string name="presentation_batch_g_beta_sheet_quality_summary">Giúp báo cáo dễ phân loại và an toàn để chia sẻ.</string>
     <string name="presentation_batch_g_beta_sheet_title_examples_title">Ví dụ về tiêu đề rõ ràng</string>
-    <string name="presentation_batch_g_beta_sheet_title_example_1">Âm thanh bị ngắt quãng khi khóa màn hình trên Android 14</string>
-    <string name="presentation_batch_g_beta_sheet_title_example_2">Không hiển thị lời bài hát tiếng Nhật chứa ký tự kanji</string>
-    <string name="presentation_batch_g_beta_sheet_title_example_3">Thêm tùy chọn điều chỉnh tốc độ phát 1.25x</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_1">Bộ chỉnh âm: Chỉ báo bị lệch khi chuyển tab cài đặt sẵn</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_2">Tìm kiếm: Danh sách lịch sử không hiện với truy vấn trống</string>
+    <string name="presentation_batch_g_beta_sheet_title_example_3">Tính năng: Thêm tùy chọn sắp xếp danh sách phát \"Mới thêm gần đây\"</string>
     <string name="presentation_batch_g_beta_sheet_avoid_title">Những điều nên tránh</string>
     <string name="presentation_batch_g_beta_sheet_avoid_1">Tiêu đề quá chung chung như "Ứng dụng bị lỗi"</string>
-    <string name="presentation_batch_g_beta_sheet_avoid_2">Không nêu rõ phiên bản ứng dụng và thiết bị</string>
-    <string name="presentation_batch_g_beta_sheet_avoid_3">Gộp nhiều lỗi khác nhau vào một báo cáo</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_2">Nhiều vấn đề không liên quan trong cùng một báo cáo.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_3">Nhật ký hoặc ảnh chụp màn hình chưa che dữ liệu riêng tư.</string>
     <string name="presentation_batch_g_beta_sheet_privacy_title">Quyền riêng tư</string>
-    <string name="presentation_batch_g_beta_sheet_privacy_body">Không gửi thông tin cá nhân hoặc tệp nhạy cảm trong báo cáo công khai trên GitHub.</string>
+    <string name="presentation_batch_g_beta_sheet_privacy_body">Trước khi đăng nhật ký, ảnh chụp màn hình hoặc video, hãy xóa thông tin cá nhân hoặc riêng tư.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_title">Bản dựng hàng đêm (Nightly)</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_summary">Bản dựng tự động mỗi khi có thay đổi mã nguồn</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_body">Các bản dựng này được tạo trực tiếp từ nhánh phát triển chính.</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_access">Tải bản Nightly trên GitHub Actions</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_summary">Bản nightly khác bản phát hành thế nào và cần nêu những gì khi chúng gặp lỗi.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_body">Bản dựng nightly được tạo từ commit mới nhất và có thể chứa thay đổi chưa hoàn thiện, lỗi tạm thời hoặc lỗi hồi quy. Chúng mang tính thử nghiệm hơn bản phát hành chính thức.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_access">Truy cập chúng từ phần artifact của quy trình GitHub Actions trong kho lưu trữ nếu có.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Báo cáo lỗi bản Nightly</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_report_body">Vui lòng kèm theo mã băm commit (commit hash) khi báo lỗi bản Nightly.</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_report_body">Khi báo cáo vấn đề từ bản dựng nightly, hãy luôn nêu rõ vấn đề xảy ra trên bản nightly chứ không phải bản phát hành chính thức. Kèm theo ngày dựng, tên hoặc số lần chạy quy trình, hoặc commit SHA nếu có thể. Đồng thời kiểm tra xem vấn đề tương tự có xảy ra trên bản phát hành chính thức mới nhất không.</string>
     <string name="presentation_batch_g_album_sel_count">Đã chọn %1$d album</string>
     <string name="presentation_batch_g_album_sel_selected">đã chọn</string>
-    <string name="presentation_batch_g_album_sel_queue_hint">Phát hoặc đưa các album đã chọn vào hàng đợi.</string>
-    <string name="presentation_batch_g_album_sel_limit">Đã đạt giới hạn chọn tối đa %1$d album</string>
-    <string name="presentation_batch_g_app_tagline">Tự do thưởng thức âm nhạc theo cách của bạn</string>
+    <string name="presentation_batch_g_album_sel_queue_hint">Xếp hàng + phát sẽ giữ đúng thứ tự bạn đã chọn.</string>
+    <string name="presentation_batch_g_album_sel_limit">Giới hạn: %1$d album mỗi lần chọn.</string>
+    <string name="presentation_batch_g_app_tagline">Trình phát nhạc</string>
     <string name="sidebar_edit_shortcuts">Chỉnh sửa lối tắt thanh bên</string>
-    <string name="sidebar_shortcuts_dialog_title">Tùy biến lối tắt</string>
+    <string name="sidebar_shortcuts_dialog_title">Lối tắt thanh bên</string>
     <string name="sidebar_open">Mở thanh bên</string>
     <string name="presentation_batch_g_brick_high">Điểm cao: %1$d</string>
     <string name="presentation_batch_g_brick_cd_close">Đóng trò chơi</string>
@@ -344,13 +344,13 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_brick_try_again">Thử lại</string>
     <string name="presentation_batch_g_brick_next_level">Màn tiếp theo</string>
     <string name="presentation_batch_g_brick_restart">Chơi lại từ đầu</string>
-    <string name="presentation_batch_g_brick_tap_relaunch">Chạm để phóng bóng</string>
+    <string name="presentation_batch_g_brick_tap_relaunch">Chạm để chơi lại</string>
     <string name="presentation_batch_g_brick_play_random">Phát nhạc ngẫu nhiên khi chơi</string>
-    <string name="presentation_batch_g_brick_title">Pixel Bricks</string>
+    <string name="presentation_batch_g_brick_title">Đập gạch</string>
     <string name="presentation_batch_g_brick_high_score">KỶ LỤC  %1$d</string>
     <string name="presentation_batch_g_brick_play">Chơi ngay</string>
     <string name="presentation_batch_g_brick_drag_paddle">Kéo thanh đỡ để di chuyển</string>
-    <string name="presentation_batch_g_backup_restore_modules">Các mục khôi phục</string>
+    <string name="presentation_batch_g_backup_restore_modules">Khôi phục mô-đun</string>
     <string name="presentation_batch_g_backup_restoring">Đang khôi phục dữ liệu…</string>
     <string name="presentation_batch_g_backup_restore_selected">Khôi phục các mục đã chọn</string>
     <string name="presentation_batch_g_backup_details">Chi tiết bản sao lưu</string>
@@ -358,9 +358,9 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_backup_app_version">Phiên bản ứng dụng</string>
     <string name="presentation_batch_g_backup_schema">Cấu trúc (Schema)</string>
     <string name="presentation_batch_g_backup_device">Thiết bị</string>
-    <string name="presentation_batch_g_backup_unknown">Chưa có thông tin</string>
+    <string name="presentation_batch_g_backup_unknown">Không rõ</string>
     <string name="presentation_batch_g_backup_modules_selected">Đã chọn %1$d trên %2$d mục</string>
-    <string name="presentation_batch_g_backup_transfer_progress">Tiến độ truyền dữ liệu</string>
+    <string name="presentation_batch_g_backup_transfer_progress">Đang truyền dữ liệu…</string>
     <string name="presentation_batch_g_backup_cd_select_all">Chọn tất cả</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">Bỏ chọn tất cả</string>
     <string name="presentation_batch_g_backup_entries_will_replace">%1$d mục · Sẽ thay thế dữ liệu hiện có</string>
@@ -374,5 +374,134 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_changelog_sec_security_privacy">Bảo mật &amp; Quyền riêng tư</string>
     <string name="presentation_batch_g_changelog_sec_whats_new">Có gì mới</string>
     <string name="presentation_batch_g_changelog_sec_improvements">Cải tiến &amp; Tối ưu</string>
-    <string name="presentation_batch_g_changelog_sec_under_the_hood">Nâng cấp hệ thống bên dưới</string>
+    <string name="presentation_batch_g_changelog_sec_under_the_hood">Thay đổi kỹ thuật</string>
+    <string name="selection_select_between">Chọn tất cả giữa các bài hát đã chọn</string>
+    <string-array name="presentation_batch_g_changelog_060_whats_new">
+        <item>Phát gần đây và khôi phục hàng đợi được lưu giữ giúp phiên nghe của bạn luôn sẵn sàng.</item>
+        <item>Đã có Sao lưu &amp; Khôi phục v3 và các công cụ quản lý tài khoản.</item>
+        <item>Lời bài hát thông minh hơn với tùy chọn tìm kiếm thủ công và cải tiến lưu trữ.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_improvements">
+        <item>Tối ưu hiệu năng lớn cho khởi động, thư viện, hàng đợi và tương tác trình phát.</item>
+        <item>Điều hướng và tìm kiếm ổn định hơn với cơ chế xử lý tuyến an toàn hơn.</item>
+        <item>Cải thiện tương thích phát âm thanh với nhiều thiết bị và định dạng hơn.</item>
+        <item>Mở rộng thao tác chọn nhiều cho bài hát, album và danh sách phát.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_060_fixes">
+        <item>Hành vi hàng đợi và phát ngẫu nhiên giờ ổn định và dễ đoán hơn.</item>
+        <item>Đã sửa lỗi Hẹn giờ ngủ, điều hướng tab Tệp và lỗi sập ứng dụng liên quan đến nghệ sĩ album.</item>
+        <item>Cải thiện tải tiện ích và độ ổn định dịch vụ để giảm tình trạng quá nhiệt/tiêu tốn bộ nhớ.</item>
+        <item>Sửa các lỗi chung và tinh chỉnh giao diện toàn ứng dụng.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_highlights">
+        <item>Cập nhật giao diện Material 3 Expressive</item>
+        <item>Bộ chỉnh âm 10 dải &amp; Hiệu ứng</item>
+        <item>Quy trình đồng bộ thư viện mới</item>
+        <item>Nhập/Xuất danh sách phát M3U</item>
+        <item>Tích hợp ảnh nghệ sĩ Deezer</item>
+        <item>Ảnh bìa danh sách phát tùy chỉnh</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_improvements">
+        <item>Tái cấu trúc kiến trúc cài đặt</item>
+        <item>Hiệu ứng chuyển động cho hàng đợi &amp; trình phát</item>
+        <item>Baseline Profiles &amp; Hiệu năng</item>
+        <item>Hệ thống lời bài hát tốt hơn với độ lệch đồng bộ</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_050_fixes">
+        <item>Độ ổn định bảng trình phát</item>
+        <item>Sửa lỗi chung &amp; Dọn dẹp</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_040_highlights">
+        <item>Thiết kế lại điều hướng quy mô lớn</item>
+        <item>Trình quản lý tệp mới để chọn thư mục nguồn</item>
+        <item>Tiếp tục liền mạch giữa các thiết bị từ xa</item>
+        <item>Chuyển bài liền mạch không khoảng lặng</item>
+        <item>Điều khiển chuyển âm mượt (crossfade)</item>
+        <item>Tính năng Chuyển tiếp tùy chỉnh mới (chỉ cho danh sách phát)</item>
+        <item>Tiếp tục phát sau khi đóng ứng dụng</item>
+        <item>Tối ưu giao diện</item>
+        <item>Cải tiến tính năng thống kê</item>
+        <item>Thiết kế lại điều khiển hàng đợi với nhiều tính năng hơn</item>
+        <item>Cải thiện hỗ trợ nhiều loại tệp hơn cho phát nhạc và chỉnh sửa siêu dữ liệu</item>
+        <item>Cải thiện trình quản lý quyền</item>
+        <item>Sửa các lỗi nhỏ</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_whats_new">
+        <item>Giới thiệu trung tâm thống kê nghe nhạc phong phú hơn với thông tin chi tiết sâu hơn về các phiên nghe.</item>
+        <item>Ra mắt trình phát nhanh nổi để mở và xem trước tệp cục bộ ngay lập tức.</item>
+        <item>Thêm tab thư mục với trình điều hướng dạng cây và chế độ xem sẵn sàng cho danh sách phát.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_improvements">
+        <item>Tinh chỉnh giao diện Material 3 tổng thể để có trải nghiệm gọn gàng và thống nhất hơn.</item>
+        <item>Chỉnh sửa siêu dữ liệu giờ hỗ trợ thay đổi ảnh bìa.</item>
+        <item>Làm mượt hiệu ứng và chuyển cảnh trong toàn ứng dụng để điều hướng trơn tru hơn.</item>
+        <item>Cải thiện bố cục màn hình nghệ sĩ với nhiều chi tiết và tinh tế hơn.</item>
+        <item>Nâng cấp tạo DailyMix và YourMix với lựa chọn thông minh và đa dạng hơn.</item>
+        <item>Cải thiện độ liên quan và cách hiển thị kết quả tìm kiếm để khám phá nhanh hơn.</item>
+        <item>Mở rộng hỗ trợ nhiều định dạng tệp âm thanh hơn.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_030_fixes">
+        <item>Khắc phục các lỗi bất thường siêu dữ liệu để thông tin bài hát luôn chính xác ở mọi nơi.</item>
+        <item>Khôi phục lối tắt thông báo để quay lại phát nhạc một cách đáng tin cậy.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_added">
+        <item>Nhật ký thay đổi trong ứng dụng để cập nhật các tính năng mới nhất.</item>
+        <item>Hỗ trợ tệp .LRC cả nhúng và bên ngoài.</item>
+        <item>Hỗ trợ lời bài hát ngoại tuyến.</item>
+        <item>Lời bài hát đồng bộ (khớp với bài hát).</item>
+        <item>Màn hình mới để xem toàn bộ hàng đợi.</item>
+        <item>Sắp xếp lại và xóa bài hát khỏi hàng đợi.</item>
+        <item>Cử chỉ trình phát thu nhỏ (vuốt xuống để đóng).</item>
+        <item>Thêm nhiều hiệu ứng chuyển động Material.</item>
+        <item>Cài đặt mới để tùy chỉnh giao diện và cảm giác.</item>
+        <item>Cài đặt mới để xóa bộ nhớ đệm.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_changed">
+        <item>Thiết kế lại hoàn toàn giao diện người dùng.</item>
+        <item>Thiết kế lại hoàn toàn trình phát.</item>
+        <item>Cải thiện hiệu năng trong thư viện.</item>
+        <item>Cải thiện tốc độ khởi động ứng dụng.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_020_fixed">
+        <item>Sửa nhiều lỗi trong trình chỉnh sửa thẻ.</item>
+        <item>Sửa lỗi thông báo phát nhạc không biến mất.</item>
+        <item>Sửa một số lỗi khiến ứng dụng bị thoát đột ngột.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_whats_new">
+        <item>Bản phát hành FOSS công khai đầu tiên của PixelPlayer.</item>
+        <item>Bao gồm phát cục bộ, danh sách phát, yêu thích, lời bài hát, thống kê nghe nhạc, giao diện Material 3 động, tiện ích và sao lưu/khôi phục.</item>
+        <item>Giữ hỗ trợ Navidrome/Subsonic tự lưu trữ và Jellyfin, cùng tùy chọn tra cứu lời bài hát LRCLIB và ảnh nghệ sĩ Deezer.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_improvements">
+        <item>Loại bỏ các phụ thuộc thời gian chạy Telegram, NetEase, QQ Music, Google Drive, Gemini, Cast, Wear OS, thanh toán Play Store, Firebase, Crashlytics và Google Play Services.</item>
+        <item>Loại bỏ scrobbling công khai Last.fm và ListenBrainz; báo cáo Navidrome/Subsonic tự lưu trữ vẫn chỉ giới hạn trên máy chủ của chính người dùng.</item>
+        <item>Loại bỏ bản dịch đi kèm và trình chọn ngôn ngữ trong ứng dụng cho bản phát hành FOSS đầu tiên này; tài nguyên tiếng Anh được phát hành trước.</item>
+        <item>Loại bỏ các luồng phát hành phụ thuộc vào tệp ký cục bộ/riêng tư, giá trị ký giả hoặc giả định chỉ dành cho cửa hàng ứng dụng.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_fixes">
+        <item>Thêm siêu dữ liệu F-Droid, siêu dữ liệu cửa hàng Fastlane, ghi chú quyền riêng tư, ghi chú bảo mật, tài liệu phụ thuộc/giấy phép và hướng dẫn cho người đóng góp.</item>
+        <item>Bản dựng phát hành vẫn không được ký khi thiếu khóa ký cục bộ.</item>
+        <item>Thêm pixelplayer.disableReleaseSigning=true để tạo bản dựng xác minh không ký một cách nhất quán.</item>
+        <item>Ghi lại tài liệu về nguồn gốc giấy phép tài nguyên và phụ thuộc, bao gồm các thành phần Maven gốc/nhị phân và phụ thuộc JitPack.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_070_added">
+        <item>Phát trực tuyến đám mây qua loopback giờ yêu cầu mã thông báo cho từng phiên.</item>
+        <item>Khôi phục sao lưu bỏ qua các khóa tùy chọn do trình xử lý mô-đun chuyên dụng quản lý.</item>
+        <item>Siết chặt ghi nhật ký bản phát hành để tiêu đề yêu cầu HTTP và nhật ký Android thô không vượt qua bộ lọc Timber của bản phát hành.</item>
+        <item>Cũng bao gồm lưu giữ danh sách phát thông minh, quét bài hát trùng lặp, điều khiển tốc độ phát, thông báo lỗi phát/đồng bộ rõ ràng hơn và cải thiện trợ năng.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_whats_new">
+        <item>Tinh chỉnh thiết kế Material 3 Expressive: sơ đồ chuyển động mới, thanh tiến độ dạng sóng và hiệu ứng biến đổi hình dạng trong toàn ứng dụng.</item>
+        <item>Máy chủ Jellyfin qua HTTP thường giờ được cho phép đối với máy chủ VPN và mạng cục bộ.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_improvements">
+        <item>Ứng dụng nhỏ hơn: quy tắc thu gọn mã tinh gọn hơn giảm khoảng 1,5 MB dung lượng cài đặt.</item>
+        <item>Khởi động nhanh và mượt hơn: Baseline Profiles được tạo lại từ đầu để khớp với giao diện và luồng mã mới.</item>
+        <item>Danh sách, bảng và bộ chỉnh âm mượt hơn nhờ tối ưu hiệu năng Compose trên diện rộng.</item>
+    </string-array>
+    <string-array name="presentation_batch_g_changelog_v020_under_the_hood">
+        <item>Phát nhạc đám mây đáng tin cậy hơn: các yêu cầu Navidrome/Jellyfin bị hủy không còn bị báo nhầm là lỗi mạng khi chuyển bài nhanh.</item>
+        <item>Sự kiện sao lưu, khôi phục và thiết lập không còn bị mất khi xoay màn hình.</item>
+        <item>Dọn dẹp tổng thể: loại bỏ mã không dùng, chuyển đổi API lỗi thời và cập nhật phụ thuộc.</item>
+    </string-array>
 </resources>

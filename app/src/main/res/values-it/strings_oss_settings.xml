@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Tocca un brano</string>
+    <string name="setcat_song_tap_action_description">Cosa succede toccando un brano in un elenco mentre un altro brano è in riproduzione o in pausa.</string>
+    <string name="setcat_song_tap_action_play_now">Riproduci subito</string>
+    <string name="setcat_song_tap_action_play_now_description">Sostituisce la coda e riproduce subito il brano.</string>
+    <string name="setcat_song_tap_action_ask">Chiedimi</string>
+    <string name="setcat_song_tap_action_ask_description">Mostra le tre scelte ogni volta che tocchi un brano.</string>
+    <string name="mix_exclude_song">Escludi dal mix</string>
+    <string name="mix_include_song">Includi nel mix</string>
+    <string name="mix_exclude_album">Escludi album dal mix</string>
+    <string name="mix_include_album">Includi album nel mix</string>
+    <string name="tile_play_music">Riproduci musica</string>
+    <string name="setcat_bluetooth_autoplay_title">Riproduzione automatica Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Avvia la riproduzione musicale quando si collega un dispositivo audio Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Azione di riproduzione automatica Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Cosa riprodurre alla connessione</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Riprendi l\'ultima coda</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Riproduci tutti i brani in ordine casuale</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist non disponibile (riprende l\'ultima coda)</string>
+    <string name="setcat_qs_tile_section">Riquadro Impostazioni rapide</string>
+    <string name="setcat_qs_tile_source_title">Cosa avvia il riquadro Riproduci musica</string>
+    <string name="setcat_qs_tile_hint">Aggiungi il riquadro \"Riproduci musica\" dal menu di modifica delle Impostazioni rapide. Toccalo per riprodurre, toccalo di nuovo per mettere in pausa.</string>
+</resources>

@@ -29,7 +29,7 @@
     <string name="settings_category_developer_subtitle">Experimentální funkce a ladění</string>
     <string name="settings_category_equalizer_title">Ekvalizér</string>
     <string name="settings_category_equalizer_subtitle">Úprava zvukových frekvencí a předvoleb</string>
-    <string name="settings_category_device_capabilities_title">Možnosti zařízení</string>
+    <string name="settings_category_device_capabilities_title">Schopnosti zařízení</string>
     <string name="settings_category_device_capabilities_subtitle">Parametry zvuku, kodeky a dekodéry</string>
     <string name="settings_category_about_title">O aplikaci</string>
     <string name="settings_category_about_subtitle">Informace o aplikaci, verze a poděkování</string>
@@ -81,7 +81,7 @@
     <string name="setcat_reset_imported_lyrics_title">Odstranit importované texty skladeb</string>
     <string name="setcat_reset_imported_lyrics_subtitle">Odstraní všechny importované texty skladeb z databáze.</string>
     <string name="setcat_lyrics_title">Texty skladeb</string>
-    <string name="setcat_lyrics_subtitle">Velikost a rozostření textu a zdroje</string>
+    <string name="setcat_lyrics_subtitle">Velikost textu, rozostření a zdroje textů</string>
     <string name="setcat_lyrics_readability_section">Čitelnost a animace</string>
     <string name="setcat_lyrics_font_size_title">Velikost textu skladby</string>
     <string name="setcat_lyrics_font_size_subtitle">Velikost písma u synchronizovaného i prostého textu</string>
@@ -106,7 +106,7 @@
     <string name="setcat_theme_dark">Tmavý motiv</string>
     <string name="setcat_theme_follow_system">Podle systému</string>
     <string name="setcat_smooth_corners_title">Plynule zaoblené rohy</string>
-    <string name="setcat_smooth_corners_subtitle">Použije složitější tvar rohů. Na méně výkonných zařízeních může zpomalit zobrazení.</string>
+    <string name="setcat_smooth_corners_subtitle">Použije složitěji tvarované rohy, které zlepšují vzhled, ale na méně výkonných zařízeních mohou ovlivnit výkon.</string>
     <string name="setcat_show_scrollbar_title">Zobrazit posuvník</string>
     <string name="setcat_show_scrollbar_subtitle">Zobrazí po straně seznamu posuvník pro rychlejší procházení.</string>
     <string name="setcat_now_playing">Právě se přehrává</string>
@@ -282,8 +282,8 @@
     <string name="dialog_rebuild_database_title">Sestavit databázi znovu?</string>
     <string name="dialog_rebuild_database_message">Místní soubory se načtou znovu z MediaStore. Jejich importované texty, označení oblíbených a vlastní metadata se odstraní. Skladby z Navidrome a Jellyfinu zůstanou zachovány. Tuto akci nelze vrátit zpět.</string>
     <string name="rebuild">Sestavit znovu</string>
-    <string name="sync_indicator_rebuilding">Obnovování databáze</string>
-    <string name="toast_rebuilding_database">Obnovování databáze…</string>
+    <string name="sync_indicator_rebuilding">Sestavování databáze</string>
+    <string name="toast_rebuilding_database">Sestavování databáze…</string>
     <string name="dialog_regenerate_daily_mix_title">Vytvořit nový denní mix?</string>
     <string name="dialog_regenerate_daily_mix_body">Aktuální mix se nahradí novým mixem podle toho, co jste v poslední době poslouchali.</string>
     <string name="toast_daily_mix_regeneration_started">Spuštěno vytváření nového denního mixu</string>
@@ -293,7 +293,7 @@
     <string name="setcat_regenerate_daily_mix_action">Vytvořit nový denní mix</string>
     <string name="setcat_regenerate_stats_action">Přepočítat statistiky</string>
     <string name="setcat_force_palette_empty">Nenašly se žádné skladby s obalem alba.</string>
-    <string name="setcat_force_palette_subtitle">Vytvořte znovu všechny varianty palet uložené v mezipaměti, nebo vyberte jen jednu k obnovení.</string>
+    <string name="setcat_force_palette_subtitle">Znovu vytvořte všechny varianty palet pro každý obal alba uložené v mezipaměti, nebo vyberte jen jeden obal k obnovení.</string>
     <string name="setcat_regenerate_all">Vytvořit vše znovu</string>
     <string name="setcat_regenerating">Obnovování…</string>
     <string name="setcat_choose_song">Vybrat skladbu</string>
@@ -354,7 +354,7 @@
     <string name="updates_action_switch">Jak změnit kanál</string>
     <string name="updates_action_dismiss">Zavřít</string>
     <string name="updates_switch_dialog_title">Je nutná přeinstalace</string>
-    <string name="updates_switch_dialog_body">Tento APK nemůže aktualizovat nainstalovanou aplikaci. Před odinstalováním vytvoř a zkontroluj zálohu.</string>
+    <string name="updates_switch_dialog_body">Tento APK nemůže aktualizovat nainstalovanou aplikaci. Před změnou sestavení si vytvořte zálohu. Odinstalujte až po zkontrolování zálohy.</string>
     <string name="updates_switch_step_backup">1. Vytvořte zálohu a uložte ji mimo aplikaci.</string>
     <string name="updates_switch_step_download">2. Stáhněte soubor APK verze %1$s.</string>
     <string name="updates_switch_action_backup">Zálohovat</string>
@@ -365,4 +365,11 @@
     <string name="updates_notification_text">PixelPlayer %1$s je připraven k instalaci.</string>
     <string name="updates_notification_confirm_title">Dokončete aktualizaci PixelPlayer</string>
     <string name="updates_notification_confirm_text">Klepnutím potvrďte instalaci.</string>
+    <string name="setcat_lyrics_font_size_value">%1$.0f sp</string>
+    <string name="setcat_theme_preset_amoled">AMOLED</string>
+    <string name="setcat_gain_mode_album">Album</string>
+    <string name="playback_speed_value">%1$s×</string>
+    <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="backup_warning_payload_too_large">Velikost dat je %1$dMB, proto se ověření náhledu přeskočilo, aby nedošlo k vyčerpání paměti.</string>
+    <string name="backup_warning_legacy_schema">Toto je starší záloha (v%1$d). Některé nové moduly nemusí být dostupné.</string>
 </resources>

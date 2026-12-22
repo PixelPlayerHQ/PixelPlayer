@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Lirik</string>
+    <string name="widget_lyrics_desc">Baris lirik saat ini dan baris berikutnya, dengan putar/jeda</string>
+    <string name="widget_lyrics_idle">Putar lagu untuk melihat liriknya di sini</string>
+    <string name="widget_lyrics_none">Tidak ada lirik untuk lagu ini</string>
+    <string name="widget_lyrics_preview_line">Baris yang sedang Anda dengar</string>
+    <string name="widget_lyrics_preview_next_line">dan baris berikutnya</string>
+    <string name="widget_pill_label">Pil sedang diputar</string>
+    <string name="widget_pill_wide_label">Pil sedang diputar (lebar)</string>
+    <string name="widget_pill_desc">Sampul album, judul, dan tombol putar dalam pil</string>
+    <string name="widget_pill_wide_desc">Sampul album, judul, artis, dan tombol putar dalam pil lebar</string>
+</resources>

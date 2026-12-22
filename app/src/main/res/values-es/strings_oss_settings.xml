@@ -7,9 +7,19 @@
     <string name="setcat_bluetooth_autoplay_source_title">Qué reproducir al conectar Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">Qué reproducir al conectar</string>
     <string name="setcat_bluetooth_autoplay_source_last">Reanudar la última cola</string>
-    <string name="setcat_bluetooth_autoplay_source_shuffle">Mezclar todas las canciones</string>
-    <string name="setcat_bluetooth_autoplay_source_missing">Playlist no disponible (reanuda la última cola)</string>
-    <string name="setcat_qs_tile_section">Tile de Ajustes rápidos</string>
-    <string name="setcat_qs_tile_source_title">Qué reproduce el tile \"Reproducir música\"</string>
-    <string name="setcat_qs_tile_hint">Añade el tile \"Reproducir música\" desde el menú de edición de Ajustes rápidos. Tócalo para reproducir y vuelve a tocarlo para pausar.</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Reproducir todas las canciones en aleatorio</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Lista no disponible (reanuda la última cola)</string>
+    <string name="setcat_qs_tile_section">Mosaico de Ajustes rápidos</string>
+    <string name="setcat_qs_tile_source_title">Qué reproduce el mosaico \"Reproducir música\"</string>
+    <string name="setcat_qs_tile_hint">Añade el mosaico \"Reproducir música\" desde el menú de edición de Ajustes rápidos. Tócalo para reproducir y vuelve a tocarlo para pausar.</string>
+    <string name="setcat_song_tap_action_title">Al tocar una canción</string>
+    <string name="setcat_song_tap_action_description">Qué ocurre al tocar una canción de una lista mientras otra está sonando o en pausa.</string>
+    <string name="setcat_song_tap_action_play_now">Reproducir ahora</string>
+    <string name="setcat_song_tap_action_play_now_description">Sustituye la cola y reproduce la canción de inmediato.</string>
+    <string name="setcat_song_tap_action_ask">Pregúntame</string>
+    <string name="setcat_song_tap_action_ask_description">Muestra las tres opciones cada vez que tocas una canción.</string>
+    <string name="mix_exclude_song">Excluir del Mix</string>
+    <string name="mix_include_song">Incluir en el Mix</string>
+    <string name="mix_exclude_album">Excluir álbum del Mix</string>
+    <string name="mix_include_album">Incluir álbum en el Mix</string>
 </resources>

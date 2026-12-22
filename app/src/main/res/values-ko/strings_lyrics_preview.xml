@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">미리보기</string>
+    <string name="settings_lyrics_preview_title">실시간 미리보기</string>
+    <string name="settings_lyrics_preview_subtitle">가사를 조정하면서 어떻게 보이는지 확인하세요.</string>
+    <string name="settings_lyrics_preview_ambient_label">다음 줄</string>
+    <string name="settings_lyrics_preview_focused_label">현재 줄</string>
+    <string name="settings_lyrics_preview_ambient">곡의 순간을 기다리는 잔잔한 줄</string>
+    <string name="settings_lyrics_preview_focused">음악에 맞춰 단어가 빛납니다</string>
+</resources>

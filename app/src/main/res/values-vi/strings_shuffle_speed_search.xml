@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Chế độ xáo trộn</string>
+    <string name="shuffle_mode_current_queue">Hàng đợi hiện tại</string>
+    <string name="shuffle_mode_library">Toàn bộ thư viện</string>
+    <string name="shuffle_mode_current_queue_description">Xáo trộn các bài hát trong hàng đợi hiện tại. Bài đang phát sẽ được chuyển lên đầu.</string>
+    <string name="shuffle_mode_library_description">Tiếp tục phát bài này, sau đó xáo trộn toàn bộ thư viện nhạc của bạn.</string>
+    <string name="shuffle_mode_search_description">Chọn xáo trộn hàng đợi hiện tại hoặc toàn bộ thư viện nhạc</string>
+    <string name="shuffle_mode_note">Áp dụng trong lần tiếp theo bạn bật xáo trộn.</string>
+    <string name="shuffle_mode_library_queue_name">Tất cả bài hát</string>
+    <string name="shuffle_mode_preview">Xem cách hoạt động</string>
+    <string name="shuffle_mode_before">Thứ tự ban đầu</string>
+    <string name="shuffle_mode_after">Sau khi xáo trộn</string>
+    <string name="shuffle_mode_keeps_playing">Bài hiện tại vẫn tiếp tục phát</string>
+    <string name="shuffle_mode_replay">Phát lại ví dụ</string>
+    <string name="shuffle_mode_library_preview_description">Hàng đợi sẽ trở thành toàn bộ thư viện của bạn. Bài đang phát được chuyển lên đầu, các bài còn lại phát theo thứ tự ngẫu nhiên.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Bài đang phát được chuyển lên đầu. Các bài khác trong hàng đợi phát theo thứ tự ngẫu nhiên.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="other">Hàng đợi của bạn có %1$d bài hát. Phần còn lại của thư viện không nằm trong đó.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="other">Vẫn %1$d bài hát đó, thứ tự mới, ngay sau bài đang phát.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="other">Tất cả %1$d bài hát được xáo trộn cùng nhau, ngay sau bài đang phát.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Đang áp dụng %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Chỉ hàng đợi của bạn được xáo trộn. Bài đang phát được chuyển lên đầu.</string>
+    <string name="shuffle_mode_preview_apply_library">Toàn bộ thư viện được thêm vào hàng đợi và bài đang phát được chuyển lên đầu.</string>
+    <string name="playback_speed_current_song_only">Chỉ bài này</string>
+    <string name="playback_speed_current_song_only_description">Các bài khác phát ở tốc độ thường ngày của bạn.</string>
+    <string name="search_continuous_playback">Phát liên tục từ tìm kiếm</string>
+    <string name="search_continuous_playback_description">Khi phát một kết quả tìm kiếm, phát tiếp phần còn lại của thư viện sau các bài phù hợp.</string>
+    <string name="search_continuous_playback_unavailable">Không thể tải phần còn lại của thư viện. Chỉ đang phát các kết quả tìm kiếm.</string>
+</resources>

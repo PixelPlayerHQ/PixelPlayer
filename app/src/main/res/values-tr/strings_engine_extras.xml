@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Sessizliği atla</string>
+    <string name="engine_skip_silence_subtitle">Şarkıların başındaki, sonundaki ve ortasındaki sessiz bölümleri atlar. 32 bit float veya bit-perfect çıkışta uygulanmaz.</string>
+    <string name="engine_playback_extras_section">Oynatma ek özellikleri</string>
+    <string name="engine_rhythm_haptics_title">Ritim titreşimi</string>
+    <string name="engine_rhythm_haptics_subtitle">Telefonunuz müzikle birlikte titrer.</string>
+    <string name="engine_rhythm_haptics_unsupported">Bu cihaz müzikle birlikte titreyemez.</string>
+    <string name="engine_loudness_analysis_title">Etiketlenmemiş şarkıların ses yüksekliğini analiz et</string>
+    <string name="engine_loudness_analysis_subtitle">Telefonunuz şarjdayken ReplayGain etiketi olmayan şarkıları ölçer; böylece ReplayGain bunları da dengeler.</string>
+    <string name="engine_loudness_scan_now_title">Şimdi analiz et</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">%1$d şarkı ölçüldü. Şarj cihazını beklemek yerine kalanları şimdi analiz edin.</item>
+        <item quantity="other">%1$d şarkı ölçüldü. Şarj cihazını beklemek yerine kalanları şimdi analiz edin.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Ses yüksekliği analiz ediliyor…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">%2$d şarkıdan %1$d tanesi denetlendi</item>
+        <item quantity="other">%2$d şarkıdan %1$d tanesi denetlendi</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Ses yüksekliği analizi başlatıldı</string>
+    <string name="engine_ab_loop_title">A-B tekrarı</string>
+    <string name="engine_ab_loop_set_a">A\'yı ayarla</string>
+    <string name="engine_ab_loop_set_b">B\'yi ayarla</string>
+    <string name="engine_ab_loop_clear">Temizle</string>
+    <string name="engine_ab_loop_idle">A\'yı bölümün başladığı yere, ardından B\'yi bittiği yere ayarlayın. Siz temizleyene ya da şarkı değişene kadar tekrarlanır.</string>
+    <string name="engine_ab_loop_a_only">A %1$s konumunda. Şimdi B\'yi ayarlayın.</string>
+    <string name="engine_ab_loop_active">%1$s ile %2$s arası tekrarlanıyor</string>
+    <string name="engine_ab_loop_b_too_close">B, A\'dan en az yarım saniye sonra olmalıdır.</string>
+    <string name="engine_ab_loop_long_press_label">A-B tekrar noktası ayarla</string>
+</resources>

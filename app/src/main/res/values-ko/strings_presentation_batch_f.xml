@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="presentation_batch_f_accuracy_current">현재</string>
-    <string name="presentation_batch_f_accuracy_more_accurate">정확함</string>
+    <string name="presentation_batch_f_accuracy_more_accurate">더 정확함</string>
     <string name="presentation_batch_f_accuracy_summary_balanced">%1$d • 균형</string>
     <string name="presentation_batch_f_accuracy_summary_current">0 • 현재</string>
     <string name="presentation_batch_f_accuracy_summary_precise">%1$d • 정밀함</string>
@@ -46,7 +46,7 @@
     <string name="presentation_batch_f_exp_blur_strength_value">%1$.1fx</string>
     <string name="presentation_batch_f_exp_close_threshold_subtitle">플레이스홀더가 다시 나타나기 위해 얼마나 접혀야 하는지 설정합니다.</string>
     <string name="presentation_batch_f_exp_close_threshold_title">닫기 임계값</string>
-    <string name="presentation_batch_f_exp_content_appears_at">콘텐츠가 %1$d%% 확장에서 나타남</string>
+    <string name="presentation_batch_f_exp_content_appears_at">콘텐츠가 %1$d%% 확장 시 나타남</string>
     <string name="presentation_batch_f_exp_delay_all_active_hint">모든 지연된 구성 요소가 활성화되었습니다. 각 부분을 사용자 지정하려면 \"모두 지연\"을 비활성화하세요.</string>
     <string name="presentation_batch_f_exp_delay_everything_subtitle">시트 배경이 완전히 확장될 때까지 전체 플레이어 콘텐츠를 보류합니다.</string>
     <string name="presentation_batch_f_exp_delay_everything_title">모두 지연</string>
@@ -55,9 +55,9 @@
     <string name="presentation_batch_f_exp_drag_release_title">드래그 해제</string>
     <string name="presentation_batch_f_exp_expand_threshold_subtitle">지연된 구성 요소가 표시되기 위해 시트가 얼마나 확장되어야 하는지 설정합니다.</string>
     <string name="presentation_batch_f_exp_expand_threshold_title">확장 임계값</string>
-    <string name="presentation_batch_f_exp_lyric_blur_subtitle">비활성 가사에 피사체 심도 블러를 적용합니다.</string>
+    <string name="presentation_batch_f_exp_lyric_blur_subtitle">비활성 가사에 피사계 심도 블러를 적용합니다.</string>
     <string name="presentation_batch_f_exp_lyric_blur_title">가사 블러 효과</string>
-    <string name="presentation_batch_f_exp_placeholders_after_collapse">접힘 %1$d%% 이후 플레이스홀더 나타남</string>
+    <string name="presentation_batch_f_exp_placeholders_after_collapse">%1$d%% 접힘 후 플레이스홀더 나타남</string>
     <string name="presentation_batch_f_exp_playback_controls_subtitle">재생/일시정지, 탐색 및 즐겨찾기 컨트롤을 지연합니다.</string>
     <string name="presentation_batch_f_exp_playback_controls_title">재생 컨트롤</string>
     <string name="presentation_batch_f_exp_player_ui_tweaks_section">플레이어 UI 로딩 최적화</string>
@@ -73,7 +73,7 @@
     <string name="presentation_batch_f_exp_threshold_title">임계값</string>
     <string name="presentation_batch_f_exp_transparent_placeholders_subtitle">플레이스홀더가 레이아웃 공간은 유지하지만 보이지 않게 됩니다.</string>
     <string name="presentation_batch_f_exp_transparent_placeholders_title">플레이스홀더 투명화</string>
-    <string name="presentation_batch_f_exp_trigger_mode_locked">트리거 모드를 해제하려면 지연된 구성 요소를 하나 이상 활성화하세요.</string>
+    <string name="presentation_batch_f_exp_trigger_mode_locked">트리거 모드의 잠금을 해제하려면 지연된 구성 요소를 하나 이상 활성화하세요.</string>
     <string name="presentation_batch_f_exp_trigger_mode_unlocked">한 가지 모드를 선택하세요. 임계값 모드는 슬라이더를 사용하고, 드래그 해제 모드는 시트 제스처를 놓을 때까지 기다립니다.</string>
     <string name="presentation_batch_f_exp_use_placeholders_subtitle">구성 요소가 확장을 기다리는 동안 가벼운 플레이스홀더를 렌더링하여 레이아웃을 안정적으로 유지합니다.</string>
     <string name="presentation_batch_f_exp_use_placeholders_title">지연된 항목에 플레이스홀더 사용</string>
@@ -88,7 +88,7 @@
     <string name="presentation_batch_f_palette_label_tonal_spot">Tonal Spot</string>
     <string name="presentation_batch_f_palette_label_vibrant">Vibrant</string>
     <string name="presentation_batch_f_palette_style_expressive_desc">대담한 색조 변화와 대비.</string>
-    <string name="presentation_batch_f_palette_style_fruit_salad_desc">장난스러운 회전 강조색.</string>
+    <string name="presentation_batch_f_palette_style_fruit_salad_desc">장난스럽게 회전된 강조색.</string>
     <string name="presentation_batch_f_palette_style_heading">팔레트 스타일</string>
     <string name="presentation_batch_f_palette_style_subtitle">플레이어 UI에 사용할 앨범 색상을 선택하세요.</string>
     <string name="presentation_batch_f_palette_style_tonal_spot_desc">균형 잡히고 차분함.</string>
@@ -106,7 +106,7 @@
     <string name="presentation_batch_f_remove">제거</string>
     <string name="presentation_batch_f_rotation">회전</string>
     <string name="presentation_batch_f_save">저장</string>
-    <string name="presentation_batch_f_scale">비율</string>
+    <string name="presentation_batch_f_scale">크기</string>
     <string name="presentation_batch_f_shape_parameters">모양 매개변수</string>
     <string name="presentation_batch_f_shape_style">모양 스타일</string>
     <string name="presentation_batch_f_sides">변의 수</string>
@@ -114,11 +114,11 @@
     <string name="presentation_batch_f_smart_rule_forgotten_favorites_subtitle">한동안 재생하지 않은 즐겨찾기 트랙입니다.</string>
     <string name="presentation_batch_f_smart_rule_forgotten_favorites_title">잊혀진 즐겨찾기</string>
     <string name="presentation_batch_f_smart_rule_new_gems_subtitle">최근에 추가되었지만 재생 횟수가 적은 트랙입니다.</string>
-    <string name="presentation_batch_f_smart_rule_new_gems_title">새로운 보석</string>
+    <string name="presentation_batch_f_smart_rule_new_gems_title">새로운 명곡</string>
     <string name="presentation_batch_f_smart_rule_recently_played_subtitle">가장 최근에 감상한 곡입니다.</string>
-    <string name="presentation_batch_f_smart_rule_recently_played_title">최근 재생함</string>
+    <string name="presentation_batch_f_smart_rule_recently_played_title">최근 재생</string>
     <string name="presentation_batch_f_smart_rule_top_played_subtitle">가장 많이 재생한 트랙입니다.</string>
-    <string name="presentation_batch_f_smart_rule_top_played_title">많이 재생함</string>
+    <string name="presentation_batch_f_smart_rule_top_played_title">최다 재생</string>
     <string name="presentation_batch_f_smoothness">부드러움</string>
     <string name="presentation_batch_f_status_bullet_step">%1$s • %2$s</string>
     <string name="presentation_batch_f_sync_phase_cleaning_cache">앨범 아트 캐시 정리 중</string>

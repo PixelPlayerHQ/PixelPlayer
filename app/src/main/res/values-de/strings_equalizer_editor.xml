@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Rückgängig</string>
+    <string name="eq_editor_reset_curve">Kurve zurücksetzen</string>
+    <string name="eq_editor_reset_band">Auf 0 dB zurücksetzen</string>
+    <string name="eq_editor_compare">Zum Vergleichen halten</string>
+    <string name="eq_editor_comparing">Original</string>
+    <string name="eq_editor_compare_state_original">Wiedergabe ohne Effekte</string>
+    <string name="eq_editor_compare_state_adjusted">Wiedergabe mit Effekten</string>
+    <string name="eq_preset_name_taken">Ein Preset mit diesem Namen existiert bereits</string>
+</resources>

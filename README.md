@@ -89,7 +89,7 @@ LRCLIB and Deezer can be enabled during first-run setup or later from `Settings 
 | --- | --- |
 | Android | 11 or newer, API 30+ |
 | JDK | 21 |
-| Android SDK | compile/target 37 |
+| Android SDK | compile 37.1, target 37 |
 | Android NDK & CMake | NDK `27.2.12479018`, CMake `3.22.1` (for native NEON audio DSP) |
 
 ## Build From Source

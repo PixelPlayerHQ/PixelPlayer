@@ -44,7 +44,9 @@ val benchmarkAppIdSuffix = providers.gradleProperty("pixelplayer.benchmarkAppIdS
 @Suppress("DEPRECATION")
 android {
     namespace = "com.lostf1sh.pixelplayeross"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     ndkVersion = "27.2.12479018"
 
     externalNativeBuild {
@@ -299,6 +301,8 @@ dependencies {
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
+    // Hilt's own version of this library cannot read classes from a newer Kotlin compiler.
+    ksp(libs.kotlin.metadata.jvm)
     implementation(libs.androidx.hilt.navigation.compose)
     implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
     implementation(libs.androidx.hilt.work)
@@ -336,6 +340,7 @@ dependencies {
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
 
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.security.crypto)
 
@@ -380,6 +385,8 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     constraints {
+        // Media3 brings a Guava version with CVE-2026-102554.
+        implementation(libs.guava)
         implementation(libs.netty.common)
         implementation(libs.netty.handler)
         implementation(libs.netty.codec.http)

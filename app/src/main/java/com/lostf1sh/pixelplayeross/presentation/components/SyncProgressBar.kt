@@ -159,7 +159,6 @@ private fun getPhaseText(syncProgress: SyncProgress): String {
 /**
  * Compact progress indicator for use in smaller spaces.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CompactSyncProgressIndicator(
     syncProgress: SyncProgress,

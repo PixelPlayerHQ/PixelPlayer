@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.lostf1sh.pixelplayeross.presentation.screens
 
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafely
@@ -1872,7 +1870,7 @@ private fun BackupInfoNoticeCard(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun BackupSectionSelectionDialog(
     operation: BackupOperationType,
@@ -2423,7 +2421,7 @@ private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ImportFileSelectionDialog(
     backupHistory: ImmutableList<BackupHistoryEntry>,
@@ -2762,7 +2760,6 @@ private fun BackupHistoryCard(
 }
 
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ImportModuleSelectionDialog(
     plan: RestorePlan,

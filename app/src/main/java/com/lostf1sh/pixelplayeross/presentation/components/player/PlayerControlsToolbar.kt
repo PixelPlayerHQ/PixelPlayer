@@ -15,7 +15,6 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
@@ -55,7 +54,6 @@ internal class PlayerToolbarAction(
  * (Metrolist's player toolbar): toggle buttons whose shape morphs when checked or pressed,
  * sized to share the row and spilling into an overflow menu when the row is too narrow.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlayerControlsToolbar(
     actions: ImmutableList<PlayerToolbarAction>,

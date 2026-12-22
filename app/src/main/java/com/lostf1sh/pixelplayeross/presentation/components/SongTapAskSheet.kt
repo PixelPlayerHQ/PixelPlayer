@@ -1,6 +1,5 @@
 package com.lostf1sh.pixelplayeross.presentation.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,7 +8,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -31,7 +29,7 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 fun SongTapAskSheet(playerViewModel: PlayerViewModel) {
     val pending by playerViewModel.pendingSongTap.collectAsStateWithLifecycle()
     val tap = pending ?: return
-    val sheetState = rememberModalBottomSheetState()
+    val sheetState = rememberModalSheetState()
 
     ModalBottomSheet(
         onDismissRequest = { playerViewModel.dismissPendingSongTap() },
@@ -45,24 +43,15 @@ fun SongTapAskSheet(playerViewModel: PlayerViewModel) {
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.setcat_song_tap_action_play_now)) },
-                modifier = Modifier.clickable {
-                    playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NOW)
-                }
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.setcat_swipe_to_queue_next)) },
-                modifier = Modifier.clickable {
-                    playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NEXT)
-                }
-            )
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.setcat_swipe_to_queue_add)) },
-                modifier = Modifier.clickable {
-                    playerViewModel.resolvePendingSongTap(SongTapAction.ADD_TO_QUEUE)
-                }
-            )
+            ListItem(onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NOW) }) {
+                Text(stringResource(R.string.setcat_song_tap_action_play_now))
+            }
+            ListItem(onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NEXT) }) {
+                Text(stringResource(R.string.setcat_swipe_to_queue_next))
+            }
+            ListItem(onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.ADD_TO_QUEUE) }) {
+                Text(stringResource(R.string.setcat_swipe_to_queue_add))
+            }
         }
     }
 }

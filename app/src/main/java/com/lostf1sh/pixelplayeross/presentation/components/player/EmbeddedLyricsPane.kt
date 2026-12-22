@@ -55,7 +55,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -121,6 +120,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.LyricsSyncControls
 import com.lostf1sh.pixelplayeross.presentation.components.PlainLyricsLine
 import com.lostf1sh.pixelplayeross.presentation.components.SyncedLyricsList
 import com.lostf1sh.pixelplayeross.presentation.components.lyricsSheetColors
+import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
 import com.lostf1sh.pixelplayeross.presentation.components.resolveCurrentLineIndex
 import com.lostf1sh.pixelplayeross.presentation.components.resolveSeekPositionMs
 import com.lostf1sh.pixelplayeross.presentation.components.romanizePlainLyrics
@@ -228,7 +228,7 @@ fun EmbeddedLyricsPane(
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
 
-    val moreSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val moreSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     var showMoreSheet by remember { mutableStateOf(false) }
     var showSyncControls by remember { mutableStateOf(false) }
     var showSaveLyricsDialog by remember { mutableStateOf(false) }

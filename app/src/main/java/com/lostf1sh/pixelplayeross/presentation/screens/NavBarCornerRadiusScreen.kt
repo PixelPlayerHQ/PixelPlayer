@@ -25,8 +25,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -75,7 +73,6 @@ const val DEFAULT_NAV_BAR_CORNER_RADIUS = 28f
  * Full-screen corner radius picker for the setup flow. Settings use [NavBarStyleSettingsScreen],
  * which adjusts the radius together with the style and compact mode.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun NavBarCornerRadiusContent(
     initialRadius: Float,

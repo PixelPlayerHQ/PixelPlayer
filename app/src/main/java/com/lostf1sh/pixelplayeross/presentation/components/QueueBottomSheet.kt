@@ -68,8 +68,6 @@ import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.RemoveDone
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -232,9 +230,7 @@ internal fun shouldReturnListDragToList(availableY: Float, queueSheetOffsetPx: F
     availableY < 0f && queueSheetOffsetPx <= 0.5f
 
 @androidx.annotation.OptIn(UnstableApi::class)
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class
-)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun QueueBottomSheet(
     viewModel: PlayerViewModel = sharedPlayerViewModel(),
@@ -1285,7 +1281,6 @@ private fun hasUpcomingKeepPlayingSong(
     return false
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun QueueToolbarMenuButton(
     text: String,
@@ -1594,7 +1589,6 @@ internal fun QueueControlsToolbar(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SaveQueueAsPlaylistSheet(
     songs: ImmutableList<Song>,

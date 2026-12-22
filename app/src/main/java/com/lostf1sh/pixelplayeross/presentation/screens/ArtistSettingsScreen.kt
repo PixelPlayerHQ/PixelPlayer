@@ -49,7 +49,6 @@ import androidx.compose.material.icons.rounded.UnfoldLess
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.FilledIconButton
@@ -101,7 +100,7 @@ import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTo
 private const val ARTIST_SETTINGS_LIBRARY_ORG_ITEM_INDEX = 2
 private const val ARTIST_SETTINGS_ARTIST_PAGE_ITEM_INDEX = 3
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ArtistSettingsScreen(
     navController: NavController,

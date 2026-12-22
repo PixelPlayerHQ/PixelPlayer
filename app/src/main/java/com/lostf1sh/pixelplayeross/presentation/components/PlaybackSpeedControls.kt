@@ -15,7 +15,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -66,7 +65,6 @@ const val PLAYBACK_SPEED_SLIDER_TEST_TAG = "playback_speed_slider"
  * exact-value dialog. Every value it reports is normalized to hundredths. A drag only
  * reports once, when it ends, so the preference is not rewritten on every frame.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaybackSpeedControls(
     speed: Float,

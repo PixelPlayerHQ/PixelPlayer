@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.lostf1sh.pixelplayeross.presentation.components
 
 import android.app.Activity
@@ -1193,7 +1191,6 @@ private fun openSongSourceUrl(context: Context, url: String) {
     Toast.makeText(context, R.string.song_info_open_source_failed, Toast.LENGTH_SHORT).show()
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToneTargetPickerDialog(
     onDismiss: () -> Unit,
@@ -1293,7 +1290,6 @@ private fun ToneTargetOption(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ToneConfirmationDialog(
     song: Song,

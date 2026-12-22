@@ -34,7 +34,7 @@ import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -90,7 +90,7 @@ internal fun resolveDetailLayoutMode(
 
 @Composable
 internal fun rememberDetailLayoutMode(): DetailLayoutMode = resolveDetailLayoutMode(
-    windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass,
+    windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass,
     isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 )
 

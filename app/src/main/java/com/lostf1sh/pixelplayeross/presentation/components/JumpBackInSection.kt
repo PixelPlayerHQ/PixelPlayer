@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -121,7 +120,6 @@ internal const val JumpBackInMinItems = 2
  * last played playlist. Items grow as they scroll toward the start; the label fades with the
  * item's size, read in the draw phase.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JumpBackInSection(
     items: ImmutableList<JumpBackInItem>,

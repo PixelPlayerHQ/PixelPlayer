@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.lostf1sh.pixelplayeross.presentation.components
 
 import androidx.annotation.DrawableRes

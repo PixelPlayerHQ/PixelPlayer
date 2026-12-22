@@ -291,7 +291,6 @@ internal val ThinkingShapes: List<RoundedPolygon> by lazy {
 }
 
 /** Four resting lights become a breathing cluster; wave dots follow the same continuous clock. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun NeuralMixThinking(
     stage: NeuralMixStage,

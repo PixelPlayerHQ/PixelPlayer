@@ -99,7 +99,6 @@ private class HeroMorph(initial: RoundedPolygon) {
  * MaterialShapes pair that morphs from the previous step's, growing from 86% and unwinding
  * 45° on the way. Petal changes on the library step use the quicker spec.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun SetupHeroBackdrop(
     page: SetupPage,

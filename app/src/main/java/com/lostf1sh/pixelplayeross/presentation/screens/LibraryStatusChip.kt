@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -73,7 +72,6 @@ internal fun scanningFileCount(progress: SyncProgress): Int? = when (progress.ph
  * handling, so taps reach the list. [SyncManager.syncProgress] is collected here only, so
  * progress ticks recompose this pill and nothing else.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun LibraryStatusChip(
     status: LibraryStatus,
@@ -145,7 +143,6 @@ internal fun LibraryStatusChip(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SyncingContent(syncManager: SyncManager) {
     val syncProgress by syncManager.syncProgress

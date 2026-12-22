@@ -52,7 +52,6 @@ import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun JellyfinDashboardScreen(
     viewModel: JellyfinDashboardViewModel = hiltViewModel(),

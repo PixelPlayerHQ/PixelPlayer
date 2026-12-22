@@ -33,7 +33,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -88,7 +87,7 @@ import kotlin.math.roundToInt
 /** Durations offered as one-tap chips; a tap starts (or replaces) the timer right away. */
 val sleepTimerPresetMinutes = listOf(5, 10, 15, 20, 30, 45, 60, 90)
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimerOptionsBottomSheet(
     durationTimer: SleepTimerSession.Timer.Duration?,
@@ -236,7 +235,6 @@ fun TimerOptionsBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SleepTimerCountdown(
     timer: SleepTimerSession.Timer.Duration,
@@ -380,7 +378,6 @@ private fun TimerChip(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CustomDurationPicker(onStart: (minutes: Int) -> Unit) {
     val timePickerState = rememberTimePickerState(initialHour = 0, initialMinute = 15, is24Hour = true)
@@ -490,7 +487,6 @@ private fun EndOfTrackRow(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun PlayCountSlider(
     playCount: Float,

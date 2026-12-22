@@ -31,7 +31,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -86,7 +85,6 @@ internal fun boundedSearchFabWidth(animatedWidth: Dp, availableWidth: Dp): Dp =
  * container to a calmer secondary container while the field fades in. Spatial springs drive
  * size and shape, effects springs drive colour and alpha.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun ExpandingSearchFab(
     expanded: Boolean,

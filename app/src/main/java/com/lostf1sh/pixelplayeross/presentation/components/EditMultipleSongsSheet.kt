@@ -57,7 +57,6 @@ private fun <T> List<T?>.toMixedValueField(): MixedValueField<T> {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditMultipleSongsSheet(
     visible: Boolean,
@@ -88,7 +87,6 @@ fun EditMultipleSongsSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EditMultipleSongsContent(
     songs: ImmutableList<Song>,

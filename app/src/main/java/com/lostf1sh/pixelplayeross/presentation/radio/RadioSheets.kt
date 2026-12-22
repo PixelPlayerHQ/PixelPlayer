@@ -2,7 +2,6 @@ package com.lostf1sh.pixelplayeross.presentation.radio
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,7 +43,6 @@ import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,12 +63,13 @@ import androidx.core.net.toUri
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.radio.RadioCountry
 import com.lostf1sh.pixelplayeross.data.radio.RadioStation
+import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
 import kotlinx.collections.immutable.ImmutableList
 import timber.log.Timber
 import java.text.NumberFormat
 
 /** Everything known about a station, with play, favorite and homepage actions. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RadioStationSheet(
     station: RadioStation,
@@ -81,7 +80,7 @@ fun RadioStationSheet(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
@@ -190,10 +189,11 @@ fun RadioStationSheet(
             )
             details.forEach { (label, value) ->
                 ListItem(
-                    headlineContent = { Text(value) },
                     overlineContent = { Text(stringResource(label)) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                )
+                ) {
+                    Text(value)
+                }
             }
         }
     }
@@ -255,7 +255,7 @@ fun RadioCountrySheet(
                     ) {
                         items(visible, key = { it.code }, contentType = { "radio_country" }) { country ->
                             ListItem(
-                                headlineContent = { Text(country.name) },
+                                onClick = { onSelect(country) },
                                 supportingContent = {
                                     Text(
                                         pluralStringResource(
@@ -270,8 +270,9 @@ fun RadioCountrySheet(
                                 } else {
                                     null
                                 },
-                                modifier = Modifier.clickable { onSelect(country) },
-                            )
+                            ) {
+                                Text(country.name)
+                            }
                         }
                     }
                 }

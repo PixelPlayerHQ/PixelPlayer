@@ -103,7 +103,6 @@ private fun formatReplayGainForInput(gainDb: Float?): String {
     return gainDb?.let { String.format(Locale.US, "%.2f", it) }.orEmpty()
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditSongSheet(
     visible: Boolean,
@@ -228,7 +227,6 @@ private class CreateImageDocument : ActivityResultContract<ImageDocumentRequest,
         intent?.takeIf { resultCode == Activity.RESULT_OK }?.data
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EditSongContent(
     song: Song,
@@ -1134,7 +1132,7 @@ data class CoverArtCropResult(
     val update: CoverArtUpdate,
 )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalComposeUiApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CoverArtCropperDialog(
     sourceUri: Uri,

@@ -220,7 +220,7 @@ fun ReorderTabsSheet(
                             )
                         }
 
-                        items(localTabs, key = { it }) { tab ->
+                        items(localTabs, key = { it }, contentType = { "visible_tab" }) { tab ->
                             ReorderableItem(reorderableState, key = tab) { isDragging ->
                                 VisibleTabRow(
                                     tabId = LibraryTabId.fromStableKey(tab),
@@ -276,7 +276,7 @@ fun ReorderTabsSheet(
                                     count = hiddenTabs.size
                                 )
                             }
-                            items(hiddenTabs, key = { "hidden_${it.stableKey}" }) { tabId ->
+                            items(hiddenTabs, key = { "hidden_${it.stableKey}" }, contentType = { "hidden_tab" }) { tabId ->
                                 HiddenTabRow(
                                     tabId = tabId,
                                     onShow = {

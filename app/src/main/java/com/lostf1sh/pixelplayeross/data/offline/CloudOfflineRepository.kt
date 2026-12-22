@@ -1,7 +1,6 @@
 package com.lostf1sh.pixelplayeross.data.offline
 
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountStore
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeLegacyDataMigration
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 
 import android.content.Context
@@ -65,8 +64,7 @@ class CloudOfflineRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: OfflineTrackDao,
     private val workManager: WorkManager,
-    private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>,
-    private val navidromeLegacyDataMigration: dagger.Lazy<NavidromeLegacyDataMigration>
+    private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>
 ) {
     private val mutationMutex = Mutex()
     private val schedulingMutex = Mutex()
@@ -267,9 +265,6 @@ class CloudOfflineRepository @Inject constructor(
 
     /** Called on ExoPlayer's loading thread; Room I/O is dispatched by the caller. */
     suspend fun resolveLocalUri(requestedUri: String): Uri? = withContext(Dispatchers.IO) {
-        if (NavidromeSongUri.parse(requestedUri) != null) {
-            navidromeLegacyDataMigration.get().ensureDone()
-        }
         val sourceUri = canonicalSourceUri(requestedUri)
         val primary = dao.getBySourceUri(sourceUri)
         val (matchedUri, entity) = when {

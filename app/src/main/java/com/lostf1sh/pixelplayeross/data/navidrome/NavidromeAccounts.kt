@@ -55,7 +55,6 @@ class NavidromeAccounts internal constructor(
     private val store: NavidromeAccountStore,
     private val apiFactory: NavidromeApiFactory,
     private val repositoryFactory: (NavidromeAccountRecord, NavidromeApiService) -> NavidromeRepository,
-    private val legacyDataMigration: suspend () -> Unit,
     private val appScope: CoroutineScope,
     private val onAccountInvalidated: (String) -> Unit = {},
     private val cancelAccountSyncs: (String) -> Unit = {}
@@ -72,7 +71,6 @@ class NavidromeAccounts internal constructor(
         playlistWriteBack: Lazy<NavidromePlaylistWriteBack>,
         @ApplicationContext context: Context,
         syncStateStore: NavidromeSyncStateStore,
-        legacyDataMigration: NavidromeLegacyDataMigration,
         scrobbleQueue: NavidromeScrobbleQueue,
         streamProxy: Lazy<NavidromeStreamProxy>,
         workManager: Lazy<WorkManager>,
@@ -93,11 +91,9 @@ class NavidromeAccounts internal constructor(
                 playlistWriteBack = playlistWriteBack.get(),
                 context = context,
                 syncStateStore = syncStateStore,
-                awaitDataReady = legacyDataMigration::ensureDone,
                 scrobbleQueue = scrobbleQueue
             )
         },
-        legacyDataMigration = legacyDataMigration::ensureDone,
         appScope = appScope,
         onAccountInvalidated = { accountId -> streamProxy.get().invalidateAccount(accountId) },
         cancelAccountSyncs = { accountId -> NavidromeSyncWorker.cancelAllSync(workManager.get(), accountId) }
@@ -140,12 +136,6 @@ class NavidromeAccounts internal constructor(
     init {
         reconcile(store.accounts.value)
         RemoteArtworkCache.legacyNavidromePartition = store.legacyAccountId
-        if (store.pendingLegacyDataMigration != null) {
-            appScope.launch(Dispatchers.IO) {
-                runCatching { awaitDataReady() }
-                    .onFailure { Timber.e(it, "NavidromeAccounts: eager legacy data migration failed") }
-            }
-        }
         appScope.launch {
             store.accounts.collect { records ->
                 reconcile(records)
@@ -172,11 +162,8 @@ class NavidromeAccounts internal constructor(
     fun forCover(ref: NavidromeCoverRef?): NavidromeRepository? =
         ref?.let { it.accountId ?: store.legacyAccountId }?.let(::get)?.takeIf { it.isLoggedIn }
 
-    /** The account [ref] belongs to, given that legacy URIs belong to the migrated account. */
+    /** The account [ref] belongs to, given that legacy URIs belong to [legacyAccountId]. */
     fun accountIdOf(ref: NavidromeSongRef): String? = ref.resolveAccountId(store.legacyAccountId)
-
-    /** Runs the one-time move of the single-server data; every database user awaits it. */
-    suspend fun awaitDataReady() = legacyDataMigration()
 
     private fun reconcile(records: List<NavidromeAccountRecord>) = synchronized(lock) {
         val current = _repositories.value.associateBy { it.accountId }

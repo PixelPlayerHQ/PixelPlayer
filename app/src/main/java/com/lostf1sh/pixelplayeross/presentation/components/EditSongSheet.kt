@@ -72,7 +72,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
-import dev.shreyaspatil.capturable.capturable
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Shuffle
@@ -90,7 +92,6 @@ import com.lostf1sh.pixelplayeross.data.media.CustomMetadataChanges
 import com.lostf1sh.pixelplayeross.data.media.CustomMetadataField
 import com.lostf1sh.pixelplayeross.data.media.MetadataCleanupSuggestion
 import com.lostf1sh.pixelplayeross.data.media.buildCustomMetadataChanges
-import dev.shreyaspatil.capturable.controller.rememberCaptureController
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.Locale
@@ -1044,6 +1045,7 @@ private fun CoverArtEditorCard(
                                 contentDescription = stringResource(R.string.cd_current_song_cover_art),
                                 modifier = Modifier.fillMaxSize(),
                                 contentScale = ContentScale.Crop,
+                                targetSize = coil.size.Size(512, 512),
                                 placeholderResId = R.drawable.rounded_music_note_24,
                                 // Songs without embedded art can still carry a stale MediaStore
                                 // album-art URI. Show the same neutral note as the other no-art
@@ -1126,6 +1128,7 @@ private fun CoverArtEditorCard(
     }
 }
 
+@androidx.compose.runtime.Immutable
 data class CoverArtCropResult(
     val preview: ImageBitmap,
     val update: CoverArtUpdate,
@@ -1140,7 +1143,7 @@ fun CoverArtCropperDialog(
 ) {
     val context = LocalContext.current
     val dialogScope = rememberCoroutineScope()
-    val captureController = rememberCaptureController()
+    val captureGraphicsLayer = rememberGraphicsLayer()
     var loadedBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
     var isLoading by remember { mutableStateOf(true) }
     var loadError by remember { mutableStateOf<String?>(null) }
@@ -1258,7 +1261,12 @@ fun CoverArtCropperDialog(
                                             .clip(RoundedCornerShape(28.dp))
                                             .background(MaterialTheme.colorScheme.surface)
                                             .clipToBounds()
-                                            .capturable(controller = captureController)
+                                            .drawWithContent {
+                                                captureGraphicsLayer.record {
+                                                    this@drawWithContent.drawContent()
+                                                }
+                                                drawLayer(captureGraphicsLayer)
+                                            }
                                             .transformable(transformableState)
                                     ) {
                                         Image(
@@ -1325,7 +1333,7 @@ fun CoverArtCropperDialog(
                             if (!canConfirm) return@Button
                             dialogScope.launch {
                                 isSaving = true
-                                val captured = captureController.captureAsync().await()
+                                val captured = captureGraphicsLayer.toImageBitmap()
                                 val bytes = withContext(Dispatchers.IO) {
                                     imageBitmapToJpeg(captured)
                                 }

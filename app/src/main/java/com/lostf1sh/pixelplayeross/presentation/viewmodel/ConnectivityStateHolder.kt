@@ -94,17 +94,23 @@ class ConnectivityStateHolder(
 
 
     /**
-     * Manually refresh local connection info (e.g. WiFi SSID).
+     * System service handles resolved lazily on first IO access so DI construction during
+     * cold start never executes synchronous Binder IPCs (notably BluetoothManager.adapter)
+     * on the main thread.
      */
-    private val connectivityManager: ConnectivityManager =
+    private val connectivityManager: ConnectivityManager by lazy {
         context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-    private val wifiManager: WifiManager? =
+    }
+    private val wifiManager: WifiManager? by lazy {
         context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-    private val bluetoothManager: BluetoothManager =
+    }
+    private val bluetoothManager: BluetoothManager by lazy {
         context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
-    private val bluetoothAdapter: BluetoothAdapter? = bluetoothManager.adapter
-    private val audioManager: android.media.AudioManager =
+    }
+    private val bluetoothAdapter: BluetoothAdapter? by lazy { bluetoothManager.adapter }
+    private val audioManager: android.media.AudioManager by lazy {
         context.getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+    }
 
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var wifiStateReceiver: BroadcastReceiver? = null

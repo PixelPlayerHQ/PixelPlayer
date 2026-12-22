@@ -82,6 +82,18 @@ import java.util.Locale
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.res.stringResource
 
+private val BackupDialogDateFormatters =
+    java.util.concurrent.ConcurrentHashMap<Locale, java.time.format.DateTimeFormatter>()
+
+private fun formatBackupTimestamp(epochMs: Long): String {
+    val formatter = BackupDialogDateFormatters.computeIfAbsent(Locale.getDefault()) {
+        java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", it)
+    }
+    return java.time.Instant.ofEpochMilli(epochMs)
+        .atZone(java.time.ZoneId.systemDefault())
+        .format(formatter)
+}
+
 @OptIn(
     ExperimentalAnimationApi::class,
     ExperimentalMaterial3Api::class,
@@ -100,8 +112,7 @@ fun BackupModuleSelectionDialog(
     val selectedCount = plan.selectedModules.size
     val availableCount = plan.availableModules.size
     val dateText = remember(plan.manifest.createdAt) {
-        SimpleDateFormat("MMM d, yyyy 'at' h:mm a", Locale.getDefault())
-            .format(Date(plan.manifest.createdAt))
+        formatBackupTimestamp(plan.manifest.createdAt)
     }
     val transitionState = remember { MutableTransitionState(false) }
     var shouldShowDialog by remember { mutableStateOf(true) }
@@ -413,7 +424,7 @@ fun BackupModuleSelectionDialog(
                                 contentPadding = PaddingValues(bottom = 18.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                items(plan.availableModules.toList(), key = { it.key }) { section ->
+                                items(plan.availableModules.toList(), key = { it.key }, contentType = { "backup_section" }) { section ->
                                     val isSelected = section in plan.selectedModules
                                     val detail = plan.moduleDetails[section]
                                     BackupSectionSelectableCardShared(

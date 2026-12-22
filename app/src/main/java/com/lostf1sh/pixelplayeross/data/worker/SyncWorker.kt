@@ -728,6 +728,9 @@ constructor(
         if (albumGrouping.requiresReindex && markGroupingApplied) {
             userPreferencesRepository.markLocalAlbumGroupingApplied(albumGrouping.indexVersion)
         }
+        runCatching {
+            musicDao.runPragma(androidx.sqlite.db.SimpleSQLiteQuery("PRAGMA optimize"))
+        }
         true
     }
 
@@ -1036,6 +1039,7 @@ constructor(
             val albumId: Long,
             val artistId: Long,
             val filePath: String,
+            val parentDir: String,
             val mimeType: String?,
             val title: String,
             val artist: String,
@@ -1062,8 +1066,7 @@ constructor(
             return false
         }
 
-        val lastSlash = raw.filePath.lastIndexOf('/')
-        val parentDir = if (lastSlash > 0) raw.filePath.substring(0, lastSlash) else ""
+        val parentDir = raw.parentDir
         val existingDateModifiedSeconds = existing.mediaStoreDateModified.takeIf { it > 0 }
             ?: TimeUnit.MILLISECONDS.toSeconds(existing.dateAdded)
         val existingDateAddedSeconds = existing.mediaStoreDateAdded.takeIf { it > 0 }
@@ -1174,11 +1177,9 @@ constructor(
                         try {
                             val data = cursor.getString(dataCol) ?: continue
                             val lastSlash = data.lastIndexOf('/')
-                            if (lastSlash > 0) {
-                                val normalizedParent = data.substring(0, lastSlash)
-                                if (directoryResolver.isBlocked(normalizedParent)) {
-                                    continue
-                                }
+                            val normalizedParent = if (lastSlash > 0) data.substring(0, lastSlash) else ""
+                            if (normalizedParent.isNotEmpty() && directoryResolver.isBlocked(normalizedParent)) {
+                                continue
                             }
 
                             rawDataList.add(
@@ -1187,6 +1188,7 @@ constructor(
                                         albumId = cursor.getLong(albumIdCol),
                                         artistId = cursor.getLong(artistIdCol),
                                         filePath = data,
+                                        parentDir = normalizedParent,
                                         mimeType = if (mimeTypeCol >= 0) cursor.getString(mimeTypeCol) else null,
                                         title =
                                                 cursor.getString(titleCol)
@@ -1371,7 +1373,7 @@ constructor(
             forceEmbeddedTagRead: Boolean,
             forceAlbumArtRefresh: Boolean
     ): ScannedSong {
-        val parentDir = java.io.File(raw.filePath).parent ?: ""
+        val parentDir = raw.parentDir
         val contentUriString =
                 ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, raw.id)
                         .toString()
@@ -1494,9 +1496,13 @@ constructor(
                 discNumber = discNumber,
                 year = year,
                 dateAdded =
-                        raw.dateAdded.let { seconds ->
-                            if (seconds > 0) TimeUnit.SECONDS.toMillis(seconds)
-                            else System.currentTimeMillis()
+                        raw.dateAdded.let { rawValue ->
+                            when {
+                                rawValue >= 100_000_000_000_000L -> rawValue / 1_000L
+                                rawValue >= 100_000_000_000L -> rawValue
+                                rawValue > 0L -> TimeUnit.SECONDS.toMillis(rawValue)
+                                else -> System.currentTimeMillis()
+                            }
                         },
                 mimeType = audioMetadata?.mimeType ?: raw.mimeType,
                 sampleRate = audioMetadata?.sampleRate,

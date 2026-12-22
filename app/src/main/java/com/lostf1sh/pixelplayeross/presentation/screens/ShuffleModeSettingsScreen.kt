@@ -282,6 +282,7 @@ private val PreviewTileShape = RoundedCornerShape(14.dp)
  * (row * columns + column). `arranged` is step 2 (the mode applied, nothing mixed yet) and
  * `destination` is step 3.
  */
+@androidx.compose.runtime.Immutable
 private class ShufflePreviewPlan(
     val mode: ShuffleMode,
     val destination: IntArray,
@@ -363,6 +364,7 @@ private class PreviewGeometry(
  * Every animated value of the preview, so a run is one rewind plus three steps.
  * `arrange[i]` carries song i from step 1 to 2, `mix[i]` from step 2 to 3.
  */
+@androidx.compose.runtime.Stable
 private class PreviewMotion {
     val arrange = List(PREVIEW_LIBRARY_SIZE) { Animatable(0f) }
     val mix = List(PREVIEW_LIBRARY_SIZE) { Animatable(0f) }

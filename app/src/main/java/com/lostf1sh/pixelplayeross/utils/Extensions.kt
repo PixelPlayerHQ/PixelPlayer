@@ -28,9 +28,23 @@ fun String?.normalizeMetadataText(): String? {
     val trimmed = this.trim()
     if (trimmed.isEmpty()) return trimmed
 
-    val candidate = repairUtf8Mojibake(trimmed) ?: trimmed
+    // Pure non-NUL ASCII cannot contain Windows-1252 mojibake (>= 0xC0) and is already in
+    // Unicode NFC form, so skip mojibake scanning, NUL replacement, and ICU JNI normalization.
+    var isCleanAscii = true
+    var hasNul = false
+    for (i in 0 until trimmed.length) {
+        val code = trimmed[i].code
+        if (code == 0) {
+            hasNul = true
+            isCleanAscii = false
+        } else if (code >= 0x80) {
+            isCleanAscii = false
+        }
+    }
+    if (isCleanAscii) return trimmed
 
-    val cleaned = candidate.replace("\u0000", "")
+    val candidate = repairUtf8Mojibake(trimmed) ?: trimmed
+    val cleaned = if (hasNul || '\u0000' in candidate) candidate.replace("\u0000", "") else candidate
 
     return Normalizer.normalize(cleaned, Normalizer.Form.NFC)
 }

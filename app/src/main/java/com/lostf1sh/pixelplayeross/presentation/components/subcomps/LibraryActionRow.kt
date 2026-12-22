@@ -293,7 +293,9 @@ private fun LibraryActionRowContent(
                             Icon(
                                 imageVector = icon,
                                 contentDescription = contentDesc,
-                                modifier = Modifier.size(20.dp).rotate(iconRotation)
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .graphicsLayer { rotationZ = iconRotation }
                             )
                             Text(
                                 modifier = Modifier.animateContentSize(),
@@ -580,7 +582,7 @@ fun Breadcrumbs(
         ) {
             item { Spacer(modifier = Modifier.width(12.dp)) }
 
-            items(pathSegments.size, key = { pathSegments[it].second }) { index ->
+            items(pathSegments.size, key = { pathSegments[it].second }, contentType = { "path_segment" }) { index ->
                 val (name, path) = pathSegments[index]
                 val isLast = index == pathSegments.lastIndex
                 Text(

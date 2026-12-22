@@ -182,8 +182,8 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 
 
 
-# Kuromoji
-kuromoji-ipadic = { module = "com.atilika.kuromoji:kuromoji-ipadic", version.ref = "kuromoji" }
+# Kuromoji (on-demand IPADIC dictionary via kuromoji-core)
+kuromoji-core = { module = "com.atilika.kuromoji:kuromoji-core", version.ref = "kuromoji" }
 
 # Pinyin
 pinyin4j-core = { module = "com.belerweb:pinyin4j", version.ref = "pinyin4j" }

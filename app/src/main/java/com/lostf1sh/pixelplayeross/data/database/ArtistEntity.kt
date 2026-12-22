@@ -9,11 +9,11 @@ import com.lostf1sh.pixelplayeross.utils.normalizeMetadataTextOrEmpty
 
 @Entity(
     tableName = "artists",
-    indices = [Index(value = ["name"], unique = false)]
+    indices = [Index(value = ["name", "id"], unique = false)]
 )
 data class ArtistEntity(
     @PrimaryKey val id: Long,
-    @ColumnInfo(name = "name") val name: String,
+    @ColumnInfo(name = "name", collate = ColumnInfo.NOCASE) val name: String,
     @ColumnInfo(name = "track_count") val trackCount: Int,
     @ColumnInfo(name = "image_url") val imageUrl: String? = null,
     @ColumnInfo(name = "custom_image_uri") val customImageUri: String? = null

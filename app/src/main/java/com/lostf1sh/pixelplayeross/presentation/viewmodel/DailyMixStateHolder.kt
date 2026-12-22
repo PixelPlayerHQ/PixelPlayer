@@ -6,8 +6,10 @@ import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toPersistentList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -125,11 +127,17 @@ class DailyMixStateHolder @Inject constructor(
         mixPreferences.mixExclusions().filter(songs)
 
     /**
-     * Remove a song from the daily mix.
+     * Remove a song from the daily mix using structural sharing.
      */
     fun removeFromDailyMix(songId: String) {
         _dailyMixSongs.update { currentList ->
-            currentList.filterNot { it.id == songId }.toImmutableList()
+            val index = currentList.indexOfFirst { it.id == songId }
+            if (index == -1) {
+                currentList
+            } else {
+                val persistent = currentList as? PersistentList<Song> ?: currentList.toPersistentList()
+                persistent.removingAt(index)
+            }
         }
     }
 

@@ -132,7 +132,6 @@ import com.lostf1sh.pixelplayeross.presentation.components.StreamingProviderShee
 import com.lostf1sh.pixelplayeross.presentation.recap.RecapHomeCard
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.RecapEntryViewModel
-import com.lostf1sh.pixelplayeross.presentation.viewmodel.SettingsViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SmartMixTarget
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.SmartMixViewModel
 import com.lostf1sh.pixelplayeross.presentation.viewmodel.StatsViewModel
@@ -172,8 +171,6 @@ fun HomeScreen(
     navController: NavController,
     paddingValuesParent: PaddingValues,
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
-    settingsViewModel: SettingsViewModel = hiltViewModel(),
-    streamingLoginViewModel: StreamingProviderLoginViewModel = hiltViewModel(),
     smartMixViewModel: SmartMixViewModel = hiltViewModel(),
     onOpenSidebar: () -> Unit
 ) {
@@ -183,7 +180,7 @@ fun HomeScreen(
     }
     val statsViewModel: StatsViewModel = hiltViewModel()
     val recapEntryViewModel: RecapEntryViewModel = hiltViewModel()
-    val settingsUiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val collageSettings by playerViewModel.homeCollageSettings.collectAsStateWithLifecycle()
     val dailyMixSongs by playerViewModel.dailyMixSongs.collectAsStateWithLifecycle()
     val curatedYourMixSongs by playerViewModel.yourMixSongs.collectAsStateWithLifecycle()
     val homeMixPreviewSongs by playerViewModel.homeMixPreviewSongs.collectAsStateWithLifecycle()
@@ -486,7 +483,7 @@ fun HomeScreen(
                             YourMixEmptyPlaceholder(
                                 onRefresh = {
                                     homePlaceholderRefreshGeneration++
-                                    settingsViewModel.refreshLibrary()
+                                    playerViewModel.refreshLibrary()
                                     playerViewModel.forceUpdateDailyMix()
                                 }
                             )
@@ -497,8 +494,8 @@ fun HomeScreen(
                         key = "your_mix_hero_wide",
                         contentType = "your_mix_hero_wide"
                     ) {
-                        val basePattern = settingsUiState.collagePattern
-                        val isAutoRotate = settingsUiState.collageAutoRotate
+                        val basePattern = collageSettings.pattern
+                        val isAutoRotate = collageSettings.autoRotate
                         val patterns = remember { CollagePattern.entries }
 
                         val activePattern = if (isAutoRotate) {
@@ -535,8 +532,8 @@ fun HomeScreen(
                                     padding = homeCollagePadding(sideBySide = true),
                                     height = homeCollageHeight(sideBySide = true),
                                     pattern = activePattern,
-                                    motion = settingsUiState.collageMotion,
-                                    spacing = settingsUiState.collageSpacing,
+                                    motion = collageSettings.motion,
+                                    spacing = collageSettings.spacing,
                                     animate = !isPlayerSheetExpanded,
                                     onSongLongClick = { song ->
                                         songForOptions = HomeSongOptions(
@@ -573,8 +570,8 @@ fun HomeScreen(
                         key = "album_art_collage",
                         contentType = "album_art_collage"
                     ) {
-                        val basePattern = settingsUiState.collagePattern
-                        val isAutoRotate = settingsUiState.collageAutoRotate
+                        val basePattern = collageSettings.pattern
+                        val isAutoRotate = collageSettings.autoRotate
                         val patterns = remember { CollagePattern.entries }
 
                         val activePattern = if (isAutoRotate) {
@@ -593,8 +590,8 @@ fun HomeScreen(
                             padding = homeCollagePadding(sideBySide = false),
                             height = homeCollageHeight(sideBySide = false),
                             pattern = activePattern,
-                            motion = settingsUiState.collageMotion,
-                            spacing = settingsUiState.collageSpacing,
+                            motion = collageSettings.motion,
+                            spacing = collageSettings.spacing,
                             animate = !isPlayerSheetExpanded,
                             onSongLongClick = { song ->
                                 songForOptions = HomeSongOptions(
@@ -956,6 +953,7 @@ fun HomeScreen(
         }
     }
     if (showStreamingProviderSheet) {
+        val streamingLoginViewModel: StreamingProviderLoginViewModel = hiltViewModel()
         val isNavidromeLoggedIn by streamingLoginViewModel.isNavidromeLoggedIn.collectAsStateWithLifecycle()
         val isJellyfinLoggedIn by streamingLoginViewModel.isJellyfinLoggedIn.collectAsStateWithLifecycle()
         StreamingProviderSheet(

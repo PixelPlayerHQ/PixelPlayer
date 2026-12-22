@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.di
 
+import android.app.ActivityManager
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.datastore.core.DataStore
@@ -24,21 +25,17 @@ import com.lostf1sh.pixelplayeross.data.database.LyricsDao
 import com.lostf1sh.pixelplayeross.data.database.LocalPlaylistDao
 import com.lostf1sh.pixelplayeross.data.database.ListenBrainzDao
 import com.lostf1sh.pixelplayeross.data.database.AudioBookmarkDao
-import com.lostf1sh.pixelplayeross.data.database.MIGRATION_1_2
-import com.lostf1sh.pixelplayeross.data.database.MIGRATION_2_3
-import com.lostf1sh.pixelplayeross.data.database.MIGRATION_3_4
-import com.lostf1sh.pixelplayeross.data.database.MIGRATION_4_5
-import com.lostf1sh.pixelplayeross.data.database.MIGRATION_5_6
-import com.lostf1sh.pixelplayeross.data.database.MIGRATION_6_7
-import com.lostf1sh.pixelplayeross.data.database.MIGRATION_7_8
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.OfflineTrackDao
 import com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase
+import com.lostf1sh.pixelplayeross.data.database.PlaybackEventDao
 import com.lostf1sh.pixelplayeross.data.database.SearchHistoryDao
 import com.lostf1sh.pixelplayeross.data.database.TransitionDao
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
+import com.lostf1sh.pixelplayeross.data.preferences.EqualizerDataStore
 import com.lostf1sh.pixelplayeross.data.preferences.dataStore
+import com.lostf1sh.pixelplayeross.data.preferences.equalizerDataStore
 import com.lostf1sh.pixelplayeross.data.media.SongMetadataEditor
 import com.lostf1sh.pixelplayeross.data.network.deezer.DeezerApiService
 import com.lostf1sh.pixelplayeross.data.network.lyrics.LrcLibApiService
@@ -104,6 +101,13 @@ object AppModule {
         @ApplicationContext context: Context
     ): DataStore<Preferences> = context.dataStore
 
+    @Provides
+    @Singleton
+    @EqualizerDataStore
+    fun provideEqualizerPreferencesDataStore(
+        @ApplicationContext context: Context
+    ): DataStore<Preferences> = context.equalizerDataStore
+
     @Singleton
     @Provides
     fun provideJson(): Json {
@@ -136,15 +140,6 @@ object AppModule {
             "pixelplayer_database"
         )
             .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
-            .addMigrations(
-                MIGRATION_1_2,
-                MIGRATION_2_3,
-                MIGRATION_3_4,
-                MIGRATION_4_5,
-                MIGRATION_5_6,
-                MIGRATION_6_7,
-                MIGRATION_7_8,
-            )
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
 
         if (BuildConfig.DEBUG) {
@@ -232,20 +227,40 @@ object AppModule {
         return database.offlineTrackDao()
     }
 
+    @Singleton
+    @Provides
+    fun providePlaybackEventDao(database: PixelPlayerDatabase): PlaybackEventDao {
+        return database.playbackEventDao()
+    }
+
     @Provides
     @Singleton
     fun provideImageLoader(
         @ApplicationContext context: Context,
-        okHttpClient: OkHttpClient,
+        okHttpClient: dagger.Lazy<OkHttpClient>,
         localArtworkCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.LocalArtworkCoilFetcher.Factory,
         navidromeCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.NavidromeCoilFetcher.Factory,
         jellyfinCoilFetcherFactory: com.lostf1sh.pixelplayeross.data.image.JellyfinCoilFetcher.Factory
     ): ImageLoader {
+        val activityManager = context.getSystemService(ActivityManager::class.java)
+        val isLowRamDevice = activityManager?.isLowRamDevice == true
+        val memoryClassMb = activityManager?.memoryClass ?: 256
+        val memoryCacheBytes = when {
+            isLowRamDevice -> 16 * 1024 * 1024
+            memoryClassMb <= 256 -> 28 * 1024 * 1024
+            else -> 40 * 1024 * 1024
+        }
+        val diskCacheBytes = when {
+            isLowRamDevice -> 50L * 1024 * 1024
+            memoryClassMb <= 256 -> 80L * 1024 * 1024
+            else -> 100L * 1024 * 1024
+        }
         return ImageLoader.Builder(context)
-            .okHttpClient(okHttpClient)
+            .okHttpClient { okHttpClient.get() }
             .fetcherDispatcher(Dispatchers.IO)
             .decoderDispatcher(Dispatchers.Default)
             .allowHardware(true)
+            .allowRgb565(true)
             .components {
                 add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkStringMapper(context.packageName))
                 add(com.lostf1sh.pixelplayeross.data.image.SharedCloudArtworkUriMapper(context.packageName))
@@ -255,13 +270,13 @@ object AppModule {
             }
             .memoryCache {
                 MemoryCache.Builder(context)
-                    .maxSizeBytes(40 * 1024 * 1024)
+                    .maxSizeBytes(memoryCacheBytes)
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(context.cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(diskCacheBytes)
                     .build()
             }
             .respectCacheHeaders(false)
@@ -272,19 +287,21 @@ object AppModule {
     @Singleton
     fun provideLyricsRepository(
         @ApplicationContext context: Context,
-        lrcLibApiService: LrcLibApiService,
+        lrcLibApiService: dagger.Lazy<LrcLibApiService>,
         lyricsDao: LyricsDao,
-        okHttpClient: OkHttpClient,
+        okHttpClient: dagger.Lazy<OkHttpClient>,
         userPreferencesRepository: UserPreferencesRepository,
-        cloudSongLyrics: CloudSongLyricsSource
+        cloudSongLyrics: CloudSongLyricsSource,
+        gson: dagger.Lazy<com.google.gson.Gson>
     ): LyricsRepository {
         return LyricsRepositoryImpl(
             context = context,
-            lrcLibApiService = lrcLibApiService,
+            lrcLibApiServiceProvider = lrcLibApiService,
             lyricsDao = lyricsDao,
-            okHttpClient = okHttpClient,
+            okHttpClientProvider = okHttpClient,
             userPreferencesRepository = userPreferencesRepository,
-            cloudSongLyrics = cloudSongLyrics
+            cloudSongLyrics = cloudSongLyrics,
+            gsonProvider = gson
         )
     }
 
@@ -295,14 +312,16 @@ object AppModule {
         mediaStoreObserver: com.lostf1sh.pixelplayeross.data.observer.MediaStoreObserver,
         favoritesDao: FavoritesDao,
         userPreferencesRepository: UserPreferencesRepository,
-        musicDao: MusicDao
+        musicDao: MusicDao,
+        database: PixelPlayerDatabase
     ): SongRepository {
         return MediaStoreSongRepository(
             context = context,
             mediaStoreObserver = mediaStoreObserver,
             favoritesDao = favoritesDao,
             userPreferencesRepository = userPreferencesRepository,
-            musicDao = musicDao
+            musicDao = musicDao,
+            database = database
         )
     }
 
@@ -484,11 +503,14 @@ object AppModule {
      */
     @Provides
     @Singleton
-    fun provideRetrofit(@FastOkHttpClient okHttpClient: OkHttpClient): Retrofit {
+    fun provideRetrofit(
+        @FastOkHttpClient okHttpClient: OkHttpClient,
+        gson: com.google.gson.Gson
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl("https://lrclib.net/")
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
     }
 
@@ -507,11 +529,14 @@ object AppModule {
     @Provides
     @Singleton
     @DeezerRetrofit
-    fun provideDeezerRetrofit(okHttpClient: OkHttpClient): Retrofit {
+    fun provideDeezerRetrofit(
+        okHttpClient: OkHttpClient,
+        gson: com.google.gson.Gson
+    ): Retrofit {
         return Retrofit.Builder()
             .baseUrl("https://api.deezer.com/")
             .client(okHttpClient)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
     }
 
@@ -530,7 +555,7 @@ object AppModule {
     @Provides
     @Singleton
     fun provideArtistImageRepository(
-        deezerApiService: DeezerApiService,
+        deezerApiService: dagger.Lazy<DeezerApiService>,
         musicDao: MusicDao,
         userPreferencesRepository: UserPreferencesRepository,
         @ApplicationContext context: Context

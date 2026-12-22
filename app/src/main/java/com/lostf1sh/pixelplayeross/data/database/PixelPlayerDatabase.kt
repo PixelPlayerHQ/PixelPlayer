@@ -21,14 +21,14 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         PlaylistSongEntity::class,
         NavidromeSongEntity::class,
         NavidromePlaylistEntity::class,
-        NavidromeLegacySongIdEntity::class,
         JellyfinSongEntity::class,
         JellyfinPlaylistEntity::class,
         ListenBrainzPendingListenEntity::class,
         AudioBookmarkEntity::class,
-        OfflineTrackEntity::class
+        OfflineTrackEntity::class,
+        PlaybackEventEntity::class
     ],
-    version = 8,
+    version = 1,
     exportSchema = true
 )
 abstract class PixelPlayerDatabase : RoomDatabase() {
@@ -45,6 +45,7 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
     abstract fun listenBrainzDao(): ListenBrainzDao
     abstract fun audioBookmarkDao(): AudioBookmarkDao
     abstract fun offlineTrackDao(): OfflineTrackDao
+    abstract fun playbackEventDao(): PlaybackEventDao
 
     companion object {
         fun installFavoriteSyncTriggers(db: SupportSQLiteDatabase) {
@@ -155,13 +156,15 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
 
                 override fun onOpen(db: SupportSQLiteDatabase) {
                     super.onOpen(db)
-                    // Tune SQLite for WAL throughput and low fsync stalls. Using query() rather
-                    // than execSQL() keeps compatibility with Android SQLite wrappers that reject
-                    // row-returning PRAGMAs in execSQL().
-                    runCatching { db.query("PRAGMA synchronous = NORMAL").close() }
-                    runCatching { db.query("PRAGMA temp_store = MEMORY").close() }
-                    runCatching { db.query("PRAGMA cache_size = -8000").close() }
-                    runCatching { db.query("PRAGMA busy_timeout = 5000").close() }
+                    // Tune SQLite for WAL throughput, mmap zero-copy reads, and low fsync stalls.
+                    // Using query() rather than execSQL() keeps compatibility with Android SQLite
+                    // wrappers that reject row-returning PRAGMAs in execSQL(); a cursor runs its
+                    // statement only once it is read, hence moveToFirst().
+                    runCatching { db.query("PRAGMA synchronous = NORMAL").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA temp_store = MEMORY").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA cache_size = -8000").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA mmap_size = 33554432").use { it.moveToFirst() } }
+                    runCatching { db.query("PRAGMA busy_timeout = 5000").use { it.moveToFirst() } }
                 }
             }
         }

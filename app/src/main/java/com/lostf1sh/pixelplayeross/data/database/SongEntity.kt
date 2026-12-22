@@ -33,20 +33,22 @@ object SourceType {
 @Entity(
     tableName = "songs",
     indices = [
-        Index(value = ["title"], unique = false),
-        Index(value = ["album_id"], unique = false),
-        Index(value = ["artist_id"], unique = false),
-        Index(value = ["artist_name"], unique = false),
-        Index(value = ["genre"], unique = false),
+        Index(value = ["title", "id"], unique = false),
+        Index(value = ["album_id", "source_type", "parent_directory_path"], unique = false),
+        Index(value = ["artist_id", "parent_directory_path"], unique = false),
+        Index(value = ["artist_name", "title", "id"], unique = false),
+        Index(value = ["album_name", "disc_number", "track_number", "id"], unique = false),
+        Index(value = ["genre", "parent_directory_path"], unique = false),
         Index(value = ["file_path"], unique = false),
         Index(value = ["content_uri_string"], unique = false),
         Index(value = ["album_art_uri_string"], unique = false),
-        Index(value = ["date_added"], unique = false),
-        Index(value = ["duration"], unique = false),
+        Index(value = ["date_added", "id"], unique = false),
+        Index(value = ["duration", "id"], unique = false),
         Index(value = ["source_type", "album_id"], unique = false),
-        Index(value = ["album_artist_id"], unique = false),
+        Index(value = ["source_type", "content_uri_string"], unique = false),
+        Index(value = ["album_artist_id", "source_type", "parent_directory_path"], unique = false),
         Index(value = ["parent_directory_path", "source_type", "album_id"], unique = false),
-        Index(value = ["parent_directory_path", "source_type", "id"], unique = false)
+        Index(value = ["parent_directory_path", "title", "source_type", "album_art_uri_string"], unique = false)
     ],
     foreignKeys = [
         ForeignKey(
@@ -65,12 +67,12 @@ object SourceType {
 )
 data class SongEntity(
     @PrimaryKey val id: Long,
-    @ColumnInfo(name = "title") val title: String,
-    @ColumnInfo(name = "artist_name") val artistName: String,
+    @ColumnInfo(name = "title", collate = ColumnInfo.NOCASE) val title: String,
+    @ColumnInfo(name = "artist_name", collate = ColumnInfo.NOCASE) val artistName: String,
     @ColumnInfo(name = "artist_id") val artistId: Long,
     @ColumnInfo(name = "album_artist") val albumArtist: String? = null,
     @ColumnInfo(name = "album_artist_id", defaultValue = "0") val albumArtistId: Long = 0L,
-    @ColumnInfo(name = "album_name") val albumName: String,
+    @ColumnInfo(name = "album_name", collate = ColumnInfo.NOCASE) val albumName: String,
     @ColumnInfo(name = "album_id") val albumId: Long,
     @ColumnInfo(name = "content_uri_string") val contentUriString: String,
     @ColumnInfo(name = "album_art_uri_string") val albumArtUriString: String?,
@@ -152,17 +154,23 @@ fun SongEntity.toSong(): Song {
  * Parses the artists_json column back into a list of ArtistRef.
  */
 private fun parseArtistsJson(json: String?): List<ArtistRef> {
-    if (json.isNullOrBlank()) return emptyList()
+    if (json.isNullOrBlank() || json == "[]") return emptyList()
     return try {
         val arr = JSONArray(json)
-        (0 until arr.length()).map { i ->
+        val len = arr.length()
+        if (len == 0) return emptyList()
+        val result = ArrayList<ArtistRef>(len)
+        for (i in 0 until len) {
             val obj = arr.getJSONObject(i)
-            ArtistRef(
-                id = obj.getLong("id"),
-                name = obj.getString("name"),
-                isPrimary = obj.optBoolean("primary", false)
+            result.add(
+                ArtistRef(
+                    id = obj.getLong("id"),
+                    name = obj.getString("name"),
+                    isPrimary = obj.optBoolean("primary", false)
+                )
             )
         }
+        result
     } catch (_: Exception) {
         emptyList()
     }

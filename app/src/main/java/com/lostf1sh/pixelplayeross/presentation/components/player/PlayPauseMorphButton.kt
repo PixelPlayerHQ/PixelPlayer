@@ -149,14 +149,15 @@ private fun rememberCookieSpinAngle(spinning: Boolean): State<Float> {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 internal class PlayPauseMorphShapes(private val style: PlayPauseShapeStyle) {
     private val morphs = HashMap<Int, Morph>()
-    private val pausedShape: Shape = MorphFrameShape(this, 0f)
-    private val playingShape: Shape = MorphFrameShape(this, 1f)
+    internal val scratchMatrix = android.graphics.Matrix()
+    private val pausedShape: Shape = MorphFrameShape(this, 0f, cacheRestingOutline = true)
+    private val playingShape: Shape = MorphFrameShape(this, 1f, cacheRestingOutline = true)
 
     /** Resting states return shared instances so their outline stays cached. */
     fun shapeAt(progress: Float): Shape = when (progress) {
         0f -> pausedShape
         1f -> playingShape
-        else -> MorphFrameShape(this, progress)
+        else -> MorphFrameShape(this, progress, cacheRestingOutline = false)
     }
 
     fun morphFor(aspectKey: Int): Morph = morphs.getOrPut(aspectKey) {
@@ -190,18 +191,32 @@ internal class PlayPauseMorphShapes(private val style: PlayPauseShapeStyle) {
 
 private class MorphFrameShape(
     private val shapes: PlayPauseMorphShapes,
-    private val progress: Float
+    private val progress: Float,
+    private val cacheRestingOutline: Boolean
 ) : Shape {
+    private var cachedSizePacked: Long = Long.MIN_VALUE
+    private var cachedOutline: Outline? = null
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         if (size.width <= 0f || size.height <= 0f) return Outline.Rectangle(Rect(Offset.Zero, size))
+        if (cacheRestingOutline) {
+            val packed = size.packedValue
+            val existing = cachedOutline
+            if (existing != null && cachedSizePacked == packed) return existing
+        }
         val aspectKey = (size.width / size.height * ASPECT_STEPS).roundToInt()
             .coerceIn(MIN_ASPECT_KEY, MAX_ASPECT_KEY)
         val path = android.graphics.Path()
         shapes.morphFor(aspectKey).toPath(progress, path)
-        val matrix = android.graphics.Matrix()
+        val matrix = shapes.scratchMatrix
         matrix.setScale(size.width / (aspectKey / ASPECT_STEPS), size.height)
         path.transform(matrix)
-        return Outline.Generic(path.asComposePath())
+        val outline = Outline.Generic(path.asComposePath())
+        if (cacheRestingOutline) {
+            cachedSizePacked = size.packedValue
+            cachedOutline = outline
+        }
+        return outline
     }
 }
 

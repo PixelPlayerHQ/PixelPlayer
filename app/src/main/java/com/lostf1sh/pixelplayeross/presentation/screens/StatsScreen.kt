@@ -454,21 +454,10 @@ fun StatsScreen(
 
 // region Shared building blocks
 
-@OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberStatsFlexFont(weight: Int, width: Float, rond: Float = 100f): FontFamily =
     rememberDisplayFont(weight, width, rond) {
-        FontFamily(
-            Font(
-                resId = R.font.gflex_variable,
-                weight = FontWeight(weight),
-                variationSettings = FontVariation.Settings(
-                    FontVariation.weight(weight),
-                    FontVariation.width(width.coerceIn(25f, 151f)),
-                    FontVariation.Setting("ROND", rond)
-                )
-            )
-        )
+        com.lostf1sh.pixelplayeross.ui.theme.cachedGflexFont(weight = weight, width = width, rond = rond)
     }
 
 @Composable
@@ -1135,20 +1124,14 @@ private fun rememberStatsAxisLabelStyle(range: StatsTimeRange): TextStyle {
     }.withInterfaceFont()
 }
 
-@OptIn(ExperimentalTextApi::class)
 @Composable
 private fun rememberStatsMetricValueStyle(compact: Boolean): TextStyle {
     return remember(compact) {
         TextStyle(
-            fontFamily = FontFamily(
-                Font(
-                    resId = R.font.genre_variable,
-                    variationSettings = FontVariation.Settings(
-                        FontVariation.weight(650),
-                        FontVariation.width(95f),
-                        FontVariation.grade(30)
-                    )
-                )
+            fontFamily = com.lostf1sh.pixelplayeross.ui.theme.cachedGenreFont(
+                weight = 650,
+                width = 95f,
+                grade = 30
             ),
             fontWeight = FontWeight(650),
             fontSize = if (compact) 10.sp else 12.sp,
@@ -1414,7 +1397,8 @@ private fun VerticalTimelineBarChart(
                 ) {
                     itemsIndexed(
                         items = entries,
-                        key = { index, entry -> "${entry.label}-$index" }
+                        key = { index, entry -> "${entry.label}-$index" },
+                        contentType = { _, _ -> "stats_entry" }
                     ) { _, entry ->
                         val value = metric.extractValue(entry).coerceAtLeast(0.0)
                         val progress = if (maxMetricValue > 0.0) (value / maxMetricValue).toFloat().coerceIn(0f, 1f) else 0f
@@ -1591,9 +1575,21 @@ private fun formatTimelineLabelForRange(
  *
  * If nothing matches the original trimmed label is returned unchanged.
  */
+private val AmPmHourLabelRegex = Regex("(?i)^(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)$")
+private val Hour24LabelRegex = Regex("^(\\d{1,2}):(\\d{2})$")
+private val Hour12FormattersByLocale = java.util.concurrent.ConcurrentHashMap<Locale, java.time.format.DateTimeFormatter>()
+
+private fun format12HourLabel(hour24: Int, locale: Locale): String {
+    val formatter = Hour12FormattersByLocale.computeIfAbsent(locale) {
+        java.time.format.DateTimeFormatter.ofPattern("h a", it)
+    }
+    return java.time.LocalTime.of(hour24, 0).format(formatter)
+}
+
 private fun convertHourLabel(label: String, use24Hour: Boolean): String {
+    val locale = Locale.getDefault()
     // --- attempt 1: "H am/pm" or "H:MM am/pm" ---
-    val amPmMatch = Regex("(?i)^(\\d{1,2})(?::(\\d{2}))?\\s*(am|pm)$").matchEntire(label)
+    val amPmMatch = AmPmHourLabelRegex.matchEntire(label)
     if (amPmMatch != null) {
         val hour12 = amPmMatch.groupValues[1].toIntOrNull() ?: return label
         val isPm = amPmMatch.groupValues[3].equals("pm", ignoreCase = true)
@@ -1603,24 +1599,20 @@ private fun convertHourLabel(label: String, use24Hour: Boolean): String {
             else -> hour12
         }
         return if (use24Hour) {
-            String.format(Locale.getDefault(), "%02d:00", hour24)
+            String.format(locale, "%02d:00", hour24)
         } else {
-            val time = java.time.LocalTime.of(hour24, 0)
-            val formatter = java.time.format.DateTimeFormatter.ofPattern("h a", Locale.getDefault())
-            time.format(formatter)
+            format12HourLabel(hour24, locale)
         }
     }
 
     // --- attempt 2: already "HH:MM" 24h format ---
-    val h24Match = Regex("^(\\d{1,2}):(\\d{2})$").matchEntire(label)
+    val h24Match = Hour24LabelRegex.matchEntire(label)
     if (h24Match != null) {
         val hour24 = h24Match.groupValues[1].toIntOrNull() ?: return label
         return if (use24Hour) {
-            String.format(Locale.getDefault(), "%02d:00", hour24)
+            String.format(locale, "%02d:00", hour24)
         } else {
-            val time = java.time.LocalTime.of(hour24, 0)
-            val formatter = java.time.format.DateTimeFormatter.ofPattern("h a", Locale.getDefault())
-            time.format(formatter)
+            format12HourLabel(hour24, locale)
         }
     }
 
@@ -1628,11 +1620,9 @@ private fun convertHourLabel(label: String, use24Hour: Boolean): String {
     val bareHour = label.toIntOrNull()
     if (bareHour != null && bareHour in 0..23) {
         return if (use24Hour) {
-            String.format(Locale.getDefault(), "%02d:00", bareHour)
+            String.format(locale, "%02d:00", bareHour)
         } else {
-            val time = java.time.LocalTime.of(bareHour, 0)
-            val formatter = java.time.format.DateTimeFormatter.ofPattern("h a", Locale.getDefault())
-            time.format(formatter)
+            format12HourLabel(bareHour, locale)
         }
     }
 

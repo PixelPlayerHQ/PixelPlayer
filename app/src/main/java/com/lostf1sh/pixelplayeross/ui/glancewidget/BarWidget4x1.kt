@@ -67,6 +67,7 @@ class BarWidget4x1 : GlanceAppWidget() {
 
         Box(
             modifier = GlanceModifier
+                .fillMaxSize()
                 .background(colors.surface)
                 .cornerRadius(widgetCornerRadius)
                 .padding(16.dp)

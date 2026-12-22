@@ -1108,7 +1108,7 @@ private fun CollapsingAlbumTopBar(
                         .align(animatedTitleAlignment)
                         .height(titleContainerHeight)
                         .fillMaxWidth()
-                        .offset(y = yOffsetCorrection)
+                        .offset { androidx.compose.ui.unit.IntOffset(0, yOffsetCorrection.roundToPx()) }
                 ) {
                     Column(
                         modifier = Modifier

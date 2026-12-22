@@ -73,18 +73,42 @@ object ShapeCache {
 
 /**
  * Singleton-friendly alternative to material3's @Composable RoundedPolygon.toShape():
- * the normalized (0..1 bounds) polygon path is computed once and scaled to the outline size,
- * so the shape can be cached here like the other ShapeCache entries.
+ * the normalized (0..1 bounds) polygon path is computed once and scaled outlines are
+ * cached per measured size, avoiding repeated Matrix/Path allocations across scrolling rows.
  */
 private class RoundedPolygonShape(polygon: RoundedPolygon) : Shape {
     private val basePath = polygon.toPath().asComposePath()
+    private val lock = Any()
+    private var lastSizePacked: Long = Long.MIN_VALUE
+    private var lastOutline: Outline.Generic? = null
+    private val outlineCache = object : LinkedHashMap<Long, Outline.Generic>(4, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, Outline.Generic>?): Boolean =
+            size > 4
+    }
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val packed = size.packedValue
+        synchronized(lock) {
+            if (packed == lastSizePacked) {
+                lastOutline?.let { return it }
+            }
+            outlineCache[packed]?.let { cached ->
+                lastSizePacked = packed
+                lastOutline = cached
+                return cached
+            }
+        }
         val matrix = Matrix()
         matrix.scale(size.width, size.height)
         val path = Path()
         path.addPath(basePath)
         path.transform(matrix)
-        return Outline.Generic(path)
+        val outline = Outline.Generic(path)
+        synchronized(lock) {
+            outlineCache[packed] = outline
+            lastSizePacked = packed
+            lastOutline = outline
+        }
+        return outline
     }
 }

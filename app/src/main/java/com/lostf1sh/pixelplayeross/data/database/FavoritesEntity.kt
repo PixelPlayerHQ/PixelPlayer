@@ -8,7 +8,7 @@ import com.google.gson.annotations.SerializedName
 @Entity(
     tableName = "favorites",
     indices = [
-        Index(value = ["timestamp"], unique = false),
+        Index(value = ["isFavorite", "timestamp", "songId"], unique = false),
         Index(value = ["isFavorite", "songId"], unique = false)
     ]
 )

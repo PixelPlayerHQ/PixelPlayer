@@ -7,8 +7,11 @@ import androidx.paging.Pager
 import androidx.paging.PagingConfig
 import androidx.paging.PagingData
 import androidx.paging.map
+import com.lostf1sh.pixelplayeross.data.database.LibraryQueryBuilder
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.FavoritesDao
+import com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase
+import com.lostf1sh.pixelplayeross.data.database.SongKeysetPagingSource
 import com.lostf1sh.pixelplayeross.data.database.toSong
 import com.lostf1sh.pixelplayeross.data.model.ArtistRef
 import com.lostf1sh.pixelplayeross.data.model.Song
@@ -58,7 +61,8 @@ class MediaStoreSongRepository @Inject constructor(
     private val mediaStoreObserver: MediaStoreObserver,
     private val favoritesDao: FavoritesDao,
     private val musicDao: MusicDao,
-    private val userPreferencesRepository: UserPreferencesRepository
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val database: PixelPlayerDatabase? = null
 ) : SongRepository {
 
     private suspend fun getFavoriteIds(): Set<Long> {
@@ -461,19 +465,39 @@ class MediaStoreSongRepository @Inject constructor(
             kotlinx.coroutines.flow.flow {
                 val (allowedParentDirs, applyDirectoryFilter) =
                     computeAllowedDirs(allowedDirs, blockedDirs)
+                val keysetSpec = LibraryQueryBuilder.KeysetSortSpec.resolveOrNull(
+                    sortOrder = sortOption.storageKey,
+                    secondarySortOrder = secondarySort?.storageKey
+                )
                 emit(
-                    androidx.paging.Pager(
-                        config = defaultPagingConfig,
-                        pagingSourceFactory = {
-                            musicDao.getSongsPaginated(
-                                allowedParentDirs = allowedParentDirs,
-                                applyDirectoryFilter = applyDirectoryFilter,
-                                sortOrder = sortOption.storageKey,
-                                filterMode = storageFilter.value,
-                                secondarySortOrder = secondarySort?.storageKey
-                            )
-                        }
-                    ).flow
+                    if (keysetSpec != null && database != null) {
+                        androidx.paging.Pager(
+                            config = defaultPagingConfig,
+                            pagingSourceFactory = {
+                                SongKeysetPagingSource(
+                                    database = database,
+                                    musicDao = musicDao,
+                                    spec = keysetSpec,
+                                    allowedParentDirs = allowedParentDirs,
+                                    applyDirectoryFilter = applyDirectoryFilter,
+                                    filterMode = storageFilter.value
+                                )
+                            }
+                        ).flow
+                    } else {
+                        androidx.paging.Pager(
+                            config = defaultPagingConfig,
+                            pagingSourceFactory = {
+                                musicDao.getSongsPaginated(
+                                    allowedParentDirs = allowedParentDirs,
+                                    applyDirectoryFilter = applyDirectoryFilter,
+                                    sortOrder = sortOption.storageKey,
+                                    filterMode = storageFilter.value,
+                                    secondarySortOrder = secondarySort?.storageKey
+                                )
+                            }
+                        ).flow
+                    }
                 )
             }.flatMapLatest { it }
         }.map { pagingData ->

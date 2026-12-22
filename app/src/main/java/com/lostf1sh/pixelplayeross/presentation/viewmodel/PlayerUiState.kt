@@ -14,6 +14,17 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 @Immutable
+data class HomeCollageSettings(
+    val pattern: com.lostf1sh.pixelplayeross.data.preferences.CollagePattern =
+        com.lostf1sh.pixelplayeross.data.preferences.CollagePattern.default,
+    val autoRotate: Boolean = false,
+    val motion: com.lostf1sh.pixelplayeross.data.preferences.CollageMotion =
+        com.lostf1sh.pixelplayeross.data.preferences.CollageMotion.default,
+    val spacing: com.lostf1sh.pixelplayeross.data.preferences.CollageSpacing =
+        com.lostf1sh.pixelplayeross.data.preferences.CollageSpacing.default,
+)
+
+@Immutable
 data class PlayerUiState(
     val currentPlaybackQueue: ImmutableList<Song> = persistentListOf(),
     val currentQueueSourceName: String = "All Songs",
@@ -22,8 +33,8 @@ data class PlayerUiState(
     val searchResults: ImmutableList<SearchResultItem> = persistentListOf(),
     val musicFolders: ImmutableList<MusicFolder> = persistentListOf(),
     val sortOption: SortOption = SortOption.SongDefaultOrder,
-    val isLoadingInitialSongs: Boolean = true,
-    val isLoadingLibrary: Boolean = true,
+    val isLoadingInitialSongs: Boolean = false,
+    val isLoadingLibrary: Boolean = false,
     val filteredSongs: ImmutableList<Song> = persistentListOf(),
     val isFiltering: Boolean = false,
     val showDismissUndoBar: Boolean = false,
@@ -41,7 +52,7 @@ data class PlayerUiState(
     val isFolderFilterActive: Boolean = false,
     val isFoldersPlaylistView: Boolean = false,
     val preparingSongId: String? = null,
-    val isLoadingLibraryCategories: Boolean = true,
+    val isLoadingLibraryCategories: Boolean = false,
     val isAlbumsListView: Boolean = false,
     val isPlaylistsGridView: Boolean = false,
     val currentFavoriteSortOption: SortOption = SortOption.LikedSongDateLiked,

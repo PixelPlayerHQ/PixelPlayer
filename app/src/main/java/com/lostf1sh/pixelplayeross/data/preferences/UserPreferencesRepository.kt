@@ -1,6 +1,7 @@
 package com.lostf1sh.pixelplayeross.data.preferences
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
@@ -118,7 +119,8 @@ internal data class LocalAlbumGroupingSettings(
 class UserPreferencesRepository(
         private val dataStore: DataStore<Preferences>,
         private val json: Json,
-        private val playbackQueueSnapshotFile: File? = null
+        private val playbackQueueSnapshotFile: File? = null,
+        private val fastFlagsPrefs: SharedPreferences? = null
 ) {
     @Inject
     constructor(
@@ -128,8 +130,18 @@ class UserPreferencesRepository(
     ) : this(
         dataStore = dataStore,
         json = json,
-        playbackQueueSnapshotFile = File(context.filesDir, "playback_queue_snapshot.json")
+        playbackQueueSnapshotFile = File(context.filesDir, "playback_queue_snapshot.json"),
+        fastFlagsPrefs = context.applicationContext.getSharedPreferences(FAST_FLAGS_PREFS_NAME, Context.MODE_PRIVATE)
     )
+
+    private inline fun <T> jsonPrefFlow(
+        key: Preferences.Key<String>,
+        crossinline decode: (String?) -> T
+    ): Flow<T> = dataStore.data
+        .map { it[key] }
+        .distinctUntilChanged()
+        .map { decode(it) }
+        .distinctUntilChanged()
 
     private val playbackQueueSnapshotMutex = Mutex()
     private val playbackQueueSnapshotLoaded = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -368,7 +380,7 @@ class UserPreferencesRepository(
     /** Null until the user picks a channel; the updater then follows the installed build. */
     val updateChannelFlow: Flow<UpdateChannel?> = dataStore.data.map { preferences ->
         UpdateChannel.fromStorageKey(preferences[PreferencesKeys.UPDATE_CHANNEL])
-    }
+    }.distinctUntilChanged()
 
     suspend fun setUpdateChannel(channel: UpdateChannel) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.UPDATE_CHANNEL] = channel.storageKey }
@@ -376,7 +388,7 @@ class UserPreferencesRepository(
 
     val updateAutoCheckFlow: Flow<Boolean?> = dataStore.data.map { preferences ->
         preferences[PreferencesKeys.UPDATE_AUTO_CHECK]
-    }
+    }.distinctUntilChanged()
 
     suspend fun setUpdateAutoCheck(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.UPDATE_AUTO_CHECK] = enabled }
@@ -402,7 +414,7 @@ class UserPreferencesRepository(
     val appRebrandDialogShownFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.APP_REBRAND_DIALOG_SHOWN] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setAppRebrandDialogShown(wasShown: Boolean) {
         dataStore.edit { preferences ->
@@ -413,7 +425,7 @@ class UserPreferencesRepository(
     val isCrossfadeEnabledFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.IS_CROSSFADE_ENABLED] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setCrossfadeEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -424,7 +436,7 @@ class UserPreferencesRepository(
     val smartCrossfadeEnabledFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.SMART_CROSSFADE_ENABLED] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setSmartCrossfadeEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -449,7 +461,7 @@ class UserPreferencesRepository(
 
     val backupInfoDismissedFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[PreferencesKeys.BACKUP_INFO_DISMISSED] ?: false
-    }
+    }.distinctUntilChanged()
 
     suspend fun setBackupInfoDismissed(dismissed: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.BACKUP_INFO_DISMISSED] = dismissed }
@@ -463,7 +475,7 @@ class UserPreferencesRepository(
     val lastSleepTimerMinutesFlow: Flow<Int?> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LAST_SLEEP_TIMER_MINUTES]?.takeIf { it > 0 }
-            }
+            }.distinctUntilChanged()
 
     suspend fun setLastSleepTimerMinutes(minutes: Int) {
         if (minutes <= 0) return
@@ -475,7 +487,7 @@ class UserPreferencesRepository(
     val crossfadeDurationFlow: Flow<Int> =
             dataStore.data.map { preferences ->
                 (preferences[PreferencesKeys.CROSSFADE_DURATION] ?: 2000).coerceIn(1000, 12000)
-            }
+            }.distinctUntilChanged()
 
     suspend fun setCrossfadeDuration(duration: Int) {
         dataStore.edit { preferences ->
@@ -518,11 +530,10 @@ class UserPreferencesRepository(
     val customGenresFlow: Flow<Set<String>> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.CUSTOM_GENRES] ?: emptySet()
-        }
+        }.distinctUntilChanged()
 
     val customGenreIconsFlow: Flow<Map<String, Int>> =
-        dataStore.data.map { preferences ->
-            val jsonString = preferences[PreferencesKeys.CUSTOM_GENRE_ICONS]
+        jsonPrefFlow(PreferencesKeys.CUSTOM_GENRE_ICONS) { jsonString ->
             if (jsonString != null) {
                 try {
                     json.decodeFromString<Map<String, Int>>(jsonString)
@@ -560,7 +571,7 @@ class UserPreferencesRepository(
     val repeatModeFlow: Flow<Int> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.REPEAT_MODE] ?: Player.REPEAT_MODE_OFF
-            }
+            }.distinctUntilChanged()
 
     suspend fun setRepeatMode(@Player.RepeatMode mode: Int) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.REPEAT_MODE] = mode }
@@ -569,7 +580,7 @@ class UserPreferencesRepository(
     val isShuffleOnFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.IS_SHUFFLE_ON] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setShuffleOn(on: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.IS_SHUFFLE_ON] = on }
@@ -578,7 +589,7 @@ class UserPreferencesRepository(
     val persistentShuffleEnabledFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.PERSISTENT_SHUFFLE_ENABLED] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setPersistentShuffleEnabled(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.PERSISTENT_SHUFFLE_ENABLED] = enabled }
@@ -587,7 +598,7 @@ class UserPreferencesRepository(
     val shuffleModeFlow: Flow<ShuffleMode> =
             dataStore.data.map { preferences ->
                 ShuffleMode.fromStorageKey(preferences[PreferencesKeys.SHUFFLE_MODE])
-            }
+            }.distinctUntilChanged()
 
     suspend fun setShuffleMode(mode: ShuffleMode) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.SHUFFLE_MODE] = mode.storageKey }
@@ -627,7 +638,7 @@ class UserPreferencesRepository(
     val searchContinuousPlaybackFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.SEARCH_CONTINUOUS_PLAYBACK] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setSearchContinuousPlayback(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.SEARCH_CONTINUOUS_PLAYBACK] = enabled }
@@ -701,7 +712,7 @@ class UserPreferencesRepository(
                         preferences[PreferencesKeys.PLAYBACK_QUEUE_SNAPSHOT]?.let { raw ->
                             runCatching { json.decodeFromString<PlaybackQueueSnapshot>(raw) }.getOrNull()
                         }
-                    }
+                    }.distinctUntilChanged()
                     .flowOn(Dispatchers.Default)
             }
 
@@ -741,9 +752,9 @@ class UserPreferencesRepository(
     }
 
     val artistDelimitersFlow: Flow<List<String>> =
-            dataStore.data.map { preferences ->
+            jsonPrefFlow(PreferencesKeys.ARTIST_DELIMITERS) { raw ->
                 decodeArtistDelimiters(
-                    preferences[PreferencesKeys.ARTIST_DELIMITERS],
+                    raw,
                     DEFAULT_ARTIST_DELIMITERS,
                     LEGACY_ARTIST_DELIMITERS
                 )
@@ -765,9 +776,9 @@ class UserPreferencesRepository(
     }
 
     val artistWordDelimitersFlow: Flow<List<String>> =
-        dataStore.data.map { preferences ->
+        jsonPrefFlow(PreferencesKeys.ARTIST_WORD_DELIMITERS) { raw ->
             decodeArtistDelimiters(
-                preferences[PreferencesKeys.ARTIST_WORD_DELIMITERS],
+                raw,
                 DEFAULT_ARTIST_WORD_DELIMITERS,
                 LEGACY_ARTIST_WORD_DELIMITERS
             )
@@ -803,7 +814,7 @@ class UserPreferencesRepository(
     val extractArtistsFromTitleFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.EXTRACT_ARTISTS_FROM_TITLE] ?: true
-        }
+        }.distinctUntilChanged()
 
     suspend fun setExtractArtistsFromTitle(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -815,7 +826,7 @@ class UserPreferencesRepository(
     val groupByAlbumArtistFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.GROUP_BY_ALBUM_ARTIST] ?: true
-            }
+            }.distinctUntilChanged()
 
     suspend fun setGroupByAlbumArtist(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -857,17 +868,17 @@ class UserPreferencesRepository(
     val lastSyncTimestampFlow: Flow<Long> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LAST_SYNC_TIMESTAMP] ?: 0L
-            }
+            }.distinctUntilChanged()
 
     val directoryRulesVersionFlow: Flow<Int> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.DIRECTORY_RULES_VERSION] ?: 0
-            }
+            }.distinctUntilChanged()
 
     val lastAppliedDirectoryRulesVersionFlow: Flow<Int> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LAST_APPLIED_DIRECTORY_RULES_VERSION] ?: 0
-            }
+            }.distinctUntilChanged()
 
     suspend fun getLastSyncTimestamp(): Long {
         return lastSyncTimestampFlow.first()
@@ -919,10 +930,10 @@ class UserPreferencesRepository(
      * Negative values = lyrics appear earlier (use when lyrics are behind audio)
      */
     private val lyricsSyncOffsetsFlow: Flow<Map<String, Int>> =
-            dataStore.data.map { preferences ->
-                preferences[PreferencesKeys.LYRICS_SYNC_OFFSETS]?.let { jsonString ->
+            jsonPrefFlow(PreferencesKeys.LYRICS_SYNC_OFFSETS) { jsonString ->
+                jsonString?.let {
                     try {
-                        json.decodeFromString<Map<String, Int>>(jsonString)
+                        json.decodeFromString<Map<String, Int>>(it)
                     } catch (e: Exception) {
                         emptyMap()
                     }
@@ -930,7 +941,7 @@ class UserPreferencesRepository(
             }
 
     fun getLyricsSyncOffsetFlow(songId: String): Flow<Int> {
-        return lyricsSyncOffsetsFlow.map { offsets -> offsets[songId] ?: 0 }
+        return lyricsSyncOffsetsFlow.map { offsets -> offsets[songId] ?: 0 }.distinctUntilChanged()
     }
 
     suspend fun getLyricsSyncOffset(songId: String): Int {
@@ -960,7 +971,7 @@ class UserPreferencesRepository(
     val lyricsSourcePreferenceFlow: Flow<LyricsSourcePreference> =
             dataStore.data.map { preferences ->
                 LyricsSourcePreference.fromName(preferences[PreferencesKeys.LYRICS_SOURCE_PREFERENCE])
-            }
+            }.distinctUntilChanged()
 
     suspend fun setLyricsSourcePreference(preference: LyricsSourcePreference) {
         dataStore.edit { preferences ->
@@ -1011,7 +1022,7 @@ class UserPreferencesRepository(
     val autoScanLrcFilesFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.AUTO_SCAN_LRC_FILES] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setAutoScanLrcFiles(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -1022,12 +1033,12 @@ class UserPreferencesRepository(
     val immersiveLyricsEnabledFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.IMMERSIVE_LYRICS_ENABLED] ?: false
-            }
+            }.distinctUntilChanged()
 
     val immersiveLyricsTimeoutFlow: Flow<Long> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.IMMERSIVE_LYRICS_TIMEOUT] ?: 4000L
-            }
+            }.distinctUntilChanged()
 
     suspend fun setImmersiveLyricsEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -1042,20 +1053,23 @@ class UserPreferencesRepository(
     }
 
     val globalTransitionSettingsFlow: Flow<TransitionSettings> =
-            dataStore.data.map { preferences ->
-                val duration = (preferences[PreferencesKeys.CROSSFADE_DURATION] ?: 2000).coerceIn(1000, 12000)
-                val settings =
-                        preferences[PreferencesKeys.GLOBAL_TRANSITION_SETTINGS]?.let { jsonString ->
-                            try {
-                                json.decodeFromString<TransitionSettings>(jsonString)
-                            } catch (e: Exception) {
-                                TransitionSettings()
-                            }
+            dataStore.data
+                .map { preferences ->
+                    val duration = (preferences[PreferencesKeys.CROSSFADE_DURATION] ?: 2000).coerceIn(1000, 12000)
+                    duration to preferences[PreferencesKeys.GLOBAL_TRANSITION_SETTINGS]
+                }
+                .distinctUntilChanged()
+                .map { (duration, jsonString) ->
+                    val settings = jsonString?.let {
+                        try {
+                            json.decodeFromString<TransitionSettings>(it)
+                        } catch (e: Exception) {
+                            TransitionSettings()
                         }
-                                ?: TransitionSettings()
-
-                settings.copy(durationMs = duration)
-            }
+                    } ?: TransitionSettings()
+                    settings.copy(durationMs = duration)
+                }
+                .distinctUntilChanged()
 
     suspend fun saveGlobalTransitionSettings(settings: TransitionSettings) {
         dataStore.edit { preferences ->
@@ -1065,8 +1079,7 @@ class UserPreferencesRepository(
     }
 
     val dailyMixSongIdsFlow: Flow<List<String>> =
-            dataStore.data.map { preferences ->
-                val jsonString = preferences[PreferencesKeys.DAILY_MIX_SONG_IDS]
+            jsonPrefFlow(PreferencesKeys.DAILY_MIX_SONG_IDS) { jsonString ->
                 if (jsonString != null) {
                     try {
                         json.decodeFromString<List<String>>(jsonString)
@@ -1085,8 +1098,7 @@ class UserPreferencesRepository(
     }
 
     val yourMixSongIdsFlow: Flow<List<String>> =
-            dataStore.data.map { preferences ->
-                val jsonString = preferences[PreferencesKeys.YOUR_MIX_SONG_IDS]
+            jsonPrefFlow(PreferencesKeys.YOUR_MIX_SONG_IDS) { jsonString ->
                 if (jsonString != null) {
                     try {
                         json.decodeFromString<List<String>>(jsonString)
@@ -1107,7 +1119,7 @@ class UserPreferencesRepository(
     val isGenreGridViewFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.IS_GENRE_GRID_VIEW] ?: true
-        }
+        }.distinctUntilChanged()
 
     suspend fun setGenreGridView(isGrid: Boolean) {
         dataStore.edit { preferences ->
@@ -1118,7 +1130,7 @@ class UserPreferencesRepository(
     val isAlbumsListViewFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.IS_ALBUMS_LIST_VIEW] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setAlbumsListView(isList: Boolean) {
         dataStore.edit { preferences ->
@@ -1130,7 +1142,7 @@ class UserPreferencesRepository(
     val isPlaylistsGridViewFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.IS_PLAYLISTS_GRID_VIEW] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setPlaylistsGridView(isGrid: Boolean) {
         dataStore.edit { preferences ->
@@ -1141,7 +1153,7 @@ class UserPreferencesRepository(
     val showScrollbarFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.SHOW_SCROLLBAR] ?: true
-        }
+        }.distinctUntilChanged()
 
     suspend fun setShowScrollbar(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -1152,7 +1164,7 @@ class UserPreferencesRepository(
     val sidebarShortcutsFlow: Flow<Set<String>> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.SIDEBAR_SHORTCUTS] ?: SidebarShortcutKeys.DEFAULT
-        }
+        }.distinctUntilChanged()
 
     suspend fun setSidebarShortcuts(shortcuts: Set<String>) {
         dataStore.edit { preferences ->
@@ -1163,7 +1175,7 @@ class UserPreferencesRepository(
     val lastDailyMixUpdateFlow: Flow<Long> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LAST_DAILY_MIX_UPDATE] ?: 0L
-            }
+            }.distinctUntilChanged()
 
     suspend fun saveLastDailyMixUpdateTimestamp(timestamp: Long) {
         dataStore.edit { preferences ->
@@ -1175,7 +1187,7 @@ class UserPreferencesRepository(
     val dailyMixReplacedAtFlow: Flow<Long> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.DAILY_MIX_REPLACED_AT] ?: 0L
-            }
+            }.distinctUntilChanged()
 
     suspend fun saveDailyMixReplacedAt(timestamp: Long) {
         dataStore.edit { preferences ->
@@ -1187,7 +1199,7 @@ class UserPreferencesRepository(
     val minSongDurationFlow: Flow<Int> =
         dataStore.data.map { preferences ->
             (preferences[PreferencesKeys.MIN_SONG_DURATION] ?: 10000).coerceIn(0, 120000)
-        }
+        }.distinctUntilChanged()
 
     suspend fun setMinSongDuration(durationMs: Int) {
         dataStore.edit { preferences ->
@@ -1258,12 +1270,12 @@ class UserPreferencesRepository(
     val replayGainEnabledFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.REPLAYGAIN_ENABLED] ?: false
-        }
+        }.distinctUntilChanged()
 
     val replayGainUseAlbumGainFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.REPLAYGAIN_USE_ALBUM_GAIN] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setReplayGainEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -1325,12 +1337,12 @@ class UserPreferencesRepository(
     val initialSetupDoneFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.INITIAL_SETUP_DONE] ?: false
-            }
+            }.distinctUntilChanged()
 
     val keepPlayingInBackgroundFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.KEEP_PLAYING_IN_BACKGROUND] ?: true
-            }
+            }.distinctUntilChanged()
 
     val keepScreenAwakeWhilePlayingFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
@@ -1340,7 +1352,7 @@ class UserPreferencesRepository(
     val resumeOnHeadsetReconnectFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.RESUME_ON_HEADSET_RECONNECT] ?: false
-            }
+            }.distinctUntilChanged()
 
     val bluetoothAutoPlayFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
@@ -1360,7 +1372,7 @@ class UserPreferencesRepository(
     val showQueueHistoryFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.SHOW_QUEUE_HISTORY] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setShowQueueHistory(show: Boolean) {
         dataStore.edit { preferences ->
@@ -1371,7 +1383,7 @@ class UserPreferencesRepository(
     val showPlayerFileInfoFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.FULL_PLAYER_SHOW_FILE_INFO] ?: true
-            }
+            }.distinctUntilChanged()
 
     suspend fun setShowPlayerFileInfo(show: Boolean) {
         dataStore.edit { preferences ->
@@ -1401,17 +1413,16 @@ class UserPreferencesRepository(
                 contentAppearThresholdPercent = preferences[PreferencesKeys.FULL_PLAYER_DELAY_THRESHOLD] ?: 98,
                 contentCloseThresholdPercent = preferences[PreferencesKeys.FULL_PLAYER_CLOSE_THRESHOLD] ?: 0
             )
-        }
+        }.distinctUntilChanged()
 
     val favoriteSongIdsFlow: Flow<Set<String>> =
             dataStore.data
                     .map { preferences ->
                 preferences[PreferencesKeys.FAVORITE_SONG_IDS] ?: emptySet()
-            }
+            }.distinctUntilChanged()
 
     val playlistSongOrderModesFlow: Flow<Map<String, String>> =
-            dataStore.data.map { preferences ->
-                val serializedModes = preferences[PreferencesKeys.PLAYLIST_SONG_ORDER_MODES]
+            jsonPrefFlow(PreferencesKeys.PLAYLIST_SONG_ORDER_MODES) { serializedModes ->
                 if (serializedModes.isNullOrBlank()) {
                     emptyMap()
                 } else {
@@ -1421,8 +1432,7 @@ class UserPreferencesRepository(
             }
 
     val legacyUserPlaylistsFlow: Flow<List<Playlist>> =
-            dataStore.data.map { preferences ->
-                val jsonString = preferences[PreferencesKeys.USER_PLAYLISTS]
+            jsonPrefFlow(PreferencesKeys.USER_PLAYLISTS) { jsonString ->
                 if (jsonString != null) {
                     runCatching { json.decodeFromString<List<Playlist>>(jsonString) }
                         .getOrDefault(emptyList())
@@ -1550,7 +1560,7 @@ class UserPreferencesRepository(
                                 SortOption.SongTitleAZ
                         )
                         .storageKey
-            }
+            }.distinctUntilChanged()
 
     val songsSecondarySortOptionFlow: Flow<SortOption?> =
         dataStore.data.map { preferences ->
@@ -1576,7 +1586,7 @@ class UserPreferencesRepository(
                                 SortOption.AlbumTitleAZ
                         )
                         .storageKey
-            }
+            }.distinctUntilChanged()
 
     val artistsSortOptionFlow: Flow<String> =
             dataStore.data.map { preferences ->
@@ -1586,7 +1596,7 @@ class UserPreferencesRepository(
                                 SortOption.ArtistNameAZ
                         )
                         .storageKey
-            }
+            }.distinctUntilChanged()
 
     val playlistsSortOptionFlow: Flow<String> =
             dataStore.data.map { preferences ->
@@ -1596,7 +1606,7 @@ class UserPreferencesRepository(
                                 SortOption.PlaylistNameAZ
                         )
                         .storageKey
-            }
+            }.distinctUntilChanged()
 
     val foldersSortOptionFlow: Flow<String> =
             dataStore.data.map { preferences ->
@@ -1606,12 +1616,12 @@ class UserPreferencesRepository(
                                 SortOption.FolderNameAZ
                         )
                         .storageKey
-            }
+            }.distinctUntilChanged()
 
     val folderSongsSortOptionFlow: Flow<String> =
             dataStore.data.map { preferences ->
                 resolveFolderSongsSortOption(preferences).storageKey
-            }
+            }.distinctUntilChanged()
 
     /**
      * Folder songs used to follow the folder sort: Name (Z-A) listed them Z-A too. Until a folder
@@ -1646,7 +1656,7 @@ class UserPreferencesRepository(
                                 SortOption.GenreNameAZ
                         )
                         .storageKey
-            }
+            }.distinctUntilChanged()
 
     val likedSongsSortOptionFlow: Flow<String> =
             dataStore.data.map { preferences ->
@@ -1656,7 +1666,7 @@ class UserPreferencesRepository(
                                 SortOption.LikedSongDateLiked
                         )
                         .storageKey
-            }
+            }.distinctUntilChanged()
 
     suspend fun setSongsSortOption(optionKey: String) {
         dataStore.edit { preferences ->
@@ -1720,6 +1730,20 @@ class UserPreferencesRepository(
     }
 
     suspend fun ensureLibrarySortDefaults() {
+        // Fast read-only check so already-migrated installs skip acquiring the DataStore write
+        // lock and rewriting/fsyncing the entire settings protobuf on every cold start.
+        val snapshot = dataStore.data.first()
+        val alreadyCanonical = (snapshot[PreferencesKeys.SONGS_SORT_OPTION_MIGRATED] == true) &&
+            isCanonicalSortKey(snapshot[PreferencesKeys.SONGS_SORT_OPTION], SortOption.SONGS, SortOption.SongTitleAZ) &&
+            isCanonicalSortKey(snapshot[PreferencesKeys.ALBUMS_SORT_OPTION], SortOption.ALBUMS, SortOption.AlbumTitleAZ) &&
+            isCanonicalSortKey(snapshot[PreferencesKeys.ARTISTS_SORT_OPTION], SortOption.ARTISTS, SortOption.ArtistNameAZ) &&
+            isCanonicalSortKey(snapshot[PreferencesKeys.PLAYLISTS_SORT_OPTION], SortOption.PLAYLISTS, SortOption.PlaylistNameAZ) &&
+            isCanonicalSortKey(snapshot[PreferencesKeys.FOLDERS_SORT_OPTION], SortOption.FOLDERS, SortOption.FolderNameAZ) &&
+            snapshot[PreferencesKeys.FOLDER_SONGS_SORT_OPTION] == resolveFolderSongsSortOption(snapshot).storageKey &&
+            isCanonicalSortKey(snapshot[PreferencesKeys.LIKED_SONGS_SORT_OPTION], SortOption.LIKED, SortOption.LikedSongDateLiked) &&
+            isCanonicalSortKey(snapshot[PreferencesKeys.GENRES_SORT_OPTION], SortOption.GENRES, SortOption.GenreNameAZ)
+        if (alreadyCanonical) return
+
         dataStore.edit { preferences ->
             val songsMigrated = preferences[PreferencesKeys.SONGS_SORT_OPTION_MIGRATED] ?: false
             val rawSongSort = preferences[PreferencesKeys.SONGS_SORT_OPTION]
@@ -1791,6 +1815,15 @@ class UserPreferencesRepository(
         }
     }
 
+    private fun isCanonicalSortKey(
+            raw: String?,
+            allowed: Collection<SortOption>,
+            fallback: SortOption
+    ): Boolean {
+        val resolved = SortOption.fromStorageKey(raw, allowed, fallback)
+        return raw == resolved.storageKey
+    }
+
     private fun migrateSortPreference(
             preferences: MutablePreferences,
             key: Preferences.Key<String>,
@@ -1806,7 +1839,7 @@ class UserPreferencesRepository(
     val lastLibraryTabIndexFlow: Flow<Int> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LAST_LIBRARY_TAB_INDEX] ?: 0
-            }
+            }.distinctUntilChanged()
 
     suspend fun saveLastLibraryTabIndex(tabIndex: Int) {
         dataStore.edit { preferences ->
@@ -1821,7 +1854,7 @@ class UserPreferencesRepository(
                 "OFFLINE" -> StorageFilter.OFFLINE
                 else      -> StorageFilter.ALL
             }
-        }
+        }.distinctUntilChanged()
 
     suspend fun saveLastStorageFilter(filter: StorageFilter) {
         dataStore.edit { preferences ->
@@ -1832,7 +1865,7 @@ class UserPreferencesRepository(
     val mockGenresEnabledFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.MOCK_GENRES_ENABLED] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setMockGenresEnabled(enabled: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.MOCK_GENRES_ENABLED] = enabled }
@@ -1848,27 +1881,38 @@ class UserPreferencesRepository(
         /** Bumped when artist splitting changes, so existing libraries are re-parsed once. */
         private const val ARTIST_PARSING_VERSION = 2
         const val DEFAULT_ALBUM_ART_CACHE_LIMIT_MB = 200
+        private const val FAST_FLAGS_PREFS_NAME = "pixelplayer_fast_flags"
+        private const val FAST_FLAG_USE_FOLDER_ALBUM_ART = "use_folder_album_art"
 
         /**
          * Synchronous read of the folder-cover-art opt-in.
          *
-         * [com.lostf1sh.pixelplayeross.utils.AlbumArtUtils] resolves artwork from a Coil fetcher
-         * and a ContentProvider, both off the main thread, and it cannot proceed without knowing
-         * this value: resolving under a wrong assumption persists a cache entry or a "no art"
-         * marker that later reads then trust. The mirror is normally pushed in long before any
-         * artwork is requested, so this only runs if a very early request wins that race.
+         * Reads from a tiny mirrored [SharedPreferences] flag first so Coil/ContentProvider
+         * calls never block on DataStore's protobuf mutex after first seed; falls back once to
+         * DataStore on an unseeded install and immediately caches the value.
          */
-        fun readUseFolderAlbumArtBlocking(context: Context): Boolean = runBlocking {
-            runCatching {
-                context.applicationContext.dataStore.data.first()[PreferencesKeys.USE_FOLDER_ALBUM_ART]
-            }.getOrNull() ?: false
+        fun readUseFolderAlbumArtBlocking(context: Context): Boolean {
+            val appCtx = context.applicationContext
+            val prefs = runCatching {
+                appCtx.getSharedPreferences(FAST_FLAGS_PREFS_NAME, Context.MODE_PRIVATE)
+            }.getOrNull()
+            if (prefs != null && prefs.contains(FAST_FLAG_USE_FOLDER_ALBUM_ART)) {
+                return prefs.getBoolean(FAST_FLAG_USE_FOLDER_ALBUM_ART, false)
+            }
+            val value = runBlocking {
+                runCatching {
+                    appCtx.dataStore.data.first()[PreferencesKeys.USE_FOLDER_ALBUM_ART]
+                }.getOrNull() ?: false
+            }
+            prefs?.edit()?.putBoolean(FAST_FLAG_USE_FOLDER_ALBUM_ART, value)?.apply()
+            return value
         }
     }
 
     val navBarCornerRadiusFlow: Flow<Int> =
             dataStore.data.map { preferences ->
                 sanitizeNavBarCornerRadius(preferences[PreferencesKeys.NAV_BAR_CORNER_RADIUS] ?: 32)
-            }
+            }.distinctUntilChanged()
 
     suspend fun setNavBarCornerRadius(radius: Int) {
         dataStore.edit { preferences ->
@@ -1879,7 +1923,7 @@ class UserPreferencesRepository(
     val navBarStyleFlow: Flow<String> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.NAV_BAR_STYLE] ?: NavBarStyle.DEFAULT
-            }
+            }.distinctUntilChanged()
 
     suspend fun setNavBarStyle(style: String) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.NAV_BAR_STYLE] = style }
@@ -1888,7 +1932,7 @@ class UserPreferencesRepository(
     val navBarCompactModeFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.NAV_BAR_COMPACT_MODE] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setNavBarCompactMode(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -1935,7 +1979,7 @@ class UserPreferencesRepository(
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LIBRARY_NAVIGATION_MODE]
                         ?: LibraryNavigationMode.TAB_ROW
-            }
+            }.distinctUntilChanged()
 
     suspend fun setLibraryNavigationMode(mode: String) {
         dataStore.edit { preferences ->
@@ -1946,7 +1990,7 @@ class UserPreferencesRepository(
     val carouselStyleFlow: Flow<String> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.CAROUSEL_STYLE] ?: CarouselStyle.NO_PEEK
-            }
+            }.distinctUntilChanged()
 
     suspend fun setCarouselStyle(style: String) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.CAROUSEL_STYLE] = style }
@@ -1955,7 +1999,7 @@ class UserPreferencesRepository(
     val seekbarStyleFlow: Flow<SeekbarStyle> =
             dataStore.data.map { preferences ->
                 SeekbarStyle.fromStorage(preferences[PreferencesKeys.SEEKBAR_STYLE])
-            }
+            }.distinctUntilChanged()
 
     suspend fun setSeekbarStyle(style: SeekbarStyle) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.SEEKBAR_STYLE] = style.storageValue }
@@ -1964,7 +2008,7 @@ class UserPreferencesRepository(
     val launchTabFlow: Flow<String> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.LAUNCH_TAB] ?: LaunchTab.HOME
-            }
+            }.distinctUntilChanged()
 
     suspend fun setLaunchTab(tab: String) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.LAUNCH_TAB] = tab }
@@ -2091,7 +2135,7 @@ class UserPreferencesRepository(
     val useAnimatedLyricsFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.USE_ANIMATED_LYRICS] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setUseAnimatedLyrics(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2102,7 +2146,7 @@ class UserPreferencesRepository(
     val animatedLyricsBlurEnabledFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.ANIMATED_LYRICS_BLUR_ENABLED] ?: true
-        }
+        }.distinctUntilChanged()
 
     suspend fun setAnimatedLyricsBlurEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2113,7 +2157,7 @@ class UserPreferencesRepository(
     val animatedLyricsBlurStrengthFlow: Flow<Float> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.ANIMATED_LYRICS_BLUR_STRENGTH] ?: 2.5f
-        }
+        }.distinctUntilChanged()
 
     suspend fun setAnimatedLyricsBlurStrength(strength: Float) {
         dataStore.edit { preferences ->
@@ -2172,7 +2216,7 @@ class UserPreferencesRepository(
     val libraryTabsOrderFlow: Flow<String?> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.LIBRARY_TABS_ORDER]
-        }
+        }.distinctUntilChanged()
 
     suspend fun saveLibraryTabsOrder(order: String) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.LIBRARY_TABS_ORDER] = order }
@@ -2190,6 +2234,7 @@ class UserPreferencesRepository(
      * that tab.
      */
     suspend fun migrateTabOrder() {
+        if (dataStore.data.first()[PreferencesKeys.LIBRARY_TABS_FOLDERS_MIGRATED] == true) return
         dataStore.edit { preferences ->
             if (preferences[PreferencesKeys.LIBRARY_TABS_FOLDERS_MIGRATED] == true) return@edit
             preferences[PreferencesKeys.LIBRARY_TABS_FOLDERS_MIGRATED] = true
@@ -2214,6 +2259,7 @@ class UserPreferencesRepository(
      * Appending keeps every existing tab at its index, which the remembered last tab relies on.
      */
     suspend fun migrateGenresTab() {
+        if (dataStore.data.first()[PreferencesKeys.LIBRARY_TABS_GENRES_MIGRATED] == true) return
         dataStore.edit { preferences ->
             if (preferences[PreferencesKeys.LIBRARY_TABS_GENRES_MIGRATED] == true) return@edit
             preferences[PreferencesKeys.LIBRARY_TABS_GENRES_MIGRATED] = true
@@ -2233,7 +2279,7 @@ class UserPreferencesRepository(
     val isFolderFilterActiveFlow: Flow<Boolean> =
             dataStore.data.map { preferences ->
                 preferences[PreferencesKeys.IS_FOLDER_FILTER_ACTIVE] ?: false
-            }
+            }.distinctUntilChanged()
 
     suspend fun setFolderFilterActive(isActive: Boolean) {
         dataStore.edit { preferences ->
@@ -2244,7 +2290,7 @@ class UserPreferencesRepository(
     val isFoldersPlaylistViewFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.IS_FOLDERS_PLAYLIST_VIEW] ?: false
-        }
+        }.distinctUntilChanged()
 
     val hideLocalMediaFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
@@ -2254,7 +2300,7 @@ class UserPreferencesRepository(
     val foldersSourceFlow: Flow<FolderSource> = dataStore.data
         .map { preferences ->
             FolderSource.fromStorageKey(preferences[PreferencesKeys.FOLDERS_SOURCE])
-        }
+        }.distinctUntilChanged()
 
     val navidromeSelectedMusicFolderIdsFlow: Flow<Set<String>> = dataStore.data
         .map { preferences ->
@@ -2290,12 +2336,12 @@ class UserPreferencesRepository(
     val folderBackGestureNavigationFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.FOLDER_BACK_GESTURE_NAVIGATION] ?: true
-        }
+        }.distinctUntilChanged()
 
     val useSmoothCornersFlow: Flow<Boolean> = dataStore.data
         .map { preferences ->
             preferences[PreferencesKeys.USE_SMOOTH_CORNERS] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setUseSmoothCorners(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2384,7 +2430,7 @@ class UserPreferencesRepository(
                     catch (e: Exception) { AlbumArtQuality.HIGH }
                 }
                 ?: AlbumArtQuality.HIGH
-        }
+        }.distinctUntilChanged()
 
     suspend fun setAlbumArtQuality(quality: AlbumArtQuality) {
         dataStore.edit { preferences ->
@@ -2395,7 +2441,7 @@ class UserPreferencesRepository(
     val albumArtCacheLimitMbFlow: Flow<Int> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.ALBUM_ART_CACHE_LIMIT_MB] ?: DEFAULT_ALBUM_ART_CACHE_LIMIT_MB
-        }
+        }.distinctUntilChanged()
 
     suspend fun setAlbumArtCacheLimitMb(limitMb: Int) {
         dataStore.edit { preferences ->
@@ -2411,10 +2457,19 @@ class UserPreferencesRepository(
      */
     val useFolderAlbumArtFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
-            preferences[PreferencesKeys.USE_FOLDER_ALBUM_ART] ?: false
+            val enabled = preferences[PreferencesKeys.USE_FOLDER_ALBUM_ART] ?: false
+            fastFlagsPrefs?.let { prefs ->
+                if (!prefs.contains(FAST_FLAG_USE_FOLDER_ALBUM_ART) ||
+                    prefs.getBoolean(FAST_FLAG_USE_FOLDER_ALBUM_ART, false) != enabled
+                ) {
+                    prefs.edit().putBoolean(FAST_FLAG_USE_FOLDER_ALBUM_ART, enabled).apply()
+                }
+            }
+            enabled
         }.distinctUntilChanged()
 
     suspend fun setUseFolderAlbumArt(enabled: Boolean) {
+        fastFlagsPrefs?.edit()?.putBoolean(FAST_FLAG_USE_FOLDER_ALBUM_ART, enabled)?.apply()
         dataStore.edit { preferences ->
             preferences[PreferencesKeys.USE_FOLDER_ALBUM_ART] = enabled
         }
@@ -2432,7 +2487,7 @@ class UserPreferencesRepository(
     val folderAlbumArtCacheStateFlow: Flow<Boolean?> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.FOLDER_ALBUM_ART_CACHE_STATE]
-        }
+        }.distinctUntilChanged()
 
     suspend fun setFolderAlbumArtCacheState(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2447,7 +2502,7 @@ class UserPreferencesRepository(
     val tapBackgroundClosesPlayerFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.TAP_BACKGROUND_CLOSES_PLAYER] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setTapBackgroundClosesPlayer(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2462,7 +2517,7 @@ class UserPreferencesRepository(
     val miniPlayerSwipeToSkipFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.MINI_PLAYER_SWIPE_TO_SKIP] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setMiniPlayerSwipeToSkip(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2585,7 +2640,7 @@ class UserPreferencesRepository(
     val hapticsEnabledFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.HAPTICS_ENABLED] ?: true
-        }
+        }.distinctUntilChanged()
 
     suspend fun setHapticsEnabled(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2772,7 +2827,7 @@ class UserPreferencesRepository(
     val collagePatternFlow: Flow<CollagePattern> =
         dataStore.data.map { preferences ->
             CollagePattern.fromStorageKey(preferences[PreferencesKeys.COLLAGE_PATTERN])
-        }
+        }.distinctUntilChanged()
 
     suspend fun setCollagePattern(pattern: CollagePattern) {
         dataStore.edit { preferences ->
@@ -2783,7 +2838,7 @@ class UserPreferencesRepository(
     val collageAutoRotateFlow: Flow<Boolean> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.COLLAGE_AUTO_ROTATE] ?: false
-        }
+        }.distinctUntilChanged()
 
     suspend fun setCollageAutoRotate(enabled: Boolean) {
         dataStore.edit { preferences ->
@@ -2794,7 +2849,7 @@ class UserPreferencesRepository(
     val collageMotionFlow: Flow<CollageMotion> =
         dataStore.data.map { preferences ->
             CollageMotion.fromStorageKey(preferences[PreferencesKeys.COLLAGE_MOTION])
-        }
+        }.distinctUntilChanged()
 
     suspend fun setCollageMotion(motion: CollageMotion) {
         dataStore.edit { preferences ->
@@ -2805,7 +2860,7 @@ class UserPreferencesRepository(
     val collageSpacingFlow: Flow<CollageSpacing> =
         dataStore.data.map { preferences ->
             CollageSpacing.fromStorageKey(preferences[PreferencesKeys.COLLAGE_SPACING])
-        }
+        }.distinctUntilChanged()
 
     suspend fun setCollageSpacing(spacing: CollageSpacing) {
         dataStore.edit { preferences ->
@@ -2816,10 +2871,10 @@ class UserPreferencesRepository(
     val lastPlaylistIdFlow: Flow<String?> =
         dataStore.data.map { preferences ->
             preferences[PreferencesKeys.LAST_PLAYLIST_ID]?.takeIf { it.isNotBlank() }
-        }
+        }.distinctUntilChanged()
 
     val lastPlaylistNameFlow: Flow<String?> =
-        dataStore.data.map { it[PreferencesKeys.LAST_PLAYLIST_NAME] }
+        dataStore.data.map { it[PreferencesKeys.LAST_PLAYLIST_NAME] }.distinctUntilChanged()
 
     suspend fun setLastPlaylist(playlistId: String, playlistName: String) {
         dataStore.edit {

@@ -39,7 +39,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import com.atilika.kuromoji.ipadic.Tokenizer
 import net.sourceforge.pinyin4j.PinyinHelper
 import net.sourceforge.pinyin4j.format.HanyuPinyinCaseType
 import net.sourceforge.pinyin4j.format.HanyuPinyinOutputFormat
@@ -51,7 +50,6 @@ import com.lostf1sh.pixelplayeross.data.model.SyncedWord
 import kotlinx.coroutines.flow.Flow
 import timber.log.Timber
 
-import java.lang.ref.SoftReference
 import java.text.Normalizer
 import java.util.Locale
 import java.util.regex.Pattern
@@ -60,23 +58,15 @@ import kotlin.math.max
 import kotlin.math.sin
 
 object MultiLangRomanizer {
-    private val tokenizerLock = Any()
-    @Volatile
-    private var kuromojiTokenizerRef: SoftReference<Tokenizer>? = null
-
-    private val kuromojiTokenizer: Tokenizer?
-        get() {
-            kuromojiTokenizerRef?.get()?.let { return it }
-            return synchronized(tokenizerLock) {
-                kuromojiTokenizerRef?.get() ?: try {
-                    Thread.currentThread().contextClassLoader = MultiLangRomanizer::class.java.classLoader
-                    Tokenizer().also { kuromojiTokenizerRef = SoftReference(it) }
-                } catch (e: Throwable) {
-                    Timber.e(e)
-                    null
-                }
-            }
+    private val japaneseFallbackTransliterator by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching {
+                android.icu.text.Transliterator.getInstance("Hiragana-Katakana; Katakana-Latin; Any-Latin; Latin-ASCII; Lower")
+            }.getOrNull()
+        } else {
+            null
         }
+    }
 
     private val HANGUL_ROMAJA_MAP = mapOf(
         "cho" to mapOf("ᄀ" to "g", "ᄁ" to "kk", "ᄂ" to "n", "ᄃ" to "d", "ᄄ" to "tt", "ᄅ" to "r", "ᄆ" to "m", "ᄇ" to "b", "ᄈ" to "pp", "ᄉ" to "s", "ᄊ" to "ss", "ᄋ" to "", "ᄌ" to "j", "ᄍ" to "jj", "ᄎ" to "ch", "ᄏ" to "k", "ᄐ" to "t", "ᄑ" to "p", "ᄒ" to "h"),
@@ -105,19 +95,44 @@ object MultiLangRomanizer {
     private val KYRGYZ_ROMAJI_MAP = mapOf("Ү" to "Ü", "ү" to "ü", "Ы" to "Y", "ы" to "y")
     private val MACEDONIAN_ROMAJI_MAP = mapOf("Ѓ" to "Gj", "Ѕ" to "Dz", "И" to "I", "Ј" to "J", "Љ" to "Lj", "Њ" to "Nj", "Ќ" to "Kj", "Џ" to "Dž", "Ч" to "Č", "Ш" to "Sh", "Ж" to "Zh", "Ц" to "C", "Х" to "H", "ѓ" to "gj", "ѕ" to "dz", "и" to "i", "ј" to "j", "љ" to "lj", "њ" to "nj", "ќ" to "kj", "џ" to "dž", "ч" to "č", "ш" to "sh", "ж" to "zh", "ц" to "c", "х" to "h")
 
-    private val RUSSIAN_CYRILLIC_LETTERS = setOf("А", "Б", "В", "Г", "Д", "Е", "Ё", "Ж", "З", "И", "Й", "К", "Л", "М", "Н", "О", "П", "Р", "С", "Т", "У", "Ф", "Х", "Ц", "Ч", "Ш", "Щ", "Ъ", "Ы", "Ь", "Э", "Ю", "Я", "а", "б", "в", "г", "д", "е", "ё", "ж", "з", "и", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", "ц", "ч", "ш", "щ", "ъ", "ы", "ь", "э", "ю", "я")
-    private val UKRAINIAN_CYRILLIC_LETTERS = setOf("А", "Б", "В", "Г", "Ґ", "Д", "Е", "Є", "Ж", "З", "И", "І", "Ї", "Й", "К", "Л", "М", "Н", "О", "П", "Р", "С", "Т", "У", "Ф", "Х", "Ц", "Ч", "Ш", "Щ", "Ь", "Ю", "Я", "а", "б", "в", "г", "ґ", "д", "е", "є", "ж", "з", "и", "і", "ї", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", "ц", "ч", "ш", "щ", "ь", "ю", "я")
-    private val SERBIAN_CYRILLIC_LETTERS = setOf("А", "Б", "В", "Г", "Д", "Ђ", "Е", "Ж", "З", "И", "Ј", "К", "Л", "Љ", "М", "Н", "Њ", "О", "П", "Р", "С", "Т", "Ћ", "У", "Ф", "Х", "Ц", "Ч", "Џ", "Ш", "а", "б", "в", "г", "д", "ђ", "е", "ж", "з", "и", "ј", "к", "л", "љ", "м", "н", "њ", "о", "п", "р", "с", "т", "ћ", "у", "ф", "х", "ц", "ч", "џ", "ш")
-    private val BULGARIAN_CYRILLIC_LETTERS = setOf("А", "Б", "В", "Г", "Д", "Е", "Ж", "З", "И", "Й", "К", "Л", "М", "Н", "О", "П", "Р", "С", "Т", "У", "Ф", "Х", "Ц", "Ч", "Ш", "Щ", "Ъ", "Ь", "Ю", "Я", "а", "б", "в", "г", "д", "е", "ж", "з", "и", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ф", "х", "ц", "ч", "ш", "щ", "ъ", "ь", "ю", "я")
-    private val BELARUSIAN_CYRILLIC_LETTERS = setOf("А", "Б", "В", "Г", "Д", "Е", "Ё", "Ж", "З", "І", "Й", "К", "Л", "М", "Н", "О", "П", "Р", "С", "Т", "У", "Ў", "Ф", "Х", "Ц", "Ч", "Ш", "Ь", "Ю", "Я", "Ы", "Э", "а", "б", "в", "г", "д", "е", "ё", "ж", "з", "і", "й", "к", "л", "м", "н", "о", "п", "р", "с", "т", "у", "ў", "ф", "х", "ц", "ч", "ш", "ь", "ю", "я", "ы", "э")
-    private val KYRGYZ_CYRILLIC_LETTERS = setOf("А", "Б", "В", "Г", "Д", "Е", "Ё", "Ж", "З", "И", "Й", "К", "Л", "М", "Н", "Ң", "О", "Ө", "П", "Р", "С", "Т", "У", "Ү", "Ф", "Х", "Ц", "Ч", "Ш", "Щ", "Ъ", "Ы", "Ь", "Э", "Ю", "Я", "а", "б", "в", "г", "д", "е", "ё", "ж", "з", "и", "й", "к", "л", "м", "н", "ң", "о", "ө", "п", "р", "с", "т", "у", "ү", "ф", "х", "ц", "ч", "ш", "щ", "ъ", "ы", "ь", "э", "ю", "я")
-    private val MACEDONIAN_CYRILLIC_LETTERS = setOf("А", "Б", "В", "Г", "Д", "Ѓ", "Е", "Ж", "З", "Ѕ", "И", "Ј", "К", "Л", "Љ", "М", "Н", "Њ", "О", "П", "Р", "С", "Т", "Ќ", "У", "Ф", "Х", "Ц", "Ч", "Џ", "Ш", "а", "б", "в", "г", "д", "ѓ", "е", "ж", "з", "ѕ", "и", "ј", "к", "л", "љ", "м", "н", "њ", "о", "п", "р", "с", "т", "ќ", "у", "ф", "х", "ц", "ч", "џ", "ш")
+    private val RUSSIAN_CYRILLIC_CHARS = "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя".toHashSet()
+    private val UKRAINIAN_CYRILLIC_CHARS = "АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯабвгґдеєжзиіїйклмнопрстуфхцчшщьюя".toHashSet()
+    private val SERBIAN_CYRILLIC_CHARS = "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШабвгдђежзијклљмнњопрстћуфхцчџш".toHashSet()
+    private val BULGARIAN_CYRILLIC_CHARS = "АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЬЮЯабвгдежзийклмнопрстуфхцчшщъьюя".toHashSet()
+    private val BELARUSIAN_CYRILLIC_CHARS = "АБВГДЕЁЖЗІЙКЛМНОПРСТУЎФХЦЧШЬЮЯЫЭабвгдеёжзійклмнопрстуўфхцчшьюяыэ".toHashSet()
+    private val KYRGYZ_CYRILLIC_CHARS = "АБВГДЕЁЖЗИЙКЛМНҢОӨПРСТУҮФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнңоөпрстуүфхцчшщъыьэюя".toHashSet()
+    private val MACEDONIAN_CYRILLIC_CHARS = "АБВГДЃЕЖЗЅИЈКЛЉМНЊОПРСТЌУФХЦЧЏШабвгдѓежзѕијклљмнњопрстќуфхцчџш".toHashSet()
 
-    private val UKRAINIAN_SPECIFIC_CYRILLIC_LETTERS = setOf("Ґ", "ґ", "Є", "є", "І", "і", "Ї", "ї")
-    private val SERBIAN_SPECIFIC_CYRILLIC_LETTERS = setOf("Ђ", "ђ", "Ј", "ј", "Љ", "љ", "Њ", "њ", "Ћ", "ћ", "Џ", "џ")
-    private val BELARUSIAN_SPECIFIC_CYRILLIC_LETTERS = setOf("Ў", "ў", "І", "і")
-    private val KYRGYZ_SPECIFIC_CYRILLIC_LETTERS = setOf("Ң", "ң", "Ө", "ө", "Ү", "ү")
-    private val MACEDONIAN_SPECIFIC_CYRILLIC_LETTERS = setOf("Ѓ", "ѓ", "Ѕ", "ѕ", "Ќ", "ќ")
+    private val WHITESPACE_RUN_REGEX = Regex("""\s+""")
+    private val JAPANESE_N_BEFORE_BP_REGEX = Regex("n(?=[bp])")
+    private val CYRILLIC_WORD_SPLIT_REGEX = Regex("""((?<=\s|[.,!?;])|(?=\s|[.,!?;]))""")
+    private val PINYIN_OUTPUT_FORMAT = HanyuPinyinOutputFormat().apply {
+        caseType = HanyuPinyinCaseType.LOWERCASE
+        toneType = HanyuPinyinToneType.WITHOUT_TONE
+    }
+    private val katakanaTransliterator by lazy(LazyThreadSafetyMode.PUBLICATION) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            android.icu.text.Transliterator.getInstance("Katakana-Latin; Lower")
+        } else {
+            null
+        }
+    }
+
+    private fun isSingleCyrillicPunctuation(word: String): Boolean =
+        word.length == 1 && (word[0] == '.' || word[0] == ',' || word[0] == '!' || word[0] == '?' || word[0] == ';')
+
+    private fun matchesCyrillicAlphabet(text: String, allowed: Set<Char>): Boolean {
+        var foundAllowed = false
+        for (i in 0 until text.length) {
+            val c = text[i]
+            if (c in allowed) {
+                foundAllowed = true
+            } else if (c in '\u0400'..'\u04FF') {
+                return false
+            }
+        }
+        return foundAllowed
+    }
 
     fun isJapanese(text: String, entireLyricsHasKana: Boolean = false): Boolean {
         if (text.any { it in '\u3040'..'\u309F' || it in '\u30A0'..'\u30FF' }) return true
@@ -159,16 +174,26 @@ object MultiLangRomanizer {
         }?.capitalizeFirstLetter()?.trim()?.takeIf { it.isNotEmpty() }
     }
 
-    private fun isRussian(text: String) = text.any { RUSSIAN_CYRILLIC_LETTERS.contains(it.toString()) } && text.all { RUSSIAN_CYRILLIC_LETTERS.contains(it.toString()) || !it.toString().matches("[\\u0400-\\u04FF]".toRegex()) }
-    private fun isUkrainian(text: String) = text.any { UKRAINIAN_CYRILLIC_LETTERS.contains(it.toString()) || UKRAINIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) } && text.all { UKRAINIAN_CYRILLIC_LETTERS.contains(it.toString()) || UKRAINIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) || !it.toString().matches("[\\u0400-\\u04FF]".toRegex()) }
-    private fun isSerbian(text: String) = text.any { SERBIAN_CYRILLIC_LETTERS.contains(it.toString()) || SERBIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) } && text.all { SERBIAN_CYRILLIC_LETTERS.contains(it.toString()) || SERBIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) || !it.toString().matches("[\\u0400-\\u04FF]".toRegex()) }
-    private fun isBulgarian(text: String) = text.any { BULGARIAN_CYRILLIC_LETTERS.contains(it.toString()) } && text.all { BULGARIAN_CYRILLIC_LETTERS.contains(it.toString()) || !it.toString().matches("[\\u0400-\\u04FF]".toRegex()) }
-    private fun isBelarusian(text: String) = text.any { BELARUSIAN_CYRILLIC_LETTERS.contains(it.toString()) || BELARUSIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) } && text.all { BELARUSIAN_CYRILLIC_LETTERS.contains(it.toString()) || BELARUSIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) || !it.toString().matches("[\\u0400-\\u04FF]".toRegex()) }
-    private fun isKyrgyz(text: String) = text.any { KYRGYZ_CYRILLIC_LETTERS.contains(it.toString()) || KYRGYZ_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) } && text.all { KYRGYZ_CYRILLIC_LETTERS.contains(it.toString()) || KYRGYZ_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) || !it.toString().matches("[\\u0400-\\u04FF]".toRegex()) }
-    private fun isMacedonian(text: String) = text.any { MACEDONIAN_CYRILLIC_LETTERS.contains(it.toString()) || MACEDONIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) } && text.all { MACEDONIAN_CYRILLIC_LETTERS.contains(it.toString()) || MACEDONIAN_SPECIFIC_CYRILLIC_LETTERS.contains(it.toString()) || !it.toString().matches("[\\u0400-\\u04FF]".toRegex()) }
+    private fun isRussian(text: String) = matchesCyrillicAlphabet(text, RUSSIAN_CYRILLIC_CHARS)
+    private fun isUkrainian(text: String) = matchesCyrillicAlphabet(text, UKRAINIAN_CYRILLIC_CHARS)
+    private fun isSerbian(text: String) = matchesCyrillicAlphabet(text, SERBIAN_CYRILLIC_CHARS)
+    private fun isBulgarian(text: String) = matchesCyrillicAlphabet(text, BULGARIAN_CYRILLIC_CHARS)
+    private fun isBelarusian(text: String) = matchesCyrillicAlphabet(text, BELARUSIAN_CYRILLIC_CHARS)
+    private fun isKyrgyz(text: String) = matchesCyrillicAlphabet(text, KYRGYZ_CYRILLIC_CHARS)
+    private fun isMacedonian(text: String) = matchesCyrillicAlphabet(text, MACEDONIAN_CYRILLIC_CHARS)
 
     fun romanizeJapanese(japaneseText: String): String? {
-        val tokenizer = kuromojiTokenizer ?: return null
+        val tokenizer = OnDemandIpadicTokenizer.getOrStartDownload()
+        if (tokenizer == null) {
+            // ICU reads kanji as Mandarin ("junno mingha" for 君の名は): show no reading until the
+            // dictionary is there. LyricsUtils.fillJapaneseRomanization adds it then.
+            if (isChinese(japaneseText)) return null
+            val fallback = japaneseFallbackTransliterator?.transliterate(japaneseText) ?: return null
+            return WHITESPACE_RUN_REGEX.replace(
+                JAPANESE_N_BEFORE_BP_REGEX.replace(fallback, "m"),
+                " "
+            ).trim().takeIf { it.isNotEmpty() }
+        }
 
         return try {
             val tokens = tokenizer.tokenize(japaneseText)
@@ -229,20 +254,14 @@ object MultiLangRomanizer {
                 kataBuf.append(kata)
             }
 
-            val katakanaText = kataBuf.toString().replace("\\s+".toRegex(), " ").trim()
+            val katakanaText = WHITESPACE_RUN_REGEX.replace(kataBuf.toString(), " ").trim()
 
-            val latin = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                android.icu.text.Transliterator
-                    .getInstance("Katakana-Latin; Lower")
-                    .transliterate(katakanaText)
-            } else {
-                katakanaText
-            }
+            val latin = katakanaTransliterator?.transliterate(katakanaText) ?: katakanaText
 
-            latin
-                .replace(Regex("n(?=[bp])"), "m")
-                .replace(Regex("\\s+"), " ")
-                .trim()
+            WHITESPACE_RUN_REGEX.replace(
+                JAPANESE_N_BEFORE_BP_REGEX.replace(latin, "m"),
+                " "
+            ).trim()
 
         } catch (e: Throwable) {
             Timber.e(e)
@@ -316,48 +335,43 @@ object MultiLangRomanizer {
 
     fun romanizeChinese(text: String): String? {
         return try {
-            val format = HanyuPinyinOutputFormat().apply {
-                caseType = HanyuPinyinCaseType.LOWERCASE
-                toneType = HanyuPinyinToneType.WITHOUT_TONE
-            }
-
-            val chars = text.toList()
-            val sb = StringBuilder()
+            val format = PINYIN_OUTPUT_FORMAT
+            val length = text.length
+            val sb = StringBuilder(length * 4)
             var idx = 0
 
-            while (idx < chars.size) {
-                val c = chars[idx]
-                val next = chars.getOrNull(idx + 1)
+            while (idx < length) {
+                val c = text[idx]
+                val next = if (idx + 1 < length) text[idx + 1] else null
+                val prev = if (idx > 0) text[idx - 1] else null
+                val isHan = c in '\u4E00'..'\u9FA5'
 
                 when {
-                    next == '儿' && idx + 1 < chars.size
-                        && c.toString().matches(Regex("[\u4E00-\u9FA5]"))
-                        && c != '儿' -> {
-                        val base = getPinyin(c, format, prevChar = chars.getOrNull(idx - 1))
-                        val erhua = base
-                            .replace(Regex("ng$"), "r")
-                            .replace(Regex("n$"), "r")
-                            .let { if (!it.endsWith("r")) it + "r" else it }
-                        sb.append(erhua).append(" ")
+                    next == '儿' && isHan && c != '儿' -> {
+                        val base = getPinyin(c, format, prevChar = prev)
+                        val erhua = when {
+                            base.endsWith("ng") -> base.substring(0, base.length - 2) + "r"
+                            base.endsWith("n") -> base.substring(0, base.length - 1) + "r"
+                            base.endsWith("r") -> base
+                            else -> base + "r"
+                        }
+                        sb.append(erhua).append(' ')
                         idx += 2
-                        continue
                     }
 
-                    c.toString().matches(Regex("[\u4E00-\u9FA5]")) -> {
-                        sb.append(getPinyin(c, format, prevChar = chars.getOrNull(idx - 1))).append(" ")
+                    isHan -> {
+                        sb.append(getPinyin(c, format, prevChar = prev)).append(' ')
                         idx++
-                        continue
                     }
 
                     else -> {
                         sb.append(c)
                         idx++
-                        continue
                     }
                 }
             }
 
-            sb.toString().replace(Regex("""\s+"""), " ").trim()
+            WHITESPACE_RUN_REGEX.replace(sb.toString(), " ").trim()
         } catch (e: Throwable) {
             Timber.e(e)
             null
@@ -505,54 +519,45 @@ object MultiLangRomanizer {
 
     private fun processCyrillicWordByWord(text: String, specificMap: Map<String, String>, isRussian: Boolean = false): String {
         val romajiBuilder = StringBuilder(text.length)
-        val words = text.split("((?<=\\s|[.,!?;])|(?=\\s|[.,!?;]))".toRegex()).filter { it.isNotEmpty() }
+        val words = CYRILLIC_WORD_SPLIT_REGEX.split(text)
 
-        words.forEach { word ->
-            if (word.matches("[.,!?;]".toRegex()) || word.isBlank()) {
+        for (word in words) {
+            if (word.isEmpty()) continue
+            if (isSingleCyrillicPunctuation(word) || word.isBlank()) {
                 romajiBuilder.append(word)
-                return@forEach
+                continue
             }
 
             var charIndex = 0
             while (charIndex < word.length) {
                 val char = word[charIndex]
                 val charStr = char.toString()
-                val nextChar = word.getOrNull(charIndex + 1)
-                val prevChar = word.getOrNull(charIndex - 1)
+                val prevChar = if (charIndex > 0) word[charIndex - 1] else null
 
-                if (charStr == "ъ" || charStr == "Ъ") {
+                if (char == 'ъ' || char == 'Ъ') {
                     charIndex++; continue
                 }
 
-                if (charStr == "ь" || charStr == "Ь") {
-                    val built = romajiBuilder.toString()
-                    val palatalized = when {
-                        built.endsWith("t")  -> built.dropLast(1) + "tʲ"
-                        built.endsWith("d")  -> built.dropLast(1) + "dʲ"
-                        built.endsWith("n")  -> built.dropLast(1) + "ny"
-                        built.endsWith("l")  -> built.dropLast(1) + "ly"
-                        built.endsWith("s")  -> built.dropLast(1) + "sy"
-                        built.endsWith("z")  -> built.dropLast(1) + "zy"
-                        built.endsWith("r")  -> built.dropLast(1) + "ry"
-                        built.endsWith("p")  -> built.dropLast(1) + "py"
-                        built.endsWith("b")  -> built.dropLast(1) + "by"
-                        built.endsWith("m")  -> built.dropLast(1) + "my"
-                        built.endsWith("v")  -> built.dropLast(1) + "vy"
-                        built.endsWith("f")  -> built.dropLast(1) + "fy"
-                        built.endsWith("k")  -> built.dropLast(1) + "ky"
-                        built.endsWith("g")  -> built.dropLast(1) + "gy"
-                        built.endsWith("kh") -> built.dropLast(2) + "khy"
-                        else -> built
+                if (char == 'ь' || char == 'Ь') {
+                    val len = romajiBuilder.length
+                    if (len > 0) {
+                        val last = romajiBuilder[len - 1]
+                        when {
+                            len >= 2 && romajiBuilder[len - 2] == 'k' && last == 'h' -> romajiBuilder.append('y')
+                            last == 't' || last == 'd' -> romajiBuilder.append('ʲ')
+                            last == 'n' || last == 'l' || last == 's' || last == 'z' ||
+                                last == 'r' || last == 'p' || last == 'b' || last == 'm' ||
+                                last == 'v' || last == 'f' || last == 'k' || last == 'g' -> romajiBuilder.append('y')
+                        }
                     }
-                    romajiBuilder.clear(); romajiBuilder.append(palatalized)
                     charIndex++; continue
                 }
 
-                if (isRussian && (charStr == "е" || charStr == "Е")) {
+                if (isRussian && (char == 'е' || char == 'Е')) {
                     val afterVowelOrStart = charIndex == 0
                         || prevChar == null
                         || prevChar.isWhitespace()
-                        || "аеёиоуыэюяАЕЁИОУЫЭЮЯ".contains(prevChar)
+                        || "аеёиоуыэюяАЕЁИОУЫЭЮЯ".indexOf(prevChar) >= 0
                         || prevChar == 'ь' || prevChar == 'ъ' || prevChar == 'Ь' || prevChar == 'Ъ'
                     romajiBuilder.append(if (afterVowelOrStart) {
                         if (char.isUpperCase()) "Ye" else "ye"
@@ -562,13 +567,12 @@ object MultiLangRomanizer {
                     charIndex++; continue
                 }
 
-                if (charStr == "ё" || charStr == "Ё") {
+                if (char == 'ё' || char == 'Ё') {
                     romajiBuilder.append(if (char.isUpperCase()) "Yo" else "yo")
                     charIndex++; continue
                 }
 
-                if ((charStr == "и" || charStr == "И") && prevChar != null) {
-                    val prevOut = romajiBuilder.toString()
+                if ((char == 'и' || char == 'И') && prevChar != null) {
                     romajiBuilder.append(specificMap[charStr] ?: GENERAL_CYRILLIC_ROMAJI_MAP[charStr] ?: charStr)
                     charIndex++; continue
                 }
@@ -593,21 +597,23 @@ object MultiLangRomanizer {
 
     private fun processUkrainian(text: String): String {
         val romajiBuilder = StringBuilder(text.length)
-        val words = text.split("((?<=\\s|[.,!?;])|(?=\\s|[.,!?;]))".toRegex()).filter { it.isNotEmpty() }
+        val words = CYRILLIC_WORD_SPLIT_REGEX.split(text)
 
-        words.forEach { word ->
-            if (word.matches("[.,!?;]".toRegex()) || word.isBlank()) {
+        for (word in words) {
+            if (word.isEmpty()) continue
+            if (isSingleCyrillicPunctuation(word) || word.isBlank()) {
                 romajiBuilder.append(word)
             } else {
                 var charIndex = 0
                 while (charIndex < word.length) {
-                    val charStr = word[charIndex].toString()
+                    val c = word[charIndex]
+                    val charStr = c.toString()
                     var processed = false
-                    if (charIndex > 0 && word[charIndex - 1].isLetter() && !"АаЕеЄєИиІіЇїОоУуЮюЯяЫыЭэ".contains(word[charIndex - 1])) {
-                        if (charStr == "Ю") { romajiBuilder.append("Iu"); processed = true }
-                        else if (charStr == "ю") { romajiBuilder.append("iu"); processed = true }
-                        else if (charStr == "Я") { romajiBuilder.append("Ia"); processed = true }
-                        else if (charStr == "я") { romajiBuilder.append("ia"); processed = true }
+                    if (charIndex > 0 && word[charIndex - 1].isLetter() && "АаЕеЄєИиІіЇїОоУуЮюЯяЫыЭэ".indexOf(word[charIndex - 1]) < 0) {
+                        if (c == 'Ю') { romajiBuilder.append("Iu"); processed = true }
+                        else if (c == 'ю') { romajiBuilder.append("iu"); processed = true }
+                        else if (c == 'Я') { romajiBuilder.append("Ia"); processed = true }
+                        else if (c == 'я') { romajiBuilder.append("ia"); processed = true }
                     }
                     if (!processed) {
                         romajiBuilder.append(UKRAINIAN_ROMAJI_MAP[charStr] ?: GENERAL_CYRILLIC_ROMAJI_MAP[charStr] ?: charStr)
@@ -621,17 +627,19 @@ object MultiLangRomanizer {
 
     private fun processBelarusian(text: String): String {
         val romajiBuilder = StringBuilder(text.length)
-        val words = text.split("((?<=\\s|[.,!?;])|(?=\\s|[.,!?;]))".toRegex()).filter { it.isNotEmpty() }
+        val words = CYRILLIC_WORD_SPLIT_REGEX.split(text)
 
-        words.forEach { word ->
-            if (word.matches("[.,!?;]".toRegex()) || word.isBlank()) {
+        for (word in words) {
+            if (word.isEmpty()) continue
+            if (isSingleCyrillicPunctuation(word) || word.isBlank()) {
                 romajiBuilder.append(word)
             } else {
                 var charIndex = 0
                 while (charIndex < word.length) {
-                    val charStr = word[charIndex].toString()
-                    if ((charStr == "е" || charStr == "Е") && (charIndex == 0 || word[charIndex - 1].isWhitespace())) {
-                        romajiBuilder.append(if (charStr == "е") "ye" else "Ye")
+                    val c = word[charIndex]
+                    val charStr = c.toString()
+                    if ((c == 'е' || c == 'Е') && (charIndex == 0 || word[charIndex - 1].isWhitespace())) {
+                        romajiBuilder.append(if (c == 'е') "ye" else "Ye")
                     } else {
                         romajiBuilder.append(BELARUSIAN_ROMAJI_MAP[charStr] ?: GENERAL_CYRILLIC_ROMAJI_MAP[charStr] ?: charStr)
                     }
@@ -811,18 +819,40 @@ object LyricsUtils {
             val pairedLines = pairTranslationLines(sortedSyncedLines).map { line ->
                 line.copy(romanization = MultiLangRomanizer.romanizeLine(line.line, entireLyricsHasKana))
             }
-            val plainVersion = pairedLines.map { line ->
-                buildString {
-                    // A line sung only in the background reads as its backing vocals.
-                    append(line.line.ifBlank { line.background?.text.orEmpty() })
-                    if (!line.romanization.isNullOrEmpty()) append("\n").append(line.romanization)
-                    if (!line.translation.isNullOrEmpty()) append("\n").append(line.translation)
-                }
-            }
-            Lyrics(synced = pairedLines, plain = plainVersion)
+            Lyrics(synced = pairedLines, plain = pairedLines.map(::plainTextOf))
         } else {
             Lyrics(plain = plainLines)
         }
+    }
+
+    private fun plainTextOf(line: SyncedLine): String = buildString {
+        // A line sung only in the background reads as its backing vocals.
+        append(line.line.ifBlank { line.background?.text.orEmpty() })
+        if (!line.romanization.isNullOrEmpty()) append("\n").append(line.romanization)
+        if (!line.translation.isNullOrEmpty()) append("\n").append(line.translation)
+    }
+
+    /**
+     * Romanizes the Japanese lines of [lyrics] that were parsed before the Kanji dictionary was
+     * installed. Returns the same instance when there is nothing to add.
+     */
+    internal fun fillJapaneseRomanization(
+        lyrics: Lyrics,
+        romanize: (String) -> String? = { MultiLangRomanizer.romanizeLine(it, entireLyricsHasKana = true) }
+    ): Lyrics {
+        val synced = lyrics.synced ?: return lyrics
+        val hasKana = synced.any { MultiLangRomanizer.isJapanese(it.line) }
+        if (!hasKana) return lyrics
+        val filled = synced.map { line ->
+            if (line.romanization == null && MultiLangRomanizer.isJapanese(line.line, entireLyricsHasKana = true)) {
+                line.copy(romanization = romanize(line.line))
+            } else {
+                line
+            }
+        }
+        if (filled == synced) return lyrics
+        val plainMirrorsSynced = lyrics.plain == synced.map(::plainTextOf)
+        return lyrics.copy(synced = filled, plain = if (plainMirrorsSynced) filled.map(::plainTextOf) else lyrics.plain)
     }
 
     /** Splits a leading `vN:` singer prefix off a line body, keeping a word tag that came before it. */
@@ -1033,7 +1063,7 @@ object LyricsUtils {
                 )
             }
 
-            val plainText = KUGOU_WORD_PATTERN.toRegex().replace(body) { it.groupValues[4] }.trim()
+            val plainText = KUGOU_WORD_PATTERN.matcher(body).replaceAll("$4").trim()
             if (plainText.isEmpty() && words.isEmpty()) continue
 
             syncedLines.add(

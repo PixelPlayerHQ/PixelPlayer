@@ -1,6 +1,8 @@
 package com.lostf1sh.pixelplayeross.ui.glancewidget
 
+import android.appwidget.AppWidgetManager
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -55,6 +57,7 @@ internal class LyricsWidgetUpdater(
     private var syncOffsetMs = 0
     private var songTitle = ""
     private var hasWidgets = false
+    private var widgetPresenceKnown = false
     private var lastLineIndex = NO_LINE
     /** The current song's lyrics finished loading (they may still be null). */
     private var lyricsLoaded = false
@@ -77,8 +80,12 @@ internal class LyricsWidgetUpdater(
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
         screenReceiver = receiver
+        widgetPresenceKnown = false
         refreshRequestJob = scope.launch {
-            refreshRequests.collect { reload() }
+            refreshRequests.collect {
+                widgetPresenceKnown = false
+                reload()
+            }
         }
         reload()
     }
@@ -121,9 +128,24 @@ internal class LyricsWidgetUpdater(
         songTitle = item?.mediaMetadata?.title?.toString().orEmpty()
         lastLineIndex = NO_LINE
         lyricsLoaded = false
+        // Fast-path: once we know no LyricsWidget is placed, skip spawning a coroutine and
+        // hitting AppWidgetManager/Glance IPC on every track skip. LyricsWidgetReceiver.onEnabled
+        // emits on refreshRequests, resetting widgetPresenceKnown when a widget is added.
+        if (widgetPresenceKnown && !hasWidgets) return
         loadJob = scope.launch {
-            hasWidgets = withContext(Dispatchers.IO) {
-                GlanceAppWidgetManager(context).getGlanceIds(LyricsWidget::class.java).isNotEmpty()
+            if (!widgetPresenceKnown) {
+                hasWidgets = withContext(Dispatchers.IO) {
+                    val receiverComponent = ComponentName(context, LyricsWidgetReceiver::class.java)
+                    val appWidgetIds = runCatching {
+                        AppWidgetManager.getInstance(context)?.getAppWidgetIds(receiverComponent)
+                    }.getOrNull()
+                    if (appWidgetIds != null && appWidgetIds.isEmpty()) {
+                        false
+                    } else {
+                        GlanceAppWidgetManager(context).getGlanceIds(LyricsWidget::class.java).isNotEmpty()
+                    }
+                }
+                widgetPresenceKnown = true
             }
             if (!hasWidgets) return@launch
             if (mediaId != null) {

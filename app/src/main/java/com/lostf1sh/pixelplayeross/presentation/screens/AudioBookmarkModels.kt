@@ -1,5 +1,6 @@
 package com.lostf1sh.pixelplayeross.presentation.screens
 
+import androidx.compose.runtime.Immutable
 import com.lostf1sh.pixelplayeross.data.database.AudioBookmarkEntity
 import com.lostf1sh.pixelplayeross.data.model.Song
 import java.util.Locale
@@ -21,6 +22,7 @@ private const val BookmarkTitleWidthAxisMin = 84f
 private const val BookmarkTitleWidthAxisMax = 132f
 private const val BookmarkTitleUnderfilledRatio = 0.64f
 
+@Immutable
 data class AudioBookmarkFolder(
     val song: Song,
     val bookmarks: List<AudioBookmarkEntity>
@@ -32,6 +34,7 @@ data class AudioBookmarkFolder(
         get() = bookmarks.maxOfOrNull { it.createdTime } ?: 0L
 }
 
+@Immutable
 data class BookmarkFolderCardPresentation(
     val cardHeightDp: Int,
     val artworkSizeDp: Int,
@@ -49,6 +52,7 @@ data class BookmarkFolderCardPresentation(
     val accentAlpha: Float
 )
 
+@Immutable
 data class BookmarkVisibleItemGeometry(
     val key: Any,
     val index: Int,

@@ -23,10 +23,20 @@ import javax.inject.Singleton
 @Singleton
 class DailyMixManager @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val engagementDao: EngagementDao
+    private val engagementDao: EngagementDao,
+    private val gsonProvider: dagger.Lazy<Gson>
 ) {
+    constructor(
+        context: Context,
+        engagementDao: EngagementDao
+    ) : this(
+        context = context,
+        engagementDao = engagementDao,
+        gsonProvider = dagger.Lazy { Gson() }
+    )
 
-    private val gson = Gson()
+    private val gson: Gson
+        get() = gsonProvider.get()
     private val legacyScoresFile = File(context.filesDir, "song_scores.json")
     private val fileLock = Any()
     private val statsType = object : TypeToken<MutableMap<String, SongEngagementStats>>() {}.type

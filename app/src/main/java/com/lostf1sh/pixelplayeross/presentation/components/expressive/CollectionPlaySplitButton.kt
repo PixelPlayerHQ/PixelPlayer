@@ -153,7 +153,7 @@ fun CollectionPlaySplitButton(
                     .height(height)
                     .semantics { contentDescription = menuDescription }
             ) {
-                val rotation by animateFloatAsState(
+                val rotationState = animateFloatAsState(
                     targetValue = if (menuOpen) 180f else 0f,
                     animationSpec = motionScheme.fastSpatialSpec(),
                     label = "playSplitChevron"
@@ -163,7 +163,7 @@ fun CollectionPlaySplitButton(
                     contentDescription = null,
                     modifier = Modifier
                         .size(SplitButtonDefaults.trailingButtonIconSizeFor(height))
-                        .graphicsLayer { rotationZ = rotation }
+                        .graphicsLayer { rotationZ = rotationState.value }
                 )
             }
             ExpressiveDropdownMenu(

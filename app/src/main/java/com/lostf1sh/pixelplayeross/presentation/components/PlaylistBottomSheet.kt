@@ -279,6 +279,7 @@ internal fun rememberPlaylistPickerSelectionEdits(
     return remember(songIds) { mutableStateMapOf() }
 }
 
+@androidx.compose.runtime.Immutable
 internal class PlaylistPickerSelection(
     initialPlaylistIds: Set<String>,
     edits: Map<String, Boolean>,

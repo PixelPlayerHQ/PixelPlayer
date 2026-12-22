@@ -70,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
@@ -229,12 +230,12 @@ fun EqualizerScreen(
     
     val transition = rememberTransition(transitionState, label = "EqualizerAppearTransition")
     
-    val contentAlpha by transition.animateFloat(
+    val contentAlphaState = transition.animateFloat(
         label = "ContentAlpha",
         transitionSpec = { tween(durationMillis = 500) }
     ) { if (it) 1f else 0f }
     
-    val contentOffset by transition.animateDp(
+    val contentOffsetState = transition.animateDp(
         label = "ContentOffset",
         transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) }
     ) { if (it) 0.dp else 40.dp }
@@ -260,8 +261,8 @@ fun EqualizerScreen(
             .nestedScroll(nestedScrollConnection)
             .fillMaxSize()
             .graphicsLayer {
-                alpha = contentAlpha
-                translationY = contentOffset.toPx()
+                alpha = contentAlphaState.value
+                translationY = contentOffsetState.value.toPx()
             }
     ) {
         val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
@@ -991,59 +992,16 @@ private fun GraphBandSliders(
         
         if (isEnabled) {
             val primaryColor = MaterialTheme.colorScheme.primary
-            
-            androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize().padding(horizontal = 8.dp)) {
-                val widthPerBand = size.width / bandLevels.size
-                val path = Path()
-                
-                val sliderTopPadding = 20.dp.toPx()
-                val sliderBottomPadding = 24.dp.toPx()
-                val thumbSize = 16.dp.toPx()
-                val verticalPadding = 4.dp.toPx()
-                val availableHeight = size.height - sliderTopPadding - sliderBottomPadding
-                val trackHeight = availableHeight - thumbSize - (verticalPadding * 2)
-                val topOffset = sliderTopPadding + verticalPadding + (thumbSize / 2)
-                
-                val points = bandLevels.mapIndexed { index, level ->
-                    val x = (widthPerBand * index) + (widthPerBand / 2)
-                    val normalized = ((level - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
-                    val yNormalized = 1f - normalized
-                    val y = topOffset + (yNormalized * trackHeight)
-                    Offset(x, y)
-                }
-                
-                if (points.isNotEmpty()) {
-                    path.moveTo(points[0].x, points[0].y)
-                    
-                    for (i in 0 until points.size - 1) {
-                        val p0 = points[maxOf(0, i - 1)]
-                        val p1 = points[i]
-                        val p2 = points[i + 1]
-                        val p3 = points[minOf(points.size - 1, i + 2)]
-                        
-                        val cp1X = p1.x + (p2.x - p0.x) * 0.2f
-                        val cp1Y = p1.y + (p2.y - p0.y) * 0.2f
-                        val cp2X = p2.x - (p3.x - p1.x) * 0.2f
-                        val cp2Y = p2.y - (p3.y - p1.y) * 0.2f
-                        
-                        path.cubicTo(cp1X, cp1Y, cp2X, cp2Y, p2.x, p2.y)
-                    }
-                    
-                    drawPath(
-                        path = path,
-                        color = primaryColor,
-                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-                    )
-                    
-                    val fillPath = Path()
-                    fillPath.addPath(path)
-                    fillPath.lineTo(points.last().x, size.height - sliderBottomPadding)
-                    fillPath.lineTo(points.first().x, size.height - sliderBottomPadding)
-                    fillPath.close()
-                    
-                    drawPath(
-                        path = fillPath,
-                        brush = Brush.verticalGradient(
+            val curvePath = remember { Path() }
+            val fillPath = remember { Path() }
+
+            Spacer(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp)
+                    .drawWithCache {
+                        val curveStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                        val fillBrush = Brush.verticalGradient(
                             colors = listOf(
                                 primaryColor.copy(alpha = 0.3f),
                                 Color.Transparent
@@ -1051,9 +1009,52 @@ private fun GraphBandSliders(
                             startY = 0f,
                             endY = size.height
                         )
-                    )
-                }
-            }
+                        val sliderTopPadding = 20.dp.toPx()
+                        val sliderBottomPadding = 24.dp.toPx()
+                        val thumbSize = 16.dp.toPx()
+                        val verticalPadding = 4.dp.toPx()
+                        val availableHeight = size.height - sliderTopPadding - sliderBottomPadding
+                        val trackHeight = availableHeight - thumbSize - (verticalPadding * 2)
+                        val topOffset = sliderTopPadding + verticalPadding + (thumbSize / 2)
+                        onDrawBehind {
+                            val count = bandLevels.size
+                            if (count <= 0) return@onDrawBehind
+                            val widthPerBand = size.width / count
+                            val xs = FloatArray(count)
+                            val ys = FloatArray(count)
+                            for (index in 0 until count) {
+                                xs[index] = (widthPerBand * index) + (widthPerBand / 2f)
+                                val normalized = ((bandLevels[index] - (-15f)) / 30f).coerceIn(0f, 1f)
+                                ys[index] = topOffset + ((1f - normalized) * trackHeight)
+                            }
+                            curvePath.rewind()
+                            curvePath.moveTo(xs[0], ys[0])
+                            for (i in 0 until count - 1) {
+                                val i0 = maxOf(0, i - 1)
+                                val i3 = minOf(count - 1, i + 2)
+                                val cp1X = xs[i] + (xs[i + 1] - xs[i0]) * 0.2f
+                                val cp1Y = ys[i] + (ys[i + 1] - ys[i0]) * 0.2f
+                                val cp2X = xs[i + 1] - (xs[i3] - xs[i]) * 0.2f
+                                val cp2Y = ys[i + 1] - (ys[i3] - ys[i]) * 0.2f
+                                curvePath.cubicTo(cp1X, cp1Y, cp2X, cp2Y, xs[i + 1], ys[i + 1])
+                            }
+                            drawPath(
+                                path = curvePath,
+                                color = primaryColor,
+                                style = curveStroke
+                            )
+                            fillPath.rewind()
+                            fillPath.addPath(curvePath)
+                            fillPath.lineTo(xs[count - 1], size.height - sliderBottomPadding)
+                            fillPath.lineTo(xs[0], size.height - sliderBottomPadding)
+                            fillPath.close()
+                            drawPath(
+                                path = fillPath,
+                                brush = fillBrush
+                            )
+                        }
+                    }
+            )
         }
     }
 }
@@ -1200,6 +1201,7 @@ private fun CustomVerticalSlider(
     val actualActiveTrackColor = resolveVerticalSliderFillColor(activeTrackColor, inactiveTrackColor, enabled)
     val actualInactiveTrackColor = inactiveTrackColor
     val actualThumbColor = if (enabled) thumbColor else MaterialTheme.colorScheme.onSurfaceVariant
+    val activeTrackPath = remember { Path() }
 
     androidx.compose.foundation.layout.BoxWithConstraints(
         modifier = modifier,
@@ -1297,20 +1299,19 @@ private fun CustomVerticalSlider(
             val activeRectHeight = size.height - activeRectTop
 
             if (actualActiveTrackColor != null && activeRectHeight > 0f) {
-                val activeTrackPath = androidx.compose.ui.graphics.Path().apply {
-                    addRoundRect(
-                        androidx.compose.ui.geometry.RoundRect(
-                            rect = androidx.compose.ui.geometry.Rect(
-                                offset = androidx.compose.ui.geometry.Offset(trackLeft, activeRectTop),
-                                size = androidx.compose.ui.geometry.Size(trackWidth, activeRectHeight)
-                            ),
-                            topLeft = androidx.compose.ui.geometry.CornerRadius.Zero,
-                            topRight = androidx.compose.ui.geometry.CornerRadius.Zero,
-                            bottomLeft = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2),
-                            bottomRight = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2)
-                        )
+                activeTrackPath.rewind()
+                activeTrackPath.addRoundRect(
+                    androidx.compose.ui.geometry.RoundRect(
+                        rect = androidx.compose.ui.geometry.Rect(
+                            offset = androidx.compose.ui.geometry.Offset(trackLeft, activeRectTop),
+                            size = androidx.compose.ui.geometry.Size(trackWidth, activeRectHeight)
+                        ),
+                        topLeft = androidx.compose.ui.geometry.CornerRadius.Zero,
+                        topRight = androidx.compose.ui.geometry.CornerRadius.Zero,
+                        bottomLeft = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2),
+                        bottomRight = androidx.compose.ui.geometry.CornerRadius(trackWidth / 2)
                     )
-                }
+                )
                 drawPath(
                     path = activeTrackPath,
                     color = actualActiveTrackColor
@@ -1980,76 +1981,81 @@ private fun HybridHorizontalSlider(
     }
 }
 
+private val HybridGraphGridLevels = intArrayOf(-10, -5, 0, 5, 10)
+private val HybridGraphDashIntervals = floatArrayOf(10f, 10f)
+
 @Composable
 private fun HybridFrequencyResponseGraph(
     bandLevels: ImmutableList<Int>,
     isEnabled: Boolean,
     frequencies: ImmutableList<String>? = null
 ) {
-     val primaryColor = MaterialTheme.colorScheme.primary
-     val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-     
-     androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
-        val widthPerBand = size.width / bandLevels.size
-        val path = Path()
-        
-        val trackHeight = size.height * 0.7f 
-        val topOffset = size.height * 0.15f
-        
-        val gridLevels = listOf(-10, -5, 0, 5, 10)
-        gridLevels.forEach { lvl ->
-            val normalized = ((lvl - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
-            val yNormalized = 1f - normalized
-            val y = topOffset + (yNormalized * trackHeight)
-            
-            drawLine(
-                color = gridColor,
-                start = Offset(0f, y),
-                end = Offset(size.width, y),
-                strokeWidth = 1.dp.toPx(),
-                cap = StrokeCap.Round,
-                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-            )
-        }
-        
-        val points = bandLevels.mapIndexed { index, level ->
-            val x = (widthPerBand * index) + (widthPerBand / 2)
-            val normalized = ((level - (-15f)) / (15f - -15f)).coerceIn(0f, 1f)
-            val yNormalized = 1f - normalized
-            val y = topOffset + (yNormalized * trackHeight)
-            Offset(x, y)
-        }
-        
-        if (points.isNotEmpty()) {
-            path.moveTo(points[0].x, points[0].y)
-            
-            for (i in 0 until points.size - 1) {
-                val p0 = points[maxOf(0, i - 1)]
-                val p1 = points[i]
-                val p2 = points[i + 1]
-                val p3 = points[minOf(points.size - 1, i + 2)]
-                
-                val cp1X = p1.x + (p2.x - p0.x) * 0.2f
-                val cp1Y = p1.y + (p2.y - p0.y) * 0.2f
-                val cp2X = p2.x - (p3.x - p1.x) * 0.2f
-                val cp2Y = p2.y - (p3.y - p1.y) * 0.2f
-                
-                path.cubicTo(cp1X, cp1Y, cp2X, cp2Y, p2.x, p2.y)
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val curveColor = if (isEnabled) primaryColor else primaryColor.copy(alpha = 0.5f)
+    val gridColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+    val curvePath = remember { Path() }
+
+    Spacer(
+        modifier = Modifier
+            .fillMaxSize()
+            .drawWithCache {
+                val gridStrokePx = 1.dp.toPx()
+                val dotRadiusPx = 3.dp.toPx()
+                val curveStroke = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
+                val gridDashEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(HybridGraphDashIntervals, 0f)
+                val trackHeight = size.height * 0.7f
+                val topOffset = size.height * 0.15f
+                onDrawBehind {
+                    for (lvl in HybridGraphGridLevels) {
+                        val normalized = ((lvl + 15f) / 30f).coerceIn(0f, 1f)
+                        val y = topOffset + ((1f - normalized) * trackHeight)
+                        drawLine(
+                            color = gridColor,
+                            start = Offset(0f, y),
+                            end = Offset(size.width, y),
+                            strokeWidth = gridStrokePx,
+                            cap = StrokeCap.Round,
+                            pathEffect = gridDashEffect
+                        )
+                    }
+
+                    val count = bandLevels.size
+                    if (count <= 0) return@onDrawBehind
+                    val widthPerBand = size.width / count
+                    val xs = FloatArray(count)
+                    val ys = FloatArray(count)
+                    for (index in 0 until count) {
+                        xs[index] = (widthPerBand * index) + (widthPerBand / 2f)
+                        val normalized = ((bandLevels[index] + 15f) / 30f).coerceIn(0f, 1f)
+                        ys[index] = topOffset + ((1f - normalized) * trackHeight)
+                    }
+
+                    curvePath.rewind()
+                    curvePath.moveTo(xs[0], ys[0])
+                    for (i in 0 until count - 1) {
+                        val i0 = maxOf(0, i - 1)
+                        val i3 = minOf(count - 1, i + 2)
+                        val cp1X = xs[i] + (xs[i + 1] - xs[i0]) * 0.2f
+                        val cp1Y = ys[i] + (ys[i + 1] - ys[i0]) * 0.2f
+                        val cp2X = xs[i + 1] - (xs[i3] - xs[i]) * 0.2f
+                        val cp2Y = ys[i + 1] - (ys[i3] - ys[i]) * 0.2f
+                        curvePath.cubicTo(cp1X, cp1Y, cp2X, cp2Y, xs[i + 1], ys[i + 1])
+                    }
+
+                    drawPath(
+                        path = curvePath,
+                        color = curveColor,
+                        style = curveStroke
+                    )
+
+                    for (index in 0 until count) {
+                        drawCircle(
+                            color = Color.White,
+                            radius = dotRadiusPx,
+                            center = Offset(xs[index], ys[index])
+                        )
+                    }
+                }
             }
-            
-            drawPath(
-                path = path,
-                color = if (isEnabled) primaryColor else primaryColor.copy(alpha=0.5f),
-                style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round)
-            )
-            
-            points.forEach { point ->
-                drawCircle(
-                    color = Color.White,
-                    radius = 3.dp.toPx(),
-                    center = point
-                )
-            }
-        }
-     }
+    )
 }

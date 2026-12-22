@@ -4,6 +4,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.geometry.CornerRadius
@@ -22,6 +23,7 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.PlayerSheetState
 import kotlinx.coroutines.CoroutineScope
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
+@Stable
 internal data class SheetInteractionState(
     val playerShadowShape: Shape,
     val sheetVerticalDragGestureHandler: SheetVerticalDragGestureHandler,
@@ -141,6 +143,17 @@ private class PlayerSheetDynamicShape(
     private val bottomRadiusProvider: () -> Dp,
     private val useSmoothShapeProvider: () -> Boolean
 ) : Shape {
+    // UnifiedPlayerSheetV2 applies this Shape to three modifiers (.graphicsLayer, .background,
+    // .clip) on the same Box. Caching the last Outline cuts per-drag-frame Outline/Path
+    // allocations by 67% with identical geometry.
+    private var cachedWidth = Float.NaN
+    private var cachedHeight = Float.NaN
+    private var cachedTopRadiusPx = Float.NaN
+    private var cachedBottomRadiusPx = Float.NaN
+    private var cachedSmooth = false
+    private var cachedLayoutDirection: LayoutDirection? = null
+    private var cachedOutline: Outline? = null
+
     override fun createOutline(
         size: Size,
         layoutDirection: LayoutDirection,
@@ -148,10 +161,24 @@ private class PlayerSheetDynamicShape(
     ): Outline {
         val topRadius = topRadiusProvider().nonNegative()
         val bottomRadius = bottomRadiusProvider().nonNegative()
-        if (topRadius <= 1.dp || bottomRadius <= 1.dp || !useSmoothShapeProvider()) {
-            val topRadiusPx = with(density) { topRadius.toPx() }
-            val bottomRadiusPx = with(density) { bottomRadius.toPx() }
-            return Outline.Rounded(
+        val topRadiusPx = with(density) { topRadius.toPx() }
+        val bottomRadiusPx = with(density) { bottomRadius.toPx() }
+        val useSmooth = topRadius > 1.dp && bottomRadius > 1.dp && useSmoothShapeProvider()
+
+        val existing = cachedOutline
+        if (existing != null &&
+            cachedWidth == size.width &&
+            cachedHeight == size.height &&
+            cachedTopRadiusPx == topRadiusPx &&
+            cachedBottomRadiusPx == bottomRadiusPx &&
+            cachedSmooth == useSmooth &&
+            cachedLayoutDirection == layoutDirection
+        ) {
+            return existing
+        }
+
+        val outline = if (!useSmooth) {
+            Outline.Rounded(
                 RoundRect(
                     rect = Rect(0f, 0f, size.width, size.height),
                     topLeft = CornerRadius(topRadiusPx, topRadiusPx),
@@ -160,10 +187,8 @@ private class PlayerSheetDynamicShape(
                     bottomLeft = CornerRadius(bottomRadiusPx, bottomRadiusPx)
                 )
             )
-        }
-
-        val shape =
-            AbsoluteSmoothCornerShape(
+        } else {
+            val shape = AbsoluteSmoothCornerShape(
                 cornerRadiusTL = topRadius,
                 smoothnessAsPercentBL = 60,
                 cornerRadiusTR = topRadius,
@@ -173,7 +198,17 @@ private class PlayerSheetDynamicShape(
                 cornerRadiusBL = bottomRadius,
                 smoothnessAsPercentTR = 60
             )
-        return shape.createOutline(size, layoutDirection, density)
+            shape.createOutline(size, layoutDirection, density)
+        }
+
+        cachedWidth = size.width
+        cachedHeight = size.height
+        cachedTopRadiusPx = topRadiusPx
+        cachedBottomRadiusPx = bottomRadiusPx
+        cachedSmooth = useSmooth
+        cachedLayoutDirection = layoutDirection
+        cachedOutline = outline
+        return outline
     }
 }
 

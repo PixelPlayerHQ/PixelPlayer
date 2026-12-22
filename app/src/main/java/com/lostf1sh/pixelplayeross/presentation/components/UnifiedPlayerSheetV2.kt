@@ -588,7 +588,7 @@ fun UnifiedPlayerSheetV2(
     val miniAppearProgress = sheetThemeState.miniAppearProgress
     val playerAreaBackground = sheetThemeState.playerAreaBackground
     val isDragging = sheetBackAndDragState.isDragging
-    val visualCardShadowElevation by remember(showQueueSheet, miniAppearProgress, isDragging) {
+    val visualCardShadowElevationState = remember(showQueueSheet, miniAppearProgress, isDragging) {
         derivedStateOf {
             if (
                 showQueueSheet ||
@@ -705,11 +705,11 @@ fun UnifiedPlayerSheetV2(
                                     placeable.placeRelative(startPaddingPx, 0)
                                 }
                             }
-                            .shadow(
-                                elevation = visualCardShadowElevation,
-                                shape = sheetInteractionState.playerShadowShape,
+                            .graphicsLayer {
+                                shadowElevation = visualCardShadowElevationState.value.toPx()
+                                shape = sheetInteractionState.playerShadowShape
                                 clip = false
-                            )
+                            }
                             .background(
                                 color = playerAreaBackground,
                                 shape = sheetInteractionState.playerShadowShape

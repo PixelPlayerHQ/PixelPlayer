@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -34,8 +34,6 @@ import coil.compose.AsyncImagePainter
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Size
-import coil.compose.SubcomposeAsyncImage
-import coil.compose.SubcomposeAsyncImageContent
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.utils.LocalArtworkUri
 
@@ -103,9 +101,13 @@ fun SmartImage(
         requestTargetSize
     ) {
         if (artworkModel is ImageRequest) {
-            artworkModel.newBuilder(context)
-                .size(requestTargetSize)
-                .build()
+            if (targetSize == DefaultSmartImageSize && artworkModel.defined.sizeResolver != null) {
+                artworkModel
+            } else {
+                artworkModel.newBuilder(context)
+                    .size(requestTargetSize)
+                    .build()
+            }
         } else {
             ImageRequest.Builder(context)
                 .data(artworkModel)
@@ -124,49 +126,29 @@ fun SmartImage(
         }
     }
 
-    if (onState != null || placeholderModel != null) {
-        SubcomposeAsyncImage(
-            model = request,
-            contentDescription = contentDescription,
-            modifier = clippedModifier,
-            contentScale = contentScale,
-            colorFilter = colorFilter,
-            alpha = alpha
-        ) {
-            val state = painter.state
-            LaunchedEffect(state) {
-                onState?.invoke(state)
-            }
-
-            when (state) {
-                is AsyncImagePainter.State.Success -> {
-                    SubcomposeAsyncImageContent()
-                }
+    if (placeholderModel != null) {
+        var imageState by remember(request) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+        val handleState: (AsyncImagePainter.State) -> Unit = { next ->
+            imageState = next
+            onState?.invoke(next)
+        }
+        Box(modifier = clippedModifier) {
+            when (imageState) {
+                is AsyncImagePainter.State.Success -> Unit
                 is AsyncImagePainter.State.Loading -> {
-                    if (placeholderModel != null) {
-                        AsyncImage(
-                            model = placeholderModel,
-                            contentDescription = null,
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = contentScale,
-                            colorFilter = colorFilter,
-                            alpha = alpha
-                        )
-                    } else {
-                        Placeholder(
-                            modifier = Modifier.fillMaxSize(),
-                            drawableResId = placeholderResId,
-                            contentDescription = contentDescription,
-                            containerColor = placeHolderBackgroundColor,
-                            iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                            alpha = alpha
-                        )
-                    }
+                    AsyncImage(
+                        model = placeholderModel,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = contentScale,
+                        colorFilter = colorFilter,
+                        alpha = alpha
+                    )
                 }
                 else -> {
                     Placeholder(
                         modifier = Modifier.fillMaxSize(),
-                        drawableResId = if (state is AsyncImagePainter.State.Error) errorResId else placeholderResId,
+                        drawableResId = if (imageState is AsyncImagePainter.State.Error) errorResId else placeholderResId,
                         contentDescription = contentDescription,
                         containerColor = placeHolderBackgroundColor,
                         iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -174,8 +156,25 @@ fun SmartImage(
                     )
                 }
             }
+            AsyncImage(
+                model = request,
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = contentScale,
+                colorFilter = colorFilter,
+                alpha = alpha,
+                onLoading = handleState,
+                onSuccess = handleState,
+                onError = handleState
+            )
         }
     } else {
+        val placeholderPainter = painterResource(placeholderResId)
+        val errorPainter = if (errorResId == placeholderResId) {
+            placeholderPainter
+        } else {
+            painterResource(errorResId)
+        }
         AsyncImage(
             model = request,
             contentDescription = contentDescription,
@@ -183,8 +182,11 @@ fun SmartImage(
             contentScale = contentScale,
             colorFilter = colorFilter,
             alpha = alpha,
-            placeholder = painterResource(placeholderResId),
-            error = painterResource(errorResId)
+            placeholder = placeholderPainter,
+            error = errorPainter,
+            onLoading = onState,
+            onSuccess = onState,
+            onError = onState
         )
     }
 }

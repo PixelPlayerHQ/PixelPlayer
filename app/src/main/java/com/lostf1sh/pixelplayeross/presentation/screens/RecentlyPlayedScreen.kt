@@ -728,20 +728,17 @@ private fun resolveTimestampBucket(
     val zonedDateTime = Instant.ofEpochMilli(safeTimestamp).atZone(zoneId)
     val date = zonedDateTime.toLocalDate()
     val nowDate = Instant.ofEpochMilli(safeNow).atZone(zoneId).toLocalDate()
+    val locale = Locale.getDefault()
 
     if (range == StatsTimeRange.DAY) {
         val hourStart = zonedDateTime
             .withMinute(0)
             .withSecond(0)
             .withNano(0)
+        val pattern = if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h a"
         return TimestampBucket(
             key = hourStart.toInstant().toEpochMilli().toString(),
-            label = hourStart.format(
-                DateTimeFormatter.ofPattern(
-                    if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h a",
-                    Locale.getDefault()
-                )
-            ),
+            label = hourStart.format(cachedRecentlyPlayedDateFormatter(pattern, locale)),
             isHourBucket = true
         )
     }
@@ -764,16 +761,24 @@ private fun resolveTimestampBucket(
         range == StatsTimeRange.YEAR || range == StatsTimeRange.ALL -> {
             TimestampBucket(
                 key = date.toString(),
-                label = date.format(DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.getDefault())),
+                label = date.format(cachedRecentlyPlayedDateFormatter("MMM d, yyyy", locale)),
                 isHourBucket = false
             )
         }
         else -> {
             TimestampBucket(
                 key = date.toString(),
-                label = date.format(DateTimeFormatter.ofPattern("EEE, MMM d", Locale.getDefault())),
+                label = date.format(cachedRecentlyPlayedDateFormatter("EEE, MMM d", locale)),
                 isHourBucket = false
             )
         }
     }
 }
+
+private val RecentlyPlayedDateFormatters =
+    java.util.concurrent.ConcurrentHashMap<Pair<String, Locale>, DateTimeFormatter>()
+
+private fun cachedRecentlyPlayedDateFormatter(pattern: String, locale: Locale): DateTimeFormatter =
+    RecentlyPlayedDateFormatters.computeIfAbsent(pattern to locale) { (p, l) ->
+        DateTimeFormatter.ofPattern(p, l)
+    }

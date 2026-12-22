@@ -477,7 +477,7 @@ fun FileExplorerContent(
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                                 state = listState
                             ) {
-                                items(children, key = { it.file.absolutePath }) { directoryEntry ->
+                                items(children, key = { it.file.absolutePath }, contentType = { "directory_entry" }) { directoryEntry ->
                                     val displayCount = directoryEntry.totalAudioCount
 
                                     FileExplorerItem(
@@ -628,7 +628,7 @@ private fun AllFoldersList(
             verticalArrangement = Arrangement.spacedBy(10.dp),
             state = listState
         ) {
-            items(folders, key = { it.canonicalPath }) { directoryEntry ->
+            items(folders, key = { it.canonicalPath }, contentType = { "folder_entry" }) { directoryEntry ->
                 FileExplorerItem(
                     file = directoryEntry.file,
                     audioCount = directoryEntry.directAudioCount,
@@ -934,7 +934,7 @@ private fun FileExplorerHeader(
                 ) {
                     item { Spacer(modifier = Modifier.width(4.dp)) }
 
-                    items(breadcrumbs.size, key = { breadcrumbs[it].path }) { index ->
+                    items(breadcrumbs.size, key = { breadcrumbs[it].path }, contentType = { "breadcrumb" }) { index ->
                         val file = breadcrumbs[index]
                         val isRoot = file.path == rootDirectory.path
                         val isLast = index == breadcrumbs.lastIndex

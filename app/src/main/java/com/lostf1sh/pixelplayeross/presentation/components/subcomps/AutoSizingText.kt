@@ -1,28 +1,18 @@
 package com.lostf1sh.pixelplayeross.presentation.components.subcomps
 
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.ParagraphIntrinsics
-import androidx.compose.ui.text.resolveDefaults
-import androidx.compose.ui.platform.LocalFontFamilyResolver
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
-import androidx.compose.ui.unit.coerceAtLeast
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
@@ -38,7 +28,6 @@ fun AutoSizingTextToFill(
     maxLines: Int = Int.MAX_VALUE
 ) {
     val textMeasurer = rememberTextMeasurer()
-    val density = LocalDensity.current
 
     var currentFontSize by remember { mutableStateOf(minFontSize) }
     var readyToDraw by remember { mutableStateOf(false) }
@@ -49,9 +38,11 @@ fun AutoSizingTextToFill(
         style.merge(TextStyle(fontFamily = fontFamily, fontWeight = fontWeight))
     }
 
+    // Use parent incoming constraints so wrap-content callers (where an empty initial Box would
+    // measure 0x0 before readyToDraw flips true) still resolve available width/height immediately.
     BoxWithConstraints(modifier = modifier) {
-        val maxWidthPx = with(density) { maxWidth.toPx() }.toInt()
-        val maxHeightPx = with(density) { maxHeight.toPx() }.toInt()
+        val maxWidthPx = constraints.maxWidth
+        val maxHeightPx = constraints.maxHeight
 
         LaunchedEffect(text, measuredStyle, minFontSize, maxFontSizeLimit, lineHeightRatio, maxLines, maxWidthPx, maxHeightPx) {
             readyToDraw = false
@@ -66,21 +57,24 @@ fun AutoSizingTextToFill(
                 return@LaunchedEffect
             }
 
+            val annotatedText = AnnotatedString(text)
+            val measureConstraints = Constraints(
+                maxWidth = maxWidthPx,
+                maxHeight = maxHeightPx
+            )
+
             val minFontEffectiveLineHeight = minFontSize * lineHeightRatio
             val minFontEffectiveStyle = measuredStyle.copy(
                 fontSize = minFontSize,
                 lineHeight = minFontEffectiveLineHeight
             )
             val minFontLayoutResult = textMeasurer.measure(
-                text = AnnotatedString(text),
+                text = annotatedText,
                 style = minFontEffectiveStyle,
                 overflow = TextOverflow.Clip,
                 softWrap = true,
                 maxLines = maxLines,
-                constraints = Constraints(
-                    maxWidth = maxWidthPx.coerceAtLeast(0),
-                    maxHeight = maxHeightPx.coerceAtLeast(0)
-                )
+                constraints = measureConstraints
             )
 
             if (minFontLayoutResult.hasVisualOverflow) {
@@ -113,15 +107,12 @@ fun AutoSizingTextToFill(
                 )
 
                 val layoutResult = textMeasurer.measure(
-                    text = AnnotatedString(text),
+                    text = annotatedText,
                     style = candidateStyle,
                     overflow = TextOverflow.Clip,
                     softWrap = true,
                     maxLines = maxLines,
-                    constraints = Constraints(
-                        maxWidth = maxWidthPx.coerceAtLeast(0),
-                        maxHeight = maxHeightPx.coerceAtLeast(0)
-                    )
+                    constraints = measureConstraints
                 )
 
                 if (layoutResult.hasVisualOverflow) {

@@ -1,7 +1,9 @@
 package com.lostf1sh.pixelplayeross.data.service
 
+import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.core.graphics.drawable.toBitmap
@@ -11,21 +13,25 @@ import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.size.Precision
-import coil.size.Size
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(UnstableApi::class)
 class CoilBitmapLoader(private val context: Context, private val scope: CoroutineScope) : BitmapLoader {
 
     companion object {
-        // Keep platform MediaSession / Bluetooth AVRCP bitmaps bounded (~1 MB ARGB_8888 max)
-        // so track transitions do not push oversized bitmaps over Binder/AVRCP.
+        // Keep platform MediaSession / Bluetooth AVRCP bitmaps bounded (~1 MB ARGB_8888 max,
+        // ~576 KB on low-RAM devices) so track transitions do not push oversized bitmaps over Binder/AVRCP.
         private const val MAX_NOTIFICATION_ARTWORK_SIZE_PX = 512
+        private const val LOW_RAM_NOTIFICATION_ARTWORK_SIZE_PX = 384
+    }
+
+    private val maxNotificationArtworkSizePx: Int by lazy {
+        val isLowRam = context.getSystemService(ActivityManager::class.java)?.isLowRamDevice == true
+        if (isLowRam) LOW_RAM_NOTIFICATION_ARTWORK_SIZE_PX else MAX_NOTIFICATION_ARTWORK_SIZE_PX
     }
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> {
@@ -41,9 +47,10 @@ class CoilBitmapLoader(private val context: Context, private val scope: Coroutin
 
         scope.launch(Dispatchers.Default) {
             try {
+                val targetPx = maxNotificationArtworkSizePx
                 val request = ImageRequest.Builder(context)
                     .data(data)
-                    .size(MAX_NOTIFICATION_ARTWORK_SIZE_PX, MAX_NOTIFICATION_ARTWORK_SIZE_PX)
+                    .size(targetPx, targetPx)
                     .precision(Precision.INEXACT)
                     .allowHardware(false)
                     .memoryCachePolicy(CachePolicy.READ_ONLY)
@@ -53,7 +60,8 @@ class CoilBitmapLoader(private val context: Context, private val scope: Coroutin
                 val drawable = result.drawable
                 
                 if (drawable != null) {
-                    val bitmap = withContext(Dispatchers.Default) { drawable.toBitmap() }
+                    val bitmap = (drawable as? BitmapDrawable)?.bitmap?.takeIf { !it.isRecycled }
+                        ?: drawable.toBitmap()
                     future.set(bitmap)
                 } else {
                     future.setException(IllegalStateException("Coil returned null drawable for data: $data"))

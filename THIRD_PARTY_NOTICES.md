@@ -15,7 +15,7 @@ The OFL text is included in `app/src/main/assets/licenses/texts/OFL-1.1.txt`, ne
 
 | Asset | Source | License |
 | --- | --- | --- |
-| `app/src/main/assets/nlp/artist-genres.txt` | Artist-to-genre labels derived from Wikidata, `https://www.wikidata.org` | CC0 1.0 (public domain dedication) |
+| `app/src/main/assets/nlp/artist-genres.txt.gzip` | Artist-to-genre labels derived from Wikidata, `https://www.wikidata.org` | CC0 1.0 (public domain dedication) |
 | `app/src/main/assets/nlp/concepts.txt` | Word-to-genre-family/mood concept table, generated offline with a locally run language model and shipped as static, reviewable text | Distributed under the project license (GPL-3.0) |
 | `app/src/main/assets/autoeq/autoeq_profiles.tsv.gzip` | AutoEq parametric EQ results, Copyright (c) 2018-2022 Jaakko Pasanen · `https://github.com/jaakkopasanen/AutoEq`; built reproducibly by `tools/autoeq/build_autoeq_asset.py` | MIT License |
 

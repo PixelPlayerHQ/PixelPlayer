@@ -47,26 +47,42 @@ internal class SafeHttpDataSource(
 ) : BaseDataSource(/* isNetwork= */ true), HttpDataSource {
 
     class Factory(
-        baseClient: OkHttpClient,
+        private val baseClientProvider: () -> OkHttpClient,
         private val isAllowedLoopbackUri: (Uri) -> Boolean,
         private val dns: Dns = Dns.SYSTEM,
     ) : HttpDataSource.Factory {
+        constructor(
+            baseClient: OkHttpClient,
+            isAllowedLoopbackUri: (Uri) -> Boolean,
+            dns: Dns = Dns.SYSTEM,
+        ) : this(
+            baseClientProvider = { baseClient },
+            isAllowedLoopbackUri = isAllowedLoopbackUri,
+            dns = dns,
+        )
+
         private val defaultRequestProperties = HttpDataSource.RequestProperties()
 
-        private val publicClient: OkHttpClient = baseClient.newBuilder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .dns(PublicOnlyDns(dns))
-            .build()
+        // Deferred until an HTTP/HTTPS stream is actually opened so local-only playback never
+        // constructs OkHttpClient / SSLContext / connection pools during ExoPlayer startup.
+        private val publicClient: OkHttpClient by lazy {
+            baseClientProvider().newBuilder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .dns(PublicOnlyDns(dns))
+                .build()
+        }
 
-        private val loopbackClient: OkHttpClient = baseClient.newBuilder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
-            .build()
+        private val loopbackClient: OkHttpClient by lazy {
+            baseClientProvider().newBuilder()
+                .followRedirects(false)
+                .followSslRedirects(false)
+                .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                .build()
+        }
 
         override fun createDataSource(): HttpDataSource = SafeHttpDataSource(
             publicClient = publicClient,

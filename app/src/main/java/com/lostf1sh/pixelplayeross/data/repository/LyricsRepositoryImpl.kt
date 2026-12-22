@@ -126,12 +126,33 @@ private data class RemoteLyricsMatch(
 @Singleton
 class LyricsRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val lrcLibApiService: LrcLibApiService,
+    private val lrcLibApiServiceProvider: dagger.Lazy<LrcLibApiService>,
     private val lyricsDao: com.lostf1sh.pixelplayeross.data.database.LyricsDao,
-    private val okHttpClient: OkHttpClient,
+    private val okHttpClientProvider: dagger.Lazy<OkHttpClient>,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val cloudSongLyrics: CloudSongLyricsSource
+    private val cloudSongLyrics: CloudSongLyricsSource,
+    private val gsonProvider: dagger.Lazy<Gson>
 ) : LyricsRepository {
+
+    constructor(
+        context: Context,
+        lrcLibApiService: LrcLibApiService,
+        lyricsDao: com.lostf1sh.pixelplayeross.data.database.LyricsDao,
+        okHttpClient: OkHttpClient,
+        userPreferencesRepository: UserPreferencesRepository,
+        cloudSongLyrics: CloudSongLyricsSource
+    ) : this(
+        context = context,
+        lrcLibApiServiceProvider = dagger.Lazy { lrcLibApiService },
+        lyricsDao = lyricsDao,
+        okHttpClientProvider = dagger.Lazy { okHttpClient },
+        userPreferencesRepository = userPreferencesRepository,
+        cloudSongLyrics = cloudSongLyrics,
+        gsonProvider = dagger.Lazy { Gson() }
+    )
+
+    private val lrcLibApiService: LrcLibApiService
+        get() = lrcLibApiServiceProvider.get()
 
 
     companion object {
@@ -208,7 +229,8 @@ class LyricsRepositoryImpl @Inject constructor(
     private val lastApiCalls = ConcurrentHashMap<String, Long>()
     private val apiCallCounts = ConcurrentHashMap<String, RateLimitWindow>()
 
-    private val gson = Gson()
+    private val gson: Gson
+        get() = gsonProvider.get()
 
     /**
      * The tag fields of the song's audio file, or null when no reader could open it. A seam for

@@ -38,7 +38,14 @@ class MediaStoreObserver @Inject constructor(
     private var isRegistered: Boolean = false
 
     init {
-        ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+        val mainLooper = Looper.getMainLooper()
+        if (mainLooper == null || Looper.myLooper() == mainLooper) {
+            ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+        } else {
+            Handler(mainLooper).post {
+                ProcessLifecycleOwner.get().lifecycle.addObserver(this)
+            }
+        }
     }
 
     fun register() {

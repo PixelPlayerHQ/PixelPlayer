@@ -213,12 +213,12 @@ fun AboutScreen(
     }
     val transition = rememberTransition(transitionState, label = "AboutAppearTransition")
 
-    val contentAlpha by transition.animateFloat(
+    val contentAlphaState = transition.animateFloat(
         label = "ContentAlpha",
         transitionSpec = { tween(durationMillis = 500) },
     ) { if (it) 1f else 0f }
 
-    val contentOffset by transition.animateDp(
+    val contentOffsetState = transition.animateDp(
         label = "ContentOffset",
         transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) },
     ) { if (it) 0.dp else 40.dp }
@@ -274,8 +274,8 @@ fun AboutScreen(
             .nestedScroll(nestedScrollConnection)
             .fillMaxSize()
             .graphicsLayer {
-                alpha = contentAlpha
-                translationY = contentOffset.toPx()
+                alpha = contentAlphaState.value
+                translationY = contentOffsetState.value.toPx()
             },
     ) {
         val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
@@ -326,6 +326,7 @@ fun AboutScreen(
             itemsIndexed(
                 items = projectLinks,
                 key = { _, link -> "project_${link.id}" },
+                contentType = { _, _ -> "project_link" },
             ) { index, link ->
                 AboutLinkCard(
                     link = link,
@@ -349,6 +350,7 @@ fun AboutScreen(
             itemsIndexed(
                 items = AboutMaintainers,
                 key = { _, contributor -> "maintainer_${contributor.id}" },
+                contentType = { _, _ -> "maintainer" },
             ) { index, contributor ->
                 ContributorCard(
                     contributor = contributor,
@@ -887,11 +889,15 @@ private fun ContributorAvatar(
                 )
             }
             !avatarUrl.isNullOrBlank() -> {
-                SmartImage(
-                    model = ImageRequest.Builder(LocalContext.current)
+                val context = LocalContext.current
+                val avatarRequest = remember(context, avatarUrl) {
+                    ImageRequest.Builder(context)
                         .data(avatarUrl)
                         .crossfade(true)
-                        .build(),
+                        .build()
+                }
+                SmartImage(
+                    model = avatarRequest,
                     contentDescription = stringResource(R.string.cd_contributor_avatar, name),
                     modifier = Modifier.fillMaxSize(),
                     shape = CircleShape,

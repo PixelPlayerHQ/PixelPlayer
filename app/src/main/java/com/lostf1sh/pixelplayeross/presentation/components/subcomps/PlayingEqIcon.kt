@@ -60,18 +60,20 @@ fun PlayingEqIcon(
         }
     }
 
-    val activity by animateFloatAsState(
+    val activityState = animateFloatAsState(
         targetValue = if (isPlaying) 1f else 0f,
         animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "activity"
     )
 
-    val speeds = remember(bars) { List(bars) { (it + 1).toFloat() } }
-    val shifts = remember(bars) { List(bars) { i -> i * 0.9f } }
+    val speeds = remember(bars) { FloatArray(bars) { (it + 1).toFloat() } }
+    val shifts = remember(bars) { FloatArray(bars) { i -> i * 0.9f } }
 
     Canvas(
-        modifier = modifier.graphicsLayer { alpha = activity }
+        modifier = modifier.graphicsLayer { alpha = activityState.value }
     ) {
+        val activity = activityState.value
+        if (activity <= 0f) return@Canvas
         val phase = phaseAnim.value
         val wander = wanderAnim.value
         val w = size.width

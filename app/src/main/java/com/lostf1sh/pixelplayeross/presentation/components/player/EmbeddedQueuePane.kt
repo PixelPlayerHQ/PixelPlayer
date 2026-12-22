@@ -137,7 +137,6 @@ fun EmbeddedQueuePane(
     onToggleRepeat: () -> Unit = {},
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
-    settingsViewModel: SettingsViewModel = hiltViewModel(),
     keepPlayingViewModel: com.lostf1sh.pixelplayeross.presentation.viewmodel.KeepPlayingViewModel = hiltViewModel(),
     modifier: Modifier = Modifier
 ) {
@@ -151,7 +150,7 @@ fun EmbeddedQueuePane(
         }
     }
 
-    val showQueueHistory by settingsViewModel.showQueueHistory.collectAsStateWithLifecycle()
+    val showQueueHistory by playerViewModel.showQueueHistory.collectAsStateWithLifecycle()
     val queueIndexOffset = if (showQueueHistory || currentSongIndex < 0) 0 else currentSongIndex
 
     val displaySongs = remember(queue, queueIndexOffset) {
@@ -188,7 +187,7 @@ fun EmbeddedQueuePane(
     val activeDurationTimer = playerViewModel.activeDurationTimer.collectAsStateWithLifecycle()
     val playCount = playerViewModel.playCount.collectAsStateWithLifecycle()
     val isEndOfTrackTimerActive = playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
-    val defaultPlaybackSpeed = settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
+    val defaultPlaybackSpeed = playerViewModel.defaultPlaybackSpeed.collectAsStateWithLifecycle()
     val currentSongPlaybackSpeed = playerViewModel.currentSongPlaybackSpeed.collectAsStateWithLifecycle()
     val playbackSpeed = remember {
         derivedStateOf { currentSongPlaybackSpeed.value ?: defaultPlaybackSpeed.value }
@@ -527,7 +526,7 @@ fun EmbeddedQueuePane(
                                     )
                                 }
                             ) { isDragging ->
-                                val scale by animateFloatAsState(
+                                val scaleState = animateFloatAsState(
                                     targetValue = if (isDragging) 1.015f else 1f,
                                     animationSpec = spring(
                                         dampingRatio = Spring.DampingRatioNoBouncy,
@@ -540,8 +539,9 @@ fun EmbeddedQueuePane(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .graphicsLayer {
-                                            scaleX = scale
-                                             scaleY = scale
+                                            val s = scaleState.value
+                                            scaleX = s
+                                            scaleY = s
                                         },
                                     onClick = { onPlaySong(song, queueIndex) },
                                     onLongClick = { onSongInfoClick(song) },

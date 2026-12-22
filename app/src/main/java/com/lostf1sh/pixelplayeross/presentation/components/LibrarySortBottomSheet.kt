@@ -50,11 +50,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -443,7 +441,7 @@ private fun LibrarySheetSortDirectionCard(
         targetValue = contentColor.copy(alpha = if (enabled) 0.16f else 0.1f),
         label = "sortDirectionIconContainerColor"
     )
-    val iconRotation by transition.animateFloat(
+    val iconRotationState = transition.animateFloat(
         transitionSpec = {
             spring(
                 dampingRatio = 0.7f,
@@ -454,7 +452,7 @@ private fun LibrarySheetSortDirectionCard(
     ) { descending ->
         if (descending) 0f else 180f
     }
-    val iconScale by transition.animateFloat(
+    val iconScaleState = transition.animateFloat(
         transitionSpec = {
             spring(
                 dampingRatio = 0.62f,
@@ -469,7 +467,7 @@ private fun LibrarySheetSortDirectionCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .alpha(if (enabled) 1f else 0.72f)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.72f }
             .clip(AbsoluteSmoothCornerShape(18.dp, 60))
             .background(containerColor)
             .clickable(enabled = enabled, onClick = onClick)
@@ -494,8 +492,12 @@ private fun LibrarySheetSortDirectionCard(
                     tint = contentColor,
                     modifier = Modifier
                         .size(24.dp)
-                        .rotate(iconRotation)
-                        .scale(iconScale)
+                        .graphicsLayer {
+                            rotationZ = iconRotationState.value
+                            val s = iconScaleState.value
+                            scaleX = s
+                            scaleY = s
+                        }
                 )
             }
 

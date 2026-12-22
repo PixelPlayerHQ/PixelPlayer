@@ -262,7 +262,7 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
                     }
                 }
             }
-            items(shown, key = { it.index }) { row ->
+            items(shown, key = { it.index }, contentType = { "import_row" }) { row ->
                 ImportRowItem(row, onClick = { fixing = row })
             }
         }
@@ -372,7 +372,7 @@ private fun FixMatchSheet(row: ImportRow, viewModel: PlaylistImportViewModel, on
                         )
                     }
                 }
-                items(results, key = { it.id }) { song ->
+                items(results, key = { it.id }, contentType = { "import_match" }) { song ->
                     SearchResultRow(song) {
                         viewModel.replace(row.index, song)
                         onDismiss()

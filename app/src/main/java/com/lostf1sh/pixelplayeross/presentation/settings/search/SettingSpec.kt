@@ -1,5 +1,7 @@
 package com.lostf1sh.pixelplayeross.presentation.settings.search
 
+import androidx.compose.runtime.Immutable
+
 import androidx.annotation.StringRes
 import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.presentation.model.SettingsCategory
@@ -45,6 +47,7 @@ data class SettingSpec(
     }
 }
 
+@Immutable
 data class SearchResultItem(
     val spec: SettingSpec,
     val score: Float,
@@ -52,6 +55,7 @@ data class SearchResultItem(
     val matchedSubtitle: String?
 )
 
+@Immutable
 data class SearchResultSection(
     val titleRes: Int,
     val items: List<SearchResultItem>

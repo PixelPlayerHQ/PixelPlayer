@@ -14,6 +14,87 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.lostf1sh.pixelplayeross.R
+import java.util.concurrent.ConcurrentHashMap
+
+
+private data class VariableFontCacheKey(
+    val resId: Int,
+    val weight: Int,
+    val widthTenths: Int,
+    val grade: Int,
+    val rondTenths: Int
+)
+
+private val cachedFlexFonts = ConcurrentHashMap<VariableFontCacheKey, FontFamily>()
+
+@OptIn(ExperimentalTextApi::class)
+internal fun cachedGflexFont(
+    weight: Int,
+    width: Float = 100f,
+    rond: Float = 100f,
+    grade: Int = 0
+): FontFamily {
+    val clampedWidth = width.coerceIn(25f, 151f)
+    val key = VariableFontCacheKey(
+        resId = R.font.gflex_variable,
+        weight = weight,
+        widthTenths = (clampedWidth * 10f).toInt(),
+        grade = grade,
+        rondTenths = (rond * 10f).toInt()
+    )
+    return cachedFlexFonts.getOrPut(key) {
+        val settings = if (grade != 0) {
+            FontVariation.Settings(
+                FontVariation.weight(weight),
+                FontVariation.width(clampedWidth),
+                FontVariation.grade(grade),
+                FontVariation.Setting("ROND", rond)
+            )
+        } else {
+            FontVariation.Settings(
+                FontVariation.weight(weight),
+                FontVariation.width(clampedWidth),
+                FontVariation.Setting("ROND", rond)
+            )
+        }
+        FontFamily(
+            androidx.compose.ui.text.font.Font(
+                resId = R.font.gflex_variable,
+                weight = FontWeight(weight),
+                variationSettings = settings
+            )
+        )
+    }
+}
+
+@OptIn(ExperimentalTextApi::class)
+internal fun cachedGenreFont(
+    weight: Int,
+    width: Float = 100f,
+    grade: Int = 0
+): FontFamily {
+    val clampedWidth = width.coerceIn(25f, 151f)
+    val key = VariableFontCacheKey(
+        resId = R.font.genre_variable,
+        weight = weight,
+        widthTenths = (clampedWidth * 10f).toInt(),
+        grade = grade,
+        rondTenths = Int.MIN_VALUE
+    )
+    return cachedFlexFonts.getOrPut(key) {
+        FontFamily(
+            androidx.compose.ui.text.font.Font(
+                resId = R.font.genre_variable,
+                weight = FontWeight(weight),
+                variationSettings = FontVariation.Settings(
+                    FontVariation.weight(weight),
+                    FontVariation.width(clampedWidth),
+                    FontVariation.grade(grade)
+                )
+            )
+        )
+    }
+}
 
 
 @OptIn(ExperimentalTextApi::class)

@@ -116,8 +116,7 @@ import androidx.media3.session.SessionToken
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.rememberMultiplePermissionsState
+import com.lostf1sh.pixelplayeross.presentation.components.rememberAppMultiplePermissionsState
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 import com.lostf1sh.pixelplayeross.data.preferences.AppThemeMode
@@ -226,11 +225,11 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
-    lateinit var syncManager: SyncManager
+    lateinit var syncManager: dagger.Lazy<SyncManager>
     @Inject
-    lateinit var autoMediaBrowseTree: AutoMediaBrowseTree
+    lateinit var autoMediaBrowseTree: dagger.Lazy<AutoMediaBrowseTree>
     @Inject
-    lateinit var appIconSwitcher: AppIconSwitcher
+    lateinit var appIconSwitcher: dagger.Lazy<AppIconSwitcher>
     private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
     private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
     private val _pendingUpdatesNavigation = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -246,7 +245,6 @@ class MainActivity : ComponentActivity() {
         super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
     }
 
-    @OptIn(ExperimentalPermissionsApi::class)
     override fun onCreate(savedInstanceState: Bundle?) {
         LogUtils.d(this, "onCreate")
         val splashScreen = installSplashScreen()
@@ -266,7 +264,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // Recents shows this task with MainActivity's (default) icon; match the chosen one.
-        lifecycleScope.launch { appIconSwitcher.current().showInRecents(this@MainActivity) }
+        lifecycleScope.launch { appIconSwitcher.get().current().showInRecents(this@MainActivity) }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -322,7 +320,7 @@ class MainActivity : ComponentActivity() {
             lifecycleScope.launch {
                 userPreferencesRepository.setInitialSetupDone(true)
                 Timber.tag("PixelPlayerBenchmark").i("Enqueueing benchmark database rebuild")
-                syncManager.rebuildDatabase()
+                syncManager.get().rebuildDatabase()
                 delay(1_500L)
                 playerViewModel.prepareBenchmarkPlayerFromLibrary()
             }
@@ -388,8 +386,7 @@ class MainActivity : ComponentActivity() {
             } else {
                 listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
             }
-            @OptIn(ExperimentalPermissionsApi::class)
-            val permissionState = rememberMultiplePermissionsState(permissions = permissions)
+            val permissionState = rememberAppMultiplePermissionsState(permissions = permissions)
             val permissionsValid = permissionState.allPermissionsGranted
             val showSetupScreen = remember(isSetupComplete, permissionsValid, isBenchmarkMode) {
                 when {
@@ -425,7 +422,7 @@ class MainActivity : ComponentActivity() {
                 interfaceAppearance = interfaceAppearance
             ) {
                 var contentVisible by remember { mutableStateOf(false) }
-                val contentAlpha by animateFloatAsState(
+                val contentAlphaState = animateFloatAsState(
                     targetValue = if (contentVisible) 1f else 0f,
                     animationSpec = tween(600, easing = LinearOutSlowInEasing),
                     label = "AppContentAlpha"
@@ -440,7 +437,7 @@ class MainActivity : ComponentActivity() {
 
                 Box(modifier = Modifier.fillMaxSize()) {
                     Surface(
-                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = contentAlpha },
+                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = contentAlphaState.value },
                         color = MaterialTheme.colorScheme.background
                     ) {
                         if (showSetupScreen == null) {
@@ -589,7 +586,7 @@ class MainActivity : ComponentActivity() {
         val query = intent.getStringExtra(SearchManager.QUERY).orEmpty().trim()
         val request = AutoVoiceRequest.from(query, intent.extras)
         lifecycleScope.launch {
-            val queue = autoMediaBrowseTree.voiceQueue(request)
+            val queue = autoMediaBrowseTree.get().voiceQueue(request)
             if (queue == null) {
                 playerViewModel.sendToast(
                     if (query.isEmpty()) getString(R.string.no_valid_songs)
@@ -1232,12 +1229,7 @@ class MainActivity : ComponentActivity() {
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
                     ) {
-                        val currentSongId by remember {
-                            playerViewModel.stablePlayerState
-                                .map { it.currentSong?.id }
-                                .distinctUntilChanged()
-                        }.collectAsStateWithLifecycle(initialValue = null)
-                        val showPlayerContentArea = currentSongId != null
+                        val showPlayerContentArea = showPlayerContentInitially
                         val navBarElevation = 3.dp
 
                         val animatedNavBarCornerRadius = animateDpAsState(

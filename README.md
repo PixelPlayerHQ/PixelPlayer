@@ -40,15 +40,17 @@ This repository continues the PixelPlayerOSS codebase as one free, open-source e
 
 | Area | Highlights |
 | --- | --- |
-| Playback | Media3 playback engine, FFmpeg support, gapless playback, crossfade, custom transitions, queue controls, shuffle, repeat, sleep timer, external file playback |
-| Library | Local scanning for MP3, FLAC, AAC, OGG, WAV, M4A, albums, artists, genres, folders, favorites, playlists, stats, metadata editing |
-| Self-hosted | Navidrome/Subsonic and Jellyfin login, sync, streaming, artwork, and app-private offline downloads |
-| Lyrics | Embedded lyrics, local `.lrc` files, lyrics import/editing, optional LRCLIB lookup |
-| Artwork | Local artwork, album-art palette extraction, optional Deezer artist image lookup |
-| Metadata | On-demand MusicBrainz matching for recording, release, and artist identifiers |
-| UI | Jetpack Compose, Material 3, dynamic color, light/dark themes, Glance widgets, animated player surfaces |
-| Backup | Preferences, playlists, favorites, lyrics, stats, and app state backup/restore |
-| Android Auto | Browse Recently played, Liked Songs, playlists, albums, artists and songs, search, and voice requests in the car |
+| Playback | Media3 playback engine, FFmpeg & MIDI support, gapless playback, crossfade, play/pause fade, custom transitions, circular queue, skip silence, A-B repeat, EBU R128 loudness analysis, sleep timer (with Android 16 Live Update & Quick Settings tile), external file playback |
+| Audio & DSP | Multi-band equalizer with per-playlist presets, up to 16-band parametric EQ, ~8,800 AutoEq headphone correction profiles, crossfeed, night mode compressor, ARM64 NEON C++ DSP acceleration, rhythm haptics (Android 12+) |
+| Library | Local scanning for MP3, FLAC, AAC, OGG, Opus, WAV, M4A, ALAC, albums, artists, genres, folders, favorites, playlists (with M3U & Exportify CSV import), audio bookmarks, listening stats, monthly & yearly Recaps, metadata & cover-art editing |
+| Discovery & Mixes | Offline Smart Mix composer, Daily Mix, Your Mix with customizable expressive collages, Keep Playing / Start Radio, shareable song, lyrics, and listening receipt cards |
+| Self-hosted & Radio | Multi-server Navidrome/Subsonic (gonic, LMS, Nextcloud Music, Airsonic, Subsonic) and Jellyfin login, two-way favorites & playlist sync, transcoding quality controls, app-private offline downloads, and live Internet Radio via Radio Browser |
+| Lyrics | Embedded lyrics, local `.lrc`/TTML word-by-word sync, server lyrics, lyrics import/editing, optional LRCLIB lookup |
+| Artwork | Local artwork, adaptive album-art palette extraction, optional Deezer artist image lookup, low-RAM adaptive decoding |
+| Metadata & Scrobbling | On-demand MusicBrainz matching for recording, release, and artist identifiers; optional ListenBrainz scrobbling |
+| UI & Widgets | Jetpack Compose, Material 3 Expressive, dynamic color & AMOLED theme, alternate app icons, adaptive tablet/foldable layouts, predictive back, Glance widgets (player, pill, and live lyrics) |
+| Backup & Automation | Encrypted/plain `.pxpl` backup & restore for preferences, playlists, favorites, bookmarks, lyrics, transitions, and stats; opt-in broadcast intents for Tasker, Automate, and MacroDroid ([docs/automation.md](docs/automation.md)) |
+| Android Auto | Browse Recently played, Liked Songs, playlists, albums, artists and songs (including Navidrome/Subsonic and Jellyfin), search, and voice requests in the car |
 
 ## Android Auto
 
@@ -70,11 +72,14 @@ PixelPlayer separates offline playback from network lookups.
 
 | Service | Purpose | Default |
 | --- | --- | --- |
-| Navidrome/Subsonic | Self-hosted library sync, streaming, and offline downloads | User login required |
-| Jellyfin | Self-hosted library sync, streaming, and offline downloads | User login required |
+| Navidrome/Subsonic | Multi-server self-hosted library sync, streaming, two-way likes/playlists, and offline downloads | User login required |
+| Jellyfin | Self-hosted library sync, streaming, two-way playlists, and offline downloads | User login required |
+| ListenBrainz | Scrobble played tracks with offline queue retry | User token required |
+| Radio Browser | Browse, search, and stream live Internet radio stations | Only when opening Radio |
 | MusicBrainz | On-demand metadata matching and identifier enrichment | Only when requested |
 | LRCLIB | Search online lyrics when local or embedded lyrics are missing | Off |
 | Deezer | Fetch missing artist artwork and cache it locally | Off |
+| Kuromoji IPADIC (Maven Central) | One-time SHA-256-verified Japanese Kanji romanization dictionary download (falls back to built-in Android ICU offline) | Only on first Japanese lyrics romanization, on an unmetered network |
 
 LRCLIB and Deezer can be enabled during first-run setup or later from `Settings > Music Management > Optional online services`. MusicBrainz searches run only when you choose the lookup action for a track.
 
@@ -85,6 +90,7 @@ LRCLIB and Deezer can be enabled during first-run setup or later from `Settings 
 | Android | 11 or newer, API 30+ |
 | JDK | 21 |
 | Android SDK | compile/target 37 |
+| Android NDK & CMake | NDK `27.2.12479018`, CMake `3.22.1` (for native NEON audio DSP) |
 
 ## Build From Source
 
@@ -122,7 +128,7 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:testDebugUnitTest
 Generate the baseline profile with a connected device or emulator:
 
 ```sh
-JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :baselineprofile:generateBaselineProfile
+JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:generateReleaseBaselineProfile -Ppixelplayer.enableAbiSplits=false -Ppixelplayer.disableReleaseSigning=true
 ```
 
 ## Download
@@ -161,7 +167,7 @@ baselineprofile/      Macrobenchmark and baseline profile generation
 | Language | Kotlin |
 | UI | Jetpack Compose |
 | Design | Material 3 |
-| Playback | AndroidX Media3, ExoPlayer, FFmpeg |
+| Playback & DSP | AndroidX Media3, ExoPlayer, FFmpeg, C++ / ARM64 NEON NDK |
 | Database | Room |
 | Dependency Injection | Hilt |
 | Preferences | DataStore |
@@ -181,6 +187,12 @@ JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:compileDebugKotlin
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:lintDebug
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:testDebugUnitTest
 ```
+
+Contributor guidelines: [CONTRIBUTING.md](CONTRIBUTING.md)
+
+Performance architecture: [app/performance_analysis.md](app/performance_analysis.md)
+
+Automation intents: [docs/automation.md](docs/automation.md)
 
 Release process: [docs/RELEASE.md](docs/RELEASE.md)
 

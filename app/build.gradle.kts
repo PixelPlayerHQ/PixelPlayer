@@ -37,10 +37,21 @@ val enableComposeCompilerReports = providers.gradleProperty("pixelplayer.enableC
     .getOrElse("false")
     .toBoolean()
 
+val benchmarkAppIdSuffix = providers.gradleProperty("pixelplayer.benchmarkAppIdSuffix")
+    .getOrElse("")
+
 @Suppress("DEPRECATION")
 android {
     namespace = "com.lostf1sh.pixelplayeross"
     compileSdk = 37
+    ndkVersion = "27.2.12479018"
+
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
 
     sourceSets {
         getByName("androidTest") {
@@ -119,11 +130,24 @@ android {
             initWith(getByName("release"))
             matchingFallbacks += listOf("release")
             isDebuggable = false
+            if (!hasReleaseSigningConfig) {
+                signingConfig = signingConfigs.getByName("debug")
+            }
+        }
+
+        configureEach {
+            if (name == "benchmark" || name == "nonMinifiedRelease" || name == "benchmarkRelease") {
+                if (!hasReleaseSigningConfig && signingConfig == null) {
+                    signingConfig = signingConfigs.getByName("debug")
+                }
+                if (benchmarkAppIdSuffix.isNotBlank()) {
+                    applicationIdSuffix = benchmarkAppIdSuffix
+                }
+            }
         }
     }
 
     compileOptions {
-        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
@@ -178,7 +202,6 @@ ksp {
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_21)
-        freeCompilerArgs.add("-Xannotation-default-target=param-property")
 
         if (enableComposeCompilerReports) {
             val buildDir = project.layout.buildDirectory.get().asFile.absolutePath
@@ -195,7 +218,6 @@ kotlin {
 }
 
 dependencies {
-    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.profileinstaller)
     "baselineProfile"(project(":baselineprofile"))
 
@@ -254,7 +276,6 @@ dependencies {
     implementation(libs.logging.interceptor)
     implementation(libs.gson)
     implementation(libs.kotlinx.serialization.json)
-    implementation(libs.snakeyaml)
     implementation(libs.kotlinx.collections.immutable)
     implementation(libs.ktor.server.core)
     implementation(libs.ktor.server.cio)
@@ -268,17 +289,8 @@ dependencies {
     implementation(libs.androidx.glance)
     implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.glance.material3)
-    implementation(libs.kuromoji.ipadic)
+    implementation(libs.kuromoji.core)
     implementation(libs.pinyin4j.core)
-    implementation(libs.accompanist.drawablepainter)
-    implementation(libs.accompanist.permissions)
-    implementation(libs.capturable) {
-        exclude(group = "androidx.compose.animation")
-        exclude(group = "androidx.compose.foundation")
-        exclude(group = "androidx.compose.material")
-        exclude(group = "androidx.compose.runtime")
-        exclude(group = "androidx.compose.ui")
-    }
 
     testImplementation(libs.junit.jupiter.api)
     testImplementation(libs.junit.jupiter.params)

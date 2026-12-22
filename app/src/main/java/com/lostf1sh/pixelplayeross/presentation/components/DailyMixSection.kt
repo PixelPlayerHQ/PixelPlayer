@@ -83,18 +83,7 @@ fun DailyMixSection(
     onNavigateToGenre: (Song) -> Unit = {},
     topSpacing: Dp = 16.dp,
 ) {
-    val playlistViewModel: PlaylistViewModel = hiltViewModel()
-    val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
-    val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
-    val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
-    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
-    val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val useNavigationRail = currentWindowAdaptiveInfo().windowSizeClass
-        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
-    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
     var showSongInfoSheet by remember { mutableStateOf(false) }
-    var showPlaylistBottomSheet by remember { mutableStateOf(false) }
-    val dailyMixQueueName = stringResource(R.string.presentation_batch_g_daily_mix_queue_name)
 
     Column(
         modifier = Modifier
@@ -115,79 +104,111 @@ fun DailyMixSection(
         )
     }
 
-    if (showSongInfoSheet && selectedSongForInfo != null) {
-        val song = selectedSongForInfo!!
-        SongInfoBottomSheet(
-            song = song,
-            isFavorite = favoriteSongIds.contains(song.id),
-            onToggleFavorite = { playerViewModel.toggleFavoriteSpecificSong(song) },
-            onDismiss = {
-                showSongInfoSheet = false
-                showPlaylistBottomSheet = false
-            },
-            onPlaySong = {
-                playerViewModel.showAndPlaySong(
-                    song = song,
-                    contextSongs = songs,
-                    queueName = dailyMixQueueName,
-                    isVoluntaryPlay = false
-                )
-                showSongInfoSheet = false
-            },
-            onAddToQueue = {
-                playerViewModel.addSongToQueue(song)
-                showSongInfoSheet = false
-            },
-            onAddNextToQueue = {
-                playerViewModel.addSongNextToQueue(song)
-                showSongInfoSheet = false
-            },
-            onAddToPlayList = {
-                showPlaylistBottomSheet = true
-            },
-            onDeleteFromDevice = playerViewModel::deleteFromDevice,
-            onNavigateToAlbum = {
-                onNavigateToAlbum(song)
-                showSongInfoSheet = false
-            },
-            onNavigateToArtist = {
-                onNavigateToArtist(song)
-                showSongInfoSheet = false
-            },
-            onNavigateToGenre = {
-                onNavigateToGenre(song)
-                showSongInfoSheet = false
-            },
-            onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate, customMetadataChanges ->
-                playerViewModel.editSongMetadata(
-                    song,
-                    newTitle,
-                    newArtist,
-                    newAlbum,
-                    newAlbumArtist,
-                    newComposer,
-                    newGenre,
-                    newLyrics,
-                    newTrackNumber,
-                    newDiscNumber,
-                    replayGainTrackGainDb,
-                    replayGainAlbumGainDb,
-                    coverArtUpdate,
-                    customMetadataChanges
-                )
-            },
-            removeFromListTrigger = {}
+    if (showSongInfoSheet) {
+        DailyMixSongInfoOverlay(
+            songs = songs,
+            playerViewModel = playerViewModel,
+            onDismiss = { showSongInfoSheet = false },
+            onNavigateToAlbum = onNavigateToAlbum,
+            onNavigateToArtist = onNavigateToArtist,
+            onNavigateToGenre = onNavigateToGenre,
         )
+    }
+}
 
-        if (showPlaylistBottomSheet) {
-            PlaylistBottomSheet(
-                playlistUiState = playlistUiState,
-                songs = persistentListOf(song),
-                onDismiss = { showPlaylistBottomSheet = false },
-                bottomBarHeight = bottomBarHeightDp,
-                playerViewModel = playerViewModel,
+@androidx.annotation.OptIn(UnstableApi::class)
+@Composable
+private fun DailyMixSongInfoOverlay(
+    songs: ImmutableList<Song>,
+    playerViewModel: PlayerViewModel,
+    onDismiss: () -> Unit,
+    onNavigateToAlbum: (Song) -> Unit,
+    onNavigateToArtist: (Song) -> Unit,
+    onNavigateToGenre: (Song) -> Unit,
+) {
+    val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
+    val song = selectedSongForInfo ?: return
+    val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
+    val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
+    val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val useNavigationRail = currentWindowAdaptiveInfo().windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val bottomBarHeightDp = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
+    var showPlaylistBottomSheet by remember(song.id) { mutableStateOf(false) }
+    val dailyMixQueueName = stringResource(R.string.presentation_batch_g_daily_mix_queue_name)
+
+    SongInfoBottomSheet(
+        song = song,
+        isFavorite = favoriteSongIds.contains(song.id),
+        onToggleFavorite = { playerViewModel.toggleFavoriteSpecificSong(song) },
+        onDismiss = {
+            showPlaylistBottomSheet = false
+            onDismiss()
+        },
+        onPlaySong = {
+            playerViewModel.showAndPlaySong(
+                song = song,
+                contextSongs = songs,
+                queueName = dailyMixQueueName,
+                isVoluntaryPlay = false
             )
-        }
+            onDismiss()
+        },
+        onAddToQueue = {
+            playerViewModel.addSongToQueue(song)
+            onDismiss()
+        },
+        onAddNextToQueue = {
+            playerViewModel.addSongNextToQueue(song)
+            onDismiss()
+        },
+        onAddToPlayList = {
+            showPlaylistBottomSheet = true
+        },
+        onDeleteFromDevice = playerViewModel::deleteFromDevice,
+        onNavigateToAlbum = {
+            onNavigateToAlbum(song)
+            onDismiss()
+        },
+        onNavigateToArtist = {
+            onNavigateToArtist(song)
+            onDismiss()
+        },
+        onNavigateToGenre = {
+            onNavigateToGenre(song)
+            onDismiss()
+        },
+        onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate, customMetadataChanges ->
+            playerViewModel.editSongMetadata(
+                song,
+                newTitle,
+                newArtist,
+                newAlbum,
+                newAlbumArtist,
+                newComposer,
+                newGenre,
+                newLyrics,
+                newTrackNumber,
+                newDiscNumber,
+                replayGainTrackGainDb,
+                replayGainAlbumGainDb,
+                coverArtUpdate,
+                customMetadataChanges
+            )
+        },
+        removeFromListTrigger = {}
+    )
+
+    if (showPlaylistBottomSheet) {
+        val playlistViewModel: PlaylistViewModel = hiltViewModel()
+        val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        PlaylistBottomSheet(
+            playlistUiState = playlistUiState,
+            songs = persistentListOf(song),
+            onDismiss = { showPlaylistBottomSheet = false },
+            bottomBarHeight = bottomBarHeightDp,
+            playerViewModel = playerViewModel,
+        )
     }
 }
 
@@ -257,18 +278,17 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
         }
     }
 
+    val primaryColor = MaterialTheme.colorScheme.primary
+    val tertiaryColor = MaterialTheme.colorScheme.tertiary
+    val headerGradient = remember(primaryColor, tertiaryColor) {
+        Brush.horizontalGradient(colors = listOf(primaryColor, tertiaryColor))
+    }
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxWidth()
             .height(80.dp)
-            .background(
-                brush = Brush.horizontalGradient(
-                    colors = listOf(
-                        MaterialTheme.colorScheme.primary,
-                        MaterialTheme.colorScheme.tertiary
-                    )
-                )
-            ),
+            .background(brush = headerGradient),
         contentAlignment = Alignment.CenterStart
     ) {
         // Narrow cards (split screen, the rail layout's half-width column) keep one cover so
@@ -309,10 +329,11 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
             ) {
                 shownThumbnails.forEachIndexed { index, song ->
                     val modifier = shapeConditionalModifier(index)
+                    val thumbShape = threeShapeSwitch(index)
                     Box(
                         modifier = modifier
-                            .clip(threeShapeSwitch(index))
-                            .border(2.dp, MaterialTheme.colorScheme.surface, threeShapeSwitch(index))
+                            .clip(thumbShape)
+                            .border(2.dp, MaterialTheme.colorScheme.surface, thumbShape)
                     ) {
                         SmartImage(
                             model = song.albumArtUriString,
@@ -328,24 +349,39 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
     }
 }
 
+private val DailyMixStarShape = RoundedStarShape(sides = 6, rotation = 10f)
+private val DailyMixDefaultThirdShape = AbsoluteSmoothCornerShape(
+    cornerRadiusBL = 16.dp,
+    cornerRadiusTR = 16.dp,
+    smoothnessAsPercentBL = 60,
+    smoothnessAsPercentTR = 60,
+    cornerRadiusTL = 16.dp,
+    cornerRadiusBR = 16.dp,
+    smoothnessAsPercentTL = 60,
+    smoothnessAsPercentBR = 60
+)
+
 @Composable
 fun threeShapeSwitch(index: Int, thirdShapeCornerRadius: Dp = 16.dp): Shape {
     return when (index) {
-        0 -> RoundedStarShape(
-            sides = 6,
-            rotation = 10f
-        )
+        0 -> DailyMixStarShape
         1 -> CircleShape
-        2 -> AbsoluteSmoothCornerShape(
-            cornerRadiusBL = thirdShapeCornerRadius,
-            cornerRadiusTR = thirdShapeCornerRadius,
-            smoothnessAsPercentBL = 60,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTL = thirdShapeCornerRadius,
-            cornerRadiusBR = thirdShapeCornerRadius,
-            smoothnessAsPercentTL = 60,
-            smoothnessAsPercentBR = 60
-        )
+        2 -> if (thirdShapeCornerRadius == 16.dp) {
+            DailyMixDefaultThirdShape
+        } else {
+            remember(thirdShapeCornerRadius) {
+                AbsoluteSmoothCornerShape(
+                    cornerRadiusBL = thirdShapeCornerRadius,
+                    cornerRadiusTR = thirdShapeCornerRadius,
+                    smoothnessAsPercentBL = 60,
+                    smoothnessAsPercentTR = 60,
+                    cornerRadiusTL = thirdShapeCornerRadius,
+                    cornerRadiusBR = thirdShapeCornerRadius,
+                    smoothnessAsPercentTL = 60,
+                    smoothnessAsPercentBR = 60
+                )
+            }
+        }
         else -> CircleShape
     }
 }

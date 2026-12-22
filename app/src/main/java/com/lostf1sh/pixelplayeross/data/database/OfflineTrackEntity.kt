@@ -17,6 +17,7 @@ import androidx.room.PrimaryKey
         Index(value = ["source_uri"], unique = true),
         Index(value = ["song_id"]),
         Index(value = ["state", "updated_at"]),
+        Index(value = ["state", "created_at"]),
         Index(value = ["updated_at"])
     ]
 )

@@ -42,11 +42,25 @@ import androidx.core.graphics.scale
  */
 @Singleton
 class ArtistImageRepository @Inject constructor(
-    private val deezerApiService: DeezerApiService,
+    private val deezerApiServiceProvider: dagger.Lazy<DeezerApiService>,
     private val musicDao: MusicDao,
     private val userPreferencesRepository: UserPreferencesRepository,
     @ApplicationContext private val context: Context
 ) {
+    constructor(
+        deezerApiService: DeezerApiService,
+        musicDao: MusicDao,
+        userPreferencesRepository: UserPreferencesRepository,
+        context: Context
+    ) : this(
+        deezerApiServiceProvider = dagger.Lazy { deezerApiService },
+        musicDao = musicDao,
+        userPreferencesRepository = userPreferencesRepository,
+        context = context
+    )
+
+    private val deezerApiService: DeezerApiService
+        get() = deezerApiServiceProvider.get()
     companion object {
         private const val TAG = "ArtistImageRepository"
         private const val CACHE_SIZE = 100
@@ -147,7 +161,12 @@ class ArtistImageRepository @Inject constructor(
                         val normalizedName = artistName.trim().lowercase()
                         if (memoryCache.get(normalizedName) == null && !failedFetches.contains(normalizedName)) {
                             prefetchSemaphore.withPermit {
-                                resolveArtistImageUrl(artistName, artistId, pendingDbUpdates)
+                                resolveArtistImageUrl(
+                                    artistName = artistName,
+                                    artistId = artistId,
+                                    batchedDbUpdates = pendingDbUpdates,
+                                    checkExternalPreference = false
+                                )
                             }
                         } else {
                             Timber.tag(TAG).d("Skipping prefetch for $artistName")
@@ -168,11 +187,12 @@ class ArtistImageRepository @Inject constructor(
     private suspend fun resolveArtistImageUrl(
         artistName: String,
         artistId: Long,
-        batchedDbUpdates: MutableMap<Long, String>? = null
+        batchedDbUpdates: MutableMap<Long, String>? = null,
+        checkExternalPreference: Boolean = true
     ): String? {
         if (artistName.isBlank()) return null
         getFolderArtistImageUrl(artistId, artistName)?.let { return it }
-        if (!userPreferencesRepository.externalArtistImagesEnabledFlow.first()) return null
+        if (checkExternalPreference && !userPreferencesRepository.externalArtistImagesEnabledFlow.first()) return null
 
         val normalizedName = artistName.trim().lowercase()
         memoryCache.get(normalizedName)?.let { return it }

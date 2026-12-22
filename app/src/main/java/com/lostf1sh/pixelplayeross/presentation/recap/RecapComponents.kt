@@ -133,21 +133,10 @@ internal fun rememberRecapPalettes(): ImmutableList<RecapPalette> {
 /** Palettes cycle by page, so neighbouring slides always differ whichever slides are present. */
 internal fun ImmutableList<RecapPalette>.forPage(page: Int): RecapPalette = this[page.mod(size)]
 
-@OptIn(ExperimentalTextApi::class)
 @Composable
 internal fun rememberRecapFlexFont(weight: Int, width: Float = 100f, rond: Float = 100f): FontFamily =
     rememberDisplayFont(weight, width, rond) {
-        FontFamily(
-            Font(
-                resId = R.font.gflex_variable,
-                weight = FontWeight(weight),
-                variationSettings = FontVariation.Settings(
-                    FontVariation.weight(weight),
-                    FontVariation.width(width.coerceIn(25f, 151f)),
-                    FontVariation.Setting("ROND", rond)
-                )
-            )
-        )
+        com.lostf1sh.pixelplayeross.ui.theme.cachedGflexFont(weight = weight, width = width, rond = rond)
     }
 
 /**
@@ -551,6 +540,7 @@ internal fun RecapMorphBlob(
 ) {
     val morphs = remember(shapes) { (shapes + shapes.first()).zipWithNext { a, b -> Morph(a, b) } }
     val scratch = remember { android.graphics.Path() }
+    val composeScratch = remember(scratch) { scratch.asComposePath() }
     val spin = rememberSpin(active = active, periodMillis = periodMillis)
     Canvas(modifier = modifier.clearAndSetSemantics { }) {
         // One full turn walks through every morph once and returns to the first shape.
@@ -566,7 +556,7 @@ internal fun RecapMorphBlob(
             scale(diameter, diameter, pivot = Offset.Zero)
             translate(-0.5f, -0.5f)
         }) {
-            drawPath(scratch.asComposePath(), color)
+            drawPath(composeScratch, color)
         }
     }
 }

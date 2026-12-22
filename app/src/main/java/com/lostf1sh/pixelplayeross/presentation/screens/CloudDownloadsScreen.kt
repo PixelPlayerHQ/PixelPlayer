@@ -194,7 +194,7 @@ fun CloudDownloadsScreen(
                         count = state.active.size
                     )
                 }
-                items(state.active, key = OfflineDownload::downloadId) { download ->
+                items(state.active, key = OfflineDownload::downloadId, contentType = { "download_active" }) { download ->
                     DownloadItemCard(download = download, onRemove = { viewModel.remove(download) })
                 }
             }
@@ -206,7 +206,7 @@ fun CloudDownloadsScreen(
                         count = state.failed.size
                     )
                 }
-                items(state.failed, key = OfflineDownload::downloadId) { download ->
+                items(state.failed, key = OfflineDownload::downloadId, contentType = { "download_failed" }) { download ->
                     DownloadItemCard(
                         download = download,
                         onRemove = { viewModel.remove(download) },
@@ -222,7 +222,7 @@ fun CloudDownloadsScreen(
                         count = state.completed.size
                 )
                 }
-                items(state.completed, key = OfflineDownload::downloadId) { download ->
+                items(state.completed, key = OfflineDownload::downloadId, contentType = { "download_completed" }) { download ->
                     DownloadItemCard(
                         download = download,
                         onRemove = { viewModel.remove(download) },

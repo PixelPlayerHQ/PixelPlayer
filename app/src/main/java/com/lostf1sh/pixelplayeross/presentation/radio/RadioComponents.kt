@@ -267,13 +267,13 @@ fun RadioLiveChip(
         ) {
             val dotModifier = if (isPulsing) {
                 val transition = rememberInfiniteTransition(label = "radioLivePulse")
-                val pulse by transition.animateFloat(
+                val pulseState = transition.animateFloat(
                     initialValue = 1f,
                     targetValue = 0.35f,
                     animationSpec = infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Reverse),
                     label = "radioLivePulseAlpha",
                 )
-                Modifier.graphicsLayer { alpha = pulse }
+                Modifier.graphicsLayer { alpha = pulseState.value }
             } else {
                 Modifier
             }

@@ -9,6 +9,7 @@ import com.google.gson.reflect.TypeToken
 import com.lostf1sh.pixelplayeross.data.backup.model.BackupHistoryEntry
 import com.lostf1sh.pixelplayeross.di.BackupGson
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -25,18 +26,21 @@ class BackupHistoryRepository @Inject constructor(
 
     private val listType = TypeToken.getParameterized(List::class.java, BackupHistoryEntry::class.java).type
 
-    val historyFlow: Flow<List<BackupHistoryEntry>> = dataStore.data.map { preferences ->
-        val json = preferences[BACKUP_HISTORY_KEY]
-        if (json != null) {
-            try {
-                gson.fromJson<List<BackupHistoryEntry>>(json, listType)
-            } catch (_: Exception) {
+    val historyFlow: Flow<List<BackupHistoryEntry>> = dataStore.data
+        .map { preferences -> preferences[BACKUP_HISTORY_KEY] }
+        .distinctUntilChanged()
+        .map { json ->
+            if (json != null) {
+                try {
+                    gson.fromJson<List<BackupHistoryEntry>>(json, listType)
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            } else {
                 emptyList()
             }
-        } else {
-            emptyList()
         }
-    }
+        .distinctUntilChanged()
 
     suspend fun addEntry(entry: BackupHistoryEntry) {
         dataStore.edit { preferences ->

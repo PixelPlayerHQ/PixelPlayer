@@ -6,7 +6,16 @@
 
 -keep class com.kyant.taglib.** { *; }
 
--keep class org.jaudiotagger.tag.** { *; }
+# JAudioTagger only reflects on ID3v2 FrameBody* constructors via Class.forName in
+# AbstractID3v2Frame and ID3v22Frame; keep only those constructors so R8 can shrink the rest.
+-keep class org.jaudiotagger.tag.id3.framebody.FrameBody* {
+    public <init>(...);
+}
+# ID3Tags.copyObject clones frame data through its copy constructor via reflection. Reading any
+# ID3v2.2/v2.3 tag converts it to v2.4 and hits this, so these constructors must survive too.
+-keep class org.jaudiotagger.tag.datatype.** {
+    <init>(...);
+}
 -dontwarn org.jaudiotagger.**
 
 -dontwarn java.awt.**
@@ -15,48 +24,56 @@
 -dontwarn javax.swing.filechooser.FileFilter
 -dontwarn javax.lang.model.**
 
--keep class androidx.media3.decoder.ffmpeg.** { *; }
--keep class androidx.media3.exoplayer.ffmpeg.** { *; }
-
--keep class androidx.media3.decoder.midi.** { *; }
--keep class com.jsyn.** { *; }
--keep class com.softsynth.** { *; }
+# Media3 FFmpeg/MIDI consumer rules are bundled by media3-exoplayer, media3-extractor,
+# and media3-ffmpeg-decoder. JSyn desktop reflection (JavaSound/PortAudio) is unused on Android.
 -dontwarn com.jsyn.**
 -dontwarn com.softsynth.**
 
--keepclassmembers class com.lostf1sh.pixelplayeross.data.model.** { *; }
+# Only Playlist and TransitionSettings (plus its enums) in data.model are serialized by Gson
+# (PlaylistsModuleHandler & TransitionsModuleHandler); other data.model types use
+# kotlinx.serialization or stay in-memory, so R8 can shrink/optimize their fields freely.
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.model.Playlist { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.model.TransitionSettings { <fields>; }
+-keepclassmembers enum com.lostf1sh.pixelplayeross.data.model.TransitionMode { <fields>; }
+-keepclassmembers enum com.lostf1sh.pixelplayeross.data.model.Curve { <fields>; }
 
--keep class com.google.gson.reflect.TypeToken { *; }
--keep class * extends com.google.gson.reflect.TypeToken
-
--keep class com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry { *; }
--keep class com.lostf1sh.pixelplayeross.data.backup.model.** { *; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.BackupSongMetadata { *; }
+# Gson reflects only on fields for backup models and exported Room entities; keeping
+# fields lets R8 strip/inline unused getters, copy(), componentN(), and toString().
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.model.** { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.BackupSongMetadata { <fields>; }
 -keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.FavoriteBackupEntry { *; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PlaylistsBackupPayload { *; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PendingPlaylistRestore { *; }
--keep class com.lostf1sh.pixelplayeross.data.database.FavoritesEntity { *; }
--keep class com.lostf1sh.pixelplayeross.data.database.SongEngagementEntity { *; }
--keep class com.lostf1sh.pixelplayeross.data.database.LyricsEntity { *; }
--keep class com.lostf1sh.pixelplayeross.data.database.SearchHistoryEntity { *; }
--keep class com.lostf1sh.pixelplayeross.data.database.TransitionRuleEntity { *; }
--keep class com.lostf1sh.pixelplayeross.data.database.AudioBookmarkEntity { *; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PlaylistsBackupPayload { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PendingPlaylistRestore { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.database.FavoritesEntity { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.database.SongEngagementEntity { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.database.LyricsEntity { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.database.SearchHistoryEntity { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.database.TransitionRuleEntity { <fields>; }
+-keepclassmembers class com.lostf1sh.pixelplayeross.data.database.AudioBookmarkEntity { <fields>; }
 
--keep class io.ktor.server.engine.** { *; }
--keep class io.ktor.server.cio.** { *; }
+# Ktor CIO has no reflection; ktor-server-core only loads ConfigLoader and
+# ModuleParametersInjector via ServiceLoader.
+-keep class * implements io.ktor.server.config.ConfigLoader { <init>(); }
+-keep class * implements io.ktor.server.application.ModuleParametersInjector { <init>(); }
 -dontwarn io.ktor.**
 -dontwarn kotlinx.coroutines.**
 -dontwarn org.slf4j.**
 -dontwarn java.lang.management.**
 -dontwarn reactor.blockhound.**
 
--keep class com.atilika.kuromoji.** { *; }
+# Native ARM64 NEON Equalizer DSP JNI entry points.
+-keep class com.lostf1sh.pixelplayeross.data.equalizer.EqualizerNativeDsp {
+    native <methods>;
+}
+
+# Kuromoji Core on-demand IPADIC tokenizer runtime classes.
 -dontwarn com.atilika.kuromoji.**
 
--keep class net.sourceforge.pinyin4j.** { *; }
+# Pinyin4j loads /pinyindb/* via absolute classpath paths with no reflection in net.sourceforge.pinyin4j.
 -dontwarn net.sourceforge.pinyin4j.**
 
--keep class * extends androidx.glance.appwidget.action.ActionCallback { <init>(); }
+# Glance ActionCallback subclasses are kept by androidx.glance:glance-appwidget's consumer rules.
 
 -assumenosideeffects class timber.log.Timber {
     public static void v(...);

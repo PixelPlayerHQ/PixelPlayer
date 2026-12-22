@@ -163,6 +163,7 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import com.lostf1sh.pixelplayeross.presentation.components.subcomps.PlayingEqIcon
 import com.lostf1sh.pixelplayeross.utils.MultiLangRomanizer
+import com.lostf1sh.pixelplayeross.utils.OnDemandIpadicTokenizer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
@@ -436,10 +437,12 @@ fun LyricsSheet(
     // Plain lyrics are stored without romanization; derive it off the main thread only
     // while the romanization toggle is on.
     val shouldRomanizePlainLyrics = showLyricsRomanization && hasRomanizedLyrics
+    val kanjiDictionaryInstalledNow by OnDemandIpadicTokenizer.installedNow.collectAsStateWithLifecycle()
     val plainLyricsRomanization by produceState<List<String?>?>(
         initialValue = null,
         lyrics?.plain,
-        shouldRomanizePlainLyrics
+        shouldRomanizePlainLyrics,
+        kanjiDictionaryInstalledNow
     ) {
         val plainLines = lyrics?.plain
         value = if (!shouldRomanizePlainLyrics || plainLines.isNullOrEmpty()) {
@@ -948,7 +951,8 @@ fun LyricsSheet(
                             ) {
                                 itemsIndexed(
                                     items = plain,
-                                    key = { index, line -> "$index-$line" }
+                                    key = { index, line -> "$index-$line" },
+                                    contentType = { _, _ -> "plain_lyrics_line" }
                                 ) { index, line ->
                                     PlainLyricsLine(
                                         line = line,
@@ -1650,14 +1654,24 @@ fun LyricLineRow(
     } else {
         unhighlightedColor
     }
-    val lineColor by animateColorAsState(
-        targetValue = if (isCurrentLine) accentColor else unhighlightedColor,
-        animationSpec = tween(
-            durationMillis = if (decorativeMotionEnabled) 90 else 160,
-            easing = FastOutSlowInEasing
-        ),
-        label = "lineColor"
-    )
+    // Word-by-word lines without plain text/romanization/translation never read lineColor;
+    // skipping animateColorAsState avoids recomposing SyncedWordFlow across every line transition.
+    val needsAnimatedLineColor = wordClusters.isNullOrEmpty() ||
+        (showRomanization && !line.romanization.isNullOrBlank()) ||
+        (showTranslation && !line.translation.isNullOrBlank()) ||
+        (backgroundClusters.isNullOrEmpty() && backgroundText.isNotBlank())
+    val lineColor = if (needsAnimatedLineColor) {
+        animateColorAsState(
+            targetValue = if (isCurrentLine) accentColor else unhighlightedColor,
+            animationSpec = tween(
+                durationMillis = if (decorativeMotionEnabled) 90 else 160,
+                easing = FastOutSlowInEasing
+            ),
+            label = "lineColor"
+        ).value
+    } else {
+        if (isCurrentLine) accentColor else unhighlightedColor
+    }
 
     val targetScale = if (decorativeMotionEnabled) when (focusDistance) {
         0 -> if (immersiveMode) 1.02f else 1.07f; 1 -> 0.97f; else -> 0.92f
@@ -1665,28 +1679,9 @@ fun LyricLineRow(
     val targetAlpha = if (decorativeMotionEnabled) when (focusDistance) {
         0 -> 1.0f; 1 -> 0.6f; else -> 0.3f
     } else 1f
-
-    val scale by animateFloatAsState(
-        targetValue = targetScale,
-        animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
-        label = "lineScale"
-    )
-    val alpha by animateFloatAsState(
-        targetValue = targetAlpha,
-        animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
-        label = "lineAlpha"
-    )
-
     val targetBlur = if (decorativeMotionEnabled && animatedLyricsBlurEnabled && focusDistance > 0) {
         (focusDistance * animatedLyricsBlurStrength).coerceAtMost(10f).dp
     } else 0.dp
-
-    val blurRadius by animateDpAsState(
-        targetValue = targetBlur,
-        animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
-        label = "lineBlur"
-    )
-    val lineBlurEffectCache = remember { BlurEffectCache() }
 
     // Keep line height stable while the visual focus moves. Scaling happens in a graphics layer,
     // so neither the word pulse nor the active-line transition can make the lazy list jump.
@@ -1702,11 +1697,28 @@ fun LyricLineRow(
         modifier
     }
     val animatedModifier = if (useAnimatedLyrics) {
+        val scaleState = animateFloatAsState(
+            targetValue = targetScale,
+            animationSpec = tween(durationMillis = 160, easing = FastOutSlowInEasing),
+            label = "lineScale"
+        )
+        val alphaState = animateFloatAsState(
+            targetValue = targetAlpha,
+            animationSpec = tween(durationMillis = 140, easing = FastOutSlowInEasing),
+            label = "lineAlpha"
+        )
+        val blurRadiusState = animateDpAsState(
+            targetValue = targetBlur,
+            animationSpec = tween(durationMillis = 180, easing = FastOutSlowInEasing),
+            label = "lineBlur"
+        )
+        val lineBlurEffectCache = remember { BlurEffectCache() }
         baseModifier
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                this.alpha = alpha
+                val s = scaleState.value
+                scaleX = s
+                scaleY = s
+                this.alpha = alphaState.value
                 transformOrigin = TransformOrigin(
                     pivotFractionX = when (lyricsAlignment) {
                         "center" -> 0.5f
@@ -1719,7 +1731,7 @@ fun LyricLineRow(
                 // recompose every visible line each frame. The radius is quantized to whole
                 // pixels and the RenderEffect (API 31+) is cached between frames.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val radiusPx = blurRadius.toPx()
+                    val radiusPx = blurRadiusState.value.toPx()
                     renderEffect = if (radiusPx > 0.5f) {
                         lineBlurEffectCache.get(radiusPx.roundToInt().toFloat())
                     } else {
@@ -2038,6 +2050,7 @@ internal fun sanitizeSyncedWords(words: List<SyncedWord>): List<SyncedWord> =
         }
     }
 
+@androidx.compose.runtime.Immutable
 internal data class SyncedWordCluster(
     val startIndex: Int,
     val words: List<SyncedWord>

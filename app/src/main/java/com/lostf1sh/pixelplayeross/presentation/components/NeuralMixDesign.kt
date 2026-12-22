@@ -128,14 +128,25 @@ internal fun neuralMixPalette(): NeuralMixPalette {
 
 /** Library polygons, used by controls as well as the morphing artwork. */
 internal class MixPolygonShape(private val polygon: RoundedPolygon) : Shape {
+    private var cachedSizePacked: Long = Long.MIN_VALUE
+    private var cachedOutline: Outline? = null
+    private val bounds = RectF()
+    private val dest = RectF()
+    private val matrix = Matrix()
+
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val packed = size.packedValue
+        val existing = cachedOutline
+        if (existing != null && cachedSizePacked == packed) return existing
         val path = polygon.toPath()
-        val bounds = RectF()
         path.computeBounds(bounds, true)
-        val matrix = Matrix()
-        matrix.setRectToRect(bounds, RectF(0f, 0f, size.width, size.height), Matrix.ScaleToFit.FILL)
+        dest.set(0f, 0f, size.width, size.height)
+        matrix.setRectToRect(bounds, dest, Matrix.ScaleToFit.FILL)
         path.transform(matrix)
-        return Outline.Generic(path.asComposePath())
+        return Outline.Generic(path.asComposePath()).also {
+            cachedSizePacked = packed
+            cachedOutline = it
+        }
     }
 }
 

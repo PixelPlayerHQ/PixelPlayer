@@ -86,7 +86,7 @@ fun CustomPresetsSheet(
                 }
             } else {
                 LazyColumn {
-                    items(presets, key = { it.name }) { preset ->
+                    items(presets, key = { it.name }, contentType = { "custom_preset" }) { preset ->
                         CustomPresetItem(
                             preset = preset,
                             isPinned = pinnedPresetsNames.contains(preset.name),

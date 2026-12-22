@@ -93,7 +93,7 @@ fun DuplicateSongsScreen(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
-                    items(uiState.groups, key = { it.title + "|" + it.artist + "|" + it.songs.first().id }) { group ->
+                    items(uiState.groups, key = { it.title + "|" + it.artist + "|" + it.songs.first().id }, contentType = { "duplicate_group" }) { group ->
                         DuplicateGroupCard(
                             group = group,
                             onSongClick = { song ->

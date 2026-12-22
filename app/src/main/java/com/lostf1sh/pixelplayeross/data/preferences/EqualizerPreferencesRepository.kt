@@ -4,9 +4,13 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.lostf1sh.pixelplayeross.data.equalizer.CrossfeedLevel
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerPreset
 import com.lostf1sh.pixelplayeross.data.equalizer.HeadphoneCorrection
@@ -15,6 +19,8 @@ import com.lostf1sh.pixelplayeross.data.equalizer.ParametricEq
 import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistEqAssignments
 import timber.log.Timber
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -24,7 +30,7 @@ import javax.inject.Singleton
 
 @Singleton
 class EqualizerPreferencesRepository @Inject constructor(
-    private val dataStore: DataStore<Preferences>,
+    @EqualizerDataStore private val dataStore: DataStore<Preferences>,
     private val json: Json
 ) {
     private object Keys {
@@ -69,98 +75,122 @@ class EqualizerPreferencesRepository @Inject constructor(
             val isGraph = preferences[booleanPreferencesKey("is_graph_view")] ?: false
             if (isGraph) UserPreferencesRepository.EqualizerViewMode.GRAPH else UserPreferencesRepository.EqualizerViewMode.SLIDERS
         }
-    }
+    }.distinctUntilChanged()
 
     val equalizerEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.EQUALIZER_ENABLED] ?: false
-    }
+    }.distinctUntilChanged()
 
     val equalizerPresetFlow: Flow<String> = dataStore.data.map { preferences ->
         preferences[Keys.EQUALIZER_PRESET] ?: "flat"
-    }
+    }.distinctUntilChanged()
 
-    val equalizerCustomBandsFlow: Flow<List<Int>> = dataStore.data.map { preferences ->
-        val stored = preferences[Keys.EQUALIZER_CUSTOM_BANDS]
-        if (stored != null) {
-            try {
-                val decoded = json.decodeFromString<List<Int>>(stored)
-                when {
-                    decoded.size >= 10 -> decoded.take(10)
-                    decoded.isEmpty() -> List(10) { 0 }
-                    else -> decoded + List(10 - decoded.size) { 0 }
+    val equalizerCustomBandsFlow: Flow<List<Int>> = dataStore.data
+        .map { it[Keys.EQUALIZER_CUSTOM_BANDS] }
+        .distinctUntilChanged()
+        .map { stored ->
+            if (stored != null) {
+                try {
+                    val decoded = json.decodeFromString<List<Int>>(stored)
+                    when {
+                        decoded.size >= 10 -> decoded.take(10)
+                        decoded.isEmpty() -> List(10) { 0 }
+                        else -> decoded + List(10 - decoded.size) { 0 }
+                    }
+                } catch (_: Exception) {
+                    List(10) { 0 }
                 }
-            } catch (_: Exception) {
+            } else {
                 List(10) { 0 }
             }
-        } else {
-            List(10) { 0 }
         }
-    }
+        .distinctUntilChanged()
 
     val bassBoostStrengthFlow: Flow<Int> = dataStore.data.map { preferences ->
         preferences[Keys.BASS_BOOST_STRENGTH] ?: 0
-    }
+    }.distinctUntilChanged()
 
     val virtualizerStrengthFlow: Flow<Int> = dataStore.data.map { preferences ->
         preferences[Keys.VIRTUALIZER_STRENGTH] ?: 0
-    }
+    }.distinctUntilChanged()
 
     val bassBoostEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.BASS_BOOST_ENABLED] ?: false
-    }
+    }.distinctUntilChanged()
 
     val virtualizerEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.VIRTUALIZER_ENABLED] ?: false
-    }
+    }.distinctUntilChanged()
 
     val loudnessEnhancerEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.LOUDNESS_ENHANCER_ENABLED] ?: false
-    }
+    }.distinctUntilChanged()
 
     val loudnessEnhancerStrengthFlow: Flow<Int> = dataStore.data.map { preferences ->
         (preferences[Keys.LOUDNESS_ENHANCER_STRENGTH] ?: 0).coerceIn(0, 1000)
-    }
+    }.distinctUntilChanged()
 
     val bassBoostDismissedFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.BASS_BOOST_DISMISSED] ?: false
-    }
+    }.distinctUntilChanged()
 
     val virtualizerDismissedFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.VIRTUALIZER_DISMISSED] ?: false
-    }
+    }.distinctUntilChanged()
 
     val loudnessDismissedFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.LOUDNESS_DISMISSED] ?: false
-    }
+    }.distinctUntilChanged()
 
-    val customPresetsFlow: Flow<List<EqualizerPreset>> = dataStore.data.map(::decodeCustomPresets)
+    val customPresetsFlow: Flow<List<EqualizerPreset>> = dataStore.data
+        .map { it[Keys.CUSTOM_PRESETS] }
+        .distinctUntilChanged()
+        .map(::decodeCustomPresetsRaw)
+        .distinctUntilChanged()
 
     /** Playlist preset assignments with the saved presets they resolve against, from one revision. */
-    val playlistEqAssignmentsFlow: Flow<PlaylistEqAssignments> = dataStore.data.map { preferences ->
-        PlaylistEqAssignments(decodePlaylistEqPresets(preferences), decodeCustomPresets(preferences))
-    }
+    val playlistEqAssignmentsFlow: Flow<PlaylistEqAssignments> = dataStore.data
+        .map { preferences -> preferences[Keys.PLAYLIST_EQ_PRESETS] to preferences[Keys.CUSTOM_PRESETS] }
+        .distinctUntilChanged()
+        .map { (playlistRaw, customRaw) ->
+            PlaylistEqAssignments(decodePlaylistEqPresetsRaw(playlistRaw), decodeCustomPresetsRaw(customRaw))
+        }
+        .distinctUntilChanged()
 
-    val parametricEqFlow: Flow<ParametricEq> = dataStore.data.map { preferences ->
-        preferences[Keys.PARAMETRIC_EQ]?.let { decodeOrNull<ParametricEq>(it, "parametric EQ") }?.sanitized()
-            ?: ParametricEq()
-    }
+    val parametricEqFlow: Flow<ParametricEq> = dataStore.data
+        .map { it[Keys.PARAMETRIC_EQ] }
+        .distinctUntilChanged()
+        .map { raw ->
+            raw?.let { decodeOrNull<ParametricEq>(it, "parametric EQ") }?.sanitized()
+                ?: ParametricEq()
+        }
+        .distinctUntilChanged()
 
-    val headphoneCorrectionFlow: Flow<HeadphoneCorrection> = dataStore.data.map { preferences ->
-        preferences[Keys.HEADPHONE_CORRECTION]
-            ?.let { decodeOrNull<HeadphoneCorrection>(it, "headphone correction") }
-            ?.sanitized()
-            ?: HeadphoneCorrection()
-    }
+    val headphoneCorrectionFlow: Flow<HeadphoneCorrection> = dataStore.data
+        .map { it[Keys.HEADPHONE_CORRECTION] }
+        .distinctUntilChanged()
+        .map { raw ->
+            raw?.let { decodeOrNull<HeadphoneCorrection>(it, "headphone correction") }
+                ?.sanitized()
+                ?: HeadphoneCorrection()
+        }
+        .distinctUntilChanged()
 
-    val crossfeedEnabledFlow: Flow<Boolean> = dataStore.data.map { it[Keys.CROSSFEED_ENABLED] ?: false }
+    val crossfeedEnabledFlow: Flow<Boolean> = dataStore.data
+        .map { it[Keys.CROSSFEED_ENABLED] ?: false }
+        .distinctUntilChanged()
 
-    val crossfeedLevelFlow: Flow<CrossfeedLevel> =
-        dataStore.data.map { CrossfeedLevel.fromStorageKey(it[Keys.CROSSFEED_LEVEL]) }
+    val crossfeedLevelFlow: Flow<CrossfeedLevel> = dataStore.data
+        .map { CrossfeedLevel.fromStorageKey(it[Keys.CROSSFEED_LEVEL]) }
+        .distinctUntilChanged()
 
-    val nightModeEnabledFlow: Flow<Boolean> = dataStore.data.map { it[Keys.NIGHT_MODE_ENABLED] ?: false }
+    val nightModeEnabledFlow: Flow<Boolean> = dataStore.data
+        .map { it[Keys.NIGHT_MODE_ENABLED] ?: false }
+        .distinctUntilChanged()
 
-    val nightModePresetFlow: Flow<NightModePreset> =
-        dataStore.data.map { NightModePreset.fromStorageKey(it[Keys.NIGHT_MODE_PRESET]) }
+    val nightModePresetFlow: Flow<NightModePreset> = dataStore.data
+        .map { NightModePreset.fromStorageKey(it[Keys.NIGHT_MODE_PRESET]) }
+        .distinctUntilChanged()
 
     suspend fun setParametricEq(eq: ParametricEq) =
         dataStore.edit { it[Keys.PARAMETRIC_EQ] = json.encodeToString(eq.sanitized()) }
@@ -185,8 +215,11 @@ class EqualizerPreferencesRepository @Inject constructor(
             .onFailure { Timber.w(it, "Ignoring unreadable stored $what") }
             .getOrNull()
 
-    private fun decodeCustomPresets(preferences: Preferences): List<EqualizerPreset> {
-        val jsonString = preferences[Keys.CUSTOM_PRESETS] ?: return emptyList()
+    private fun decodeCustomPresets(preferences: Preferences): List<EqualizerPreset> =
+        decodeCustomPresetsRaw(preferences[Keys.CUSTOM_PRESETS])
+
+    private fun decodeCustomPresetsRaw(jsonString: String?): List<EqualizerPreset> {
+        if (jsonString == null) return emptyList()
         return try {
             json.decodeFromString<List<EqualizerPreset>>(jsonString)
         } catch (_: Exception) {
@@ -194,8 +227,11 @@ class EqualizerPreferencesRepository @Inject constructor(
         }
     }
 
-    private fun decodePlaylistEqPresets(preferences: Preferences): Map<String, String> {
-        val jsonString = preferences[Keys.PLAYLIST_EQ_PRESETS] ?: return emptyMap()
+    private fun decodePlaylistEqPresets(preferences: Preferences): Map<String, String> =
+        decodePlaylistEqPresetsRaw(preferences[Keys.PLAYLIST_EQ_PRESETS])
+
+    private fun decodePlaylistEqPresetsRaw(jsonString: String?): Map<String, String> {
+        if (jsonString == null) return emptyMap()
         return try {
             json.decodeFromString<Map<String, String>>(jsonString)
         } catch (_: Exception) {
@@ -226,13 +262,20 @@ class EqualizerPreferencesRepository @Inject constructor(
         }
     }
 
-    val pinnedPresetsFlow: Flow<List<String>> = dataStore.data.map { preferences ->
-        decodePinnedPresets(preferences) ?: EqualizerPreset.ALL_PRESETS.map { it.name }
-    }
+    val pinnedPresetsFlow: Flow<List<String>> = dataStore.data
+        .map { it[Keys.PINNED_PRESETS] }
+        .distinctUntilChanged()
+        .map { jsonString ->
+            decodePinnedPresetsRaw(jsonString) ?: EqualizerPreset.ALL_PRESETS.map { it.name }
+        }
+        .distinctUntilChanged()
 
     /** Stored pinned preset ids; null when unset or unreadable, which means the built-in defaults. */
-    private fun decodePinnedPresets(preferences: Preferences): List<String>? {
-        val jsonString = preferences[Keys.PINNED_PRESETS] ?: return null
+    private fun decodePinnedPresets(preferences: Preferences): List<String>? =
+        decodePinnedPresetsRaw(preferences[Keys.PINNED_PRESETS])
+
+    private fun decodePinnedPresetsRaw(jsonString: String?): List<String>? {
+        if (jsonString == null) return null
         return try {
             json.decodeFromString<List<String>>(jsonString)
         } catch (_: Exception) {
@@ -435,6 +478,63 @@ class EqualizerPreferencesRepository @Inject constructor(
             preferences[Keys.CUSTOM_PRESETS] = json.encodeToString(
                 current.map { if (it.name == presetId) it.copy(bandLevels = bandLevels) else it }
             )
+        }
+    }
+
+    suspend fun exportPreferencesForBackup(keyNames: Set<String>? = null): List<PreferenceBackupEntry> {
+        val snapshot = dataStore.data.first().asMap()
+        return snapshot.mapNotNull { (key, value) ->
+            val keyName = key.name
+            if (keyName == EQUALIZER_MIGRATED_FLAG.name) return@mapNotNull null
+            if (keyNames != null && keyName !in keyNames) return@mapNotNull null
+            when (value) {
+                is String -> PreferenceBackupEntry(key = keyName, type = "string", stringValue = value)
+                is Int -> PreferenceBackupEntry(key = keyName, type = "int", intValue = value)
+                is Long -> PreferenceBackupEntry(key = keyName, type = "long", longValue = value)
+                is Boolean -> PreferenceBackupEntry(key = keyName, type = "boolean", booleanValue = value)
+                is Float -> PreferenceBackupEntry(key = keyName, type = "float", floatValue = value)
+                is Double -> PreferenceBackupEntry(key = keyName, type = "double", doubleValue = value)
+                is Set<*> -> PreferenceBackupEntry(
+                    key = keyName,
+                    type = "string_set",
+                    stringSetValue = value.filterIsInstance<String>().toSet()
+                )
+                else -> null
+            }
+        }
+    }
+
+    suspend fun clearPreferencesByKeys(keyNames: Set<String>) {
+        if (keyNames.isEmpty()) return
+        dataStore.edit { preferences ->
+            preferences.asMap().keys
+                .filter { it.name in keyNames }
+                .forEach { key ->
+                    @Suppress("UNCHECKED_CAST")
+                    preferences.remove(key as Preferences.Key<Any>)
+                }
+        }
+    }
+
+    suspend fun importPreferencesFromBackup(entries: List<PreferenceBackupEntry>) {
+        if (entries.isEmpty()) return
+        dataStore.edit { preferences ->
+            entries.forEach { entry ->
+                if (entry.key == EQUALIZER_MIGRATED_FLAG.name) return@forEach
+                when (entry.type) {
+                    "string" -> entry.stringValue?.let { preferences[stringPreferencesKey(entry.key)] = it }
+                    "int" -> (entry.intValue ?: entry.doubleValue?.toInt() ?: entry.longValue?.toInt())
+                        ?.let { preferences[intPreferencesKey(entry.key)] = it }
+                    "long" -> (entry.longValue ?: entry.doubleValue?.toLong() ?: entry.intValue?.toLong())
+                        ?.let { preferences[longPreferencesKey(entry.key)] = it }
+                    "boolean" -> entry.booleanValue?.let { preferences[booleanPreferencesKey(entry.key)] = it }
+                    "float" -> (entry.floatValue ?: entry.doubleValue?.toFloat())
+                        ?.let { preferences[floatPreferencesKey(entry.key)] = it }
+                    "double" -> (entry.doubleValue ?: entry.floatValue?.toDouble())
+                        ?.let { preferences[doublePreferencesKey(entry.key)] = it }
+                    "string_set" -> entry.stringSetValue?.let { preferences[stringSetPreferencesKey(entry.key)] = it }
+                }
+            }
         }
     }
 }

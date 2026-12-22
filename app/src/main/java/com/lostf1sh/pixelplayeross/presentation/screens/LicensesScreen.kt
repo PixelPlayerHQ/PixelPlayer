@@ -188,12 +188,12 @@ fun LicensesScreen(
     }
     val transition = rememberTransition(transitionState, label = "LicensesAppearTransition")
 
-    val contentAlpha by transition.animateFloat(
+    val contentAlphaState = transition.animateFloat(
         label = "ContentAlpha",
         transitionSpec = { tween(durationMillis = 500) },
     ) { if (it) 1f else 0f }
 
-    val contentOffset by transition.animateDp(
+    val contentOffsetState = transition.animateDp(
         label = "ContentOffset",
         transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) },
     ) { if (it) 0.dp else 40.dp }
@@ -220,8 +220,8 @@ fun LicensesScreen(
             .nestedScroll(nestedScrollConnection)
             .fillMaxSize()
             .graphicsLayer {
-                alpha = contentAlpha
-                translationY = contentOffset.toPx()
+                alpha = contentAlphaState.value
+                translationY = contentOffsetState.value.toPx()
             },
     ) {
         val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
@@ -301,7 +301,7 @@ fun LicensesScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         contentPadding = PaddingValues(horizontal = 16.dp),
                     ) {
-                        items(availableTabs, key = { it.name }) { tab ->
+                        items(availableTabs, key = { it.name }, contentType = { "license_tab" }) { tab ->
                             FilterChip(
                                 selected = selectedTab == tab,
                                 onClick = { selectedTab = tab },
@@ -374,6 +374,7 @@ fun LicensesScreen(
                     itemsIndexed(
                         items = loadedContent.rawParagraphs,
                         key = { index, _ -> "raw_para_$index" },
+                        contentType = { _, _ -> "raw_paragraph" },
                     ) { _, paragraph ->
                         Surface(
                             shape = AbsoluteSmoothCornerShape(14.dp, 60),
@@ -415,6 +416,7 @@ fun LicensesScreen(
                     itemsIndexed(
                         items = filteredItems,
                         key = { _, item -> item.id },
+                        contentType = { _, _ -> "license_card" },
                     ) { index, item ->
                         LicenseCardRow(
                             item = item,

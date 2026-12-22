@@ -2,18 +2,26 @@ package com.lostf1sh.pixelplayeross.presentation.components.subcomps
 
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.drawable.Drawable
 import android.view.ContextThemeWrapper
+import androidx.annotation.DrawableRes
+import androidx.appcompat.content.res.AppCompatResources
 import androidx.compose.foundation.Image
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.asAndroidColorFilter
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.annotation.DrawableRes
-import androidx.appcompat.content.res.AppCompatResources
-import com.google.accompanist.drawablepainter.rememberDrawablePainter
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.ui.theme.LocalPixelPlayerDarkTheme
+import kotlin.math.roundToInt
 
 /**
  * Inflates an XML vector that depends on Android theme attrs using the app's
@@ -35,12 +43,42 @@ fun MaterialYouVectorDrawable(
     }
 
     drawable?.let {
+        val painter = remember(it) { StaticDrawablePainter(it) }
         Image(
-            painter = rememberDrawablePainter(it),
+            painter = painter,
             contentDescription = null,
             contentScale = contentScale,
             modifier = modifier
         )
+    }
+}
+
+private class StaticDrawablePainter(
+    private val drawable: Drawable
+) : Painter() {
+
+    override val intrinsicSize: Size
+        get() = if (drawable.intrinsicWidth >= 0 && drawable.intrinsicHeight >= 0) {
+            Size(drawable.intrinsicWidth.toFloat(), drawable.intrinsicHeight.toFloat())
+        } else {
+            Size.Unspecified
+        }
+
+    override fun applyAlpha(alpha: Float): Boolean {
+        drawable.alpha = (alpha * 255f).roundToInt().coerceIn(0, 255)
+        return true
+    }
+
+    override fun applyColorFilter(colorFilter: ColorFilter?): Boolean {
+        drawable.colorFilter = colorFilter?.asAndroidColorFilter()
+        return true
+    }
+
+    override fun DrawScope.onDraw() {
+        drawIntoCanvas { canvas ->
+            drawable.setBounds(0, 0, size.width.roundToInt(), size.height.roundToInt())
+            drawable.draw(canvas.nativeCanvas)
+        }
     }
 }
 

@@ -181,7 +181,8 @@ fun AccountsScreen(
 
                 items(
                     items = uiState.connectedAccounts,
-                    key = { it.service.name }
+                    key = { it.service.name },
+                    contentType = { "connected_account" }
                 ) { account ->
                     ConnectedAccountCard(
                         account = account,

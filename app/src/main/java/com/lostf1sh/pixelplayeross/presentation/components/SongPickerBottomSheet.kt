@@ -862,7 +862,7 @@ fun SongPickerList(
                 ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                items(filteredSongs, key = { it.id }) { song ->
+                items(filteredSongs, key = { it.id }, contentType = { "song_picker_row" }) { song ->
                     SongPickerRow(
                         song = song,
                         selectedSongIds = selectedSongIds,

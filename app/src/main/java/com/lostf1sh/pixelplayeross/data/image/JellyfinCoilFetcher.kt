@@ -147,7 +147,7 @@ class JellyfinCoilFetcher(
 
     class Factory @Inject constructor(
         private val repository: dagger.Lazy<JellyfinRepository>,
-        private val okHttpClient: OkHttpClient
+        private val okHttpClient: dagger.Lazy<OkHttpClient>
     ) : Fetcher.Factory<Uri> {
 
         private var cacheDir: File? = null
@@ -155,7 +155,7 @@ class JellyfinCoilFetcher(
         override fun create(data: Uri, options: Options, imageLoader: ImageLoader): Fetcher? {
             return if (data.scheme == "jellyfin_cover") {
                 val cache = cacheDir ?: options.context.cacheDir.also { cacheDir = it }
-                JellyfinCoilFetcher(data, repository.get(), okHttpClient, cache, options.size)
+                JellyfinCoilFetcher(data, repository.get(), okHttpClient.get(), cache, options.size)
             } else {
                 null
             }

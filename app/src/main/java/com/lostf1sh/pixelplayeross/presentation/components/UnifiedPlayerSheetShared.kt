@@ -38,6 +38,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size as GeometrySize
@@ -96,6 +97,7 @@ internal fun MiniPlayerContentInternal(
     val nextInteraction = remember { MutableInteractionSource() }
     val miniPlayerIndication = remember { ripple(bounded = false) }
     val progressColor = LocalMaterialTheme.current.primary
+    val progressFillColor = progressColor.copy(alpha = 0.16f)
     val progressTrackColor = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.14f)
 
     Row(
@@ -107,7 +109,7 @@ internal fun MiniPlayerContentInternal(
             .then(
                 when (progressStyle) {
                     MiniPlayerProgressStyle.FILL -> Modifier.drawBehind {
-                        drawProgressFill(progressFractionProvider(), progressColor.copy(alpha = 0.16f))
+                        drawProgressFill(progressFractionProvider(), progressFillColor)
                     }
                     MiniPlayerProgressStyle.LINE -> Modifier.drawBehind {
                         drawProgressLine(progressFractionProvider(), progressColor, progressTrackColor)
@@ -121,8 +123,28 @@ internal fun MiniPlayerContentInternal(
         val albumArtModel = song.albumArtUriString?.takeIf { it.isNotBlank() }
         Box(
             modifier = if (progressStyle == MiniPlayerProgressStyle.RING) {
-                Modifier.drawBehind {
-                    drawProgressRing(progressFractionProvider(), progressColor, progressTrackColor)
+                Modifier.drawWithCache {
+                    val strokeWidth = MiniPlayerProgressRingStroke.toPx()
+                    val diameter = size.minDimension + (MiniPlayerProgressRingGap.toPx() + strokeWidth / 2f) * 2f
+                    val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+                    val arcSize = GeometrySize(diameter, diameter)
+                    val trackStroke = Stroke(strokeWidth)
+                    val activeStroke = Stroke(strokeWidth, cap = StrokeCap.Round)
+                    onDrawBehind {
+                        drawArc(trackColor = progressTrackColor, startAngle = 0f, sweepAngle = 360f, topLeft = topLeft, arcSize = arcSize, stroke = trackStroke)
+                        val sweep = 360f * progressFractionProvider().coerceIn(0f, 1f)
+                        if (sweep > 0f) {
+                            drawArc(
+                                color = progressColor,
+                                startAngle = -90f,
+                                sweepAngle = sweep,
+                                useCenter = false,
+                                topLeft = topLeft,
+                                size = arcSize,
+                                style = activeStroke
+                            )
+                        }
+                    }
                 }
             } else {
                 Modifier
@@ -152,19 +174,26 @@ internal fun MiniPlayerContentInternal(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.Center
         ) {
-            val titleStyle = MaterialTheme.typography.titleSmall.copy(
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.2).sp,
-                fontFamily = RoundedSans,
-                color = LocalMaterialTheme.current.onPrimaryContainer
-            )
-            val artistStyle = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 13.sp,
-                letterSpacing = 0.sp,
-                fontFamily = RoundedSans,
-                color = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.7f)
-            )
+            val typography = MaterialTheme.typography
+            val fontFamily = RoundedSans
+            val onPrimaryContainer = LocalMaterialTheme.current.onPrimaryContainer
+            val titleStyle = remember(typography, fontFamily, onPrimaryContainer) {
+                typography.titleSmall.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = (-0.2).sp,
+                    fontFamily = fontFamily,
+                    color = onPrimaryContainer
+                )
+            }
+            val artistStyle = remember(typography, fontFamily, onPrimaryContainer) {
+                typography.bodySmall.copy(
+                    fontSize = 13.sp,
+                    letterSpacing = 0.sp,
+                    fontFamily = fontFamily,
+                    color = onPrimaryContainer.copy(alpha = 0.7f)
+                )
+            }
 
             AutoScrollingText(
                 text = when {
@@ -282,23 +311,23 @@ private fun DrawScope.drawProgressLine(fraction: Float, color: Color, trackColor
     drawRoundRect(color, Offset(left, top), GeometrySize(width, thickness), radius)
 }
 
-/** Ring around the artwork, filling clockwise from the top. */
-private fun DrawScope.drawProgressRing(fraction: Float, color: Color, trackColor: Color) {
-    val strokeWidth = MiniPlayerProgressRingStroke.toPx()
-    val diameter = size.minDimension + (MiniPlayerProgressRingGap.toPx() + strokeWidth / 2f) * 2f
-    val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-    val arcSize = GeometrySize(diameter, diameter)
-    drawArc(trackColor, 0f, 360f, false, topLeft, arcSize, style = Stroke(strokeWidth))
-    val sweep = 360f * fraction.coerceIn(0f, 1f)
-    if (sweep <= 0f) return
+/** Draws the circular track ring behind the artwork with a pre-allocated [Stroke]. */
+private fun DrawScope.drawArc(
+    trackColor: Color,
+    startAngle: Float,
+    sweepAngle: Float,
+    topLeft: Offset,
+    arcSize: GeometrySize,
+    stroke: Stroke
+) {
     drawArc(
-        color = color,
-        startAngle = -90f,
-        sweepAngle = sweep,
+        color = trackColor,
+        startAngle = startAngle,
+        sweepAngle = sweepAngle,
         useCenter = false,
         topLeft = topLeft,
         size = arcSize,
-        style = Stroke(strokeWidth, cap = StrokeCap.Round)
+        style = stroke
     )
 }
 

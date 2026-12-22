@@ -86,7 +86,7 @@ class FolderTreeBuilder @Inject constructor() {
                 )
             }
             .filter { it.totalSongCount > 0 }
-            .sortedBy { it.name.lowercase() }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
 
     private fun buildFolderTreeForRoot(
@@ -94,45 +94,42 @@ class FolderTreeBuilder @Inject constructor() {
         selectedRootPath: String
     ): List<MusicFolder> {
         val normalizedSelectedRoot = normalizePath(selectedRootPath)
-
-        val songsToProcess = folderSongs.filter { song ->
-            isPathAtOrUnder(
-                path = normalizePath(song.parentDirectoryPath),
-                root = normalizedSelectedRoot
-            )
-        }
-
-        if (songsToProcess.isEmpty()) return emptyList()
-        
+        val rootPrefix = "$normalizedSelectedRoot/"
         val folderMap = mutableMapOf<String, TempFolder>()
         val rootFolder = getOrCreateTempFolder(normalizedSelectedRoot, folderMap, getNameFromPath(normalizedSelectedRoot))
+        var matchedAny = false
 
-        for (song in songsToProcess) {
+        for (song in folderSongs) {
             val parentPath = normalizePath(song.parentDirectoryPath)
-            if (parentPath.isBlank()) continue
+            if (parentPath.isBlank() || !isPathAtOrUnder(parentPath, normalizedSelectedRoot, rootPrefix)) {
+                continue
+            }
+            matchedAny = true
 
             val folder = getOrCreateTempFolder(parentPath, folderMap, getNameFromPath(parentPath))
             folder.songs.add(song.toFolderStubSong())
-            
+
             var currentPath = parentPath
-            while (currentPath.length > normalizedSelectedRoot.length && isPathAtOrUnder(currentPath, normalizedSelectedRoot)) {
+            while (currentPath.length > normalizedSelectedRoot.length && isPathAtOrUnder(currentPath, normalizedSelectedRoot, rootPrefix)) {
                 val parentOfCurrent = getParentPath(currentPath) ?: break
-                
-                if (!isPathAtOrUnder(parentOfCurrent, normalizedSelectedRoot)) break
-                
+
+                if (!isPathAtOrUnder(parentOfCurrent, normalizedSelectedRoot, rootPrefix)) break
+
                 val parentFolder = getOrCreateTempFolder(parentOfCurrent, folderMap, getNameFromPath(parentOfCurrent))
                 val added = parentFolder.subFolderPaths.add(currentPath)
-                
-                if (!added) break 
-                
+
+                if (!added) break
+
                 currentPath = parentOfCurrent
             }
         }
-        
+
+        if (!matchedAny) return emptyList()
+
         return rootFolder.subFolderPaths
             .mapNotNull { path -> buildImmutableFolder(path, folderMap) }
             .filter { it.totalSongCount > 0 }
-            .sortedBy { it.name.lowercase() }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
     }
 
     internal fun inferRemovableStorageRoots(
@@ -187,9 +184,9 @@ class FolderTreeBuilder @Inject constructor() {
         }
     }
 
-    private fun isPathAtOrUnder(path: String, root: String): Boolean {
+    private fun isPathAtOrUnder(path: String, root: String, rootPrefix: String = "$root/"): Boolean {
         if (path == root) return true
-        return path.startsWith("$root/")
+        return path.startsWith(rootPrefix)
     }
 
     private fun getOrCreateTempFolder(path: String, map: MutableMap<String, TempFolder>, name: String): TempFolder {
@@ -203,7 +200,7 @@ class FolderTreeBuilder @Inject constructor() {
         
         val subFolders = temp.subFolderPaths
             .mapNotNull { subPath -> buildImmutableFolder(subPath, map) }
-            .sortedBy { it.name.lowercase() }
+            .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
             .toImmutableList()
             
         return MusicFolder(
@@ -212,7 +209,7 @@ class FolderTreeBuilder @Inject constructor() {
             songs = temp.songs
                 .sortedWith(
                     compareBy<Song> { if (it.trackNumber > 0) it.trackNumber else Int.MAX_VALUE }
-                        .thenBy { it.title.lowercase() }
+                        .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
                 )
                 .toImmutableList(),
             subFolders = subFolders

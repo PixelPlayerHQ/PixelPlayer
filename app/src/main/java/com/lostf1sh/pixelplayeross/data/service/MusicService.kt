@@ -101,6 +101,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import timber.log.Timber
 import com.lostf1sh.pixelplayeross.data.equalizer.EqualizerManager
 import com.lostf1sh.pixelplayeross.data.equalizer.PlaylistEqController
@@ -307,10 +308,10 @@ class MusicService : MediaLibraryService() {
     /** An auto play start holds the temporary foreground until playback starts or it gives up. */
     private var autoPlayHoldsForeground = false
     private var autoPlayStartId: Int? = null
-    private var widgetPlaybackJob: Job? = null
-    /** A cold widget playback action holds temporary foreground until queue restore finishes. */
-    private var widgetPlaybackHoldsForeground = false
-    private var widgetPlaybackStartId: Int? = null
+    private var pendingPlaybackJob: Job? = null
+    /** A cold widget action or media button holds the temporary foreground until it plays or gives up. */
+    private var pendingPlaybackHoldsForeground = false
+    private var pendingPlaybackStartId: Int? = null
     private var keepPlayingInBackground = true
     private var isManualShuffleEnabled = false
     private var persistentShuffleEnabled = false
@@ -392,6 +393,9 @@ class MusicService : MediaLibraryService() {
         /** Lets resume-on-reconnect or the device's own play command land first. */
         private const val AUTO_PLAY_SETTLE_MS = 1_000L
         private const val AUTO_PLAY_SHUFFLE_LIMIT = 500
+        /** How long a media button start waits for playback once the saved queue is back. */
+        private const val MEDIA_BUTTON_PLAYBACK_TIMEOUT_MS = 3_000L
+        private const val MEDIA_BUTTON_PLAYBACK_POLL_MS = 100L
         private const val MAX_GRANTED_ARTWORK_URIS_PER_PACKAGE = 256
 
         fun markPendingTemporaryForegroundStart() {
@@ -1147,9 +1151,11 @@ class MusicService : MediaLibraryService() {
         if (temporaryForegroundStartedInOnCreate) {
             serviceScope.launch {
                 delay(2_000L)
-                // An auto play or cold widget restore waits for playback and ends foreground itself.
-                if (!autoPlayHoldsForeground &&
-                    !widgetPlaybackHoldsForeground &&
+                // An auto play, cold widget action or media button ends its foreground itself, and
+                // without the placeholder Media3's notification is in charge.
+                if (temporaryForegroundNotificationVisible &&
+                    !autoPlayHoldsForeground &&
+                    !pendingPlaybackHoldsForeground &&
                     mediaSession?.player?.hasForegroundPlaybackIntent() != true
                 ) {
                     stopForeground(STOP_FOREGROUND_REMOVE)
@@ -1346,13 +1352,20 @@ class MusicService : MediaLibraryService() {
         }
         if (autoPlayTrigger == null &&
             !deferredWidgetAction &&
-            (needsTemporaryForeground || startedTemporaryForegroundInOnCreate)
+            (needsTemporaryForeground || startedTemporaryForegroundInOnCreate) &&
+            mediaSession?.player?.hasForegroundPlaybackIntent() != true
         ) {
-            if (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
-                stopForeground(STOP_FOREGROUND_REMOVE)
-                clearTemporaryForegroundNotification()
-                if (needsTemporaryForeground) {
-                    stopSelfResult(startId)
+            when {
+                isMediaButtonIntent && intent.isPlayKeyPress() -> awaitMediaButtonPlayback(startId)
+                // Android 11 sends media keys straight to the service, so the key up of a press
+                // arrives here too. The running wait ends the foreground for this start as well.
+                pendingPlaybackHoldsForeground -> pendingPlaybackStartId = startId
+                else -> {
+                    stopForeground(STOP_FOREGROUND_REMOVE)
+                    clearTemporaryForegroundNotification()
+                    if (needsTemporaryForeground) {
+                        stopSelfResult(startId)
+                    }
                 }
             }
         }
@@ -1886,48 +1899,79 @@ class MusicService : MediaLibraryService() {
         holdsForeground: Boolean,
     ) {
         mediaSession?.let { session -> if (!isSessionAdded(session)) addSession(session) }
-        if (holdsForeground) {
-            widgetPlaybackHoldsForeground = true
-            widgetPlaybackStartId = startId
+        launchPendingPlayback(startId, holdsForeground) {
+            playbackRestoreJob?.join()
+            if (engine.masterPlayer.mediaItemCount == 0) {
+                restorePlaybackQueueSnapshotIfNeeded()
+            }
+            val player = mediaSession?.player ?: engine.masterPlayer
+            if (action == PlayerActions.PLAY_PAUSE && player.mediaItemCount == 0) {
+                // App has no saved queue yet (for example first launch from the home widget):
+                // populate from the library so Play actually starts music.
+                playAutoPlaySource(AutoPlaySource.ShuffleAll)
+                requestWidgetFullUpdate(force = true)
+            } else if (player.mediaItemCount > 0) {
+                executeWidgetPlaybackAction(player, action, intent)
+            } else {
+                requestWidgetFullUpdate(force = true)
+            }
         }
-        widgetPlaybackJob?.cancel()
-        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
-            try {
-                playbackRestoreJob?.join()
-                if (engine.masterPlayer.mediaItemCount == 0) {
-                    restorePlaybackQueueSnapshotIfNeeded()
-                }
-                val player = mediaSession?.player ?: engine.masterPlayer
-                if (action == PlayerActions.PLAY_PAUSE && player.mediaItemCount == 0) {
-                    // App has no saved queue yet (for example first launch from the home widget):
-                    // populate from the library so Play actually starts music.
-                    playAutoPlaySource(AutoPlaySource.ShuffleAll)
-                    requestWidgetFullUpdate(force = true)
-                } else if (player.mediaItemCount > 0) {
-                    executeWidgetPlaybackAction(player, action, intent)
-                } else {
-                    requestWidgetFullUpdate(force = true)
-                }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                Timber.tag(TAG).w(error, "Cold widget playback action (%s) failed", action)
-            } finally {
-                if (widgetPlaybackJob === coroutineContext[Job]) {
-                    widgetPlaybackJob = null
-                    finishWidgetPlaybackForeground()
+    }
+
+    /**
+     * Keeps the foreground of a media button start until Media3, which already has the key, plays
+     * the saved queue. Leaving it earlier stops the service while the queue still loads, and
+     * Android 15+ ignores audio focus requests from background apps without a foreground service.
+     */
+    private fun awaitMediaButtonPlayback(startId: Int) {
+        launchPendingPlayback(startId, holdsForeground = true) {
+            playbackRestoreJob?.join()
+            withTimeoutOrNull(MEDIA_BUTTON_PLAYBACK_TIMEOUT_MS) {
+                while (mediaSession?.player?.hasForegroundPlaybackIntent() != true) {
+                    delay(MEDIA_BUTTON_PLAYBACK_POLL_MS)
                 }
             }
         }
-        widgetPlaybackJob = job
+    }
+
+    /**
+     * Runs a playback command that has to wait for the player and, when this start
+     * [holdsForeground], keeps the temporary foreground until it ends. A newer command replaces a
+     * running one.
+     */
+    private fun launchPendingPlayback(
+        startId: Int,
+        holdsForeground: Boolean,
+        command: suspend () -> Unit,
+    ) {
+        if (holdsForeground) {
+            pendingPlaybackHoldsForeground = true
+            pendingPlaybackStartId = startId
+        }
+        pendingPlaybackJob?.cancel()
+        val job = serviceScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                command()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                Timber.tag(TAG).w(error, "Pending playback command failed")
+            } finally {
+                if (pendingPlaybackJob === coroutineContext[Job]) {
+                    pendingPlaybackJob = null
+                    finishPendingPlaybackForeground()
+                }
+            }
+        }
+        pendingPlaybackJob = job
         job.start()
     }
 
-    private fun finishWidgetPlaybackForeground() {
-        if (!widgetPlaybackHoldsForeground) return
-        widgetPlaybackHoldsForeground = false
-        val startId = widgetPlaybackStartId
-        widgetPlaybackStartId = null
+    private fun finishPendingPlaybackForeground() {
+        if (!pendingPlaybackHoldsForeground) return
+        pendingPlaybackHoldsForeground = false
+        val startId = pendingPlaybackStartId
+        pendingPlaybackStartId = null
         val session = mediaSession
         if (session?.player?.hasForegroundPlaybackIntent() == true) return
         stopForeground(STOP_FOREGROUND_REMOVE)
@@ -3151,10 +3195,10 @@ class MusicService : MediaLibraryService() {
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
         val hasPlaybackIntent = session.player.hasForegroundPlaybackIntent()
-        // A paused update would make Media3 leave the foreground an auto play or cold widget
-        // restore still waits in; finishAutoPlayForeground() / finishWidgetPlaybackForeground()
-        // settle it.
-        if ((autoPlayHoldsForeground || widgetPlaybackHoldsForeground) && !hasPlaybackIntent) return
+        // A paused update would make Media3 leave the foreground an auto play, cold widget action
+        // or media button still waits in; finishAutoPlayForeground() /
+        // finishPendingPlaybackForeground() settle it.
+        if ((autoPlayHoldsForeground || pendingPlaybackHoldsForeground) && !hasPlaybackIntent) return
 
         val shouldStartInForeground = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             startInForegroundRequired || hasPlaybackIntent

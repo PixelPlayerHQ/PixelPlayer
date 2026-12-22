@@ -22,7 +22,6 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -59,7 +58,6 @@ object NavidromeStreamingSettingKeys {
     const val DOWNLOAD = "item_navidrome_streaming_download"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NavidromeStreamingSettingsScreen(
     onBack: () -> Unit,

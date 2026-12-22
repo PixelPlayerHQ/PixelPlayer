@@ -35,7 +35,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Slider
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -233,7 +232,6 @@ fun SwitchSettingItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThemeSelectorItem(
         label: String,
@@ -485,7 +483,6 @@ fun SliderSettingsItem(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RefreshLibraryItem(
         isSyncing: Boolean,
@@ -636,7 +633,6 @@ private fun syncPhaseLabel(phase: SyncProgress.SyncPhase): String =
                 }
         )
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun RefreshLyricsItem(
         isRefreshing: Boolean,

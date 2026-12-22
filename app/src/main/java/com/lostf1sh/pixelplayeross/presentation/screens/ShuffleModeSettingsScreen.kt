@@ -38,7 +38,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -126,7 +125,6 @@ fun ShuffleModeSettingsScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShuffleModeSettingsContent(
     selected: ShuffleMode,
@@ -198,7 +196,6 @@ private fun ShuffleModeSettingsContent(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShuffleModeChoice(
     mode: ShuffleMode,
@@ -378,7 +375,6 @@ private class PreviewMotion {
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShuffleModePreview(mode: ShuffleMode, motion: MotionScheme) {
     var replay by remember { mutableIntStateOf(0) }
@@ -598,7 +594,6 @@ private fun ShuffleSong(
 }
 
 /** Step label, explanation, and a three-segment progress indicator for the preview. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ShuffleCaption(step: Int, plan: ShufflePreviewPlan, motion: MotionScheme) {
     val colors = MaterialTheme.colorScheme

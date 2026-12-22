@@ -34,7 +34,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -70,7 +69,7 @@ import com.lostf1sh.pixelplayeross.presentation.viewmodel.ArtistSettingsViewMode
 import androidx.compose.ui.text.style.TextOverflow
 import com.lostf1sh.pixelplayeross.presentation.components.rememberCollapsibleTopBarState
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WordDelimiterConfigScreen(
     navController: NavController,

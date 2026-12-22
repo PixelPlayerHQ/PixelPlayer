@@ -301,7 +301,7 @@ private fun linearizedChannel(channel: Int): Double {
 internal fun lyricsSheetCornerRadius(progress: Float): Dp? =
     if (progress > 0f) 32.dp * progress else null
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LyricsSheet(
     stablePlayerStateFlow: StateFlow<StablePlayerState>,

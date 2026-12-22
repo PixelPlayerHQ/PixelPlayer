@@ -98,7 +98,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
 @OptIn(UnstableApi::class)
-@ExperimentalMaterial3Api
+@kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SongPickerBottomSheet(
     initiallySelectedSongIds: Set<String>,

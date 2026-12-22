@@ -25,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -130,7 +129,6 @@ private class HighlightMorphShape(
  * @param onMoreOptionsClick Callback for more options button
  * @param onClick Callback for tap gesture
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EnhancedSongListItem(
     modifier: Modifier = Modifier,

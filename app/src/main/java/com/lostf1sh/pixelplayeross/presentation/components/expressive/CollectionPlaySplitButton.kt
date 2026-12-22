@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SplitButtonDefaults
@@ -71,7 +70,6 @@ import kotlinx.collections.immutable.toImmutableList
  * [menuActions]. The two halves are the M3 split-button buttons, so pressing squishes their
  * inner corners and an open menu rounds the chevron into a circle.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CollectionPlaySplitButton(
     playState: HeroPlayState,

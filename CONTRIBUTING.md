@@ -16,7 +16,7 @@ cd PixelPlayer
 JAVA_HOME=/usr/lib/jvm/java-21-openjdk ./gradlew :app:assembleDebug -Ppixelplayer.enableAbiSplits=false
 ```
 
-Requirements: **JDK 21**, Android **compile/target SDK 37**, min SDK 30 (Android 11+).
+Requirements: **JDK 21**, Android **compile SDK 37.1, target SDK 37**, min SDK 30 (Android 11+).
 Kotlin code style is `official`.
 
 ## Local checks before opening a PR

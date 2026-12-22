@@ -13,7 +13,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -47,7 +46,6 @@ import com.lostf1sh.pixelplayeross.utils.deviceFormFactor
  * "Playing from <source>" title for the full player's top bar. Falls back to [fallbackTitle]
  * when the queue has no nameable source; tappable when [onClick] is set.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun PlayingFromHeader(
     source: QueueSource,

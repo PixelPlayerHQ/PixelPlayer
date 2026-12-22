@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
  * Lune-style audio info sheet: a tile naming the quality class, then the stream details in one
  * segmented group, ending with the file path and a copy button.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AudioInfoBottomSheet(
     info: AudioQualityInfo,

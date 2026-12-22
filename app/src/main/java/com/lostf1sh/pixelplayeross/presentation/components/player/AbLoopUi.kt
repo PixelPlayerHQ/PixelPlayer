@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -114,7 +113,6 @@ fun Modifier.abLoopLongPress(controller: AbLoopController): Modifier {
 }
 
 /** A-B repeat controls for the playback speed sheet. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AbLoopSheetSection(modifier: Modifier = Modifier) {
     val controller = rememberAbLoopController()

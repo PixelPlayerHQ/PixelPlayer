@@ -49,7 +49,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -72,6 +71,7 @@ import androidx.navigation.NavController
 import com.lostf1sh.pixelplayeross.R
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
 import com.lostf1sh.pixelplayeross.presentation.navigation.Screen
 import com.lostf1sh.pixelplayeross.presentation.navigation.navigateSafelyReplacing
 
@@ -91,7 +91,6 @@ private val IMPORT_MIME_TYPES = arrayOf(
 private enum class ImportFilter { ALL, REVIEW, MISSING }
 
 /** Import a playlist from a CSV, M3U or text list, check the matches, then create it. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistImportScreen(
     navController: NavController,
@@ -332,7 +331,7 @@ private fun statusLabel(status: ImportRowStatus): String? = when (status) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FixMatchSheet(row: ImportRow, viewModel: PlaylistImportViewModel, onDismiss: () -> Unit) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     val initialQuery = remember(row.index) { row.entry.title }
     var query by rememberSaveable(row.index) { mutableStateOf(initialQuery) }
     LaunchedEffect(query) { viewModel.search(query) }

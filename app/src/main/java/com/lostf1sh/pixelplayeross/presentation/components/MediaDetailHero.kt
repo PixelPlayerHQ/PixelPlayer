@@ -2,7 +2,6 @@ package com.lostf1sh.pixelplayeross.presentation.components
 
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material3.MotionScheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material.icons.rounded.Pause
@@ -665,7 +664,6 @@ private val HeroShuffleWidth = 76.dp
  * Pill-shaped shuffle button for collection headers. Its corners tighten on press, the same
  * squish the neighbouring split button does.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun CollectionShuffleButton(
     onClick: () -> Unit,

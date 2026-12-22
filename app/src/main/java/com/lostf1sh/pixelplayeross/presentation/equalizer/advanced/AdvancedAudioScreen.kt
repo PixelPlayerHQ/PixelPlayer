@@ -45,7 +45,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +75,8 @@ import com.lostf1sh.pixelplayeross.data.equalizer.ParametricFilterType
 import com.lostf1sh.pixelplayeross.data.equalizer.parametricResponseDb
 import com.lostf1sh.pixelplayeross.presentation.components.ConnectedToggleButtonRow
 import com.lostf1sh.pixelplayeross.presentation.components.MiniPlayerHeight
+import com.lostf1sh.pixelplayeross.presentation.components.rememberModalSheetState
+import com.lostf1sh.pixelplayeross.presentation.components.rememberSyncedSliderState
 import com.lostf1sh.pixelplayeross.presentation.screens.SettingsSection
 import com.lostf1sh.pixelplayeross.presentation.screens.SwitchSettingItem
 import com.lostf1sh.pixelplayeross.presentation.settings.search.settingHighlight
@@ -96,7 +97,6 @@ object AdvancedAudioSettingKeys {
     const val NIGHT_MODE = "item_advanced_audio_night_mode"
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdvancedAudioScreen(
     onBack: () -> Unit,
@@ -509,7 +509,7 @@ private fun FilterEditorSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
     ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -583,9 +583,8 @@ private fun ValueSlider(
             )
         }
         Slider(
-            value = value,
+            state = rememberSyncedSliderState(value = value, valueRange = valueRange),
             onValueChange = onValueChange,
-            valueRange = valueRange,
             onValueChangeFinished = onValueChangeFinished,
         )
     }

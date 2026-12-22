@@ -28,7 +28,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -67,7 +66,6 @@ import androidx.compose.runtime.remember
  * @param onShareClick Callback to share all selected songs
  * @param modifier Modifier for the header
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun SelectionHeader(
     selectedSongs: ImmutableList<Song>,

@@ -1,6 +1,6 @@
 # PixelPlayer Performance Architecture & Audit Notes
 
-This document summarizes the performance architecture of PixelPlayer (unified FOSS edition, `com.pixel.player`, Room Schema v1, AGP `9.3.1`, Kotlin `2.4.10`, Compose BOM `2026.09.00`, Media3 `1.10.1`, NDK `27.2.12479018` ARM64 NEON DSP) across the full 12-wave optimization cycle and serves as a reference before modifying Compose rendering, animations, audio DSP, state collection, image pipelines, playback services, R8 rules, or Room schemas.
+This document summarizes the performance architecture of PixelPlayer (unified FOSS edition, `com.pixel.player`, Room Schema v1, AGP `9.5.3`, Kotlin `2.5.0`, Compose BOM `2026.12.00`, Media3 `1.10.1`, NDK `27.2.12479018` ARM64 NEON DSP) across the full 12-wave optimization cycle and serves as a reference before modifying Compose rendering, animations, audio DSP, state collection, image pipelines, playback services, R8 rules, or Room schemas.
 
 ---
 

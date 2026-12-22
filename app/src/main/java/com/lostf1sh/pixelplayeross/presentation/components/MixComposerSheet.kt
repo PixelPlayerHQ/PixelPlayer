@@ -1,5 +1,3 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 package com.lostf1sh.pixelplayeross.presentation.components
 
 import androidx.compose.animation.AnimatedContent
@@ -105,7 +103,7 @@ private val RequestBottomPadding = 12.dp
  * Shared composer, hosted in a floating card. Sending a request expands the card to the full
  * screen; it stays expanded through thinking and the preview, and settles back on Edit.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MixComposerSheet(
     isDailyMix: Boolean,
@@ -636,7 +634,6 @@ private fun MixPreviewActionBar(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun MixSuggestionRows(
     suggestions: List<List<MixSuggestion>>, request: String, visible: Boolean, enabled: Boolean, onChoose: (String) -> Unit,

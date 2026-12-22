@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -161,7 +160,6 @@ private val LyricsShareHighlightShape = RoundedCornerShape(20.dp)
  * Bottom bar while lines are being picked: leave selection, the running count, and Share. Also
  * hosts the editor and makes Back leave selection before it leaves the lyrics.
  */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LyricsShareSelectionBar(
     state: LyricsShareSelectionState,

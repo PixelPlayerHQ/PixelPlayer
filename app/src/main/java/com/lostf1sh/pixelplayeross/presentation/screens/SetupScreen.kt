@@ -92,7 +92,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -491,7 +490,6 @@ fun SetupScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DirectorySelectionPage(
     uiState: SetupUiState,
@@ -1140,7 +1138,7 @@ private data class ThemeOptionItem(
     val recommended: Boolean = false
 )
 
-@OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun ThemeSelectionPage(
     uiState: SetupUiState,
@@ -1225,7 +1223,6 @@ fun ThemeSelectionPage(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeModeOptionCard(
     option: ThemeOptionItem,
@@ -2478,9 +2475,7 @@ fun LibraryNavigationPillSetupShow(
  * @param onNextClicked Lambda invoked when the "Next" button is pressed.
  * @param onFinishClicked Lambda invoked when the "Finish" button is pressed.
  */
-@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class,
-    ExperimentalMaterial3ExpressiveApi::class
-)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalAnimationApi::class)
 @Composable
 fun SetupBottomBar(
     modifier: Modifier = Modifier,

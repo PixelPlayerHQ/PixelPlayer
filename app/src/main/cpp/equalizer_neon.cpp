@@ -108,7 +108,7 @@ inline int16_t doubleToPcm16(double sample) noexcept {
 } // namespace
 
 extern "C" JNIEXPORT void JNICALL
-Java_com_lostf1sh_pixelplayeross_data_equalizer_EqualizerNativeDsp_nativeRunFiltersStereo(
+Java_com_pixel_player_data_equalizer_EqualizerNativeDsp_nativeRunFiltersStereo(
     JNIEnv* env,
     jobject /* thiz */,
     jdoubleArray samplesArr,
@@ -144,7 +144,7 @@ Java_com_lostf1sh_pixelplayeross_data_equalizer_EqualizerNativeDsp_nativeRunFilt
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
-Java_com_lostf1sh_pixelplayeross_data_equalizer_EqualizerNativeDsp_nativeProcessPcm16StereoSteady(
+Java_com_pixel_player_data_equalizer_EqualizerNativeDsp_nativeProcessPcm16StereoSteady(
     JNIEnv* env,
     jobject /* thiz */,
     jobject inputBuffer,

@@ -1,6 +1,6 @@
 
 <p align="center">
-  <img src="assets/PixelPlayerOSS.svg" alt="App Icon" height="250"/>
+  <img src="assets/PixelPlayer.svg" alt="App Icon" height="250"/>
 </p>
 
 <p align="center">
@@ -150,7 +150,7 @@ If PixelPlayer is useful to you, you can support ongoing development through [Gi
 ## Project Structure
 
 ```text
-app/src/main/java/com/lostf1sh/pixelplayeross/
+app/src/main/java/com/pixel/player/
 - data/             Room, repositories, preferences, services, workers
 - di/               Hilt modules and qualifiers
 - presentation/     Compose screens, components, navigation, ViewModels

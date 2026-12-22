@@ -43,7 +43,7 @@ val benchmarkAppIdSuffix = providers.gradleProperty("pixelplayer.benchmarkAppIdS
 
 @Suppress("DEPRECATION")
 android {
-    namespace = "com.lostf1sh.pixelplayeross"
+    namespace = "com.pixel.player"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }

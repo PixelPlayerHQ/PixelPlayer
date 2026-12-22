@@ -1,0 +1,276 @@
+package com.pixel.player.presentation.screens
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Timelapse
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
+import com.pixel.player.R
+import com.pixel.player.data.preferences.CarouselStyle
+import com.pixel.player.data.preferences.SeekbarStyle
+import com.pixel.player.data.preferences.MiniPlayerProgressStyle
+import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.data.preferences.ThemePreference
+import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.player.seekbar.SeekbarStyleViewModel
+import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.settings.search.settingHighlight
+import com.pixel.player.presentation.viewmodel.SettingsViewModel
+
+/**
+ * Everything that shapes the full-screen player, split out of the Appearance page.
+ *
+ * Every row carries the registry `itemKey` it is indexed under so Settings search lands on
+ * (and pulses) the right row. The whole page is a single lazy item on purpose: the search
+ * highlight scrolls to a row with `bringIntoView`, which can only reach composed rows.
+ */
+@Composable
+fun NowPlayingSettingsScreen(
+    navController: NavController,
+    settingsViewModel: SettingsViewModel = hiltViewModel(),
+    highlightKey: String? = null
+) {
+    val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
+    val seekbarStyleViewModel: SeekbarStyleViewModel = hiltViewModel()
+    val seekbarStyle by seekbarStyleViewModel.seekbarStyle.collectAsStateWithLifecycle()
+
+    val density = LocalDensity.current
+    val lazyListState = rememberLazyListState()
+
+    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val minTopBarHeight = 64.dp + statusBarHeight
+    val maxTopBarHeight = 180.dp
+    val topBarState = rememberCollapsibleTopBarState(
+        lazyListState = lazyListState,
+        minHeight = minTopBarHeight,
+        maxHeight = maxTopBarHeight
+    )
+    val collapseFraction = topBarState.collapseFraction
+    val nestedScrollConnection = topBarState.nestedScrollConnection
+
+    Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
+        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
+
+        LazyColumn(
+            state = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = currentTopBarHeight + 8.dp,
+                start = 16.dp,
+                end = 16.dp,
+                bottom = MiniPlayerHeight +
+                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+            )
+        ) {
+            item(key = "now_playing_settings") {
+                Column {
+                    NowPlayingSettingsSubsection(title = stringResource(R.string.now_playing_settings_group_style)) {
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setcat_player_theme_label),
+                            description = stringResource(R.string.setcat_player_theme_desc),
+                            options = mapOf(
+                                ThemePreference.ALBUM_ART to stringResource(R.string.setcat_player_theme_album_art),
+                                ThemePreference.DYNAMIC to stringResource(R.string.setcat_player_theme_dynamic)
+                            ),
+                            selectedKey = uiState.playerThemePreference,
+                            onSelectionChanged = { settingsViewModel.setPlayerThemePreference(it) },
+                            leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
+                            modifier = Modifier.settingHighlight("item_appearance_player_theme", highlightKey)
+                        )
+                        SettingsItem(
+                            title = stringResource(R.string.setcat_album_art_palette_title),
+                            subtitle = stringResource(
+                                R.string.setcat_album_art_palette_subtitle,
+                                uiState.albumArtPaletteStyle.label
+                            ),
+                            leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
+                            trailingIcon = {
+                                Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
+                            onClick = { navController.navigateSafely(Screen.PaletteStyle.createRoute()) }
+                        )
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.seekbar_style_label),
+                            description = stringResource(R.string.seekbar_style_desc),
+                            options = mapOf(
+                                SeekbarStyle.WAVY.storageValue to stringResource(R.string.seekbar_style_wavy),
+                                SeekbarStyle.WAVEFORM.storageValue to stringResource(R.string.seekbar_style_waveform),
+                                SeekbarStyle.FLAT.storageValue to stringResource(R.string.seekbar_style_flat)
+                            ),
+                            optionDescriptions = mapOf(
+                                SeekbarStyle.WAVY.storageValue to stringResource(R.string.seekbar_style_wavy_desc),
+                                SeekbarStyle.WAVEFORM.storageValue to stringResource(R.string.seekbar_style_waveform_desc),
+                                SeekbarStyle.FLAT.storageValue to stringResource(R.string.seekbar_style_flat_desc)
+                            ),
+                            selectedKey = (seekbarStyle ?: SeekbarStyle.DEFAULT).storageValue,
+                            onSelectionChanged = { seekbarStyleViewModel.setSeekbarStyle(SeekbarStyle.fromStorage(it)) },
+                            leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },
+                            modifier = Modifier.settingHighlight("item_appearance_seekbar_style", highlightKey)
+                        )
+                    }
+
+                    NowPlayingSettingsSubsection(title = stringResource(R.string.now_playing_settings_group_controls)) {
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setting_play_pause_shape_title),
+                            description = stringResource(R.string.setting_play_pause_shape_desc),
+                            options = mapOf(
+                                PlayPauseShapeStyle.ROUNDED_SQUARE.storageKey to
+                                    stringResource(R.string.setting_play_pause_shape_rounded_square),
+                                PlayPauseShapeStyle.COOKIE.storageKey to
+                                    stringResource(R.string.setting_play_pause_shape_cookie),
+                                PlayPauseShapeStyle.SPINNING_COOKIE.storageKey to
+                                    stringResource(R.string.setting_play_pause_shape_spinning_cookie)
+                            ),
+                            selectedKey = uiState.nowPlayingControls.playPauseShapeStyle.storageKey,
+                            onSelectionChanged = {
+                                settingsViewModel.setPlayPauseShapeStyle(PlayPauseShapeStyle.fromStorageKey(it))
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_play_pause_shape", highlightKey)
+                        )
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setting_mini_player_progress_title),
+                            description = stringResource(R.string.setting_mini_player_progress_desc),
+                            options = mapOf(
+                                MiniPlayerProgressStyle.RING.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_ring),
+                                MiniPlayerProgressStyle.FILL.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_fill),
+                                MiniPlayerProgressStyle.LINE.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_line),
+                                MiniPlayerProgressStyle.OFF.storageKey to
+                                    stringResource(R.string.setting_mini_player_progress_off)
+                            ),
+                            selectedKey = uiState.nowPlayingControls.miniPlayerProgressStyle.storageKey,
+                            onSelectionChanged = {
+                                settingsViewModel.setMiniPlayerProgressStyle(MiniPlayerProgressStyle.fromStorageKey(it))
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.Timelapse, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_mini_player_progress", highlightKey)
+                        )
+                    }
+
+                    NowPlayingSettingsSubsection(
+                        title = stringResource(R.string.now_playing_settings_group_artwork),
+                        addBottomSpace = false
+                    ) {
+                        ThemeSelectorItem(
+                            label = stringResource(R.string.setcat_carousel_style_label),
+                            description = stringResource(R.string.setcat_carousel_style_desc),
+                            options = mapOf(
+                                CarouselStyle.NO_PEEK to stringResource(R.string.setcat_carousel_no_peek),
+                                CarouselStyle.ONE_PEEK to stringResource(R.string.setcat_carousel_one_peek)
+                            ),
+                            selectedKey = uiState.carouselStyle,
+                            onSelectionChanged = { settingsViewModel.setCarouselStyle(it) },
+                            leadingIcon = {
+                                Icon(
+                                    painterResource(R.drawable.rounded_view_carousel_24),
+                                    null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                            },
+                            modifier = Modifier.settingHighlight("item_appearance_carousel_style", highlightKey)
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.setting_cover_double_tap_seek_title),
+                            subtitle = stringResource(R.string.setting_cover_double_tap_seek_subtitle),
+                            checked = uiState.nowPlayingControls.coverDoubleTapSeek,
+                            onCheckedChange = { settingsViewModel.setCoverDoubleTapSeek(it) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.TouchApp, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_cover_double_tap_seek", highlightKey)
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.setcat_show_player_file_info_title),
+                            subtitle = stringResource(R.string.setcat_show_player_file_info_subtitle),
+                            checked = uiState.showPlayerFileInfo,
+                            onCheckedChange = { settingsViewModel.setShowPlayerFileInfo(it) },
+                            leadingIcon = {
+                                Icon(
+                                    painterResource(R.drawable.rounded_attach_file_24),
+                                    null,
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                            },
+                            modifier = Modifier.settingHighlight("item_appearance_show_player_file_info", highlightKey)
+                        )
+                    }
+                }
+            }
+        }
+
+        CollapsibleCommonTopBar(
+            title = stringResource(R.string.setcat_now_playing),
+            collapseFraction = collapseFraction,
+            headerHeight = currentTopBarHeight,
+            onBackClick = { navController.popBackStack() }
+        )
+    }
+}
+
+@Composable
+private fun NowPlayingSettingsSubsection(
+    title: String,
+    addBottomSpace: Boolean = true,
+    content: @Composable () -> Unit
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 4.dp)
+    )
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp)),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        content()
+    }
+    if (addBottomSpace) {
+        Spacer(modifier = Modifier.height(10.dp))
+    }
+}

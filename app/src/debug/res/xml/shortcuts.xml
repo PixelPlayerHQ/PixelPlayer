@@ -9,7 +9,7 @@
         <intent
             android:action="com.pixel.player.ACTION_SHUFFLE_ALL"
             android:targetPackage="com.pixel.player.debug"
-            android:targetClass="com.lostf1sh.pixelplayeross.MainActivity" />
+            android:targetClass="com.pixel.player.MainActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>
 </shortcuts>

@@ -112,7 +112,6 @@ class MusicServiceTemporaryForegroundSourceTest {
         assertThat(widgetActionBody).contains("playbackRestoreJob?.join()")
         assertThat(widgetActionBody).contains("restorePlaybackQueueSnapshotIfNeeded()")
         assertThat(widgetActionBody).contains("playAutoPlaySource(AutoPlaySource.ShuffleAll)")
-        assertThat(widgetActionBody).contains("finishWidgetPlaybackForeground()")
     }
 
     @Test

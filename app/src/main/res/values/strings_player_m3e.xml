@@ -41,6 +41,15 @@
     <string name="setting_play_pause_shape_rounded_square">Rounded square</string>
     <string name="setting_play_pause_shape_cookie">Cookie</string>
     <string name="setting_play_pause_shape_spinning_cookie">Spinning cookie</string>
+    <string name="setting_player_buttons_title">Player buttons</string>
+    <string name="setting_player_buttons_desc">Choose the buttons under the playback controls and their order. The others are in the ⋯ menu.</string>
+    <string name="player_buttons_visible_title">In the player</string>
+    <string name="player_buttons_hidden_title">In the ⋯ menu</string>
+    <string name="player_buttons_show_action">Show in the player</string>
+    <string name="player_buttons_hide_action">Move to the ⋯ menu</string>
+    <string name="player_buttons_reset_dialog_title">Reset buttons</string>
+    <string name="player_buttons_reset_dialog_body">Go back to the default buttons and order?</string>
+    <string name="player_buttons_saving">Saving buttons…</string>
     <string name="setting_mini_player_progress_title">Mini player progress</string>
     <string name="setting_mini_player_progress_desc">How the mini player shows how far the song has played.</string>
     <string name="setting_mini_player_progress_ring">Ring</string>

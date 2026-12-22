@@ -646,6 +646,19 @@ object SettingsRegistry {
                 keywordsStatic = listOf("play button", "pause button", "shape", "cookie", "spin", "morph")
             ),
             SettingSpec(
+                id = "now_playing_player_buttons",
+                itemKey = "item_now_playing_player_buttons",
+                titleRes = R.string.setting_player_buttons_title,
+                subtitleRes = R.string.setting_player_buttons_desc,
+                category = SettingsCategory.APPEARANCE,
+                subscreenRoute = Screen.NowPlayingSettings.createRoute(),
+                type = SettingType.NAVIGABLE_CARD,
+                keywordsStatic = listOf(
+                    "buttons", "toolbar", "reorder", "hide", "customize", "shuffle", "repeat", "favorite",
+                    "lyrics", "queue", "sleep timer", "equalizer"
+                )
+            ),
+            SettingSpec(
                 id = "now_playing_mini_player_progress",
                 itemKey = "item_now_playing_mini_player_progress",
                 titleRes = R.string.setting_mini_player_progress_title,

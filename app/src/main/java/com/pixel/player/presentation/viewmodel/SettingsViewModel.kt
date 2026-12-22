@@ -22,6 +22,7 @@ import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.NowPlayingControlsPreferences
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.data.preferences.PlayerToolbarButton
 import com.pixel.player.data.preferences.ShuffleMode
 import com.pixel.player.data.preferences.LibraryNavigationMode
 import com.pixel.player.data.preferences.PreviousButtonBehavior
@@ -1415,6 +1416,18 @@ class SettingsViewModel @Inject constructor(
     fun setCoverDoubleTapSeek(enabled: Boolean) {
         viewModelScope.launch {
             userPreferencesRepository.setCoverDoubleTapSeek(enabled)
+        }
+    }
+
+    fun setPlayerToolbarButtons(buttons: List<PlayerToolbarButton>) {
+        viewModelScope.launch {
+            userPreferencesRepository.setPlayerToolbarButtons(buttons)
+        }
+    }
+
+    fun resetPlayerToolbarButtons() {
+        viewModelScope.launch {
+            userPreferencesRepository.resetPlayerToolbarButtons()
         }
     }
 

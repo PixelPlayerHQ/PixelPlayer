@@ -95,7 +95,9 @@ fun PlayerSeekBar(
     var seekFraction by remember { mutableFloatStateOf(progressFractionState.value) }
     val lastHapticStep = remember { intArrayOf(-1) }
 
-    val displayFractionProvider = remember {
+    // Keyed because progressFractionState is replaced when the duration changes. The lyrics sheet
+    // starts with a duration of 0, and a provider holding on to that first state stays at 0.
+    val displayFractionProvider = remember(progressFractionState) {
         {
             if (isUserSeeking) {
                 seekFraction

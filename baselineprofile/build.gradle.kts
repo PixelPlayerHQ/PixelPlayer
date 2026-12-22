@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.lostf1sh.pixelplayeross.baselineprofile"
+    namespace = "com.pixel.player.baselineprofile"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }

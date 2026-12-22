@@ -32,25 +32,25 @@
 # Only Playlist and TransitionSettings (plus its enums) in data.model are serialized by Gson
 # (PlaylistsModuleHandler & TransitionsModuleHandler); other data.model types use
 # kotlinx.serialization or stay in-memory, so R8 can shrink/optimize their fields freely.
--keepclassmembers class com.lostf1sh.pixelplayeross.data.model.Playlist { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.model.TransitionSettings { <fields>; }
--keepclassmembers enum com.lostf1sh.pixelplayeross.data.model.TransitionMode { <fields>; }
--keepclassmembers enum com.lostf1sh.pixelplayeross.data.model.Curve { <fields>; }
+-keepclassmembers class com.pixel.player.data.model.Playlist { <fields>; }
+-keepclassmembers class com.pixel.player.data.model.TransitionSettings { <fields>; }
+-keepclassmembers enum com.pixel.player.data.model.TransitionMode { <fields>; }
+-keepclassmembers enum com.pixel.player.data.model.Curve { <fields>; }
 
 # Gson reflects only on fields for backup models and exported Room entities; keeping
 # fields lets R8 strip/inline unused getters, copy(), componentN(), and toString().
--keepclassmembers class com.lostf1sh.pixelplayeross.data.preferences.PreferenceBackupEntry { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.model.** { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.BackupSongMetadata { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.FavoriteBackupEntry { *; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PlaylistsBackupPayload { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.backup.module.PlaylistsModuleHandler$PendingPlaylistRestore { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.database.FavoritesEntity { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.database.SongEngagementEntity { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.database.LyricsEntity { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.database.SearchHistoryEntity { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.database.TransitionRuleEntity { <fields>; }
--keepclassmembers class com.lostf1sh.pixelplayeross.data.database.AudioBookmarkEntity { <fields>; }
+-keepclassmembers class com.pixel.player.data.preferences.PreferenceBackupEntry { <fields>; }
+-keepclassmembers class com.pixel.player.data.backup.model.** { <fields>; }
+-keepclassmembers class com.pixel.player.data.backup.module.BackupSongMetadata { <fields>; }
+-keepclassmembers class com.pixel.player.data.backup.module.FavoriteBackupEntry { *; }
+-keepclassmembers class com.pixel.player.data.backup.module.PlaylistsModuleHandler$PlaylistsBackupPayload { <fields>; }
+-keepclassmembers class com.pixel.player.data.backup.module.PlaylistsModuleHandler$PendingPlaylistRestore { <fields>; }
+-keepclassmembers class com.pixel.player.data.database.FavoritesEntity { <fields>; }
+-keepclassmembers class com.pixel.player.data.database.SongEngagementEntity { <fields>; }
+-keepclassmembers class com.pixel.player.data.database.LyricsEntity { <fields>; }
+-keepclassmembers class com.pixel.player.data.database.SearchHistoryEntity { <fields>; }
+-keepclassmembers class com.pixel.player.data.database.TransitionRuleEntity { <fields>; }
+-keepclassmembers class com.pixel.player.data.database.AudioBookmarkEntity { <fields>; }
 
 # Ktor CIO has no reflection; ktor-server-core only loads ConfigLoader and
 # ModuleParametersInjector via ServiceLoader.
@@ -63,7 +63,7 @@
 -dontwarn reactor.blockhound.**
 
 # Native ARM64 NEON Equalizer DSP JNI entry points.
--keep class com.lostf1sh.pixelplayeross.data.equalizer.EqualizerNativeDsp {
+-keep class com.pixel.player.data.equalizer.EqualizerNativeDsp {
     native <methods>;
 }
 

@@ -1,0 +1,545 @@
+package com.pixel.player.presentation.jellyfin.auth
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pixel.player.R
+import com.pixel.player.data.jellyfin.model.JellyfinCredentials
+import com.pixel.player.presentation.components.CloudLibraryPickerItem
+import com.pixel.player.presentation.components.CloudLibraryPickerSheet
+import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.PixelPlayerTheme
+import com.pixel.player.data.preferences.InterfaceAppearance
+import com.pixel.player.data.preferences.ThemePreferencesRepository
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
+import kotlinx.collections.immutable.toImmutableList
+import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+
+@AndroidEntryPoint
+class JellyfinLoginActivity : ComponentActivity() {
+    @Inject
+    lateinit var themePreferencesRepository: ThemePreferencesRepository
+
+    override fun attachBaseContext(newBase: android.content.Context) {
+        super.attachBaseContext(com.pixel.player.utils.AppLocaleManager.wrapContext(newBase))
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent {
+            val appearance by themePreferencesRepository.interfaceAppearanceFlow.collectAsStateWithLifecycle(initialValue = InterfaceAppearance())
+            PixelPlayerTheme(interfaceAppearance = appearance) {
+                JellyfinLoginScreen(onClose = { finish() })
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun JellyfinLoginScreen(
+    viewModel: JellyfinLoginViewModel = hiltViewModel(),
+    onClose: () -> Unit
+) {
+    val context = LocalContext.current
+    val loginState by viewModel.state.collectAsStateWithLifecycle()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val focusManager = LocalFocusManager.current
+
+    var serverUrl by remember { mutableStateOf("") }
+    var username by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var pendingLocalNetworkLogin by remember {
+        mutableStateOf<Triple<String, String, String>?>(null)
+    }
+    var localNetworkPermissionDenied by remember { mutableStateOf(false) }
+
+    val localNetworkPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val pendingLogin = pendingLocalNetworkLogin
+        pendingLocalNetworkLogin = null
+        if (granted && pendingLogin != null) {
+            viewModel.login(pendingLogin.first, pendingLogin.second, pendingLogin.third)
+        } else if (!granted) {
+            localNetworkPermissionDenied = true
+        }
+    }
+
+    LaunchedEffect(localNetworkPermissionDenied) {
+        if (localNetworkPermissionDenied) {
+            snackbarHostState.showSnackbar(
+                context.getString(R.string.auth_local_network_permission_denied)
+            )
+            localNetworkPermissionDenied = false
+        }
+    }
+
+    LaunchedEffect(loginState) {
+        when (val state = loginState) {
+            is JellyfinLoginState.Success -> {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.toast_welcome_user, state.username),
+                    Toast.LENGTH_SHORT
+                ).show()
+                onClose()
+            }
+            is JellyfinLoginState.Error -> {
+                snackbarHostState.showSnackbar(state.message)
+                viewModel.clearError()
+            }
+            else -> Unit
+        }
+    }
+
+    (loginState as? JellyfinLoginState.SelectLibraries)?.let { selectState ->
+        CloudLibraryPickerSheet(
+            items = remember(selectState.libraries) {
+                selectState.libraries.map { library ->
+                    CloudLibraryPickerItem(
+                        id = library.id,
+                        name = library.name,
+                        selectable = library.isMusic
+                    )
+                }.toImmutableList()
+            },
+            onConfirm = { viewModel.confirmLibrarySelection(it) },
+            onDismiss = { viewModel.skipLibrarySelection() }
+        )
+    }
+
+    val isLoading = loginState is JellyfinLoginState.Loading
+    val inputShape = AbsoluteSmoothCornerShape(18.dp, 60)
+    val connect = {
+        focusManager.clearFocus()
+        val credentials = JellyfinCredentials(serverUrl, username, password)
+        val permissionMissing = Build.VERSION.SDK_INT >= 37 &&
+            credentials.requiresLocalNetworkAccess &&
+            ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.ACCESS_LOCAL_NETWORK
+            ) != PackageManager.PERMISSION_GRANTED
+
+        if (permissionMissing) {
+            pendingLocalNetworkLogin = Triple(serverUrl, username, password)
+            localNetworkPermissionLauncher.launch(Manifest.permission.ACCESS_LOCAL_NETWORK)
+        } else {
+            viewModel.login(serverUrl, username, password)
+        }
+    }
+
+    Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = stringResource(R.string.auth_jellyfin_title),
+                        fontFamily = RoundedSans,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                },
+                navigationIcon = {
+                    FilledIconButton(
+                        modifier = Modifier.padding(start = 6.dp),
+                        onClick = onClose,
+                        enabled = !isLoading,
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                            contentColor = MaterialTheme.colorScheme.onSurface
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.auth_cd_back)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                )
+            )
+        }
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                androidx.compose.material3.Surface(
+                    shape = CircleShape,
+                    color = Color(0xFF00A4DC),
+                    modifier = Modifier.size(64.dp),
+                    tonalElevation = 2.dp,
+                    shadowElevation = 2.dp
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_jellyfin),
+                            contentDescription = stringResource(R.string.cd_jellyfin_logo),
+                            tint = Color.White,
+                            modifier = Modifier.size(36.dp)
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.auth_jellyfin_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontFamily = RoundedSans,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Text(
+                text = stringResource(R.string.auth_jellyfin_subtitle),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Card(
+                shape = AbsoluteSmoothCornerShape(20.dp, 60),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(R.string.auth_jellyfin_info_card),
+                    modifier = Modifier.padding(16.dp),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontFamily = RoundedSans
+                )
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = AbsoluteSmoothCornerShape(28.dp, 60),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                )
+            ) {
+                Column(
+                    modifier = Modifier.padding(18.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.auth_connection_details),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = RoundedSans,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = stringResource(R.string.auth_jellyfin_connection_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = RoundedSans,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    JellyfinLoginField(
+                        value = serverUrl,
+                        onValueChange = { serverUrl = it },
+                        label = stringResource(R.string.auth_server_url),
+                        placeholder = stringResource(R.string.auth_jellyfin_server_placeholder),
+                        supportingText = stringResource(R.string.auth_jellyfin_server_url_hint),
+                        leadingIcon = Icons.Rounded.Dns,
+                        enabled = !isLoading,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
+                        shape = inputShape
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    JellyfinLoginField(
+                        value = username,
+                        onValueChange = { username = it },
+                        label = stringResource(R.string.auth_username),
+                        placeholder = stringResource(R.string.auth_username_placeholder_admin),
+                        supportingText = stringResource(R.string.auth_jellyfin_username_hint),
+                        leadingIcon = Icons.Rounded.Person,
+                        enabled = !isLoading,
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
+                        shape = inputShape
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    JellyfinLoginField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = stringResource(R.string.auth_password),
+                        placeholder = stringResource(R.string.auth_password_placeholder),
+                        supportingText = stringResource(R.string.auth_jellyfin_password_hint),
+                        leadingIcon = Icons.Rounded.Lock,
+                        enabled = !isLoading,
+                        visualTransformation = if (passwordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+                                    connect()
+                                }
+                            }
+                        ),
+                        trailingContent = {
+                            IconButton(
+                                onClick = { passwordVisible = !passwordVisible },
+                                enabled = !isLoading
+                            ) {
+                                Icon(
+                                    imageVector = if (passwordVisible) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                                    contentDescription = stringResource(
+                                        if (passwordVisible) R.string.auth_hide_password else R.string.auth_show_password
+                                    )
+                                )
+                            }
+                        },
+                        shape = inputShape
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    FilledTonalButton(
+                        onClick = {
+                            serverUrl = when {
+                                serverUrl.isBlank() -> "http://"
+                                serverUrl.startsWith("https://", ignoreCase = true) ->
+                                    "http://" + serverUrl.drop("https://".length)
+                                serverUrl.startsWith("http://", ignoreCase = true) -> serverUrl
+                                else -> "http://$serverUrl"
+                            }
+                        },
+                        enabled = !isLoading && !serverUrl.startsWith("http://", ignoreCase = true),
+                        shape = inputShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.auth_use_http),
+                            fontFamily = RoundedSans,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = connect,
+                enabled = !isLoading && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+                shape = AbsoluteSmoothCornerShape(18.dp, 60),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                if (isLoading) {
+                    LoadingIndicator(
+                        modifier = Modifier.size(20.dp),
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.auth_connecting), fontFamily = RoundedSans)
+                } else {
+                    Text(stringResource(R.string.auth_connect), fontFamily = RoundedSans, fontWeight = FontWeight.SemiBold)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(R.string.auth_jellyfin_footer),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontFamily = RoundedSans
+            )
+
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun JellyfinLoginField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    placeholder: String,
+    supportingText: String,
+    leadingIcon: ImageVector,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    trailingContent: @Composable (() -> Unit)? = null,
+    shape: AbsoluteSmoothCornerShape
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        enabled = enabled,
+        singleLine = true,
+        shape = shape,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(
+            fontFamily = RoundedSans
+        ),
+        label = {
+            Text(
+                text = label,
+                fontFamily = RoundedSans
+            )
+        },
+        placeholder = {
+            Text(
+                text = placeholder,
+                fontFamily = RoundedSans
+            )
+        },
+        supportingText = {
+            Text(
+                text = supportingText,
+                fontFamily = RoundedSans
+            )
+        },
+        leadingIcon = {
+            Icon(
+                imageVector = leadingIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        trailingIcon = trailingContent,
+        visualTransformation = visualTransformation,
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+            focusedBorderColor = MaterialTheme.colorScheme.primary,
+            unfocusedBorderColor = Color.Transparent,
+            disabledBorderColor = Color.Transparent
+        )
+    )
+}

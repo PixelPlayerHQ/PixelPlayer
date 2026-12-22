@@ -1,0 +1,131 @@
+package com.pixel.player.data.worker
+
+import com.pixel.player.data.database.SongEntity
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+
+class RawSongDataTest {
+
+    private val raw = RawSongData(
+        id = 42L,
+        albumId = 7_345_298_110_233L,
+        artistId = 5_120_998_331_874L,
+        filePath = "/storage/emulated/0/Music/Album/01.flac",
+        parentDir = "/storage/emulated/0/Music/Album",
+        mimeType = "audio/flac",
+        title = "01",
+        artist = "Main Artist",
+        album = "Album",
+        albumArtist = null,
+        duration = 180_000L,
+        trackNumber = 0,
+        discNumber = null,
+        year = 0,
+        dateAdded = 1_700_000_000L,
+        dateModified = 1_690_000_000L,
+        genre = null
+    )
+
+    /** What a full scan stores for [raw]: embedded tags over MediaStore's text, and the app's own ids. */
+    private val stored = scanned(raw).copy(
+        title = "Embedded Title",
+        artistName = "Main Artist; Guest",
+        albumName = "Album (Deluxe)",
+        albumArtist = "Main Artist",
+        trackNumber = 1,
+        discNumber = 1,
+        year = 2024,
+        genre = "Pop",
+        artistId = 3L,
+        albumArtistId = 3L,
+        albumId = 9L
+    )
+
+    private fun scanned(raw: RawSongData): SongEntity =
+        raw.toSongEntity(contentUriString = "content://media/external/audio/media/${raw.id}", albumArtUriString = null)
+
+    private fun isUnchanged(raw: RawSongData, stored: SongEntity?, repairPending: Boolean = false) =
+        isSongUnchanged(raw, stored, metadataCharsetRepairPending = repairPending)
+
+    @Test
+    fun `a file indexed by a full scan is skipped although its tags and ids differ from MediaStore`() {
+        assertTrue(isUnchanged(raw, stored))
+    }
+
+    @Test
+    fun `text MediaStore reads differently does not make an untouched file changed`() {
+        assertTrue(isUnchanged(raw.copy(title = "Other", artist = "Other", album = "Other", albumId = 1L), stored))
+    }
+
+    @Test
+    fun `new, moved, replaced and edited files are processed again`() {
+        // MediaStore gave the file a new id, so no row is stored under it.
+        assertFalse(isUnchanged(raw.copy(id = 43L), stored = null))
+        mapOf(
+            "moved or renamed" to raw.copy(filePath = "/storage/emulated/0/Music/Album/01 - Title.flac"),
+            "tags edited" to raw.copy(dateModified = raw.dateModified + 1),
+            "replaced by an older file" to raw.copy(dateModified = raw.dateModified - 1),
+            "replaced keeping its date" to raw.copy(duration = raw.duration + 1),
+            "added again" to raw.copy(dateAdded = raw.dateAdded + 1)
+        ).forEach { (case, changed) ->
+            assertFalse(isUnchanged(changed, stored), case)
+        }
+    }
+
+    @Test
+    fun `user edits survive on an untouched file and are merged once the file changes`() {
+        val edited = stored.copy(
+            title = "My title",
+            artistName = "My artist",
+            albumName = "My album",
+            titleUserEdited = true,
+            artistUserEdited = true,
+            albumUserEdited = true,
+            genreUserEdited = true
+        )
+
+        assertTrue(isUnchanged(raw, edited))
+        assertTrue(isUnchanged(raw, edited, repairPending = true))
+        assertFalse(isUnchanged(raw.copy(dateModified = raw.dateModified + 1), edited))
+    }
+
+    @Test
+    fun `a row without MediaStore dates is processed once`() {
+        val legacy = stored.copy(mediaStoreDateAdded = 0L, mediaStoreDateModified = 0L)
+        // Also when the date it was added is all that is known and matches MediaStore.
+        val sameDates = raw.copy(dateModified = raw.dateAdded)
+
+        assertFalse(isUnchanged(raw, legacy))
+        assertFalse(isUnchanged(sameDates, legacy))
+        assertTrue(isUnchanged(sameDates, scanned(sameDates)))
+    }
+
+    @Test
+    fun `the charset repair revisits untouched files with damaged text only`() {
+        val intact = scanned(raw.copy(title = "Forêt", album = "Château"))
+        val intactRaw = raw.copy(title = "Forêt", album = "Château")
+        assertTrue(isUnchanged(intactRaw, intact, repairPending = true))
+
+        mapOf(
+            "title" to intact.copy(title = "For\uFFFDt"),
+            "artist" to intact.copy(artistName = "C\uFFFDline"),
+            "album" to intact.copy(albumName = "Ch\uFFFDteau"),
+            "album artist" to intact.copy(albumArtist = "C\uFFFDline"),
+            "genre" to intact.copy(genre = "Vari\uFFFDt\uFFFD")
+        ).forEach { (field, damaged) ->
+            assertFalse(isUnchanged(intactRaw, damaged, repairPending = true), field)
+            // The repair runs once; afterwards the row is only read again when its file changes.
+            assertTrue(isUnchanged(intactRaw, damaged), field)
+        }
+    }
+
+    @Test
+    fun `date added is stored in milliseconds next to MediaStore's own value`() {
+        val entity = scanned(raw)
+
+        assertEquals(1_700_000_000_000L, entity.dateAdded)
+        assertEquals(1_700_000_000L, entity.mediaStoreDateAdded)
+    }
+}

@@ -6,7 +6,7 @@ import com.lostf1sh.pixelplayeross.data.database.NavidromePlaylistEntity
 import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountSummary
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountsLoader
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromePlaylist
@@ -17,12 +17,13 @@ import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicException
 import com.lostf1sh.pixelplayeross.data.network.navidrome.isUnsupportedEndpointError
 import com.lostf1sh.pixelplayeross.data.preferences.PlaylistPreferencesRepository
 import com.lostf1sh.pixelplayeross.di.AppScope
-import dagger.Lazy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -56,7 +57,7 @@ class NavidromePlaylistWriteBack @Inject constructor(
     private val navidromeDao: NavidromeDao,
     private val musicDao: MusicDao,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
-    private val accounts: Lazy<NavidromeAccounts>,
+    private val accounts: NavidromeAccountsLoader,
     private val store: NavidromePlaylistWriteBackStore,
     private val retryScheduler: NavidromePlaylistRetryScheduler,
     @AppScope private val appScope: CoroutineScope
@@ -96,19 +97,20 @@ class NavidromePlaylistWriteBack @Inject constructor(
     private val flushMutex = Mutex()
 
     /** Whether a server account is connected, so server playlists can be created. */
-    val isAvailable: StateFlow<Boolean>
-        get() = accounts.get().hasEnabledAccountFlow
+    val isAvailable: StateFlow<Boolean> = accounts.observe(false) { it.hasEnabledAccountFlow }
+        .stateIn(appScope, SharingStarted.Eagerly, false)
 
     /** The switched-on accounts a new server playlist can be created on. */
-    val playlistAccounts: StateFlow<List<NavidromeAccountSummary>>
-        get() = accounts.get().enabledSummaries
+    val playlistAccounts: StateFlow<List<NavidromeAccountSummary>> =
+        accounts.observe(emptyList<NavidromeAccountSummary>()) { it.enabledSummaries }
+            .stateIn(appScope, SharingStarted.Eagerly, emptyList())
 
     /** App playlist ids of the server playlists their account can't edit. */
     val readOnlyPlaylistIds: StateFlow<Set<String>> = _readOnlyPlaylistIds.asStateFlow()
 
     init {
         appScope.launch {
-            accounts.get().repositories.collect { repositories ->
+            accounts.observe(emptyList<NavidromeRepository>()) { it.repositories }.collect { repositories ->
                 repositories.forEach { onAccountSignedIn(it.accountId) }
                 val known = repositories.mapTo(HashSet()) { it.accountId }
                 updateReadOnly { current -> current.filterKeys { it in known } }

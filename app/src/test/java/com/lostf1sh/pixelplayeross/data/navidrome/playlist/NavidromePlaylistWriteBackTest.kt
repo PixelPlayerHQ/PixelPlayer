@@ -9,6 +9,7 @@ import com.lostf1sh.pixelplayeross.data.model.Playlist
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
+import com.lostf1sh.pixelplayeross.data.navidrome.accountsLoader
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromePlaylist
@@ -75,6 +76,7 @@ class NavidromePlaylistWriteBackTest {
         every { repositories } returns MutableStateFlow(listOf(repository, otherRepository))
         every { enabledRepositories } returns MutableStateFlow(listOf(repository, otherRepository))
         every { hasEnabledAccountFlow } returns MutableStateFlow(true)
+        every { enabledSummaries } returns MutableStateFlow(emptyList())
     }
     private val navidromeDao: NavidromeDao = mockk(relaxed = true)
     private val musicDao: MusicDao = mockk()
@@ -98,7 +100,7 @@ class NavidromePlaylistWriteBackTest {
         navidromeDao = navidromeDao,
         musicDao = musicDao,
         playlistPreferencesRepository = playlistPreferences,
-        accounts = { accounts },
+        accounts = accountsLoader(appScope) { accounts },
         store = store,
         retryScheduler = retryScheduler,
         appScope = appScope

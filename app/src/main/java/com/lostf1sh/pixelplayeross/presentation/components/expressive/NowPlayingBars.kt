@@ -1,21 +1,16 @@
 package com.lostf1sh.pixelplayeross.presentation.components.expressive
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import com.lostf1sh.pixelplayeross.presentation.utils.rememberLoopingPhase
 import com.lostf1sh.pixelplayeross.presentation.utils.rememberSystemAnimationsEnabled
 import kotlin.math.PI
 import kotlin.math.sin
-import kotlinx.coroutines.isActive
 
 /**
  * Equalizer bars for the row that is playing. While [isPlaying] the bars dance from one
@@ -31,21 +26,16 @@ fun NowPlayingBars(
     bars: Int = 3,
 ) {
     val animationsEnabled = rememberSystemAnimationsEnabled()
-    val phase = remember { Animatable(0f) }
-    LaunchedEffect(isPlaying, animationsEnabled) {
-        if (!isPlaying || !animationsEnabled) return@LaunchedEffect
-        while (isActive) {
-            val start = phase.value % FullTurn
-            phase.snapTo(start)
-            phase.animateTo(start + FullTurn, tween(PhaseDurationMillis, easing = LinearEasing))
-        }
-    }
+    val phase = rememberLoopingPhase(
+        running = isPlaying && animationsEnabled,
+        periodMillis = PhaseDurationMillis,
+    )
     Canvas(modifier) {
         val gapFraction = 0.45f
         val barWidth = size.width / (bars + (bars - 1) * gapFraction)
         val gap = barWidth * gapFraction
         val corner = CornerRadius(barWidth / 2f, barWidth / 2f)
-        val t = phase.value
+        val t = phase.floatValue * FullTurn
         repeat(bars) { i ->
             val heightFraction = barHeightFraction(t, i)
             val barHeight = (size.height * heightFraction).coerceAtLeast(barWidth)

@@ -5,6 +5,8 @@ import com.lostf1sh.pixelplayeross.data.favorites.mapBackedPrefs
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeAuthMethod
 import com.lostf1sh.pixelplayeross.data.navidrome.model.NavidromeCredentials
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 class NavidromeAccountStoreTest {
 
@@ -66,6 +68,55 @@ class NavidromeAccountStoreTest {
         assertThat(saved.single().credentials.password).isEqualTo("new")
         assertThat(map).containsKey("favorite_sync|${a.key.value}|baseline")
         assertThat(map).doesNotContainKey("favorite_sync|${b.key.value}|baseline")
+    }
+
+    @Test
+    fun `the first account is announced before it is saved`() {
+        val map = mutableMapOf<String, Any?>()
+        val savedWhenTold = mutableListOf<Pair<Boolean, Int>>()
+        val store = NavidromeAccountStore(mapBackedPrefs(map), onHasAccounts = { hasAccounts ->
+            savedWhenTold += hasAccounts to NavidromeAccountCodec.decode(map["accounts_v1"] as String?).size
+        })
+
+        store.upsert(record("https://a.example", "alice"))
+
+        // The app dying between the two writes leaves a needless "yes", never a hidden account.
+        assertThat(savedWhenTold).containsExactly(false to 0, true to 0).inOrder()
+    }
+
+    @Test
+    fun `whether an account is saved is known on the next start without opening the store`(@TempDir tempDir: File) {
+        val map = mutableMapOf<String, Any?>()
+        fun nextStart() = NavidromeAccountPresence { File(tempDir, "has_accounts") }
+        fun openStore() = NavidromeAccountStore(mapBackedPrefs(map), onHasAccounts = nextStart()::update)
+        // An install from before the flag may have an account.
+        assertThat(nextStart().mayHaveAccountsNow()).isTrue()
+
+        val store = openStore()
+        assertThat(nextStart().mayHaveAccountsNow()).isFalse()
+
+        val account = store.upsert(record("https://a.example", "alice"))
+        assertThat(nextStart().mayHaveAccountsNow()).isTrue()
+
+        store.remove(account.id, account.key)
+        openStore()
+        assertThat(nextStart().mayHaveAccountsNow()).isFalse()
+    }
+
+    @Test
+    fun `a wrong or damaged has-account flag never hides a saved account for good`(@TempDir tempDir: File) {
+        val map = mutableMapOf<String, Any?>()
+        val flag = File(tempDir, "has_accounts")
+        NavidromeAccountStore(mapBackedPrefs(map)).upsert(record("https://a.example", "alice"))
+        val presence = NavidromeAccountPresence { flag }.apply { update(false) }
+        assertThat(presence.mayHaveAccountsNow()).isFalse()
+
+        NavidromeAccountStore(mapBackedPrefs(map), onHasAccounts = presence::update)
+        assertThat(presence.mayHaveAccountsNow()).isTrue()
+        assertThat(NavidromeAccountPresence { flag }.mayHaveAccountsNow()).isTrue()
+
+        flag.writeText("")
+        assertThat(NavidromeAccountPresence { flag }.mayHaveAccountsNow()).isTrue()
     }
 
     @Test

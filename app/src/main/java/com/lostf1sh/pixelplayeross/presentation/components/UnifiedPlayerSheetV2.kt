@@ -714,7 +714,11 @@ fun UnifiedPlayerSheetV2(
                                 color = playerAreaBackground,
                                 shape = sheetInteractionState.playerShadowShape
                             )
-                            .clip(sheetInteractionState.playerShadowShape)
+                            // The top clip goes last: Compose takes the touch and accessibility
+                            // bounds of the modifiers below from the innermost clip, and only the
+                            // bottom clip reaches above the card.
+                            .clip(sheetInteractionState.playerBottomClipShape)
+                            .clip(sheetInteractionState.playerTopClipShape)
                             .miniPlayerHorizontalGesture(
                                 enabled = currentSheetContentState == PlayerSheetState.COLLAPSED,
                                 skipMode = miniPlayerSwipeToSkip,

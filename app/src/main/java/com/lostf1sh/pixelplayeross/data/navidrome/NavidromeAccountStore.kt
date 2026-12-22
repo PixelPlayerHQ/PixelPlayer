@@ -25,13 +25,20 @@ import javax.inject.Singleton
 class NavidromeAccountStore internal constructor(
     /** Encrypted preferences shared with per-account state such as favourite sync. */
     val prefs: SharedPreferences,
-    private val clock: () -> Long = System::currentTimeMillis
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** Told whether any account is saved: once the store is open, and before the first account is written. */
+    private val onHasAccounts: (Boolean) -> Unit = {}
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context) : this(createCredentialPrefs(context))
+    constructor(@ApplicationContext context: Context, presence: NavidromeAccountPresence) :
+        this(createCredentialPrefs(context), onHasAccounts = presence::update)
 
     private val lock = Any()
     private val _accounts = MutableStateFlow(migrateAndLoad())
+
+    init {
+        onHasAccounts(_accounts.value.isNotEmpty())
+    }
 
     /** Every saved account, enabled or not, in the order they were added. */
     val accounts: StateFlow<List<NavidromeAccountRecord>> = _accounts.asStateFlow()
@@ -79,6 +86,8 @@ class NavidromeAccountStore internal constructor(
     }
 
     private fun write(accounts: List<NavidromeAccountRecord>) {
+        // Before the account itself: a process death in between must not leave a saved account unseen.
+        if (_accounts.value.isEmpty() && accounts.isNotEmpty()) onHasAccounts(true)
         prefs.edit { putString(KEY_ACCOUNTS, NavidromeAccountCodec.encode(accounts)) }
         _accounts.value = accounts
     }

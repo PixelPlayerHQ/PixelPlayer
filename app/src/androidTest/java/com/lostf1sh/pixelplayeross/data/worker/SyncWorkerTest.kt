@@ -22,9 +22,11 @@ import com.lostf1sh.pixelplayeross.data.database.ArtistEntity
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.PixelPlayerDatabase
 import com.lostf1sh.pixelplayeross.data.database.SourceType
+import com.lostf1sh.pixelplayeross.data.diagnostics.PerformanceMetrics
 import com.lostf1sh.pixelplayeross.data.preferences.LocalAlbumGroupingSettings
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.service.PlaybackActivityTracker
+import com.lostf1sh.pixelplayeross.utils.LocalArtworkUri
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -630,6 +632,117 @@ class SyncWorkerTest {
         assertSuccessfulSongCount(sync(), expectedCount = 3)
         assertThat(songSelections.last()).contains("${MediaStore.Audio.Media.DATE_MODIFIED} > ?")
     }
+
+    @Test
+    fun incrementalSync_addingOneFile_processesOnlyThatFile() = runBlocking {
+        val rows = mutableListOf(
+            soundtrackRow(id = 9_000_001L, artist = "Artist A"),
+            soundtrackRow(id = 9_000_002L, artist = "Artist B"),
+            soundtrackRow(id = 9_000_003L, artist = "Artist A")
+        )
+        val sync = syncOver(rows)
+        assertSuccessfulSongCount(sync(), expectedCount = 3)
+        val albumBefore = requireNotNull(musicDao.getAlbumById(201L).first())
+
+        // Embedded tags often differ from MediaStore's. These files don't exist, so processing a
+        // row again would bring MediaStore's title back.
+        val indexed = musicDao.getSongsByIdsForSync(rows.map { it[MediaStore.Audio.Media._ID] as Long })
+        musicDao.updateSongs(indexed.map { it.copy(title = "Embedded ${it.id}") })
+
+        rows += soundtrackRow(id = 9_000_004L, artist = "Artist B", albumId = 202L)
+        var scannedBefore = songsScanned()
+        assertSuccessfulSongCount(sync(), expectedCount = 4)
+
+        assertThat(songsScanned() - scannedBefore).isEqualTo(1)
+        assertThat(musicDao.getSongByIdOnce(9_000_001L)?.title).isEqualTo("Embedded 9000001")
+        // The new track joins the stored album and artist, and doesn't restamp the album.
+        assertThat(musicDao.getAlbumCount().first()).isEqualTo(1)
+        val album = requireNotNull(musicDao.getAlbumById(201L).first())
+        assertThat(album.songCount).isEqualTo(4)
+        assertThat(album.year).isEqualTo(albumBefore.year)
+        assertThat(album.dateAdded).isEqualTo(albumBefore.dateAdded)
+        assertThat(musicDao.getSongByIdOnce(9_000_004L)?.artistId)
+            .isEqualTo(musicDao.getSongByIdOnce(9_000_002L)?.artistId)
+        assertThat(musicDao.getAllArtistsListRaw().associate { it.name to it.trackCount })
+            .containsAtLeast("Artist A", 2, "Artist B", 2)
+
+        // A file that changed is read again along with the next new one.
+        rows[0] = soundtrackRow(id = 9_000_001L, artist = "Artist A", dateModified = 200L)
+        rows += soundtrackRow(id = 9_000_005L, artist = "Artist A")
+        scannedBefore = songsScanned()
+        assertSuccessfulSongCount(sync(), expectedCount = 5)
+
+        assertThat(songsScanned() - scannedBefore).isEqualTo(2)
+        assertThat(musicDao.getSongByIdOnce(9_000_001L)?.title).isEqualTo("Track 9000001")
+        assertThat(musicDao.getSongByIdOnce(9_000_002L)?.title).isEqualTo("Embedded 9000002")
+    }
+
+    @Test
+    fun incrementalSync_replacesAlbumCoverOfDeletedTrack() = runBlocking {
+        val rows = mutableListOf(
+            soundtrackRow(id = 9_000_001L, artist = "Artist A"),
+            soundtrackRow(id = 9_000_002L, artist = "Artist A")
+        )
+        val sync = syncOver(rows)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        assertThat(musicDao.getAlbumById(201L).first()?.albumArtUriString)
+            .isEqualTo(LocalArtworkUri.buildSongUri(9_000_001L))
+
+        // Deleted in the app, then a file from another album appears.
+        musicDao.deleteById(9_000_001L)
+        rows.removeAt(0)
+        rows += soundtrackRow(id = 9_000_003L, artist = "Artist B", album = "Other Album", albumId = 203L)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+
+        assertThat(musicDao.getAlbumById(201L).first()?.albumArtUriString)
+            .isEqualTo(LocalArtworkUri.buildSongUri(9_000_002L))
+    }
+
+    private fun songsScanned(): Long =
+        PerformanceMetrics.snapshot().counters[PerformanceMetrics.Counters.SONGS_SCANNED] ?: 0L
+
+    /** An incremental sync over whatever [rows] holds when it runs. */
+    private fun syncOver(rows: List<Map<String, Any>>): suspend () -> ListenableWorker.Result {
+        every { mockContentResolver.query(any(), any(), any(), any(), any()) } answers {
+            val projection = secondArg<Array<String>>()
+            MatrixCursor(projection).apply {
+                rows.forEach { row -> addRow(projection.map { row[it] }) }
+            }
+        }
+        val testContext = object : ContextWrapper(context) {
+            override fun getContentResolver() = mockContentResolver
+        }
+        return {
+            TestListenableWorkerBuilder<SyncWorker>(testContext)
+                .setWorkerFactory(TestSyncWorkerFactory(musicDao))
+                .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
+                .build()
+                .doWork()
+        }
+    }
+
+    private fun soundtrackRow(
+        id: Long,
+        artist: String,
+        album: String = "Soundtrack",
+        albumId: Long = 201L,
+        dateModified: Long = 100L
+    ): Map<String, Any> = mapOf(
+        MediaStore.Audio.Media._ID to id,
+        MediaStore.Audio.Media.TITLE to "Track $id",
+        MediaStore.Audio.Media.ARTIST to artist,
+        MediaStore.Audio.Media.ARTIST_ID to 700_000L + id,
+        MediaStore.Audio.Media.ALBUM to album,
+        MediaStore.Audio.Media.ALBUM_ID to albumId,
+        MediaStore.Audio.Media.ALBUM_ARTIST to "Composer",
+        MediaStore.Audio.Media.DURATION to 180_000L,
+        MediaStore.Audio.Media.DATA to "/storage/emulated/0/Music/$album/$id.m4a",
+        MediaStore.Audio.Media.MIME_TYPE to "audio/mp4",
+        MediaStore.Audio.Media.TRACK to (id % 1000).toInt(),
+        MediaStore.Audio.Media.YEAR to 2000 + (id % 1000).toInt(),
+        MediaStore.Audio.Media.DATE_ADDED to id,
+        MediaStore.Audio.Media.DATE_MODIFIED to dateModified
+    )
 
     private fun addMadeOfGlassRows(cursor: MatrixCursor, projection: Array<String>, trackCount: Int) {
         for (track in 1..trackCount) {

@@ -26,6 +26,9 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 @Stable
 internal data class SheetInteractionState(
     val playerShadowShape: Shape,
+    /** Clip the card with this and [playerTopClipShape]; together they equal [playerShadowShape]. */
+    val playerBottomClipShape: Shape,
+    val playerTopClipShape: Shape,
     val sheetVerticalDragGestureHandler: SheetVerticalDragGestureHandler,
     val canDragSheet: Boolean
 )
@@ -78,6 +81,12 @@ internal fun rememberSheetInteractionState(
                     !playerContentExpansionFraction.isRunning
             }
         )
+    }
+    val playerBottomClipShape = remember(playerShadowShape) {
+        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Bottom)
+    }
+    val playerTopClipShape = remember(playerShadowShape) {
+        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Top)
     }
 
     val collapsedYState = rememberUpdatedState(sheetCollapsedTargetY)
@@ -133,6 +142,8 @@ internal fun rememberSheetInteractionState(
 
     return SheetInteractionState(
         playerShadowShape = playerShadowShape,
+        playerBottomClipShape = playerBottomClipShape,
+        playerTopClipShape = playerTopClipShape,
         sheetVerticalDragGestureHandler = sheetVerticalDragGestureHandler,
         canDragSheet = showPlayerContentArea
     )
@@ -143,9 +154,8 @@ private class PlayerSheetDynamicShape(
     private val bottomRadiusProvider: () -> Dp,
     private val useSmoothShapeProvider: () -> Boolean
 ) : Shape {
-    // UnifiedPlayerSheetV2 applies this Shape to three modifiers (.graphicsLayer, .background,
-    // .clip) on the same Box. Caching the last Outline cuts per-drag-frame Outline/Path
-    // allocations by 67% with identical geometry.
+    // UnifiedPlayerSheetV2 uses this Shape for the shadow layer and the background of one Box, and
+    // both PlayerCardClipShapes derive from it. Caching the last Outline builds it once per frame.
     private var cachedWidth = Float.NaN
     private var cachedHeight = Float.NaN
     private var cachedTopRadiusPx = Float.NaN

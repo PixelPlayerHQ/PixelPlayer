@@ -19,7 +19,6 @@ import com.lostf1sh.pixelplayeross.data.database.ArtistEntity
 import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.SongArtistCrossRef
 import com.lostf1sh.pixelplayeross.data.database.SongEntity
-import com.lostf1sh.pixelplayeross.data.database.SourceType
 import com.lostf1sh.pixelplayeross.data.database.serializeArtistRefs
 import com.lostf1sh.pixelplayeross.data.diagnostics.AdvancedPerformanceDiagnostics
 import com.lostf1sh.pixelplayeross.data.diagnostics.PerformanceMetrics
@@ -775,13 +774,20 @@ constructor(
         
         val allCrossRefs = mutableListOf<SongArtistCrossRef>()
         val artistTrackCounts = mutableMapOf<Long, Int>()
-        val fallbackSources = if (groupAlbumsByTitle && songs.any { buildTitleOnlyAlbumKey(it.entity.albumName) == null }) {
-            existingAlbums.filter { buildTitleOnlyAlbumKey(it.title) == null }.map { it.id }.chunked(500)
-                .flatMap { musicDao.getLocalAlbumGroupingSources(it) }
-        } else {
-            emptyList()
+        val albumsToMatchByTrack = when {
+            // An incremental scan only holds new and changed tracks, so look up how the stored
+            // ones are grouped to file those with the rest of their album.
+            !groupAlbumsByTitle && includeUnchangedAlbumTracks -> {
+                val scannedTitles = songs.mapTo(hashSetOf()) { normalizedAlbumTitle(it.entity.albumName) }
+                existingAlbums.filter { normalizedAlbumTitle(it.title) in scannedTitles }
+            }
+            groupAlbumsByTitle && songs.any { buildTitleOnlyAlbumKey(it.entity.albumName) == null } ->
+                existingAlbums.filter { buildTitleOnlyAlbumKey(it.title) == null }
+            else -> emptyList()
         }
-        val albumIndex = LocalAlbumIndex(existingAlbums, groupAlbumsByTitle, fallbackSources)
+        val existingSources = albumsToMatchByTrack.map { it.id }.chunked(500)
+            .flatMap { musicDao.getLocalAlbumGroupingSources(it) }
+        val albumIndex = LocalAlbumIndex(existingAlbums, groupAlbumsByTitle, existingSources)
         val artistSplitCache = mutableMapOf<String, List<String>>()
         val correctedSongs = ArrayList<SongEntity>(songs.size)
 
@@ -878,6 +884,13 @@ constructor(
         val storedAlbumTracks = if (includeUnchangedAlbumTracks) {
             val affectedAlbumIds = songs.mapNotNullTo(correctedSongs.mapTo(hashSetOf(), SongEntity::albumId)) {
                 it.previousAlbumId
+            }
+            // An album takes its cover from one of its tracks. If that track was deleted, rebuild
+            // the album from the ones that are left.
+            val storedSongIds = musicDao.getAllMediaStoreSongIds().toHashSet()
+            for (album in existingAlbums) {
+                val coverSongId = album.albumArtUriString?.let(LocalArtworkUri::parseSongId) ?: continue
+                if (coverSongId !in storedSongIds) affectedAlbumIds.add(album.id)
             }
             affectedAlbumIds.chunked(500).flatMap { albumIds ->
                 musicDao.getLocalSongsByAlbumIdsForSync(albumIds)
@@ -1031,60 +1044,6 @@ constructor(
         }
         
         genreMap
-    }
-
-    /** Raw data extracted from cursor - lightweight class for fast iteration */
-    private data class RawSongData(
-            val id: Long,
-            val albumId: Long,
-            val artistId: Long,
-            val filePath: String,
-            val parentDir: String,
-            val mimeType: String?,
-            val title: String,
-            val artist: String,
-            val album: String,
-            val albumArtist: String?,
-            val duration: Long,
-            val trackNumber: Int,
-            val discNumber: Int?,
-            val year: Int,
-            val dateAdded: Long,
-            val dateModified: Long,
-            val genre: String?
-    )
-
-    private fun isSongUnchanged(
-        raw: RawSongData,
-        existing: SongEntity?,
-        metadataCharsetRepairPending: Boolean
-    ): Boolean {
-        if (existing == null) return false
-        // The stored album artist can come from embedded tags, so it isn't compared below. During
-        // the one-time charset repair, a replacement character in it still marks the row as damaged.
-        if (metadataCharsetRepairPending && existing.albumArtist?.contains('\uFFFD') == true) {
-            return false
-        }
-
-        val parentDir = raw.parentDir
-        val existingDateModifiedSeconds = existing.mediaStoreDateModified.takeIf { it > 0 }
-            ?: TimeUnit.MILLISECONDS.toSeconds(existing.dateAdded)
-        val existingDateAddedSeconds = existing.mediaStoreDateAdded.takeIf { it > 0 }
-            ?: existingDateModifiedSeconds
-
-        return existing.filePath == raw.filePath &&
-            existing.parentDirectoryPath == parentDir &&
-            (existing.titleUserEdited || existing.title == raw.title) &&
-            (existing.artistUserEdited || existing.artistName == raw.artist) &&
-            (existing.albumUserEdited || existing.albumName == raw.album) &&
-            (existing.albumUserEdited || existing.albumId == raw.albumId) &&
-            (existing.artistUserEdited || existing.artistId == raw.artistId) &&
-            existing.duration == raw.duration &&
-            existing.trackNumber == raw.trackNumber &&
-            existing.discNumber == raw.discNumber &&
-            existing.year == raw.year &&
-            existingDateAddedSeconds == raw.dateAdded &&
-            existingDateModifiedSeconds == raw.dateModified
     }
 
     private suspend fun fetchMusicFromMediaStore(
@@ -1373,7 +1332,6 @@ constructor(
             forceEmbeddedTagRead: Boolean,
             forceAlbumArtRefresh: Boolean
     ): ScannedSong {
-        val parentDir = raw.parentDir
         val contentUriString =
                 ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, raw.id)
                         .toString()
@@ -1477,39 +1435,19 @@ constructor(
         }
 
         return ScannedSong(
-            entity = SongEntity(
-                id = raw.id,
+            entity = raw.toSongEntity(contentUriString, albumArtUriString).copy(
                 title = title,
                 artistName = artist,
-                artistId = raw.artistId,
                 albumArtist = albumArtist,
                 albumName = album,
-                albumId = raw.albumId,
-                contentUriString = contentUriString,
-                albumArtUriString = albumArtUriString,
-                duration = raw.duration,
                 genre = genre,
                 lyrics = embeddedLyrics,
-                filePath = raw.filePath,
-                parentDirectoryPath = parentDir,
                 trackNumber = trackNumber,
                 discNumber = discNumber,
                 year = year,
-                dateAdded =
-                        raw.dateAdded.let { rawValue ->
-                            when {
-                                rawValue >= 100_000_000_000_000L -> rawValue / 1_000L
-                                rawValue >= 100_000_000_000L -> rawValue
-                                rawValue > 0L -> TimeUnit.SECONDS.toMillis(rawValue)
-                                else -> System.currentTimeMillis()
-                            }
-                        },
                 mimeType = audioMetadata?.mimeType ?: raw.mimeType,
                 sampleRate = audioMetadata?.sampleRate,
                 bitrate = audioMetadata?.bitrate,
-                sourceType = SourceType.LOCAL,
-                mediaStoreDateAdded = raw.dateAdded,
-                mediaStoreDateModified = raw.dateModified,
                 mbRecordingId = mbRecordingId,
                 mbReleaseId = mbReleaseId,
                 mbArtistId = mbArtistId

@@ -2,9 +2,11 @@ package com.lostf1sh.pixelplayeross.data.navidrome.playback
 
 import com.google.common.truth.Truth.assertThat
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountPresence
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeRepository
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
+import com.lostf1sh.pixelplayeross.data.navidrome.accountsLoader
 import com.lostf1sh.pixelplayeross.data.network.navidrome.HttpStatusException
 import com.lostf1sh.pixelplayeross.data.network.navidrome.NavidromeApiService
 import com.lostf1sh.pixelplayeross.data.network.navidrome.SubsonicException
@@ -15,10 +17,14 @@ import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -66,9 +72,67 @@ class NavidromePlaybackReporterTest {
         coEvery { hasPending(any()) } returns false
     }
 
-    private fun TestScope.reporter() = NavidromePlaybackReporter(
-        accounts, queue, clock, CoroutineScope(UnconfinedTestDispatcher(testScheduler))
-    )
+    private fun TestScope.reporter() = reporter(CoroutineScope(UnconfinedTestDispatcher(testScheduler)))
+
+    /** A reporter whose accounts only open once the test lets background work run. */
+    private fun TestScope.reporterWithClosedAccounts() = reporter(CoroutineScope(StandardTestDispatcher(testScheduler)))
+
+    private fun reporter(scope: CoroutineScope) =
+        NavidromePlaybackReporter(accountsLoader(scope) { accounts }, queue, clock, scope)
+
+    @Test
+    fun `plays that start before the accounts are open count with their own start times`() = runTest {
+        val reporter = reporterWithClosedAccounts()
+        val startedAt = clock.wall
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        assertThat(reporter.nextTickDelayMs()).isEqualTo(1_000)
+        clock.advance(31_000)
+        val nextStartedAt = clock.wall
+        reporter.onTrackChanged(song("s2", OTHER_ACCOUNT), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        clock.advance(10_000)
+
+        advanceUntilIdle()
+        coVerify(exactly = 1) { api.scrobble("s1", true, startedAt) }
+        coVerify(exactly = 0) { otherApi.scrobble(any(), any(), any()) }
+
+        // The seconds heard while the accounts were opening count too.
+        clock.advance(20_000)
+        reporter.onTick(positionMs = 30_000, playbackRate = 1f)
+        advanceUntilIdle()
+        coVerify(exactly = 1) { otherApi.scrobble("s2", true, nextStartedAt) }
+    }
+
+    @Test
+    fun `a play that also stops before the accounts are open is submitted and cleared from now playing`() = runTest {
+        val reporter = reporterWithClosedAccounts()
+        val startedAt = clock.wall
+        reporter.onTrackChanged(song("s1"), durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        clock.advance(31_000)
+        reporter.onPlaybackStopped(positionMs = 31_000, playbackRate = 1f)
+
+        advanceUntilIdle()
+
+        coVerify(exactly = 1) { api.scrobble("s1", true, startedAt) }
+        coVerify(exactly = 1) { api.reportNowPlaying("s1", 31_000, NavidromePlaybackReporter.STATE_STOPPED, 1f, true) }
+    }
+
+    @Test
+    fun `playing local songs without an account leaves the accounts closed`(@TempDir tempDir: File) = runTest {
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        val presence = NavidromeAccountPresence { File(tempDir, "has_accounts") }.apply { update(false) }
+        var opened = false
+        val loader = accountsLoader(scope, presence) {
+            opened = true
+            accounts
+        }
+        val reporter = NavidromePlaybackReporter(loader, queue, clock, scope)
+
+        reporter.onTrackChanged(null, durationMs = 60_000, positionMs = 0, isPlaying = true, playbackRate = 1f)
+        reporter.onPlayingChanged(isPlaying = true, positionMs = 0, playbackRate = 1f)
+        reporter.onPlaybackStopped(positionMs = 60_000, playbackRate = 1f)
+
+        assertThat(opened).isFalse()
+    }
 
     @Test
     fun `a play counts once half the track was listened to`() = runTest {

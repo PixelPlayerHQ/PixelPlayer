@@ -13,6 +13,7 @@ import com.lostf1sh.pixelplayeross.data.preferences.MixPreferences
 import com.lostf1sh.pixelplayeross.data.preferences.UserPreferencesRepository
 import com.lostf1sh.pixelplayeross.data.repository.MusicRepository
 import com.lostf1sh.pixelplayeross.utils.GenreParser
+import dagger.Lazy
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -42,7 +43,7 @@ data class KeepPlayingPick(val song: Song, val reasons: List<MixReason>)
 class KeepPlayingEngine @Inject constructor(
     private val musicRepository: MusicRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val navidromeAccounts: NavidromeAccounts,
+    private val navidromeAccounts: Lazy<NavidromeAccounts>,
     private val subsonicRadioSource: SubsonicRadioSource,
     private val nlpPlaylistGenerator: NlpPlaylistGenerator,
     private val dailyMixManager: DailyMixManager,
@@ -104,7 +105,7 @@ class KeepPlayingEngine @Inject constructor(
         }
     }
 
-    /** Library songs the server suggests after [anchor], in the server's order. */
+    /** Library songs the server suggests after [anchor], in the server's order. Runs on the IO dispatcher. */
     private suspend fun fromSubsonic(
         anchor: Song,
         library: List<Song>,
@@ -115,12 +116,13 @@ class KeepPlayingEngine @Inject constructor(
         val anchorRef = NavidromeSongUri.parse(anchor.contentUriString) ?: return emptyList()
         val navidromeId = anchorRef.songId
         // The server of the anchor's account suggests songs; only that account's songs can match.
-        val repository = navidromeAccounts.forSong(anchorRef) ?: return emptyList()
+        val accounts = navidromeAccounts.get()
+        val repository = accounts.forSong(anchorRef) ?: return emptyList()
         // Songs outside the selected music folders are not in the library and are skipped.
         val byNavidromeId = HashMap<String, Song>()
         for (song in library) {
             val ref = NavidromeSongUri.parse(song.contentUriString) ?: continue
-            if (navidromeAccounts.accountIdOf(ref) == repository.accountId) byNavidromeId[ref.songId] = song
+            if (accounts.accountIdOf(ref) == repository.accountId) byNavidromeId[ref.songId] = song
         }
         val entity = repository.cachedSong(navidromeId)
         val seed = SubsonicRadioSeed(

@@ -5,7 +5,7 @@ import com.lostf1sh.pixelplayeross.data.database.MusicDao
 import com.lostf1sh.pixelplayeross.data.database.toSong
 import com.lostf1sh.pixelplayeross.data.model.Song
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountKey
-import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccounts
+import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeAccountsLoader
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongRef
 import com.lostf1sh.pixelplayeross.data.navidrome.NavidromeSongUri
 import com.lostf1sh.pixelplayeross.data.navidrome.toSong
@@ -19,7 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -48,6 +50,23 @@ data class PlayQueueSnapshot(
     }
 }
 
+/**
+ * The player's queue as read on its thread, all server songs. The accounts its songs belong to
+ * are looked up later, in the background: they may still be opening when the queue is read.
+ */
+internal class CapturedPlayQueue(
+    private val songs: List<NavidromeSongRef>,
+    private val currentIndex: Int,
+    private val positionMs: Long
+) {
+    /** The queue to save, or null unless every song belongs to one account ([accountOf]). */
+    fun toSnapshot(accountOf: (NavidromeSongRef) -> String?): PlayQueueSnapshot? {
+        val accountId = accountOf(songs.firstOrNull() ?: return null) ?: return null
+        if (songs.any { accountOf(it) != accountId }) return null
+        return playQueueSnapshot(songs.map { it.songId }, currentIndex, positionMs, accountId = accountId)
+    }
+}
+
 /** A queue loaded from the server, ready to play. */
 data class NavidromeServerPlayQueue(
     val songs: List<Song>,
@@ -68,7 +87,7 @@ data class NavidromeServerPlayQueue(
  */
 @Singleton
 class NavidromePlayQueueSync @Inject constructor(
-    private val accounts: NavidromeAccounts,
+    private val accountsLoader: NavidromeAccountsLoader,
     private val musicDao: MusicDao,
     private val userPreferencesRepository: UserPreferencesRepository,
     @AppScope private val appScope: CoroutineScope
@@ -78,7 +97,8 @@ class NavidromePlayQueueSync @Inject constructor(
     private var scheduler: PlayQueueSaveScheduler? = null
 
     /** Whether a server is connected, so its queue can be loaded. */
-    val isAvailable: StateFlow<Boolean> = accounts.hasEnabledAccountFlow
+    val isAvailable: StateFlow<Boolean> = accountsLoader.observe(false) { it.hasEnabledAccountFlow }
+        .stateIn(appScope, SharingStarted.Eagerly, false)
 
     val isSaveEnabledFlow: Flow<Boolean> = userPreferencesRepository.navidromeSyncPlayQueueFlow
 
@@ -90,16 +110,22 @@ class NavidromePlayQueueSync @Inject constructor(
         userPreferencesRepository.setNavidromeSyncPlayQueue(enabled)
     }
 
-    /** Starts following [engine]'s queue; MusicService calls this on the main thread. */
+    /**
+     * Starts following [engine]'s queue; MusicService calls this on the main thread when it starts.
+     * That is also when the accounts begin to open in the background.
+     */
     fun attach(serviceScope: CoroutineScope, engine: DualPlayerEngine) {
+        accountsLoader.start()
         scheduler?.cancel()
         scheduler = PlayQueueSaveScheduler(
             scope = serviceScope,
             saveScope = appScope,
             debounceMs = SAVE_DEBOUNCE_MS,
             periodMs = SAVE_PERIOD_MS,
-            capture = {
-                if (saveEnabled) engine.captureServerPlayQueue { ref -> accounts.accountIdOf(ref) } else null
+            capture = { if (saveEnabled) engine.captureServerPlayQueue() else null },
+            resolve = { captured ->
+                val accounts = accountsLoader.await()
+                captured.toSnapshot(accounts::accountIdOf)
             },
             save = ::save
         )
@@ -124,7 +150,7 @@ class NavidromePlayQueueSync @Inject constructor(
     }
 
     private suspend fun save(snapshot: PlayQueueSnapshot): Boolean {
-        val repository = accounts.get(snapshot.accountId)?.takeIf { it.isLoggedIn } ?: return false
+        val repository = accountsLoader.await().get(snapshot.accountId)?.takeIf { it.isLoggedIn } ?: return false
         return repository.api.savePlayQueueState(snapshot.songIds, snapshot.currentIndex, snapshot.positionMs)
             .onFailure { Timber.w(it, "NavidromePlayQueue: saving the queue failed") }
             .isSuccess
@@ -135,6 +161,7 @@ class NavidromePlayQueueSync @Inject constructor(
      * the library has them. Null when no server has a queue; fails only when every server failed.
      */
     suspend fun loadServerQueue(): Result<NavidromeServerPlayQueue?> {
+        val accounts = accountsLoader.await()
         val repositories = accounts.enabledRepositories.value
         if (repositories.isEmpty()) return Result.failure(IllegalStateException("Not logged in"))
         var firstError: Throwable? = null
@@ -235,35 +262,27 @@ fun MediaItem.navidromeSongRef(): NavidromeSongRef? {
 /** The server song id of [this] media item, or null for any other source. */
 fun MediaItem.navidromeSongId(): String? = navidromeSongRef()?.songId
 
-/**
- * The whole queue (not the crossfade window) when every entry is a song of one account; null
- * otherwise. Main thread.
- */
-private fun DualPlayerEngine.captureServerPlayQueue(accountOf: (NavidromeSongRef) -> String?): PlayQueueSnapshot? {
+/** The whole queue (not the crossfade window) when every entry is a server song; null otherwise. Main thread. */
+private fun DualPlayerEngine.captureServerPlayQueue(): CapturedPlayQueue? {
     val player = masterPlayer
     val windowed = isUsingWindowedQueue()
     val fullQueue = if (windowed) getFullQueue() else null
     val count = fullQueue?.size ?: player.mediaItemCount
     if (count == 0) return null
-    val ids = ArrayList<String>(count)
-    var accountId: String? = null
+    val songs = ArrayList<NavidromeSongRef>(count)
     for (index in 0 until count) {
         val item = fullQueue?.get(index) ?: player.getMediaItemAt(index)
-        val ref = item.navidromeSongRef() ?: return null
-        val itemAccount = accountOf(ref) ?: return null
-        if (accountId != null && itemAccount != accountId) return null
-        accountId = itemAccount
-        ids += ref.songId
+        songs += item.navidromeSongRef() ?: return null
     }
     val current = if (windowed) getCurrentAbsoluteIndex() else player.currentMediaItemIndex
-    return playQueueSnapshot(ids, current, player.currentPosition, accountId = accountId ?: return null)
+    return CapturedPlayQueue(songs, current, player.currentPosition)
 }
 
 /**
  * Debounces queue saves: [requestSave] waits [debounceMs] for more changes, and while playing a
- * save runs every [periodMs]. [capture] runs in [scope] (the player's thread); saves run one at
- * a time in [saveScope], so a newer request doesn't cancel a request already sent, and a queue
- * the server already has isn't sent again.
+ * save runs every [periodMs]. [capture] runs in [scope] (the player's thread); [resolve] and [save]
+ * run one at a time in [saveScope], so a newer request doesn't cancel a request already sent, and
+ * a queue the server already has isn't sent again.
  *
  * Nothing is saved until playback starts: the queue restored at start-up would otherwise
  * overwrite a newer one another device saved, before the user can continue from it.
@@ -273,7 +292,8 @@ internal class PlayQueueSaveScheduler(
     private val saveScope: CoroutineScope,
     private val debounceMs: Long,
     private val periodMs: Long,
-    private val capture: () -> PlayQueueSnapshot?,
+    private val capture: () -> CapturedPlayQueue?,
+    private val resolve: suspend (CapturedPlayQueue) -> PlayQueueSnapshot?,
     private val save: suspend (PlayQueueSnapshot) -> Boolean
 ) {
     private var debounceJob: Job? = null
@@ -319,9 +339,10 @@ internal class PlayQueueSaveScheduler(
 
     private fun captureAndSave() {
         if (!hasPlayed) return
-        val snapshot = capture() ?: return
+        val captured = capture() ?: return
         saveScope.launch {
             saveMutex.withLock {
+                val snapshot = resolve(captured) ?: return@withLock
                 if (snapshot.isSameAs(lastSaved)) return@withLock
                 if (save(snapshot)) lastSaved = snapshot
             }

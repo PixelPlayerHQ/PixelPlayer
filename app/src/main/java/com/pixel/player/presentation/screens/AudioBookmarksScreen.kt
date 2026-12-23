@@ -480,13 +480,14 @@ fun AudioBookmarkFolderScreen(
     }
     val isSelecting = selection.isNotEmpty()
     var confirmDeleteSelection by remember { mutableStateOf(false) }
-    BackHandler(enabled = isSelecting) { selectedIds = emptySet() }
 
     ScreenWrapper(
         navController = navController,
         playerViewModel = playerViewModel,
         animatedVisibilityScope = animatedVisibilityScope
     ) {
+        BackHandler(enabled = isSelecting) { selectedIds = emptySet() }
+
         val topBarState = rememberBookmarksCollapsibleTopBarState(maxTopBarHeight = 300.dp)
         val density = LocalDensity.current
         val configuration = LocalConfiguration.current

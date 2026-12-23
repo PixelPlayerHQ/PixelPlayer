@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Motiv přehrávače, obal a informace o souboru</string>
     <string name="now_playing_settings_group_style">Styl</string>
     <string name="now_playing_settings_group_artwork">Obal a informace</string>
+    <string name="setting_player_cover_background_title">Rozmazaný obal na pozadí</string>
+    <string name="setting_player_cover_background_subtitle">Za přehrávačem se místo jednolité barvy zobrazí rozmazaný obal skladby.</string>
+    <string name="setting_player_cover_background_blur_off">Efekty rozmazání jsou vypnuté. Zapněte je v části %1$s.</string>
     <string name="blur_settings_title">Nastavení rozostření</string>
     <string name="blur_settings_subtitle">Přizpůsobte efekty rozostření v celé aplikaci</string>
     <string name="blur_settings_use_blur_effects">Používat efekty rozostření</string>

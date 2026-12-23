@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">播放器主题、专辑封面与文件信息</string>
     <string name="now_playing_settings_group_style">样式</string>
     <string name="now_playing_settings_group_artwork">专辑封面与信息</string>
+    <string name="setting_player_cover_background_title">模糊封面背景</string>
+    <string name="setting_player_cover_background_subtitle">在播放器后方显示模糊处理的歌曲封面，而不是纯色。</string>
+    <string name="setting_player_cover_background_blur_off">模糊效果已关闭。请在“%1$s”中开启。</string>
     <string name="blur_settings_title">模糊设置</string>
     <string name="blur_settings_subtitle">自定义应用各处的模糊效果</string>
     <string name="blur_settings_use_blur_effects">使用模糊效果</string>

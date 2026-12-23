@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Tema pemutar, sampul album, dan info file</string>
     <string name="now_playing_settings_group_style">Gaya</string>
     <string name="now_playing_settings_group_artwork">Sampul album &amp; info</string>
+    <string name="setting_player_cover_background_title">Latar belakang sampul buram</string>
+    <string name="setting_player_cover_background_subtitle">Tampilkan sampul lagu yang diburamkan di belakang pemutar, bukan warna polos.</string>
+    <string name="setting_player_cover_background_blur_off">Efek buram nonaktif. Aktifkan di %1$s.</string>
     <string name="blur_settings_title">Pengaturan blur</string>
     <string name="blur_settings_subtitle">Sesuaikan efek blur di seluruh aplikasi</string>
     <string name="blur_settings_use_blur_effects">Gunakan efek blur</string>

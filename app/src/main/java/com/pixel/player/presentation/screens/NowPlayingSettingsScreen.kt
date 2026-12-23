@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Style
 import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Tune
@@ -138,6 +139,24 @@ fun NowPlayingSettingsScreen(
                                 Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             },
                             onClick = { navController.navigateSafely(Screen.PaletteStyle.createRoute()) }
+                        )
+                        SwitchSettingItem(
+                            title = stringResource(R.string.setting_player_cover_background_title),
+                            subtitle = if (uiState.blurPreferences.blurEnabled) {
+                                stringResource(R.string.setting_player_cover_background_subtitle)
+                            } else {
+                                stringResource(
+                                    R.string.setting_player_cover_background_blur_off,
+                                    stringResource(R.string.blur_settings_title)
+                                )
+                            },
+                            checked = uiState.blurPreferences.playerCoverBackground,
+                            onCheckedChange = settingsViewModel::setPlayerCoverBackground,
+                            enabled = uiState.blurPreferences.blurEnabled,
+                            leadingIcon = {
+                                Icon(Icons.Rounded.BlurOn, null, tint = MaterialTheme.colorScheme.secondary)
+                            },
+                            modifier = Modifier.settingHighlight("item_appearance_player_cover_background", highlightKey)
                         )
                         ThemeSelectorItem(
                             label = stringResource(R.string.seekbar_style_label),

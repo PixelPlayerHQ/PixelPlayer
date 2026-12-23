@@ -4,6 +4,9 @@
     <string name="now_playing_settings_entry_subtitle">Player theme, album art and file info</string>
     <string name="now_playing_settings_group_style">Style</string>
     <string name="now_playing_settings_group_artwork">Album art &amp; info</string>
+    <string name="setting_player_cover_background_title">Blurred cover background</string>
+    <string name="setting_player_cover_background_subtitle">Show the song\'s cover, blurred, behind the player instead of a plain color.</string>
+    <string name="setting_player_cover_background_blur_off">Blur effects are off. Turn them on in %1$s.</string>
 
     <!-- Blur settings -->
     <string name="blur_settings_title">Blur Settings</string>

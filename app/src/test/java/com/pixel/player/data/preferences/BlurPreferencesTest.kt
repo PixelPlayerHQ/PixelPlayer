@@ -20,6 +20,7 @@ class BlurPreferencesTest {
         assertThat(blur).isEqualTo(BlurPreferences())
         assertThat(blur.playerExpansionBlurActive).isTrue()
         assertThat(blur.navigationBlurActive).isFalse()
+        assertThat(blur.playerCoverBackgroundActive).isFalse()
     }
 
     @Test
@@ -29,13 +30,16 @@ class BlurPreferencesTest {
                 booleanPreferencesKey("disable_blur_all_over") to true,
                 booleanPreferencesKey("player_expansion_blur") to true,
                 booleanPreferencesKey("navigation_blur_enabled") to true,
+                booleanPreferencesKey("player_cover_background") to true,
             )
         )
 
         assertThat(blur.blurEnabled).isFalse()
         assertThat(blur.playerExpansionBlur).isTrue()
         assertThat(blur.navigationBlur).isTrue()
+        assertThat(blur.playerCoverBackground).isTrue()
         assertThat(blur.playerExpansionBlurActive).isFalse()
+        assertThat(blur.playerCoverBackgroundActive).isFalse()
         assertThat(blur.navigationBlurActive).isFalse()
     }
 
@@ -53,15 +57,22 @@ class BlurPreferencesTest {
             themeRepository.setBlurEnabled(false)
             themeRepository.setPlayerExpansionBlur(false)
             themeRepository.setNavigationBlur(true)
+            themeRepository.setPlayerCoverBackground(true)
 
             assertThat(themeRepository.blurPreferencesFlow.first()).isEqualTo(
-                BlurPreferences(blurEnabled = false, playerExpansionBlur = false, navigationBlur = true)
+                BlurPreferences(
+                    blurEnabled = false,
+                    playerExpansionBlur = false,
+                    navigationBlur = true,
+                    playerCoverBackground = true
+                )
             )
             val backedUp = userRepository.exportPreferencesForBackup().associate { it.key to it.booleanValue }
             assertThat(backedUp).containsAtLeast(
                 "disable_blur_all_over", true,
                 "player_expansion_blur", false,
                 "navigation_blur_enabled", true,
+                "player_cover_background", true,
             )
         } finally {
             tempDir.toFile().deleteRecursively()

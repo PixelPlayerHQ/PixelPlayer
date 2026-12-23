@@ -843,6 +843,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { themePreferencesRepository.setNavigationBlur(enabled) }
     }
 
+    fun setPlayerCoverBackground(enabled: Boolean) {
+        viewModelScope.launch { themePreferencesRepository.setPlayerCoverBackground(enabled) }
+    }
+
     fun setAlbumArtPaletteStyle(style: AlbumArtPaletteStyle) {
         viewModelScope.launch {
             themePreferencesRepository.setAlbumArtPaletteStyle(style)

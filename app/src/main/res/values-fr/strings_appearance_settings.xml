@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Thème du lecteur, pochette et infos du fichier</string>
     <string name="now_playing_settings_group_style">Style</string>
     <string name="now_playing_settings_group_artwork">Pochette et infos</string>
+    <string name="setting_player_cover_background_title">Pochette floutée en arrière-plan</string>
+    <string name="setting_player_cover_background_subtitle">Affiche la pochette du titre, floutée, derrière le lecteur à la place d\'une couleur unie.</string>
+    <string name="setting_player_cover_background_blur_off">Les effets de flou sont désactivés. Activez-les dans %1$s.</string>
     <string name="blur_settings_title">Paramètres du flou</string>
     <string name="blur_settings_subtitle">Personnalisez les effets de flou dans toute l\'application</string>
     <string name="blur_settings_use_blur_effects">Utiliser les effets de flou</string>

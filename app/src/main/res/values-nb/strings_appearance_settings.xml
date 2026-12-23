@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Spillertema, albumkunst og filinformasjon</string>
     <string name="now_playing_settings_group_style">Stil</string>
     <string name="now_playing_settings_group_artwork">Albumkunst og info</string>
+    <string name="setting_player_cover_background_title">Uskarpt omslag som bakgrunn</string>
+    <string name="setting_player_cover_background_subtitle">Viser låtens omslag, gjort uskarpt, bak spilleren i stedet for en ensfarget flate.</string>
+    <string name="setting_player_cover_background_blur_off">Uskarphetseffekter er av. Slå dem på i %1$s.</string>
     <string name="blur_settings_title">Uskarphetsinnstillinger</string>
     <string name="blur_settings_subtitle">Tilpass uskarphetseffekter i hele appen</string>
     <string name="blur_settings_use_blur_effects">Bruk uskarphetseffekter</string>

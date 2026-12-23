@@ -5,6 +5,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 ## [Unreleased]
 
 ### Added
+- "Blurred cover background" (Settings › Appearance › Now Playing, off by default) shows the song's cover, blurred, behind the full player. Its brightness follows the player's theme, so text stays readable on any cover.
 - Android Auto: browse Recently played, Liked Songs, playlists, albums, artists and songs (including Navidrome/Subsonic and Jellyfin), search, and "play …" voice requests. Only Android Auto, car media hosts and system controls can browse the library; other apps keep standard playback controls. See the README for setup on GrapheneOS and other devices where PixelPlayer isn't installed from Google Play.
 - The system media resume card and a headset Play button pick up your last queue after the app was closed.
 - Playlists can have their own equalizer preset: open the playlist's options and choose "Equalizer preset". It plays while the playlist does, and your own equalizer comes back afterwards. The equalizer screen shows when a playlist preset is active and can switch back to your settings.

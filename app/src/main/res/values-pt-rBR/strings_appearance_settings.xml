@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Tema do reprodutor, capa do álbum e informações do arquivo</string>
     <string name="now_playing_settings_group_style">Estilo</string>
     <string name="now_playing_settings_group_artwork">Capa do álbum e informações</string>
+    <string name="setting_player_cover_background_title">Capa desfocada como fundo</string>
+    <string name="setting_player_cover_background_subtitle">Mostra a capa da música desfocada atrás do player em vez de uma cor lisa.</string>
+    <string name="setting_player_cover_background_blur_off">Os efeitos de desfoque estão desativados. Ative-os em %1$s.</string>
     <string name="blur_settings_title">Configurações de desfoque</string>
     <string name="blur_settings_subtitle">Personalize os efeitos de desfoque em todo o aplicativo</string>
     <string name="blur_settings_use_blur_effects">Usar efeitos de desfoque</string>

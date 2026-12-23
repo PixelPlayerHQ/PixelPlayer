@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Tema del reproductor, portada e información del archivo</string>
     <string name="now_playing_settings_group_style">Estilo</string>
     <string name="now_playing_settings_group_artwork">Portada e información</string>
+    <string name="setting_player_cover_background_title">Fondo con la portada desenfocada</string>
+    <string name="setting_player_cover_background_subtitle">Muestra la portada de la canción desenfocada detrás del reproductor en lugar de un color liso.</string>
+    <string name="setting_player_cover_background_blur_off">Los efectos de desenfoque están desactivados. Actívalos en %1$s.</string>
     <string name="blur_settings_title">Ajustes de desenfoque</string>
     <string name="blur_settings_subtitle">Personaliza los efectos de desenfoque en toda la app</string>
     <string name="blur_settings_use_blur_effects">Usar efectos de desenfoque</string>

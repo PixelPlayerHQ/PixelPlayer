@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">سمة المشغل وغلاف الألبوم ومعلومات الملف</string>
     <string name="now_playing_settings_group_style">النمط</string>
     <string name="now_playing_settings_group_artwork">غلاف الألبوم والمعلومات</string>
+    <string name="setting_player_cover_background_title">خلفية الغلاف المموّهة</string>
+    <string name="setting_player_cover_background_subtitle">عرض غلاف الأغنية مموّهاً خلف المشغل بدلاً من لون سادة.</string>
+    <string name="setting_player_cover_background_blur_off">تأثيرات التمويه متوقفة. شغّلها من %1$s.</string>
     <string name="blur_settings_title">إعدادات التمويه</string>
     <string name="blur_settings_subtitle">تخصيص تأثيرات التمويه في جميع أنحاء التطبيق</string>
     <string name="blur_settings_use_blur_effects">استخدام تأثيرات التمويه</string>

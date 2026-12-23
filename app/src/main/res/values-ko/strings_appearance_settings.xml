@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">플레이어 테마, 앨범 아트 및 파일 정보</string>
     <string name="now_playing_settings_group_style">스타일</string>
     <string name="now_playing_settings_group_artwork">앨범 아트 및 정보</string>
+    <string name="setting_player_cover_background_title">흐린 커버 배경</string>
+    <string name="setting_player_cover_background_subtitle">플레이어 뒤에 단색 대신 흐리게 처리한 곡 커버를 표시합니다.</string>
+    <string name="setting_player_cover_background_blur_off">흐림 효과가 꺼져 있습니다. %1$s에서 켜세요.</string>
     <string name="blur_settings_title">블러 설정</string>
     <string name="blur_settings_subtitle">앱 전체의 블러 효과를 사용자 지정합니다</string>
     <string name="blur_settings_use_blur_effects">블러 효과 사용</string>

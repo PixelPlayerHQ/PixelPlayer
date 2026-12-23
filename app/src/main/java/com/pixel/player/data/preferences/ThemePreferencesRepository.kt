@@ -71,6 +71,10 @@ class ThemePreferencesRepository @Inject constructor(
         preferences[BlurPreferences.NAVIGATION_BLUR_ENABLED] = enabled
     }
 
+    suspend fun setPlayerCoverBackground(enabled: Boolean) = dataStore.edit { preferences ->
+        preferences[BlurPreferences.PLAYER_COVER_BACKGROUND] = enabled
+    }
+
     suspend fun setPlayerThemePreference(themeMode: String) =
         dataStore.edit { preferences ->
             preferences[Keys.PLAYER_THEME_PREFERENCE] = themeMode

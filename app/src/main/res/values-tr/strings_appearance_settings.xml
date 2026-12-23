@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Oynatıcı teması, albüm kapağı ve dosya bilgisi</string>
     <string name="now_playing_settings_group_style">Stil</string>
     <string name="now_playing_settings_group_artwork">Albüm kapağı ve bilgi</string>
+    <string name="setting_player_cover_background_title">Bulanık kapak arka planı</string>
+    <string name="setting_player_cover_background_subtitle">Oynatıcının arkasında düz renk yerine şarkının bulanıklaştırılmış kapağını gösterir.</string>
+    <string name="setting_player_cover_background_blur_off">Bulanıklık efektleri kapalı. %1$s bölümünden açabilirsiniz.</string>
     <string name="blur_settings_title">Bulanıklık Ayarları</string>
     <string name="blur_settings_subtitle">Uygulamadaki bulanıklık efektlerini özelleştirin</string>
     <string name="blur_settings_use_blur_effects">Bulanıklık efektlerini kullan</string>

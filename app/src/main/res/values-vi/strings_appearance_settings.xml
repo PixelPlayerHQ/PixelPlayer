@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Giao diện trình phát, ảnh bìa album và thông tin tệp</string>
     <string name="now_playing_settings_group_style">Kiểu hiển thị</string>
     <string name="now_playing_settings_group_artwork">Ảnh bìa &amp; thông tin</string>
+    <string name="setting_player_cover_background_title">Nền ảnh bìa làm mờ</string>
+    <string name="setting_player_cover_background_subtitle">Hiển thị ảnh bìa bài hát được làm mờ phía sau trình phát thay cho màu trơn.</string>
+    <string name="setting_player_cover_background_blur_off">Hiệu ứng làm mờ đang tắt. Hãy bật trong %1$s.</string>
     <string name="blur_settings_title">Cài đặt làm mờ</string>
     <string name="blur_settings_subtitle">Tùy chỉnh hiệu ứng làm mờ trong toàn ứng dụng</string>
     <string name="blur_settings_use_blur_effects">Dùng hiệu ứng làm mờ</string>

@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Тема плеера, обложки и сведения о файле</string>
     <string name="now_playing_settings_group_style">Стиль</string>
     <string name="now_playing_settings_group_artwork">Обложки и сведения</string>
+    <string name="setting_player_cover_background_title">Размытая обложка на фоне</string>
+    <string name="setting_player_cover_background_subtitle">Показывать за плеером размытую обложку трека вместо однотонного цвета.</string>
+    <string name="setting_player_cover_background_blur_off">Эффекты размытия выключены. Включите их в разделе «%1$s».</string>
     <string name="blur_settings_title">Настройки размытия</string>
     <string name="blur_settings_subtitle">Настройте эффекты размытия во всём приложении</string>
     <string name="blur_settings_use_blur_effects">Использовать эффекты размытия</string>

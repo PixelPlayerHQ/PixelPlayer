@@ -37,7 +37,9 @@ internal data class SheetThemeState(
     val miniPlayerScheme: ColorScheme,
     val isPreparingPlayback: Boolean,
     val miniAppearProgress: Animatable<Float, AnimationVector1D>,
-    val playerAreaBackground: Color
+    val playerAreaBackground: Color,
+    /** What [playerAreaBackground] is animating to. */
+    val targetPlayerAreaBackground: Color
 )
 
 internal fun resolvePlayerSheetTargetScheme(
@@ -152,7 +154,8 @@ internal fun rememberSheetThemeState(
         miniPlayerScheme = miniPlayerScheme,
         isPreparingPlayback = isPreparingPlayback,
         miniAppearProgress = miniAppearProgress,
-        playerAreaBackground = playerAreaBackground
+        playerAreaBackground = playerAreaBackground,
+        targetPlayerAreaBackground = rawAlbumColorScheme.primaryContainer
     )
 }
 

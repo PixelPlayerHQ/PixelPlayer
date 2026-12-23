@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Player-Design, Cover und Dateiinfos</string>
     <string name="now_playing_settings_group_style">Stil</string>
     <string name="now_playing_settings_group_artwork">Cover &amp; Infos</string>
+    <string name="setting_player_cover_background_title">Unscharfes Cover als Hintergrund</string>
+    <string name="setting_player_cover_background_subtitle">Zeigt hinter dem Player das unscharfe Cover des Songs statt einer einfarbigen Fläche.</string>
+    <string name="setting_player_cover_background_blur_off">Unschärfe-Effekte sind ausgeschaltet. Schalte sie unter „%1$s“ ein.</string>
     <string name="blur_settings_title">Unschärfe-Einstellungen</string>
     <string name="blur_settings_subtitle">Unschärfe-Effekte in der ganzen App anpassen</string>
     <string name="blur_settings_use_blur_effects">Unschärfe-Effekte verwenden</string>

@@ -3,6 +3,9 @@
     <string name="now_playing_settings_entry_subtitle">Tema del lettore, copertina e info file</string>
     <string name="now_playing_settings_group_style">Stile</string>
     <string name="now_playing_settings_group_artwork">Copertina e info</string>
+    <string name="setting_player_cover_background_title">Copertina sfocata come sfondo</string>
+    <string name="setting_player_cover_background_subtitle">Mostra la copertina del brano sfocata dietro il lettore al posto di un colore uniforme.</string>
+    <string name="setting_player_cover_background_blur_off">Gli effetti di sfocatura sono disattivati. Attivali in %1$s.</string>
     <string name="blur_settings_title">Impostazioni sfocatura</string>
     <string name="blur_settings_subtitle">Personalizza gli effetti sfocatura nell\'app</string>
     <string name="blur_settings_use_blur_effects">Usa effetti sfocatura</string>

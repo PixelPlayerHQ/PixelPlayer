@@ -65,6 +65,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.sanitizeNavBarCornerRadius
+import com.pixel.player.presentation.components.player.rememberPlayerCoverBackdrop
 import com.pixel.player.presentation.components.scoped.PlayerAlbumNavigationEffect
 import com.pixel.player.presentation.components.scoped.PlayerArtistNavigationEffect
 import com.pixel.player.presentation.components.scoped.PlayerSheetPredictiveBackHandler
@@ -587,6 +588,15 @@ fun UnifiedPlayerSheetV2(
     val isPreparingPlayback = sheetThemeState.isPreparingPlayback
     val miniAppearProgress = sheetThemeState.miniAppearProgress
     val playerAreaBackground = sheetThemeState.playerAreaBackground
+    val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
+    val coverBackdrop = if (blurPreferences.playerCoverBackgroundActive) {
+        rememberPlayerCoverBackdrop(
+            artworkUri = currentSong?.albumArtUriString,
+            containerColor = sheetThemeState.targetPlayerAreaBackground
+        )
+    } else {
+        null
+    }
     val isDragging = sheetBackAndDragState.isDragging
     val visualCardShadowElevationState = remember(showQueueSheet, miniAppearProgress, isDragging) {
         derivedStateOf {
@@ -782,6 +792,7 @@ fun UnifiedPlayerSheetV2(
                                 isPreparingPlayback = isPreparingPlayback,
                                 playerContentExpansionFraction = playerContentExpansionFraction,
                                 albumColorScheme = albumColorScheme,
+                                coverBackdrop = coverBackdrop,
                                 bottomSheetOpenFractionProvider = queueVisualOpenFractionProvider,
                                 isQueueOccludingPlayer = isQueueOccludingPlayer,
                                 fullPlayerVisualState = fullPlayerVisualState,

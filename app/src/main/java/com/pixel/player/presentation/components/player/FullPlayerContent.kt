@@ -29,7 +29,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
-import androidx.compose.material3.ripple
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.aspectRatio
@@ -118,9 +117,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.presentation.viewmodel.AudioBookmarksViewModel
@@ -1954,21 +1950,7 @@ private fun PlayerProgressBarSection(
         kotlin.math.abs(reportedDuration - hintDuration) <= 1500L -> reportedDuration
         else -> minOf(reportedDuration, hintDuration)
     }
-    val audioMetaLabel = remember(showAudioFileInfo, audioQualityInfo) {
-        if (showAudioFileInfo) audioQualityInfo.chipLabel() else null
-    }
-    val isHiRes = audioQualityInfo.tier == AudioQualityTier.HI_RES_LOSSLESS
-    var displayAudioMetaLabel by remember(songId) { mutableStateOf<String?>(null) }
-    LaunchedEffect(songId, audioMetaLabel, showAudioFileInfo) {
-        if (!showAudioFileInfo) {
-            displayAudioMetaLabel = null
-        } else if (!audioMetaLabel.isNullOrBlank()) {
-            displayAudioMetaLabel = audioMetaLabel
-        } else {
-            kotlinx.coroutines.delay(500)
-            displayAudioMetaLabel = null
-        }
-    }
+    val shownAudioQuality = rememberSettledAudioQuality(audioQualityInfo, enabled = showAudioFileInfo)
     val durationForCalc = displayDurationValue.coerceAtLeast(1L)
     
     val (smoothProgressState, _) = rememberSmoothProgress(
@@ -2059,7 +2041,7 @@ private fun PlayerProgressBarSection(
                  ProgressPlaceholder(
                      color = placeholderColor,
                      onColor = placeholderOnColor,
-                     showAudioMetaChip = showAudioFileInfo && !displayAudioMetaLabel.isNullOrBlank()
+                     showAudioMetaChip = shownAudioQuality != null
                  )
              }
         }
@@ -2103,9 +2085,8 @@ private fun PlayerProgressBarSection(
                     duration = displayDurationValue,
                     isVisible = isVisible,
                     textColor = timeTextColor,
-                    audioMetaLabel = displayAudioMetaLabel,
-                    isHiRes = isHiRes,
-                    onAudioMetaClick = onAudioInfoClick,
+                    audioQuality = shownAudioQuality,
+                    onAudioQualityClick = onAudioInfoClick,
                     reserveChipTouchArea = showAudioFileInfo,
                     horizontalTrackInset = progressSectionHorizontalInset
                 )
@@ -2166,9 +2147,8 @@ private fun EfficientTimeLabels(
     duration: Long,
     isVisible: Boolean,
     textColor: Color,
-    audioMetaLabel: String?,
-    isHiRes: Boolean,
-    onAudioMetaClick: () -> Unit,
+    audioQuality: AudioQualityInfo?,
+    onAudioQualityClick: () -> Unit,
     reserveChipTouchArea: Boolean,
     horizontalTrackInset: Dp
 ) {
@@ -2191,7 +2171,7 @@ private fun EfficientTimeLabels(
             .padding(horizontal = horizontalTrackInset)
             // The chip's 48 dp touch area hangs below it; reserving it whenever file info is on
             // keeps the layout still while a song's label loads.
-            .then(if (reserveChipTouchArea) Modifier.heightIn(min = ChipTouchTargetHeight) else Modifier)
+            .then(if (reserveChipTouchArea) Modifier.heightIn(min = AudioQualityChipTouchHeight) else Modifier)
     ) {
         // Match the always-LTR seek bar: elapsed under its start, duration under its end.
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -2217,62 +2197,17 @@ private fun EfficientTimeLabels(
             }
         }
 
-        if (!audioMetaLabel.isNullOrBlank()) {
-            val chipDescription = stringResource(R.string.player_audio_quality_chip_cd, audioMetaLabel)
-            val chipContentColor = textColor.copy(alpha = 0.96f)
-            val chipInteraction = remember { MutableInteractionSource() }
-            // The touch target is 48 dp tall and level with the timestamps at its top, so the
-            // pill keeps its small size and the timestamps stay on one line with it.
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(horizontal = 58.dp)
-                    .heightIn(min = ChipTouchTargetHeight)
-                    .widthIn(min = ChipTouchTargetHeight)
-                    .clickable(
-                        interactionSource = chipInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = onAudioMetaClick
-                    )
-                    .clearAndSetSemantics { contentDescription = chipDescription },
-                contentAlignment = Alignment.TopCenter
-            ) {
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(textColor.copy(alpha = 0.14f))
-                        .indication(chipInteraction, ripple())
-                        .padding(horizontal = 10.dp, vertical = 3.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (isHiRes) {
-                        Icon(
-                            imageVector = Icons.Rounded.HighQuality,
-                            contentDescription = null,
-                            tint = chipContentColor,
-                            modifier = Modifier
-                                .padding(end = 4.dp)
-                                .size(14.dp)
-                        )
-                    }
-                    Text(
-                        text = audioMetaLabel,
-                        color = chipContentColor,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 11.sp
-                        ),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
+        // Level with the timestamps at its top, so they stay on one line with the pill.
+        AudioQualityChip(
+            quality = audioQuality,
+            contentColor = textColor,
+            onClick = onAudioQualityClick,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(horizontal = 58.dp)
+        )
     }
 }
-
-private val ChipTouchTargetHeight = 48.dp
 
 @Composable
 private fun DelayedContent(

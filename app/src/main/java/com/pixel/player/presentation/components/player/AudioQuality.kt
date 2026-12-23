@@ -31,24 +31,42 @@ data class AudioQualityInfo(
         else -> AudioQualityTier.LOSSLESS
     }
 
+    /** Whether everything the chip shows for this kind of file is known. */
+    val isComplete: Boolean = (sampleRate ?: 0) > 0 && when (tier) {
+        AudioQualityTier.UNKNOWN -> false
+        AudioQualityTier.LOSSY -> (bitrate ?: 0) > 0
+        AudioQualityTier.LOSSLESS, AudioQualityTier.HI_RES_LOSSLESS -> (bitDepth ?: 0) > 0
+    }
+
     /**
      * Compact chip text: "FLAC 24/96" for lossless streams with a known bit depth, otherwise the
      * codec, bitrate and sample rate that are known ("MP3 · 320 kbps · 44.1 kHz").
      * Null when nothing is known.
      */
-    fun chipLabel(): String? {
+    fun chipLabel(): String? =
+        with(chipParts) { codec + detail + rate }.takeIf { it.isNotEmpty() }
+
+    /** [chipLabel] split where songs differ; each part brings its own separator and may be empty. */
+    val chipParts: ChipParts by lazy(LazyThreadSafetyMode.NONE) { buildChipParts() }
+
+    private fun buildChipParts(): ChipParts {
         val rate = sampleRate?.takeIf { it > 0 }
         val depth = bitDepth?.takeIf { it > 0 }
         if (codecLabel != null && codecLabel in LOSSLESS_CODECS && depth != null && rate != null) {
-            return "$codecLabel $depth/${formatKiloHertzNumber(rate)}"
+            return ChipParts(codecLabel, " $depth/${formatKiloHertzNumber(rate)}", "")
         }
-        val parts = buildList {
-            codecLabel?.let(::add)
-            bitrate?.takeIf { it > 0 }?.let { add(formatBitrate(it)) }
-            rate?.let { add(formatSampleRate(it)) }
-        }
-        return parts.takeIf { it.isNotEmpty() }?.joinToString(CHIP_SEPARATOR)
+        val codec = codecLabel.orEmpty()
+        val detail = bitrate?.takeIf { it > 0 }?.let(::formatBitrate).orEmpty()
+        val rateText = rate?.let(::formatSampleRate).orEmpty()
+        return ChipParts(
+            codec = codec,
+            detail = if (codec.isEmpty() || detail.isEmpty()) detail else CHIP_SEPARATOR + detail,
+            rate = if (codec.isEmpty() && detail.isEmpty() || rateText.isEmpty()) rateText else CHIP_SEPARATOR + rateText
+        )
     }
+
+    @Immutable
+    data class ChipParts(val codec: String, val detail: String, val rate: String)
 
     companion object {
         private const val CD_BIT_DEPTH = 16

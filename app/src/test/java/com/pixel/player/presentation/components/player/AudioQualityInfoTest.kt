@@ -81,4 +81,32 @@ class AudioQualityInfoTest {
         assertThat(AudioQualityInfo.formatSampleRate(48_000)).isEqualTo("48 kHz")
         assertThat(AudioQualityInfo.formatSampleRate(22_050)).isEqualTo("22.1 kHz")
     }
+
+    @Test
+    fun `quality is complete once everything the chip shows is known`() {
+        assertThat(info("audio/flac").isComplete).isFalse()
+        assertThat(info("audio/flac", bitrate = 1_026_000, sampleRate = 44_100).isComplete).isFalse()
+        assertThat(info("audio/flac", sampleRate = 44_100, bitDepth = 16).isComplete).isTrue()
+        assertThat(info("audio/mpeg", sampleRate = 44_100).isComplete).isFalse()
+        assertThat(info("audio/mpeg", bitrate = 320_000, sampleRate = 44_100).isComplete).isTrue()
+        assertThat(info(bitrate = 320_000, sampleRate = 44_100).isComplete).isFalse()
+    }
+
+    @Test
+    fun `parts that two songs share are equal`() {
+        val first = info("audio/mpeg", bitrate = 320_000, sampleRate = 44_100).chipParts
+        val second = info("audio/mpeg", bitrate = 256_000, sampleRate = 44_100).chipParts
+
+        assertThat(second.codec).isEqualTo(first.codec)
+        assertThat(second.rate).isEqualTo(first.rate)
+        assertThat(second.detail).isNotEqualTo(first.detail)
+    }
+
+    @Test
+    fun `a label never starts with a separator when parts are missing`() {
+        assertThat(info(bitrate = 320_000, sampleRate = 44_100).chipLabel()).isEqualTo("320 kbps · 44.1 kHz")
+        assertThat(info(sampleRate = 44_100).chipLabel()).isEqualTo("44.1 kHz")
+        assertThat(info("audio/mpeg", sampleRate = 44_100).chipLabel()).isEqualTo("MP3 · 44.1 kHz")
+        assertThat(info().chipLabel()).isNull()
+    }
 }

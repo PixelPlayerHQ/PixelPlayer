@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">撤销</string>
-    <string name="eq_editor_reset_curve">重置曲线</string>
     <string name="eq_editor_reset_band">重置为 0 dB</string>
     <string name="eq_editor_compare">按住对比</string>
     <string name="eq_editor_comparing">原声</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">高音增强</string>
     <string name="eq_preset_vocal">人声</string>
     <string name="eq_preset_custom">自定义</string>
+    <string name="eq_compare">对比</string>
+    <string name="eq_state_edited">已修改</string>
+    <string name="eq_state_not_saved">未保存</string>
+    <string name="eq_state_flat">声音未改变</string>
+    <string name="eq_state_playlist">来自此播放列表</string>
+    <string name="eq_all_bands">所有频段</string>
+    <string name="eq_band_frequency_cd">%1$s 赫兹</string>
+    <string name="eq_band_gain_cd">%1$s 分贝</string>
+    <string name="eq_advanced_active">已开启：%1$s</string>
+    <string name="eq_sound_effects">音效</string>
+    <string name="eq_presets_built_in">内置</string>
 </resources>

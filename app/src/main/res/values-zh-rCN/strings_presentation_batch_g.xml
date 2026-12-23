@@ -250,7 +250,6 @@
     <string name="presentation_batch_g_changelog_title">更新日志</string>
     <string name="presentation_batch_g_changelog_view_github">前往 GitHub 查看</string>
     <string name="presentation_batch_g_presets_saved_title">已保存预设</string>
-    <string name="presentation_batch_g_presets_empty">暂无保存的自定义预设。</string>
     <string name="presentation_batch_g_presets_cd_unpin">取消置顶</string>
     <string name="presentation_batch_g_presets_cd_pin">置顶</string>
     <string name="presentation_batch_g_presets_cd_rename">重命名</string>

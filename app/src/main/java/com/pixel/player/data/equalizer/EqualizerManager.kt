@@ -48,7 +48,13 @@ class EqualizerManager @Inject constructor(
      * cannot roll back changes that are still waiting to be persisted.
      */
     suspend fun restoreFromPreferences() = restoreLock.withLock {
-        if (restored) return@withLock
+        if (!restored) loadFromPreferences()
+    }
+
+    /** Replaces the live settings with the stored ones after a backup rewrote the store. */
+    suspend fun reloadFromPreferences() = restoreLock.withLock { loadFromPreferences() }
+
+    private suspend fun loadFromPreferences() {
         preferences.migratePresetIdentifiers()
         val presetName = preferences.equalizerPresetFlow.first()
         val bands = when (presetName) {
@@ -85,24 +91,25 @@ class EqualizerManager @Inject constructor(
         current.copy(bandLevelsDb = bands.toMutableList().also { it[bandIndex] = clamped })
     }
 
-    fun applyPreset(preset: EqualizerPreset) =
-        updatePersonal { it.copy(bandLevelsDb = preset.bandLevels.toBands()) }
+    fun setBands(bands: List<Int>) = updatePersonal { it.copy(bandLevelsDb = bands.toBands()) }
 
-    fun setBassBoostEnabled(enabled: Boolean) = updatePersonal { it.copy(bassBoostEnabled = enabled) }
+    /** 0..1000; 0 switches the effect off. */
+    fun setBassBoost(strength: Int) = updatePersonal {
+        val clamped = strength.coerceIn(0, 1000)
+        it.copy(bassBoostEnabled = clamped > 0, bassBoostStrength = clamped)
+    }
 
-    fun setBassBoostStrength(strength: Int) =
-        updatePersonal { it.copy(bassBoostStrength = strength.coerceIn(0, 1000)) }
+    /** 0..1000; 0 switches the effect off. */
+    fun setVirtualizer(strength: Int) = updatePersonal {
+        val clamped = strength.coerceIn(0, 1000)
+        it.copy(virtualizerEnabled = clamped > 0, virtualizerStrength = clamped)
+    }
 
-    fun setVirtualizerEnabled(enabled: Boolean) = updatePersonal { it.copy(virtualizerEnabled = enabled) }
-
-    fun setVirtualizerStrength(strength: Int) =
-        updatePersonal { it.copy(virtualizerStrength = strength.coerceIn(0, 1000)) }
-
-    fun setLoudnessEnhancerEnabled(enabled: Boolean) = updatePersonal { it.copy(loudnessEnabled = enabled) }
-
-    /** Loudness gain in millibels, 0..1000 (0..10 dB). */
-    fun setLoudnessEnhancerStrength(strength: Int) =
-        updatePersonal { it.copy(loudnessGainMb = strength.coerceIn(0, 1000)) }
+    /** Loudness gain in millibels, 0..1000 (0..10 dB); 0 switches the effect off. */
+    fun setLoudness(gainMb: Int) = updatePersonal {
+        val clamped = gainMb.coerceIn(0, 1000)
+        it.copy(loudnessEnabled = clamped > 0, loudnessGainMb = clamped)
+    }
 
     fun setParametricEq(eq: ParametricEq) = updatePersonal { it.copy(parametricEq = eq.sanitized()) }
 

@@ -254,7 +254,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_changelog_title">Nhật ký thay đổi</string>
     <string name="presentation_batch_g_changelog_view_github">Xem trên GitHub</string>
     <string name="presentation_batch_g_presets_saved_title">Cài đặt sẵn đã lưu</string>
-    <string name="presentation_batch_g_presets_empty">Chưa có cài đặt sẵn tùy chỉnh nào.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Bỏ ghim</string>
     <string name="presentation_batch_g_presets_cd_pin">Ghim</string>
     <string name="presentation_batch_g_presets_cd_rename">Đổi tên</string>

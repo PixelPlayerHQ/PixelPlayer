@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Отменить</string>
-    <string name="eq_editor_reset_curve">Сбросить кривую</string>
     <string name="eq_editor_reset_band">Сбросить к 0 дБ</string>
     <string name="eq_editor_compare">Удерживайте для сравнения</string>
     <string name="eq_editor_comparing">Оригинал</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">Усиление высоких частот</string>
     <string name="eq_preset_vocal">Вокал</string>
     <string name="eq_preset_custom">Свой</string>
+    <string name="eq_compare">Сравнить</string>
+    <string name="eq_state_edited">Изменено</string>
+    <string name="eq_state_not_saved">Не сохранено</string>
+    <string name="eq_state_flat">Звук без изменений</string>
+    <string name="eq_state_playlist">Из этого плейлиста</string>
+    <string name="eq_all_bands">Все полосы</string>
+    <string name="eq_band_frequency_cd">%1$s герц</string>
+    <string name="eq_band_gain_cd">%1$s децибел</string>
+    <string name="eq_advanced_active">Включено: %1$s</string>
+    <string name="eq_sound_effects">Звуковые эффекты</string>
+    <string name="eq_presets_built_in">Встроенные</string>
 </resources>

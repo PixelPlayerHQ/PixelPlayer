@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Pin</string>
     <string name="presentation_batch_g_presets_cd_rename">Ubah Nama</string>
     <string name="presentation_batch_g_presets_cd_unpin">Batal Pin</string>
-    <string name="presentation_batch_g_presets_empty">Belum ada preset kustom yang disimpan.</string>
     <string name="presentation_batch_g_presets_saved_title">Preset Tersimpan</string>
     <string name="presentation_batch_g_recently_played_title">Baru Diputar</string>
     <string name="presentation_batch_g_selection_all">Semua</string>

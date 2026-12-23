@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Fissa</string>
     <string name="presentation_batch_g_presets_cd_rename">Rinomina</string>
     <string name="presentation_batch_g_presets_cd_unpin">Rimuovi dai fissati</string>
-    <string name="presentation_batch_g_presets_empty">Ancora nessun preset personalizzato salvato.</string>
     <string name="presentation_batch_g_presets_saved_title">Preset salvati</string>
     <string name="presentation_batch_g_recently_played_title">Riprodotte di recente</string>
     <string name="presentation_batch_g_selection_all">Tutti</string>

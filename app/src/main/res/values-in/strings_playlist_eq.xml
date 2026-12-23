@@ -4,8 +4,5 @@
     <string name="playlist_eq_hint">Berlaku sebagai pengganti setelan equalizer Anda saat playlist ini diputar.</string>
     <string name="playlist_eq_none">Tidak ada</string>
     <string name="eq_playlist_preset_active">Preset playlist: %1$s</string>
-    <string name="eq_playlist_preset_explanation">Preset ini berlaku sebagai pengganti equalizer Anda saat playlist diputar. Jika Anda mengubah equalizer di sini, setelan Anda sendiri akan digunakan kembali.</string>
-    <string name="eq_playlist_preset_suspended_explanation">Setelan Anda sendiri sedang digunakan. Playlist menyimpan presetnya untuk lain kali.</string>
     <string name="eq_playlist_preset_use_personal">Gunakan setelan saya</string>
-    <string name="eq_playlist_preset_resume">Gunakan preset playlist</string>
 </resources>

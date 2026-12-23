@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Épingler</string>
     <string name="presentation_batch_g_presets_cd_rename">Renommer</string>
     <string name="presentation_batch_g_presets_cd_unpin">Désépingler</string>
-    <string name="presentation_batch_g_presets_empty">Aucun préréglage personnalisé enregistré pour le moment.</string>
     <string name="presentation_batch_g_presets_saved_title">Préréglages enregistrés</string>
     <string name="presentation_batch_g_recently_played_title">Écoutés récemment</string>
     <string name="presentation_batch_g_selection_all">Tout</string>

@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">تثبيت</string>
     <string name="presentation_batch_g_presets_cd_rename">إعادة تسمية</string>
     <string name="presentation_batch_g_presets_cd_unpin">إلغاء التثبيت</string>
-    <string name="presentation_batch_g_presets_empty">لم يتم حفظ إعدادات مسبقة مخصصة بعد.</string>
     <string name="presentation_batch_g_presets_saved_title">الإعدادات المسبقة المحفوظة</string>
     <string name="presentation_batch_g_recently_played_title">شُغّلت مؤخراً</string>
     <string name="presentation_batch_g_selection_all">الكل</string>

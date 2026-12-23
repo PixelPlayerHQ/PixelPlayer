@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Rückgängig</string>
-    <string name="eq_editor_reset_curve">Kurve zurücksetzen</string>
     <string name="eq_editor_reset_band">Auf 0 dB zurücksetzen</string>
     <string name="eq_editor_compare">Zum Vergleichen halten</string>
     <string name="eq_editor_comparing">Original</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">Höhenanhebung</string>
     <string name="eq_preset_vocal">Gesang</string>
     <string name="eq_preset_custom">Eigenes</string>
+    <string name="eq_compare">Vergleichen</string>
+    <string name="eq_state_edited">Bearbeitet</string>
+    <string name="eq_state_not_saved">Nicht gespeichert</string>
+    <string name="eq_state_flat">Klang unverändert</string>
+    <string name="eq_state_playlist">Aus dieser Playlist</string>
+    <string name="eq_all_bands">Alle Bänder</string>
+    <string name="eq_band_frequency_cd">%1$s Hertz</string>
+    <string name="eq_band_gain_cd">%1$s Dezibel</string>
+    <string name="eq_advanced_active">An: %1$s</string>
+    <string name="eq_sound_effects">Klangeffekte</string>
+    <string name="eq_presets_built_in">Integriert</string>
 </resources>

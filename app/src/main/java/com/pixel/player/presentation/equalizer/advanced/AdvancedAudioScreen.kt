@@ -56,6 +56,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -89,6 +90,8 @@ import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import com.pixel.player.presentation.screens.SliderSettingsItem
+import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.ln
 import kotlin.math.max
@@ -168,6 +171,14 @@ fun AdvancedAudioScreen(
                     canReset = state.parametricEq.filters.isNotEmpty() || state.parametricEq.preampDb != 0.0,
                     onAdd = { viewModel.addFilter()?.let { editingIndex = it } },
                     onReset = viewModel::resetParametric,
+                )
+            }
+            item(key = "sound_effects") {
+                SoundEffectsSection(
+                    virtualizerStrength = state.virtualizerStrength,
+                    loudnessGainMb = state.loudnessGainMb,
+                    onVirtualizerChange = viewModel::setVirtualizer,
+                    onLoudnessChange = viewModel::setLoudness,
                 )
             }
             item(key = "crossfeed") {
@@ -449,6 +460,43 @@ private fun ParametricActions(canAdd: Boolean, canReset: Boolean, onAdd: () -> U
             Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.parametric_eq_reset))
+        }
+    }
+}
+
+/** Effects with a single strength; 0 is off, so they need no switch. */
+@Composable
+private fun SoundEffectsSection(
+    virtualizerStrength: Int,
+    loudnessGainMb: Int,
+    onVirtualizerChange: (strength: Int, persist: Boolean) -> Unit,
+    onLoudnessChange: (gainMb: Int, persist: Boolean) -> Unit,
+) {
+    val off = stringResource(R.string.label_off)
+    val percent = NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0])
+        .format(virtualizerStrength / 1000.0)
+    val gain = formatDb(loudnessGainMb / 100.0)
+    SettingsSection(title = stringResource(R.string.eq_sound_effects), icon = {}) {
+        ExpressiveSettingsGroup {
+            SliderSettingsItem(
+                label = stringResource(R.string.presentation_batch_d_eq_virtualizer),
+                value = virtualizerStrength.toFloat(),
+                valueRange = 0f..1000f,
+                steps = 0,
+                onValueChange = { onVirtualizerChange(it.roundToInt(), false) },
+                onValueChangeFinished = { onVirtualizerChange(virtualizerStrength, true) },
+                valueText = { if (it == 0f) off else percent },
+            )
+            Spacer(Modifier.height(SegmentedRowGap))
+            SliderSettingsItem(
+                label = stringResource(R.string.presentation_batch_d_eq_loudness),
+                value = loudnessGainMb.toFloat(),
+                valueRange = 0f..1000f,
+                steps = 0,
+                onValueChange = { onLoudnessChange(it.roundToInt(), false) },
+                onValueChangeFinished = { onLoudnessChange(loudnessGainMb, true) },
+                valueText = { if (it == 0f) off else gain },
+            )
         }
     }
 }

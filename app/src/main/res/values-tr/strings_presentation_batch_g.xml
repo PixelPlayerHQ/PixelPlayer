@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Sabitle</string>
     <string name="presentation_batch_g_presets_cd_rename">Yeniden adlandır</string>
     <string name="presentation_batch_g_presets_cd_unpin">Sabitlemeyi kaldır</string>
-    <string name="presentation_batch_g_presets_empty">Henüz özel ön ayar kaydedilmedi.</string>
     <string name="presentation_batch_g_presets_saved_title">Kaydedilen Ön Ayarlar</string>
     <string name="presentation_batch_g_recently_played_title">Son Çalınanlar</string>
     <string name="presentation_batch_g_selection_all">Tümü</string>

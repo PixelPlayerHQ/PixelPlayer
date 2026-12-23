@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">고정</string>
     <string name="presentation_batch_g_presets_cd_rename">이름 변경</string>
     <string name="presentation_batch_g_presets_cd_unpin">고정 해제</string>
-    <string name="presentation_batch_g_presets_empty">저장된 사용자 지정 프리셋이 없습니다.</string>
     <string name="presentation_batch_g_presets_saved_title">저장된 프리셋</string>
     <string name="presentation_batch_g_recently_played_title">최근 재생한 곡</string>
     <string name="presentation_batch_g_selection_all">전체</string>

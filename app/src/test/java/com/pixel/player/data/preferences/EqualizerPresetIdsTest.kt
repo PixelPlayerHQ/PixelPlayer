@@ -73,7 +73,7 @@ class EqualizerPresetIdsTest {
         val repository = EqualizerPreferencesRepository(MemoryStore(), json)
         val preset = EqualizerPreset.saved("Night", List(10) { 2 })
         repository.saveCustomPreset(preset)
-        repository.setEqualizerPreset(preset.name)
+        repository.storeCurve(preset.name, List(10) { 0 })
         repository.setPinnedPresets(listOf("flat", preset.name))
         repository.setPlaylistEqPreset("p", preset.name)
 
@@ -111,7 +111,7 @@ class EqualizerPresetIdsTest {
         val legacy = EqualizerPreset("Car", "Car", List(10) { -3 }, isCustom = true)
         val store = legacyStore(legacy, active = legacy.name, pinned = listOf("flat"), playlists = emptyMap())
         val repository = EqualizerPreferencesRepository(store, json)
-        repository.setEqualizerCustomBands(draft)
+        repository.storeCurve(legacy.name, draft)
         val manager = EqualizerManager(repository)
 
         manager.restoreFromPreferences()

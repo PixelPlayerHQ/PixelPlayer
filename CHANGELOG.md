@@ -20,7 +20,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Album and artist pages use a side-by-side layout on tablets and unfolded foldables in landscape, and a centred column in portrait. The Shuffle and Play buttons no longer stretch across tablet screens.
 - Search inside a playlist: a search button by the mini player filters songs by title, artist or album. Turn it off from the playlist options.
 - When a song's embedded lyrics can't be read, PixelPlayer asks once whether to look online or stay offline and remembers the answer (Lyrics settings › "When embedded lyrics can't be read"). Lyrics settings show a live preview of the font size.
-- The equalizer editor has Undo, Reset curve, tap a band's value to reset it, and hold-to-compare to hear the music without effects.
+- The equalizer is one curve with all ten bands: drag a handle to change it, double-tap a band to reset it, or open "All bands" for full-size sliders. Undo, hold Compare to hear the music without effects, and pick presets from the row below; saved presets you pin appear there too. Screen readers and keyboards can change every band. Virtualizer and Loudness moved to Advanced audio, and the media volume slider is gone.
 - Settings search remembers your last six searches and suggests settings before you type.
 - "Circular queue playback": when the queue ends, or you press Next on the last song, playback continues from the first song, with crossfade if it's on.
 - Predictive back follows your finger: the screen shrinks toward the edge you swipe from while the screen behind zooms in under a tint. With system animations off, screens fade in place.

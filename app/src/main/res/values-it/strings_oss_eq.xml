@@ -1,4 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="equalizer_flat_hint">Flat: il suono resta invariato finché non sposti una banda o scegli un preset.</string>
 </resources>

@@ -44,7 +44,7 @@ class PlaylistEqControllerTest {
 
     @Test
     fun `playlist preset plays inside the playlist and personal settings come back outside it`() = runTest {
-        manager.applyPreset(EqualizerPreset.VOCAL)
+        manager.setBands(EqualizerPreset.VOCAL.bandLevels)
         preferences.setPlaylistEqPreset("road-trip", EqualizerPreset.ROCK.name)
         startController()
 
@@ -72,7 +72,7 @@ class PlaylistEqControllerTest {
     @Test
     fun `using personal settings lasts until the playlist is entered again`() = runTest {
         manager.setEnabled(true)
-        manager.applyPreset(EqualizerPreset.VOCAL)
+        manager.setBands(EqualizerPreset.VOCAL.bandLevels)
         preferences.setPlaylistEqPreset("road-trip", EqualizerPreset.ROCK.name)
         startController()
         playingPlaylist.value = "road-trip"

@@ -42,29 +42,12 @@
     <string name="presentation_batch_d_mashup_deck_2">唱盘 2</string>
     <string name="presentation_batch_d_mashup_select_song_title">选择歌曲</string>
 
-    <string name="presentation_batch_d_eq_change_view_mode_cd">切换视图模式</string>
-    <string name="presentation_batch_d_eq_disable_cd">关闭均衡器</string>
-    <string name="presentation_batch_d_eq_enable_cd">开启均衡器</string>
     <string name="presentation_batch_d_eq_edit_tab_title">编辑</string>
-    <string name="presentation_batch_d_eq_edit_presets_cd">编辑预设</string>
-    <string name="presentation_batch_d_eq_custom_preset_cd">自定义预设</string>
     <string name="presentation_batch_d_eq_presets_cd">预设</string>
     <string name="presentation_batch_d_action_update">更新</string>
     <string name="presentation_batch_d_eq_bass_boost">低音增强</string>
     <string name="presentation_batch_d_eq_virtualizer">虚拟环绕</string>
     <string name="presentation_batch_d_eq_loudness">响度补偿</string>
-    <string name="presentation_batch_d_eq_effect_not_supported">不支持</string>
-    <string name="presentation_batch_d_eq_effect_not_supported_device">此设备不支持</string>
-    <string name="presentation_batch_d_eq_volume">音量</string>
-    <string name="presentation_batch_d_eq_frequency_response">频率响应</string>
-    <string name="presentation_batch_d_eq_unit_hz">赫兹</string>
-    <string name="presentation_batch_d_eq_band_bass">低音</string>
-    <string name="presentation_batch_d_eq_band_low_mids">中低音</string>
-    <string name="presentation_batch_d_eq_band_high_mids">中高音</string>
-    <string name="presentation_batch_d_eq_band_treble">高音</string>
-    <string name="presentation_batch_d_eq_band_bass_low">低音 / 低频</string>
-    <string name="presentation_batch_d_eq_band_mid_high">中频 / 高频</string>
-    <string name="presentation_batch_d_eq_page_n">第 %1$d 页</string>
 
     <string name="presentation_batch_d_transition_snackbar_using_global">正在使用全局默认设置</string>
     <string name="presentation_batch_d_transition_snackbar_saved">修改已成功保存</string>

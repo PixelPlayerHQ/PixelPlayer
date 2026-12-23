@@ -40,11 +40,4 @@
     <string name="presentation_batch_e_create_playlist_subtitle">Escolha o fluxo de criação.</string>
     <string name="presentation_batch_e_creation_mode_manual">Manual</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">Crie a arte, o ícone e a forma e escolha as músicas você mesmo.</string>
-    <string name="presentation_batch_e_reset_presets_title">Redefinir predefinições</string>
-    <string name="presentation_batch_e_reset_presets_message">Isso restaurará a ordem e a visibilidade padrão das predefinições. Continuar?</string>
-    <string name="presentation_batch_e_manage_presets_title">Gerenciar predefinições</string>
-    <string name="presentation_batch_e_presets_drag_hint">Arraste para reordenar • Toque no olho para mostrar ou ocultar</string>
-    <string name="presentation_batch_e_cd_reset_presets_default">Redefinir para o padrão</string>
-    <string name="presentation_batch_e_cd_visible">Visível</string>
-    <string name="presentation_batch_e_cd_hidden">Oculto</string>
 </resources>

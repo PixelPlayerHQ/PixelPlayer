@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">تراجع</string>
-    <string name="eq_editor_reset_curve">إعادة تعيين المنحنى</string>
     <string name="eq_editor_reset_band">إعادة التعيين إلى 0 ديسيبل</string>
     <string name="eq_editor_compare">اضغط مطولاً للمقارنة</string>
     <string name="eq_editor_comparing">الأصلي</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">تضخيم التريبل</string>
     <string name="eq_preset_vocal">غناء</string>
     <string name="eq_preset_custom">مخصص</string>
+    <string name="eq_compare">مقارنة</string>
+    <string name="eq_state_edited">تم التعديل</string>
+    <string name="eq_state_not_saved">غير محفوظ</string>
+    <string name="eq_state_flat">الصوت دون تغيير</string>
+    <string name="eq_state_playlist">من قائمة التشغيل هذه</string>
+    <string name="eq_all_bands">جميع النطاقات</string>
+    <string name="eq_band_frequency_cd">%1$s هرتز</string>
+    <string name="eq_band_gain_cd">%1$s ديسيبل</string>
+    <string name="eq_advanced_active">مفعّل: %1$s</string>
+    <string name="eq_sound_effects">المؤثرات الصوتية</string>
+    <string name="eq_presets_built_in">مضمّنة</string>
 </resources>

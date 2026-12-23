@@ -1,6 +1,7 @@
 package com.pixel.player.data.backup.restore
 
 import android.net.Uri
+import com.pixel.player.data.equalizer.GraphicEqController
 import com.pixel.player.data.backup.format.BackupReader
 import com.pixel.player.data.backup.model.BackupOperationType
 import com.pixel.player.data.backup.model.BackupSection
@@ -13,6 +14,7 @@ import com.pixel.player.data.backup.validation.ValidationPipeline
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,7 +22,8 @@ import javax.inject.Singleton
 class RestoreExecutor @Inject constructor(
     private val backupReader: BackupReader,
     private val validationPipeline: ValidationPipeline,
-    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>
+    private val handlers: Map<BackupSection, @JvmSuppressWildcards BackupModuleHandler>,
+    private val equalizer: dagger.Lazy<GraphicEqController>
 ) {
     companion object {
         private const val TAG = "RestoreExecutor"
@@ -113,6 +116,8 @@ class RestoreExecutor @Inject constructor(
                 }
             }
 
+            applyRestoredEqualizer(rollbackOrder)
+
             val failedReason = e.message ?: "Unknown error"
             val failedSection = currentSection
 
@@ -130,9 +135,22 @@ class RestoreExecutor @Inject constructor(
             )
         }
 
+        applyRestoredEqualizer(restoredModules)
+
         reportProgress(onProgress, ++step, totalSteps, "Restore complete", "All selected modules were restored successfully.")
 
         RestoreResult.Success
+    }
+
+    /** Playback reads the equalizer store once per process, so new contents have to be pushed to it. */
+    private suspend fun applyRestoredEqualizer(sections: List<BackupSection>) {
+        // Backups made before the equalizer had its own section keep it in the global settings.
+        if (BackupSection.EQUALIZER !in sections && BackupSection.GLOBAL_SETTINGS !in sections) return
+        try {
+            equalizer.get().reload()
+        } catch (e: IOException) {
+            Timber.tag(TAG).w(e, "Restored equalizer settings apply after a restart")
+        }
     }
 
     private fun reportProgress(

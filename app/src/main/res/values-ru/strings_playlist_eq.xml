@@ -4,8 +4,5 @@
     <string name="playlist_eq_hint">Используется вместо ваших настроек эквалайзера, пока играет этот плейлист.</string>
     <string name="playlist_eq_none">Нет</string>
     <string name="eq_playlist_preset_active">Пресет плейлиста: %1$s</string>
-    <string name="eq_playlist_preset_explanation">Этот пресет используется вместо вашего эквалайзера, пока играет плейлист. Если изменить эквалайзер здесь, вернутся ваши собственные настройки.</string>
-    <string name="eq_playlist_preset_suspended_explanation">Используются ваши собственные настройки. Пресет плейлиста сохранён на следующий раз.</string>
     <string name="eq_playlist_preset_use_personal">Использовать мои настройки</string>
-    <string name="eq_playlist_preset_resume">Использовать пресет плейлиста</string>
 </resources>

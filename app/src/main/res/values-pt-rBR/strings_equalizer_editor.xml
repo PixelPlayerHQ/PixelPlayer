@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Desfazer</string>
-    <string name="eq_editor_reset_curve">Redefinir curva</string>
     <string name="eq_editor_reset_band">Redefinir para 0 dB</string>
     <string name="eq_editor_compare">Segure para comparar</string>
     <string name="eq_editor_comparing">Original</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">Reforço de agudos</string>
     <string name="eq_preset_vocal">Vocal</string>
     <string name="eq_preset_custom">Personalizado</string>
+    <string name="eq_compare">Comparar</string>
+    <string name="eq_state_edited">Editado</string>
+    <string name="eq_state_not_saved">Não salvo</string>
+    <string name="eq_state_flat">Som inalterado</string>
+    <string name="eq_state_playlist">Desta playlist</string>
+    <string name="eq_all_bands">Todas as bandas</string>
+    <string name="eq_band_frequency_cd">%1$s hertz</string>
+    <string name="eq_band_gain_cd">%1$s decibéis</string>
+    <string name="eq_advanced_active">Ativado: %1$s</string>
+    <string name="eq_sound_effects">Efeitos sonoros</string>
+    <string name="eq_presets_built_in">Integradas</string>
 </resources>

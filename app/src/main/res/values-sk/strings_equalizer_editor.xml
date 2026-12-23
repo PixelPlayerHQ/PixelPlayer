@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Späť</string>
-    <string name="eq_editor_reset_curve">Obnoviť krivku</string>
     <string name="eq_editor_reset_band">Vrátiť na 0 dB</string>
     <string name="eq_editor_compare">Podržte na porovnanie</string>
     <string name="eq_editor_comparing">Originál</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">Zosilnenie výšok</string>
     <string name="eq_preset_vocal">Vokály</string>
     <string name="eq_preset_custom">Vlastná</string>
+    <string name="eq_compare">Porovnať</string>
+    <string name="eq_state_edited">Upravené</string>
+    <string name="eq_state_not_saved">Neuložené</string>
+    <string name="eq_state_flat">Zvuk bez zmeny</string>
+    <string name="eq_state_playlist">Z tohto playlistu</string>
+    <string name="eq_all_bands">Všetky pásma</string>
+    <string name="eq_band_frequency_cd">%1$s hertzov</string>
+    <string name="eq_band_gain_cd">%1$s decibelov</string>
+    <string name="eq_advanced_active">Zapnuté: %1$s</string>
+    <string name="eq_sound_effects">Zvukové efekty</string>
+    <string name="eq_presets_built_in">Vstavané</string>
 </resources>

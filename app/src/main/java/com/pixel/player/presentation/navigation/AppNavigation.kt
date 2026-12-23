@@ -69,7 +69,7 @@ import com.pixel.player.presentation.screens.StatsScreen
 import com.pixel.player.presentation.screens.DuplicateSongsScreen
 import com.pixel.player.presentation.screens.SettingsScreen
 import com.pixel.player.presentation.screens.SettingsCategoryScreen
-import com.pixel.player.presentation.screens.EqualizerScreen
+import com.pixel.player.presentation.equalizer.EqualizerScreen
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.RecapViewModel
@@ -626,10 +626,10 @@ fun AppNavigation(
                 route = Screen.Equalizer.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     EqualizerScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel
+                        onBack = { navController.popBackStack() },
+                        onOpenAdvancedAudio = { navController.navigateSafely(Screen.AdvancedAudio.createRoute()) }
                     )
                 }
             }

@@ -241,7 +241,6 @@
     <string name="presentation_batch_g_changelog_title">Přehled změn</string>
     <string name="presentation_batch_g_changelog_view_github">Zobrazit na GitHubu</string>
     <string name="presentation_batch_g_presets_saved_title">Uložené předvolby</string>
-    <string name="presentation_batch_g_presets_empty">Zatím nebyly uloženy žádné vlastní předvolby.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Odepnout</string>
     <string name="presentation_batch_g_presets_cd_pin">Připnout</string>
     <string name="presentation_batch_g_presets_cd_rename">Přejmenovat</string>

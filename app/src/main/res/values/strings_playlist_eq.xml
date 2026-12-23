@@ -5,8 +5,5 @@
     <string name="playlist_eq_none">None</string>
 
     <string name="eq_playlist_preset_active">Playlist preset: %1$s</string>
-    <string name="eq_playlist_preset_explanation">This preset plays instead of your equalizer while the playlist is playing. Changing the equalizer here switches back to your own settings.</string>
-    <string name="eq_playlist_preset_suspended_explanation">Your own settings are in use. The playlist keeps its preset for next time.</string>
     <string name="eq_playlist_preset_use_personal">Use my settings</string>
-    <string name="eq_playlist_preset_resume">Use playlist preset</string>
 </resources>

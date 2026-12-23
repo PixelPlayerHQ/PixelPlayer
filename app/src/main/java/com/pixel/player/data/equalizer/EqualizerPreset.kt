@@ -6,8 +6,7 @@ import java.util.UUID
 
 /**
  * Represents an equalizer preset with predefined band values.
- * Band order: 60Hz, 230Hz, 910Hz, 4kHz, 14kHz
- * Values are in millibels (-1500 to +1500 typically, but normalized to -15 to +15 for UI)
+ * Ten one-octave bands from 31 Hz to 16 kHz, in dB (-15 to +15).
  *
  * [name] is the preset's stable id: what the active preset, pinned presets and playlist
  * assignments refer to. Built-ins use fixed ids, saved presets [SAVED_ID_PREFIX] ids that never
@@ -23,8 +22,11 @@ data class EqualizerPreset(
     val isCustom: Boolean = false
 ) {
     companion object {
-        val BAND_FREQUENCIES = listOf("31Hz", "62Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz")
-        
+        /** Id of the user's own unsaved curve. */
+        const val CUSTOM_ID = "custom"
+
+        val BAND_FREQUENCIES_HZ = listOf(31, 62, 125, 250, 500, 1_000, 2_000, 4_000, 8_000, 16_000)
+
         val FLAT = EqualizerPreset(
             name = "flat",
             displayName = "Flat",
@@ -86,7 +88,7 @@ data class EqualizerPreset(
         )
         
         fun custom(bandLevels: List<Int>) = EqualizerPreset(
-            name = "custom",
+            name = CUSTOM_ID,
             displayName = "Custom",
             bandLevels = bandLevels,
             isCustom = true
@@ -138,7 +140,7 @@ data class EqualizerPreset(
             name: String,
             customBands: List<Int>,
             customPresets: List<EqualizerPreset>
-        ): EqualizerPreset = if (name == "custom") {
+        ): EqualizerPreset = if (name == CUSTOM_ID) {
             custom(customBands)
         } else {
             customPresets.find { it.name == name } ?: fromName(name)

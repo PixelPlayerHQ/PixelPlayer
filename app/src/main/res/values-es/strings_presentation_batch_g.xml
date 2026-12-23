@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Fijar</string>
     <string name="presentation_batch_g_presets_cd_rename">Renombrar</string>
     <string name="presentation_batch_g_presets_cd_unpin">Desfijar</string>
-    <string name="presentation_batch_g_presets_empty">Aún no hay preajustes personalizados guardados.</string>
     <string name="presentation_batch_g_presets_saved_title">Preajustes guardados</string>
     <string name="presentation_batch_g_recently_played_title">Reproducido recientemente</string>
     <string name="presentation_batch_g_selection_all">Todos</string>

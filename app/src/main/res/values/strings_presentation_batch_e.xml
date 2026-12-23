@@ -42,12 +42,5 @@
     <string name="presentation_batch_e_creation_mode_manual">Manual</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">Design artwork, icon, shape and pick songs yourself.</string>
 
-    <string name="presentation_batch_e_reset_presets_title">Reset presets</string>
-    <string name="presentation_batch_e_reset_presets_message">This will restore the default preset order and visibility. Continue?</string>
-    <string name="presentation_batch_e_manage_presets_title">Manage presets</string>
-    <string name="presentation_batch_e_presets_drag_hint">Drag to reorder • Tap the eye to show or hide</string>
-    <string name="presentation_batch_e_cd_reset_presets_default">Reset to default</string>
-    <string name="presentation_batch_e_cd_visible">Visible</string>
-    <string name="presentation_batch_e_cd_hidden">Hidden</string>
 
 </resources>

@@ -37,28 +37,12 @@
     <string name="presentation_batch_d_mashup_deck_1">Prehrávač 1</string>
     <string name="presentation_batch_d_mashup_deck_2">Prehrávač 2</string>
     <string name="presentation_batch_d_mashup_select_song_title">Vyberte skladbu</string>
-    <string name="presentation_batch_d_eq_change_view_mode_cd">Zmeniť režim zobrazenia</string>
-    <string name="presentation_batch_d_eq_disable_cd">Vypnúť ekvalizér</string>
-    <string name="presentation_batch_d_eq_enable_cd">Zapnúť ekvalizér</string>
     <string name="presentation_batch_d_eq_edit_tab_title">Upraviť</string>
-    <string name="presentation_batch_d_eq_edit_presets_cd">Upraviť predvoľby</string>
-    <string name="presentation_batch_d_eq_custom_preset_cd">Vlastná predvoľba</string>
     <string name="presentation_batch_d_eq_presets_cd">Predvoľby</string>
     <string name="presentation_batch_d_action_update">Aktualizovať</string>
     <string name="presentation_batch_d_eq_bass_boost">Zosilnenie basov</string>
     <string name="presentation_batch_d_eq_virtualizer">Priestorový efekt</string>
     <string name="presentation_batch_d_eq_loudness">Zosilnenie hlasitosti</string>
-    <string name="presentation_batch_d_eq_effect_not_supported">Nepodporované</string>
-    <string name="presentation_batch_d_eq_effect_not_supported_device">Na tomto zariadení nie je podporované</string>
-    <string name="presentation_batch_d_eq_volume">Hlasitosť</string>
-    <string name="presentation_batch_d_eq_frequency_response">Frekvenčná charakteristika</string>
-    <string name="presentation_batch_d_eq_band_bass">Basy</string>
-    <string name="presentation_batch_d_eq_band_low_mids">Nižšie stredy</string>
-    <string name="presentation_batch_d_eq_band_high_mids">Vyššie stredy</string>
-    <string name="presentation_batch_d_eq_band_treble">Výšky</string>
-    <string name="presentation_batch_d_eq_band_bass_low">Basy a nízke tóny</string>
-    <string name="presentation_batch_d_eq_band_mid_high">Stredy a výšky</string>
-    <string name="presentation_batch_d_eq_page_n">Strana %1$d</string>
     <string name="presentation_batch_d_transition_snackbar_using_global">Používajú sa všeobecné predvolené nastavenia</string>
     <string name="presentation_batch_d_transition_snackbar_saved">Zmeny boli uložené</string>
     <string name="presentation_batch_d_transition_title_playlist_rules">Pravidlá zoznamu skladieb</string>
@@ -97,5 +81,4 @@
     <string name="presentation_batch_d_cd_artist">Interpret</string>
     <string name="presentation_batch_d_cd_open_album_title">Otvoriť album %1$s</string>
     <string name="presentation_batch_d_mashup_artist_placeholder">…</string>
-    <string name="presentation_batch_d_eq_unit_hz">Hz</string>
 </resources>

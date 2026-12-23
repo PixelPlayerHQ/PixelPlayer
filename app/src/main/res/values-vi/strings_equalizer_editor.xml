@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Hoàn tác</string>
-    <string name="eq_editor_reset_curve">Đặt lại đường cong</string>
     <string name="eq_editor_reset_band">Đặt lại về 0 dB</string>
     <string name="eq_editor_compare">Giữ để so sánh</string>
     <string name="eq_editor_comparing">Bản gốc</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">Tăng âm cao</string>
     <string name="eq_preset_vocal">Giọng hát</string>
     <string name="eq_preset_custom">Tùy chỉnh</string>
+    <string name="eq_compare">So sánh</string>
+    <string name="eq_state_edited">Đã chỉnh sửa</string>
+    <string name="eq_state_not_saved">Chưa lưu</string>
+    <string name="eq_state_flat">Âm thanh không đổi</string>
+    <string name="eq_state_playlist">Từ danh sách phát này</string>
+    <string name="eq_all_bands">Tất cả dải tần</string>
+    <string name="eq_band_frequency_cd">%1$s héc</string>
+    <string name="eq_band_gain_cd">%1$s đề-xi-ben</string>
+    <string name="eq_advanced_active">Đang bật: %1$s</string>
+    <string name="eq_sound_effects">Hiệu ứng âm thanh</string>
+    <string name="eq_presets_built_in">Có sẵn</string>
 </resources>

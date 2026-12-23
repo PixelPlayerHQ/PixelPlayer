@@ -281,25 +281,7 @@ class UserPreferencesRepository(
                 booleanPreferencesKey("artist_settings_rescan_required")
         val ARTIST_PARSING_VERSION = intPreferencesKey("artist_parsing_version")
 
-        val EQUALIZER_ENABLED = booleanPreferencesKey("equalizer_enabled")
-        val EQUALIZER_PRESET = stringPreferencesKey("equalizer_preset")
-        val EQUALIZER_CUSTOM_BANDS = stringPreferencesKey("equalizer_custom_bands")
-        val BASS_BOOST_STRENGTH = intPreferencesKey("bass_boost_strength")
-        val VIRTUALIZER_STRENGTH = intPreferencesKey("virtualizer_strength")
-        val BASS_BOOST_ENABLED = booleanPreferencesKey("bass_boost_enabled")
-        val VIRTUALIZER_ENABLED = booleanPreferencesKey("virtualizer_enabled")
-        val LOUDNESS_ENHANCER_ENABLED = booleanPreferencesKey("loudness_enhancer_enabled")
-        val LOUDNESS_ENHANCER_STRENGTH = intPreferencesKey("loudness_enhancer_strength")
-
-        val BASS_BOOST_DISMISSED = booleanPreferencesKey("bass_boost_dismissed")
-        val VIRTUALIZER_DISMISSED = booleanPreferencesKey("virtualizer_dismissed")
-        val LOUDNESS_DISMISSED = booleanPreferencesKey("loudness_dismissed")
         val BACKUP_INFO_DISMISSED = booleanPreferencesKey("backup_info_dismissed")
-
-        val VIEW_MODE = stringPreferencesKey("equalizer_view_mode")
-
-        val CUSTOM_PRESETS = stringPreferencesKey("custom_presets_json")
-        val PINNED_PRESETS = stringPreferencesKey("pinned_presets_json")
 
         val LAST_SYNC_TIMESTAMP = longPreferencesKey("last_sync_timestamp")
         val DIRECTORY_RULES_VERSION = intPreferencesKey("directory_rules_version")
@@ -467,10 +449,6 @@ class UserPreferencesRepository(
 
     suspend fun setBackupInfoDismissed(dismissed: Boolean) {
         dataStore.edit { preferences -> preferences[PreferencesKeys.BACKUP_INFO_DISMISSED] = dismissed }
-    }
-
-    enum class EqualizerViewMode {
-        SLIDERS, GRAPH, HYBRID
     }
 
     /** The last duration sleep timer the user started; the Quick Settings tile starts it again. */

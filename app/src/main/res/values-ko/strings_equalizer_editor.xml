@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">실행 취소</string>
-    <string name="eq_editor_reset_curve">곡선 초기화</string>
     <string name="eq_editor_reset_band">0 dB로 초기화</string>
     <string name="eq_editor_compare">길게 눌러 비교</string>
     <string name="eq_editor_comparing">원본</string>
@@ -12,4 +11,15 @@
     <string name="eq_preset_treble_boost">트레블 부스트</string>
     <string name="eq_preset_vocal">보컬</string>
     <string name="eq_preset_custom">사용자 지정</string>
+    <string name="eq_compare">비교</string>
+    <string name="eq_state_edited">수정됨</string>
+    <string name="eq_state_not_saved">저장되지 않음</string>
+    <string name="eq_state_flat">소리 변화 없음</string>
+    <string name="eq_state_playlist">이 재생목록에서</string>
+    <string name="eq_all_bands">모든 대역</string>
+    <string name="eq_band_frequency_cd">%1$s 헤르츠</string>
+    <string name="eq_band_gain_cd">%1$s 데시벨</string>
+    <string name="eq_advanced_active">켜짐: %1$s</string>
+    <string name="eq_sound_effects">음향 효과</string>
+    <string name="eq_presets_built_in">기본 제공</string>
 </resources>

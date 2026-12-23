@@ -1,4 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="equalizer_flat_hint">平直——在调整频段或选择预设前，声音保持不变。</string>
 </resources>

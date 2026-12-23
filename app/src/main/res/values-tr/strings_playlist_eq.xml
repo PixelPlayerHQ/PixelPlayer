@@ -4,8 +4,5 @@
     <string name="playlist_eq_hint">Bu çalma listesi çalarken ekolayzer ayarlarınızın yerine bu ön ayar uygulanır.</string>
     <string name="playlist_eq_none">Yok</string>
     <string name="eq_playlist_preset_active">Çalma listesi ön ayarı: %1$s</string>
-    <string name="eq_playlist_preset_explanation">Bu ön ayar, çalma listesi çalarken ekolayzerinizin yerine uygulanır. Ekolayzeri burada değiştirirseniz kendi ayarlarınıza geri dönersiniz.</string>
-    <string name="eq_playlist_preset_suspended_explanation">Kendi ayarlarınız kullanılıyor. Çalma listesi, bir sonraki sefer için ön ayarını korur.</string>
     <string name="eq_playlist_preset_use_personal">Kendi ayarlarımı kullan</string>
-    <string name="eq_playlist_preset_resume">Çalma listesi ön ayarını kullan</string>
 </resources>

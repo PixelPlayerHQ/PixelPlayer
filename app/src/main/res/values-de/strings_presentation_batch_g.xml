@@ -260,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Anheften</string>
     <string name="presentation_batch_g_presets_cd_rename">Umbenennen</string>
     <string name="presentation_batch_g_presets_cd_unpin">Lösen</string>
-    <string name="presentation_batch_g_presets_empty">Noch keine eigenen Presets gespeichert.</string>
     <string name="presentation_batch_g_presets_saved_title">Gespeicherte Presets</string>
     <string name="presentation_batch_g_recently_played_title">Zuletzt gespielt</string>
     <string name="presentation_batch_g_selection_all">Alle</string>

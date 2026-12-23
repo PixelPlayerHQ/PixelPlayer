@@ -3782,6 +3782,11 @@ class PlayerViewModel @Inject constructor(
             withTimeoutOrNull(QUEUE_ATTACH_SYNC_TIMEOUT_MS) {
                 while (mediaController?.mediaItemCount != dualPlayerEngine.masterPlayer.mediaItemCount) delay(16)
             }
+            // Another queue was started meanwhile. The toggle was meant for the one it replaced.
+            if (pendingQueueSegmentsJob !== pendingSegments) {
+                syncShuffleStateWithSession(playbackStateHolder.stablePlayerState.value.isShuffleEnabled)
+                return@launch
+            }
             toggleShuffleOfAttachedQueue(currentSongOverride)
         }
     }

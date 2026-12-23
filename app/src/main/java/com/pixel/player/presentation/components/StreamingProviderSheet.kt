@@ -2,7 +2,7 @@ package com.pixel.player.presentation.components
 
 import android.content.Intent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -11,16 +11,17 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
@@ -47,8 +48,7 @@ fun StreamingProviderSheet(
     )
 ) {
     val context = LocalContext.current
-    val providerSegmentContainerShape = RoundedCornerShape(20.dp)
-    val providerSegmentItemShape = RoundedCornerShape(8.dp)
+    val connectedLabel = stringResource(R.string.presentation_batch_b_accounts_status_connected)
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -61,76 +61,62 @@ fun StreamingProviderSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 24.dp)
-                .padding(bottom = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .padding(bottom = 28.dp)
         ) {
-            Text(
+            SheetTitle(
                 text = stringResource(R.string.presentation_batch_g_streaming_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                contentPadding = PaddingValues(bottom = 6.dp)
             )
-
-            Spacer(Modifier.height(6.dp))
 
             Text(
                 text = stringResource(R.string.presentation_batch_g_streaming_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 fontFamily = RoundedSans,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(Modifier.height(18.dp))
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = providerSegmentContainerShape,
-                color = Color.Transparent,
-                tonalElevation = 0.dp
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp)
-                        .clip(providerSegmentContainerShape),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    ProviderRow(
-                        iconPainter = painterResource(R.drawable.ic_navidrome_md3),
-                        iconTint = Color(0xFFE8A54B),
-                        title = stringResource(R.string.navidrome_provider_name),
-                        subtitle = if (isNavidromeLoggedIn) "Connected" else "Connect Navidrome, gonic, LMS & others",
-                        shape = providerSegmentItemShape,
-                        isConnected = isNavidromeLoggedIn,
-                        onClick = {
-                            if (isNavidromeLoggedIn) {
-                                onNavigateToNavidromeDashboard()
-                            } else {
-                                context.startActivity(Intent(context, NavidromeLoginActivity::class.java))
-                            }
-                            onDismissRequest()
+            SegmentedActionGroup {
+                ProviderRow(
+                    iconPainter = painterResource(R.drawable.ic_navidrome_md3),
+                    iconTint = Color(0xFFE8A54B),
+                    title = stringResource(R.string.navidrome_provider_name),
+                    subtitle = if (isNavidromeLoggedIn) {
+                        connectedLabel
+                    } else {
+                        stringResource(R.string.streaming_provider_navidrome_subtitle)
+                    },
+                    isConnected = isNavidromeLoggedIn,
+                    onClick = {
+                        if (isNavidromeLoggedIn) {
+                            onNavigateToNavidromeDashboard()
+                        } else {
+                            context.startActivity(Intent(context, NavidromeLoginActivity::class.java))
                         }
-                    )
+                        onDismissRequest()
+                    }
+                )
 
-                    ProviderRow(
-                        iconPainter = painterResource(R.drawable.ic_jellyfin),
-                        iconTint = Color(0xFF00A4DC),
-                        title = "Jellyfin",
-                        subtitle = if (isJellyfinLoggedIn) "Connected" else "Connect your Jellyfin server",
-                        shape = providerSegmentItemShape,
-                        isConnected = isJellyfinLoggedIn,
-                        onClick = {
-                            if (isJellyfinLoggedIn) {
-                                onNavigateToJellyfinDashboard()
-                            } else {
-                                context.startActivity(Intent(context, JellyfinLoginActivity::class.java))
-                            }
-                            onDismissRequest()
+                ProviderRow(
+                    iconPainter = painterResource(R.drawable.ic_jellyfin),
+                    iconTint = Color(0xFF00A4DC),
+                    title = stringResource(R.string.auth_jellyfin_title),
+                    subtitle = if (isJellyfinLoggedIn) {
+                        connectedLabel
+                    } else {
+                        stringResource(R.string.auth_jellyfin_subtitle)
+                    },
+                    isConnected = isJellyfinLoggedIn,
+                    onClick = {
+                        if (isJellyfinLoggedIn) {
+                            onNavigateToJellyfinDashboard()
+                        } else {
+                            context.startActivity(Intent(context, JellyfinLoginActivity::class.java))
                         }
-                    )
-                }
+                        onDismissRequest()
+                    }
+                )
             }
         }
     }
@@ -142,7 +128,6 @@ private fun ProviderRow(
     iconTint: Color,
     title: String,
     subtitle: String,
-    shape: RoundedCornerShape,
     isConnected: Boolean = false,
     enabled: Boolean = true,
     onClick: () -> Unit
@@ -173,15 +158,19 @@ private fun ProviderRow(
         else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
     }
     val iconTileShape = RoundedCornerShape(14.dp)
+    val interactionSource = remember { MutableInteractionSource() }
 
     Surface(
+        onClick = onClick,
+        enabled = enabled,
+        // pressMorphClip draws the shape.
+        shape = RectangleShape,
+        color = containerColor,
+        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.62f)
-            .clip(shape)
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = shape,
-        color = containerColor
+            .pressMorphClip(interactionSource)
     ) {
         ListItem(
             colors = ListItemDefaults.colors(containerColor = Color.Transparent),

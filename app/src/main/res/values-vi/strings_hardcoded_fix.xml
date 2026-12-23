@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Chưa có âm thanh nào được đánh dấu</string>
+    <string name="audio_bookmarks_empty_subtitle">Các khoảnh khắc đã lưu sẽ xuất hiện ở đây, được nhóm theo bài hát.</string>
+    <string name="audio_bookmarks_no_results_title">Không tìm thấy thư mục dấu trang</string>
+    <string name="audio_bookmarks_no_results_subtitle">Hãy thử tìm theo bài hát, nghệ sĩ, album, vị trí hoặc tên dấu trang.</string>
+    <string name="audio_bookmarks_folder_empty_title">Không có khoảnh khắc nào trong thư mục này</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Các dấu trang của bài hát này có thể đã bị xóa.</string>
+    <string name="audio_bookmarks_file_not_found">Không tìm thấy tệp âm thanh</string>
+    <string name="audio_bookmarks_cue_copied">Đã sao chép vị trí</string>
+    <string name="audio_bookmarks_copy_cue">Sao chép vị trí</string>
+    <string name="audio_bookmarks_cue_at">Vị trí %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Khoảnh khắc đã lưu</string>
+    <string name="audio_bookmarks_sort_most_moments">Nhiều khoảnh khắc nhất</string>
+    <string name="audio_bookmarks_sort_recent">Gần đây</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Tìm kiếm dấu trang</string>
+    <string name="audio_bookmarks_cd_open_actions">Mở tác vụ dấu trang</string>
+    <string name="audio_bookmarks_cd_close_actions">Đóng tác vụ dấu trang</string>
+    <string name="audio_bookmarks_cd_delete">Xóa dấu trang</string>
+    <string name="audio_bookmarks_rename_title">Đổi tên dấu trang</string>
+    <string name="audio_bookmarks_rename_body">Cập nhật tên cho vị trí đã lưu này.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="other">%1$d khoảnh khắc</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Kết nối Navidrome, gonic, LMS và các máy chủ khác</string>
+
+    <string name="about_role_foss_maintainer">Người duy trì bản FOSS</string>
+    <string name="about_role_original_maintainer">Tác giả / người duy trì bản không phải FOSS</string>
+    <string name="about_maintainer_foss_detail">Duy trì PixelPlayer. GitHub và Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Tác giả và người duy trì bản PixelPlayer gốc trên Google Play (không phải FOSS).</string>
+    <string name="about_badge_original_app">Ứng dụng gốc</string>
+
+    <string name="storage_internal">Bộ nhớ trong</string>
+    <string name="storage_usb">Bộ nhớ USB</string>
+    <string name="storage_usb_numbered">Bộ nhớ USB %1$d</string>
+    <string name="file_explorer_preparing">Đang chuẩn bị thư mục…</string>
+    <string name="file_explorer_loading">Đang tải thư mục…</string>
+    <string name="file_explorer_preparing_hint">Quá trình này có thể mất một chút thời gian trong khi PixelPlayer quét các thư mục con hiện có.</string>
+    <string name="file_explorer_song_count_over_99">99+ Bài hát</string>
+
+    <string name="lyrics_import_success">Đã nhập lời bài hát thành công</string>
+
+    <string name="metadata_error_file_not_found">Không tìm thấy tệp bài hát. Tệp có thể đã bị di chuyển hoặc xóa.</string>
+    <string name="metadata_error_no_write_permission">Không thể chỉnh sửa tệp này. Bạn có thể cần cấp thêm quyền hoặc tệp nằm trên bộ nhớ chỉ đọc.</string>
+    <string name="metadata_error_invalid_input">Dữ liệu nhập không hợp lệ.</string>
+    <string name="metadata_error_unsupported_format">Định dạng tệp này không hỗ trợ chỉnh sửa.</string>
+    <string name="metadata_error_write_failed">Không thể ghi siêu dữ liệu vào tệp. Tệp có thể bị hỏng.</string>
+    <string name="metadata_error_timeout">Thao tác mất quá nhiều thời gian và đã bị hủy.</string>
+    <string name="metadata_error_file_corrupted">Tệp có vẻ bị hỏng hoặc có định dạng không được hỗ trợ.</string>
+    <string name="metadata_error_io">Đã xảy ra lỗi khi truy cập tệp. Vui lòng thử lại.</string>
+    <string name="metadata_error_unknown">Đã xảy ra lỗi không xác định khi chỉnh sửa siêu dữ liệu.</string>
+    <string name="metadata_error_unsupported_source">Nguồn của bài hát này không hỗ trợ chỉnh sửa siêu dữ liệu.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Gửi lịch sử nghe nhạc của bạn lên ListenBrainz</string>
+    <string name="search_queue_name">Tìm kiếm: %1$s</string>
+    <string name="search_queue_name_unnamed">Kết quả tìm kiếm</string>
+</resources>

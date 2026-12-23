@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Aucun audio avec marque-page pour l\'instant</string>
+    <string name="audio_bookmarks_empty_subtitle">Les moments enregistrés apparaîtront ici, regroupés par piste.</string>
+    <string name="audio_bookmarks_no_results_title">Aucun dossier de marque-pages trouvé</string>
+    <string name="audio_bookmarks_no_results_subtitle">Essayez de rechercher par chanson, artiste, album, position ou nom du marque-page.</string>
+    <string name="audio_bookmarks_folder_empty_title">Aucun moment dans ce dossier</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Les marque-pages de cette piste ont peut-être été supprimés.</string>
+    <string name="audio_bookmarks_file_not_found">Fichier audio introuvable</string>
+    <string name="audio_bookmarks_cue_copied">Position copiée</string>
+    <string name="audio_bookmarks_copy_cue">Copier la position</string>
+    <string name="audio_bookmarks_cue_at">Position %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Moments enregistrés</string>
+    <string name="audio_bookmarks_sort_most_moments">Plus de moments</string>
+    <string name="audio_bookmarks_sort_recent">Récents</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Rechercher des marque-pages</string>
+    <string name="audio_bookmarks_cd_open_actions">Ouvrir les actions des marque-pages</string>
+    <string name="audio_bookmarks_cd_close_actions">Fermer les actions des marque-pages</string>
+    <string name="audio_bookmarks_cd_delete">Supprimer le marque-page</string>
+    <string name="audio_bookmarks_rename_title">Renommer le marque-page</string>
+    <string name="audio_bookmarks_rename_body">Modifiez le nom de cette position enregistrée.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d moment</item>
+        <item quantity="many">%1$d moments</item>
+        <item quantity="other">%1$d moments</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Connecter Navidrome, gonic, LMS et d\'autres</string>
+
+    <string name="about_role_foss_maintainer">Mainteneur de l\'édition FOSS</string>
+    <string name="about_role_original_maintainer">Auteur / mainteneur de l\'édition non-FOSS</string>
+    <string name="about_maintainer_foss_detail">Assure la maintenance de PixelPlayer. GitHub et Telegram : @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Auteur et mainteneur de l\'édition originale de PixelPlayer sur Google Play (non-FOSS).</string>
+    <string name="about_badge_original_app">Application originale</string>
+
+    <string name="storage_internal">Stockage interne</string>
+    <string name="storage_usb">Stockage USB</string>
+    <string name="storage_usb_numbered">Stockage USB %1$d</string>
+    <string name="file_explorer_preparing">Préparation des dossiers…</string>
+    <string name="file_explorer_loading">Chargement des dossiers…</string>
+    <string name="file_explorer_preparing_hint">Cela peut prendre un moment pendant que PixelPlayer analyse les sous-dossiers disponibles.</string>
+    <string name="file_explorer_song_count_over_99">99+ chansons</string>
+
+    <string name="lyrics_import_success">Paroles importées avec succès</string>
+
+    <string name="metadata_error_file_not_found">Le fichier de la chanson est introuvable. Il a peut-être été déplacé ou supprimé.</string>
+    <string name="metadata_error_no_write_permission">Impossible de modifier ce fichier. Des autorisations supplémentaires sont peut-être nécessaires, ou le fichier se trouve sur un stockage en lecture seule.</string>
+    <string name="metadata_error_invalid_input">Saisie non valide.</string>
+    <string name="metadata_error_unsupported_format">La modification de ce format de fichier n\'est pas prise en charge.</string>
+    <string name="metadata_error_write_failed">Échec de l\'écriture des métadonnées dans le fichier. Il est peut-être corrompu.</string>
+    <string name="metadata_error_timeout">L\'opération a pris trop de temps et a été annulée.</string>
+    <string name="metadata_error_file_corrupted">Le fichier semble corrompu ou dans un format non pris en charge.</string>
+    <string name="metadata_error_io">Une erreur s\'est produite lors de l\'accès au fichier. Veuillez réessayer.</string>
+    <string name="metadata_error_unknown">Une erreur inconnue s\'est produite lors de la modification des métadonnées.</string>
+    <string name="metadata_error_unsupported_source">La source de cette chanson ne permet pas de modifier les métadonnées.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Envoyez vos écoutes à ListenBrainz</string>
+    <string name="search_queue_name">Recherche : %1$s</string>
+    <string name="search_queue_name_unnamed">Résultats de recherche</string>
+</resources>

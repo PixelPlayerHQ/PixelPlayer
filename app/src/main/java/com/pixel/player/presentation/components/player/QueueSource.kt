@@ -17,6 +17,12 @@ data class QueueSource(val label: String?, val target: PlaybackQueueSource?)
  */
 private val PLACEHOLDER_QUEUE_NAMES = setOf("none", "current context")
 
+/** [queueName] as shown to the user: empty when the queue was given no real name. */
+fun displayQueueName(queueName: String): String {
+    val name = queueName.trim()
+    return if (name.lowercase() in PLACEHOLDER_QUEUE_NAMES) "" else name
+}
+
 /**
  * Resolves what the queue is playing from. Album, artist, genre, folder and playlist pages
  * record their source when they start playback ([recordedSource]); it is used as is.
@@ -33,8 +39,8 @@ fun resolveQueueSource(
     currentSong: Song?
 ): QueueSource {
     val name = queueName.trim()
-    val isPlaceholder = name.isEmpty() || name.lowercase() in PLACEHOLDER_QUEUE_NAMES
-    val label = name.takeUnless { isPlaceholder }
+    val label = displayQueueName(queueName).ifEmpty { null }
+    val isPlaceholder = label == null
 
     if (recordedSource != null) {
         return QueueSource(label ?: fallbackLabel(recordedSource, currentSong), recordedSource)

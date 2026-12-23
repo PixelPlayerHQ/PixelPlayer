@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">لا توجد مقاطع صوتية بإشارات مرجعية بعد</string>
+    <string name="audio_bookmarks_empty_subtitle">ستظهر اللحظات المحفوظة هنا مجمّعة حسب المسار.</string>
+    <string name="audio_bookmarks_no_results_title">لم يتم العثور على مجلدات إشارات مرجعية</string>
+    <string name="audio_bookmarks_no_results_subtitle">جرّب البحث حسب الأغنية أو الفنان أو الألبوم أو الموضع أو اسم الإشارة المرجعية.</string>
+    <string name="audio_bookmarks_folder_empty_title">لا توجد لحظات في هذا المجلد</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">ربما تم حذف الإشارات المرجعية لهذا المسار.</string>
+    <string name="audio_bookmarks_file_not_found">لم يتم العثور على الملف الصوتي</string>
+    <string name="audio_bookmarks_cue_copied">تم نسخ الموضع</string>
+    <string name="audio_bookmarks_copy_cue">نسخ الموضع</string>
+    <string name="audio_bookmarks_cue_at">الموضع %1$s</string>
+    <string name="audio_bookmarks_saved_moments">اللحظات المحفوظة</string>
+    <string name="audio_bookmarks_sort_most_moments">الأكثر لحظات</string>
+    <string name="audio_bookmarks_sort_recent">الأحدث</string>
+    <string name="audio_bookmarks_sort_title">أ-ي</string>
+    <string name="audio_bookmarks_search_placeholder">البحث في الإشارات المرجعية</string>
+    <string name="audio_bookmarks_cd_open_actions">فتح إجراءات الإشارات المرجعية</string>
+    <string name="audio_bookmarks_cd_close_actions">إغلاق إجراءات الإشارات المرجعية</string>
+    <string name="audio_bookmarks_cd_delete">حذف الإشارة المرجعية</string>
+    <string name="audio_bookmarks_rename_title">إعادة تسمية الإشارة المرجعية</string>
+    <string name="audio_bookmarks_rename_body">حدّث اسم هذا الموضع المحفوظ.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="zero">%1$d لحظة</item>
+        <item quantity="one">لحظة واحدة</item>
+        <item quantity="two">لحظتان</item>
+        <item quantity="few">%1$d لحظات</item>
+        <item quantity="many">%1$d لحظة</item>
+        <item quantity="other">%1$d لحظة</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">اتصل بخوادم Navidrome وgonic وLMS وغيرها</string>
+
+    <string name="about_role_foss_maintainer">مشرف نسخة FOSS</string>
+    <string name="about_role_original_maintainer">المؤلف / مشرف النسخة غير FOSS</string>
+    <string name="about_maintainer_foss_detail">يتولى صيانة PixelPlayer. ‏GitHub وTelegram: ‎@lostf1sh.</string>
+    <string name="about_maintainer_original_detail">مؤلف ومشرف الإصدار الأصلي من PixelPlayer على Google Play (غير FOSS).</string>
+    <string name="about_badge_original_app">التطبيق الأصلي</string>
+
+    <string name="storage_internal">وحدة التخزين الداخلية</string>
+    <string name="storage_usb">وحدة تخزين USB</string>
+    <string name="storage_usb_numbered">وحدة تخزين USB ‏%1$d</string>
+    <string name="file_explorer_preparing">جاري تجهيز المجلدات…</string>
+    <string name="file_explorer_loading">جاري تحميل المجلدات…</string>
+    <string name="file_explorer_preparing_hint">قد يستغرق هذا بعض الوقت بينما يفحص PixelPlayer المجلدات الفرعية المتاحة.</string>
+    <string name="file_explorer_song_count_over_99">أكثر من 99 أغنية</string>
+
+    <string name="lyrics_import_success">تم استيراد كلمات الأغنية بنجاح</string>
+
+    <string name="metadata_error_file_not_found">تعذر العثور على ملف الأغنية. ربما تم نقله أو حذفه.</string>
+    <string name="metadata_error_no_write_permission">لا يمكن تعديل هذا الملف. قد تحتاج إلى منح أذونات إضافية، أو أن الملف على وحدة تخزين للقراءة فقط.</string>
+    <string name="metadata_error_invalid_input">الإدخال غير صالح.</string>
+    <string name="metadata_error_unsupported_format">لا يمكن تعديل الملفات بهذا التنسيق.</string>
+    <string name="metadata_error_write_failed">تعذرت كتابة البيانات الوصفية في الملف. قد يكون الملف تالفاً.</string>
+    <string name="metadata_error_timeout">استغرقت العملية وقتاً طويلاً وتم إلغاؤها.</string>
+    <string name="metadata_error_file_corrupted">يبدو أن الملف تالف أو بتنسيق غير مدعوم.</string>
+    <string name="metadata_error_io">حدث خطأ أثناء الوصول إلى الملف. يرجى المحاولة مرة أخرى.</string>
+    <string name="metadata_error_unknown">حدث خطأ غير معروف أثناء تعديل البيانات الوصفية.</string>
+    <string name="metadata_error_unsupported_source">مصدر هذه الأغنية لا يدعم تعديل البيانات الوصفية.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">سجّل عمليات استماعك في ListenBrainz</string>
+    <string name="search_queue_name">البحث: %1$s</string>
+    <string name="search_queue_name_unnamed">نتائج البحث</string>
+</resources>

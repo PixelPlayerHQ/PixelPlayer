@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Nenhum áudio com marcadores ainda</string>
+    <string name="audio_bookmarks_empty_subtitle">Os momentos salvos aparecerão aqui agrupados por faixa.</string>
+    <string name="audio_bookmarks_no_results_title">Nenhuma pasta de marcadores encontrada</string>
+    <string name="audio_bookmarks_no_results_subtitle">Tente pesquisar por música, artista, álbum, posição ou nome do marcador.</string>
+    <string name="audio_bookmarks_folder_empty_title">Nenhum momento nesta pasta</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Os marcadores desta faixa podem ter sido excluídos.</string>
+    <string name="audio_bookmarks_file_not_found">Arquivo de áudio não encontrado</string>
+    <string name="audio_bookmarks_cue_copied">Posição copiada</string>
+    <string name="audio_bookmarks_copy_cue">Copiar posição</string>
+    <string name="audio_bookmarks_cue_at">Posição %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Momentos salvos</string>
+    <string name="audio_bookmarks_sort_most_moments">Mais momentos</string>
+    <string name="audio_bookmarks_sort_recent">Recentes</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Pesquisar marcadores</string>
+    <string name="audio_bookmarks_cd_open_actions">Abrir ações dos marcadores</string>
+    <string name="audio_bookmarks_cd_close_actions">Fechar ações dos marcadores</string>
+    <string name="audio_bookmarks_cd_delete">Excluir marcador</string>
+    <string name="audio_bookmarks_rename_title">Renomear marcador</string>
+    <string name="audio_bookmarks_rename_body">Atualize o nome desta posição salva.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d momento</item>
+        <item quantity="many">%1$d momentos</item>
+        <item quantity="other">%1$d momentos</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Conecte Navidrome, gonic, LMS e outros</string>
+
+    <string name="about_role_foss_maintainer">Mantenedor da edição FOSS</string>
+    <string name="about_role_original_maintainer">Autor / mantenedor da edição não FOSS</string>
+    <string name="about_maintainer_foss_detail">Mantém o PixelPlayer. GitHub e Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Autor e mantenedor da edição original do PixelPlayer no Google Play (não FOSS).</string>
+    <string name="about_badge_original_app">App original</string>
+
+    <string name="storage_internal">Armazenamento interno</string>
+    <string name="storage_usb">Armazenamento USB</string>
+    <string name="storage_usb_numbered">Armazenamento USB %1$d</string>
+    <string name="file_explorer_preparing">Preparando pastas…</string>
+    <string name="file_explorer_loading">Carregando pastas…</string>
+    <string name="file_explorer_preparing_hint">Isso pode levar um momento enquanto o PixelPlayer verifica as subpastas disponíveis.</string>
+    <string name="file_explorer_song_count_over_99">99+ músicas</string>
+
+    <string name="lyrics_import_success">Letras importadas com sucesso</string>
+
+    <string name="metadata_error_file_not_found">O arquivo da música não foi encontrado. Ele pode ter sido movido ou excluído.</string>
+    <string name="metadata_error_no_write_permission">Não é possível editar este arquivo. Talvez seja necessário conceder mais permissões, ou o arquivo está em um armazenamento somente leitura.</string>
+    <string name="metadata_error_invalid_input">Os dados inseridos são inválidos.</string>
+    <string name="metadata_error_unsupported_format">Este formato de arquivo não permite edição.</string>
+    <string name="metadata_error_write_failed">Falha ao gravar os metadados no arquivo. Ele pode estar corrompido.</string>
+    <string name="metadata_error_timeout">A operação demorou demais e foi cancelada.</string>
+    <string name="metadata_error_file_corrupted">O arquivo parece estar corrompido ou em um formato não compatível.</string>
+    <string name="metadata_error_io">Ocorreu um erro ao acessar o arquivo. Tente novamente.</string>
+    <string name="metadata_error_unknown">Ocorreu um erro desconhecido ao editar os metadados.</string>
+    <string name="metadata_error_unsupported_source">A fonte desta música não permite editar metadados.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Envie seus registros de audição ao ListenBrainz</string>
+    <string name="search_queue_name">Busca: %1$s</string>
+    <string name="search_queue_name_unnamed">Resultados da busca</string>
+</resources>

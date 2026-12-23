@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.viewmodel
 
+import android.content.Context
 import com.pixel.player.R
 import com.pixel.player.data.media.AudioMetadataReader
 import com.pixel.player.data.media.CoverArtUpdate
@@ -21,6 +22,7 @@ import com.pixel.player.utils.LyricsImportSecurity
 import com.pixel.player.utils.LyricsImportValidationResult
 import com.pixel.player.utils.LyricsUtils
 import com.pixel.player.utils.ValidatedLyricsImport
+import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -55,7 +57,8 @@ interface LyricsLoadCallback {
 class LyricsStateHolder @Inject constructor(
     private val musicRepository: MusicRepository,
     private val userPreferencesRepository: UserPreferencesRepository,
-    private val songMetadataEditor: SongMetadataEditor
+    private val songMetadataEditor: SongMetadataEditor,
+    @ApplicationContext private val context: Context
 ) {
     private var scope: CoroutineScope? = null
     private var loadingJob: Job? = null
@@ -398,7 +401,7 @@ class LyricsStateHolder @Inject constructor(
                 _songUpdates.emit(updatedSong to parsedLyrics.takeIf(::hasValidLyrics))
             }
 
-            _messageEvents.emit("Lyrics imported successfully!")
+            _messageEvents.emit(context.getString(R.string.lyrics_import_success))
         }
     }
 
@@ -419,9 +422,9 @@ class LyricsStateHolder @Inject constructor(
 
     private fun handleError(error: Throwable) {
         _searchUiState.value = if (error is NoLyricsFoundException) {
-            LyricsSearchUiState.NotFound("Lyrics not found")
+            LyricsSearchUiState.NotFound(context.getString(R.string.lyrics_not_found))
         } else {
-            LyricsSearchUiState.Error(error.message ?: "Unknown error")
+            LyricsSearchUiState.Error(error.message ?: context.getString(R.string.error_unknown))
         }
     }
 

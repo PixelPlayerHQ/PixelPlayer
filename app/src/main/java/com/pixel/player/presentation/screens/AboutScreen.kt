@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateDp
@@ -119,9 +120,9 @@ import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 private data class Contributor(
     val id: String,
     val displayName: String,
-    val role: String,
-    val detail: String? = null,
-    val badge: String? = null,
+    @StringRes val roleRes: Int,
+    @StringRes val detailRes: Int? = null,
+    @StringRes val badgeRes: Int? = null,
     val avatarUrl: String? = null,
     @DrawableRes val iconRes: Int? = null,
     val githubUrl: String? = null,
@@ -132,8 +133,8 @@ private data class Contributor(
 private val CoreMaintainer = Contributor(
     id = "lostf1sh",
     displayName = "@lostf1sh",
-    role = "FOSS Maintainer",
-    detail = "Maintains PixelPlayer. GitHub and Telegram: @lostf1sh.",
+    roleRes = R.string.about_role_foss_maintainer,
+    detailRes = R.string.about_maintainer_foss_detail,
     avatarUrl = "https://github.com/lostf1sh.png",
     iconRes = R.drawable.round_developer_board_24,
     githubUrl = "https://github.com/lostf1sh",
@@ -143,9 +144,9 @@ private val CoreMaintainer = Contributor(
 private val NonFossMaintainer = Contributor(
     id = "theovilardo",
     displayName = "@theovilardo",
-    role = "Author / Non-FOSS Maintainer",
-    detail = "Author and maintainer of the original Google Play / non-FOSS PixelPlayer release.",
-    badge = "Original app",
+    roleRes = R.string.about_role_original_maintainer,
+    detailRes = R.string.about_maintainer_original_detail,
+    badgeRes = R.string.about_badge_original_app,
     avatarUrl = "https://github.com/theovilardo.png",
     iconRes = R.drawable.round_developer_board_24,
     githubUrl = "https://github.com/theovilardo",
@@ -176,11 +177,10 @@ fun AboutScreen(
     onNavigationIconClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val versionName: String = try {
-        val packageInfo = context.packageManager.getPackageInfo(context.packageName, 0)
-        packageInfo.versionName ?: "N/A"
+    val versionName: String? = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
     } catch (_: Exception) {
-        "N/A"
+        null
     }
 
     val projectLinks = listOf(
@@ -399,7 +399,7 @@ fun AboutScreen(
 
 @Composable
 private fun AboutHeroCard(
-    versionName: String,
+    versionName: String?,
     onIconClick: () -> Unit,
     onVersionLongPress: () -> Unit,
     modifier: Modifier = Modifier,
@@ -470,7 +470,11 @@ private fun AboutHeroCard(
                         },
                 ) {
                     Text(
-                        text = stringResource(R.string.about_version_format, versionName),
+                        text = if (versionName != null) {
+                            stringResource(R.string.about_version_format, versionName)
+                        } else {
+                            stringResource(R.string.unknown_version)
+                        },
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -790,7 +794,7 @@ private fun ContributorCard(
                 )
 
                 Text(
-                    text = contributor.role,
+                    text = stringResource(contributor.roleRes),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -798,9 +802,9 @@ private fun ContributorCard(
                     modifier = Modifier.padding(top = 1.dp),
                 )
 
-                contributor.detail?.takeIf { it.isNotBlank() }?.let { detail ->
+                contributor.detailRes?.let { detailRes ->
                     Text(
-                        text = detail,
+                        text = stringResource(detailRes),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
@@ -814,8 +818,8 @@ private fun ContributorCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    contributor.badge?.let { badge ->
-                        ContributorLabel(text = badge)
+                    contributor.badgeRes?.let { badgeRes ->
+                        ContributorLabel(text = stringResource(badgeRes))
                     }
                     if (showContributionCount && contributor.contributions != null) {
                         ContributorLabel(
@@ -956,6 +960,7 @@ private fun SocialIconButton(
     val context = LocalContext.current
     IconButton(
         onClick = { openUrl(context, url) },
+        shapes = IconButtonDefaults.shapes(),
         modifier = modifier.size(40.dp),
     ) {
         Icon(

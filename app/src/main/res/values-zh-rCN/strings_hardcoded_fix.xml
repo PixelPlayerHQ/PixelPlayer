@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">还没有添加书签的音频</string>
+    <string name="audio_bookmarks_empty_subtitle">保存的书签会按曲目分组显示在这里。</string>
+    <string name="audio_bookmarks_no_results_title">未找到书签文件夹</string>
+    <string name="audio_bookmarks_no_results_subtitle">试试按歌曲、艺术家、专辑、播放位置或书签名称搜索。</string>
+    <string name="audio_bookmarks_folder_empty_title">此文件夹中没有书签</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">此曲目的书签可能已被删除。</string>
+    <string name="audio_bookmarks_file_not_found">未找到音频文件</string>
+    <string name="audio_bookmarks_cue_copied">已复制播放位置</string>
+    <string name="audio_bookmarks_copy_cue">复制位置</string>
+    <string name="audio_bookmarks_cue_at">位置 %1$s</string>
+    <string name="audio_bookmarks_saved_moments">已保存的书签</string>
+    <string name="audio_bookmarks_sort_most_moments">书签最多</string>
+    <string name="audio_bookmarks_sort_recent">最近</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">搜索书签</string>
+    <string name="audio_bookmarks_cd_open_actions">打开书签操作</string>
+    <string name="audio_bookmarks_cd_close_actions">关闭书签操作</string>
+    <string name="audio_bookmarks_cd_delete">删除书签</string>
+    <string name="audio_bookmarks_rename_title">重命名书签</string>
+    <string name="audio_bookmarks_rename_body">修改此播放位置的名称。</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="other">%1$d 个书签</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">连接 Navidrome、gonic、LMS 等服务器</string>
+
+    <string name="about_role_foss_maintainer">开源版本维护者</string>
+    <string name="about_role_original_maintainer">作者 / 非开源版本维护者</string>
+    <string name="about_maintainer_foss_detail">负责维护 PixelPlayer。GitHub 和 Telegram：@lostf1sh。</string>
+    <string name="about_maintainer_original_detail">Google Play 原版（非开源）PixelPlayer 的作者和维护者。</string>
+    <string name="about_badge_original_app">原版应用</string>
+
+    <string name="storage_internal">内部存储</string>
+    <string name="storage_usb">USB 存储</string>
+    <string name="storage_usb_numbered">USB 存储 %1$d</string>
+    <string name="file_explorer_preparing">正在准备文件夹…</string>
+    <string name="file_explorer_loading">正在加载文件夹…</string>
+    <string name="file_explorer_preparing_hint">PixelPlayer 正在扫描可用的子文件夹，可能需要一点时间。</string>
+    <string name="file_explorer_song_count_over_99">99+ 首歌曲</string>
+
+    <string name="lyrics_import_success">歌词导入成功</string>
+
+    <string name="metadata_error_file_not_found">找不到歌曲文件，文件可能已被移动或删除。</string>
+    <string name="metadata_error_no_write_permission">无法编辑此文件。你可能需要授予更多权限，或者文件位于只读存储中。</string>
+    <string name="metadata_error_invalid_input">输入的内容无效。</string>
+    <string name="metadata_error_unsupported_format">不支持编辑此文件格式。</string>
+    <string name="metadata_error_write_failed">无法将元数据写入文件，文件可能已损坏。</string>
+    <string name="metadata_error_timeout">操作耗时过长，已取消。</string>
+    <string name="metadata_error_file_corrupted">文件可能已损坏或格式不受支持。</string>
+    <string name="metadata_error_io">访问文件时出错，请重试。</string>
+    <string name="metadata_error_unknown">编辑元数据时发生未知错误。</string>
+    <string name="metadata_error_unsupported_source">此歌曲来源不支持编辑元数据。</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">将播放记录提交到 ListenBrainz</string>
+    <string name="search_queue_name">搜索：%1$s</string>
+    <string name="search_queue_name_unnamed">搜索结果</string>
+</resources>

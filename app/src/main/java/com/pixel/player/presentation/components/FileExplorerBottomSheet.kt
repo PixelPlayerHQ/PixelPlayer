@@ -97,9 +97,9 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pixel.player.presentation.screens.TabAnimation
@@ -207,7 +207,7 @@ fun FileExplorerContent(
     onStorageSelected: (Int) -> Unit,
     onDone: () -> Unit,
     onDismiss: () -> Unit,
-    title: String = "Excluded folders",
+    title: String = stringResource(R.string.setup_excluded_folders_title),
     leadingContent: @Composable (() -> Unit)? = null,
     /** Replaces the default close button — a hosting screen passes a back arrow here. */
     navigationIcon: @Composable (() -> Unit)? = null,
@@ -264,20 +264,11 @@ fun FileExplorerContent(
             isLoading || isPriming || !isReady || !isCurrentDirectoryResolved
         )
     }
-    val loadingMessage = remember(isPriming, isReady) {
-        if (isPriming || !isReady) {
-            "Preparing folders…"
-        } else {
-            "Loading folders…"
-        }
-    }
-    val loadingHint = remember(isPriming, isReady) {
-        if (isPriming || !isReady) {
-            "This can take a moment while PixelPlayer scans the available subfolders."
-        } else {
-            null
-        }
-    }
+    val isPreparing = isPriming || !isReady
+    val loadingMessage = stringResource(
+        if (isPreparing) R.string.file_explorer_preparing else R.string.file_explorer_loading
+    )
+    val loadingHint = if (isPreparing) stringResource(R.string.file_explorer_preparing_hint) else null
 
     Scaffold(
         modifier = modifier,
@@ -285,13 +276,10 @@ fun FileExplorerContent(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
+                    SheetTitle(
                         text = title,
-                        fontFamily = RoundedSans,
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 22.sp,
-                        ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        textAlign = TextAlign.Center,
+                        contentPadding = PaddingValues(0.dp)
                     )
                 },
                 navigationIcon = {
@@ -301,6 +289,7 @@ fun FileExplorerContent(
                         FilledIconButton(
                             modifier = Modifier.padding(start = 6.dp),
                             onClick = onDismiss,
+                            shapes = IconButtonDefaults.shapes(),
                             colors = IconButtonDefaults.filledIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
                                 contentColor = MaterialTheme.colorScheme.onSurface
@@ -319,6 +308,7 @@ fun FileExplorerContent(
                         onClick = {
                             if (isShowingAllFolders) onRequestAllFolders(true) else onRefresh()
                         },
+                        shapes = IconButtonDefaults.shapes(),
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -376,14 +366,15 @@ fun FileExplorerContent(
                     divider = {}
                 ) {
                     availableStorages.forEachIndexed { index, storage ->
+                        val storageLabel = stringResource(storage.labelRes, storage.labelNumber)
                         TabAnimation(
                             index = index,
-                            title = storage.displayName,
+                            title = storageLabel,
                             selectedIndex = safeSelectedStorageIndex,
                             onClick = { onStorageSelected(index) }
                         ) {
                             Text(
-                                text = storage.displayName,
+                                text = storageLabel,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 fontFamily = RoundedSans
@@ -786,10 +777,9 @@ private fun FileExplorerItem(
             ) {
                 Text(
                     text = when {
-                        audioCount < 0 -> "Scanning..."
-                        audioCount == 1 -> "1 song"
-                        audioCount > 99 -> "99+ songs"
-                        else -> "$audioCount songs"
+                        audioCount < 0 -> stringResource(R.string.presentation_batch_g_artist_rescan_scanning)
+                        audioCount > 99 -> stringResource(R.string.file_explorer_song_count_over_99)
+                        else -> pluralStringResource(R.plurals.song_count, audioCount, audioCount)
                     },
                     style = MaterialTheme.typography.labelMedium,
                     color = badgeColor,
@@ -857,11 +847,9 @@ private fun FileExplorerHeader(
         })
     }
 
-    val rootLabel = remember(rootDirectory) {
-        when (rootDirectory.name) {
-            "0", "" -> "Internal storage"
-            else -> rootDirectory.name
-        }
+    val rootLabel = when (rootDirectory.name) {
+        "0", "" -> stringResource(R.string.storage_internal)
+        else -> rootDirectory.name
     }
 
     val showStartFade by remember { derivedStateOf { listState.canScrollBackward } }
@@ -879,6 +867,7 @@ private fun FileExplorerHeader(
             if (!isAtRoot && navigationEnabled) {
                 IconButton(
                     onClick = onNavigateUp,
+                    shapes = IconButtonDefaults.shapes(),
                     colors = IconButtonDefaults.iconButtonColors(
                         containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
                     )

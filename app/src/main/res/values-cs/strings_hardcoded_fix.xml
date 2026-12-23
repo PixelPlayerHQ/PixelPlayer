@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Zatím žádné záložky ve skladbách</string>
+    <string name="audio_bookmarks_empty_subtitle">Uložené pozice se tu zobrazí seskupené podle skladeb.</string>
+    <string name="audio_bookmarks_no_results_title">Nenalezeny žádné složky záložek</string>
+    <string name="audio_bookmarks_no_results_subtitle">Zkuste hledat podle skladby, interpreta, alba, pozice nebo názvu záložky.</string>
+    <string name="audio_bookmarks_folder_empty_title">V této složce nejsou žádné pozice</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Záložky této skladby mohly být smazány.</string>
+    <string name="audio_bookmarks_file_not_found">Zvukový soubor nebyl nalezen</string>
+    <string name="audio_bookmarks_cue_copied">Pozice byla zkopírována</string>
+    <string name="audio_bookmarks_copy_cue">Kopírovat pozici</string>
+    <string name="audio_bookmarks_cue_at">Pozice %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Uložené pozice</string>
+    <string name="audio_bookmarks_sort_most_moments">Nejvíce pozic</string>
+    <string name="audio_bookmarks_sort_recent">Nejnovější</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Hledat záložky</string>
+    <string name="audio_bookmarks_cd_open_actions">Otevřít akce záložek</string>
+    <string name="audio_bookmarks_cd_close_actions">Zavřít akce záložek</string>
+    <string name="audio_bookmarks_cd_delete">Smazat záložku</string>
+    <string name="audio_bookmarks_rename_title">Přejmenovat záložku</string>
+    <string name="audio_bookmarks_rename_body">Upravte název této uložené pozice.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d pozice</item>
+        <item quantity="few">%1$d pozice</item>
+        <item quantity="many">%1$d pozice</item>
+        <item quantity="other">%1$d pozic</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Připojte Navidrome, gonic, LMS a další</string>
+
+    <string name="about_role_foss_maintainer">Správce svobodné verze</string>
+    <string name="about_role_original_maintainer">Autor / správce nesvobodné verze</string>
+    <string name="about_maintainer_foss_detail">Spravuje PixelPlayer. GitHub a Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Autor a správce původní nesvobodné verze PixelPlayeru na Google Play.</string>
+    <string name="about_badge_original_app">Původní aplikace</string>
+
+    <string name="storage_internal">Interní úložiště</string>
+    <string name="storage_usb">Úložiště USB</string>
+    <string name="storage_usb_numbered">Úložiště USB %1$d</string>
+    <string name="file_explorer_preparing">Příprava složek…</string>
+    <string name="file_explorer_loading">Načítání složek…</string>
+    <string name="file_explorer_preparing_hint">Může to chvíli trvat, než PixelPlayer prohledá dostupné podsložky.</string>
+    <string name="file_explorer_song_count_over_99">99+ skladeb</string>
+
+    <string name="lyrics_import_success">Text skladby byl importován</string>
+
+    <string name="metadata_error_file_not_found">Soubor skladby nebyl nalezen. Možná byl přesunut nebo smazán.</string>
+    <string name="metadata_error_no_write_permission">Tento soubor nelze upravit. Možná je třeba udělit další oprávnění, nebo je soubor v úložišti jen pro čtení.</string>
+    <string name="metadata_error_invalid_input">Zadané údaje nejsou platné.</string>
+    <string name="metadata_error_unsupported_format">Úpravy tohoto formátu souboru nejsou podporovány.</string>
+    <string name="metadata_error_write_failed">Metadata se nepodařilo zapsat do souboru. Soubor může být poškozený.</string>
+    <string name="metadata_error_timeout">Operace trvala příliš dlouho a byla zrušena.</string>
+    <string name="metadata_error_file_corrupted">Soubor je zřejmě poškozený nebo má nepodporovaný formát.</string>
+    <string name="metadata_error_io">Při přístupu k souboru došlo k chybě. Zkuste to znovu.</string>
+    <string name="metadata_error_unknown">Při úpravě metadat došlo k neznámé chybě.</string>
+    <string name="metadata_error_unsupported_source">Zdroj této skladby nepodporuje úpravu metadat.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Zaznamenávejte přehrané skladby na ListenBrainz</string>
+    <string name="search_queue_name">Hledání: %1$s</string>
+    <string name="search_queue_name_unnamed">Výsledky hledání</string>
+</resources>

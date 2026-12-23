@@ -29,7 +29,8 @@ class LyricsStateHolderEmbeddedIssueTest {
     private val holder = LyricsStateHolder(
         musicRepository = musicRepository,
         userPreferencesRepository = preferences,
-        songMetadataEditor = mockk<SongMetadataEditor>(relaxed = true)
+        songMetadataEditor = mockk<SongMetadataEditor>(relaxed = true),
+        context = mockk(relaxed = true)
     )
     private val scope = TestScope(StandardTestDispatcher())
     private val callback = RecordingCallback()

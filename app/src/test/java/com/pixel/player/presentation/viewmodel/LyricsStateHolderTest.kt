@@ -52,7 +52,8 @@ class LyricsStateHolderTest {
         val holder = LyricsStateHolder(
             musicRepository = musicRepository,
             userPreferencesRepository = userPreferencesRepository,
-            songMetadataEditor = songMetadataEditor
+            songMetadataEditor = songMetadataEditor,
+            context = mockk(relaxed = true)
         )
         val callback = RecordingLyricsLoadCallback()
         val state = MutableStateFlow(StablePlayerState())

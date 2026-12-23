@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Закладок в треках пока нет</string>
+    <string name="audio_bookmarks_empty_subtitle">Сохранённые закладки появятся здесь, сгруппированные по трекам.</string>
+    <string name="audio_bookmarks_no_results_title">Папки с закладками не найдены</string>
+    <string name="audio_bookmarks_no_results_subtitle">Попробуйте поискать по треку, исполнителю, альбому, позиции или названию закладки.</string>
+    <string name="audio_bookmarks_folder_empty_title">В этой папке нет закладок</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Возможно, закладки этого трека были удалены.</string>
+    <string name="audio_bookmarks_file_not_found">Аудиофайл не найден</string>
+    <string name="audio_bookmarks_cue_copied">Позиция скопирована</string>
+    <string name="audio_bookmarks_copy_cue">Копировать позицию</string>
+    <string name="audio_bookmarks_cue_at">Позиция %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Сохранённые закладки</string>
+    <string name="audio_bookmarks_sort_most_moments">Больше закладок</string>
+    <string name="audio_bookmarks_sort_recent">Недавние</string>
+    <string name="audio_bookmarks_sort_title">А-Я</string>
+    <string name="audio_bookmarks_search_placeholder">Поиск закладок</string>
+    <string name="audio_bookmarks_cd_open_actions">Открыть действия с закладками</string>
+    <string name="audio_bookmarks_cd_close_actions">Закрыть действия с закладками</string>
+    <string name="audio_bookmarks_cd_delete">Удалить закладку</string>
+    <string name="audio_bookmarks_rename_title">Переименовать закладку</string>
+    <string name="audio_bookmarks_rename_body">Измените название этой сохранённой позиции.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d закладка</item>
+        <item quantity="few">%1$d закладки</item>
+        <item quantity="many">%1$d закладок</item>
+        <item quantity="other">%1$d закладки</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Подключите Navidrome, gonic, LMS и другие</string>
+
+    <string name="about_role_foss_maintainer">Сопровождающий FOSS-версии</string>
+    <string name="about_role_original_maintainer">Автор / сопровождающий не-FOSS версии</string>
+    <string name="about_maintainer_foss_detail">Сопровождает PixelPlayer. GitHub и Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Автор и сопровождающий оригинальной (не-FOSS) версии PixelPlayer в Google Play.</string>
+    <string name="about_badge_original_app">Оригинальное приложение</string>
+
+    <string name="storage_internal">Внутренняя память</string>
+    <string name="storage_usb">USB-накопитель</string>
+    <string name="storage_usb_numbered">USB-накопитель %1$d</string>
+    <string name="file_explorer_preparing">Подготовка папок…</string>
+    <string name="file_explorer_loading">Загрузка папок…</string>
+    <string name="file_explorer_preparing_hint">Это может занять некоторое время, пока PixelPlayer сканирует доступные подпапки.</string>
+    <string name="file_explorer_song_count_over_99">99+ треков</string>
+
+    <string name="lyrics_import_success">Текст песни импортирован</string>
+
+    <string name="metadata_error_file_not_found">Файл трека не найден. Возможно, он был перемещён или удалён.</string>
+    <string name="metadata_error_no_write_permission">Не удаётся изменить этот файл. Возможно, нужны дополнительные разрешения или файл находится в хранилище только для чтения.</string>
+    <string name="metadata_error_invalid_input">Введены недопустимые данные.</string>
+    <string name="metadata_error_unsupported_format">Редактирование файлов этого формата не поддерживается.</string>
+    <string name="metadata_error_write_failed">Не удалось записать метаданные в файл. Возможно, файл повреждён.</string>
+    <string name="metadata_error_timeout">Операция заняла слишком много времени и была отменена.</string>
+    <string name="metadata_error_file_corrupted">Похоже, файл повреждён или имеет неподдерживаемый формат.</string>
+    <string name="metadata_error_io">Произошла ошибка при доступе к файлу. Попробуйте ещё раз.</string>
+    <string name="metadata_error_unknown">При редактировании метаданных произошла неизвестная ошибка.</string>
+    <string name="metadata_error_unsupported_source">Источник этого трека не поддерживает редактирование метаданных.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Отправляйте прослушивания в ListenBrainz</string>
+    <string name="search_queue_name">Поиск: %1$s</string>
+    <string name="search_queue_name_unnamed">Результаты поиска</string>
+</resources>

@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">正在无音效播放</string>
     <string name="eq_editor_compare_state_adjusted">正在启用音效播放</string>
     <string name="eq_preset_name_taken">已存在同名的预设</string>
+    <string name="eq_preset_flat">平直</string>
+    <string name="eq_preset_treble_boost">高音增强</string>
+    <string name="eq_preset_vocal">人声</string>
+    <string name="eq_preset_custom">自定义</string>
 </resources>

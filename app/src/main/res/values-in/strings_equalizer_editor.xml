@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Memutar tanpa efek</string>
     <string name="eq_editor_compare_state_adjusted">Memutar dengan efek</string>
     <string name="eq_preset_name_taken">Preset dengan nama ini sudah ada</string>
+    <string name="eq_preset_flat">Datar</string>
+    <string name="eq_preset_treble_boost">Treble Boost</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_custom">Kustom</string>
 </resources>

@@ -104,6 +104,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import com.pixel.player.presentation.components.label
 import com.pixel.player.R
 import com.pixel.player.data.equalizer.EqualizerPreset
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
@@ -449,7 +450,7 @@ private fun PlaylistPresetBanner(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = stringResource(R.string.eq_playlist_preset_active, override.preset.displayName),
+                text = stringResource(R.string.eq_playlist_preset_active, override.preset.label()),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -529,7 +530,7 @@ private fun PresetTabsRow(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = preset.displayName,
+                        text = preset.label(),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = if (selectedIndex == index) FontWeight.Bold else FontWeight.Medium
                     )
@@ -608,7 +609,7 @@ private fun BandSlidersSection(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
             ) {
                  val isCustomOrSaved = editingPresetLabel != null || currentPreset.name == "custom" || currentPreset.isCustom
-                 val displayLabel = editingPresetLabel ?: currentPreset.displayName
+                 val displayLabel = editingPresetLabel ?: currentPreset.label()
                  
                  Surface(
                     color = MaterialTheme.colorScheme.secondaryContainer,

@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Efektler olmadan oynatılıyor</string>
     <string name="eq_editor_compare_state_adjusted">Efektlerle oynatılıyor</string>
     <string name="eq_preset_name_taken">Bu ada sahip bir ön ayar zaten var</string>
+    <string name="eq_preset_flat">Düz</string>
+    <string name="eq_preset_treble_boost">Tiz Güçlendirme</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_custom">Özel</string>
 </resources>

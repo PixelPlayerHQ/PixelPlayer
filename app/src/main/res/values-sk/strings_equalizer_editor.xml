@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Prehráva sa bez efektov</string>
     <string name="eq_editor_compare_state_adjusted">Prehráva sa s efektmi</string>
     <string name="eq_preset_name_taken">Predvoľba s týmto názvom už existuje</string>
+    <string name="eq_preset_flat">Rovná</string>
+    <string name="eq_preset_treble_boost">Zosilnenie výšok</string>
+    <string name="eq_preset_vocal">Vokály</string>
+    <string name="eq_preset_custom">Vlastná</string>
 </resources>

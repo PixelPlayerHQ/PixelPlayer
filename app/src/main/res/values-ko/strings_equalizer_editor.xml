@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">효과 없이 재생 중</string>
     <string name="eq_editor_compare_state_adjusted">효과를 적용해 재생 중</string>
     <string name="eq_preset_name_taken">같은 이름의 프리셋이 이미 있습니다</string>
+    <string name="eq_preset_flat">플랫</string>
+    <string name="eq_preset_treble_boost">트레블 부스트</string>
+    <string name="eq_preset_vocal">보컬</string>
+    <string name="eq_preset_custom">사용자 지정</string>
 </resources>

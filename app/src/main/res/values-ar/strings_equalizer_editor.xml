@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">التشغيل بدون تأثيرات</string>
     <string name="eq_editor_compare_state_adjusted">التشغيل مع التأثيرات</string>
     <string name="eq_preset_name_taken">يوجد إعداد مسبق بهذا الاسم بالفعل</string>
+    <string name="eq_preset_flat">مسطح</string>
+    <string name="eq_preset_treble_boost">تضخيم التريبل</string>
+    <string name="eq_preset_vocal">غناء</string>
+    <string name="eq_preset_custom">مخصص</string>
 </resources>

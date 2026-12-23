@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Воспроизведение без эффектов</string>
     <string name="eq_editor_compare_state_adjusted">Воспроизведение с эффектами</string>
     <string name="eq_preset_name_taken">Пресет с таким названием уже существует</string>
+    <string name="eq_preset_flat">Плоский</string>
+    <string name="eq_preset_treble_boost">Усиление высоких частот</string>
+    <string name="eq_preset_vocal">Вокал</string>
+    <string name="eq_preset_custom">Свой</string>
 </resources>

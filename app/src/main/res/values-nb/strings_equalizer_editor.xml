@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Spiller uten effekter</string>
     <string name="eq_editor_compare_state_adjusted">Spiller med effekter</string>
     <string name="eq_preset_name_taken">Det finnes allerede en forhåndsinnstilling med dette navnet</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_treble_boost">Diskantforsterkning</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_custom">Egendefinert</string>
 </resources>

@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Riproduzione senza effetti</string>
     <string name="eq_editor_compare_state_adjusted">Riproduzione con effetti</string>
     <string name="eq_preset_name_taken">Esiste già un preset con questo nome</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_treble_boost">Potenziamento alti</string>
+    <string name="eq_preset_vocal">Voce</string>
+    <string name="eq_preset_custom">Personalizzato</string>
 </resources>

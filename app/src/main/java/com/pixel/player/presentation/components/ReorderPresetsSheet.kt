@@ -337,7 +337,7 @@ fun ReorderPresetsSheet(
                                                 Spacer(modifier = Modifier.width(14.dp))
 
                                                 Text(
-                                                    text = item.preset.displayName,
+                                                    text = item.preset.label(),
                                                     style = MaterialTheme.typography.bodyLarge,
                                                     fontWeight = if (item.isPinned) FontWeight.Medium else FontWeight.Normal,
                                                     modifier = Modifier.weight(1f),

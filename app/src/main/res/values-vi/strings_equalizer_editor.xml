@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Đang phát không hiệu ứng</string>
     <string name="eq_editor_compare_state_adjusted">Đang phát có hiệu ứng</string>
     <string name="eq_preset_name_taken">Đã có cài đặt sẵn tên này</string>
+    <string name="eq_preset_flat">Phẳng</string>
+    <string name="eq_preset_treble_boost">Tăng âm cao</string>
+    <string name="eq_preset_vocal">Giọng hát</string>
+    <string name="eq_preset_custom">Tùy chỉnh</string>
 </resources>

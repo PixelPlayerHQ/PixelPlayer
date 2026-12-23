@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Playing without effects</string>
     <string name="eq_editor_compare_state_adjusted">Playing with effects</string>
     <string name="eq_preset_name_taken">A preset with this name already exists</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_treble_boost">Treble Boost</string>
+    <string name="eq_preset_vocal">Vocal</string>
+    <string name="eq_preset_custom">Custom</string>
 </resources>

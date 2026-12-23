@@ -8,4 +8,8 @@
     <string name="eq_editor_compare_state_original">Lecture sans effets</string>
     <string name="eq_editor_compare_state_adjusted">Lecture avec effets</string>
     <string name="eq_preset_name_taken">Un préréglage portant ce nom existe déjà</string>
+    <string name="eq_preset_flat">Plat</string>
+    <string name="eq_preset_treble_boost">Amplification des aigus</string>
+    <string name="eq_preset_vocal">Voix</string>
+    <string name="eq_preset_custom">Personnalisé</string>
 </resources>

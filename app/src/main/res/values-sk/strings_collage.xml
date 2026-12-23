@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Štýl koláže</string>
+    <string name="collage_settings_styles_section">Štýl</string>
+    <string name="collage_settings_styles_summary">Usporiadanie tvarov v koláži Váš mix.</string>
+    <string name="collage_settings_motion_section">Pohyb</string>
+    <string name="collage_settings_spacing_section">Odstupy</string>
+    <string name="collage_settings_options_section">Možnosti</string>
+    <string name="collage_settings_classic_note">Klasický štýl má vlastné pevné rozloženie, takže odstupy sa vzťahujú iba na štýly tvarov.</string>
+    <string name="collage_settings_note">Tvary sa nikdy nedotýkajú a ťuknutím prehráte iba skladbu priradenú danému tvaru.</string>
+    <string name="collage_style_classic">Klasika</string>
+    <string name="collage_style_cookie_garden">Záhrada sušienok</string>
+    <string name="collage_style_orbit">Orbita</string>
+    <string name="collage_style_pyramid">Pyramída</string>
+    <string name="collage_style_playground">Ihrisko</string>
+    <string name="collage_style_cascade">Kaskáda</string>
+    <string name="collage_style_gallery">Galéria</string>
+    <string name="collage_style_confetti">Konfety</string>
+    <string name="collage_style_shapeshift">Premena</string>
+    <string name="collage_style_flux">Prúd</string>
+    <string name="collage_style_seesaw">Vahadlová hojdačka</string>
+    <string name="collage_motion_still">Nehybný</string>
+    <string name="collage_motion_gentle">Jemný</string>
+    <string name="collage_motion_lively">Živý</string>
+    <string name="collage_motion_summary">Okrúhle tvary sa otáčajú, ostatné sa kývajú, dýchajú alebo premieňajú a štýly Prúd a Hojdačka pri pohybe menia veľkosť svojej mriežky. Keď je aplikácia na pozadí, pohyb sa pozastaví a pri vypnutých systémových animáciách zostane nehybný.</string>
+    <string name="collage_spacing_snug">Tesné</string>
+    <string name="collage_spacing_balanced">Vyvážené</string>
+    <string name="collage_spacing_airy">Vzdušné</string>
+    <string name="collage_spacing_summary">Koľko priestoru zostáva medzi tvarmi.</string>
+</resources>

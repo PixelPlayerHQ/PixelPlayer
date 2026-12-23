@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="recap_card_title">你的 %1$d 年度回顾</string>
-    <string name="recap_card_title_so_far">你的 %1$d，至今</string>
-    <string name="recap_card_subtitle">重温你的音乐一年</string>
+    <string name="recap_card_title_so_far">你的 %1$d 年至今</string>
+    <string name="recap_card_subtitle">重温你的音乐之年</string>
     <string name="recap_card_subtitle_so_far">看看你今年的音乐之旅进展如何</string>
     <string name="recap_home_card_title">你的 %1$d 年度回顾来了</string>
     <string name="recap_home_card_subtitle">重温定义你这一年的歌曲、艺人和时刻。</string>
@@ -18,8 +18,8 @@
     <string name="recap_not_enough_title">收听记录还不够</string>
     <string name="recap_not_enough_subtitle">继续听歌，你的 %1$d 年度回顾就会逐渐丰富起来。</string>
     <string name="recap_intro_kicker">PixelPlayer 年度回顾</string>
-    <string name="recap_intro_title">你的音乐一年</string>
-    <string name="recap_intro_title_so_far">你的一年，至今</string>
+    <string name="recap_intro_title">你的音乐之年</string>
+    <string name="recap_intro_title_so_far">今年至今</string>
     <string name="recap_intro_subtitle">回顾陪伴你这一年的歌曲、艺人和时刻。</string>
     <string name="recap_tap_hint">轻触继续</string>
     <string name="recap_minutes_kicker">%1$d 年你一共听了</string>
@@ -40,7 +40,7 @@
     <string name="recap_personality_early_bird">早起鸟</string>
     <string name="recap_personality_early_bird_desc">你用音乐开启每一天，清晨是你的黄金时段。</string>
     <string name="recap_personality_daytime">白天型听众</string>
-    <string name="recap_personality_daytime_desc">从上午到下午，音乐陪你度过了一整天。</string>
+    <string name="recap_personality_daytime_desc">从上午晚些时候到下午，音乐一直陪伴着你。</string>
     <string name="recap_personality_evening">傍晚型听众</string>
     <string name="recap_personality_evening_desc">一天渐渐安静下来，音乐声却越来越大。</string>
     <string name="recap_personality_night_owl">夜猫子</string>
@@ -75,7 +75,7 @@
     </plurals>
     <string name="recap_summary_kicker">一眼看尽你的一年</string>
     <string name="recap_summary_title">我的 %1$d 音乐回顾</string>
-    <string name="recap_summary_title_so_far">我的 %1$d，至今</string>
+    <string name="recap_summary_title_so_far">我的 %1$d 年至今</string>
     <string name="recap_summary_minutes">收听分钟数</string>
     <string name="recap_summary_top_artist">最爱艺人</string>
     <string name="recap_summary_top_song">最爱歌曲</string>

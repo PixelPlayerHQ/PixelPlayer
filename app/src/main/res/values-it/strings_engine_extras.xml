@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Salta silenzi</string>
+    <string name="engine_skip_silence_subtitle">Salta le parti silenziose all\'inizio, alla fine e nel mezzo dei brani. Non applicato con output a 32 bit float o bit-perfect.</string>
+    <string name="engine_playback_extras_section">Extra di riproduzione</string>
+    <string name="engine_rhythm_haptics_title">Feedback aptico ritmico</string>
+    <string name="engine_rhythm_haptics_subtitle">Il telefono vibra a ritmo con la musica.</string>
+    <string name="engine_rhythm_haptics_unsupported">Questo dispositivo non può vibrare a ritmo con la musica.</string>
+    <string name="engine_loudness_analysis_title">Analizza il volume dei brani senza tag</string>
+    <string name="engine_loudness_analysis_subtitle">Misura i brani senza tag ReplayGain mentre il telefono è in carica, così anche ReplayGain li uniforma.</string>
+    <string name="engine_loudness_scan_now_title">Analizza ora</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">%1$d brano misurato. Analizza il resto ora invece di aspettare il caricabatterie.</item>
+        <item quantity="many">%1$d brani misurati. Analizza il resto ora invece di aspettare il caricabatterie.</item>
+        <item quantity="other">%1$d brani misurati. Analizza il resto ora invece di aspettare il caricabatterie.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Analisi del loudness…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">%1$d di %2$d brani controllati</item>
+        <item quantity="many">%1$d di %2$d brani controllati</item>
+        <item quantity="other">%1$d di %2$d brani controllati</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Analisi del loudness avviata</string>
+    <string name="engine_ab_loop_title">Ripetizione A-B</string>
+    <string name="engine_ab_loop_set_a">Imposta A</string>
+    <string name="engine_ab_loop_set_b">Imposta B</string>
+    <string name="engine_ab_loop_clear">Azzera</string>
+    <string name="engine_ab_loop_idle">Imposta A dove inizia la parte, poi B dove finisce. Si ripete finché non lo azzeri o finché non cambia il brano.</string>
+    <string name="engine_ab_loop_a_only">A a %1$s. Ora imposta B.</string>
+    <string name="engine_ab_loop_active">Ripetizione da %1$s a %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B deve essere almeno mezzo secondo dopo A.</string>
+    <string name="engine_ab_loop_long_press_label">Imposta punto di ripetizione A-B</string>
+</resources>

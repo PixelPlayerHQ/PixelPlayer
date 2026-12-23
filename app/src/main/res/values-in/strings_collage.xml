@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Gaya kolase</string>
+    <string name="collage_settings_styles_section">Gaya</string>
+    <string name="collage_settings_styles_summary">Susunan bentuk dalam kolase Mix Anda.</string>
+    <string name="collage_settings_motion_section">Gerakan</string>
+    <string name="collage_settings_spacing_section">Jarak</string>
+    <string name="collage_settings_options_section">Opsi</string>
+    <string name="collage_settings_classic_note">Klasik mempertahankan tata letaknya sendiri yang tetap, jadi jarak hanya berlaku untuk gaya bentuk.</string>
+    <string name="collage_settings_note">Bentuk tidak pernah bersentuhan, dan ketukan hanya memutar lagu pada bentuk yang Anda sentuh.</string>
+    <string name="collage_style_classic">Klasik</string>
+    <string name="collage_style_cookie_garden">Taman Kue</string>
+    <string name="collage_style_orbit">Orbit</string>
+    <string name="collage_style_pyramid">Piramida</string>
+    <string name="collage_style_playground">Taman Bermain</string>
+    <string name="collage_style_cascade">Kaskade</string>
+    <string name="collage_style_gallery">Galeri</string>
+    <string name="collage_style_confetti">Konfeti</string>
+    <string name="collage_style_shapeshift">Ubah Bentuk</string>
+    <string name="collage_style_flux">Flux</string>
+    <string name="collage_style_seesaw">Jungkat-jungkit</string>
+    <string name="collage_motion_still">Tidak bergerak</string>
+    <string name="collage_motion_gentle">Lembut</string>
+    <string name="collage_motion_lively">Lincah</string>
+    <string name="collage_motion_summary">Bentuk bulat berputar, lainnya bergoyang, bernapas, atau berubah bentuk, dan Flux serta Jungkat-jungkit mengubah ukuran grid saat bergerak. Berhenti saat aplikasi di latar belakang dan diam saat animasi sistem nonaktif.</string>
+    <string name="collage_spacing_snug">Rapat</string>
+    <string name="collage_spacing_balanced">Seimbang</string>
+    <string name="collage_spacing_airy">Luas</string>
+    <string name="collage_spacing_summary">Seberapa banyak ruang di antara bentuk.</string>
+</resources>

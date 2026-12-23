@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Durasi fade putar/jeda</string>
+    <string name="setcat_play_pause_fade_duration_desc">Volume naik-turun perlahan saat memutar atau menjeda. Atur ke Nonaktif agar langsung terpotong.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

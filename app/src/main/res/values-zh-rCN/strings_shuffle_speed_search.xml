@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">随机播放模式</string>
+    <string name="shuffle_mode_current_queue">当前队列</string>
+    <string name="shuffle_mode_library">整个曲库</string>
+    <string name="shuffle_mode_current_queue_description">打乱当前队列中的歌曲。正在播放的歌曲移至开头。</string>
+    <string name="shuffle_mode_library_description">保持当前歌曲播放，然后随机打乱整个曲库。</string>
+    <string name="shuffle_mode_search_description">在当前队列和整个曲库之间选择</string>
+    <string name="shuffle_mode_note">下次开启随机播放时生效。</string>
+    <string name="shuffle_mode_library_queue_name">全部歌曲</string>
+    <string name="shuffle_mode_preview">查看效果</string>
+    <string name="shuffle_mode_before">原始顺序</string>
+    <string name="shuffle_mode_after">随机播放后</string>
+    <string name="shuffle_mode_keeps_playing">当前歌曲继续播放</string>
+    <string name="shuffle_mode_replay">重播示例</string>
+    <string name="shuffle_mode_library_preview_description">队列变为整个曲库。正在播放的歌曲移至开头，其余歌曲以随机顺序排在后面。</string>
+    <string name="shuffle_mode_current_queue_preview_description">正在播放的歌曲移至开头，队列中的其余歌曲以随机顺序排在后面。</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="other">你的队列中有 %1$d 首歌曲，曲库中的其余歌曲不在其中。</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="other">同样这 %1$d 首歌曲，重新排序后紧跟在正在播放的歌曲之后。</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="other">全部 %1$d 首歌曲混合在一起，紧跟在正在播放的歌曲之后。</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">正在应用：%1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">仅打乱当前队列，正在播放的歌曲移至开头。</string>
+    <string name="shuffle_mode_preview_apply_library">整个曲库加入队列，正在播放的歌曲移至开头。</string>
+    <string name="playback_speed_current_song_only">仅此歌曲</string>
+    <string name="playback_speed_current_song_only_description">其他歌曲按平时速度播放。</string>
+    <string name="search_continuous_playback">从搜索结果连续播放</string>
+    <string name="search_continuous_playback_description">播放搜索结果时，在匹配的歌曲之后继续播放曲库中的其余歌曲。</string>
+    <string name="search_continuous_playback_unavailable">无法加载曲库中的其余歌曲，仅播放搜索结果。</string>
+</resources>

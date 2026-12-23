@@ -63,7 +63,7 @@
     <string name="delete_action">Hapus</string>
     <string name="delete_songs_permanent_message">Lagu-lagu ini akan dihapus secara permanen dari perangkat Anda dan tidak dapat dipulihkan.</string>
     <string name="dev_test_crash_message">Crash uji coba dipicu dari Opsi Pengembang - Ini disengaja untuk menguji sistem pelaporan crash</string>
-    <string name="disc_number_header">Disc %d</string>
+    <string name="disc_number_header">Disk %d</string>
     <string name="dismiss">Tutup</string>
     <string name="do_not_show_again">Jangan tampilkan lagi</string>
     <string name="duplicates_group_count">%1$d salinan</string>
@@ -97,7 +97,7 @@
     <string name="lyrics_already_available">Lirik sudah tersedia. Pengambilan online dilewati.</string>
     <string name="lyrics_custom_search_hint">Kami tidak dapat menemukan lirik secara otomatis. Anda dapat mengedit judul atau artis dan mencoba mencari secara manual.</string>
     <string name="lyrics_embedded_already_available">Lirik yang tertanam sudah ditemukan. Pengambilan online dilewati.</string>
-    <string name="lyrics_fetch_timeout">Koneksi habis waktu. Silakan periksa koneksi internet Anda.</string>
+    <string name="lyrics_fetch_timeout">Waktu koneksi habis. Silakan periksa koneksi internet Anda.</string>
     <string name="lyrics_network_error">Kesalahan jaringan. Silakan periksa koneksi internet Anda.</string>
     <string name="lyrics_not_found">Lirik tidak ditemukan</string>
     <string name="lyrics_provided_by">Lirik disediakan oleh</string>
@@ -168,7 +168,7 @@
     <string name="playlist_none_to_export">Tidak ada playlist untuk diekspor</string>
     <string name="playlist_none_to_share">Tidak ada playlist untuk dibagikan</string>
     <string name="playlist_not_found">Playlist tidak ditemukan.</string>
-    <string name="playlist_restored_toast">Daftar putar dipulihkan</string>
+    <string name="playlist_restored_toast">Playlist dipulihkan</string>
     <string name="playlist_share_chooser_title">Bagikan playlist</string>
     <string name="playlist_share_failed">Gagal berbagi: %1$s</string>
     <string name="previous_track">Trek sebelumnya</string>
@@ -181,7 +181,7 @@
     <string name="save_lyrics_dialog_message">Pilih versi yang ingin disimpan:</string>
     <string name="save_lyrics_dialog_title">Simpan Lirik</string>
     <string name="save_plain_lyrics">Biasa (hanya teks)</string>
-    <string name="save_synced_lyrics">Synced (dengan timestamp)</string>
+    <string name="save_synced_lyrics">Sinkron (dengan stempel waktu)</string>
     <string name="search">Cari</string>
     <string name="search_lyrics_online_prompt">Apakah Anda ingin mencari lirik secara online?</string>
     <string name="searched_for_x_format">Mencari \"%s\"</string>
@@ -189,7 +189,7 @@
     <string name="setcat_find_duplicates_subtitle">Pindai pustaka Anda untuk mencari trek yang muncul lebih dari sekali.</string>
     <string name="setcat_find_duplicates_title">Temukan trek duplikat</string>
     <string name="setcat_playback_speed">Kecepatan pemutaran</string>
-    <string name="shortcut_playlist_short">Daftar Putar</string>
+    <string name="shortcut_playlist_short">Playlist</string>
     <string name="shortcut_shuffle_long">Acak semua lagu</string>
     <string name="shortcut_shuffle_short">Acak</string>
     <string name="sleep_timer_cancelled_toast">Timer dibatalkan.</string>
@@ -203,10 +203,10 @@
     <string name="sleep_timer_set_for_minutes_toast">Timer diatur untuk %1$d menit.</string>
     <string name="sleep_timer_ui_custom_time">Waktu kustom</string>
     <string name="sleep_timer_ui_end_of_current_track">Akhir trek saat ini</string>
-    <string name="sleep_timer_ui_play_count_label">Jumlah putaran: %1$s</string>
+    <string name="sleep_timer_ui_play_count_label">Jumlah pemutaran: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 kali</string>
     <string name="sleep_timer_ui_set_custom_duration">Atur durasi kustom</string>
-    <string name="sleep_timer_ui_title">Sleep timer</string>
+    <string name="sleep_timer_ui_title">Timer tidur</string>
     <string name="sync_complete">Sinkronisasi selesai</string>
     <string name="sync_failed_toast">Sinkronisasi pustaka gagal. Tarik ke bawah untuk menyegarkan dan coba lagi.</string>
     <string name="sync_files_progress">%1$d dari %2$d file</string>
@@ -226,7 +226,7 @@
     <string name="unknown_song_title">Trek tidak dikenal</string>
     <string name="widget_bar_4x1_desc">Bilah pemutar ringkas</string>
     <string name="widget_control_4x2_desc">Kontrol penuh dengan acak dan ulangi</string>
-    <string name="widget_grid_2x2_desc">Pemutar kotak minimalis</string>
+    <string name="widget_grid_2x2_desc">Pemutar persegi minimalis</string>
     <string name="app_name_change_message">Aplikasi ini sekarang bernama PixelPlayer. Selamat mendengarkan!</string>
     <string name="all_files_access_description">Untuk mengedit metadata lagu (file .mp3), PixelPlayer memerlukan akses khusus ke semua file. Ini memungkinkan kami mengubah tag trek secara langsung. Harap berikan izin ini di layar berikutnya untuk mengaktifkan pengeditan metadata.</string>
     <string name="cloud_download_action">Unduh</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_match_score">Tingkat kecocokan: %1$d%%</string>
     <string name="musicbrainz_applied">ID MusicBrainz disimpan. Tahun yang hilang dan nama placeholder telah dilengkapi.</string>
     <string name="cloud_playlist_download">Unduh playlist</string>
+    <string name="cloud_download_all_action">Unduh semua trek cloud</string>
+    <string name="cloud_download_all_title">Unduh semua trek cloud?</string>
+    <string name="cloud_download_all_description">Ini memasukkan trek dari pustaka cloud yang tersinkron ke antrean untuk didengarkan offline. Trek yang sudah diunduh atau sedang diunduh akan dilewati.</string>
+    <string name="cloud_download_queueing">Memasukkan unduhan ke antrean…</string>
+    <string name="cloud_download_no_synced_tracks">Tidak ada trek cloud yang tersinkron. Sinkronkan pustaka cloud terlebih dahulu.</string>
+    <string name="cloud_download_nothing_to_queue">Semua trek cloud yang tersinkron sudah diunduh atau dalam antrean.</string>
+    <string name="cloud_download_batch_queued">Unduhan dalam antrean: %1$d</string>
+    <string name="cloud_download_batch_failed">Tidak dapat memasukkan semua unduhan cloud ke antrean. Periksa Unduhan untuk trek yang sudah dalam antrean.</string>
+    <string name="cloud_download_export_folder_title">Folder ekspor</string>
+    <string name="cloud_download_export_folder_description">Salinan offline selalu bersifat privat di PixelPlayer. Pilih folder, misalnya Music, untuk juga menyimpan salinan terpisah dari unduhan baru.</string>
+    <string name="cloud_download_export_folder_selected">Menyimpan salinan ke: %1$s</string>
+    <string name="cloud_download_export_choose_folder">Pilih folder</string>
+    <string name="cloud_download_export_change_folder">Ubah folder</string>
+    <string name="cloud_download_export_disable">Berhenti menyimpan salinan</string>
+    <string name="cloud_download_export_folder_failed">Tidak dapat menggunakan folder itu. Pilih folder yang dapat ditulis.</string>
+    <string name="cloud_download_export_copy">Ekspor salinan</string>
+    <string name="cloud_download_export_completed">Salinan disimpan ke folder ekspor.</string>
+    <string name="cloud_download_export_failed">Tidak dapat menyimpan salinan. Periksa akses ke folder ekspor.</string>
+    <string name="cloud_download_results_channel">Hasil unduhan cloud</string>
+    <string name="cloud_download_saved_offline">Trek disimpan untuk pemutaran offline</string>
+    <string name="cloud_download_saved_and_exported">Trek disimpan offline dan diekspor</string>
+    <string name="cloud_download_saved_export_failed">Trek disimpan offline, tetapi ekspor gagal</string>
 </resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Collage-Stil</string>
+    <string name="collage_settings_styles_section">Stil</string>
+    <string name="collage_settings_styles_summary">Die Anordnung der Formen in der Collage „Mein Mix“.</string>
+    <string name="collage_settings_motion_section">Bewegung</string>
+    <string name="collage_settings_spacing_section">Abstand</string>
+    <string name="collage_settings_options_section">Optionen</string>
+    <string name="collage_settings_classic_note">Classic behält sein eigenes festes Layout, daher gilt der Abstand nur für die Formstile.</string>
+    <string name="collage_settings_note">Formen berühren sich nie, und ein Tippen spielt nur den Song auf der berührten Form ab.</string>
+    <string name="collage_style_classic">Classic</string>
+    <string name="collage_style_cookie_garden">Cookie Garden</string>
+    <string name="collage_style_orbit">Orbit</string>
+    <string name="collage_style_pyramid">Pyramid</string>
+    <string name="collage_style_playground">Playground</string>
+    <string name="collage_style_cascade">Cascade</string>
+    <string name="collage_style_gallery">Gallery</string>
+    <string name="collage_style_confetti">Confetti</string>
+    <string name="collage_style_shapeshift">Shapeshift</string>
+    <string name="collage_style_flux">Flux</string>
+    <string name="collage_style_seesaw">Seesaw</string>
+    <string name="collage_motion_still">Unbewegt</string>
+    <string name="collage_motion_gentle">Sanft</string>
+    <string name="collage_motion_lively">Lebhaft</string>
+    <string name="collage_motion_summary">Runde Formen drehen sich, andere wippen, atmen oder wandeln sich, und Flux und Seesaw ändern ihr Raster beim Bewegen. Pausiert, wenn die App im Hintergrund ist, und bleibt still, solange Systemanimationen aus sind.</string>
+    <string name="collage_spacing_snug">Eng</string>
+    <string name="collage_spacing_balanced">Ausgewogen</string>
+    <string name="collage_spacing_airy">Luftig</string>
+    <string name="collage_spacing_summary">Wie viel Platz zwischen den Formen bleibt.</string>
+</resources>

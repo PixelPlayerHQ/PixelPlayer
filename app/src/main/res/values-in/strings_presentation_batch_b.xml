@@ -14,7 +14,7 @@
     <string name="presentation_batch_b_clear">Bersihkan</string>
     <string name="presentation_batch_b_corner_dp_format">%1$d dp</string>
     <string name="presentation_batch_b_corner_radius_label">Radius Sudut</string>
-    <string name="presentation_batch_b_daily_mix_title">Daily Mix</string>
+    <string name="presentation_batch_b_daily_mix_title">Mix Harian</string>
     <string name="presentation_batch_b_date_today">Hari ini</string>
     <string name="presentation_batch_b_date_yesterday">Kemarin</string>
     <string name="presentation_batch_b_delete_playlist">Hapus playlist</string>
@@ -42,7 +42,7 @@
     <string name="presentation_batch_b_quick_fill_choose_genre">Pilih Genre</string>
     <string name="presentation_batch_b_quick_fill_select_songs">Pilih Lagu</string>
     <string name="presentation_batch_b_recent_empty_subtitle">Ubah rentang atau putar lebih banyak lagu untuk mengisi timeline ini.</string>
-    <string name="presentation_batch_b_recent_empty_title">Belum ada yang diputar di %1$s</string>
+    <string name="presentation_batch_b_recent_empty_title">Belum ada yang diputar dalam %1$s</string>
     <string name="presentation_batch_b_recently_played_title">Baru-baru Ini Diputar</string>
     <string name="presentation_batch_b_remove_songs">Hapus lagu</string>
     <string name="presentation_batch_b_rename_playlist_dialog_title">Ubah Nama Playlist</string>

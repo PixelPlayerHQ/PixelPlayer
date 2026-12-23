@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_subtitle">Stations en direct du monde entier</string>
+    <string name="radio_back">Retour</string>
+    <string name="radio_live">EN DIRECT</string>
+    <string name="radio_now_playing">Lecture en cours</string>
+    <string name="radio_action_play">Lire</string>
+    <string name="radio_action_details">Détails de la station</string>
+    <string name="radio_action_favorite">Ajouter aux stations favorites</string>
+    <string name="radio_action_unfavorite">Retirer des stations favorites</string>
+    <string name="radio_action_homepage">Ouvrir le site de la station</string>
+    <string name="radio_section_favorites">Stations favorites</string>
+    <string name="radio_section_recent">Écoutées récemment</string>
+    <string name="radio_section_genres">Genres</string>
+    <string name="radio_section_country">Populaire en %1$s</string>
+    <string name="radio_section_trending">Tendances du moment</string>
+    <string name="radio_section_top">Les plus écoutées</string>
+    <string name="radio_show_more">Afficher plus</string>
+    <string name="radio_show_less">Afficher moins</string>
+    <string name="radio_search_hint">Rechercher des stations</string>
+    <string name="radio_clear_search">Effacer la recherche</string>
+    <string name="radio_search_min_length">Saisissez au moins 2 lettres pour rechercher des stations.</string>
+    <string name="radio_no_results">Aucune station ne correspond à votre recherche.</string>
+    <string name="radio_no_stations">Aucune station ici pour le moment.</string>
+    <string name="radio_error_loading">Impossible d\'atteindre l\'annuaire radio. Vérifiez votre connexion.</string>
+    <string name="radio_retry">Réessayer</string>
+    <string name="radio_choose_country">Choisir un pays</string>
+    <string name="radio_search_countries">Rechercher des pays</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d station</item>
+        <item quantity="many">%1$d stations</item>
+        <item quantity="other">%1$d stations</item>
+    </plurals>
+    <string name="radio_detail_country">Pays</string>
+    <string name="radio_detail_language">Langue</string>
+    <string name="radio_detail_format">Flux</string>
+    <string name="radio_detail_votes">Votes</string>
+    <string name="radio_detail_listeners">Lectures aujourd\'hui</string>
+    <string name="radio_attribution">Annuaire des stations par Radio Browser (radio-browser.info), un projet communautaire gratuit.</string>
+</resources>

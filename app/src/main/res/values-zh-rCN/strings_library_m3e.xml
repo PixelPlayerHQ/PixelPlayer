@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">更多播放选项</string>
+    <string name="library_m3e_playlist_actions">播放列表操作</string>
+    <string name="library_m3e_close_playlist_actions">关闭播放列表操作</string>
+    <string name="library_m3e_new_playlist">新建播放列表</string>
+    <string name="library_m3e_smart_mix">智能混合</string>
+    <string name="library_m3e_import_m3u">导入 M3U</string>
+    <string name="library_m3e_export_all">全部导出</string>
+    <string name="library_m3e_jump_back_in">接着听</string>
+    <string name="library_m3e_continue_listening">继续收听</string>
+    <string name="library_m3e_track_of">第 %1$d 首，共 %2$d 首</string>
+    <string name="library_m3e_time_left">还剩 %1$s</string>
+    <string name="library_m3e_resume">继续</string>
+    <string name="library_m3e_album_kind">专辑</string>
+    <string name="library_m3e_playlist_kind">播放列表</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="other">正在扫描 %d 个文件</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">曲库已是最新</string>
+    <string name="library_m3e_scan_library">扫描曲库</string>
+    <string name="library_m3e_search_empty_title">没有匹配结果</string>
+    <string name="library_m3e_queue_empty_title">播放队列为空</string>
+    <string name="library_m3e_queue_empty_body">播放一首歌、一张专辑或一个播放列表后，就会显示在这里。</string>
+    <string name="library_m3e_now_playing">正在播放</string>
+</resources>

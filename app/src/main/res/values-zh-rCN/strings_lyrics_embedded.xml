@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">此文件内含歌词，但格式无法被 PixelPlayer 读取，因此已跳过。</string>
+    <string name="lyrics_embedded_unreadable_damaged">此文件内含歌词，但数据似乎已损坏，因此已跳过。</string>
+    <string name="lyrics_embedded_issue_title">无法读取此歌曲的歌词</string>
+    <string name="lyrics_embedded_issue_body_format">此文件内含歌词，但格式无法被 PixelPlayer 读取（%1$s）。</string>
+    <string name="lyrics_embedded_issue_body_corrupted">此文件内含歌词，但数据似乎已损坏，无法显示。</string>
+    <string name="lyrics_embedded_issue_question">要改为在线搜索这首歌的歌词吗？</string>
+    <string name="lyrics_embedded_issue_remember">我们会记住你的选择，你可以随时在歌词设置中更改。</string>
+    <string name="lyrics_embedded_issue_use_online">使用在线歌词</string>
+    <string name="lyrics_embedded_issue_keep_embedded">仅使用内嵌歌词</string>
+    <string name="lyrics_embedded_issue_detail_tag">标签：%1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">文件：%1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">数据已损坏</string>
+    <string name="settings_lyrics_embedded_fallback_title">内嵌歌词无法读取时</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">歌曲中保存的歌词使用了 PixelPlayer 无法读取的格式时该怎么做。</string>
+    <string name="settings_lyrics_embedded_fallback_ask">询问我</string>
+    <string name="settings_lyrics_embedded_fallback_online">使用在线歌词</string>
+    <string name="settings_lyrics_embedded_fallback_keep">仅使用内嵌歌词</string>
+</resources>

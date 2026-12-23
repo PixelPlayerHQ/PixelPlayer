@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Este arquivo tem letras salvas nele, mas em um formato que o PixelPlayer não consegue ler, por isso foram ignoradas.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Este arquivo tem letras salvas nele, mas os dados parecem corrompidos, por isso foram ignoradas.</string>
+    <string name="lyrics_embedded_issue_title">Não é possível ler a letra desta música</string>
+    <string name="lyrics_embedded_issue_body_format">Este arquivo tem letras salvas nele, mas em um formato que o PixelPlayer não consegue ler (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Este arquivo tem letras salvas nele, mas os dados parecem corrompidos, por isso não podem ser exibidas.</string>
+    <string name="lyrics_embedded_issue_question">Prefere procurar a letra desta música online?</string>
+    <string name="lyrics_embedded_issue_remember">Vamos lembrar da sua escolha. Você pode alterá-la a qualquer momento nas configurações de Letras.</string>
+    <string name="lyrics_embedded_issue_use_online">Usar letra online</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Manter apenas a incorporada</string>
+    <string name="lyrics_embedded_issue_detail_tag">Tag: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Arquivo: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Dados corrompidos</string>
+    <string name="settings_lyrics_embedded_fallback_title">Quando a letra incorporada não pode ser lida</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">O que fazer quando a letra salva de uma música usa um formato que o PixelPlayer não consegue ler.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Perguntar</string>
+    <string name="settings_lyrics_embedded_fallback_online">Usar letra online</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Manter apenas a incorporada</string>
+</resources>

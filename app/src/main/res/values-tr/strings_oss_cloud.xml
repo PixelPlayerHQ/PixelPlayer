@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">Jellyfin çalma listesi</string>
+    <string name="jellyfin_playlist_create_subtitle">Jellyfin sunucunuzda kaydedilir, böylece diğer uygulamalarınızda da görünür.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">“%1$s” Jellyfin sunucunuzdan da silinecek.</string>
+</resources>

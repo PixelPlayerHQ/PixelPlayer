@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Pokročilý zvuk</string>
+    <string name="advanced_audio_entry_subtitle">Parametrický EQ, korekce sluchátek, crossfeed a noční režim</string>
+    <string name="headphone_correction_title">Korekce sluchátek</string>
+    <string name="headphone_correction_subtitle">Nalaďte sluchátka k neutrálnímu referenčnímu zvuku pomocí profilů AutoEq</string>
+    <string name="headphone_correction_none">Žádná sluchátka nevybrána</string>
+    <string name="headphone_correction_pick_hint">Najděte níže svá sluchátka a klepnutím použijte jejich korekci.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Předzesílení %1$s · %2$d filtr</item>
+        <item quantity="few">Předzesílení %1$s · %2$d filtry</item>
+        <item quantity="many">Předzesílení %1$s · %2$d filtru</item>
+        <item quantity="other">Předzesílení %1$s · %2$d filtrů</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Použít korekci sluchátek</string>
+    <string name="headphone_correction_on">Korekce zapnuta</string>
+    <string name="headphone_correction_off">Korekce vypnuta</string>
+    <string name="headphone_correction_search_hint">Hledat sluchátka</string>
+    <string name="headphone_correction_clear_search_cd">Vymazat hledání</string>
+    <string name="headphone_correction_recommended">Doporučeno</string>
+    <string name="headphone_correction_selected_cd">Vybráno</string>
+    <string name="headphone_correction_no_results">Žádná sluchátka neodpovídají „%1$s“</string>
+    <string name="headphone_correction_load_failed">Seznam sluchátek se nepodařilo načíst</string>
+    <string name="headphone_correction_attribution">Korekční profily z AutoEq od Jaakka Pasanena (licence MIT), měření od oratory1990, crinacle, Rtings a dalších. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">Parametrický EQ</string>
+    <string name="parametric_eq_subtitle">Vlastní filtry navíc ke grafickému ekvalizéru</string>
+    <string name="parametric_eq_preamp">Předzesílení</string>
+    <string name="parametric_eq_add_filter">Přidat filtr</string>
+    <string name="parametric_eq_reset">Resetovat</string>
+    <string name="parametric_eq_empty">Zatím žádné filtry. Přidejte filtr a upravte frekvenční rozsah.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filtr %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Smazat filtr</string>
+    <string name="parametric_eq_done">Hotovo</string>
+    <string name="parametric_eq_type_peaking">Špička</string>
+    <string name="parametric_eq_type_low_shelf">Nízká police</string>
+    <string name="parametric_eq_type_high_shelf">Vysoká police</string>
+    <string name="parametric_eq_frequency">Frekvence</string>
+    <string name="parametric_eq_gain">Zisk</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Křivka odezvy parametrického EQ</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Promíchá část každého kanálu do druhého ucha, jako reproduktory v místnosti. Změkčí ostře oddělené stereo na sluchátkách.</string>
+    <string name="crossfeed_level_light">Lehká</string>
+    <string name="crossfeed_level_medium">Střední</string>
+    <string name="crossfeed_level_strong">Silná</string>
+    <string name="night_mode_title">Noční režim</string>
+    <string name="night_mode_subtitle">Vyrovnává hlasité a tiché pasáže, abyste mohli poslouchat potichu bez neustálého upravování hlasitosti</string>
+    <string name="night_mode_light">Lehká</string>
+    <string name="night_mode_medium">Střední</string>
+    <string name="night_mode_strong">Silná</string>
+</resources>

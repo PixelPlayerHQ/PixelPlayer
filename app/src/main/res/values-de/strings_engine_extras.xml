@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Stille überspringen</string>
+    <string name="engine_skip_silence_subtitle">Überspringt leise Stellen am Anfang, Ende und in der Mitte von Titeln. Wird nicht bei 32-Bit-Float- oder Bit-Perfect-Ausgabe angewendet.</string>
+    <string name="engine_playback_extras_section">Wiedergabe-Extras</string>
+    <string name="engine_rhythm_haptics_title">Rhythmus-Haptik</string>
+    <string name="engine_rhythm_haptics_subtitle">Dein Smartphone vibriert im Takt der Musik.</string>
+    <string name="engine_rhythm_haptics_unsupported">Dieses Gerät kann nicht im Takt der Musik vibrieren.</string>
+    <string name="engine_loudness_analysis_title">Lautheit nicht getaggter Songs analysieren</string>
+    <string name="engine_loudness_analysis_subtitle">Misst Songs ohne ReplayGain-Tags, während dein Smartphone lädt, damit ReplayGain auch sie angleicht.</string>
+    <string name="engine_loudness_scan_now_title">Jetzt analysieren</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">%1$d Titel gemessen. Rest jetzt analysieren, statt auf das Ladegerät zu warten.</item>
+        <item quantity="other">%1$d Titel gemessen. Rest jetzt analysieren, statt auf das Ladegerät zu warten.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Lautheit wird analysiert…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">%1$d von %2$d Titel geprüft</item>
+        <item quantity="other">%1$d von %2$d Titeln geprüft</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Lautheitsanalyse gestartet</string>
+    <string name="engine_ab_loop_title">A-B-Wiederholung</string>
+    <string name="engine_ab_loop_set_a">A setzen</string>
+    <string name="engine_ab_loop_set_b">B setzen</string>
+    <string name="engine_ab_loop_clear">Zurücksetzen</string>
+    <string name="engine_ab_loop_idle">Setze A an den Beginn des Abschnitts, dann B an das Ende. Wiederholt wird, bis du zurücksetzt oder der Song wechselt.</string>
+    <string name="engine_ab_loop_a_only">A bei %1$s. Jetzt B setzen.</string>
+    <string name="engine_ab_loop_active">Wiederhole %1$s bis %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B muss mindestens eine halbe Sekunde nach A liegen.</string>
+    <string name="engine_ab_loop_long_press_label">A-B-Wiederholungspunkt setzen</string>
+</resources>

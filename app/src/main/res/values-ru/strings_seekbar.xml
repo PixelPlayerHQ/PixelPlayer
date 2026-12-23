@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Стиль полосы перемотки</string>
+    <string name="seekbar_style_desc">Как полноэкранный плеер показывает прогресс песни</string>
+    <string name="seekbar_style_wavy">Волнистая</string>
+    <string name="seekbar_style_waveform">Волновая форма</string>
+    <string name="seekbar_style_flat">Плоская</string>
+    <string name="seekbar_style_wavy_desc">Волна, которая движется во время воспроизведения</string>
+    <string name="seekbar_style_waveform_desc">Столбики, повторяющие громкость песни. Для потоковых песен, которые не скачаны, используется «Волнистая»</string>
+    <string name="seekbar_style_flat_desc">Простая полоса без ползунка, которая утолщается при перетаскивании</string>
+</resources>

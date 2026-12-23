@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">拼贴样式</string>
+    <string name="collage_settings_styles_section">样式</string>
+    <string name="collage_settings_styles_summary">“为你推荐”拼贴中形状的排列方式。</string>
+    <string name="collage_settings_motion_section">动效</string>
+    <string name="collage_settings_spacing_section">间距</string>
+    <string name="collage_settings_options_section">选项</string>
+    <string name="collage_settings_classic_note">经典样式保留自身的固定布局，因此间距仅适用于形状样式。</string>
+    <string name="collage_settings_note">形状互不接触，点按只会播放你所点形状对应的歌曲。</string>
+    <string name="collage_style_classic">经典</string>
+    <string name="collage_style_cookie_garden">饼干花园</string>
+    <string name="collage_style_orbit">轨道</string>
+    <string name="collage_style_pyramid">金字塔</string>
+    <string name="collage_style_playground">游乐场</string>
+    <string name="collage_style_cascade">层叠</string>
+    <string name="collage_style_gallery">画廊</string>
+    <string name="collage_style_confetti">彩纸屑</string>
+    <string name="collage_style_shapeshift">变形</string>
+    <string name="collage_style_flux">流动</string>
+    <string name="collage_style_seesaw">跷跷板</string>
+    <string name="collage_motion_still">静止</string>
+    <string name="collage_motion_gentle">轻柔</string>
+    <string name="collage_motion_lively">灵动</string>
+    <string name="collage_motion_summary">圆形会旋转，其他形状会摇摆、呼吸或变形，流动和跷跷板则会在移动时调整网格大小。应用退到后台时会暂停，系统关闭动画时保持静止。</string>
+    <string name="collage_spacing_snug">紧凑</string>
+    <string name="collage_spacing_balanced">均衡</string>
+    <string name="collage_spacing_airy">宽松</string>
+    <string name="collage_spacing_summary">形状之间留出的空隙大小。</string>
+</resources>

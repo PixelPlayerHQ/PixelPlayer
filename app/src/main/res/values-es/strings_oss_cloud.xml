@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">Lista de reproducción de Jellyfin</string>
+    <string name="jellyfin_playlist_create_subtitle">Se guarda en tu servidor Jellyfin, así que también aparece en tus otras apps.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">«%1$s» también se eliminará de tu servidor Jellyfin.</string>
+</resources>

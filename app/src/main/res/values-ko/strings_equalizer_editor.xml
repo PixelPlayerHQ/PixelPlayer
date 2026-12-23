@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">실행 취소</string>
+    <string name="eq_editor_reset_curve">곡선 초기화</string>
+    <string name="eq_editor_reset_band">0 dB로 초기화</string>
+    <string name="eq_editor_compare">길게 눌러 비교</string>
+    <string name="eq_editor_comparing">원본</string>
+    <string name="eq_editor_compare_state_original">효과 없이 재생 중</string>
+    <string name="eq_editor_compare_state_adjusted">효과를 적용해 재생 중</string>
+    <string name="eq_preset_name_taken">같은 이름의 프리셋이 이미 있습니다</string>
+</resources>

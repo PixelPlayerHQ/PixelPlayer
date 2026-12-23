@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">الخوادم</string>
+    <string name="navidrome_accounts_add">إضافة خادم</string>
+    <string name="navidrome_accounts_add_cd">إضافة خادم Navidrome أو Subsonic</string>
+    <string name="navidrome_accounts_more_cd">خيارات إضافية لـ %1$s</string>
+    <string name="navidrome_accounts_rename">إعادة تسمية</string>
+    <string name="navidrome_accounts_remove">إزالة</string>
+    <string name="navidrome_accounts_off">متوقف. أغانيه مخفية حتى تعيد تفعيله.</string>
+    <string name="navidrome_accounts_syncing">جاري المزامنة…</string>
+    <string name="navidrome_accounts_syncing_percent">جاري المزامنة… %1$d%%</string>
+    <string name="navidrome_accounts_never_synced">لم تتم المزامنة بعد</string>
+    <string name="navidrome_accounts_rename_title">إعادة تسمية الخادم</string>
+    <string name="navidrome_accounts_rename_label">الاسم</string>
+    <string name="navidrome_accounts_rename_hint">اتركه فارغاً لعرض %1$s</string>
+    <string name="navidrome_accounts_save">حفظ</string>
+    <string name="navidrome_accounts_remove_title">إزالة %1$s؟</string>
+    <string name="navidrome_accounts_remove_body">ستُحذف أغانيه وقوائم التشغيل والإعجابات والكلمات من التطبيق. لن يتغير شيء على الخادم، وستبقى خوادمك الأخرى كما هي.</string>
+    <string name="navidrome_accounts_source_badge">%1$s على %2$s</string>
+</resources>

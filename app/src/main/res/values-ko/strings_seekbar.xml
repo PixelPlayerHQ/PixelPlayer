@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">재생 바 스타일</string>
+    <string name="seekbar_style_desc">전체 플레이어에서 곡의 진행 상황을 표시하는 방식</string>
+    <string name="seekbar_style_wavy">웨이브</string>
+    <string name="seekbar_style_waveform">파형</string>
+    <string name="seekbar_style_flat">플랫</string>
+    <string name="seekbar_style_wavy_desc">음악이 재생되는 동안 움직이는 물결</string>
+    <string name="seekbar_style_waveform_desc">곡의 음량에 따라 움직이는 막대입니다. 다운로드하지 않은 스트리밍 곡에는 웨이브가 사용됩니다</string>
+    <string name="seekbar_style_flat_desc">손잡이가 없는 단순한 막대로, 드래그하는 동안 두꺼워집니다</string>
+</resources>

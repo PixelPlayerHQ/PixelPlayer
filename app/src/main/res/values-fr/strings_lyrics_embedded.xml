@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Ce fichier contient des paroles enregistrées, mais dans un format que PixelPlayer ne peut pas lire ; elles ont donc été ignorées.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Ce fichier contient des paroles enregistrées, mais les données semblent endommagées ; elles ont donc été ignorées.</string>
+    <string name="lyrics_embedded_issue_title">Impossible de lire les paroles de ce titre</string>
+    <string name="lyrics_embedded_issue_body_format">Ce fichier contient des paroles enregistrées, mais dans un format que PixelPlayer ne peut pas lire (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Ce fichier contient des paroles enregistrées, mais les données semblent endommagées et ne peuvent pas être affichées.</string>
+    <string name="lyrics_embedded_issue_question">Préférez-vous rechercher les paroles de ce titre en ligne ?</string>
+    <string name="lyrics_embedded_issue_remember">Nous mémoriserons votre choix. Vous pourrez le modifier à tout moment dans les paramètres des paroles.</string>
+    <string name="lyrics_embedded_issue_use_online">Utiliser les paroles en ligne</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Conserver uniquement les paroles intégrées</string>
+    <string name="lyrics_embedded_issue_detail_tag">Balise : %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Fichier : %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Données endommagées</string>
+    <string name="settings_lyrics_embedded_fallback_title">Quand les paroles intégrées sont illisibles</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Que faire lorsque les paroles enregistrées d\'un titre utilisent un format que PixelPlayer ne peut pas lire.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Me demander</string>
+    <string name="settings_lyrics_embedded_fallback_online">Utiliser les paroles en ligne</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Conserver uniquement les paroles intégrées</string>
+</resources>

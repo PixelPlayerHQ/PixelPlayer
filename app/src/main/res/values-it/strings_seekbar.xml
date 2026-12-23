@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Stile barra di avanzamento</string>
+    <string name="seekbar_style_desc">Come il lettore a schermo intero mostra l\'avanzamento del brano</string>
+    <string name="seekbar_style_wavy">Ondulata</string>
+    <string name="seekbar_style_waveform">Forma d\'onda</string>
+    <string name="seekbar_style_flat">Piatta</string>
+    <string name="seekbar_style_wavy_desc">Un\'onda che si muove mentre la musica suona</string>
+    <string name="seekbar_style_waveform_desc">Barre che seguono l\'intensità del brano. I brani in streaming non scaricati usano Ondulata</string>
+    <string name="seekbar_style_flat_desc">Una barra semplice senza maniglia che si ispessisce mentre la trascini</string>
+</resources>

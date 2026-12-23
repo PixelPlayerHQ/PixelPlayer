@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_search_placeholder">Hľadať v tomto zozname skladieb</string>
+    <string name="playlist_search_open_cd">Hľadať skladby v tomto zozname</string>
+    <string name="playlist_search_close_cd">Zavrieť hľadanie</string>
+    <string name="playlist_search_no_results">Žiadne skladby nezodpovedajú „%1$s“</string>
+    <string name="playlist_search_toggle_label">Tlačidlo hľadania</string>
+</resources>

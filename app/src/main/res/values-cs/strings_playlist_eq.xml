@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_action_eq_preset">Předvolba ekvalizéru</string>
+    <string name="playlist_eq_hint">Během přehrávání tohoto playlistu se použije místo vašeho nastavení ekvalizéru.</string>
+    <string name="playlist_eq_none">Žádná</string>
+    <string name="eq_playlist_preset_active">Předvolba playlistu: %1$s</string>
+    <string name="eq_playlist_preset_explanation">Tato předvolba se během přehrávání playlistu použije místo vašeho ekvalizéru. Změna ekvalizéru zde přepne zpět na vaše vlastní nastavení.</string>
+    <string name="eq_playlist_preset_suspended_explanation">Používá se vaše vlastní nastavení. Playlist si svou předvolbu ponechá pro příště.</string>
+    <string name="eq_playlist_preset_use_personal">Použít moje nastavení</string>
+    <string name="eq_playlist_preset_resume">Použít předvolbu playlistu</string>
+</resources>

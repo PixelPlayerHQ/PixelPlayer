@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Đang phát từ</string>
+    <string name="player_playing_from_open_cd">Mở %1$s</string>
+    <string name="player_output_chip_cd">Đầu ra âm thanh: %1$s. Thay đổi đầu ra</string>
+    <string name="player_audio_quality_chip_cd">Chất lượng âm thanh %1$s. Hiển thị thông tin âm thanh</string>
+    <string name="audio_info_title">Thông tin âm thanh</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res Lossless</string>
+    <string name="audio_quality_lossless">Lossless</string>
+    <string name="audio_quality_lossy">Lossy</string>
+    <string name="audio_quality_unknown">Không rõ chất lượng</string>
+    <string name="audio_info_codec">Codec</string>
+    <string name="audio_info_bitrate">Bitrate</string>
+    <string name="audio_info_sample_rate">Tần số lấy mẫu</string>
+    <string name="audio_info_bit_depth">Độ sâu bit</string>
+    <string name="audio_info_bit_depth_value">%1$d-bit</string>
+    <string name="audio_info_channels">Kênh</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="other">%1$d kênh</item>
+    </plurals>
+    <string name="audio_info_file">Tệp</string>
+    <string name="audio_info_unknown_value">Không rõ</string>
+    <string name="audio_info_copy_path">Sao chép đường dẫn tệp</string>
+    <string name="audio_info_path_copied">Đã sao chép đường dẫn tệp</string>
+    <string name="player_cover_seek_back_cd">Lùi lại 10 giây</string>
+    <string name="player_cover_seek_forward_cd">Tua tới 10 giây</string>
+    <string name="player_cover_seek_seconds">%1$d giây</string>
+    <string name="now_playing_settings_group_controls">Điều khiển</string>
+    <string name="setting_play_pause_shape_title">Hình dạng nút phát</string>
+    <string name="setting_play_pause_shape_desc">Hình dạng nút phát khi nhạc đang phát; nút trở lại dạng viên thuốc khi tạm dừng.</string>
+    <string name="setting_play_pause_shape_rounded_square">Vuông bo góc</string>
+    <string name="setting_play_pause_shape_cookie">Bánh quy</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Bánh quy quay</string>
+    <string name="setting_player_buttons_title">Nút trình phát</string>
+    <string name="setting_player_buttons_desc">Chọn các nút dưới điều khiển phát nhạc và thứ tự của chúng. Các nút khác nằm trong menu ⋯.</string>
+    <string name="player_buttons_visible_title">Trong trình phát</string>
+    <string name="player_buttons_hidden_title">Trong menu ⋯</string>
+    <string name="player_buttons_show_action">Hiện trong trình phát</string>
+    <string name="player_buttons_hide_action">Chuyển vào menu ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Đặt lại các nút</string>
+    <string name="player_buttons_reset_dialog_body">Quay lại các nút và thứ tự mặc định?</string>
+    <string name="player_buttons_saving">Đang lưu nút…</string>
+    <string name="setting_mini_player_progress_title">Tiến độ trình phát thu nhỏ</string>
+    <string name="setting_mini_player_progress_desc">Cách trình phát thu nhỏ hiển thị phần bài hát đã phát.</string>
+    <string name="setting_mini_player_progress_ring">Vòng</string>
+    <string name="setting_mini_player_progress_fill">Tô đầy</string>
+    <string name="setting_mini_player_progress_line">Đường</string>
+    <string name="setting_mini_player_progress_off">Tắt</string>
+    <string name="setting_cover_double_tap_seek_title">Nhấn đúp ảnh bìa để tua</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Nhấn đúp vào bên trái hoặc bên phải ảnh bìa để lùi lại hoặc tua tới 10 giây.</string>
+</resources>

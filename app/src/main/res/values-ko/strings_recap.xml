@@ -38,7 +38,7 @@
     <string name="recap_months_detail">%1$s 감상</string>
     <string name="recap_clock_kicker">나의 감상 시계</string>
     <string name="recap_personality_early_bird">아침형 리스너</string>
-    <string name="recap_personality_early_bird_desc">하루를 음악으로 시작했어요. 아침이 당신의 황금 시간대였어요.</string>
+    <string name="recap_personality_early_bird_desc">하루를 음악으로 시작했어요. 아침이 가장 좋은 시간대였어요.</string>
     <string name="recap_personality_daytime">낮 시간 리스너</string>
     <string name="recap_personality_daytime_desc">늦은 아침부터 오후까지, 음악이 하루 종일 함께했어요.</string>
     <string name="recap_personality_evening">저녁형 리스너</string>
@@ -75,7 +75,7 @@
     </plurals>
     <string name="recap_summary_kicker">한눈에 보는 올해</string>
     <string name="recap_summary_title">음악으로 본 나의 %1$d</string>
-    <string name="recap_summary_title_so_far">지금까지의 나의 %1$d</string>
+    <string name="recap_summary_title_so_far">지금까지의 %1$d</string>
     <string name="recap_summary_minutes">감상한 시간(분)</string>
     <string name="recap_summary_top_artist">최애 아티스트</string>
     <string name="recap_summary_top_song">최애 곡</string>

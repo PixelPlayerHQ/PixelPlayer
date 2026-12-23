@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Style du collage</string>
+    <string name="collage_settings_styles_section">Style</string>
+    <string name="collage_settings_styles_summary">La disposition des formes dans le collage Votre Mix.</string>
+    <string name="collage_settings_motion_section">Mouvement</string>
+    <string name="collage_settings_spacing_section">Espacement</string>
+    <string name="collage_settings_options_section">Options</string>
+    <string name="collage_settings_classic_note">Classique conserve sa propre mise en page fixe ; l\'espacement ne s\'applique donc qu\'aux styles de formes.</string>
+    <string name="collage_settings_note">Les formes ne se touchent jamais, et un appui ne lit que le titre de la forme touchée.</string>
+    <string name="collage_style_classic">Classique</string>
+    <string name="collage_style_cookie_garden">Jardin de cookies</string>
+    <string name="collage_style_orbit">Orbite</string>
+    <string name="collage_style_pyramid">Pyramide</string>
+    <string name="collage_style_playground">Terrain de jeu</string>
+    <string name="collage_style_cascade">Cascade</string>
+    <string name="collage_style_gallery">Galerie</string>
+    <string name="collage_style_confetti">Confettis</string>
+    <string name="collage_style_shapeshift">Métamorphose</string>
+    <string name="collage_style_flux">Flux</string>
+    <string name="collage_style_seesaw">Bascule</string>
+    <string name="collage_motion_still">Immobile</string>
+    <string name="collage_motion_gentle">Doux</string>
+    <string name="collage_motion_lively">Vif</string>
+    <string name="collage_motion_summary">Les formes rondes tournent, les autres se balancent, respirent ou se transforment, et Flux et Seesaw redimensionnent leur grille en se déplaçant. Se met en pause quand l\'application est en arrière-plan et reste immobile lorsque les animations système sont désactivées.</string>
+    <string name="collage_spacing_snug">Serré</string>
+    <string name="collage_spacing_balanced">Équilibré</string>
+    <string name="collage_spacing_airy">Aéré</string>
+    <string name="collage_spacing_summary">L\'espace laissé entre les formes.</string>
+</resources>

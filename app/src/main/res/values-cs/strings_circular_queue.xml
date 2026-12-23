@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">Přehrávání fronty ve smyčce</string>
+    <string name="settings_circular_queue_subtitle">Po skončení fronty pokračovat od první skladby</string>
+</resources>

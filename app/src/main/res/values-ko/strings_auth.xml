@@ -16,11 +16,11 @@
     <string name="auth_jellyfin_username_hint">Jellyfin 계정 사용자 이름입니다.</string>
     <string name="auth_local_network_permission_denied">로컬 네트워크의 서버에 연결하려면 근처 기기 접근 권한을 허용하세요.</string>
     <string name="auth_navidrome_footer">Navidrome, Gonic, Airsonic 및 기타 Subsonic 호환 서버와 호환됩니다.</string>
-    <string name="auth_navidrome_info_card">Navidrome, Airsonic, Gonic, Ampache 및 Subsonic API와 호환되는 기타 서버를 지원합니다.</string>
+    <string name="auth_navidrome_info_card">Navidrome, gonic, LMS, Nextcloud Music, Airsonic 및 Subsonic API와 호환되는 기타 서버에서 작동합니다. PixelPlayer는 서버가 지원하는 기능을 감지하여 활용합니다.</string>
     <string name="auth_navidrome_password_hint">서버가 지원하는 경우 앱 비밀번호도 사용할 수 있습니다.</string>
     <string name="auth_navidrome_server_url_hint">전체 서버 URL을 입력하세요. 로컬 서버는 http://, 원격 서버는 https://를 포함합니다.</string>
     <string name="auth_navidrome_subtitle">자체 호스팅 음악 서버에 연결</string>
-    <string name="auth_navidrome_title">Subsonic / Navidrome</string>
+    <string name="auth_navidrome_title">Navidrome / Subsonic</string>
     <string name="auth_navidrome_username_hint">Subsonic 또는 Navidrome 계정 이름입니다.</string>
     <string name="auth_password">비밀번호</string>
     <string name="auth_password_placeholder">비밀번호 입력</string>

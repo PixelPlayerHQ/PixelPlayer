@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Zoznam skladieb Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Uloží sa na váš server, takže sa objaví aj v ostatných aplikáciách.</string>
+    <string name="subsonic_playlist_read_only">Tento zoznam skladieb zo servera je iba na čítanie, preto sa tu nedá upraviť.</string>
+    <string name="subsonic_playlist_delete_confirm_body">„%1$s“ sa tiež odstráni z vášho servera Navidrome / Subsonic.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d skladba nie je na vašom serveri, preto nebola pridaná.</item>
+        <item quantity="few">%d skladby nie sú na vašom serveri, preto neboli pridané.</item>
+        <item quantity="many">%d skladieb nie je na vašom serveri, preto nebolo pridaných.</item>
+        <item quantity="other">%d skladieb nie je na vašom serveri, preto nebolo pridaných.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Uložiť front prehrávania na server</string>
+    <string name="subsonic_play_queue_sync_subtitle">Ak front obsahuje iba skladby z vášho servera, uložte ho tam, aby ste mohli pokračovať na inom zariadení.</string>
+    <string name="subsonic_play_queue_continue">Pokračovať zo servera</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Na vašom serveri nie je uložený žiadny front.</string>
+    <string name="subsonic_play_queue_load_failed">Front zo servera sa nepodarilo načítať. Skontrolujte pripojenie a skúste to znova.</string>
+</resources>

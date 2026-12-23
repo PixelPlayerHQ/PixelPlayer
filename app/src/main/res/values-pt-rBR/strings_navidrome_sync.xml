@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">Verificando alterações na biblioteca do servidor…</string>
+    <string name="navidrome_sync_library_unchanged">Biblioteca inalterada no servidor</string>
+    <string name="navidrome_sync_fetched_songs_format">Buscando músicas: %1$d até agora</string>
+    <string name="navidrome_sync_fetched_songs_of_format">Buscando músicas: %1$d de %2$d</string>
+    <string name="navidrome_sync_fetched_albums_format">Lendo álbuns: %1$d de %2$d</string>
+    <string name="navidrome_sync_playlists_progress_format">Atualizando playlists: %1$d de %2$d</string>
+    <string name="navidrome_sync_notification_channel">Sincronização Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Sincronizando sua biblioteca Navidrome / Subsonic</string>
+    <string name="navidrome_sync_error_empty_library">O servidor não retornou músicas, então sua biblioteca foi mantida como estava.</string>
+    <string name="navidrome_sync_error_playlists_unreadable">Não foi possível ler as playlists do servidor.</string>
+    <string name="navidrome_sync_error_network">Não foi possível acessar o servidor. O PixelPlayer tentará novamente.</string>
+    <string name="navidrome_sync_error_server_format">O servidor respondeu com um erro (HTTP %1$d).</string>
+    <string name="navidrome_sync_error_subsonic_format">O servidor recusou a sincronização: %1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="one">Não foi possível atualizar %1$d playlist.</item>
+        <item quantity="many">Não foi possível atualizar %1$d playlists.</item>
+        <item quantity="other">Não foi possível atualizar %1$d playlists.</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">Falha na sincronização.</string>
+</resources>

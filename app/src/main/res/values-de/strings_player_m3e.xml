@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Wiedergabe von</string>
+    <string name="player_playing_from_open_cd">%1$s öffnen</string>
+    <string name="player_output_chip_cd">Audioausgabe: %1$s. Ausgabe ändern</string>
+    <string name="player_audio_quality_chip_cd">Audioqualität %1$s. Audioinfo anzeigen</string>
+    <string name="audio_info_title">Audioinfo</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res Lossless</string>
+    <string name="audio_quality_lossless">Lossless</string>
+    <string name="audio_quality_lossy">Lossy</string>
+    <string name="audio_quality_unknown">Qualität unbekannt</string>
+    <string name="audio_info_codec">Codec</string>
+    <string name="audio_info_bitrate">Bitrate</string>
+    <string name="audio_info_sample_rate">Abtastrate</string>
+    <string name="audio_info_bit_depth">Bittiefe</string>
+    <string name="audio_info_bit_depth_value">%1$d Bit</string>
+    <string name="audio_info_channels">Kanäle</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d Kanal</item>
+        <item quantity="other">%1$d Kanäle</item>
+    </plurals>
+    <string name="audio_info_file">Datei</string>
+    <string name="audio_info_unknown_value">Unbekannt</string>
+    <string name="audio_info_copy_path">Dateipfad kopieren</string>
+    <string name="audio_info_path_copied">Dateipfad kopiert</string>
+    <string name="player_cover_seek_back_cd">10 Sekunden zurückspulen</string>
+    <string name="player_cover_seek_forward_cd">10 Sekunden vorspulen</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+    <string name="now_playing_settings_group_controls">Steuerung</string>
+    <string name="setting_play_pause_shape_title">Form des Play-Buttons</string>
+    <string name="setting_play_pause_shape_desc">Form, die der Play-Button während der Wiedergabe annimmt; beim Pausieren wird er wieder pillenförmig.</string>
+    <string name="setting_play_pause_shape_rounded_square">Abgerundetes Quadrat</string>
+    <string name="setting_play_pause_shape_cookie">Keks</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Drehender Keks</string>
+    <string name="setting_player_buttons_title">Player-Buttons</string>
+    <string name="setting_player_buttons_desc">Wähle die Buttons unter den Wiedergabesteuerungen und ihre Reihenfolge. Die übrigen findest du im ⋯-Menü.</string>
+    <string name="player_buttons_visible_title">Im Player</string>
+    <string name="player_buttons_hidden_title">Im ⋯-Menü</string>
+    <string name="player_buttons_show_action">Im Player anzeigen</string>
+    <string name="player_buttons_hide_action">Ins ⋯-Menü verschieben</string>
+    <string name="player_buttons_reset_dialog_title">Buttons zurücksetzen</string>
+    <string name="player_buttons_reset_dialog_body">Zu den Standard-Buttons und ihrer Reihenfolge zurückkehren?</string>
+    <string name="player_buttons_saving">Buttons werden gespeichert…</string>
+    <string name="setting_mini_player_progress_title">Fortschritt im Mini-Player</string>
+    <string name="setting_mini_player_progress_desc">Wie der Mini-Player den Wiedergabefortschritt des Songs anzeigt.</string>
+    <string name="setting_mini_player_progress_ring">Ring</string>
+    <string name="setting_mini_player_progress_fill">Füllung</string>
+    <string name="setting_mini_player_progress_line">Linie</string>
+    <string name="setting_mini_player_progress_off">Aus</string>
+    <string name="setting_cover_double_tap_seek_title">Zum Spulen doppelt auf das Cover tippen</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Tippe doppelt auf die linke oder rechte Seite des Covers, um 10 Sekunden zurück- oder vorzuspulen.</string>
+</resources>

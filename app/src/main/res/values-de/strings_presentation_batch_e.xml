@@ -8,9 +8,9 @@
     <string name="presentation_batch_e_cd_queue_actions">Queue-Aktionen</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Aus Playlist entfernen</string>
     <string name="presentation_batch_e_cd_reset_presets_default">Auf Standard zurücksetzen</string>
-    <string name="presentation_batch_e_cd_sleep_timer">Sleep Timer</string>
+    <string name="presentation_batch_e_cd_sleep_timer">Sleep-Timer</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Wiederholen umschalten</string>
-    <string name="presentation_batch_e_cd_toggle_shuffle">Shuffle umschalten</string>
+    <string name="presentation_batch_e_cd_toggle_shuffle">Zufallswiedergabe umschalten</string>
     <string name="presentation_batch_e_cd_visible">Sichtbar</string>
     <string name="presentation_batch_e_clear_queue_dialog_message">Alle Songs außer dem aktuellen entfernen?</string>
     <string name="presentation_batch_e_clear_queue_dialog_title">Queue leeren</string>

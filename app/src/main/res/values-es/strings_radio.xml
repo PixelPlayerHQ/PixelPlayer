@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_subtitle">Emisoras en directo de todo el mundo</string>
+    <string name="radio_back">Atrás</string>
+    <string name="radio_live">EN DIRECTO</string>
+    <string name="radio_now_playing">Reproduciendo</string>
+    <string name="radio_action_play">Reproducir</string>
+    <string name="radio_action_details">Detalles de la emisora</string>
+    <string name="radio_action_favorite">Añadir a emisoras favoritas</string>
+    <string name="radio_action_unfavorite">Quitar de emisoras favoritas</string>
+    <string name="radio_action_homepage">Abrir sitio web de la emisora</string>
+    <string name="radio_section_favorites">Emisoras favoritas</string>
+    <string name="radio_section_recent">Reproducidas recientemente</string>
+    <string name="radio_section_genres">Géneros</string>
+    <string name="radio_section_country">Popular en %1$s</string>
+    <string name="radio_section_trending">En tendencia</string>
+    <string name="radio_section_top">Más escuchadas</string>
+    <string name="radio_show_more">Mostrar más</string>
+    <string name="radio_show_less">Mostrar menos</string>
+    <string name="radio_search_hint">Buscar emisoras</string>
+    <string name="radio_clear_search">Borrar búsqueda</string>
+    <string name="radio_search_min_length">Escribe al menos 2 letras para buscar emisoras.</string>
+    <string name="radio_no_results">Ninguna emisora coincide con tu búsqueda.</string>
+    <string name="radio_no_stations">Aún no hay emisoras aquí.</string>
+    <string name="radio_error_loading">No se pudo conectar con el directorio de radio. Comprueba tu conexión.</string>
+    <string name="radio_retry">Reintentar</string>
+    <string name="radio_choose_country">Elige un país</string>
+    <string name="radio_search_countries">Buscar países</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d emisora</item>
+        <item quantity="many">%1$d emisoras</item>
+        <item quantity="other">%1$d emisoras</item>
+    </plurals>
+    <string name="radio_detail_country">País</string>
+    <string name="radio_detail_language">Idioma</string>
+    <string name="radio_detail_format">Transmisión</string>
+    <string name="radio_detail_votes">Votos</string>
+    <string name="radio_detail_listeners">Reproducciones hoy</string>
+    <string name="radio_attribution">Directorio de emisoras de Radio Browser (radio-browser.info), un proyecto comunitario gratuito.</string>
+</resources>

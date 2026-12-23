@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="recap_card_title">Sua Retrospectiva %1$d</string>
+    <string name="recap_card_title_so_far">Seu %1$d até agora</string>
+    <string name="recap_card_subtitle">Reviva seu ano em música</string>
+    <string name="recap_card_subtitle_so_far">Veja como está ficando seu ano em música</string>
+    <string name="recap_home_card_title">Sua Retrospectiva %1$d chegou</string>
+    <string name="recap_home_card_subtitle">Reviva as músicas, os artistas e os momentos que marcaram seu ano.</string>
+    <string name="recap_home_card_open">Abrir retrospectiva</string>
+    <string name="recap_home_card_dismiss">Dispensar</string>
+    <string name="recap_cd_close">Fechar retrospectiva</string>
+    <string name="recap_cd_pause">Pausar</string>
+    <string name="recap_cd_resume">Retomar</string>
+    <string name="recap_cd_slide_progress">Slide %1$d de %2$d</string>
+    <string name="recap_action_next_slide">Próximo slide</string>
+    <string name="recap_action_previous_slide">Slide anterior</string>
+    <string name="recap_close">Fechar</string>
+    <string name="recap_not_enough_title">Ainda não há audições suficientes</string>
+    <string name="recap_not_enough_subtitle">Continue ouvindo música e sua retrospectiva de %1$d vai se completar.</string>
+    <string name="recap_intro_kicker">Retrospectiva PixelPlayer</string>
+    <string name="recap_intro_title">Seu ano em música</string>
+    <string name="recap_intro_title_so_far">Seu ano até agora</string>
+    <string name="recap_intro_subtitle">Uma volta pelas músicas, pelos artistas e pelos momentos que foram a trilha sonora do seu ano.</string>
+    <string name="recap_tap_hint">Toque para continuar</string>
+    <string name="recap_minutes_kicker">Em %1$d você ouviu</string>
+    <plurals name="recap_minutes_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">minuto</item>
+        <item quantity="many">minutos</item>
+        <item quantity="other">minutos</item>
+    </plurals>
+    <plurals name="recap_minutes_days_equivalent">
+        <item quantity="one">Isso dá cerca de %d dia de música sem parar.</item>
+        <item quantity="many">Isso dá cerca de %d dias de música sem parar.</item>
+        <item quantity="other">Isso dá cerca de %d dias de música sem parar.</item>
+    </plurals>
+    <plurals name="recap_minutes_hours_equivalent">
+        <item quantity="one">Isso dá cerca de %d hora de música sem parar.</item>
+        <item quantity="many">Isso dá cerca de %d horas de música sem parar.</item>
+        <item quantity="other">Isso dá cerca de %d horas de música sem parar.</item>
+    </plurals>
+    <string name="recap_minutes_daily_average">Média diária</string>
+    <string name="recap_minutes_active_days">Dias com música</string>
+    <string name="recap_months_kicker">Seu mês mais ouvido</string>
+    <string name="recap_months_detail">%1$s de audição</string>
+    <string name="recap_clock_kicker">Seus horários de audição</string>
+    <string name="recap_personality_early_bird">Madrugador</string>
+    <string name="recap_personality_early_bird_desc">Você começou o dia com música. As manhãs eram seu melhor horário.</string>
+    <string name="recap_personality_daytime">Ouvinte diurno</string>
+    <string name="recap_personality_daytime_desc">Sua música fez companhia ao longo do dia, do fim da manhã até a tarde.</string>
+    <string name="recap_personality_evening">Relax noturno</string>
+    <string name="recap_personality_evening_desc">Quando o dia ia terminando, a música subia de volume.</string>
+    <string name="recap_personality_night_owl">Coruja noturna</string>
+    <string name="recap_personality_night_owl_desc">Quanto mais tarde ficava, mais você ouvia.</string>
+    <string name="recap_clock_favorite_day">Dia favorito: %1$s</string>
+    <string name="recap_cd_chart_entry">%1$s: %2$s</string>
+    <string name="recap_cd_months_chart">Audições por mês: %1$s</string>
+    <string name="recap_cd_clock_chart">Audições por hora: %1$s</string>
+    <string name="recap_dedication_kicker">Sua maior sequência</string>
+    <plurals name="recap_streak_unit" tools:ignore="ImpliedQuantity">
+        <item quantity="one">dia seguido</item>
+        <item quantity="many">dias seguidos</item>
+        <item quantity="other">dias seguidos</item>
+    </plurals>
+    <string name="recap_dedication_longest_session">Sessão mais longa</string>
+    <string name="recap_dedication_biggest_day">Dia mais ouvido</string>
+    <string name="recap_dedication_first_song">Primeira música do ano</string>
+    <string name="recap_genres_kicker">Seus gêneros mais ouvidos</string>
+    <string name="recap_genres_share">%1$s das suas audições</string>
+    <string name="recap_decade_kicker">Sua era</string>
+    <string name="recap_decade_value">anos %1$d</string>
+    <string name="recap_decade_detail">%1$s das suas audições são de músicas lançadas nesta década.</string>
+    <string name="recap_albums_kicker">Seus álbuns mais ouvidos</string>
+    <plurals name="recap_unique_albums">
+        <item quantity="one">%d álbum na sua rotação</item>
+        <item quantity="many">%d álbuns na sua rotação</item>
+        <item quantity="other">%d álbuns na sua rotação</item>
+    </plurals>
+    <string name="recap_artists_kicker">Seu artista mais ouvido</string>
+    <plurals name="recap_unique_artists">
+        <item quantity="one">Você ouviu %d artista</item>
+        <item quantity="many">Você ouviu %d artistas diferentes</item>
+        <item quantity="other">Você ouviu %d artistas diferentes</item>
+    </plurals>
+    <string name="recap_songs_kicker">Sua música mais ouvida</string>
+    <plurals name="recap_unique_songs">
+        <item quantity="one">Você reproduziu %d música</item>
+        <item quantity="many">Você reproduziu %d músicas diferentes</item>
+        <item quantity="other">Você reproduziu %d músicas diferentes</item>
+    </plurals>
+    <string name="recap_summary_kicker">Seu ano em resumo</string>
+    <string name="recap_summary_title">Meu %1$d em música</string>
+    <string name="recap_summary_title_so_far">Meu %1$d até agora</string>
+    <string name="recap_summary_minutes">Minutos ouvidos</string>
+    <string name="recap_summary_top_artist">Artista mais ouvido</string>
+    <string name="recap_summary_top_song">Música mais ouvida</string>
+    <string name="recap_summary_top_genre">Gênero mais ouvido</string>
+    <string name="recap_summary_top_album">Álbum mais ouvido</string>
+    <string name="recap_summary_listening_style">Estilo de audição</string>
+    <string name="recap_share">Compartilhar</string>
+    <string name="recap_share_chooser_title">Compartilhe sua retrospectiva</string>
+    <string name="recap_share_text">Meu %1$d em música, feito com PixelPlayer</string>
+    <string name="recap_share_failed">Não foi possível criar a imagem da retrospectiva</string>
+    <string name="recap_replay">Assistir novamente</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">سمة المشغل وغلاف الألبوم ومعلومات الملف</string>
+    <string name="now_playing_settings_group_style">النمط</string>
+    <string name="now_playing_settings_group_artwork">غلاف الألبوم والمعلومات</string>
+    <string name="blur_settings_title">إعدادات التمويه</string>
+    <string name="blur_settings_subtitle">تخصيص تأثيرات التمويه في جميع أنحاء التطبيق</string>
+    <string name="blur_settings_use_blur_effects">استخدام تأثيرات التمويه</string>
+    <string name="blur_settings_use_blur_effects_subtitle">أوقفه لإزالة كل تأثيرات التمويه، بما في ذلك تمويه كلمات الأغنية.</string>
+    <string name="blur_settings_player_expansion_title">تمويه توسيع المشغل</string>
+    <string name="blur_settings_player_expansion_subtitle">تطبيق تمويه تدريجي على محتوى التطبيق عند فتح المشغل.</string>
+    <string name="blur_settings_navigation_title">تمويه التنقل</string>
+    <string name="blur_settings_navigation_subtitle">تمويه الشاشة الخلفية أثناء التنقل وأثناء إيماءات الرجوع. عند الإيقاف، تفصل طبقة داكنة سادة بين الشاشات.</string>
+    <string name="blur_settings_unsupported">تتطلب تأثيرات التمويه Android 12 أو إصداراً أحدث. لا تؤثر هذه الإعدادات على هذا الجهاز.</string>
+    <string name="navbar_style_settings_styles_section">الأنماط</string>
+    <string name="navbar_style_settings_options_section">الخيارات</string>
+    <string name="navbar_style_settings_default_description">شريط عائم بزوايا مستديرة، يقع فوق شريط تنقل النظام</string>
+    <string name="navbar_style_settings_full_width_description">شريط يمتد من حافة الشاشة إلى الأخرى وملتصق بأسفلها</string>
+    <string name="navbar_style_settings_corner_subtitle">طابق زوايا شريط التنقل مع الزوايا الفعلية لجهازك للحصول على مظهر متناسق.</string>
+    <string name="navbar_style_settings_note">تُعرض المعاينة بالحجم الفعلي للشريط وبألوانك. انقر على علامات تبويبه لرؤية مؤشر التحديد، ثم استخدم زر تطبيق للاحتفاظ بما تراه.</string>
+    <string name="navbar_style_settings_apply">تطبيق</string>
+    <string name="navbar_style_settings_applied">تم التطبيق</string>
+</resources>

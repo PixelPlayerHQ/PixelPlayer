@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">Delingskort</string>
+    <string name="share_card_cd_close">Lukk</string>
+    <string name="share_card_cd_next_theme">Neste tema</string>
+    <string name="share_card_cd_randomize">Tilfeldig</string>
+    <string name="share_card_cd_save">Lagre til galleri</string>
+    <string name="share_card_cd_share">Del bilde</string>
+    <string name="share_card_chooser_title">Del kort</string>
+    <string name="share_card_saved">Lagret i Pictures/PixelPlayer</string>
+    <string name="share_card_save_failed">Kunne ikke lagre bildet</string>
+    <string name="share_card_share_failed">Kunne ikke dele bildet</string>
+    <string name="share_card_preview_description">Forhåndsvisning av kortet som skal deles</string>
+    <string name="share_card_option_cover">Cover</string>
+    <string name="share_card_option_title_artist">Tittel og artist</string>
+    <string name="share_card_tone_light">Lys</string>
+    <string name="share_card_tone_dark">Mørk</string>
+    <string name="share_card_aspect_story">Story</string>
+    <string name="share_card_aspect_portrait">Portrett</string>
+    <string name="share_card_aspect_square">Kvadrat</string>
+    <string name="share_card_theme_artwork">Coverkunst</string>
+    <string name="share_card_theme_minimal">Sitat</string>
+    <string name="share_card_theme_poster">Plakat</string>
+    <string name="share_card_theme_polaroid">Polaroid</string>
+    <string name="share_card_theme_block">Fargeblokk</string>
+    <string name="share_card_theme_receipt">Kvittering</string>
+    <string name="share_card_now_playing">Spilles nå</string>
+    <string name="share_card_song_pick">Hør på denne</string>
+    <string name="share_card_my_listening">Min lytting</string>
+    <string name="share_card_top_songs">Toppsanger</string>
+    <string name="share_card_top_artists">Toppartister</string>
+    <string name="share_card_total_time">Total tid</string>
+    <string name="share_card_plays">Avspillinger</string>
+    <string name="share_card_unique_songs">Sanger</string>
+    <string name="share_card_receipt_lyrics">Sangtekst</string>
+    <string name="share_card_receipt_date">Dato</string>
+    <string name="share_card_receipt_thanks">Takk for at du hørte på</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="one">%d avspilling</item>
+        <item quantity="other">%d avspillinger</item>
+    </plurals>
+    <string name="lyrics_share_as_image">Del sangtekst som bilde</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="one">%1$d av %2$d linje</item>
+        <item quantity="other">%1$d av %2$d linjer</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="one">Du kan dele opptil %1$d linje</item>
+        <item quantity="other">Du kan dele opptil %1$d linjer</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">Trykk på linjer for å velge dem</string>
+    <string name="lyrics_share_cd_exit_selection">Slutt å velge linjer</string>
+    <string name="song_share_card_action">Del som bilde</string>
+    <string name="stats_share_card_cd">Del lyttingskvittering</string>
+</resources>

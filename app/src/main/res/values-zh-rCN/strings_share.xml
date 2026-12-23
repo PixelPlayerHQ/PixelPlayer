@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">分享卡片</string>
+    <string name="share_card_cd_close">关闭</string>
+    <string name="share_card_cd_next_theme">下一个主题</string>
+    <string name="share_card_cd_randomize">随机</string>
+    <string name="share_card_cd_save">保存到相册</string>
+    <string name="share_card_cd_share">分享图片</string>
+    <string name="share_card_chooser_title">分享卡片</string>
+    <string name="share_card_saved">已保存到 Pictures/PixelPlayer</string>
+    <string name="share_card_save_failed">无法保存图片</string>
+    <string name="share_card_share_failed">无法分享图片</string>
+    <string name="share_card_preview_description">待分享卡片的预览</string>
+    <string name="share_card_option_cover">封面</string>
+    <string name="share_card_option_title_artist">标题与歌手</string>
+    <string name="share_card_tone_light">浅色</string>
+    <string name="share_card_tone_dark">深色</string>
+    <string name="share_card_aspect_story">故事</string>
+    <string name="share_card_aspect_portrait">竖版</string>
+    <string name="share_card_aspect_square">方形</string>
+    <string name="share_card_theme_artwork">封面</string>
+    <string name="share_card_theme_minimal">语录</string>
+    <string name="share_card_theme_poster">海报</string>
+    <string name="share_card_theme_polaroid">拍立得</string>
+    <string name="share_card_theme_block">色块</string>
+    <string name="share_card_theme_receipt">小票</string>
+    <string name="share_card_now_playing">正在播放</string>
+    <string name="share_card_song_pick">听听这首</string>
+    <string name="share_card_my_listening">我的收听</string>
+    <string name="share_card_top_songs">常听歌曲</string>
+    <string name="share_card_top_artists">常听歌手</string>
+    <string name="share_card_total_time">总时长</string>
+    <string name="share_card_plays">播放次数</string>
+    <string name="share_card_unique_songs">歌曲</string>
+    <string name="share_card_receipt_lyrics">歌词</string>
+    <string name="share_card_receipt_date">日期</string>
+    <string name="share_card_receipt_thanks">感谢聆听</string>
+    <string name="share_card_receipt_item_count">1次</string>
+    <plurals name="share_card_play_count">
+        <item quantity="other">%d 次播放</item>
+    </plurals>
+    <string name="lyrics_share_as_image">将歌词分享为图片</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="other">%1$d/%2$d 行</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="other">最多可分享 %1$d 行</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">点按歌词行进行选择</string>
+    <string name="lyrics_share_cd_exit_selection">停止选择歌词行</string>
+    <string name="song_share_card_action">分享为图片</string>
+    <string name="stats_share_card_cd">分享听歌小票</string>
+</resources>

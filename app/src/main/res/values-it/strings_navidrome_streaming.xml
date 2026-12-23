@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Qualità dello streaming</string>
+    <string name="navidrome_streaming_search_subtitle">Transcodifica Navidrome / Subsonic su Wi-Fi, dati mobili e per i download</string>
+    <string name="navidrome_streaming_card_summary">Senza limiti: %1$s · A consumo: %2$s</string>
+    <string name="navidrome_streaming_note">Le modifiche, incluso il cambio di rete, si applicano dal brano successivo.</string>
+    <string name="navidrome_streaming_no_transcoding">Questo server non esegue transcodifica, quindi i brani vengono sempre trasmessi come file originali.</string>
+    <string name="navidrome_streaming_unmetered_section">Reti senza limiti</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi e altre reti senza limite di dati</string>
+    <string name="navidrome_streaming_metered_section">Reti a consumo</string>
+    <string name="navidrome_streaming_metered_desc">Dati mobili, hotspot e qualsiasi rete che Android contrassegna come a consumo</string>
+    <string name="navidrome_streaming_download_section">Download offline</string>
+    <string name="navidrome_streaming_download_desc">Brani che salvi per l\'ascolto offline</string>
+    <string name="navidrome_streaming_format_title">Formato</string>
+    <string name="navidrome_streaming_bitrate_title">Bitrate</string>
+    <string name="navidrome_streaming_bitrate_desc">Il valore massimo inviato dal server; uno più basso fa risparmiare dati</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">Originale</string>
+    <string name="navidrome_streaming_format_original_desc">Il file così come memorizzato. Si applica comunque un\'eventuale transcodifica configurata sul server per PixelPlayer.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Il più compatto a parità di qualità</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Funziona con tutti i server che eseguono transcodifica</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Buona qualità a bitrate medi</string>
+    <string name="navidrome_streaming_format_unsupported">Questo server non lo offre</string>
+</resources>

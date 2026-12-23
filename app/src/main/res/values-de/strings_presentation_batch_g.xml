@@ -50,7 +50,7 @@
     <string name="device_capabilities_report_generate">Bericht generieren</string>
     <string name="device_capabilities_report_regenerate">Neu generieren</string>
     <string name="device_capabilities_report_share">Teilen</string>
-    <string name="device_capabilities_report_share_title">PixelPlayer Leistungsbericht</string>
+    <string name="device_capabilities_report_share_title">PixelPlayer-Leistungsbericht</string>
     <string name="device_capabilities_report_title">Leistungsbericht</string>
     <string name="device_capabilities_review_title">Wiedergabe überprüfen</string>
     <string name="device_capabilities_storage_available">Verfügbar</string>
@@ -87,16 +87,16 @@
     <string name="presentation_batch_g_artist_example_arrow"> → </string>
     <string name="presentation_batch_g_artist_examples_title">Beispiele</string>
     <string name="presentation_batch_g_artist_extract_from_title">Künstler aus Titel extrahieren</string>
-    <string name="presentation_batch_g_artist_extract_from_title_sub">feat., ft., mit in Songtiteln erkennen</string>
+    <string name="presentation_batch_g_artist_extract_from_title_sub">feat., ft., with in Songtiteln erkennen</string>
     <string name="presentation_batch_g_artist_group_by_album_artist">Nach Album-Künstler gruppieren</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Den Künstler-Tab und Alben nach Album-Künstler gruppieren, damit Gast- und Sampler-Künstler die Liste nicht überfüllen</string>
     <string name="presentation_batch_g_artist_info_title">Über Mehrkünstler-Parsing</string>
     <string name="presentation_batch_g_artist_item_char_delimiters">Zeichen-Trennzeichen</string>
     <string name="presentation_batch_g_artist_item_char_delimiters_current">Aktuell: %1$s</string>
     <string name="presentation_batch_g_artist_item_word_delimiters">Wort-Trennzeichen</string>
-    <string name="presentation_batch_g_artist_rescan">Rescan</string>
+    <string name="presentation_batch_g_artist_rescan">Erneut scannen</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Künstler-Einstellungen haben sich geändert. Scanne die Bibliothek erneut, um sie anzuwenden.</string>
-    <string name="presentation_batch_g_artist_rescan_banner_title">Rescan erforderlich</string>
+    <string name="presentation_batch_g_artist_rescan_banner_title">Erneuter Scan erforderlich</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Scan läuft…</string>
     <string name="presentation_batch_g_artist_section_library_org">Bibliotheks-Organisation</string>
     <string name="presentation_batch_g_artist_section_multi_parsing">Mehrkünstler-Parsing</string>
@@ -143,7 +143,7 @@
     <string name="presentation_batch_g_beta_sheet_expect_2">Einige Funktionen können sich ohne vorherige Ankündigung ändern oder entfernt werden.</string>
     <string name="presentation_batch_g_beta_sheet_expect_3">Beta-Builds können instabiler sein als Release-Versionen.</string>
     <string name="presentation_batch_g_beta_sheet_expect_4">Suche immer nach Updates, bevor du ein bekanntes Problem meldest.</string>
-    <string name="presentation_batch_g_beta_sheet_expect_summary">Was Beta-Builds während des Testens ändern, beschädigen oder verbessern können.</string>
+    <string name="presentation_batch_g_beta_sheet_expect_summary">Was Beta-Builds während des Testens ändern, kaputtmachen oder verbessern können.</string>
     <string name="presentation_batch_g_beta_sheet_expect_title">Was dich erwartet</string>
     <string name="presentation_batch_g_beta_sheet_feature_alternatives">Berücksichtigte Alternativen: Gibt es andere Ansätze?</string>
     <string name="presentation_batch_g_beta_sheet_feature_mockup">Mockup oder Referenzbild, falls verfügbar.</string>
@@ -153,7 +153,7 @@
     <string name="presentation_batch_g_beta_sheet_feature_summary">Kopiere diese Felder, wenn du eine neue Funktion oder Verbesserung wünschst.</string>
     <string name="presentation_batch_g_beta_sheet_feature_title">Feature-Anfrage</string>
     <string name="presentation_batch_g_beta_sheet_github_body">Suche zuerst nach bestehenden Problemen und öffne dann einen gezielten Bericht für Fehler, Abstürze, Anfragen oder Fragen.</string>
-    <string name="presentation_batch_g_beta_sheet_github_title">GitHub-Problem-Shortcut</string>
+    <string name="presentation_batch_g_beta_sheet_github_title">GitHub-Issue-Shortcut</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_bug">Fehlerbericht (Bug report): Etwas verhält sich falsch.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_feature">Feature-Anfrage: Füge eine neue Funktion oder Verbesserung hinzu.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_question">Frage: Nutze Diskussionen (Discussions), falls aktiviert, oder öffne ein Issue mit einem Frage-Label.</string>
@@ -164,10 +164,10 @@
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Probleme in Nightlies melden</string>
     <string name="presentation_batch_g_beta_sheet_nightly_summary">Wie sich Nightlies von Releases unterscheiden und was anzugeben ist, wenn sie fehlerhaft sind.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_title">Nightly-Builds</string>
-    <string name="presentation_batch_g_beta_sheet_open_issues">GitHub Issues öffnen</string>
+    <string name="presentation_batch_g_beta_sheet_open_issues">Bestehende Issues öffnen</string>
     <string name="presentation_batch_g_beta_sheet_privacy_body">Entferne persönliche oder private Informationen, bevor du Protokolle, Screenshots oder Videos veröffentlichst.</string>
     <string name="presentation_batch_g_beta_sheet_privacy_title">Datenschutzhinweis</string>
-    <string name="presentation_batch_g_beta_sheet_quality_summary">Mach den Bericht einfach zu triage und sicher zu teilen.</string>
+    <string name="presentation_batch_g_beta_sheet_quality_summary">Mach den Bericht leicht einzuordnen und sicher zu teilen.</string>
     <string name="presentation_batch_g_beta_sheet_quality_title">Titel, Datenschutz und Umfang</string>
     <string name="presentation_batch_g_beta_sheet_report_bug">Fehler oder Absturz melden</string>
     <string name="presentation_batch_g_beta_sheet_report_summary">Eine kurze Checkliste vor dem Erstellen eines neuen Issues.</string>
@@ -182,13 +182,13 @@
     <string name="presentation_batch_g_brick_drag_paddle">Ziehen, um das Paddel zu bewegen</string>
     <string name="presentation_batch_g_brick_game_over">GAME OVER</string>
     <string name="presentation_batch_g_brick_high">REKORD %1$d</string>
-    <string name="presentation_batch_g_brick_high_score">HIGH SCORE %1$d</string>
+    <string name="presentation_batch_g_brick_high_score">REKORD %1$d</string>
     <string name="presentation_batch_g_brick_level_complete">LEVEL ABGESCHLOSSEN!</string>
     <string name="presentation_batch_g_brick_next_level">Nächstes Level</string>
-    <string name="presentation_batch_g_brick_play">Abspielen</string>
+    <string name="presentation_batch_g_brick_play">Spielen</string>
     <string name="presentation_batch_g_brick_play_random">Zufällige Musik abspielen</string>
     <string name="presentation_batch_g_brick_restart">Spiel neu starten</string>
-    <string name="presentation_batch_g_brick_score_line">Ergebnis: %1$d</string>
+    <string name="presentation_batch_g_brick_score_line">Punkte: %1$d</string>
     <string name="presentation_batch_g_brick_stat_lives">LEBEN</string>
     <string name="presentation_batch_g_brick_stat_lvl">LVL %1$d</string>
     <string name="presentation_batch_g_brick_stat_score">PUNKTE</string>
@@ -230,14 +230,14 @@
     <string name="presentation_batch_g_file_explorer_cd_refresh">Aktualisieren</string>
     <string name="presentation_batch_g_file_explorer_done">Fertig</string>
     <string name="presentation_batch_g_file_explorer_empty_folders">Keine Unterordner vorhanden</string>
-    <string name="presentation_batch_g_file_explorer_hint">Standardmäßig sind alle Ordner erlaubt. Ordner antippen, um sie vom Scan auszuschließen.</string>
+    <string name="presentation_batch_g_file_explorer_hint">Standardmäßig ist alles enthalten. Schließe einen Ordner aus, um ihn zu überspringen, oder öffne einen ausgeschlossenen Ordner und beziehe einen Unterordner als Ausnahme wieder ein.</string>
     <string name="presentation_batch_g_file_explorer_mode_folders">Ordner</string>
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Alle Unterordner</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Alle Musikordner werden gesammelt…</string>
     <string name="presentation_batch_g_genre_sort_album">Album</string>
     <string name="presentation_batch_g_genre_sort_artist">Künstler</string>
     <string name="presentation_batch_g_genre_sort_by">Sortieren nach</string>
-    <string name="presentation_batch_g_genre_sort_shuffle">Mischen</string>
+    <string name="presentation_batch_g_genre_sort_shuffle">Zufallswiedergabe</string>
     <string name="presentation_batch_g_genre_sort_title">Sortieren &amp; Abspielen</string>
     <string name="presentation_batch_g_genre_sort_title_opt">Titel</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Cover für %1$s</string>
@@ -282,7 +282,7 @@
     <string name="presentation_batch_g_sort_source">Quelle</string>
     <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
     <string name="presentation_batch_g_stats_hero_per_day">%1$s / Tag</string>
-    <string name="presentation_batch_g_stats_section_heavy_rotation">Dauerschleife</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">Meistgespielt</string>
     <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Was du in diesem Zeitraum immer wieder gehört hast.</string>
     <string name="presentation_batch_g_stats_tab_tracks">Titel</string>
     <string name="presentation_batch_g_stats_tab_artists">Künstler</string>
@@ -354,7 +354,7 @@
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Gesamte Hörzeit im gewählten Zeitraum.</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count">Wiedergaben</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Abgeschlossene Sessions pro Segment.</string>
-    <string name="presentation_batch_g_stats_timeline_support_all">Jahresbalken fassen die gesamte Geschichte zusammen.</string>
+    <string name="presentation_batch_g_stats_timeline_support_all">Jahresbalken fassen deinen gesamten Verlauf zusammen.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">In 4-Stunden-Fenster aufgeteilt – zeigt deinen Tagesrhythmus.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Wochenbalken zeigen den Monatstrend.</string>
     <string name="presentation_batch_g_stats_timeline_support_week">Tagesbalken machen Wochengewohnheiten leicht vergleichbar.</string>
@@ -428,7 +428,7 @@ Mit einem Backslash (\) lassen sich Zeichen-Trennzeichen maskieren.</string>
         <item>Kleinere Fehlerbehebungen</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_030_whats_new">
-        <item>Ein umfangreicheres Statistik-Hub mit tieferen Einblicken in deine Hörsitzungen.</item>
+        <item>Ein umfangreicherer Statistik-Hub mit tieferen Einblicken in deine Hörsitzungen.</item>
         <item>Ein schwebender Quick-Player zum sofortigen Öffnen und Vorhören lokaler Dateien.</item>
         <item>Ein Ordner-Tab mit baumartiger Navigation und Playlist-tauglicher Ansicht.</item>
     </string-array>
@@ -493,7 +493,7 @@ Mit einem Backslash (\) lassen sich Zeichen-Trennzeichen maskieren.</string>
     </string-array>
     <string-array name="presentation_batch_g_changelog_v020_whats_new">
         <item>Überarbeitung im Material-3-Expressive-Design: ein neues Bewegungsschema, wellenförmige Fortschrittsanzeigen und formverändernde Animationen in der gesamten App.</item>
-        <item>Jellyfin-Server über reines HTTP sind jetzt für VPN- und Hosts im lokalen Netzwerk erlaubt.</item>
+        <item>Jellyfin-Server über reines HTTP sind jetzt für VPN- und lokale Netzwerk-Hosts erlaubt.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_v020_improvements">
         <item>Kleinere App: Schlankere Code-Shrinking-Regeln sparen etwa 1,5 MB Installationsgröße.</item>
@@ -505,4 +505,5 @@ Mit einem Backslash (\) lassen sich Zeichen-Trennzeichen maskieren.</string>
         <item>Backup-, Wiederherstellungs- und Einrichtungsereignisse können bei einer Bildschirmdrehung nicht mehr verloren gehen.</item>
         <item>Frühjahrsputz: Toter Code entfernt, veraltete APIs migriert und Abhängigkeiten aktualisiert.</item>
     </string-array>
+    <string name="selection_select_between">Alle zwischen den ausgewählten Titeln auswählen</string>
 </resources>

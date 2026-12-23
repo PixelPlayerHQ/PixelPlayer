@@ -20,7 +20,7 @@
 
     <string name="auth_navidrome_title">Subsonic / Navidrome</string>
     <string name="auth_navidrome_subtitle">Kết nối tới máy chủ âm nhạc tự lưu trữ của bạn</string>
-    <string name="auth_navidrome_info_card">Hỗ trợ Navidrome, Airsonic, Gonic, Ampache và các máy chủ khác tương thích với API Subsonic.</string>
+    <string name="auth_navidrome_info_card">Hoạt động với Navidrome, gonic, LMS, Nextcloud Music, Airsonic và các máy chủ khác tương thích với API Subsonic. PixelPlayer phát hiện những gì máy chủ của bạn hỗ trợ và sử dụng chúng.</string>
     <string name="auth_navidrome_server_placeholder" translatable="false">http://192.168.1.100:4533</string>
     <string name="auth_navidrome_server_url_hint">Sử dụng URL máy chủ đầy đủ, bao gồm http:// cho máy chủ cục bộ hoặc https:// cho máy chủ từ xa.</string>
     <string name="auth_navidrome_username_hint">Đây là tên tài khoản Subsonic hoặc Navidrome của bạn.</string>

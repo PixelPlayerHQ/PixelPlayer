@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_rule_favor_liked_title">偏爱喜欢的歌曲</string>
+    <string name="shuffle_rule_favor_liked_subtitle">随机播放会更常提前播放你喜欢的歌曲</string>
+    <string name="shuffle_rule_spread_artists_title">分散歌手</string>
+    <string name="shuffle_rule_spread_artists_subtitle">随机播放会避免连续播放同一位歌手</string>
+    <string name="automation_allow_title">允许自动化应用</string>
+    <string name="automation_allow_subtitle">允许 Tasker、Automate、MacroDroid 等应用控制播放。之后本设备上的任何应用都可以发送这些命令。</string>
+    <string name="why_this_song_title">为什么推荐这首歌？</string>
+    <string name="why_this_song_action">为什么推荐这首歌？</string>
+    <string name="why_this_song_dismiss">知道了</string>
+    <string name="why_this_song_song">%1$s · %2$s</string>
+    <string name="why_reason_requested_artist">应你要求，来自 %1$s</string>
+    <string name="why_reason_similar_artist">与 %1$s 流派相似</string>
+    <string name="why_reason_genre">符合流派 %1$s</string>
+    <string name="why_reason_era">来自 %1$d 年，符合你指定的年代</string>
+    <string name="why_reason_mood_chill">其流派适合轻松休闲的氛围</string>
+    <string name="why_reason_mood_workout">其流派适合健身锻炼</string>
+    <string name="why_reason_mood_sad">其流派适合忧郁的氛围</string>
+    <string name="why_reason_mood_happy">其流派适合欢快的氛围</string>
+    <string name="why_reason_mood_generic">其流派符合你想要的氛围</string>
+    <string name="why_reason_tempo">其速度 %1$d BPM 接近你的要求</string>
+    <string name="why_reason_words">其标题或专辑包含你请求中的词语</string>
+    <string name="why_reason_liked">你喜欢这首歌</string>
+    <plurals name="why_reason_played_often">
+        <item quantity="other">你已播放 %1$d 次</item>
+    </plurals>
+    <string name="why_reason_not_played">你还没播放过这首歌</string>
+    <string name="why_reason_recently_added">最近添加到你的曲库</string>
+    <string name="why_reason_frequent_artist">你经常播放 %1$s</string>
+    <string name="why_reason_frequent_genre">你经常听 %1$s</string>
+    <string name="why_this_song_daily_mix_hint">长按歌曲即可查看它为什么出现在你的混音中</string>
+    <string name="why_reason_same_artist">与队列中的“%1$s”是同一位歌手</string>
+    <string name="why_reason_same_genre">%2$s，与队列中的“%1$s”流派相同</string>
+    <string name="why_reason_same_era">来自 %2$d 年，与队列中的“%1$s”年代相近</string>
+    <string name="why_reason_server_similar">你的服务器将其列为与“%1$s”相似</string>
+    <string name="why_reason_rounds_out">换点不一样的口味，让混音更丰富</string>
+    <string name="import_list_creation_title">导入列表</string>
+    <string name="import_list_creation_subtitle">从 CSV 导出文件、M3U 文件或歌曲文本列表导入</string>
+    <string name="import_list_title">导入列表</string>
+    <string name="import_list_intro">从其他应用导入歌单。PixelPlayer 会在你的曲库中查找每首歌曲；保存前你可以检查并修正匹配结果。</string>
+    <string name="import_list_formats">支持 Exportify CSV 文件、M3U 或 M3U8 文件，以及每行一首“歌手 - 歌名”的纯文本列表。</string>
+    <string name="import_list_choose_file">选择文件</string>
+    <string name="import_list_paste_label">或粘贴列表</string>
+    <string name="import_list_paste_hint">歌手 - 歌名</string>
+    <string name="import_list_match_action">查找歌曲</string>
+    <string name="import_list_matching">正在曲库中查找歌曲…</string>
+    <string name="import_list_read_failed">无法读取该文件</string>
+    <string name="import_list_too_large">文件过大，无法导入</string>
+    <string name="import_list_empty">该列表中未找到歌曲</string>
+    <string name="import_list_name_label">歌单名称</string>
+    <string name="import_list_default_name">导入的歌单</string>
+    <plurals name="import_list_summary">
+        <item quantity="other">已找到 %1$d/%2$d 首歌曲</item>
+    </plurals>
+    <string name="import_list_filter_all">全部</string>
+    <string name="import_list_filter_review">待检查</string>
+    <string name="import_list_filter_missing">未找到</string>
+    <string name="import_list_status_review">检查此匹配</string>
+    <string name="import_list_status_missing">不在你的曲库中</string>
+    <string name="import_list_status_skipped">已跳过</string>
+    <string name="import_list_fix_title">选择歌曲</string>
+    <string name="import_list_fix_search">搜索你的音乐库</string>
+    <string name="import_list_fix_skip">不添加</string>
+    <string name="import_list_fix_no_results">没有匹配的歌曲</string>
+    <string name="import_list_confirm_match">没错</string>
+    <plurals name="import_list_create_action">
+        <item quantity="other">用 %1$d 首歌创建歌单</item>
+    </plurals>
+    <string name="import_list_created">已创建“%1$s”</string>
+    <string name="import_list_create_failed">无法创建歌单</string>
+    <string name="import_list_start_over">重新开始</string>
+</resources>

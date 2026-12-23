@@ -14,7 +14,7 @@
     <string name="settings_category_appearance_title">外观</string>
     <string name="settings_category_appearance_subtitle">主题、布局以及界面样式</string>
     <string name="settings_category_playback_title">播放</string>
-    <string name="settings_category_playback_subtitle">音频输出、淡入淡出、后台播放</string>
+    <string name="settings_category_playback_subtitle">音频播放行为、淡入淡出、后台播放</string>
     <string name="settings_category_behavior_title">交互行为</string>
     <string name="settings_category_behavior_subtitle">手势、震动反馈、导航逻辑</string>
     <string name="settings_category_backup_title">备份与恢复</string>
@@ -49,13 +49,13 @@
     <string name="setcat_min_tracks_per_album">专辑最少曲目数</string>
     <string name="setcat_album_art_cache_limit">专辑封面缓存上限</string>
     <string name="setcat_sync_scanning">同步与扫描</string>
-    <string name="setcat_sync_full_rescan_label">执行完整重新扫描</string>
+    <string name="setcat_sync_full_rescan_label">正在完整重新扫描</string>
     <string name="toast_library_sync_finished">曲库同步完成</string>
     <string name="toast_full_rescan_started">开始完整重新扫描…</string>
     <string name="setcat_auto_scan_lrc_title">自动扫描.lrc歌词文件</string>
     <string name="setcat_auto_scan_lrc_subtitle">曲库同步时自动扫描同目录下的lrc歌词并绑定歌曲</string>
     <string name="setcat_folder_album_art_title">使用文件夹中的封面图片</string>
-    <string name="setcat_folder_album_art_subtitle">优先使用歌曲所在文件夹中的 cover.jpg、folder.jpg 等图片作为专辑封面，而非内嵌封面。Music、Downloads、DCIM 和 Pictures 等共用文件夹会被忽略。 也会在艺术家文件夹中查找 artist.jpg、band.jpg 及其 PNG 版本。手动选择的艺术家照片优先。</string>
+    <string name="setcat_folder_album_art_subtitle">优先使用歌曲所在文件夹中的 cover.jpg、folder.jpg 等图片作为专辑封面，而非内嵌封面。Music、Downloads、DCIM 和 Pictures 等共用文件夹会被忽略。也会在艺术家文件夹中查找 artist.jpg、band.jpg 及其 PNG 版本。手动选择的艺术家照片优先。</string>
     <string name="setcat_folder_album_art_permission_required">读取音乐文件夹中的专辑和艺术家图片需要完整的照片访问权限。</string>
     <string name="setcat_folder_album_art_refreshing">正在刷新图片…</string>
     <string name="setcat_online_services">可选在线服务</string>
@@ -64,7 +64,7 @@
     <string name="setcat_external_artist_images_title">来自 Deezer 的歌手封面</string>
     <string name="setcat_external_artist_images_subtitle">歌手图片缺失时从 Deezer 获取并缓存到本地</string>
     <string name="setcat_smart_mix_history_title">Smart Mix 历史记录</string>
-    <string name="setcat_smart_mix_history_subtitle">最近的请求，以及用于避免新混音与上次重复的记忆。</string>
+    <string name="setcat_smart_mix_history_subtitle">最近的请求，以及用于避免新混音重复之前混音的记忆。</string>
     <string name="setcat_smart_mix_history_action">清除历史记录</string>
     <string name="setcat_smart_mix_history_cleared">Smart Mix 历史记录已清除</string>
     <string name="setcat_lyrics_management">歌词管理</string>
@@ -96,7 +96,7 @@
     <string name="setcat_theme_light">浅色主题</string>
     <string name="setcat_theme_dark">深色主题</string>
     <string name="setcat_theme_follow_system">跟随系统</string>
-    <string name="setcat_smooth_corners_title">使用圆润圆角</string>
+    <string name="setcat_smooth_corners_title">使用平滑圆角</string>
     <string name="setcat_smooth_corners_subtitle">使用高级圆角样式提升观感，低端设备可能出现性能下降</string>
     <string name="setcat_show_scrollbar_title">显示滚动条</string>
     <string name="setcat_show_scrollbar_subtitle">在音乐列表中显示侧边滚动条，便于快速滚动。</string>
@@ -171,11 +171,11 @@
     <string name="setcat_audio_output_mode_title">音频输出模式</string>
     <string name="setcat_audio_output_mode_description">选择解码后的 PCM 音频交给 Android 的方式。切换模式会短暂重启音频输出。</string>
     <string name="setcat_audio_output_mode_system_default">系统默认</string>
-    <string name="setcat_audio_output_mode_system_default_description">兼容性最佳。</string>
-    <string name="setcat_audio_output_mode_direct">Direct 直通输出（实验性）</string>
-    <string name="setcat_audio_output_mode_direct_description">用于在多数设备上直接启用与音频相同的采样率，避免不必要的重采样。</string>
+    <string name="setcat_audio_output_mode_system_default_description">兼容性最佳。Android 可能会混音或重采样音频。</string>
+    <string name="setcat_audio_output_mode_direct">直通输出（实验性）</string>
+    <string name="setcat_audio_output_mode_direct_description">尝试在多数设备上使用与音频相同的采样率，以避免不必要的重采样。</string>
     <string name="setcat_audio_output_mode_pcm_float">32 位浮点 PCM</string>
-    <string name="setcat_audio_output_mode_pcm_float_description">为高解析度 PCM 提供更大的处理余量。</string>
+    <string name="setcat_audio_output_mode_pcm_float_description">为高解析度 PCM 提供更大的处理余量。Android 仍可能对其进行重采样，这并非比特完美。</string>
     <string name="setcat_audio_output_mode_pcm_float_unsupported">当前设备无法初始化 PCM_FLOAT AudioTrack，因此不可用。</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb">USB 比特完美输出（实验性）</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">将每首曲目按其原始采样率不加改动地发送到 USB DAC。需要手机和 DAC 均支持比特完美 USB 输出，否则使用常规路径。此时音量由 DAC 控制，开启均衡器会改变信号。</string>
@@ -194,7 +194,7 @@
     <string name="setcat_mini_player_swipe_to_skip_title">滑动切换歌曲</string>
     <string name="setcat_mini_player_swipe_to_skip_subtitle">在迷你播放器上向左滑动切到下一首，向右滑动切到上一首。改为向下滑动关闭迷你播放器。</string>
     <string name="setcat_haptics">震动反馈</string>
-    <string name="setcat_haptic_feedback_title">开启震动反馈</string>
+    <string name="setcat_haptic_feedback_title">震动反馈</string>
     <string name="setcat_haptic_feedback_subtitle">应用内操作触发震动</string>
 
 
@@ -226,11 +226,11 @@
     <string name="backup_summary_all">已选择全部模块</string>
     <string name="backup_summary_partial">已选择 %1$d / %2$d 个模块</string>
     <string name="backup_how_title">备份工作说明</string>
-    <string name="backup_how_body">勾选需要备份模块，导出.pxpl文件；恢复只会覆盖你选中的模块。</string>
+    <string name="backup_how_body">勾选需要备份的模块，导出 .pxpl 文件，之后再导入。恢复只会覆盖你选中的模块。</string>
     <string name="backup_dialog_supporting_export">勾选需要打包进备份文件的内容</string>
     <string name="backup_confirm_export_pxpl">导出 .pxpl</string>
     <string name="backup_sections_selected_format">已选择 %1$d / %2$d 模块</string>
-    <string name="backup_transfer_in_progress">正在处理…</string>
+    <string name="backup_transfer_in_progress">正在传输…</string>
     <string name="backup_exporting">正在导出</string>
     <string name="backup_importing">正在导入</string>
     <string name="backup_dialog_creating">正在创建备份</string>
@@ -291,7 +291,7 @@
     <string name="import_browse_file">浏览文件</string>
     <string name="import_backup_hint">选择 .pxpl 备份文件，下一步选择需要恢复的模块</string>
     <string name="import_recent_backups">最近备份</string>
-    <string name="import_no_recent_title">无历史备份</string>
+    <string name="import_no_recent_title">暂无最近备份</string>
     <string name="import_no_recent_subtitle">曾经导入过的备份会展示在这里</string>
     <string name="palette_force_regenerate_title">强制重建专辑配色</string>
     <string name="palette_force_regenerate_subtitle">选中歌曲，清除缓存并从专辑封面重新生成配色</string>
@@ -379,4 +379,12 @@
     <string name="playback_speed_custom_supporting">%1$s× 至 %2$s×，最多两位小数</string>
     <string name="playback_speed_custom_error">请输入 %1$s× 至 %2$s× 之间的速度</string>
     <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="setcat_min_tracks_per_artist">每位歌手的最少曲目数</string>
+    <string name="setcat_system_font_title">使用系统字体</string>
+    <string name="setcat_system_font_subtitle">使用 Android 默认字体，而非 PixelPlayer 的圆体字体。</string>
+    <string name="setcat_interface_scale_title">界面大小</string>
+    <string name="setcat_interface_scale_subtitle">调整应用界面大小，不更改 Android 显示设置。</string>
+    <string name="setcat_interface_scale_percent">%1$d%%</string>
+    <string name="backup_warning_payload_too_large">数据大小为 %1$dMB，为避免内存不足，已跳过预览验证。</string>
+    <string name="backup_warning_legacy_schema">这是旧版备份（v%1$d），部分新模块可能不可用。</string>
 </resources>

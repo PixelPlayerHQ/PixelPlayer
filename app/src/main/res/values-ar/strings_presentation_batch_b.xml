@@ -37,13 +37,13 @@
     <string name="presentation_batch_b_playlist_empty_smart_body">لا توجد أغانٍ تطابق هذه القاعدة الذكية بعد.</string>
     <string name="presentation_batch_b_playlist_empty_title">قائمة التشغيل هذه فارغة.</string>
     <string name="presentation_batch_b_playlist_options_title">خيارات قائمة التشغيل</string>
-    <string name="presentation_batch_b_queue_recently_played">المشغلة حديثاً</string>
+    <string name="presentation_batch_b_queue_recently_played">شُغّلت مؤخراً</string>
     <string name="presentation_batch_b_quick_fill">الملء السريع</string>
     <string name="presentation_batch_b_quick_fill_choose_genre">اختر النوع</string>
     <string name="presentation_batch_b_quick_fill_select_songs">اختر الأغاني</string>
     <string name="presentation_batch_b_recent_empty_subtitle">قم بتغيير النطاق الزمني أو تشغيل المزيد من الأغاني لملء هذا الجدول الزمني.</string>
     <string name="presentation_batch_b_recent_empty_title">لا توجد أغانٍ مشغلة مؤخراً في %1$s</string>
-    <string name="presentation_batch_b_recently_played_title">المشغلة حديثاً</string>
+    <string name="presentation_batch_b_recently_played_title">شُغّلت مؤخراً</string>
     <string name="presentation_batch_b_remove_songs">إزالة الأغاني</string>
     <string name="presentation_batch_b_rename_playlist_dialog_title">إعادة تسمية قائمة التشغيل</string>
     <string name="presentation_batch_b_reorder">إعادة ترتيب</string>

@@ -141,13 +141,13 @@
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
         <item quantity="one">Ve frontě je jedna skladba.</item>
         <item quantity="few">Ve frontě jsou %d skladby.</item>
-        <item quantity="many">Ve frontě je %d skladby.</item>
+        <item quantity="many">Ve frontě je %d skladeb.</item>
         <item quantity="other">Ve frontě je %d skladeb.</item>
     </plurals>
     <plurals name="presentation_batch_e_n_songs_selected">
         <item quantity="one">Vybrána %d skladba</item>
         <item quantity="few">Vybrány %d skladby</item>
-        <item quantity="many">Vybráno %d skladby</item>
+        <item quantity="many">Vybráno %d skladeb</item>
         <item quantity="other">Vybráno %d skladeb</item>
     </plurals>
     <plurals name="recap_minutes_unit">
@@ -215,5 +215,11 @@
         <item quantity="few">%1$d odpovídající skladby · %2$d min</item>
         <item quantity="many">%1$d odpovídající skladby · %2$d min</item>
         <item quantity="other">%1$d odpovídajících skladeb · %2$d min</item>
+    </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="one">%1$d záznam</item>
+        <item quantity="few">%1$d záznamy</item>
+        <item quantity="many">%1$d záznamu</item>
+        <item quantity="other">%1$d záznamů</item>
     </plurals>
 </resources>

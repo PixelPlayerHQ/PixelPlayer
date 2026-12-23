@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Paroles</string>
+    <string name="widget_lyrics_desc">La ligne de paroles en cours et la suivante, avec lecture/pause</string>
+    <string name="widget_lyrics_idle">Lancez une chanson pour voir ses paroles ici</string>
+    <string name="widget_lyrics_none">Pas de paroles pour cette chanson</string>
+    <string name="widget_lyrics_preview_line">La ligne que vous écoutez en ce moment</string>
+    <string name="widget_lyrics_preview_next_line">et celle qui suit</string>
+    <string name="widget_pill_label">Pastille de lecture en cours</string>
+    <string name="widget_pill_wide_label">Pastille de lecture en cours (large)</string>
+    <string name="widget_pill_desc">Pochette, titre et bouton de lecture dans une pastille</string>
+    <string name="widget_pill_wide_desc">Pochette, titre, artiste et bouton de lecture dans une pastille large</string>
+</resources>

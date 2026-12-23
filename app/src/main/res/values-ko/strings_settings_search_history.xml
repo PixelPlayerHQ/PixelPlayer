@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">최근 검색어</string>
+    <string name="settings_search_clear_history">지우기</string>
+    <string name="settings_search_remove_recent">최근 검색어에서 \"%1$s\" 삭제</string>
+    <string name="settings_search_suggestions_title">이런 검색어로 검색해 보세요</string>
+</resources>

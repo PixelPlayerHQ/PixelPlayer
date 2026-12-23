@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="auth_cd_back">Voltar</string>
+    <string name="auth_show_password">Mostrar senha</string>
+    <string name="auth_hide_password">Ocultar senha</string>
+    <string name="auth_connecting">Conectando…</string>
+    <string name="auth_connect">Conectar</string>
+    <string name="auth_connection_details">Detalhes da conexão</string>
+    <string name="auth_connection_details_subtitle">Digite a URL do servidor e as credenciais da conta.</string>
+    <string name="auth_server_url">URL do servidor</string>
+    <string name="auth_username">Nome de usuário</string>
+    <string name="auth_password">Senha</string>
+    <string name="auth_password_placeholder">Digite a senha</string>
+    <string name="auth_username_placeholder_admin">admin</string>
+    <string name="toast_welcome_user">Bem-vindo(a), %1$s!</string>
+    <string name="auth_local_network_permission_denied">Permita o acesso a dispositivos próximos para se conectar a um servidor na sua rede local.</string>
+    <string name="auth_select_libraries_title">Escolha as bibliotecas para sincronizar</string>
+    <string name="auth_select_libraries_subtitle">Este servidor tem mais de uma biblioteca de músicas. Escolha quais sincronizar — você pode alterar isso depois no painel do servidor.</string>
+    <string name="auth_select_libraries_confirm">Salvar e sincronizar</string>
+    <string name="auth_navidrome_title">Navidrome / Subsonic</string>
+    <string name="auth_navidrome_subtitle">Conecte-se ao seu servidor de músicas próprio</string>
+    <string name="auth_navidrome_info_card">Funciona com Navidrome, gonic, LMS, Nextcloud Music, Airsonic e outros servidores compatíveis com a API do Subsonic. O PixelPlayer detecta o que o seu servidor suporta e usa esses recursos.</string>
+    <string name="auth_navidrome_server_url_hint">Use a URL completa do servidor, incluindo http:// para servidores locais ou https:// para servidores remotos.</string>
+    <string name="auth_navidrome_username_hint">Este é o nome da sua conta do Subsonic ou do Navidrome.</string>
+    <string name="auth_navidrome_password_hint">Uma senha de aplicativo também funciona, se o servidor oferecer suporte.</string>
+    <string name="auth_prefill_http">Preencher com http://</string>
+    <string name="auth_use_http">Usar HTTP / VPN</string>
+    <string name="auth_navidrome_footer">Compatível com Navidrome, Gonic, Airsonic e outros servidores compatíveis com o Subsonic</string>
+    <string name="cd_navidrome_logo">Navidrome</string>
+    <string name="cd_subsonic_logo">Subsonic</string>
+    <string name="auth_jellyfin_title">Jellyfin</string>
+    <string name="auth_jellyfin_info_card">Conecta-se a servidores Jellyfin. HTTP e HTTPS são compatíveis para acesso à rede local.</string>
+    <string name="auth_jellyfin_subtitle">Conecte-se ao seu servidor de mídia Jellyfin</string>
+    <string name="auth_jellyfin_connection_subtitle">Digite a URL do servidor Jellyfin e as credenciais da sua conta.</string>
+    <string name="auth_jellyfin_server_url_hint">URL completa, incluindo a porta. Endereços locais, Tailscale, .local e .lan podem usar HTTP.</string>
+    <string name="auth_jellyfin_username_hint">O nome de usuário da sua conta Jellyfin.</string>
+    <string name="auth_jellyfin_password_hint">A senha da sua conta Jellyfin.</string>
+    <string name="auth_jellyfin_footer">Conecta-se a servidores Jellyfin para transmitir sua biblioteca de músicas</string>
+    <string name="cd_jellyfin_logo">Jellyfin</string>
+    <string name="auth_web_retry">Tentar novamente</string>
+</resources>

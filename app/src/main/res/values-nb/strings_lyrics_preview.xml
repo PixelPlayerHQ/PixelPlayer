@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Forhåndsvisning</string>
+    <string name="settings_lyrics_preview_title">Sanntidsforhåndsvisning</string>
+    <string name="settings_lyrics_preview_subtitle">Se hvordan sangtekstene ser ut mens du justerer dem.</string>
+    <string name="settings_lyrics_preview_ambient_label">Neste linje</string>
+    <string name="settings_lyrics_preview_focused_label">Gjeldende linje</string>
+    <string name="settings_lyrics_preview_ambient">En stille linje som venter på øyeblikket sitt</string>
+    <string name="settings_lyrics_preview_focused">Ordene lyser opp med musikken</string>
+</resources>

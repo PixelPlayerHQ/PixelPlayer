@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Synkronisere likte sanger med Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer kan holde likte sanger og stjernemerkinger på %1$s synkronisert begge veier. Velg hvordan de skal kombineres denne første gangen.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer kan holde likte sanger og stjernemerkinger på serveren din synkronisert begge veier. Velg hvordan de skal kombineres denne første gangen.</string>
+    <string name="navidrome_favorites_mode_merge_title">Slå sammen begge</string>
+    <string name="navidrome_favorites_mode_merge_body">Sanger du har likt i appen, blir stjernemerket på serveren, og sanger som er stjernemerket på serveren, havner blant likte sanger i appen. Ingenting fjernes.</string>
+    <string name="navidrome_favorites_mode_server_title">Bruk serverens stjerner</string>
+    <string name="navidrome_favorites_mode_server_body">Likte sanger fra denne serveren vil samsvare med stjernene på serveren. Likte sanger i appen som ikke er stjernemerket på serveren, fjernes.</string>
+    <string name="navidrome_favorites_mode_app_title">Behold appens likte sanger</string>
+    <string name="navidrome_favorites_mode_app_body">Serveren vil samsvare med likte sanger i appen. Stjerner på sanger du ikke har likt i appen, fjernes fra serveren.</string>
+    <string name="navidrome_favorites_counts_merge">App: +%1$d · Server: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">App: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Server: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Sjekker likte sanger og stjernemerkinger…</string>
+    <string name="navidrome_favorites_counts_library_pending">Sanger fra denne serveren blir fortsatt lagt til i biblioteket ditt. Valget ditt gjelder når dette er ferdig.</string>
+    <string name="navidrome_favorites_counts_failed">Kunne ikke kontakte serveren for å telle endringene. Valget ditt gjelder ved neste synkronisering.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Du har ikke likt noen sanger fra denne serveren i appen, så dette vil bare fjerne stjerner.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Tilgjengelig når endringene kan telles.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">Fjerne %1$d sang fra likte sanger i appen?</item>
+        <item quantity="other">Fjerne %1$d sanger fra likte sanger i appen?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d sang du har likt i appen, er ikke stjernemerket på serveren. Den fjernes fra likte sanger i PixelPlayer.</item>
+        <item quantity="other">%1$d sanger du har likt i appen, er ikke stjernemerket på serveren. De fjernes fra likte sanger i PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">Fjerne %1$d stjerne fra serveren?</item>
+        <item quantity="other">Fjerne %1$d stjerner fra serveren?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d sang som er stjernemerket på serveren, er ikke blant de likte sangene i appen. Stjernen fjernes fra serveren.</item>
+        <item quantity="other">%1$d sanger som er stjernemerket på serveren, er ikke blant de likte sangene i appen. Stjernene fjernes fra serveren.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Fjern %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Tilbake</string>
+    <string name="navidrome_favorites_link_footer">Bare sanger synkroniseres, ikke album eller artister. Du kan slå dette av når som helst i Navidrome / Subsonic-dashbordet.</string>
+    <string name="navidrome_favorites_link_confirm">Fortsett</string>
+    <string name="navidrome_favorites_link_decline">Ikke synkroniser</string>
+    <string name="navidrome_favorites_link_cancel">Avbryt</string>
+    <string name="navidrome_favorites_setting_title">Synkroniser likte sanger</string>
+    <string name="navidrome_favorites_setting_subtitle">Toveis synkronisering av likte sanger med stjerner på serveren</string>
+</resources>

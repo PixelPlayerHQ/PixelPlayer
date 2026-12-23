@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Erweitertes Audio</string>
+    <string name="advanced_audio_entry_subtitle">Parametrischer EQ, Kopfhörerkorrektur, Crossfeed und Nachtmodus</string>
+    <string name="headphone_correction_title">Kopfhörerkorrektur</string>
+    <string name="headphone_correction_subtitle">Stimme deine Kopfhörer mit AutoEq-Profilen auf eine neutrale Referenz ab</string>
+    <string name="headphone_correction_none">Keine Kopfhörer ausgewählt</string>
+    <string name="headphone_correction_pick_hint">Suche unten nach deinen Kopfhörern und tippe sie an, um ihre Korrektur anzuwenden.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Preamp %1$s · %2$d Filter</item>
+        <item quantity="other">Preamp %1$s · %2$d Filter</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Kopfhörerkorrektur verwenden</string>
+    <string name="headphone_correction_on">Korrektur an</string>
+    <string name="headphone_correction_off">Korrektur aus</string>
+    <string name="headphone_correction_search_hint">Kopfhörer suchen</string>
+    <string name="headphone_correction_clear_search_cd">Suche löschen</string>
+    <string name="headphone_correction_recommended">Empfohlen</string>
+    <string name="headphone_correction_selected_cd">Ausgewählt</string>
+    <string name="headphone_correction_no_results">Keine Kopfhörer passen zu „%1$s“</string>
+    <string name="headphone_correction_load_failed">Kopfhörerliste konnte nicht geladen werden</string>
+    <string name="headphone_correction_attribution">Korrekturprofile von AutoEq von Jaakko Pasanen (MIT-Lizenz), gemessen von oratory1990, crinacle, Rtings und anderen. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">Parametrischer EQ</string>
+    <string name="parametric_eq_subtitle">Deine eigenen Filter zusätzlich zum grafischen Equalizer</string>
+    <string name="parametric_eq_preamp">Preamp</string>
+    <string name="parametric_eq_add_filter">Filter hinzufügen</string>
+    <string name="parametric_eq_reset">Zurücksetzen</string>
+    <string name="parametric_eq_empty">Noch keine Filter. Füge einen hinzu, um einen Frequenzbereich zu formen.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Filter löschen</string>
+    <string name="parametric_eq_done">Fertig</string>
+    <string name="parametric_eq_type_peaking">Peak</string>
+    <string name="parametric_eq_type_low_shelf">Low Shelf</string>
+    <string name="parametric_eq_type_high_shelf">High Shelf</string>
+    <string name="parametric_eq_frequency">Frequenz</string>
+    <string name="parametric_eq_gain">Verstärkung</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Frequenzgangkurve des parametrischen EQ</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Mischt etwas von jedem Kanal ins andere Ohr, wie Lautsprecher in einem Raum. Mildert hart gepannte Stereo-Effekte über Kopfhörer.</string>
+    <string name="crossfeed_level_light">Leicht</string>
+    <string name="crossfeed_level_medium">Mittel</string>
+    <string name="crossfeed_level_strong">Stark</string>
+    <string name="night_mode_title">Nachtmodus</string>
+    <string name="night_mode_subtitle">Gleicht laute und leise Passagen an, sodass du bei niedriger Lautstärke hören kannst, ohne ständig die Lautstärketaste zu drücken</string>
+    <string name="night_mode_light">Leicht</string>
+    <string name="night_mode_medium">Mittel</string>
+    <string name="night_mode_strong">Stark</string>
+</resources>

@@ -45,7 +45,7 @@
     <string name="presentation_batch_b_select_icon">Vybrať ikonu</string>
     <string name="presentation_batch_b_recently_played_title">Nedávno prehrané</string>
     <string name="presentation_batch_b_play_latest">Prehrať najnovšie</string>
-    <string name="presentation_batch_b_recent_empty_title">Žiadne nedávne prehratia: %1$s</string>
+    <string name="presentation_batch_b_recent_empty_title">Žiadne nedávne prehratia za %1$s</string>
     <string name="presentation_batch_b_recent_empty_subtitle">Zmeňte časové obdobie alebo prehrajte ďalšie skladby, aby sa tu zobrazili.</string>
     <string name="presentation_batch_b_queue_recently_played">Nedávno prehrané</string>
     <string name="presentation_batch_b_date_today">Dnes</string>
@@ -61,4 +61,5 @@
         <item quantity="many">%1$d skladby • %2$s</item>
         <item quantity="other">%1$d skladieb • %2$s</item>
     </plurals>
+    <string name="presentation_batch_b_corner_dp_format">%1$d dp</string>
 </resources>

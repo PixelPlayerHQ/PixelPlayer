@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Vorschau</string>
+    <string name="settings_lyrics_preview_title">Live-Vorschau</string>
+    <string name="settings_lyrics_preview_subtitle">Sieh dir an, wie die Lyrics aussehen, während du sie anpasst.</string>
+    <string name="settings_lyrics_preview_ambient_label">Nächste Zeile</string>
+    <string name="settings_lyrics_preview_focused_label">Aktuelle Zeile</string>
+    <string name="settings_lyrics_preview_ambient">Eine leise Zeile, die auf ihren Auftritt wartet</string>
+    <string name="settings_lyrics_preview_focused">Die Wörter leuchten mit der Musik auf</string>
+</resources>

@@ -115,7 +115,7 @@
     <string name="device_capabilities_renderers_count">Přehrávací moduly: %1$s</string>
     <string name="device_capabilities_formats_title">Kompatibilita formátů</string>
     <string name="device_capabilities_formats_supported_count">Podporovaných skladeb: %1$d</string>
-    <string name="device_capabilities_formats_unknown_count">Neznámý formát: %1$d</string>
+    <string name="device_capabilities_formats_unknown_count">Neznámých formátů: %1$d</string>
     <string name="device_capabilities_format_unsupported">Nenahlášen žádný dekodér</string>
     <string name="device_capabilities_format_hardware">Hardwarový dekodér</string>
     <string name="device_capabilities_format_software">Softwarový dekodér</string>
@@ -127,7 +127,7 @@
     <string name="device_capabilities_finding_unsupported_title">Možné potíže s nativním dekódováním: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Formáty ke kontrole: %1$s.</string>
     <string name="device_capabilities_finding_resample_title">Možné převzorkování místních skladeb: %1$d</string>
-    <string name="device_capabilities_finding_resample_body">Knihovna obsahuje skladby až s frekvencí %1$d Hz, což je více než u aktuálního výstupu.</string>
+    <string name="device_capabilities_finding_resample_body">Knihovna obsahuje skladby až se vzorkovací frekvencí %1$d Hz, což překračuje aktuální vzorkovací frekvenci výstupu.</string>
     <string name="device_capabilities_finding_unknown_title">Skladby s neznámými metadaty: %1$d</string>
     <string name="device_capabilities_finding_unknown_body">Úplné prohledání knihovny může doplnit chybějící typ MIME, datový tok a vzorkovací frekvenci.</string>
     <string name="device_capabilities_more_count">A dalších %1$d</string>
@@ -138,7 +138,7 @@
     <string name="device_capabilities_output_digital">Digitální výstup</string>
     <string name="device_capabilities_output_other">Jiný výstup</string>
     <string name="device_capabilities_report_title">Zpráva o výkonu</string>
-    <string name="device_capabilities_report_description">Vytvořte diagnostickou zprávu a sdílejte ji s námi, abychom mohli určit příčinu zpoždění při přehrávání nebo prohledávání. Obsahuje jen údaje o zařízení, knihovně a časování. Neobsahuje cesty k souborům, názvy skladeb ani jména interpretů.</string>
+    <string name="device_capabilities_report_description">Vytvořte sdílitelnou diagnostickou zprávu, která nám pomůže klasifikovat zpoždění při přehrávání nebo prohledávání. Obsahuje jen údaje o zařízení, knihovně a časování – žádné cesty k souborům, názvy skladeb ani jména interpretů.</string>
     <string name="device_capabilities_report_generate">Vytvořit zprávu</string>
     <string name="device_capabilities_report_regenerate">Vytvořit znovu</string>
     <string name="device_capabilities_report_copy">Kopírovat</string>
@@ -163,7 +163,7 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Seskupit podle interpreta alba</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Karta Interpreti i alba se seskupí podle interpreta alba, takže se v seznamu nebudou míchat hosté ani interpreti z kompilací</string>
     <string name="presentation_batch_g_artist_info_title">Jak funguje rozpoznávání více interpretů</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozděluje metadata interpretů pomocí znaků (;, ,, &amp;) a slovních oddělovačů (feat., ft., vs., x). U slovních oddělovačů nezáleží na velikosti písmen.\n\nVolba „Získat interprety z názvu skladby“ rozpozná v názvu vzory jako (feat. Interpret).\n\nZpětné lomítko (\\) zajistí, že se následující znak nebude brát jako oddělovač.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer rozděluje metadata interpretů pomocí znakových oddělovačů (;, ,, &amp;) a slovních oddělovačů (feat., ft., vs., x). U slovních oddělovačů nezáleží na velikosti písmen. Volba „Získat interprety z názvu skladby“ rozpozná v názvu vzory jako (feat. Interpret). Zpětné lomítko (\\) zajistí, že se následující znak nebude brát jako oddělovač.</string>
     <string name="presentation_batch_g_artist_examples_title">Příklady</string>
     <string name="presentation_batch_g_artist_ex_1_in">„Interpret1; Interpret2“</string>
     <string name="presentation_batch_g_artist_ex_1_out">Interpret1, Interpret2</string>
@@ -362,4 +362,20 @@
     <string name="presentation_batch_g_changelog_sec_whats_new">Novinky</string>
     <string name="presentation_batch_g_changelog_sec_improvements">Vylepšení</string>
     <string name="presentation_batch_g_changelog_sec_under_the_hood">Technické změny</string>
+    <string name="presentation_batch_g_stats_em_dash">—</string>
+    <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
+    <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
+    <string name="presentation_batch_g_device_key_model">Model</string>
+    <string name="presentation_batch_g_device_key_hardware">Hardware</string>
+    <string name="device_capabilities_unknown_short">--</string>
+    <string name="presentation_batch_g_artist_example_arrow">→</string>
+    <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
+    <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
+    <string name="presentation_batch_g_artist_ex_3_in">\"Marshmello x Bastille\"</string>
+    <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
+    <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
+    <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
+    <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
+    <string name="presentation_batch_g_genre_sort_album">Album</string>
 </resources>

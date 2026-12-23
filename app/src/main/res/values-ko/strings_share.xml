@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">공유 카드</string>
+    <string name="share_card_cd_close">닫기</string>
+    <string name="share_card_cd_next_theme">다음 테마</string>
+    <string name="share_card_cd_randomize">무작위로 변경</string>
+    <string name="share_card_cd_save">갤러리에 저장</string>
+    <string name="share_card_cd_share">이미지 공유</string>
+    <string name="share_card_chooser_title">카드 공유</string>
+    <string name="share_card_saved">Pictures/PixelPlayer에 저장했습니다</string>
+    <string name="share_card_save_failed">이미지를 저장하지 못했습니다</string>
+    <string name="share_card_share_failed">이미지를 공유하지 못했습니다</string>
+    <string name="share_card_preview_description">공유할 카드 미리보기</string>
+    <string name="share_card_option_cover">커버</string>
+    <string name="share_card_option_title_artist">제목 및 아티스트</string>
+    <string name="share_card_tone_light">라이트</string>
+    <string name="share_card_tone_dark">다크</string>
+    <string name="share_card_aspect_story">스토리</string>
+    <string name="share_card_aspect_portrait">세로</string>
+    <string name="share_card_aspect_square">정사각형</string>
+    <string name="share_card_theme_artwork">아트워크</string>
+    <string name="share_card_theme_minimal">인용구</string>
+    <string name="share_card_theme_poster">포스터</string>
+    <string name="share_card_theme_polaroid">폴라로이드</string>
+    <string name="share_card_theme_block">컬러 블록</string>
+    <string name="share_card_theme_receipt">영수증</string>
+    <string name="share_card_now_playing">지금 재생 중</string>
+    <string name="share_card_song_pick">이 곡을 들어보세요</string>
+    <string name="share_card_my_listening">나의 청취 기록</string>
+    <string name="share_card_top_songs">많이 들은 곡</string>
+    <string name="share_card_top_artists">많이 들은 아티스트</string>
+    <string name="share_card_total_time">총 재생 시간</string>
+    <string name="share_card_plays">재생 횟수</string>
+    <string name="share_card_unique_songs">곡</string>
+    <string name="share_card_receipt_lyrics">가사</string>
+    <string name="share_card_receipt_date">날짜</string>
+    <string name="share_card_receipt_thanks">들어주셔서 감사합니다</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="other">재생 %d회</item>
+    </plurals>
+    <string name="lyrics_share_as_image">가사를 이미지로 공유</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="other">%2$d줄 중 %1$d줄</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="other">최대 %1$d줄까지 공유할 수 있습니다</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">줄을 탭하여 선택하세요</string>
+    <string name="lyrics_share_cd_exit_selection">줄 선택 중지</string>
+    <string name="song_share_card_action">이미지로 공유</string>
+    <string name="stats_share_card_cd">청취 영수증 공유</string>
+</resources>

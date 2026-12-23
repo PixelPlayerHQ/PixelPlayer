@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">流媒体音质</string>
+    <string name="navidrome_streaming_search_subtitle">Navidrome / Subsonic 在 Wi-Fi、移动数据及下载时的转码设置</string>
+    <string name="navidrome_streaming_card_summary">不限流量：%1$s · 计流量：%2$s</string>
+    <string name="navidrome_streaming_note">更改（包括切换网络）将从下一首歌曲开始生效。</string>
+    <string name="navidrome_streaming_no_transcoding">此服务器不进行转码，因此歌曲始终以原始文件播放。</string>
+    <string name="navidrome_streaming_unmetered_section">不限流量网络</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi 及其他不限流量的网络</string>
+    <string name="navidrome_streaming_metered_section">计流量网络</string>
+    <string name="navidrome_streaming_metered_desc">移动数据、热点以及 Android 标记为计流量的网络</string>
+    <string name="navidrome_streaming_download_section">离线下载</string>
+    <string name="navidrome_streaming_download_desc">保存以供离线收听的歌曲</string>
+    <string name="navidrome_streaming_format_title">格式</string>
+    <string name="navidrome_streaming_bitrate_title">比特率</string>
+    <string name="navidrome_streaming_bitrate_desc">服务器发送的最高比特率；越低越省流量</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">原始</string>
+    <string name="navidrome_streaming_format_original_desc">按文件原样播放。服务器上为 PixelPlayer 设置的转码仍会生效。</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">同等音质下体积最小</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">适用于所有支持转码的服务器</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">中等比特率下音质良好</string>
+    <string name="navidrome_streaming_format_unsupported">此服务器不提供该格式</string>
+</resources>

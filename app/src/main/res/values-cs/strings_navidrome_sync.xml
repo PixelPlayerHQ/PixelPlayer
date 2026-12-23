@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">Kontrola změn knihovny na serveru…</string>
+    <string name="navidrome_sync_library_unchanged">Knihovna na serveru se nezměnila</string>
+    <string name="navidrome_sync_fetched_songs_format">Načítání skladeb: zatím %1$d</string>
+    <string name="navidrome_sync_fetched_songs_of_format">Načítání skladeb: %1$d z %2$d</string>
+    <string name="navidrome_sync_fetched_albums_format">Načítání alb: %1$d z %2$d</string>
+    <string name="navidrome_sync_playlists_progress_format">Aktualizace playlistů: %1$d z %2$d</string>
+    <string name="navidrome_sync_notification_channel">Synchronizace Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Synchronizace knihovny Navidrome / Subsonic</string>
+    <string name="navidrome_sync_error_empty_library">Server nevrátil žádné skladby, takže knihovna zůstala beze změny.</string>
+    <string name="navidrome_sync_error_playlists_unreadable">Playlisty serveru se nepodařilo načíst.</string>
+    <string name="navidrome_sync_error_network">Nepodařilo se spojit se serverem. PixelPlayer to zkusí znovu.</string>
+    <string name="navidrome_sync_error_server_format">Server odpověděl chybou (HTTP %1$d).</string>
+    <string name="navidrome_sync_error_subsonic_format">Server synchronizaci odmítl: %1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="one">Nepodařilo se aktualizovat %1$d playlist.</item>
+        <item quantity="few">Nepodařilo se aktualizovat %1$d playlisty.</item>
+        <item quantity="many">Nepodařilo se aktualizovat %1$d playlistu.</item>
+        <item quantity="other">Nepodařilo se aktualizovat %1$d playlistů.</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">Synchronizace se nezdařila.</string>
+</resources>

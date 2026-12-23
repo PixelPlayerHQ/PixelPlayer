@@ -63,4 +63,7 @@
     <plurals name="time_ago_days">
         <item quantity="other">%d 天前</item>
     </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="other">%1$d 个条目</item>
+    </plurals>
 </resources>

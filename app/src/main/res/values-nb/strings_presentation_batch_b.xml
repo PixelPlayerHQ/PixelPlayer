@@ -24,9 +24,9 @@
     <string name="presentation_batch_b_export_playlist">Eksporter spilleliste</string>
     <string name="presentation_batch_b_genre_label_format">Sjanger: %1$s</string>
     <string name="presentation_batch_b_genre_name_label">Sjangernavn</string>
-    <string name="presentation_batch_b_genre_shuffle_label">%1$s-blanding</string>
+    <string name="presentation_batch_b_genre_shuffle_label">%1$s tilfeldig avspilling</string>
     <string name="presentation_batch_b_more_options">Flere alternativer</string>
-    <string name="presentation_batch_b_navbar_adjust_subtitle">Match NavBar-hjørnene med enhetens fysiske hjørner for et sømløst utseende.</string>
+    <string name="presentation_batch_b_navbar_adjust_subtitle">Tilpass hjørnene på NavBar-formen til enhetens fysiske hjørner for et sømløst utseende.</string>
     <string name="presentation_batch_b_navbar_adjust_title">Juster hjørneradius</string>
     <string name="presentation_batch_b_new_genre">Ny sjanger</string>
     <string name="presentation_batch_b_new_name">Nytt navn</string>
@@ -38,7 +38,7 @@
     <string name="presentation_batch_b_playlist_empty_title">Denne spillelisten er tom.</string>
     <string name="presentation_batch_b_playlist_options_title">Alternativer for spilleliste</string>
     <string name="presentation_batch_b_queue_recently_played">Nylig spilt</string>
-    <string name="presentation_batch_b_quick_fill">Quick Fill</string>
+    <string name="presentation_batch_b_quick_fill">Hurtigutfylling</string>
     <string name="presentation_batch_b_quick_fill_choose_genre">Velg sjanger</string>
     <string name="presentation_batch_b_quick_fill_select_songs">Velg sanger</string>
     <string name="presentation_batch_b_recent_empty_subtitle">Endre tidsrommet eller spill flere sanger for å fylle denne oversikten.</string>
@@ -53,7 +53,7 @@
     <string name="presentation_batch_b_select_a_genre">Velg en sjanger</string>
     <string name="presentation_batch_b_select_all">Velg alle</string>
     <string name="presentation_batch_b_select_icon">Velg ikon</string>
-    <string name="presentation_batch_b_set_default_transition">Angi standard overgang</string>
+    <string name="presentation_batch_b_set_default_transition">Angi standardovergang</string>
     <plurals name="presentation_batch_b_songs_dot_duration">
         <item quantity="one">%1$d sang • %2$s</item>
         <item quantity="other">%1$d sanger • %2$s</item>

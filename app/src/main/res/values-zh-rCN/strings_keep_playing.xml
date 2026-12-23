@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">持续播放</string>
+    <string name="settings_keep_playing_subtitle">队列即将播放完毕时，自动添加相似歌曲。来自 Navidrome / Subsonic 的歌曲会使用服务器的推荐。</string>
+    <string name="keep_playing_added_label">由“持续播放”添加</string>
+    <string name="keep_playing_clear_action">清除“持续播放”添加的歌曲</string>
+    <string name="keep_playing_start_radio">开始电台</string>
+    <string name="keep_playing_radio_queue_name">%1$s 电台</string>
+</resources>

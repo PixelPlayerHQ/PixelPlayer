@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Áudio avançado</string>
+    <string name="advanced_audio_entry_subtitle">Equalizador paramétrico, correção de fones de ouvido, crossfeed e modo noturno</string>
+    <string name="headphone_correction_title">Correção de fones de ouvido</string>
+    <string name="headphone_correction_subtitle">Ajuste seus fones de ouvido em direção a uma referência neutra com perfis AutoEq</string>
+    <string name="headphone_correction_none">Nenhum fone selecionado</string>
+    <string name="headphone_correction_pick_hint">Pesquise seu fone de ouvido abaixo e toque nele para aplicar a correção.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Pré-amplificador %1$s · %2$d filtro</item>
+        <item quantity="many">Pré-amplificador %1$s · %2$d filtros</item>
+        <item quantity="other">Pré-amplificador %1$s · %2$d filtros</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Usar correção de fones de ouvido</string>
+    <string name="headphone_correction_on">Correção ativada</string>
+    <string name="headphone_correction_off">Correção desativada</string>
+    <string name="headphone_correction_search_hint">Pesquisar fones de ouvido</string>
+    <string name="headphone_correction_clear_search_cd">Limpar pesquisa</string>
+    <string name="headphone_correction_recommended">Recomendado</string>
+    <string name="headphone_correction_selected_cd">Selecionado</string>
+    <string name="headphone_correction_no_results">Nenhum fone corresponde a “%1$s”</string>
+    <string name="headphone_correction_load_failed">Não foi possível carregar a lista de fones de ouvido</string>
+    <string name="headphone_correction_attribution">Perfis de correção do AutoEq, de Jaakko Pasanen (Licença MIT), medidos por oratory1990, crinacle, Rtings e outros. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">EQ paramétrico</string>
+    <string name="parametric_eq_subtitle">Seus próprios filtros, além do equalizador gráfico</string>
+    <string name="parametric_eq_preamp">Pré-amplificador</string>
+    <string name="parametric_eq_add_filter">Adicionar filtro</string>
+    <string name="parametric_eq_reset">Redefinir</string>
+    <string name="parametric_eq_empty">Nenhum filtro ainda. Adicione um para moldar uma faixa de frequência.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filtro %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Excluir filtro</string>
+    <string name="parametric_eq_done">Concluído</string>
+    <string name="parametric_eq_type_peaking">Pico</string>
+    <string name="parametric_eq_type_low_shelf">Shelf grave</string>
+    <string name="parametric_eq_type_high_shelf">Shelf agudo</string>
+    <string name="parametric_eq_frequency">Frequência</string>
+    <string name="parametric_eq_gain">Ganho</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Curva de resposta do EQ paramétrico</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Mistura parte de cada canal no outro ouvido, como caixas de som em uma sala. Suaviza o estéreo com canais muito separados nos fones de ouvido.</string>
+    <string name="crossfeed_level_light">Leve</string>
+    <string name="crossfeed_level_medium">Médio</string>
+    <string name="crossfeed_level_strong">Forte</string>
+    <string name="night_mode_title">Modo noturno</string>
+    <string name="night_mode_subtitle">Equilibra passagens altas e baixas, para você ouvir em volume baixo sem ficar ajustando o volume</string>
+    <string name="night_mode_light">Leve</string>
+    <string name="night_mode_medium">Médio</string>
+    <string name="night_mode_strong">Forte</string>
+</resources>

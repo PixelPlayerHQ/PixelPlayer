@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">Tìm kiếm gần đây</string>
+    <string name="settings_search_clear_history">Xóa</string>
+    <string name="settings_search_remove_recent">Xóa \"%1$s\" khỏi tìm kiếm gần đây</string>
+    <string name="settings_search_suggestions_title">Thử tìm</string>
+</resources>

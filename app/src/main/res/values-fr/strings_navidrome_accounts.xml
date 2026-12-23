@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Serveurs</string>
+    <string name="navidrome_accounts_add">Ajouter un serveur</string>
+    <string name="navidrome_accounts_add_cd">Ajouter un serveur Navidrome ou Subsonic</string>
+    <string name="navidrome_accounts_more_cd">Plus d\'options pour %1$s</string>
+    <string name="navidrome_accounts_rename">Renommer</string>
+    <string name="navidrome_accounts_remove">Supprimer</string>
+    <string name="navidrome_accounts_off">Désactivé. Ses titres sont masqués jusqu\'à ce que vous le réactiviez.</string>
+    <string name="navidrome_accounts_syncing">Synchronisation…</string>
+    <string name="navidrome_accounts_syncing_percent">Synchronisation… %1$d%%</string>
+    <string name="navidrome_accounts_never_synced">Pas encore synchronisé</string>
+    <string name="navidrome_accounts_rename_title">Renommer le serveur</string>
+    <string name="navidrome_accounts_rename_label">Nom</string>
+    <string name="navidrome_accounts_rename_hint">Laissez vide pour afficher %1$s</string>
+    <string name="navidrome_accounts_save">Enregistrer</string>
+    <string name="navidrome_accounts_remove_title">Supprimer %1$s ?</string>
+    <string name="navidrome_accounts_remove_body">Ses titres, playlists, titres aimés et paroles sont supprimés de l\'application. Rien ne change sur le serveur, et vos autres serveurs restent inchangés.</string>
+    <string name="navidrome_accounts_source_badge">%1$s sur %2$s</string>
+</resources>

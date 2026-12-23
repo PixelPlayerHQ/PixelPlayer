@@ -16,7 +16,7 @@
     <string name="auth_jellyfin_username_hint">Brukernavnet til Jellyfin-kontoen din.</string>
     <string name="auth_local_network_permission_denied">Gi tilgang til enheter i nærheten for å koble til en server i det lokale nettverket ditt.</string>
     <string name="auth_navidrome_footer">Kompatibel med Navidrome, Gonic, Airsonic og andre Subsonic-kompatible servere</string>
-    <string name="auth_navidrome_info_card">Støtter Navidrome, Airsonic, Gonic, Ampache og andre servere kompatible med Subsonic API.</string>
+    <string name="auth_navidrome_info_card">Fungerer med Navidrome, gonic, LMS, Nextcloud Music, Airsonic og andre servere som er kompatible med Subsonic-API-et. PixelPlayer oppdager hva serveren din støtter og bruker det.</string>
     <string name="auth_navidrome_password_hint">App-passord fungerer også hvis serveren din støtter det.</string>
     <string name="auth_navidrome_server_url_hint">Bruk hele server-URL-en, med http:// for lokale servere eller https:// for eksterne servere.</string>
     <string name="auth_navidrome_subtitle">Koble til din selvhostede musikkserver</string>

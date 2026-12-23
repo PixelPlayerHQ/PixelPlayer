@@ -7,7 +7,7 @@
     <string name="presentation_batch_d_sort_by">Zoradiť podľa</string>
     <string name="presentation_batch_d_view_section_view">Zobrazenie</string>
     <string name="presentation_batch_d_view_section_layout">Rozloženie</string>
-    <string name="presentation_batch_d_playlist_view">Zobrazenie zoznamov skladieb</string>
+    <string name="presentation_batch_d_playlist_view">Zobrazenie zoznamu skladieb</string>
     <string name="presentation_batch_d_view_grid">Mriežka</string>
     <string name="presentation_batch_d_view_list">Zoznam</string>
     <string name="presentation_batch_d_storage_internal">Interné úložisko</string>
@@ -25,7 +25,7 @@
     <string name="presentation_batch_d_merge_playlists_prompt">Zadajte názov zlúčeného zoznamu skladieb:</string>
     <string name="presentation_batch_d_merge_playlists_placeholder">Zlúčený zoznam skladieb</string>
     <string name="presentation_batch_d_merge_playlists_body">Vybrané zoznamy skladieb sa zlúčia do jedného (počet: %1$d).</string>
-    <string name="presentation_batch_d_mashup_title">Priestor pre DJ-a</string>
+    <string name="presentation_batch_d_mashup_title">DJ Space</string>
     <string name="presentation_batch_d_loading">Načítava sa…</string>
     <string name="presentation_batch_d_mashup_deck_n">Prehrávač %1$d</string>
     <string name="presentation_batch_d_mashup_load_song_cd">Načítať skladbu</string>
@@ -47,7 +47,7 @@
     <string name="presentation_batch_d_action_update">Aktualizovať</string>
     <string name="presentation_batch_d_eq_bass_boost">Zosilnenie basov</string>
     <string name="presentation_batch_d_eq_virtualizer">Priestorový efekt</string>
-    <string name="presentation_batch_d_eq_loudness">Hlasitosť</string>
+    <string name="presentation_batch_d_eq_loudness">Zosilnenie hlasitosti</string>
     <string name="presentation_batch_d_eq_effect_not_supported">Nepodporované</string>
     <string name="presentation_batch_d_eq_effect_not_supported_device">Na tomto zariadení nie je podporované</string>
     <string name="presentation_batch_d_eq_volume">Hlasitosť</string>
@@ -96,4 +96,6 @@
     <string name="presentation_batch_d_cd_shuffle_play_artist">Prehrať skladby interpreta náhodne</string>
     <string name="presentation_batch_d_cd_artist">Interpret</string>
     <string name="presentation_batch_d_cd_open_album_title">Otvoriť album %1$s</string>
+    <string name="presentation_batch_d_mashup_artist_placeholder">…</string>
+    <string name="presentation_batch_d_eq_unit_hz">Hz</string>
 </resources>

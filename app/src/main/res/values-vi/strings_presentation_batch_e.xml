@@ -22,7 +22,7 @@
     <string name="presentation_batch_e_save_as_format">Lưu dưới dạng: %1$s</string>
     <string name="presentation_batch_e_enter_playlist_name">Nhập tên danh sách phát</string>
     <string name="presentation_batch_e_no_songs_match_query">Không có bài hát nào khớp với \"%1$s\"</string>
-    <string name="presentation_batch_e_cd_dismiss_song">Bỏ qua bài hát</string>
+    <string name="presentation_batch_e_cd_dismiss_song">Xóa bài hát</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Xóa khỏi danh sách phát</string>
     <string name="presentation_batch_e_more_options_for_song">Tùy chọn khác cho %1$s</string>
 

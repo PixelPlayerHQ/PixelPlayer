@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <plurals name="delete_songs_confirmation_title">
-        <item quantity="zero">هل تريد حذف الملفات؟</item>
+        <item quantity="zero">هل تريد حذف الأغاني؟</item>
         <item quantity="one">هل تريد حذف أغنية واحدة؟</item>
         <item quantity="two">هل تريد حذف أغنيتين؟</item>
         <item quantity="few">هل تريد حذف %d أغانٍ؟</item>
@@ -25,7 +25,7 @@
         <item quantity="other">تم حذف %d ملفاً</item>
     </plurals>
     <plurals name="n_songs_added_to_favorites">
-        <item quantity="zero">لم يتم إضافة أي أغنية إلى المفضلة</item>
+        <item quantity="zero">لم تتم إضافة أي أغنية إلى المفضلة</item>
         <item quantity="one">تمت إضافة أغنية واحدة إلى المفضلة</item>
         <item quantity="two">تمت إضافة أغنيتين إلى المفضلة</item>
         <item quantity="few">تمت إضافة %d أغانٍ إلى المفضلة</item>
@@ -33,7 +33,7 @@
         <item quantity="other">تمت إضافة %d أغنية إلى المفضلة</item>
     </plurals>
     <plurals name="n_songs_added_to_queue">
-        <item quantity="zero">لم يتم إضافة أي أغنية إلى قائمة الانتظار</item>
+        <item quantity="zero">لم تتم إضافة أي أغنية إلى قائمة الانتظار</item>
         <item quantity="one">تمت إضافة أغنية واحدة إلى قائمة الانتظار</item>
         <item quantity="two">تمت إضافة أغنيتين إلى قائمة الانتظار</item>
         <item quantity="few">تمت إضافة %d أغانٍ إلى قائمة الانتظار</item>
@@ -41,7 +41,7 @@
         <item quantity="other">تمت إضافة %d أغنية إلى قائمة الانتظار</item>
     </plurals>
     <plurals name="n_songs_removed_from_favorites">
-        <item quantity="zero">لم يتم إزالة أي أغنية من المفضلة</item>
+        <item quantity="zero">لم تتم إزالة أي أغنية من المفضلة</item>
         <item quantity="one">تمت إزالة أغنية واحدة من المفضلة</item>
         <item quantity="two">تمت إزالة أغنيتين من المفضلة</item>
         <item quantity="few">تمت إزالة %d أغانٍ من المفضلة</item>
@@ -57,7 +57,7 @@
         <item quantity="other">سيتم تشغيل %d أغنية تالياً</item>
     </plurals>
     <plurals name="sharing_playlists_message">
-        <item quantity="zero">لا يتم مشاركة أي قوائم تشغيل</item>
+        <item quantity="zero">لا تتم مشاركة أي قوائم تشغيل</item>
         <item quantity="one">جاري مشاركة قائمة تشغيل واحدة</item>
         <item quantity="two">جاري مشاركة قائمتي تشغيل</item>
         <item quantity="few">جاري مشاركة %d قوائم تشغيل</item>
@@ -75,7 +75,7 @@
     <plurals name="stats_active_days_count">
         <item quantity="zero">%d يوم نشط</item>
         <item quantity="one">%d يوم نشط</item>
-        <item quantity="two">%d يوم نشط</item>
+        <item quantity="two">يومان نشطان</item>
         <item quantity="few">%d أيام نشطة</item>
         <item quantity="many">%d يوماً نشطاً</item>
         <item quantity="other">%d يوم نشط</item>
@@ -83,7 +83,7 @@
     <plurals name="stats_artists_count">
         <item quantity="zero">%d فنان</item>
         <item quantity="one">%d فنان</item>
-        <item quantity="two">%d فنان</item>
+        <item quantity="two">فنانان</item>
         <item quantity="few">%d فنانين</item>
         <item quantity="many">%d فناناً</item>
         <item quantity="other">%d فنان</item>
@@ -91,7 +91,7 @@
     <plurals name="stats_days_count">
         <item quantity="zero">%d يوم</item>
         <item quantity="one">%d يوم</item>
-        <item quantity="two">%d يوم</item>
+        <item quantity="two">يومان</item>
         <item quantity="few">%d أيام</item>
         <item quantity="many">%d يوماً</item>
         <item quantity="other">%d يوم</item>
@@ -99,7 +99,7 @@
     <plurals name="stats_plays_count">
         <item quantity="zero">%d مرة تشغيل</item>
         <item quantity="one">%d مرة تشغيل</item>
-        <item quantity="two">%d مرة تشغيل</item>
+        <item quantity="two">مرتان</item>
         <item quantity="few">%d مرات تشغيل</item>
         <item quantity="many">%d مرة تشغيل</item>
         <item quantity="other">%d مرة تشغيل</item>
@@ -107,7 +107,7 @@
     <plurals name="stats_sessions_count">
         <item quantity="zero">%d جلسة</item>
         <item quantity="one">%d جلسة</item>
-        <item quantity="two">%d جلسة</item>
+        <item quantity="two">جلستان</item>
         <item quantity="few">%d جلسات</item>
         <item quantity="many">%d جلسة</item>
         <item quantity="other">%d جلسة</item>
@@ -115,7 +115,7 @@
     <plurals name="stats_tracks_count">
         <item quantity="zero">%d مسار</item>
         <item quantity="one">%d مسار</item>
-        <item quantity="two">%d مسار</item>
+        <item quantity="two">مساران</item>
         <item quantity="few">%d مسارات</item>
         <item quantity="many">%d مساراً</item>
         <item quantity="other">%d مسار</item>
@@ -139,7 +139,7 @@
     <plurals name="song_count">
         <item quantity="zero">%d أغنية</item>
         <item quantity="one">%d أغنية</item>
-        <item quantity="two">%d أغنيتان</item>
+        <item quantity="two">أغنيتان</item>
         <item quantity="few">%d أغانٍ</item>
         <item quantity="many">%d أغنية</item>
         <item quantity="other">%d أغنية</item>
@@ -147,7 +147,7 @@
     <plurals name="time_ago_minutes">
         <item quantity="zero">منذ %d دقيقة</item>
         <item quantity="one">منذ %d دقيقة</item>
-        <item quantity="two">منذ %d دقيقتين</item>
+        <item quantity="two">منذ دقيقتين</item>
         <item quantity="few">منذ %d دقائق</item>
         <item quantity="many">منذ %d دقيقة</item>
         <item quantity="other">منذ %d دقيقة</item>
@@ -155,7 +155,7 @@
     <plurals name="time_ago_hours">
         <item quantity="zero">منذ %d ساعة</item>
         <item quantity="one">منذ %d ساعة</item>
-        <item quantity="two">منذ %d ساعتين</item>
+        <item quantity="two">منذ ساعتين</item>
         <item quantity="few">منذ %d ساعات</item>
         <item quantity="many">منذ %d ساعة</item>
         <item quantity="other">منذ %d ساعة</item>
@@ -163,9 +163,17 @@
     <plurals name="time_ago_days">
         <item quantity="zero">منذ %d يوم</item>
         <item quantity="one">منذ %d يوم</item>
-        <item quantity="two">منذ %d يومين</item>
+        <item quantity="two">منذ يومين</item>
         <item quantity="few">منذ %d أيام</item>
         <item quantity="many">منذ %d يوماً</item>
         <item quantity="other">منذ %d يوم</item>
+    </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="zero">لا توجد إدخالات</item>
+        <item quantity="one">إدخال واحد</item>
+        <item quantity="two">إدخالان</item>
+        <item quantity="few">%1$d إدخالات</item>
+        <item quantity="many">%1$d إدخالًا</item>
+        <item quantity="other">%1$d إدخال</item>
     </plurals>
 </resources>

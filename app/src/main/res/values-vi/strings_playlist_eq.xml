@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_action_eq_preset">Cài đặt sẵn bộ chỉnh âm</string>
+    <string name="playlist_eq_hint">Được áp dụng thay cho cài đặt bộ chỉnh âm của bạn khi phát danh sách phát này.</string>
+    <string name="playlist_eq_none">Không có</string>
+    <string name="eq_playlist_preset_active">Cài đặt sẵn danh sách phát: %1$s</string>
+    <string name="eq_playlist_preset_explanation">Cài đặt sẵn này được áp dụng thay cho bộ chỉnh âm của bạn khi phát danh sách phát. Thay đổi bộ chỉnh âm tại đây sẽ chuyển lại về cài đặt của riêng bạn.</string>
+    <string name="eq_playlist_preset_suspended_explanation">Đang dùng cài đặt của riêng bạn. Danh sách phát vẫn giữ cài đặt sẵn cho lần sau.</string>
+    <string name="eq_playlist_preset_use_personal">Dùng cài đặt của tôi</string>
+    <string name="eq_playlist_preset_resume">Dùng cài đặt sẵn của danh sách phát</string>
+</resources>

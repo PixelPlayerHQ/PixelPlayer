@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">В этом файле есть встроенный текст песни, но в формате, который PixelPlayer не может прочитать, поэтому он был пропущен.</string>
+    <string name="lyrics_embedded_unreadable_damaged">В этом файле есть встроенный текст песни, но данные выглядят повреждёнными, поэтому он был пропущен.</string>
+    <string name="lyrics_embedded_issue_title">Не удаётся прочитать текст этой песни</string>
+    <string name="lyrics_embedded_issue_body_format">В этом файле есть встроенный текст песни, но в формате, который PixelPlayer не может прочитать (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">В этом файле есть встроенный текст песни, но данные выглядят повреждёнными, поэтому его нельзя показать.</string>
+    <string name="lyrics_embedded_issue_question">Поискать текст этой песни в интернете?</string>
+    <string name="lyrics_embedded_issue_remember">Мы запомним ваш выбор. Его можно изменить в любой момент в настройках текстов песен.</string>
+    <string name="lyrics_embedded_issue_use_online">Использовать текст из интернета</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Только встроенный текст</string>
+    <string name="lyrics_embedded_issue_detail_tag">Тег: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Файл: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Повреждённые данные</string>
+    <string name="settings_lyrics_embedded_fallback_title">Если встроенный текст не читается</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Что делать, если сохранённый в треке текст песни использует формат, который PixelPlayer не может прочитать.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Спрашивать</string>
+    <string name="settings_lyrics_embedded_fallback_online">Использовать текст из интернета</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Только встроенный текст</string>
+</resources>

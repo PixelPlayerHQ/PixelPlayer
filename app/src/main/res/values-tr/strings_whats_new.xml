@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Yenilikler</string>
+    <string name="whats_new_notes_online">Bu sürümün notları GitHub\'daki sürüm notlarında yer alıyor.</string>
+    <string name="whats_new_view_changelog">Tam değişiklik günlüğünü görüntüle</string>
+    <string name="whats_new_back">Geri</string>
+    <string name="whats_new_close">Kapat</string>
+    <string name="smart_mix_home_subtitle">Ne dinlemek istediğinizi bize söyleyin</string>
+</resources>

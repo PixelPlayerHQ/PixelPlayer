@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">خيارات تشغيل إضافية</string>
+    <string name="library_m3e_playlist_actions">إجراءات قائمة التشغيل</string>
+    <string name="library_m3e_close_playlist_actions">إغلاق إجراءات قائمة التشغيل</string>
+    <string name="library_m3e_new_playlist">قائمة تشغيل جديدة</string>
+    <string name="library_m3e_smart_mix">مزيج ذكي</string>
+    <string name="library_m3e_import_m3u">استيراد M3U</string>
+    <string name="library_m3e_export_all">تصدير الكل</string>
+    <string name="library_m3e_jump_back_in">عد إلى الاستماع</string>
+    <string name="library_m3e_continue_listening">مواصلة الاستماع</string>
+    <string name="library_m3e_track_of">المسار %1$d من %2$d</string>
+    <string name="library_m3e_time_left">متبقي %1$s</string>
+    <string name="library_m3e_resume">استئناف</string>
+    <string name="library_m3e_album_kind">ألبوم</string>
+    <string name="library_m3e_playlist_kind">قائمة تشغيل</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="zero">جاري فحص الملفات</item>
+        <item quantity="one">جاري فحص ملف واحد (%d)</item>
+        <item quantity="two">جاري فحص ملفين (%d)</item>
+        <item quantity="few">جاري فحص %d ملفات</item>
+        <item quantity="many">جاري فحص %d ملفاً</item>
+        <item quantity="other">جاري فحص %d ملف</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">المكتبة محدثة</string>
+    <string name="library_m3e_scan_library">فحص المكتبة</string>
+    <string name="library_m3e_search_empty_title">لا توجد نتائج مطابقة</string>
+    <string name="library_m3e_queue_empty_title">قائمة الانتظار فارغة</string>
+    <string name="library_m3e_queue_empty_body">شغّل أغنية أو ألبوماً أو قائمة تشغيل وستظهر هنا.</string>
+    <string name="library_m3e_now_playing">قيد التشغيل الآن</string>
+</resources>

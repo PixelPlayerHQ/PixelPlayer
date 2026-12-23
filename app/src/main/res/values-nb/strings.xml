@@ -62,7 +62,7 @@
     <string name="data_restored_successfully">Data gjenopprettet</string>
     <string name="delete_action">Slett</string>
     <string name="delete_songs_permanent_message">Disse sangene vil bli permanent slettet fra enheten din og kan ikke gjenopprettes.</string>
-    <string name="dev_test_crash_message">Test-krasj utløst fra Utvikleralternativer – Dette er med hensikt for å teste rapporteringssystemet</string>
+    <string name="dev_test_crash_message">Testkrasj utløst fra Utvikleralternativer – dette er tilsiktet for å teste krasjrapporteringssystemet.</string>
     <string name="disc_number_header">Disk %d</string>
     <string name="dismiss">Lukk</string>
     <string name="do_not_show_again">Ikke vis igjen</string>
@@ -77,7 +77,7 @@
     <string name="error_unknown">Ukjent feil</string>
     <string name="export_failed_format">Eksport mislyktes: %1$s</string>
     <string name="external_playback_error">Kunne ikke åpne lydfilen.</string>
-    <string name="external_queue_label">Hurtigspilling</string>
+    <string name="external_queue_label">Hurtigavspilling</string>
     <string name="failed_to_fetch_lyrics_from_remote">Kunne ikke hente sangtekster fra serveren</string>
     <string name="failed_to_search_for_lyrics">Kunne ikke søke etter sangtekster</string>
     <string name="fetch_lyrics_show_options_subtitle">Åpne alltid velgeren i stedet for å bruke første treff automatisk</string>
@@ -113,10 +113,10 @@
     <string name="metadata_restore_permission_denied">Sangene ble ikke gjenopprettet. Appen spør igjen senere eller når du redigerer en.</string>
     <string name="metadata_updated_successfully">Metadata oppdatert</string>
     <string name="next_track">Neste spor</string>
-    <string name="no_lyrics_to_save">Ingen sangtekster tilgjengelig å lagre</string>
-    <string name="no_valid_songs">Ingen gyldige sanger funnet å spille av</string>
+    <string name="no_lyrics_to_save">Ingen sangtekster å lagre</string>
+    <string name="no_valid_songs">Fant ingen gyldige sanger å spille av</string>
     <string name="ok">OK</string>
-    <string name="open_full_player">Åpne full spiller</string>
+    <string name="open_full_player">Åpne hele spilleren</string>
     <string name="play_playback">Spill av</string>
     <string name="player_albums_added_to_queue_format">%1$d album lagt til i kø</string>
     <string name="player_albums_queued_format">%1$d album i kø (%2$d sanger)</string>
@@ -206,7 +206,7 @@
     <string name="sleep_timer_ui_play_count_label">Antall spillinger: %1$s</string>
     <string name="sleep_timer_ui_play_count_one_time">1 gang</string>
     <string name="sleep_timer_ui_set_custom_duration">Angi egendefinert varighet</string>
-    <string name="sleep_timer_ui_title">Sleep timer</string>
+    <string name="sleep_timer_ui_title">Søvntimer</string>
     <string name="sync_complete">Synkronisering fullført</string>
     <string name="sync_failed_toast">Biblioteksynkronisering mislyktes. Dra ned for å oppdatere og prøv igjen.</string>
     <string name="sync_files_progress">%1$d av %2$d filer</string>
@@ -225,7 +225,7 @@
     <string name="unknown_artist">Ukjent artist</string>
     <string name="unknown_song_title">Ukjent spor</string>
     <string name="widget_bar_4x1_desc">Kompakt spillerlinje</string>
-    <string name="widget_control_4x2_desc">Full kontroll med blanding og repetisjon</string>
+    <string name="widget_control_4x2_desc">Alle kontroller med tilfeldig avspilling og repetisjon</string>
     <string name="widget_grid_2x2_desc">Minimalistisk kvadratisk spiller</string>
     <string name="app_name_change_message">Denne appen heter nå PixelPlayer. Fortsett å lytte!</string>
     <string name="all_files_access_description">For å redigere sangmetadata (.mp3-filer) trenger PixelPlayer spesiell tilgang til alle filer. Dette lar oss endre sporenes tagger direkte. Gi denne tillatelsen på neste skjerm for å aktivere redigering av metadata.</string>
@@ -249,7 +249,7 @@
     <string name="cloud_downloads_downloaded_size">Lastet ned · %1$s</string>
     <string name="cloud_downloads_failed_fallback">Nedlastingen mislyktes</string>
     <string name="cloud_downloads_empty_title">Ingen offline-nedlastinger</string>
-    <string name="cloud_downloads_empty_subtitle">Skysanger du laster ned, vises her.</string>
+    <string name="cloud_downloads_empty_subtitle">Skysanger du laster ned vises her.</string>
     <string name="cloud_download_selected">Last ned valgte skysanger</string>
     <string name="cloud_download_selected_count">Last ned %1$d skysanger</string>
     <string name="musicbrainz_lookup">Finn på MusicBrainz</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_match_score">Treffsikkerhet: %1$d %%</string>
     <string name="musicbrainz_applied">MusicBrainz-identifikatorer lagret. Manglende år og plassholdernavn ble supplert.</string>
     <string name="cloud_playlist_download">Last ned spilleliste</string>
+    <string name="cloud_download_all_action">Last ned alle spor i skyen</string>
+    <string name="cloud_download_all_title">Last ned alle spor i skyen?</string>
+    <string name="cloud_download_all_description">Dette setter spor fra de synkroniserte skybibliotekene dine i kø for lytting uten nett. Spor som allerede er lastet ned eller er under nedlasting, hoppes over.</string>
+    <string name="cloud_download_queueing">Setter nedlastinger i kø…</string>
+    <string name="cloud_download_no_synced_tracks">Ingen synkroniserte spor i skyen. Synkroniser et skybibliotek først.</string>
+    <string name="cloud_download_nothing_to_queue">Alle synkroniserte spor i skyen er allerede lastet ned eller satt i kø.</string>
+    <string name="cloud_download_batch_queued">Nedlastinger i kø: %1$d</string>
+    <string name="cloud_download_batch_failed">Kunne ikke sette alle nedlastinger fra skyen i kø. Sjekk Nedlastinger for spor som allerede er i kø.</string>
+    <string name="cloud_download_export_folder_title">Eksportmappe</string>
+    <string name="cloud_download_export_folder_description">Kopier for bruk uten nett er alltid private for PixelPlayer. Velg en mappe, for eksempel Music, for å også lagre en egen kopi av nye nedlastinger.</string>
+    <string name="cloud_download_export_folder_selected">Lagrer kopier til: %1$s</string>
+    <string name="cloud_download_export_choose_folder">Velg mappe</string>
+    <string name="cloud_download_export_change_folder">Bytt mappe</string>
+    <string name="cloud_download_export_disable">Slutt å lagre kopier</string>
+    <string name="cloud_download_export_folder_failed">Kunne ikke bruke den mappen. Velg en mappe du kan skrive til.</string>
+    <string name="cloud_download_export_copy">Eksporter en kopi</string>
+    <string name="cloud_download_export_completed">Kopien ble lagret i eksportmappen.</string>
+    <string name="cloud_download_export_failed">Kunne ikke lagre kopien. Sjekk tilgangen til eksportmappen.</string>
+    <string name="cloud_download_results_channel">Resultater for nedlastinger fra skyen</string>
+    <string name="cloud_download_saved_offline">Sporet ble lagret for avspilling uten nett</string>
+    <string name="cloud_download_saved_and_exported">Sporet ble lagret for bruk uten nett og eksportert</string>
+    <string name="cloud_download_saved_export_failed">Sporet ble lagret for bruk uten nett, men eksporten mislyktes</string>
 </resources>

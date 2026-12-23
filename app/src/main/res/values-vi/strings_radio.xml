@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Radio</string>
+    <string name="radio_subtitle">Các đài trực tiếp từ khắp thế giới</string>
+    <string name="radio_back">Quay lại</string>
+    <string name="radio_live">LIVE</string>
+    <string name="radio_now_playing">Đang phát</string>
+    <string name="radio_action_play">Phát</string>
+    <string name="radio_action_details">Chi tiết đài</string>
+    <string name="radio_action_favorite">Thêm vào đài yêu thích</string>
+    <string name="radio_action_unfavorite">Xóa khỏi đài yêu thích</string>
+    <string name="radio_action_homepage">Mở trang web của đài</string>
+    <string name="radio_section_favorites">Đài yêu thích</string>
+    <string name="radio_section_recent">Phát gần đây</string>
+    <string name="radio_section_genres">Thể loại</string>
+    <string name="radio_section_country">Phổ biến tại %1$s</string>
+    <string name="radio_section_trending">Thịnh hành hiện nay</string>
+    <string name="radio_section_top">Nghe nhiều nhất</string>
+    <string name="radio_show_more">Xem thêm</string>
+    <string name="radio_show_less">Thu gọn</string>
+    <string name="radio_search_hint">Tìm kiếm đài</string>
+    <string name="radio_clear_search">Xóa tìm kiếm</string>
+    <string name="radio_search_min_length">Nhập ít nhất 2 ký tự để tìm kiếm đài.</string>
+    <string name="radio_no_results">Không có đài nào khớp với tìm kiếm.</string>
+    <string name="radio_no_stations">Chưa có đài nào ở đây.</string>
+    <string name="radio_error_loading">Không thể truy cập danh mục đài. Kiểm tra kết nối của bạn.</string>
+    <string name="radio_retry">Thử lại</string>
+    <string name="radio_choose_country">Chọn quốc gia</string>
+    <string name="radio_search_countries">Tìm kiếm quốc gia</string>
+    <plurals name="radio_station_count">
+        <item quantity="other">%1$d đài</item>
+    </plurals>
+    <string name="radio_detail_country">Quốc gia</string>
+    <string name="radio_detail_language">Ngôn ngữ</string>
+    <string name="radio_detail_format">Luồng phát</string>
+    <string name="radio_detail_votes">Lượt bình chọn</string>
+    <string name="radio_detail_listeners">Lượt phát hôm nay</string>
+    <string name="radio_attribution">Danh mục đài do Radio Browser (radio-browser.info) cung cấp, một dự án cộng đồng miễn phí.</string>
+</resources>

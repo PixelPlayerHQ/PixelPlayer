@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">وضع التشغيل العشوائي</string>
+    <string name="shuffle_mode_current_queue">قائمة الانتظار الحالية</string>
+    <string name="shuffle_mode_library">المكتبة كاملة</string>
+    <string name="shuffle_mode_current_queue_description">اخلط الأغاني في قائمة الانتظار الحالية. تنتقل الأغنية قيد التشغيل إلى البداية.</string>
+    <string name="shuffle_mode_library_description">أبقِ هذه الأغنية قيد التشغيل، ثم شغّل مكتبتك الموسيقية كاملة بشكل عشوائي.</string>
+    <string name="shuffle_mode_search_description">اختر بين قائمة الانتظار الحالية وكامل مكتبة الموسيقى</string>
+    <string name="shuffle_mode_note">يُطبّق في المرة التالية التي تفعّل فيها التشغيل العشوائي.</string>
+    <string name="shuffle_mode_library_queue_name">كل الأغاني</string>
+    <string name="shuffle_mode_preview">شاهد كيف يعمل</string>
+    <string name="shuffle_mode_before">الترتيب الأصلي</string>
+    <string name="shuffle_mode_after">بعد الخلط</string>
+    <string name="shuffle_mode_keeps_playing">الأغنية الحالية تستمر في التشغيل</string>
+    <string name="shuffle_mode_replay">إعادة تشغيل المثال</string>
+    <string name="shuffle_mode_library_preview_description">تصبح قائمة الانتظار مكتبتك كاملة. تنتقل الأغنية قيد التشغيل إلى البداية وتأتي كل الأغاني الأخرى بعدها بترتيب عشوائي.</string>
+    <string name="shuffle_mode_current_queue_preview_description">تنتقل الأغنية قيد التشغيل إلى البداية. وتأتي بقية أغاني قائمة الانتظار بعدها بترتيب عشوائي.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="zero">قائمة انتظارك فارغة (%1$d). بقية مكتبتك ليست جزءاً منها.</item>
+        <item quantity="one">في قائمة انتظارك أغنية واحدة. بقية مكتبتك ليست جزءاً منها.</item>
+        <item quantity="two">في قائمة انتظارك أغنيتان. بقية مكتبتك ليست جزءاً منها.</item>
+        <item quantity="few">في قائمة انتظارك %1$d أغانٍ. بقية مكتبتك ليست جزءاً منها.</item>
+        <item quantity="many">في قائمة انتظارك %1$d أغنية. بقية مكتبتك ليست جزءاً منها.</item>
+        <item quantity="other">في قائمة انتظارك %1$d أغنية. بقية مكتبتك ليست جزءاً منها.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="zero">نفس عدد الأغاني (%1$d)، بترتيب جديد، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="one">نفس الأغنية، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="two">نفس الأغنيتين، بترتيب جديد، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="few">نفس %1$d أغانٍ، بترتيب جديد، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="many">نفس %1$d أغنية، بترتيب جديد، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="other">نفس %1$d أغنية، بترتيب جديد، مباشرة بعد الأغنية قيد التشغيل.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="zero">لا تُشغَّل أي أغنية بعد الأغنية قيد التشغيل.</item>
+        <item quantity="one">تُشغَّل أغنية واحدة مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="two">تُخلط الأغنيتان معاً، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="few">تُخلط جميع الأغاني (%1$d) معاً، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="many">تُخلط جميع الأغاني (%1$d) معاً، مباشرة بعد الأغنية قيد التشغيل.</item>
+        <item quantity="other">تُخلط جميع الأغاني (%1$d) معاً، مباشرة بعد الأغنية قيد التشغيل.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">جاري تطبيق %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">تُخلط قائمة انتظارك فقط. تنتقل الأغنية قيد التشغيل إلى البداية.</string>
+    <string name="shuffle_mode_preview_apply_library">تنضم مكتبتك كاملة إلى قائمة الانتظار وتنتقل الأغنية قيد التشغيل إلى البداية.</string>
+    <string name="playback_speed_current_song_only">هذه الأغنية فقط</string>
+    <string name="playback_speed_current_song_only_description">تُشغَّل الأغاني الأخرى بسرعتك المعتادة.</string>
+    <string name="search_continuous_playback">تشغيل متواصل من البحث</string>
+    <string name="search_continuous_playback_description">عند تشغيل نتيجة بحث، شغّل بقية مكتبتك بعد الأغاني المطابقة.</string>
+    <string name="search_continuous_playback_unavailable">تعذر تحميل بقية المكتبة. جاري تشغيل نتائج البحث فقط.</string>
+</resources>

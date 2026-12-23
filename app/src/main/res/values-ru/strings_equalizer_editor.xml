@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Отменить</string>
+    <string name="eq_editor_reset_curve">Сбросить кривую</string>
+    <string name="eq_editor_reset_band">Сбросить к 0 дБ</string>
+    <string name="eq_editor_compare">Удерживайте для сравнения</string>
+    <string name="eq_editor_comparing">Оригинал</string>
+    <string name="eq_editor_compare_state_original">Воспроизведение без эффектов</string>
+    <string name="eq_editor_compare_state_adjusted">Воспроизведение с эффектами</string>
+    <string name="eq_preset_name_taken">Пресет с таким названием уже существует</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Gaya bilah geser</string>
+    <string name="seekbar_style_desc">Cara pemutar penuh menampilkan progres lagu</string>
+    <string name="seekbar_style_wavy">Bergelombang</string>
+    <string name="seekbar_style_waveform">Bentuk gelombang</string>
+    <string name="seekbar_style_flat">Datar</string>
+    <string name="seekbar_style_wavy_desc">Gelombang yang bergerak saat musik diputar</string>
+    <string name="seekbar_style_waveform_desc">Batang yang mengikuti tingkat kenyaringan lagu. Lagu streaming yang belum diunduh memakai Bergelombang</string>
+    <string name="seekbar_style_flat_desc">Bilah polos tanpa pegangan yang menebal saat Anda menyeretnya</string>
+</resources>

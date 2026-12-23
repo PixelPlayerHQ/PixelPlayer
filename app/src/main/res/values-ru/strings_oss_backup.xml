@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Экспортировать обложку</string>
+    <string name="edit_song_cover_art_exported">Обложка экспортирована</string>
+    <string name="edit_song_cover_art_export_failed">Не удалось экспортировать обложку</string>
+    <string name="edit_song_no_cover_art_to_export">Нет обложки для экспорта</string>
+    <string name="oss_playlist_custom_color">Свой цвет</string>
+    <string name="oss_playlist_custom_color_hue">Оттенок</string>
+    <string name="oss_playlist_custom_color_saturation">Насыщенность</string>
+    <string name="oss_playlist_custom_color_brightness">Яркость</string>
+    <string name="oss_playlist_custom_color_hex">HEX</string>
+    <string name="cd_about_export_icon">Экспортировать значок приложения Material 3</string>
+    <string name="about_icon_export_title">Значок Material 3</string>
+    <string name="about_icon_export_subtitle">Экспортируйте значок высокого разрешения в цветах текущей темы.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Квадрат</string>
+    <string name="about_icon_export_shape_rounded">Скруглённый</string>
+    <string name="about_icon_export_shape_circle">Круг</string>
+    <string name="about_icon_export_palette_primary_container">Основной контейнер</string>
+    <string name="about_icon_export_palette_primary">Основной</string>
+    <string name="about_icon_export_palette_secondary">Вторичный</string>
+    <string name="about_icon_export_palette_tertiary">Третичный</string>
+    <string name="about_icon_export_palette_surface">Монохромная поверхность</string>
+    <string name="about_icon_export_action">Экспортировать</string>
+    <string name="cd_about_icon_export_save_as">Сохранить значок как…</string>
+    <string name="cd_about_icon_export_share">Поделиться значком</string>
+    <string name="cd_about_icon_export_preview">Предпросмотр значка приложения Material 3</string>
+    <string name="about_icon_export_share_chooser">Поделиться значком Material 3</string>
+    <string name="toast_about_icon_exported_gallery">Значок сохранён в Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">Значок экспортирован</string>
+    <string name="toast_about_icon_export_failed">Не удалось экспортировать значок</string>
+</resources>

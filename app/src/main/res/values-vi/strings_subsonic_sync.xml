@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Danh sách phát Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Được lưu trên máy chủ của bạn nên cũng xuất hiện trong các ứng dụng khác.</string>
+    <string name="subsonic_playlist_read_only">Danh sách phát trên máy chủ này chỉ đọc nên không thể thay đổi tại đây.</string>
+    <string name="subsonic_playlist_delete_confirm_body">“%1$s” cũng sẽ bị xóa khỏi máy chủ Navidrome / Subsonic của bạn.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="other">%d bài hát không có trên máy chủ của bạn nên không được thêm vào.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Lưu hàng đợi phát lên máy chủ</string>
+    <string name="subsonic_play_queue_sync_subtitle">Khi hàng đợi chỉ chứa các bài hát từ máy chủ của bạn, hãy lưu lên đó để có thể tiếp tục trên thiết bị khác.</string>
+    <string name="subsonic_play_queue_continue">Tiếp tục từ máy chủ</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Không có hàng đợi nào được lưu trên máy chủ của bạn.</string>
+    <string name="subsonic_play_queue_load_failed">Không thể tải hàng đợi từ máy chủ của bạn. Hãy kiểm tra kết nối và thử lại.</string>
+</resources>

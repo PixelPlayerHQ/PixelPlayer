@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Lời bài hát</string>
+    <string name="widget_lyrics_desc">Dòng lời hiện tại và dòng tiếp theo, kèm nút phát/tạm dừng</string>
+    <string name="widget_lyrics_idle">Phát một bài hát để xem lời tại đây</string>
+    <string name="widget_lyrics_none">Bài hát này không có lời</string>
+    <string name="widget_lyrics_preview_line">Dòng bạn đang nghe</string>
+    <string name="widget_lyrics_preview_next_line">và dòng tiếp theo</string>
+    <string name="widget_pill_label">Đang phát (dạng viên)</string>
+    <string name="widget_pill_wide_label">Đang phát (dạng viên rộng)</string>
+    <string name="widget_pill_desc">Ảnh bìa album, tiêu đề và nút phát trong một widget dạng viên.</string>
+    <string name="widget_pill_wide_desc">Ảnh bìa album, tiêu đề, nghệ sĩ và nút phát trong một widget dạng viên rộng.</string>
+</resources>

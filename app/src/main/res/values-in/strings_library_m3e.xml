@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">Opsi pemutaran lainnya</string>
+    <string name="library_m3e_playlist_actions">Tindakan playlist</string>
+    <string name="library_m3e_close_playlist_actions">Tutup tindakan playlist</string>
+    <string name="library_m3e_new_playlist">Playlist baru</string>
+    <string name="library_m3e_smart_mix">Mix pintar</string>
+    <string name="library_m3e_import_m3u">Impor M3U</string>
+    <string name="library_m3e_export_all">Ekspor semua</string>
+    <string name="library_m3e_jump_back_in">Dengarkan lagi</string>
+    <string name="library_m3e_continue_listening">Lanjutkan mendengarkan</string>
+    <string name="library_m3e_track_of">Trek %1$d dari %2$d</string>
+    <string name="library_m3e_time_left">Tersisa %1$s</string>
+    <string name="library_m3e_resume">Lanjutkan</string>
+    <string name="library_m3e_album_kind">Album</string>
+    <string name="library_m3e_playlist_kind">Playlist</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="other">Memindai %d file</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Pustaka sudah terbaru</string>
+    <string name="library_m3e_scan_library">Pindai pustaka</string>
+    <string name="library_m3e_search_empty_title">Tidak ada yang cocok</string>
+    <string name="library_m3e_queue_empty_title">Antrean kosong</string>
+    <string name="library_m3e_queue_empty_body">Putar lagu, album, atau playlist dan itu akan muncul di sini.</string>
+    <string name="library_m3e_now_playing">Sedang diputar</string>
+</resources>

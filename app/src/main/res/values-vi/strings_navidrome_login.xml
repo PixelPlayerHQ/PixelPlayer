@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_auth_method_label">Phương thức đăng nhập</string>
+    <string name="navidrome_auth_method_token">Mã thông báo</string>
+    <string name="navidrome_auth_method_password">Mật khẩu</string>
+    <string name="navidrome_auth_method_api_key">Khóa API</string>
+    <string name="navidrome_auth_method_token_hint">Gửi mã khóa được băm cùng muối thay cho mật khẩu. Hoạt động với hầu hết máy chủ.</string>
+    <string name="navidrome_auth_method_password_hint">Gửi mật khẩu đã mã hóa theo từng yêu cầu. Cần thiết cho Nextcloud Music và tài khoản LDAP trên Airsonic.</string>
+    <string name="navidrome_auth_method_api_key_hint">Tạo khóa API trong giao diện web của máy chủ. Tên người dùng là tùy chọn.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">LMS đăng nhập bằng khóa API. Hãy tạo một khóa trong giao diện web của LMS. Tên người dùng là tùy chọn.</string>
+    <string name="navidrome_username_optional">Tên người dùng (tùy chọn)</string>
+    <string name="navidrome_api_key_placeholder">Dán khóa API của bạn</string>
+    <string name="navidrome_show_api_key">Hiện khóa API</string>
+    <string name="navidrome_hide_api_key">Ẩn khóa API</string>
+    <string name="navidrome_probe_detecting">Đang nhận diện máy chủ…</string>
+    <string name="navidrome_probe_failed">Không thể nhận diện máy chủ. Bạn vẫn có thể thử kết nối.</string>
+    <string name="subsonic_server_opensubsonic">Máy chủ OpenSubsonic</string>
+    <string name="subsonic_server_legacy">Máy chủ Subsonic</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">Lời bài hát</string>
+    <string name="subsonic_feature_fast_sync">Đồng bộ nhanh</string>
+    <string name="subsonic_feature_play_queue">Hàng đợi phát</string>
+    <string name="subsonic_feature_playback_report">Đang phát</string>
+    <string name="subsonic_feature_transcode_seek">Tua trong luồng chuyển mã</string>
+    <string name="subsonic_feature_sonic_similarity">Tương đồng âm thanh</string>
+    <string name="subsonic_features_none">Tính năng Subsonic cơ bản</string>
+    <string name="subsonic_server_unknown">Chi tiết máy chủ chưa có sẵn.</string>
+    <string name="navidrome_error_wrong_credentials">Sai tên người dùng hoặc mật khẩu. Hãy kiểm tra trước khi thử lại: Navidrome và một số máy chủ khác sẽ tạm khóa đăng nhập sau nhiều lần thử thất bại.</string>
+    <string name="navidrome_error_invalid_api_key">Máy chủ đã từ chối khóa API này. Hãy kiểm tra trước khi thử lại: Navidrome và một số máy chủ khác sẽ tạm khóa đăng nhập sau nhiều lần thử thất bại.</string>
+    <string name="navidrome_error_token_unsupported">Máy chủ này không chấp nhận đăng nhập bằng mã khóa. Hãy chọn Mật khẩu và thử lại.</string>
+    <string name="navidrome_error_auth_method_unsupported">Máy chủ này không hỗ trợ phương thức đăng nhập đã chọn. Hãy chọn phương thức khác và thử lại.</string>
+    <string name="navidrome_error_not_authorized">Máy chủ đã từ chối truy cập. Nếu máy chủ nằm sau proxy ngược có đăng nhập riêng, hãy cho phép các yêu cầu tới /rest/ đi qua.</string>
+    <string name="navidrome_error_server_too_old">API Subsonic của máy chủ này quá cũ đối với PixelPlayer.</string>
+    <string name="navidrome_error_client_too_old">Máy chủ này cần ứng dụng Subsonic mới hơn.</string>
+    <string name="navidrome_error_not_subsonic">Không tìm thấy API Subsonic tại địa chỉ này. Hãy kiểm tra URL, cổng và tiền tố đường dẫn (nếu có).</string>
+    <string name="navidrome_error_rate_limited">Máy chủ đang giới hạn yêu cầu. Hãy chờ một lát và thử lại.</string>
+    <string name="navidrome_error_server_error">Máy chủ trả về lỗi (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">Không thể kết nối tới máy chủ. Hãy kiểm tra địa chỉ và kết nối của bạn.</string>
+    <string name="navidrome_error_secure_connection">Kết nối bảo mật thất bại. Hãy kiểm tra chứng chỉ của máy chủ.</string>
+    <string name="navidrome_error_server_message">Lỗi máy chủ %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">Không thể đăng nhập. Hãy thử lại.</string>
+    <string name="navidrome_error_unknown_detail">Không thể đăng nhập: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="other">Máy chủ đang giới hạn yêu cầu. Thử lại sau %1$d giây.</item>
+    </plurals>
+</resources>

@@ -35,13 +35,13 @@
     <string name="about_support_chip_streaming">Musique auto-hébergée</string>
     <string name="about_support_cta">Devenir sponsor sur GitHub</string>
     <string name="about_support_eyebrow">GitHub Sponsors</string>
-    <string name="about_tagline">La musique locale d\'abord, le streaming auto-hébergé et le soin du Material 3 dans un seul lecteur FOSS.</string>
+    <string name="about_tagline">La musique locale d\'abord, le streaming auto-hébergé et le savoir-faire Material 3 dans un seul lecteur FOSS.</string>
     <string name="about_version_format">Version v%1$s</string>
     <string name="accounts_unable_open_screen">Impossible d\'ouvrir cet écran pour le moment.</string>
     <string name="action_copy">Copier</string>
     <string name="action_reset">Réinitialiser</string>
     <string name="action_share">Partager</string>
-    <string name="album_cover_for">Couverture de %1$s</string>
+    <string name="album_cover_for">Pochette de %1$s</string>
     <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="audio_bookmarks_cd_add">Enregistrer le marque-page</string>
     <string name="audio_bookmarks_selected_count">%1$d sélectionné(s)</string>
@@ -49,14 +49,17 @@
     <string name="audio_bookmarks_cd_delete_selected">Supprimer la sélection</string>
     <plurals name="audio_bookmarks_delete_folders_title">
         <item quantity="one">Supprimer %1$d dossier ?</item>
+        <item quantity="many">Supprimer %1$d dossiers ?</item>
         <item quantity="other">Supprimer %1$d dossiers ?</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_folders_message">
         <item quantity="one">%1$d moment enregistré sera définitivement supprimé. Cette action est irréversible.</item>
+        <item quantity="many">%1$d moments enregistrés seront définitivement supprimés. Cette action est irréversible.</item>
         <item quantity="other">%1$d moments enregistrés seront définitivement supprimés. Cette action est irréversible.</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_moments_title">
         <item quantity="one">Supprimer %1$d moment ?</item>
+        <item quantity="many">Supprimer %1$d moments ?</item>
         <item quantity="other">Supprimer %1$d moments ?</item>
     </plurals>
     <string name="audio_bookmarks_delete_moments_message">Les moments enregistrés sélectionnés seront définitivement supprimés. Cette action est irréversible.</string>
@@ -68,8 +71,8 @@
     <string name="audio_bookmarks_title">Marque-pages</string>
     <string name="browse_by_genre">Parcourir par genre</string>
     <string name="cd_about_open_link">Ouvrir %1$s</string>
-    <string name="cd_add_path_delimiter">Ajouter le délimiteur</string>
-    <string name="cd_add_word_delimiter">Ajouter le délimiteur de mot</string>
+    <string name="cd_add_path_delimiter">Ajouter un délimiteur</string>
+    <string name="cd_add_word_delimiter">Ajouter un délimiteur de mot</string>
     <string name="cd_album_art_for_title">Pochette d\'album pour %1$s</string>
     <string name="cd_artist_format">Artiste : %1$s</string>
     <string name="cd_clear_search_query">Effacer la recherche</string>
@@ -96,7 +99,7 @@
     <string name="cd_shuffle_play">Lecture aléatoire</string>
     <string name="cd_shuffle_play_album">Lire l\'album en aléatoire</string>
     <string name="detail_hero_shuffle">Aléatoire</string>
-    <string name="detail_hero_play">Lecture</string>
+    <string name="detail_hero_play">Lire</string>
     <string name="detail_hero_pause">Pause</string>
     <string name="detail_hero_resume">Reprendre</string>
     <string name="detail_hero_add_to_playlist">Ajouter à la playlist</string>
@@ -140,7 +143,7 @@
     <string name="dash_playlists_synced_count">%1$d listes de lecture synchronisées</string>
     <string name="dash_quick_actions">Actions rapides</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Gérer votre connexion au serveur Jellyfin.</string>
-    <string name="dash_quick_actions_subsonic_subtitle">Gérer Navidrome, Airsonic et autres serveurs Subsonic.</string>
+    <string name="dash_quick_actions_subsonic_subtitle">Gérer Navidrome, Airsonic et d\'autres serveurs compatibles Subsonic.</string>
     <string name="dash_song_count">%1$d chansons</string>
     <string name="dash_status_fetching_playlists">Récupération des listes de lecture…</string>
     <string name="dash_status_library_sync_complete">Synchronisation de la bibliothèque terminée</string>
@@ -176,7 +179,7 @@
     <string name="restore_selected">Restaurer la sélection</string>
     <string name="restoring">Restauration</string>
     <string name="screen_about">À propos</string>
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Aucun résultat pour « %1$s »</string>
     <string name="search_no_results_found">Aucun résultat trouvé.</string>
     <string name="search_nothing_found">Rien trouvé</string>

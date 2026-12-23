@@ -7,7 +7,7 @@
     <string name="auth_connection_details_subtitle">Sunucu URL\'nizi ve hesap bilgilerinizi girin.</string>
     <string name="auth_hide_password">Şifreyi gizle</string>
     <string name="auth_jellyfin_connection_subtitle">Jellyfin sunucu URL\'nizi ve hesap bilgilerinizi girin.</string>
-    <string name="auth_jellyfin_footer">Müzik kitaplığınızı akışla yürütmek için Jellyfin sunucularına bağlanır</string>
+    <string name="auth_jellyfin_footer">Müzik kitaplığınızı akışla oynatmak için Jellyfin sunucularına bağlanır</string>
     <string name="auth_jellyfin_info_card">Jellyfin sunucularına bağlanır. Yerel ağ erişimi için hem HTTP hem de HTTPS desteklenir.</string>
     <string name="auth_jellyfin_password_hint">Jellyfin hesap şifreniz.</string>
     <string name="auth_jellyfin_server_url_hint">Bağlantı noktası dahil tam URL. Yerel, Tailscale, .local ve .lan adresleri HTTP kullanabilir.</string>
@@ -16,7 +16,7 @@
     <string name="auth_jellyfin_username_hint">Jellyfin hesap kullanıcı adınız.</string>
     <string name="auth_local_network_permission_denied">Yerel ağınızdaki bir sunucuya bağlanmak için yakındaki cihazlara erişim izni verin.</string>
     <string name="auth_navidrome_footer">Navidrome, Gonic, Airsonic ve diğer Subsonic uyumlu sunucularla çalışır</string>
-    <string name="auth_navidrome_info_card">Navidrome, Airsonic, Gonic, Ampache ve Subsonic API ile uyumlu diğer sunucuları destekler.</string>
+    <string name="auth_navidrome_info_card">Navidrome, gonic, LMS, Nextcloud Music, Airsonic ve Subsonic API ile uyumlu diğer sunucularla çalışır. PixelPlayer sunucunuzun neyi desteklediğini algılar ve onu kullanır.</string>
     <string name="auth_navidrome_password_hint">Sunucunuz destekliyorsa uygulama şifresi de geçerlidir.</string>
     <string name="auth_navidrome_server_url_hint">Tam sunucu URL\'sini kullanın; yerel sunucular için http://, uzak sunucular için https:// ekleyin.</string>
     <string name="auth_navidrome_subtitle">Kendi barındırdığınız müzik sunucusuna bağlanın</string>

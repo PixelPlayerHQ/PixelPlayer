@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Nettoyer le titre, l\'artiste et l\'album</string>
+    <string name="metadata_cleanup_title">Nettoyage suggéré</string>
+    <string name="metadata_cleanup_body">Corrige les espaces en trop et les noms écrits tout en majuscules ou tout en minuscules. Vérifiez les modifications dans l\'éditeur, puis enregistrez-les dans le fichier.</string>
+    <string name="metadata_cleanup_review">Vérifier et enregistrer</string>
+    <string name="metadata_cleanup_nothing">Le titre, l\'artiste et l\'album semblent déjà corrects</string>
+</resources>

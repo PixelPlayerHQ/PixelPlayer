@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">Zoznam skladieb Jellyfin</string>
+    <string name="jellyfin_playlist_create_subtitle">Uloží sa na vašom serveri Jellyfin, takže sa objaví aj v ostatných aplikáciách.</string>
+    <string name="jellyfin_playlist_delete_confirm_body">„%1$s“ sa odstráni aj z vášho servera Jellyfin.</string>
+</resources>

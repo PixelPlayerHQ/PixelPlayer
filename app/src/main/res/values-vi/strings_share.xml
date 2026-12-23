@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">Thẻ chia sẻ</string>
+    <string name="share_card_cd_close">Đóng</string>
+    <string name="share_card_cd_next_theme">Chủ đề tiếp theo</string>
+    <string name="share_card_cd_randomize">Ngẫu nhiên</string>
+    <string name="share_card_cd_save">Lưu vào thư viện ảnh</string>
+    <string name="share_card_cd_share">Chia sẻ ảnh</string>
+    <string name="share_card_chooser_title">Chia sẻ thẻ</string>
+    <string name="share_card_saved">Đã lưu vào Pictures/PixelPlayer</string>
+    <string name="share_card_save_failed">Không thể lưu ảnh</string>
+    <string name="share_card_share_failed">Không thể chia sẻ ảnh</string>
+    <string name="share_card_preview_description">Xem trước thẻ để chia sẻ</string>
+    <string name="share_card_option_cover">Ảnh bìa</string>
+    <string name="share_card_option_title_artist">Tên bài &amp; nghệ sĩ</string>
+    <string name="share_card_tone_light">Sáng</string>
+    <string name="share_card_tone_dark">Tối</string>
+    <string name="share_card_aspect_story">Story</string>
+    <string name="share_card_aspect_portrait">Dọc</string>
+    <string name="share_card_aspect_square">Vuông</string>
+    <string name="share_card_theme_artwork">Ảnh bìa</string>
+    <string name="share_card_theme_minimal">Trích dẫn</string>
+    <string name="share_card_theme_poster">Poster</string>
+    <string name="share_card_theme_polaroid">Polaroid</string>
+    <string name="share_card_theme_block">Khối màu</string>
+    <string name="share_card_theme_receipt">Hóa đơn</string>
+    <string name="share_card_now_playing">Đang phát</string>
+    <string name="share_card_song_pick">Nghe thử bài này</string>
+    <string name="share_card_my_listening">Nghe nhạc của tôi</string>
+    <string name="share_card_top_songs">Bài hát nghe nhiều</string>
+    <string name="share_card_top_artists">Nghệ sĩ nghe nhiều</string>
+    <string name="share_card_total_time">Tổng thời gian</string>
+    <string name="share_card_plays">Lượt nghe</string>
+    <string name="share_card_unique_songs">Bài hát</string>
+    <string name="share_card_receipt_lyrics">Lời bài hát</string>
+    <string name="share_card_receipt_date">Ngày</string>
+    <string name="share_card_receipt_thanks">Cảm ơn bạn đã lắng nghe</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="other">%d lượt nghe</item>
+    </plurals>
+    <string name="lyrics_share_as_image">Chia sẻ lời bài hát dưới dạng ảnh</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="other">%1$d trong %2$d dòng</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="other">Bạn chỉ có thể chia sẻ tối đa %1$d dòng</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">Nhấn vào các dòng để chọn</string>
+    <string name="lyrics_share_cd_exit_selection">Dừng chọn dòng</string>
+    <string name="song_share_card_action">Chia sẻ dưới dạng ảnh</string>
+    <string name="stats_share_card_cd">Chia sẻ hóa đơn nghe nhạc</string>
+</resources>

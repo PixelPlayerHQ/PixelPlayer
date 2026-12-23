@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Oynatıcı teması, albüm kapağı ve dosya bilgisi</string>
+    <string name="now_playing_settings_group_style">Stil</string>
+    <string name="now_playing_settings_group_artwork">Albüm kapağı ve bilgi</string>
+    <string name="blur_settings_title">Bulanıklık Ayarları</string>
+    <string name="blur_settings_subtitle">Uygulamadaki bulanıklık efektlerini özelleştirin</string>
+    <string name="blur_settings_use_blur_effects">Bulanıklık efektlerini kullan</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Şarkı sözü bulanıklığı dahil tüm bulanıklıkları kaldırmak için kapatın.</string>
+    <string name="blur_settings_player_expansion_title">Oynatıcı Genişletme Bulanıklığı</string>
+    <string name="blur_settings_player_expansion_subtitle">Oynatıcıyı açarken uygulama içeriğine aşamalı bulanıklık uygular.</string>
+    <string name="blur_settings_navigation_title">Gezinme Bulanıklığı</string>
+    <string name="blur_settings_navigation_subtitle">Gezinirken ve geri hareketleri sırasında arka planı bulanıklaştırır. Kapalıyken düz koyu bir katman ekranları birbirinden ayırır.</string>
+    <string name="blur_settings_unsupported">Bulanıklık efektleri Android 12 veya üstünü gerektirir. Bu cihazda bu ayarların etkisi yoktur.</string>
+    <string name="navbar_style_settings_styles_section">Stiller</string>
+    <string name="navbar_style_settings_options_section">Seçenekler</string>
+    <string name="navbar_style_settings_default_description">Sistem gezinme çubuğunun üzerinde duran, yuvarlatılmış köşeli yüzer bir çubuk</string>
+    <string name="navbar_style_settings_full_width_description">Ekranın altına yapışık, kenardan kenara uzanan bir çubuk</string>
+    <string name="navbar_style_settings_corner_subtitle">Kusursuz bir görünüm için gezinme çubuğunun köşelerini cihazınızın fiziksel köşeleriyle eşleştirin.</string>
+    <string name="navbar_style_settings_note">Önizleme, çubuğun gerçek boyutunda ve sizin renklerinizle çizilir. Seçili göstergenin görünmesi için sekmelerine dokunun ve gördüğünüzü korumak için Uygula\'ya basın.</string>
+    <string name="navbar_style_settings_apply">Uygula</string>
+    <string name="navbar_style_settings_applied">Uygulandı</string>
+</resources>

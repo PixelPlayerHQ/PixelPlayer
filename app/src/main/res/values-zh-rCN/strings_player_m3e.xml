@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">播放来源</string>
+    <string name="player_playing_from_open_cd">打开 %1$s</string>
+    <string name="player_output_chip_cd">音频输出：%1$s。更改输出</string>
+    <string name="player_audio_quality_chip_cd">音频质量 %1$s。显示音频信息</string>
+    <string name="audio_info_title">音频信息</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res 无损</string>
+    <string name="audio_quality_lossless">无损</string>
+    <string name="audio_quality_lossy">有损</string>
+    <string name="audio_quality_unknown">未知音质</string>
+    <string name="audio_info_codec">编解码器</string>
+    <string name="audio_info_bitrate">比特率</string>
+    <string name="audio_info_sample_rate">采样率</string>
+    <string name="audio_info_bit_depth">位深度</string>
+    <string name="audio_info_bit_depth_value">%1$d 位</string>
+    <string name="audio_info_channels">声道</string>
+    <string name="audio_info_channels_mono">单声道</string>
+    <string name="audio_info_channels_stereo">立体声</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="other">%1$d 个声道</item>
+    </plurals>
+    <string name="audio_info_file">文件</string>
+    <string name="audio_info_unknown_value">未知</string>
+    <string name="audio_info_copy_path">复制文件路径</string>
+    <string name="audio_info_path_copied">已复制文件路径</string>
+    <string name="player_cover_seek_back_cd">后退 10 秒</string>
+    <string name="player_cover_seek_forward_cd">快进 10 秒</string>
+    <string name="player_cover_seek_seconds">%1$d 秒</string>
+    <string name="now_playing_settings_group_controls">控制</string>
+    <string name="setting_play_pause_shape_title">播放按钮形状</string>
+    <string name="setting_play_pause_shape_desc">音乐播放时播放按钮的形状；暂停时恢复为胶囊状。</string>
+    <string name="setting_play_pause_shape_rounded_square">圆角方形</string>
+    <string name="setting_play_pause_shape_cookie">饼干</string>
+    <string name="setting_play_pause_shape_spinning_cookie">旋转饼干</string>
+    <string name="setting_player_buttons_title">播放器按钮</string>
+    <string name="setting_player_buttons_desc">选择播放控件下方的按钮及其顺序。其余按钮位于 ⋯ 菜单中。</string>
+    <string name="player_buttons_visible_title">播放器中</string>
+    <string name="player_buttons_hidden_title">在 ⋯ 菜单中</string>
+    <string name="player_buttons_show_action">在播放器中显示</string>
+    <string name="player_buttons_hide_action">移至 ⋯ 菜单</string>
+    <string name="player_buttons_reset_dialog_title">重置按钮</string>
+    <string name="player_buttons_reset_dialog_body">恢复默认按钮及顺序？</string>
+    <string name="player_buttons_saving">正在保存按钮…</string>
+    <string name="setting_mini_player_progress_title">迷你播放器进度</string>
+    <string name="setting_mini_player_progress_desc">迷你播放器显示歌曲播放进度的方式。</string>
+    <string name="setting_mini_player_progress_ring">圆环</string>
+    <string name="setting_mini_player_progress_fill">填充</string>
+    <string name="setting_mini_player_progress_line">线条</string>
+    <string name="setting_mini_player_progress_off">关闭</string>
+    <string name="setting_cover_double_tap_seek_title">双击封面调节进度</string>
+    <string name="setting_cover_double_tap_seek_subtitle">双击封面左侧或右侧可后退或快进 10 秒。</string>
+</resources>

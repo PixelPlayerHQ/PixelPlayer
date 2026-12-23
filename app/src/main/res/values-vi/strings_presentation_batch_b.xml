@@ -19,7 +19,7 @@
     <string name="presentation_batch_b_reorder_song">Sắp xếp lại bài hát</string>
     <string name="presentation_batch_b_playlist_empty_title">Danh sách phát này đang trống.</string>
     <string name="presentation_batch_b_playlist_empty_folder_body">Thư mục này không chứa bài hát nào.</string>
-    <string name="presentation_batch_b_playlist_empty_add_hint">Chạm vào \'Thêm bài hát\' để bắt đầu.</string>
+    <string name="presentation_batch_b_playlist_empty_add_hint">Nhấn vào \'Thêm bài hát\' để bắt đầu.</string>
     <string name="presentation_batch_b_playlist_empty_smart_body">Chưa có bài hát nào khớp với quy tắc thông minh này.</string>
     <string name="presentation_batch_b_playlist_options_title">Tùy chọn danh sách phát</string>
     <string name="presentation_batch_b_edit_playlist">Chỉnh sửa danh sách phát</string>

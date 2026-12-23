@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Máy chủ</string>
+    <string name="navidrome_accounts_add">Thêm máy chủ</string>
+    <string name="navidrome_accounts_add_cd">Thêm máy chủ Navidrome hoặc Subsonic</string>
+    <string name="navidrome_accounts_more_cd">Thêm tùy chọn cho %1$s</string>
+    <string name="navidrome_accounts_rename">Đổi tên</string>
+    <string name="navidrome_accounts_remove">Xóa</string>
+    <string name="navidrome_accounts_off">Đang tắt. Các bài hát của nó bị ẩn cho đến khi bạn bật lại.</string>
+    <string name="navidrome_accounts_syncing">Đang đồng bộ…</string>
+    <string name="navidrome_accounts_syncing_percent">Đang đồng bộ… %1$d%%</string>
+    <string name="navidrome_accounts_never_synced">Chưa đồng bộ</string>
+    <string name="navidrome_accounts_rename_title">Đổi tên máy chủ</string>
+    <string name="navidrome_accounts_rename_label">Tên</string>
+    <string name="navidrome_accounts_rename_hint">Để trống để hiển thị %1$s</string>
+    <string name="navidrome_accounts_save">Lưu</string>
+    <string name="navidrome_accounts_remove_title">Xóa %1$s?</string>
+    <string name="navidrome_accounts_remove_body">Các bài hát, danh sách phát, mục yêu thích và lời bài hát của máy chủ này sẽ bị xóa khỏi ứng dụng. Không có gì thay đổi trên máy chủ và các máy chủ khác của bạn vẫn giữ nguyên.</string>
+    <string name="navidrome_accounts_source_badge">%1$s trên %2$s</string>
+</resources>

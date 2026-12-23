@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Oynat/duraklat geçiş yumuşatma süresi</string>
+    <string name="setcat_play_pause_fade_duration_desc">Oynatırken veya duraklatırken sesi yumuşakça açıp kısar. Ani kesme için Devre dışı olarak ayarlayın.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

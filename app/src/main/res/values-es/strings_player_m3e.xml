@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Reproduciendo desde</string>
+    <string name="player_playing_from_open_cd">Abrir %1$s</string>
+    <string name="player_output_chip_cd">Salida de audio: %1$s. Cambiar salida</string>
+    <string name="player_audio_quality_chip_cd">Calidad de audio %1$s. Mostrar información de audio</string>
+    <string name="audio_info_title">Información de audio</string>
+    <string name="audio_quality_hi_res_lossless">Alta resolución sin pérdida</string>
+    <string name="audio_quality_lossless">Sin pérdida</string>
+    <string name="audio_quality_lossy">Con pérdida</string>
+    <string name="audio_quality_unknown">Calidad desconocida</string>
+    <string name="audio_info_codec">Códec</string>
+    <string name="audio_info_bitrate">Tasa de bits</string>
+    <string name="audio_info_sample_rate">Frecuencia de muestreo</string>
+    <string name="audio_info_bit_depth">Profundidad de bits</string>
+    <string name="audio_info_bit_depth_value">%1$d bits</string>
+    <string name="audio_info_channels">Canales</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Estéreo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d canal</item>
+        <item quantity="many">%1$d canales</item>
+        <item quantity="other">%1$d canales</item>
+    </plurals>
+    <string name="audio_info_file">Archivo</string>
+    <string name="audio_info_unknown_value">Desconocido</string>
+    <string name="audio_info_copy_path">Copiar ruta del archivo</string>
+    <string name="audio_info_path_copied">Ruta del archivo copiada</string>
+    <string name="player_cover_seek_back_cd">Retroceder 10 segundos</string>
+    <string name="player_cover_seek_forward_cd">Avanzar 10 segundos</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+    <string name="now_playing_settings_group_controls">Controles</string>
+    <string name="setting_play_pause_shape_title">Forma del botón de reproducción</string>
+    <string name="setting_play_pause_shape_desc">Forma que adopta el botón de reproducción mientras suena la música; vuelve a ser una píldora al pausar.</string>
+    <string name="setting_play_pause_shape_rounded_square">Cuadrado redondeado</string>
+    <string name="setting_play_pause_shape_cookie">Galleta</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Galleta giratoria</string>
+    <string name="setting_player_buttons_title">Botones del reproductor</string>
+    <string name="setting_player_buttons_desc">Elige los botones bajo los controles de reproducción y su orden. Los demás están en el menú ⋯.</string>
+    <string name="player_buttons_visible_title">En el reproductor</string>
+    <string name="player_buttons_hidden_title">En el menú ⋯</string>
+    <string name="player_buttons_show_action">Mostrar en el reproductor</string>
+    <string name="player_buttons_hide_action">Mover al menú ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Restablecer botones</string>
+    <string name="player_buttons_reset_dialog_body">¿Volver a los botones y el orden predeterminados?</string>
+    <string name="player_buttons_saving">Guardando botones…</string>
+    <string name="setting_mini_player_progress_title">Progreso del mini reproductor</string>
+    <string name="setting_mini_player_progress_desc">Cómo muestra el mini reproductor el avance de la canción.</string>
+    <string name="setting_mini_player_progress_ring">Anillo</string>
+    <string name="setting_mini_player_progress_fill">Relleno</string>
+    <string name="setting_mini_player_progress_line">Línea</string>
+    <string name="setting_mini_player_progress_off">Desactivado</string>
+    <string name="setting_cover_double_tap_seek_title">Doble toque en la portada para avanzar o retroceder</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Toca dos veces el lado izquierdo o derecho de la portada para retroceder o avanzar 10 segundos.</string>
+</resources>

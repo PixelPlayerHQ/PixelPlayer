@@ -62,9 +62,9 @@
         <item quantity="other">%d sesiones</item>
     </plurals>
     <plurals name="stats_tracks_count">
-        <item quantity="one">%d canción</item>
-        <item quantity="many">%d canciones</item>
-        <item quantity="other">%d canciones</item>
+        <item quantity="one">%d pista</item>
+        <item quantity="many">%d pistas</item>
+        <item quantity="other">%d pistas</item>
     </plurals>
     <plurals name="delete_playlists_confirmation_title">
         <item quantity="one">¿Eliminar %d lista de reproducción?</item>
@@ -95,5 +95,10 @@
         <item quantity="one">Hace %d día</item>
         <item quantity="many">Hace %d días</item>
         <item quantity="other">Hace %d días</item>
+    </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="one">%1$d entrada</item>
+        <item quantity="many">%1$d entradas</item>
+        <item quantity="other">%1$d entradas</item>
     </plurals>
 </resources>

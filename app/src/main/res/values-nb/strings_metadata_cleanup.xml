@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">Rydd opp i tittel, artist og album</string>
+    <string name="metadata_cleanup_title">Foreslått opprydding</string>
+    <string name="metadata_cleanup_body">Retter opp ekstra mellomrom og navn skrevet med bare store eller bare små bokstaver. Se gjennom endringene i redigeringen og lagre dem deretter til filen.</string>
+    <string name="metadata_cleanup_review">Se gjennom og lagre</string>
+    <string name="metadata_cleanup_nothing">Tittel, artist og album ser allerede ryddige ut</string>
+</resources>

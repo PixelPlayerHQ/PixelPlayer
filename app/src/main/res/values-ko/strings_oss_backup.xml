@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">커버 아트 내보내기</string>
+    <string name="edit_song_cover_art_exported">커버 아트를 내보냈습니다</string>
+    <string name="edit_song_cover_art_export_failed">커버 아트를 내보내지 못했습니다</string>
+    <string name="edit_song_no_cover_art_to_export">내보낼 커버 아트가 없습니다</string>
+    <string name="oss_playlist_custom_color">사용자 지정 색상</string>
+    <string name="oss_playlist_custom_color_hue">색조</string>
+    <string name="oss_playlist_custom_color_saturation">채도</string>
+    <string name="oss_playlist_custom_color_brightness">밝기</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">Material 3 앱 아이콘 내보내기</string>
+    <string name="about_icon_export_title">Material 3 아이콘</string>
+    <string name="about_icon_export_subtitle">현재 테마에 맞는 고해상도 아이콘을 내보냅니다.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">사각형</string>
+    <string name="about_icon_export_shape_rounded">둥근 모서리</string>
+    <string name="about_icon_export_shape_circle">원형</string>
+    <string name="about_icon_export_palette_primary_container">기본 컨테이너</string>
+    <string name="about_icon_export_palette_primary">기본</string>
+    <string name="about_icon_export_palette_secondary">보조</string>
+    <string name="about_icon_export_palette_tertiary">3차</string>
+    <string name="about_icon_export_palette_surface">단색 표면</string>
+    <string name="about_icon_export_action">내보내기</string>
+    <string name="cd_about_icon_export_save_as">아이콘을 다른 이름으로 저장…</string>
+    <string name="cd_about_icon_export_share">아이콘 공유</string>
+    <string name="cd_about_icon_export_preview">Material 3 앱 아이콘 미리 보기</string>
+    <string name="about_icon_export_share_chooser">Material 3 아이콘 공유</string>
+    <string name="toast_about_icon_exported_gallery">아이콘이 Pictures/%1$s에 저장되었습니다</string>
+    <string name="toast_about_icon_exported_file">아이콘을 내보냈습니다</string>
+    <string name="toast_about_icon_export_failed">아이콘을 내보내지 못했습니다</string>
+</resources>

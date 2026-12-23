@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Âm thanh nâng cao</string>
+    <string name="advanced_audio_entry_subtitle">EQ tham số, hiệu chỉnh tai nghe, trộn kênh và chế độ ban đêm</string>
+    <string name="headphone_correction_title">Hiệu chỉnh tai nghe</string>
+    <string name="headphone_correction_subtitle">Tinh chỉnh tai nghe của bạn theo âm chuẩn trung tính bằng hồ sơ AutoEq</string>
+    <string name="headphone_correction_none">Chưa chọn tai nghe</string>
+    <string name="headphone_correction_pick_hint">Tìm tai nghe của bạn bên dưới và nhấn để áp dụng hiệu chỉnh.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="other">Tiền khuếch đại %1$s · %2$d bộ lọc</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Dùng hiệu chỉnh tai nghe</string>
+    <string name="headphone_correction_on">Hiệu chỉnh đang bật</string>
+    <string name="headphone_correction_off">Hiệu chỉnh đang tắt</string>
+    <string name="headphone_correction_search_hint">Tìm tai nghe</string>
+    <string name="headphone_correction_clear_search_cd">Xóa tìm kiếm</string>
+    <string name="headphone_correction_recommended">Đề xuất</string>
+    <string name="headphone_correction_selected_cd">Đã chọn</string>
+    <string name="headphone_correction_no_results">Không có tai nghe nào khớp với “%1$s”</string>
+    <string name="headphone_correction_load_failed">Không thể tải danh sách tai nghe</string>
+    <string name="headphone_correction_attribution">Hồ sơ hiệu chỉnh từ AutoEq của Jaakko Pasanen (giấy phép MIT), được đo bởi oratory1990, crinacle, Rtings và những người khác. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">EQ tham số</string>
+    <string name="parametric_eq_subtitle">Bộ lọc của riêng bạn, chồng lên bộ cân bằng đồ họa</string>
+    <string name="parametric_eq_preamp">Tiền khuếch đại</string>
+    <string name="parametric_eq_add_filter">Thêm bộ lọc</string>
+    <string name="parametric_eq_reset">Đặt lại</string>
+    <string name="parametric_eq_empty">Chưa có bộ lọc. Thêm một bộ lọc để điều chỉnh dải tần.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Bộ lọc %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Xóa bộ lọc</string>
+    <string name="parametric_eq_done">Xong</string>
+    <string name="parametric_eq_type_peaking">Đỉnh</string>
+    <string name="parametric_eq_type_low_shelf">Kệ thấp</string>
+    <string name="parametric_eq_type_high_shelf">Kệ cao</string>
+    <string name="parametric_eq_frequency">Tần số</string>
+    <string name="parametric_eq_gain">Độ lợi</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Đường cong đáp ứng EQ tham số</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Trộn kênh</string>
+    <string name="crossfeed_subtitle">Trộn một phần âm thanh của mỗi kênh sang tai còn lại, như nghe loa trong phòng. Giúp âm stereo lệch hẳn một bên dễ nghe hơn trên tai nghe.</string>
+    <string name="crossfeed_level_light">Nhẹ</string>
+    <string name="crossfeed_level_medium">Vừa</string>
+    <string name="crossfeed_level_strong">Mạnh</string>
+    <string name="night_mode_title">Chế độ ban đêm</string>
+    <string name="night_mode_subtitle">Cân bằng đoạn to và đoạn nhỏ để bạn có thể nghe ở âm lượng thấp mà không phải liên tục chỉnh nút âm lượng</string>
+    <string name="night_mode_light">Nhẹ</string>
+    <string name="night_mode_medium">Vừa</string>
+    <string name="night_mode_strong">Mạnh</string>
+</resources>

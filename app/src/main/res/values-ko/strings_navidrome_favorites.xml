@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">좋아하는 곡을 Navidrome / Subsonic과 동기화할까요?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer는 좋아하는 곡과 %1$s의 별표를 양방향으로 동기화할 수 있습니다. 처음 한 번은 어떻게 합칠지 선택하세요.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer는 좋아하는 곡과 서버의 별표를 양방향으로 동기화할 수 있습니다. 처음 한 번은 어떻게 합칠지 선택하세요.</string>
+    <string name="navidrome_favorites_mode_merge_title">둘 다 합치기</string>
+    <string name="navidrome_favorites_mode_merge_body">앱에서 좋아하는 곡은 서버에 별표로 표시되고, 서버에서 별표한 곡은 앱에서 좋아하는 곡이 됩니다. 아무것도 제거되지 않습니다.</string>
+    <string name="navidrome_favorites_mode_server_title">서버 별표 사용</string>
+    <string name="navidrome_favorites_mode_server_body">이 서버의 좋아하는 곡이 서버 별표와 일치하게 됩니다. 서버에 별표되지 않은 앱의 좋아요는 제거됩니다.</string>
+    <string name="navidrome_favorites_mode_app_title">앱 좋아요 유지</string>
+    <string name="navidrome_favorites_mode_app_body">서버가 앱의 좋아요와 일치하게 됩니다. 앱에서 좋아요하지 않은 곡의 별표는 서버에서 제거됩니다.</string>
+    <string name="navidrome_favorites_counts_merge">앱: +%1$d · 서버: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">앱: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">서버: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">좋아하는 곡과 별표를 확인하는 중…</string>
+    <string name="navidrome_favorites_counts_library_pending">이 서버의 곡이 아직 라이브러리에 추가되는 중입니다. 완료되면 선택이 적용됩니다.</string>
+    <string name="navidrome_favorites_counts_failed">서버에 연결할 수 없어 변경 사항을 계산하지 못했습니다. 다음 동기화 때 선택이 적용됩니다.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">앱에서 이 서버의 곡을 좋아요한 적이 없어 별표만 제거됩니다.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">변경 사항을 계산할 수 있게 되면 사용할 수 있습니다.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="other">앱에서 %1$d곡의 좋아요를 취소할까요?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="other">앱에서 좋아요한 %1$d곡이 서버에 별표되지 않았습니다. PixelPlayer의 좋아하는 곡에서 제거됩니다.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="other">서버에서 별표 %1$d개를 제거할까요?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="other">서버에서 별표된 %1$d곡이 앱에서 좋아요되지 않았습니다. 서버에서 별표가 제거됩니다.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">%1$d개 제거</string>
+    <string name="navidrome_favorites_confirm_back">뒤로</string>
+    <string name="navidrome_favorites_link_footer">곡만 동기화되며 앨범이나 아티스트는 동기화되지 않습니다. Navidrome / Subsonic 대시보드에서 언제든 끌 수 있습니다.</string>
+    <string name="navidrome_favorites_link_confirm">계속</string>
+    <string name="navidrome_favorites_link_decline">동기화 안 함</string>
+    <string name="navidrome_favorites_link_cancel">취소</string>
+    <string name="navidrome_favorites_setting_title">좋아하는 곡 동기화</string>
+    <string name="navidrome_favorites_setting_subtitle">좋아하는 곡을 서버 별표와 양방향으로 동기화</string>
+</resources>

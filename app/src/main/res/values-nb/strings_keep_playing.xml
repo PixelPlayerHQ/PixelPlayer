@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">Fortsett å spille</string>
+    <string name="settings_keep_playing_subtitle">Når køen nærmer seg slutten, legges lignende sanger til. For sanger fra Navidrome / Subsonic brukes serverens anbefalinger.</string>
+    <string name="keep_playing_added_label">Lagt til av Fortsett å spille</string>
+    <string name="keep_playing_clear_action">Fjern sanger fra Fortsett å spille</string>
+    <string name="keep_playing_start_radio">Start radio</string>
+    <string name="keep_playing_radio_queue_name">%1$s-radio</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Ekspor sampul album</string>
+    <string name="edit_song_cover_art_exported">Sampul album diekspor</string>
+    <string name="edit_song_cover_art_export_failed">Tidak dapat mengekspor sampul album</string>
+    <string name="edit_song_no_cover_art_to_export">Tidak ada sampul album untuk diekspor</string>
+    <string name="oss_playlist_custom_color">Warna kustom</string>
+    <string name="oss_playlist_custom_color_hue">Hue</string>
+    <string name="oss_playlist_custom_color_saturation">Saturasi</string>
+    <string name="oss_playlist_custom_color_brightness">Kecerahan</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">Ekspor ikon aplikasi Material 3</string>
+    <string name="about_icon_export_title">Ikon Material 3</string>
+    <string name="about_icon_export_subtitle">Ekspor ikon resolusi tinggi yang sesuai dengan tema Anda saat ini.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Persegi</string>
+    <string name="about_icon_export_shape_rounded">Membulat</string>
+    <string name="about_icon_export_shape_circle">Lingkaran</string>
+    <string name="about_icon_export_palette_primary_container">Kontainer utama</string>
+    <string name="about_icon_export_palette_primary">Utama</string>
+    <string name="about_icon_export_palette_secondary">Sekunder</string>
+    <string name="about_icon_export_palette_tertiary">Tersier</string>
+    <string name="about_icon_export_palette_surface">Permukaan monokrom</string>
+    <string name="about_icon_export_action">Ekspor</string>
+    <string name="cd_about_icon_export_save_as">Simpan ikon sebagai…</string>
+    <string name="cd_about_icon_export_share">Bagikan ikon</string>
+    <string name="cd_about_icon_export_preview">Pratinjau ikon aplikasi Material 3</string>
+    <string name="about_icon_export_share_chooser">Bagikan ikon Material 3</string>
+    <string name="toast_about_icon_exported_gallery">Ikon disimpan ke Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">Ikon diekspor</string>
+    <string name="toast_about_icon_export_failed">Tidak dapat mengekspor ikon</string>
+</resources>

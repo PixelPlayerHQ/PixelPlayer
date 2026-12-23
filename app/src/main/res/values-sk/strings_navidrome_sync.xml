@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">Kontrolujú sa zmeny knižnice na serveri…</string>
+    <string name="navidrome_sync_library_unchanged">Knižnica na serveri sa nezmenila</string>
+    <string name="navidrome_sync_fetched_songs_format">Načítavajú sa skladby: zatiaľ %1$d</string>
+    <string name="navidrome_sync_fetched_songs_of_format">Načítavajú sa skladby: %1$d z %2$d</string>
+    <string name="navidrome_sync_fetched_albums_format">Načítavajú sa albumy: %1$d z %2$d</string>
+    <string name="navidrome_sync_playlists_progress_format">Aktualizujú sa zoznamy skladieb: %1$d z %2$d</string>
+    <string name="navidrome_sync_notification_channel">Synchronizácia Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Synchronizuje sa knižnica Navidrome / Subsonic</string>
+    <string name="navidrome_sync_error_empty_library">Server nevrátil žiadne skladby, preto vaša knižnica zostala nezmenená.</string>
+    <string name="navidrome_sync_error_playlists_unreadable">Zoznamy skladieb na serveri sa nepodarilo načítať.</string>
+    <string name="navidrome_sync_error_network">Nepodarilo sa spojiť so serverom. PixelPlayer to skúsi znova.</string>
+    <string name="navidrome_sync_error_server_format">Server odpovedal chybou (HTTP %1$d).</string>
+    <string name="navidrome_sync_error_subsonic_format">Server odmietol synchronizáciu: %1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="one">%1$d zoznam skladieb sa nepodarilo aktualizovať.</item>
+        <item quantity="few">%1$d zoznamy skladieb sa nepodarilo aktualizovať.</item>
+        <item quantity="many">%1$d zoznamov skladieb sa nepodarilo aktualizovať.</item>
+        <item quantity="other">%1$d zoznamu skladieb sa nepodarilo aktualizovať.</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">Synchronizácia zlyhala.</string>
+</resources>

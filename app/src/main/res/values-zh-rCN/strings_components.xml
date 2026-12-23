@@ -53,13 +53,13 @@
     <string name="song_field_composer">作曲</string>
 
     <string name="edit_song_info_dialog_title">编辑歌曲元数据</string>
-    <string name="edit_song_info_dialog_body">修改歌曲元数据会改变库内的展示与排序。修改将永久生效，且无法撤销。</string>
+    <string name="edit_song_info_dialog_body">修改歌曲元数据可能会影响它在曲库中的显示和整理方式。修改将永久生效，且可能无法撤销。</string>
     <string name="edit_song_got_it">知道了</string>
     <string name="cd_info_icon">信息</string>
     <string name="edit_song_toolbar_title">编辑歌曲</string>
     <string name="cd_show_metadata_info">查看详情</string>
     <string name="song_field_track_number">音轨号</string>
-    <string name="song_field_disc_number">光盘号</string>
+    <string name="song_field_disc_number">碟号</string>
     <string name="song_field_replaygain_track_db">回放增益‑音轨(dB)</string>
     <string name="song_field_replaygain_album_db">回放增益‑专辑(dB)</string>
     <string name="placeholder_replaygain_track_example">-6.50</string>
@@ -68,7 +68,7 @@
     <string name="cd_replaygain_album">专辑回放增益</string>
     <string name="cd_song_title_icon">标题</string>
     <string name="cd_track_number_icon">音轨号</string>
-    <string name="cd_disc_number_icon">光盘号</string>
+    <string name="cd_disc_number_icon">碟号</string>
     <string name="cd_search_lyrics_lrclib">在 lrclib.net 搜索歌词</string>
     <string name="edit_song_cover_art_heading">专辑封面</string>
     <string name="edit_song_cover_art_hint">选择一张正方形图片并调整，让封面在应用内显示效果更佳。</string>
@@ -81,7 +81,7 @@
     <string name="edit_song_apply_cover_art">应用封面</string>
     <string name="edit_song_unable_to_load_image">所选图片加载失败</string>
 
-    <string name="song_info_share_chooser_title">分享歌曲文件 via</string>
+    <string name="song_info_share_chooser_title">通过以下方式分享歌曲文件</string>
     <string name="cd_play_song_action">播放歌曲</string>
     <string name="cd_share_song_file">分享歌曲文件</string>
     <string name="cd_add_to_queue">添加到播放队列</string>
@@ -90,7 +90,7 @@
     <string name="action_add_to_queue">添加到队列</string>
     <string name="action_queue_next">下一首</string>
     <string name="song_info_set_as_short">设置为</string>
-    <string name="song_info_choose_tone">设置提示音</string>
+    <string name="song_info_choose_tone">设为系统声音</string>
     <string name="cd_choose_song_tone">选择将该歌曲用作系统音效</string>
     <string name="song_info_tone_picker_title">将歌曲用作</string>
     <string name="song_info_tone_picker_body">选择 PixelPlayer 将该音效设置为何种系统声音。</string>
@@ -127,7 +127,7 @@
     <string name="song_info_tab_options">选项</string>
     <string name="song_info_tab_options_badge">选项</string>
     <string name="song_info_tab_details">详情</string>
-    <string name="song_info_tab_info_badge">详情</string>
+    <string name="song_info_tab_info_badge">信息</string>
     <string name="cd_details_tab">详情</string>
 
     <string name="multi_selection_songs_count_upper">%1$d 首歌曲</string>
@@ -136,12 +136,12 @@
     <string name="action_play_all">全部播放</string>
     <string name="cd_like_all">全部收藏</string>
     <string name="cd_unlike_all">全部取消收藏</string>
-    <string name="cd_share_all_as_zip">打包为ZIP分享全部</string>
+    <string name="cd_share_all_as_zip">全部打包为 ZIP 分享</string>
     <string name="cd_add_all_to_queue">全部加入队列</string>
     <string name="cd_delete_all_songs">全部删除</string>
     <string name="action_delete_all">全部删除</string>
 
-    <string name="playlist_dismissed_message">歌单已撤销</string>
+    <string name="playlist_dismissed_message">已忽略歌单</string>
     <string name="action_undo">撤销</string>
     <string name="home_option_dj_mashup">DJ混音模式</string>
     <string name="create_playlist_dialog_title">新建歌单</string>

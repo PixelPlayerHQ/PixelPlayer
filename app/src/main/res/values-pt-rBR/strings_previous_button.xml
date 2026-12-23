@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_previous_button_title">Botão anterior</string>
+    <string name="setcat_previous_button_description">Escolha se o botão anterior reinicia a música atual ou vai direto para a anterior.</string>
+    <string name="setcat_previous_button_restart_track">Reiniciar faixa</string>
+    <string name="setcat_previous_button_restart_track_description">Depois dos primeiros segundos, anterior reinicia a música. Pressione novamente para voltar.</string>
+    <string name="setcat_previous_button_previous_track">Faixa anterior</string>
+    <string name="setcat_previous_button_previous_track_description">Anterior sempre volta uma música, independentemente do ponto em que você está na atual.</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">Проверка изменений медиатеки на сервере…</string>
+    <string name="navidrome_sync_library_unchanged">Медиатека на сервере не изменилась</string>
+    <string name="navidrome_sync_fetched_songs_format">Получение треков: уже %1$d</string>
+    <string name="navidrome_sync_fetched_songs_of_format">Получение треков: %1$d из %2$d</string>
+    <string name="navidrome_sync_fetched_albums_format">Чтение альбомов: %1$d из %2$d</string>
+    <string name="navidrome_sync_playlists_progress_format">Обновление плейлистов: %1$d из %2$d</string>
+    <string name="navidrome_sync_notification_channel">Синхронизация Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Синхронизация медиатеки Navidrome / Subsonic</string>
+    <string name="navidrome_sync_error_empty_library">Сервер не вернул ни одного трека, поэтому медиатека осталась без изменений.</string>
+    <string name="navidrome_sync_error_playlists_unreadable">Не удалось прочитать плейлисты с сервера.</string>
+    <string name="navidrome_sync_error_network">Не удалось связаться с сервером. PixelPlayer попробует снова.</string>
+    <string name="navidrome_sync_error_server_format">Сервер ответил ошибкой (HTTP %1$d).</string>
+    <string name="navidrome_sync_error_subsonic_format">Сервер отклонил синхронизацию: %1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="one">Не удалось обновить %1$d плейлист.</item>
+        <item quantity="few">Не удалось обновить %1$d плейлиста.</item>
+        <item quantity="many">Не удалось обновить %1$d плейлистов.</item>
+        <item quantity="other">Не удалось обновить %1$d плейлиста.</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">Ошибка синхронизации.</string>
+</resources>

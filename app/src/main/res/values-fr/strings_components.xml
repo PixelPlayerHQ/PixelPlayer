@@ -11,7 +11,7 @@
     <string name="action_rename">Renommer</string>
     <string name="action_save">Enregistrer</string>
     <string name="action_undo">Annuler</string>
-    <string name="cd_add_all_to_queue">Tout ajouter à la file</string>
+    <string name="cd_add_all_to_queue">Tout ajouter à la file d\'attente</string>
     <string name="cd_add_selected_albums_to_queue">Ajouter les albums sélectionnés à la file d\'attente</string>
     <string name="cd_add_to_favorites">Ajouter aux favoris</string>
     <string name="cd_add_to_playlist">Ajouter à la playlist</string>
@@ -21,7 +21,7 @@
     <string name="cd_album_icon">Album</string>
     <string name="cd_artist_icon">Artiste</string>
     <string name="cd_audio_format_icon">Format audio</string>
-    <string name="cd_choose_song_tone">Choisissez comment utiliser cette chanson comme son système</string>
+    <string name="cd_choose_song_tone">Choisissez comment utiliser cette chanson comme son du système</string>
     <string name="cd_cover_art">Pochette</string>
     <string name="cd_cover_art_preview">Aperçu de la nouvelle pochette</string>
     <string name="cd_current_song_cover_art">Pochette actuelle de la chanson</string>
@@ -62,7 +62,7 @@
     <string name="cd_show_metadata_info">Afficher les informations</string>
     <string name="cd_song_title_icon">Titre</string>
     <string name="cd_track_number_icon">Numéro de piste</string>
-    <string name="cd_unlike_all">Tout ne plus aimer</string>
+    <string name="cd_unlike_all">Tout retirer des favoris</string>
     <string name="create_playlist_dialog_title">Nouvelle playlist</string>
     <string name="create_playlist_name_label">Nom de la playlist</string>
     <string name="create_playlist_name_placeholder">Ma playlist</string>
@@ -78,7 +78,7 @@
     <string name="edit_song_info_dialog_title">Édition des métadonnées de la chanson</string>
     <string name="edit_song_toolbar_title">Modifier la chanson</string>
     <string name="edit_song_unable_to_load_image">Impossible de charger l\'image sélectionnée</string>
-    <string name="equalizer_action_save_new">Enregistrer nouveau</string>
+    <string name="equalizer_action_save_new">Enregistrer comme nouveau</string>
     <string name="equalizer_preset_name_label">Nom du préréglage</string>
     <string name="equalizer_rename_preset_title">Renommer le préréglage</string>
     <string name="equalizer_save_custom_preset_body">Entrez un nom pour votre préréglage d\'égaliseur personnalisé.</string>
@@ -86,7 +86,7 @@
     <string name="error_name_empty">Le nom ne peut pas être vide</string>
     <string name="folder_state_excluded">Exclu</string>
     <string name="folder_state_included">Inclus</string>
-    <string name="home_option_dj_mashup">Espace DJ</string>
+    <string name="home_option_dj_mashup">Mashup DJ</string>
     <string name="lyrics_more_adjust_sync">Ajuster la synchronisation</string>
     <string name="lyrics_more_alignment">Alignement</string>
     <string name="lyrics_more_appearance">Apparence</string>
@@ -134,7 +134,7 @@
     <string name="song_field_replaygain_track_db">ReplayGain piste (dB)</string>
     <string name="song_field_title">Titre</string>
     <string name="song_field_track_number">Numéro de piste</string>
-    <string name="song_info_choose_tone">Définir comme sonnerie/alarme</string>
+    <string name="song_info_choose_tone">Définir comme son</string>
     <string name="song_info_label_duration">Durée</string>
     <string name="song_info_label_song_metadata">Infos chanson</string>
     <string name="song_info_ringtone_failed">Impossible de définir la sonnerie : %1$s</string>

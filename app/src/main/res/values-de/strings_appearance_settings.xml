@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Player-Design, Cover und Dateiinfos</string>
+    <string name="now_playing_settings_group_style">Stil</string>
+    <string name="now_playing_settings_group_artwork">Cover &amp; Infos</string>
+    <string name="blur_settings_title">Unschärfe-Einstellungen</string>
+    <string name="blur_settings_subtitle">Unschärfe-Effekte in der ganzen App anpassen</string>
+    <string name="blur_settings_use_blur_effects">Unschärfe-Effekte verwenden</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Ausschalten entfernt jede Unschärfe, einschließlich der Lyrics-Unschärfe.</string>
+    <string name="blur_settings_player_expansion_title">Unschärfe beim Öffnen des Players</string>
+    <string name="blur_settings_player_expansion_subtitle">Wendet beim Öffnen des Players eine progressive Unschärfe auf den App-Inhalt an.</string>
+    <string name="blur_settings_navigation_title">Unschärfe bei der Navigation</string>
+    <string name="blur_settings_navigation_subtitle">Macht den Bildschirm dahinter beim Navigieren und bei Zurück-Gesten unscharf. Ist die Option aus, trennt eine einfache dunkle Ebene die Bildschirme.</string>
+    <string name="blur_settings_unsupported">Unschärfe-Effekte erfordern Android 12 oder neuer. Auf diesem Gerät haben diese Einstellungen keine Wirkung.</string>
+    <string name="navbar_style_settings_styles_section">Stile</string>
+    <string name="navbar_style_settings_options_section">Optionen</string>
+    <string name="navbar_style_settings_default_description">Eine schwebende Leiste mit abgerundeten Ecken oberhalb der Systemnavigation</string>
+    <string name="navbar_style_settings_full_width_description">Eine randlose Leiste am unteren Bildschirmrand</string>
+    <string name="navbar_style_settings_corner_subtitle">Passe die Ecken der Navigationsleiste an die physischen Ecken deines Geräts an – für ein nahtloses Erscheinungsbild.</string>
+    <string name="navbar_style_settings_note">Die Vorschau wird in der tatsächlichen Größe der Leiste und in deinen Farben angezeigt. Tippe auf die Tabs, um den Auswahlindikator zu sehen, und übernimm mit „Anwenden“, was du siehst.</string>
+    <string name="navbar_style_settings_apply">Anwenden</string>
+    <string name="navbar_style_settings_applied">Angewendet</string>
+</resources>

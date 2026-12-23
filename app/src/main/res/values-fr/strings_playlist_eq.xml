@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_action_eq_preset">Préréglage d\'égaliseur</string>
+    <string name="playlist_eq_hint">Remplace vos réglages d\'égaliseur pendant la lecture de cette playlist.</string>
+    <string name="playlist_eq_none">Aucun</string>
+    <string name="eq_playlist_preset_active">Préréglage de playlist : %1$s</string>
+    <string name="eq_playlist_preset_explanation">Ce préréglage est utilisé à la place de votre égaliseur pendant la lecture de la playlist. En modifiant l\'égaliseur ici, vous revenez à vos propres réglages.</string>
+    <string name="eq_playlist_preset_suspended_explanation">Vos propres réglages sont utilisés. La playlist conserve son préréglage pour la prochaine fois.</string>
+    <string name="eq_playlist_preset_use_personal">Utiliser mes réglages</string>
+    <string name="eq_playlist_preset_resume">Utiliser le préréglage de la playlist</string>
+</resources>

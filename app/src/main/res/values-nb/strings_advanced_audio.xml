@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Avansert lyd</string>
+    <string name="advanced_audio_entry_subtitle">Parametrisk EQ, hodetelefonkorrigering, crossfeed og nattmodus</string>
+    <string name="headphone_correction_title">Hodetelefonkorrigering</string>
+    <string name="headphone_correction_subtitle">Juster hodetelefonene dine mot en nøytral referanse med AutoEq-profiler</string>
+    <string name="headphone_correction_none">Ingen hodetelefoner valgt</string>
+    <string name="headphone_correction_pick_hint">Søk etter hodetelefonene dine nedenfor, og trykk på dem for å bruke korrigeringen.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="one">Forforsterker %1$s · %2$d filter</item>
+        <item quantity="other">Forforsterker %1$s · %2$d filtre</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Bruk hodetelefonkorrigering</string>
+    <string name="headphone_correction_on">Korrigering på</string>
+    <string name="headphone_correction_off">Korrigering av</string>
+    <string name="headphone_correction_search_hint">Søk etter hodetelefoner</string>
+    <string name="headphone_correction_clear_search_cd">Tøm søket</string>
+    <string name="headphone_correction_recommended">Anbefalt</string>
+    <string name="headphone_correction_selected_cd">Valgt</string>
+    <string name="headphone_correction_no_results">Ingen hodetelefoner samsvarer med «%1$s»</string>
+    <string name="headphone_correction_load_failed">Kunne ikke laste inn hodetelefonlisten</string>
+    <string name="headphone_correction_attribution">Korrigeringsprofiler fra AutoEq av Jaakko Pasanen (MIT-lisens), målt av oratory1990, crinacle, Rtings og andre. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">Parametrisk EQ</string>
+    <string name="parametric_eq_subtitle">Dine egne filtre, i tillegg til den grafiske equalizeren</string>
+    <string name="parametric_eq_preamp">Forforsterker</string>
+    <string name="parametric_eq_add_filter">Legg til filter</string>
+    <string name="parametric_eq_reset">Tilbakestill</string>
+    <string name="parametric_eq_empty">Ingen filtre ennå. Legg til ett for å forme et frekvensområde.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Slett filter</string>
+    <string name="parametric_eq_done">Ferdig</string>
+    <string name="parametric_eq_type_peaking">Topp</string>
+    <string name="parametric_eq_type_low_shelf">Lav hylle</string>
+    <string name="parametric_eq_type_high_shelf">Høy hylle</string>
+    <string name="parametric_eq_frequency">Frekvens</string>
+    <string name="parametric_eq_gain">Forsterkning</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Frekvenskurve for parametrisk EQ</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Blander litt av hver kanal inn i det andre øret, som høyttalere i et rom. Mykner opp hardt panorerte stereomikser på hodetelefoner.</string>
+    <string name="crossfeed_level_light">Lett</string>
+    <string name="crossfeed_level_medium">Middels</string>
+    <string name="crossfeed_level_strong">Sterk</string>
+    <string name="night_mode_title">Nattmodus</string>
+    <string name="night_mode_subtitle">Jevner ut høye og stille partier, slik at du kan lytte på lavt volum uten å stadig justere lydstyrken</string>
+    <string name="night_mode_light">Lett</string>
+    <string name="night_mode_medium">Middels</string>
+    <string name="night_mode_strong">Sterk</string>
+</resources>

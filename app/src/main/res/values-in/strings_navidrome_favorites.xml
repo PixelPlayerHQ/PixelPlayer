@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Sinkronkan lagu yang disukai dengan Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer dapat menyinkronkan lagu yang disukai dan bintang di %1$s secara dua arah. Pilih cara menggabungkannya untuk pertama kali ini.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer dapat menyinkronkan lagu yang disukai dan bintang di server Anda secara dua arah. Pilih cara menggabungkannya untuk pertama kali ini.</string>
+    <string name="navidrome_favorites_mode_merge_title">Gabungkan keduanya</string>
+    <string name="navidrome_favorites_mode_merge_body">Lagu yang Anda sukai di aplikasi akan diberi bintang di server, dan lagu yang diberi bintang di server akan disukai di aplikasi. Tidak ada yang dihapus.</string>
+    <string name="navidrome_favorites_mode_server_title">Gunakan bintang server</string>
+    <string name="navidrome_favorites_mode_server_body">Lagu yang disukai dari server ini akan mengikuti bintangnya. Lagu yang disukai di aplikasi tetapi tidak diberi bintang di server akan dihapus.</string>
+    <string name="navidrome_favorites_mode_app_title">Pertahankan lagu yang disukai di aplikasi</string>
+    <string name="navidrome_favorites_mode_app_body">Server akan mengikuti lagu yang Anda sukai di aplikasi. Bintang pada lagu yang belum Anda sukai di aplikasi akan dihapus dari server.</string>
+    <string name="navidrome_favorites_counts_merge">Aplikasi: +%1$d · Server: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">Aplikasi: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Server: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Memeriksa lagu yang disukai dan bintang Anda…</string>
+    <string name="navidrome_favorites_counts_library_pending">Lagu dari server ini masih ditambahkan ke pustaka Anda. Pilihan Anda akan berlaku setelah proses itu selesai.</string>
+    <string name="navidrome_favorites_counts_failed">Tidak dapat menjangkau server untuk menghitung perubahan. Pilihan Anda akan berlaku pada sinkronisasi berikutnya.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Anda belum menyukai lagu apa pun dari server ini di aplikasi, jadi ini hanya akan menghapus bintang.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Tersedia setelah perubahan dapat dihitung.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="other">Batal menyukai %1$d lagu di aplikasi?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="other">%1$d lagu yang Anda sukai di aplikasi tidak diberi bintang di server. Lagu-lagu ini akan dihapus dari lagu yang disukai di PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="other">Hapus %1$d bintang dari server?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="other">%1$d lagu yang diberi bintang di server tidak disukai di aplikasi. Bintangnya akan dihapus dari server.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Hapus %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Kembali</string>
+    <string name="navidrome_favorites_link_footer">Hanya lagu yang disinkronkan, bukan album atau artis. Anda dapat menonaktifkannya kapan saja di dasbor Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">Lanjutkan</string>
+    <string name="navidrome_favorites_link_decline">Jangan sinkronkan</string>
+    <string name="navidrome_favorites_link_cancel">Batal</string>
+    <string name="navidrome_favorites_setting_title">Sinkronkan lagu yang disukai</string>
+    <string name="navidrome_favorites_setting_subtitle">Sinkronisasi dua arah lagu yang disukai dengan bintang di server</string>
+</resources>

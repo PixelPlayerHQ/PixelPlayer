@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_mode_title">Режим перемешивания</string>
+    <string name="shuffle_mode_current_queue">Текущая очередь</string>
+    <string name="shuffle_mode_library">Вся медиатека</string>
+    <string name="shuffle_mode_current_queue_description">Перемешать треки в текущей очереди. Текущий трек станет первым.</string>
+    <string name="shuffle_mode_library_description">Текущий трек продолжит играть, а затем перемешается вся медиатека.</string>
+    <string name="shuffle_mode_search_description">Выберите между текущей очередью и всей медиатекой</string>
+    <string name="shuffle_mode_note">Применится при следующем включении перемешивания.</string>
+    <string name="shuffle_mode_library_queue_name">Все треки</string>
+    <string name="shuffle_mode_preview">Посмотреть, как это работает</string>
+    <string name="shuffle_mode_before">Исходный порядок</string>
+    <string name="shuffle_mode_after">После перемешивания</string>
+    <string name="shuffle_mode_keeps_playing">Текущий трек продолжает играть</string>
+    <string name="shuffle_mode_replay">Повторить пример</string>
+    <string name="shuffle_mode_library_preview_description">Очередью станет вся ваша медиатека. Текущий трек переместится в начало, а остальные треки будут идти в случайном порядке.</string>
+    <string name="shuffle_mode_current_queue_preview_description">Текущий трек переместится в начало. Остальные треки из очереди будут идти в случайном порядке.</string>
+    <plurals name="shuffle_mode_preview_before">
+        <item quantity="one">В вашей очереди %1$d трек. Остальная медиатека в неё не входит.</item>
+        <item quantity="few">В вашей очереди %1$d трека. Остальная медиатека в неё не входит.</item>
+        <item quantity="many">В вашей очереди %1$d треков. Остальная медиатека в неё не входит.</item>
+        <item quantity="other">В вашей очереди %1$d трека. Остальная медиатека в неё не входит.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_current_queue">
+        <item quantity="one">Тот же %1$d трек — сразу после текущего.</item>
+        <item quantity="few">Те же %1$d трека — в новом порядке, сразу после текущего.</item>
+        <item quantity="many">Те же %1$d треков — в новом порядке, сразу после текущего.</item>
+        <item quantity="other">Те же %1$d трека — в новом порядке, сразу после текущего.</item>
+    </plurals>
+    <plurals name="shuffle_mode_preview_after_library">
+        <item quantity="one">%1$d трек зазвучит сразу после текущего.</item>
+        <item quantity="few">Все %1$d трека будут перемешаны и зазвучат сразу после текущего.</item>
+        <item quantity="many">Все %1$d треков будут перемешаны и зазвучат сразу после текущего.</item>
+        <item quantity="other">Все %1$d трека будут перемешаны и зазвучат сразу после текущего.</item>
+    </plurals>
+    <string name="shuffle_mode_step_apply">Применяем %1$s</string>
+    <string name="shuffle_mode_preview_apply_current_queue">Перемешивается только ваша очередь. Текущий трек перемещается в начало.</string>
+    <string name="shuffle_mode_preview_apply_library">Вся ваша медиатека добавляется в очередь, а текущий трек перемещается в начало.</string>
+    <string name="playback_speed_current_song_only">Только этот трек</string>
+    <string name="playback_speed_current_song_only_description">Остальные треки воспроизводятся с обычной скоростью.</string>
+    <string name="search_continuous_playback">Непрерывное воспроизведение из поиска</string>
+    <string name="search_continuous_playback_description">При запуске результата поиска после найденных треков продолжает играть вся остальная медиатека.</string>
+    <string name="search_continuous_playback_unavailable">Не удалось загрузить остальную медиатеку. Воспроизводятся только результаты поиска.</string>
+</resources>

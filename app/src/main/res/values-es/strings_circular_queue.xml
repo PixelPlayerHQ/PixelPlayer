@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">Reproducción en cola circular</string>
+    <string name="settings_circular_queue_subtitle">Cuando termina la cola, seguir reproduciendo desde la primera canción</string>
+</resources>

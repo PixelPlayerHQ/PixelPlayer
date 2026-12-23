@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_section">앱 아이콘</string>
+    <string name="app_icon_title">앱 아이콘</string>
+    <string name="app_icon_subtitle">홈 화면에 표시할 아이콘을 선택하세요. 일부 런처는 반영에 잠시 시간이 걸리거나 아이콘을 앱 서랍으로 되돌릴 수 있습니다.</string>
+    <string name="app_icon_default">기본</string>
+    <string name="app_icon_monochrome">단색</string>
+    <string name="app_icon_midnight">미드나잇</string>
+    <string name="app_icon_amoled">AMOLED</string>
+    <string name="app_icon_retro">레트로</string>
+    <string name="app_icon_vinyl">바이닐</string>
+    <string name="app_icon_changed_toast">앱 아이콘이 %1$s(으)로 변경됨</string>
+    <string name="app_icon_change_failed_toast">앱 아이콘을 변경할 수 없습니다</string>
+</resources>

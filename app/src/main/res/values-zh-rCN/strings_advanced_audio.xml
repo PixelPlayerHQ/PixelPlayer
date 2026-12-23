@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">高级音频</string>
+    <string name="advanced_audio_entry_subtitle">参数均衡器、耳机校正、交叉馈送与夜间模式</string>
+    <string name="headphone_correction_title">耳机校正</string>
+    <string name="headphone_correction_subtitle">使用 AutoEq 配置文件将耳机调至中性参考曲线</string>
+    <string name="headphone_correction_none">未选择耳机</string>
+    <string name="headphone_correction_pick_hint">在下方搜索你的耳机，点按即可应用校正。</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="other">前级增益 %1$s · %2$d 个滤波器</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">使用耳机校正</string>
+    <string name="headphone_correction_on">校正已开启</string>
+    <string name="headphone_correction_off">校正已关闭</string>
+    <string name="headphone_correction_search_hint">搜索耳机</string>
+    <string name="headphone_correction_clear_search_cd">清除搜索</string>
+    <string name="headphone_correction_recommended">推荐</string>
+    <string name="headphone_correction_selected_cd">已选择</string>
+    <string name="headphone_correction_no_results">没有与“%1$s”匹配的耳机</string>
+    <string name="headphone_correction_load_failed">无法加载耳机列表</string>
+    <string name="headphone_correction_attribution">校正配置文件来自 Jaakko Pasanen 的 AutoEq（MIT 许可证），测量数据来自 oratory1990、crinacle、Rtings 等。github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">参数均衡器</string>
+    <string name="parametric_eq_subtitle">在图形均衡器之上叠加自定义滤波器</string>
+    <string name="parametric_eq_preamp">前级增益</string>
+    <string name="parametric_eq_add_filter">添加滤波器</string>
+    <string name="parametric_eq_reset">重置</string>
+    <string name="parametric_eq_empty">尚无滤波器。添加一个以调节特定频段。</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">滤波器 %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">删除滤波器</string>
+    <string name="parametric_eq_done">完成</string>
+    <string name="parametric_eq_type_peaking">峰值</string>
+    <string name="parametric_eq_type_low_shelf">低频搁架</string>
+    <string name="parametric_eq_type_high_shelf">高频搁架</string>
+    <string name="parametric_eq_frequency">频率</string>
+    <string name="parametric_eq_gain">增益</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">参数均衡器响应曲线</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">交叉馈送</string>
+    <string name="crossfeed_subtitle">将每个声道的一部分混合到对侧耳朵，如同在房间中听音箱，可缓解耳机上声像严重偏向一侧的立体声效果。</string>
+    <string name="crossfeed_level_light">轻</string>
+    <string name="crossfeed_level_medium">中</string>
+    <string name="crossfeed_level_strong">强</string>
+    <string name="night_mode_title">夜间模式</string>
+    <string name="night_mode_subtitle">平衡响亮与轻柔的乐段，让你能以低音量收听，无需反复调节音量键</string>
+    <string name="night_mode_light">轻</string>
+    <string name="night_mode_medium">中</string>
+    <string name="night_mode_strong">强</string>
+</resources>

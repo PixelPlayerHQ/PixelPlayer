@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Server</string>
+    <string name="navidrome_accounts_add">Server hinzufügen</string>
+    <string name="navidrome_accounts_add_cd">Navidrome- oder Subsonic-Server hinzufügen</string>
+    <string name="navidrome_accounts_more_cd">Weitere Optionen für %1$s</string>
+    <string name="navidrome_accounts_rename">Umbenennen</string>
+    <string name="navidrome_accounts_remove">Entfernen</string>
+    <string name="navidrome_accounts_off">Aus. Die Songs werden ausgeblendet, bis du den Server wieder einschaltest.</string>
+    <string name="navidrome_accounts_syncing">Synchronisiere…</string>
+    <string name="navidrome_accounts_syncing_percent">Synchronisiere… %1$d %%</string>
+    <string name="navidrome_accounts_never_synced">Noch nicht synchronisiert</string>
+    <string name="navidrome_accounts_rename_title">Server umbenennen</string>
+    <string name="navidrome_accounts_rename_label">Name</string>
+    <string name="navidrome_accounts_rename_hint">Leer lassen, um %1$s anzuzeigen</string>
+    <string name="navidrome_accounts_save">Speichern</string>
+    <string name="navidrome_accounts_remove_title">%1$s entfernen?</string>
+    <string name="navidrome_accounts_remove_body">Die Songs, Playlists, Likes und Lyrics werden aus der App entfernt. Auf dem Server ändert sich nichts, und deine anderen Server bleiben unverändert.</string>
+    <string name="navidrome_accounts_source_badge">%1$s auf %2$s</string>
+</resources>

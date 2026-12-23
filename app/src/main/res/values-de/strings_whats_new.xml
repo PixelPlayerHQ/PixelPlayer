@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Was ist neu</string>
+    <string name="whats_new_notes_online">Die Hinweise zu dieser Version findest du in den Release Notes auf GitHub.</string>
+    <string name="whats_new_view_changelog">Vollständiges Changelog anzeigen</string>
+    <string name="whats_new_back">Zurück</string>
+    <string name="whats_new_close">Schließen</string>
+    <string name="smart_mix_home_subtitle">Sag uns, was du hören möchtest</string>
+</resources>

@@ -37,7 +37,7 @@
     <string name="dialog_palette_progress_format">%1$d di %2$d completati</string>
     <string name="dialog_palette_regenerate_failed">Impossibile rigenerare la palette per %1$s</string>
     <string name="dialog_palette_regenerated">Palette rigenerata per %1$s</string>
-    <string name="dialog_rebuild_database_message">Questo ricostruirà completamente la tua libreria musicale da zero. Tutti i testi importati, preferiti e metadati personalizzati andranno persi. Questa azione non può essere annullata.</string>
+    <string name="dialog_rebuild_database_message">Questa operazione ricostruirà i file locali da MediaStore e rimuoverà i testi importati locali, i preferiti e i metadati personalizzati per quei brani. I brani di Navidrome e Jellyfin vengono conservati. Questa azione non può essere annullata.</string>
     <string name="dialog_rebuild_database_title">Ricostruire database?</string>
     <string name="dialog_regenerate">Rigenera</string>
     <string name="dialog_regenerate_daily_mix_body">Questo scarterà il mix attuale e ne genererà uno nuovo basato sulle abitudini di ascolto recenti.</string>
@@ -73,7 +73,7 @@
     <string name="setcat_app_language_desc">Scegli la lingua usata nell\'interfaccia dell\'app.</string>
     <string name="setcat_app_language_label">Lingua app</string>
     <string name="setcat_app_navigation_section">Navigazione app</string>
-    <string name="setcat_app_theme_desc">Passa tra chiaro, scuro o segui l\'aspetto di sistema.</string>
+    <string name="setcat_app_theme_desc">Scegli tra tema chiaro, scuro o di sistema.</string>
     <string name="setcat_theme_preset_label">Preset tema</string>
     <string name="setcat_theme_preset_desc">Predefinito segue i colori del tuo sfondo. AMOLED usa superfici nero puro e resta sempre scuro.</string>
     <string name="setcat_theme_preset_default">Predefinito</string>
@@ -85,7 +85,7 @@
     <string name="setcat_group_local_albums_by_title_subtitle">Unisce i brani locali con lo stesso titolo dell\'album, anche se gli artisti dell\'album sono diversi. Può unire anche album non correlati con lo stesso titolo.</string>
     <string name="setcat_artists_title">Artisti</string>
     <string name="setcat_auto_hide_delay_desc">Tempo prima che i controlli si nascondano.</string>
-    <string name="setcat_auto_hide_delay_label">Ritardo auto-nascondi</string>
+    <string name="setcat_auto_hide_delay_label">Ritardo di scomparsa automatica</string>
     <string name="setcat_auto_rotate_patterns_subtitle">Cicla tra i pattern collage ogni volta che visiti Home.</string>
     <string name="setcat_auto_rotate_patterns_title">Rotazione automatica pattern</string>
     <string name="setcat_auto_scan_lrc_subtitle">Scansiona e assegna automaticamente file .lrc nella stessa cartella durante la sincronizzazione libreria.</string>
@@ -96,7 +96,7 @@
     <string name="setcat_auto_scan_lrc_title">Scansione automatica file .lrc</string>
     <string name="setcat_background_playback">Riproduzione in background</string>
     <string name="setcat_carousel_no_peek">Nessuna anteprima</string>
-    <string name="setcat_carousel_one_peek">Una anteprima</string>
+    <string name="setcat_carousel_one_peek">Un\'anteprima</string>
     <string name="setcat_carousel_style_desc">Scegli l\'aspetto per il carosello album.</string>
     <string name="setcat_carousel_style_label">Stile carosello</string>
     <string name="setcat_choose_song">Scegli brano</string>
@@ -113,7 +113,7 @@
     <string name="setcat_diagnostics">Diagnostica</string>
     <string name="setcat_excluded_directories_subtitle">Le cartelle qui verranno saltate durante la scansione della libreria.</string>
     <string name="setcat_excluded_directories_title">Directory escluse</string>
-    <string name="setcat_experimental_subtitle">Esperimenti caricamento PlayerUI e toggle.</string>
+    <string name="setcat_experimental_subtitle">Esperimenti e interruttori per il caricamento dell\'interfaccia del player.</string>
     <string name="setcat_experimental_title">Sperimentale</string>
     <string name="setcat_experiments">Esperimenti</string>
     <string name="setcat_export_backup_subtitle">%1$s Crea un file di backup .pxpl.</string>
@@ -127,13 +127,13 @@
     <string name="setcat_external_lyrics_subtitle">Consenti ricerche e recuperi manuali da lrclib.net quando i testi non sono disponibili in locale.</string>
     <string name="setcat_external_lyrics_title">Testi online da LRCLIB</string>
     <string name="setcat_filtering">Filtraggio</string>
-    <string name="setcat_folder_back_gesture_subtitle">Nella scheda Cartelle, il tasto indietro di sistema naviga lo stack cartelle prima di uscire dalla libreria.</string>
-    <string name="setcat_folder_back_gesture_title">Gesto indietro controlla cartelle</string>
+    <string name="setcat_folder_back_gesture_subtitle">Nella scheda Cartelle, il tasto indietro di sistema naviga lo stack delle cartelle prima di uscire dalla libreria.</string>
+    <string name="setcat_folder_back_gesture_title">Il gesto indietro controlla le cartelle</string>
     <string name="setcat_folders">Cartelle</string>
     <string name="setcat_force_daily_mix_subtitle">Ricrea immediatamente la playlist daily mix.</string>
     <string name="setcat_force_daily_mix_title">Forza rigenerazione Daily Mix</string>
     <string name="setcat_force_palette_empty">Nessun brano con copertina album trovato.</string>
-    <string name="setcat_force_palette_subtitle">Ricostruisci tutte le varianti palette in cache per ogni copertina album, oppure scegliene una da aggiornare.</string>
+    <string name="setcat_force_palette_subtitle">Ricostruisci tutte le varianti palette in cache per ogni copertina album, oppure scegline una da aggiornare.</string>
     <string name="setcat_force_palette_title">Forza rigenerazione palette album</string>
     <string name="setcat_force_stats_subtitle">Cancella cache e ricalcola le statistiche di riproduzione.</string>
     <string name="setcat_force_stats_title">Forza rigenerazione statistiche</string>
@@ -142,7 +142,7 @@
     <string name="setcat_gain_mode_label">Modalità gain</string>
     <string name="setcat_gain_mode_track">Traccia</string>
     <string name="setcat_global_theme">Tema globale</string>
-    <string name="setcat_haptic_feedback_subtitle">Abilita vibrazione di feedback in tutta l\'app.</string>
+    <string name="setcat_haptic_feedback_subtitle">Abilita il feedback aptico in tutta l\'app.</string>
     <string name="setcat_haptic_feedback_title">Feedback aptico</string>
     <string name="setcat_haptics">Feedback aptico</string>
     <string name="setcat_headphones">Cuffie</string>
@@ -208,7 +208,7 @@
     <string name="setcat_player_theme_dynamic">Dinamico sistema</string>
     <string name="setcat_player_theme_label">Tema player</string>
     <string name="setcat_queue_transitions">Coda e transizioni</string>
-    <string name="setcat_regenerate_all">Rigenera tutti</string>
+    <string name="setcat_regenerate_all">Rigenera tutte</string>
     <string name="setcat_regenerate_daily_mix_action">Rigenera Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Rigenera statistiche</string>
     <string name="setcat_regenerating">Rigenerazione…</string>
@@ -222,7 +222,7 @@
     <string name="setcat_lyrics_font_size_title">Dimensione testi</string>
     <string name="setcat_lyrics_font_size_subtitle">Dimensione del testo per testi sincronizzati e semplici</string>
     <string name="setcat_lyrics_font_size_value">%1$.0f sp</string>
-    <string name="setcat_lyrics_blur_requires_animated">Attiva Testi animati nelle impostazioni Sperimentale per usare questo effetto.</string>
+    <string name="setcat_lyrics_blur_requires_animated">Attiva Testi animati nelle impostazioni sperimentali per usare questo effetto.</string>
     <string name="setcat_reset_imported_lyrics_title">Reimposta testi importati</string>
     <string name="setcat_restore_backup_section">Ripristina backup</string>
     <string name="setcat_select_export">Seleziona ed esporta</string>
@@ -239,10 +239,10 @@
     <string name="setcat_show_scrollbar_subtitle">Mostra la barra di scorrimento laterale sulle liste di musica per uno scorrimento rapido</string>
     <string name="setcat_sync_full_rescan_label">Scansione completa in corso</string>
     <string name="setcat_sync_scanning">Sincronizzazione e scansione</string>
-    <string name="setcat_tap_bg_closes_subtitle">Tocca lo sfondo sfocato per chiudere il foglio del player.</string>
+    <string name="setcat_tap_bg_closes_subtitle">Tocca lo sfondo sfocato per chiudere il pannello del player.</string>
     <string name="setcat_mini_player_swipe_to_skip_title">Scorri per cambiare brano</string>
     <string name="setcat_mini_player_swipe_to_skip_subtitle">Scorri il mini player a sinistra per il brano successivo e a destra per quello precedente. Per chiuderlo, scorri invece verso il basso.</string>
-    <string name="setcat_tap_bg_closes_title">Tocca sfondo chiude player</string>
+    <string name="setcat_tap_bg_closes_title">Tocca lo sfondo per chiudere il player</string>
     <string name="setcat_test_setup_subtitle">Avvia la schermata di onboarding per i test.</string>
     <string name="setcat_test_setup_title">Flusso setup di test</string>
     <string name="setcat_theme_dark">Tema scuro</string>
@@ -326,7 +326,7 @@
     <string name="updates_action_switch">Come cambiare</string>
     <string name="updates_action_dismiss">Ignora</string>
     <string name="updates_switch_dialog_title">Reinstallazione necessaria</string>
-    <string name="updates_switch_dialog_body">Questo APK non può aggiornare l’app installata. Crea e verifica un backup prima di disinstallarla.</string>
+    <string name="updates_switch_dialog_body">Questo APK non può aggiornare l\'app installata. Salva un backup prima di cambiare build. Disinstalla solo dopo aver verificato il backup.</string>
     <string name="updates_switch_step_backup">1. Crea un backup e salva il file fuori dall\'app.</string>
     <string name="updates_switch_step_download">2. Scarica l\'APK %1$s.</string>
     <string name="updates_switch_action_backup">Crea backup</string>
@@ -364,4 +364,12 @@
     <string name="playback_speed_custom_supporting">Da %1$s× a %2$s×, fino a due decimali</string>
     <string name="playback_speed_custom_error">Inserisci una velocità da %1$s× a %2$s×</string>
     <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="setcat_min_tracks_per_artist">Brani minimi per artista</string>
+    <string name="setcat_system_font_title">Usa font di sistema</string>
+    <string name="setcat_system_font_subtitle">Usa il carattere predefinito di Android invece del font arrotondato di PixelPlayer.</string>
+    <string name="setcat_interface_scale_title">Dimensione interfaccia</string>
+    <string name="setcat_interface_scale_subtitle">Ridimensiona l\'interfaccia dell\'app senza modificare le impostazioni di visualizzazione di Android.</string>
+    <string name="setcat_interface_scale_percent">%1$d%%</string>
+    <string name="backup_warning_payload_too_large">Il payload è di %1$dMB, quindi la convalida dell\'anteprima è stata saltata per evitare di esaurire la memoria.</string>
+    <string name="backup_warning_legacy_schema">Questo è un backup legacy (v%1$d). Alcuni nuovi moduli potrebbero non essere disponibili.</string>
 </resources>

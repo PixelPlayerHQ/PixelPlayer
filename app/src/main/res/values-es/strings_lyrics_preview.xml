@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Vista previa</string>
+    <string name="settings_lyrics_preview_title">Vista previa en directo</string>
+    <string name="settings_lyrics_preview_subtitle">Mira cómo se ven las letras mientras las ajustas.</string>
+    <string name="settings_lyrics_preview_ambient_label">Siguiente línea</string>
+    <string name="settings_lyrics_preview_focused_label">Línea actual</string>
+    <string name="settings_lyrics_preview_ambient">Una línea tranquila esperando su momento</string>
+    <string name="settings_lyrics_preview_focused">Las palabras se iluminan con la música</string>
+</resources>

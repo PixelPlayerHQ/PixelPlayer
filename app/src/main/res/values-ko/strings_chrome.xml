@@ -25,4 +25,6 @@
     <string name="add_bookmark_saved_point">저장된 재생 지점</string>
     <string name="add_bookmark_use_lyric_line">가사 줄 사용</string>
     <string name="add_bookmark_default_name">북마크 @ %1$s</string>
+    <string name="song_info_open_source">출처 열기</string>
+    <string name="song_info_open_source_failed">이 링크를 열 수 있는 앱이 없습니다</string>
 </resources>

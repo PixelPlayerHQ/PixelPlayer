@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Angre</string>
+    <string name="eq_editor_reset_curve">Tilbakestill kurve</string>
+    <string name="eq_editor_reset_band">Tilbakestill til 0 dB</string>
+    <string name="eq_editor_compare">Hold for å sammenligne</string>
+    <string name="eq_editor_comparing">Original</string>
+    <string name="eq_editor_compare_state_original">Spiller uten effekter</string>
+    <string name="eq_editor_compare_state_adjusted">Spiller med effekter</string>
+    <string name="eq_preset_name_taken">Det finnes allerede en forhåndsinnstilling med dette navnet</string>
+</resources>

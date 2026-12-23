@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">콜라주 스타일</string>
+    <string name="collage_settings_styles_section">스타일</string>
+    <string name="collage_settings_styles_summary">나의 믹스 콜라주에서 도형의 배치 방식입니다.</string>
+    <string name="collage_settings_motion_section">움직임</string>
+    <string name="collage_settings_spacing_section">간격</string>
+    <string name="collage_settings_options_section">옵션</string>
+    <string name="collage_settings_classic_note">클래식은 고정된 자체 레이아웃을 유지하므로 간격은 도형 스타일에만 적용됩니다.</string>
+    <string name="collage_settings_note">도형은 서로 닿지 않으며, 도형을 탭하면 그 도형의 노래만 재생됩니다.</string>
+    <string name="collage_style_classic">클래식</string>
+    <string name="collage_style_cookie_garden">쿠키 가든</string>
+    <string name="collage_style_orbit">궤도</string>
+    <string name="collage_style_pyramid">피라미드</string>
+    <string name="collage_style_playground">놀이터</string>
+    <string name="collage_style_cascade">캐스케이드</string>
+    <string name="collage_style_gallery">갤러리</string>
+    <string name="collage_style_confetti">컨페티</string>
+    <string name="collage_style_shapeshift">셰이프시프트</string>
+    <string name="collage_style_flux">플럭스</string>
+    <string name="collage_style_seesaw">시소</string>
+    <string name="collage_motion_still">정지</string>
+    <string name="collage_motion_gentle">은은하게</string>
+    <string name="collage_motion_lively">생동감 있게</string>
+    <string name="collage_motion_summary">둥근 도형은 회전하고, 다른 도형은 흔들리거나 숨 쉬듯 커지거나 변형되며, Flux와 Seesaw는 움직일 때 그리드 크기를 조절합니다. 앱이 백그라운드에 있으면 일시 중지되고 시스템 애니메이션이 꺼져 있으면 정지 상태를 유지합니다.</string>
+    <string name="collage_spacing_snug">좁게</string>
+    <string name="collage_spacing_balanced">균형</string>
+    <string name="collage_spacing_airy">넓게</string>
+    <string name="collage_spacing_summary">도형 사이의 여백 정도입니다.</string>
+</resources>

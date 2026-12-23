@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Diese Datei enthält gespeicherte Lyrics, aber in einem Format, das PixelPlayer nicht lesen kann – sie wurden daher übersprungen.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Diese Datei enthält gespeicherte Lyrics, aber die Daten scheinen beschädigt zu sein – sie wurden daher übersprungen.</string>
+    <string name="lyrics_embedded_issue_title">Lyrics dieses Songs können nicht gelesen werden</string>
+    <string name="lyrics_embedded_issue_body_format">Diese Datei enthält gespeicherte Lyrics, aber in einem Format, das PixelPlayer nicht lesen kann (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Diese Datei enthält gespeicherte Lyrics, aber die Daten scheinen beschädigt zu sein und können nicht angezeigt werden.</string>
+    <string name="lyrics_embedded_issue_question">Möchtest du stattdessen die Lyrics dieses Songs online suchen?</string>
+    <string name="lyrics_embedded_issue_remember">Wir merken uns deine Wahl. Du kannst sie jederzeit in den Lyrics-Einstellungen ändern.</string>
+    <string name="lyrics_embedded_issue_use_online">Online-Lyrics verwenden</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Nur eingebettete behalten</string>
+    <string name="lyrics_embedded_issue_detail_tag">Tag: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Datei: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Beschädigte Daten</string>
+    <string name="settings_lyrics_embedded_fallback_title">Wenn eingebettete Lyrics nicht lesbar sind</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Was zu tun ist, wenn die gespeicherten Lyrics eines Songs ein Format haben, das PixelPlayer nicht lesen kann.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Nachfragen</string>
+    <string name="settings_lyrics_embedded_fallback_online">Online-Lyrics verwenden</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Nur eingebettete behalten</string>
+</resources>

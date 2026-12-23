@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Tema pemutar, sampul album, dan info file</string>
+    <string name="now_playing_settings_group_style">Gaya</string>
+    <string name="now_playing_settings_group_artwork">Sampul album &amp; info</string>
+    <string name="blur_settings_title">Pengaturan blur</string>
+    <string name="blur_settings_subtitle">Sesuaikan efek blur di seluruh aplikasi</string>
+    <string name="blur_settings_use_blur_effects">Gunakan efek blur</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Matikan untuk menghapus semua blur, termasuk blur lirik.</string>
+    <string name="blur_settings_player_expansion_title">Blur perluasan pemutar</string>
+    <string name="blur_settings_player_expansion_subtitle">Terapkan blur progresif pada konten aplikasi saat membuka pemutar.</string>
+    <string name="blur_settings_navigation_title">Blur navigasi</string>
+    <string name="blur_settings_navigation_subtitle">Blur layar di belakang saat Anda bernavigasi dan selama gerakan kembali. Jika dimatikan, lapisan gelap polos memisahkan layar.</string>
+    <string name="blur_settings_unsupported">Efek blur memerlukan Android 12 atau lebih baru. Di perangkat ini pengaturan tersebut tidak berpengaruh.</string>
+    <string name="navbar_style_settings_styles_section">Gaya</string>
+    <string name="navbar_style_settings_options_section">Opsi</string>
+    <string name="navbar_style_settings_default_description">Bilah mengambang dengan sudut membulat, berada di atas navigasi sistem</string>
+    <string name="navbar_style_settings_full_width_description">Bilah penuh selebar layar yang menempel di bagian bawah</string>
+    <string name="navbar_style_settings_corner_subtitle">Sesuaikan sudut bentuk navbar dengan sudut fisik perangkat Anda agar tampilan menyatu.</string>
+    <string name="navbar_style_settings_note">Pratinjau ditampilkan pada ukuran bilah sebenarnya, dengan warna Anda. Ketuk tabnya untuk melihat indikator terpilih, dan gunakan Terapkan untuk menyimpan yang Anda lihat.</string>
+    <string name="navbar_style_settings_apply">Terapkan</string>
+    <string name="navbar_style_settings_applied">Diterapkan</string>
+</resources>

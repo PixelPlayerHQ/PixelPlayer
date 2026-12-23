@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Kvalita streamování</string>
+    <string name="navidrome_streaming_search_subtitle">Překódování Navidrome / Subsonic na Wi-Fi, mobilních datech a při stahování</string>
+    <string name="navidrome_streaming_card_summary">Bez limitu: %1$s · S limitem: %2$s</string>
+    <string name="navidrome_streaming_note">Změny, včetně přepnutí sítě, platí od další skladby.</string>
+    <string name="navidrome_streaming_no_transcoding">Tento server nepřekódovává, takže skladby se vždy streamují jako původní soubory.</string>
+    <string name="navidrome_streaming_unmetered_section">Sítě bez datového limitu</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi a další sítě bez datového limitu</string>
+    <string name="navidrome_streaming_metered_section">Sítě s datovým limitem</string>
+    <string name="navidrome_streaming_metered_desc">Mobilní data, hotspoty a jakékoli sítě, které Android označí jako s datovým limitem.</string>
+    <string name="navidrome_streaming_download_section">Stažené soubory pro offline poslech</string>
+    <string name="navidrome_streaming_download_desc">Skladby, které si uložíte pro offline poslech</string>
+    <string name="navidrome_streaming_format_title">Formát</string>
+    <string name="navidrome_streaming_bitrate_title">Datový tok</string>
+    <string name="navidrome_streaming_bitrate_desc">Maximum, které server odešle; nižší hodnota šetří data</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">Původní</string>
+    <string name="navidrome_streaming_format_original_desc">Soubor tak, jak je uložen. Překódování nastavené pro PixelPlayer na serveru však stále platí.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Nejmenší soubory při dané kvalitě</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Funguje se všemi servery, které překódovávají</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Dobrá kvalita při středních datových tocích</string>
+    <string name="navidrome_streaming_format_unsupported">Tento server ho nenabízí</string>
+</resources>

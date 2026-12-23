@@ -89,11 +89,11 @@
     <string name="presentation_batch_g_artist_extract_from_title">Извлекать исполнителей из названия</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Определять feat., ft., with в названиях песен</string>
     <string name="presentation_batch_g_artist_group_by_album_artist">Группировать по исполнителю альбома</string>
-    <string name="presentation_batch_g_artist_group_by_album_artist_sub">Группировать вкладку «Исполнители» и альбомы по исполнителю альбома, чтобы приглашённые исполнители и сборники не засоряли список</string>
-    <string name="presentation_batch_g_artist_info_title">О поддержке нескольких исполнителей</string>
+    <string name="presentation_batch_g_artist_group_by_album_artist_sub">Группировать вкладку «Исполнители» и альбомы по исполнителю альбома, чтобы приглашённые исполнители и исполнители сборников не засоряли список</string>
+    <string name="presentation_batch_g_artist_info_title">О разборе нескольких исполнителей</string>
     <string name="presentation_batch_g_artist_item_char_delimiters">Символьные разделители</string>
     <string name="presentation_batch_g_artist_item_char_delimiters_current">Текущие: %1$s</string>
-    <string name="presentation_batch_g_artist_item_word_delimiters">Словесные разделители</string>
+    <string name="presentation_batch_g_artist_item_word_delimiters">Слова-разделители</string>
     <string name="presentation_batch_g_artist_rescan">Пересканировать</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Настройки исполнителей изменены. Пересканируйте медиатеку для применения изменений.</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Требуется повторное сканирование</string>
@@ -110,7 +110,7 @@
     <string name="presentation_batch_g_backup_device">Устройство</string>
     <string name="presentation_batch_g_backup_entries_will_replace">%1$d записей · Текущие данные будут заменены</string>
     <string name="presentation_batch_g_backup_modules_selected">Выбрано модулей: %1$d из %2$d</string>
-    <string name="presentation_batch_g_backup_restore_modules">Модули восстановления</string>
+    <string name="presentation_batch_g_backup_restore_modules">Восстановить модули</string>
     <string name="presentation_batch_g_backup_restore_selected">Восстановить выбранное</string>
     <string name="presentation_batch_g_backup_restoring">Восстановление</string>
     <string name="presentation_batch_g_backup_schema">Схема</string>
@@ -185,8 +185,8 @@
     <string name="presentation_batch_g_brick_high_score">РЕКОРД %1$d</string>
     <string name="presentation_batch_g_brick_level_complete">УРОВЕНЬ ПРОЙДЕН!</string>
     <string name="presentation_batch_g_brick_next_level">Следующий уровень</string>
-    <string name="presentation_batch_g_brick_play">Воспроизвести</string>
-    <string name="presentation_batch_g_brick_play_random">Случайная музыка</string>
+    <string name="presentation_batch_g_brick_play">Играть</string>
+    <string name="presentation_batch_g_brick_play_random">Воспроизвести случайную музыку</string>
     <string name="presentation_batch_g_brick_restart">Начать заново</string>
     <string name="presentation_batch_g_brick_score_line">Очки: %1$d</string>
     <string name="presentation_batch_g_brick_stat_lives">ЖИЗНИ</string>
@@ -205,11 +205,11 @@
     <string name="presentation_batch_g_changelog_sec_under_the_hood">Под капотом</string>
     <string name="presentation_batch_g_changelog_sec_whats_new">Что нового</string>
     <string name="presentation_batch_g_changelog_title">Список изменений</string>
-    <string name="presentation_batch_g_changelog_view_github">На GitHub</string>
+    <string name="presentation_batch_g_changelog_view_github">Открыть на GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">На основе истории</string>
-    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
-    <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
-    <string name="presentation_batch_g_daily_mix_see_all">Посмотреть весь Daily Mix</string>
+    <string name="presentation_batch_g_daily_mix_heading">ЕЖЕДНЕВНЫЙ МИКС</string>
+    <string name="presentation_batch_g_daily_mix_queue_name">Ежедневный микс</string>
+    <string name="presentation_batch_g_daily_mix_see_all">Посмотреть весь ежедневный микс</string>
     <string name="presentation_batch_g_device_info_title">Информация об устройстве</string>
     <string name="presentation_batch_g_device_key_android_version">Версия Android</string>
     <string name="presentation_batch_g_device_key_brand">Бренд</string>
@@ -230,7 +230,7 @@
     <string name="presentation_batch_g_file_explorer_cd_refresh">Обновить</string>
     <string name="presentation_batch_g_file_explorer_done">Готово</string>
     <string name="presentation_batch_g_file_explorer_empty_folders">Подпапок нет</string>
-    <string name="presentation_batch_g_file_explorer_hint">Все разрешено по умолчанию. Нажмите на папку, чтобы исключить её из сканирования.</string>
+    <string name="presentation_batch_g_file_explorer_hint">По умолчанию включено всё. Исключите папку, чтобы пропустить её, или откройте исключённую папку и включите вложенную папку, чтобы переопределить исключение.</string>
     <string name="presentation_batch_g_file_explorer_mode_folders">Папки</string>
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Все подпапки</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Собираем все папки с музыкой…</string>
@@ -267,9 +267,9 @@
     <string name="presentation_batch_g_presets_saved_title">Сохранённые пресеты</string>
     <string name="presentation_batch_g_recently_played_title">Недавно прослушанные</string>
     <string name="presentation_batch_g_selection_all">Все</string>
-    <string name="presentation_batch_g_selection_cd_like">Лайкнуть</string>
+    <string name="presentation_batch_g_selection_cd_like">Лайкнуть выбранные треки</string>
     <string name="presentation_batch_g_selection_cd_more">Дополнительные параметры</string>
-    <string name="presentation_batch_g_selection_cd_share">Поделиться</string>
+    <string name="presentation_batch_g_selection_cd_share">Поделиться выбранными треками</string>
     <string name="presentation_batch_g_selection_deselect">Снять выбор</string>
     <string name="presentation_batch_g_selection_n_songs">песен выбрано</string>
     <string name="presentation_batch_g_selection_one_song">песня выбрана</string>
@@ -282,7 +282,7 @@
     <string name="presentation_batch_g_sort_source">Источник</string>
     <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
     <string name="presentation_batch_g_stats_hero_per_day">%1$s / день</string>
-    <string name="presentation_batch_g_stats_section_heavy_rotation">На повторе</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">Самые прослушиваемые</string>
     <string name="presentation_batch_g_stats_heavy_rotation_subtitle">То, к чему вы возвращались чаще всего за этот период.</string>
     <string name="presentation_batch_g_stats_tab_tracks">Треки</string>
     <string name="presentation_batch_g_stats_tab_artists">Исполнители</string>
@@ -291,7 +291,7 @@
     <string name="presentation_batch_g_stats_top_pick">Фаворит</string>
     <string name="presentation_batch_g_stats_section_listening_variety">Разнообразие</string>
     <string name="presentation_batch_g_stats_habit_longest_streak">Самая длинная серия</string>
-    <string name="presentation_batch_g_stats_avg_plays_per_track">Среднее воспроизведений на трек</string>
+    <string name="presentation_batch_g_stats_avg_plays_per_track">Среднее число воспроизведений на трек</string>
     <string name="presentation_batch_g_stats_cd_refresh">Обновить статистику прослушивания</string>
     <string name="presentation_batch_g_stats_em_dash">—</string>
     <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Альбомы, к которым вы часто возвращаетесь, появятся здесь.</string>
@@ -509,4 +509,5 @@
         <item>События резервного копирования, восстановления и настройки больше не могут потеряться при повороте экрана.</item>
         <item>Весенняя уборка: удалён мёртвый код, выполнен переход с устаревших API и обновлены зависимости.</item>
     </string-array>
+    <string name="selection_select_between">Выбрать все треки между выбранными</string>
 </resources>

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Воспроизведение из</string>
+    <string name="player_playing_from_open_cd">Открыть %1$s</string>
+    <string name="player_output_chip_cd">Аудиовыход: %1$s. Сменить устройство вывода</string>
+    <string name="player_audio_quality_chip_cd">Качество звука: %1$s. Показать информацию о звуке</string>
+    <string name="audio_info_title">Информация о звуке</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res без потерь</string>
+    <string name="audio_quality_lossless">Без потерь</string>
+    <string name="audio_quality_lossy">С потерями</string>
+    <string name="audio_quality_unknown">Неизвестное качество</string>
+    <string name="audio_info_codec">Кодек</string>
+    <string name="audio_info_bitrate">Битрейт</string>
+    <string name="audio_info_sample_rate">Частота дискретизации</string>
+    <string name="audio_info_bit_depth">Разрядность</string>
+    <string name="audio_info_bit_depth_value">%1$d бит</string>
+    <string name="audio_info_channels">Каналы</string>
+    <string name="audio_info_channels_mono">Моно</string>
+    <string name="audio_info_channels_stereo">Стерео</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d канал</item>
+        <item quantity="few">%1$d канала</item>
+        <item quantity="many">%1$d каналов</item>
+        <item quantity="other">%1$d канала</item>
+    </plurals>
+    <string name="audio_info_file">Файл</string>
+    <string name="audio_info_unknown_value">Неизвестно</string>
+    <string name="audio_info_copy_path">Скопировать путь к файлу</string>
+    <string name="audio_info_path_copied">Путь к файлу скопирован</string>
+    <string name="player_cover_seek_back_cd">Перемотать назад на 10 секунд</string>
+    <string name="player_cover_seek_forward_cd">Перемотать вперёд на 10 секунд</string>
+    <string name="player_cover_seek_seconds">%1$d с</string>
+    <string name="now_playing_settings_group_controls">Управление</string>
+    <string name="setting_play_pause_shape_title">Форма кнопки воспроизведения</string>
+    <string name="setting_play_pause_shape_desc">Какой формы становится кнопка воспроизведения, пока играет музыка; при паузе она снова превращается в капсулу.</string>
+    <string name="setting_play_pause_shape_rounded_square">Скруглённый квадрат</string>
+    <string name="setting_play_pause_shape_cookie">Печенье</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Вращающееся печенье</string>
+    <string name="setting_player_buttons_title">Кнопки плеера</string>
+    <string name="setting_player_buttons_desc">Выберите кнопки под элементами управления воспроизведением и их порядок. Остальные находятся в меню ⋯.</string>
+    <string name="player_buttons_visible_title">В плеере</string>
+    <string name="player_buttons_hidden_title">В меню ⋯</string>
+    <string name="player_buttons_show_action">Показывать в плеере</string>
+    <string name="player_buttons_hide_action">Перенести в меню ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Сбросить кнопки</string>
+    <string name="player_buttons_reset_dialog_body">Вернуть стандартные кнопки и порядок по умолчанию?</string>
+    <string name="player_buttons_saving">Сохранение кнопок…</string>
+    <string name="setting_mini_player_progress_title">Прогресс мини-плеера</string>
+    <string name="setting_mini_player_progress_desc">Как мини-плеер показывает, какая часть трека уже проиграна.</string>
+    <string name="setting_mini_player_progress_ring">Кольцо</string>
+    <string name="setting_mini_player_progress_fill">Заливка</string>
+    <string name="setting_mini_player_progress_line">Линия</string>
+    <string name="setting_mini_player_progress_off">Выкл.</string>
+    <string name="setting_cover_double_tap_seek_title">Перемотка двойным нажатием по обложке</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Дважды нажмите на левую или правую часть обложки, чтобы перемотать на 10 секунд назад или вперёд.</string>
+</resources>

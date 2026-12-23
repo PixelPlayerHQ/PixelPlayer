@@ -5,5 +5,5 @@
     <string name="setcat_previous_button_restart_track">Перезапуск трека</string>
     <string name="setcat_previous_button_restart_track_description">Через несколько секунд после начала трека кнопка запускает его сначала. Нажмите ещё раз, чтобы перейти к предыдущему.</string>
     <string name="setcat_previous_button_previous_track">Предыдущий трек</string>
-    <string name="setcat_previous_button_previous_track_description">Кнопка всегда переключает на предыдущий трек, в каком бы месте текущего вы ни находились.</string>
+    <string name="setcat_previous_button_previous_track_description">Кнопка всегда переключает на предыдущий трек, в каком бы месте текущей песни вы ни находились.</string>
 </resources>

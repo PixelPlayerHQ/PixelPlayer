@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Servidores</string>
+    <string name="navidrome_accounts_add">Añadir servidor</string>
+    <string name="navidrome_accounts_add_cd">Añadir un servidor Navidrome o Subsonic</string>
+    <string name="navidrome_accounts_more_cd">Más opciones para %1$s</string>
+    <string name="navidrome_accounts_rename">Cambiar nombre</string>
+    <string name="navidrome_accounts_remove">Quitar</string>
+    <string name="navidrome_accounts_off">Desactivado. Sus canciones se ocultan hasta que lo vuelvas a activar.</string>
+    <string name="navidrome_accounts_syncing">Sincronizando…</string>
+    <string name="navidrome_accounts_syncing_percent">Sincronizando… %1$d%%</string>
+    <string name="navidrome_accounts_never_synced">Aún no sincronizado</string>
+    <string name="navidrome_accounts_rename_title">Cambiar nombre del servidor</string>
+    <string name="navidrome_accounts_rename_label">Nombre</string>
+    <string name="navidrome_accounts_rename_hint">Déjalo vacío para mostrar %1$s</string>
+    <string name="navidrome_accounts_save">Guardar</string>
+    <string name="navidrome_accounts_remove_title">¿Quitar %1$s?</string>
+    <string name="navidrome_accounts_remove_body">Sus canciones, listas, favoritas y letras salen de la app. No se cambia nada en el servidor y tus otros servidores se quedan como están.</string>
+    <string name="navidrome_accounts_source_badge">%1$s en %2$s</string>
+</resources>

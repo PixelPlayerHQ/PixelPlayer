@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Urungkan</string>
+    <string name="eq_editor_reset_curve">Setel ulang kurva</string>
+    <string name="eq_editor_reset_band">Setel ulang ke 0 dB</string>
+    <string name="eq_editor_compare">Tahan untuk membandingkan</string>
+    <string name="eq_editor_comparing">Asli</string>
+    <string name="eq_editor_compare_state_original">Memutar tanpa efek</string>
+    <string name="eq_editor_compare_state_adjusted">Memutar dengan efek</string>
+    <string name="eq_preset_name_taken">Preset dengan nama ini sudah ada</string>
+</resources>

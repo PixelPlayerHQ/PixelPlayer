@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Questo file contiene testi salvati al suo interno, ma in un formato che PixelPlayer non è in grado di leggere, quindi sono stati ignorati.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Questo file contiene testi salvati al suo interno, ma i dati sembrano danneggiati, quindi sono stati ignorati.</string>
+    <string name="lyrics_embedded_issue_title">Impossibile leggere il testo di questo brano</string>
+    <string name="lyrics_embedded_issue_body_format">Questo file contiene testi salvati al suo interno, ma in un formato che PixelPlayer non può leggere (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Questo file contiene testi salvati al suo interno, ma i dati sembrano danneggiati, quindi non possono essere mostrati.</string>
+    <string name="lyrics_embedded_issue_question">Preferisci cercare online il testo di questo brano?</string>
+    <string name="lyrics_embedded_issue_remember">Ricorderemo la tua scelta. Puoi cambiarla in qualsiasi momento nelle impostazioni Testi.</string>
+    <string name="lyrics_embedded_issue_use_online">Usa testi online</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Usa solo incorporati</string>
+    <string name="lyrics_embedded_issue_detail_tag">Tag: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">File: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Dati danneggiati</string>
+    <string name="settings_lyrics_embedded_fallback_title">Se i testi incorporati non sono leggibili</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Cosa fare se i testi salvati in un brano usano un formato che PixelPlayer non può leggere.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Chiedimi</string>
+    <string name="settings_lyrics_embedded_fallback_online">Usa testi online</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Usa solo incorporati</string>
+</resources>

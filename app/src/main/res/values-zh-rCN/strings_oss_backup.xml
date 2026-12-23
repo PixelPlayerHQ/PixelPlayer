@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">导出专辑封面</string>
+    <string name="edit_song_cover_art_exported">专辑封面已导出</string>
+    <string name="edit_song_cover_art_export_failed">无法导出专辑封面</string>
+    <string name="edit_song_no_cover_art_to_export">没有可导出的专辑封面</string>
+    <string name="oss_playlist_custom_color">自定义颜色</string>
+    <string name="oss_playlist_custom_color_hue">色相</string>
+    <string name="oss_playlist_custom_color_saturation">饱和度</string>
+    <string name="oss_playlist_custom_color_brightness">亮度</string>
+    <string name="oss_playlist_custom_color_hex">十六进制</string>
+    <string name="cd_about_export_icon">导出 Material 3 应用图标</string>
+    <string name="about_icon_export_title">Material 3 图标</string>
+    <string name="about_icon_export_subtitle">导出与当前主题相匹配的高分辨率图标。</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">方形</string>
+    <string name="about_icon_export_shape_rounded">圆角</string>
+    <string name="about_icon_export_shape_circle">圆形</string>
+    <string name="about_icon_export_palette_primary_container">主容器色</string>
+    <string name="about_icon_export_palette_primary">主色</string>
+    <string name="about_icon_export_palette_secondary">辅助色</string>
+    <string name="about_icon_export_palette_tertiary">第三色</string>
+    <string name="about_icon_export_palette_surface">单色表面</string>
+    <string name="about_icon_export_action">导出</string>
+    <string name="cd_about_icon_export_save_as">将图标另存为…</string>
+    <string name="cd_about_icon_export_share">分享图标</string>
+    <string name="cd_about_icon_export_preview">Material 3 应用图标预览</string>
+    <string name="about_icon_export_share_chooser">分享 Material 3 图标</string>
+    <string name="toast_about_icon_exported_gallery">图标已保存到 Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">图标已导出</string>
+    <string name="toast_about_icon_export_failed">无法导出图标</string>
+</resources>

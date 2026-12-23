@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">고급 오디오</string>
+    <string name="advanced_audio_entry_subtitle">파라메트릭 EQ, 헤드폰 보정, 크로스피드, 나이트 모드</string>
+    <string name="headphone_correction_title">헤드폰 보정</string>
+    <string name="headphone_correction_subtitle">AutoEq 프로필로 헤드폰을 중립적인 레퍼런스에 맞게 조정합니다</string>
+    <string name="headphone_correction_none">선택한 헤드폰 없음</string>
+    <string name="headphone_correction_pick_hint">아래에서 헤드폰을 검색하고 탭하여 해당 보정을 적용하세요.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="other">프리앰프 %1$s · 필터 %2$d개</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">헤드폰 보정 사용</string>
+    <string name="headphone_correction_on">보정 켜짐</string>
+    <string name="headphone_correction_off">보정 꺼짐</string>
+    <string name="headphone_correction_search_hint">헤드폰 검색</string>
+    <string name="headphone_correction_clear_search_cd">검색 지우기</string>
+    <string name="headphone_correction_recommended">추천</string>
+    <string name="headphone_correction_selected_cd">선택됨</string>
+    <string name="headphone_correction_no_results">“%1$s”와 일치하는 헤드폰이 없습니다</string>
+    <string name="headphone_correction_load_failed">헤드폰 목록을 불러올 수 없습니다</string>
+    <string name="headphone_correction_attribution">보정 프로필 출처: Jaakko Pasanen의 AutoEq(MIT 라이선스), 측정: oratory1990, crinacle, Rtings 외. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">파라메트릭 EQ</string>
+    <string name="parametric_eq_subtitle">그래픽 이퀄라이저 위에 적용하는 나만의 필터</string>
+    <string name="parametric_eq_preamp">프리앰프</string>
+    <string name="parametric_eq_add_filter">필터 추가</string>
+    <string name="parametric_eq_reset">초기화</string>
+    <string name="parametric_eq_empty">아직 필터가 없습니다. 필터를 추가하여 주파수 대역을 조정하세요.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">필터 %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">필터 삭제</string>
+    <string name="parametric_eq_done">완료</string>
+    <string name="parametric_eq_type_peaking">피크</string>
+    <string name="parametric_eq_type_low_shelf">로우 셸프</string>
+    <string name="parametric_eq_type_high_shelf">하이 셸프</string>
+    <string name="parametric_eq_frequency">주파수</string>
+    <string name="parametric_eq_gain">게인</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">파라메트릭 EQ 응답 곡선</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">크로스피드</string>
+    <string name="crossfeed_subtitle">각 채널의 소리를 반대쪽 귀에도 일부 섞어 방 안의 스피커처럼 들리게 합니다. 헤드폰에서 한쪽으로 치우친 스테레오를 완화합니다.</string>
+    <string name="crossfeed_level_light">약하게</string>
+    <string name="crossfeed_level_medium">중간</string>
+    <string name="crossfeed_level_strong">강하게</string>
+    <string name="night_mode_title">나이트 모드</string>
+    <string name="night_mode_subtitle">큰 소리와 작은 소리의 차이를 고르게 하여, 볼륨을 계속 조절하지 않고도 낮은 음량으로 들을 수 있습니다</string>
+    <string name="night_mode_light">약하게</string>
+    <string name="night_mode_medium">중간</string>
+    <string name="night_mode_strong">강하게</string>
+</resources>

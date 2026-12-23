@@ -67,14 +67,14 @@
         <item quantity="other">%d titres</item>
     </plurals>
     <plurals name="delete_playlists_confirmation_title">
-        <item quantity="one">Supprimer %d liste de lecture ?</item>
-        <item quantity="many">Supprimer %d listes de lecture ?</item>
-        <item quantity="other">Supprimer %d listes de lecture ?</item>
+        <item quantity="one">Supprimer %d playlist ?</item>
+        <item quantity="many">Supprimer %d playlists ?</item>
+        <item quantity="other">Supprimer %d playlists ?</item>
     </plurals>
     <plurals name="delete_playlists_confirmation_body">
-        <item quantity="one">Êtes-vous sûr de vouloir supprimer %d liste de lecture ?</item>
-        <item quantity="many">Êtes-vous sûr de vouloir supprimer %d listes de lecture ?</item>
-        <item quantity="other">Êtes-vous sûr de vouloir supprimer %d listes de lecture ?</item>
+        <item quantity="one">Êtes-vous sûr de vouloir supprimer %d playlist ?</item>
+        <item quantity="many">Êtes-vous sûr de vouloir supprimer %d playlists ?</item>
+        <item quantity="other">Êtes-vous sûr de vouloir supprimer %d playlists ?</item>
     </plurals>
     <plurals name="song_count">
         <item quantity="one">%d chanson</item>
@@ -95,5 +95,10 @@
         <item quantity="one">Il y a %d jour</item>
         <item quantity="many">Il y a %d jours</item>
         <item quantity="other">Il y a %d jours</item>
+    </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="one">%1$d entrée</item>
+        <item quantity="many">%1$d entrées</item>
+        <item quantity="other">%1$d entrées</item>
     </plurals>
 </resources>

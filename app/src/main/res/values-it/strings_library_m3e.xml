@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">Altre opzioni di riproduzione</string>
+    <string name="library_m3e_playlist_actions">Azioni playlist</string>
+    <string name="library_m3e_close_playlist_actions">Chiudi azioni playlist</string>
+    <string name="library_m3e_new_playlist">Nuova playlist</string>
+    <string name="library_m3e_smart_mix">Mix intelligente</string>
+    <string name="library_m3e_import_m3u">Importa M3U</string>
+    <string name="library_m3e_export_all">Esporta tutto</string>
+    <string name="library_m3e_jump_back_in">Riprendi l\'ascolto</string>
+    <string name="library_m3e_continue_listening">Continua l\'ascolto</string>
+    <string name="library_m3e_track_of">Traccia %1$d di %2$d</string>
+    <string name="library_m3e_time_left">%1$s rimanenti</string>
+    <string name="library_m3e_resume">Riprendi</string>
+    <string name="library_m3e_album_kind">Album</string>
+    <string name="library_m3e_playlist_kind">Playlist</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="one">Scansione di %d file</item>
+        <item quantity="many">Scansione di %d file</item>
+        <item quantity="other">Scansione di %d file</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Libreria aggiornata</string>
+    <string name="library_m3e_scan_library">Scansiona libreria</string>
+    <string name="library_m3e_search_empty_title">Nessun risultato</string>
+    <string name="library_m3e_queue_empty_title">La coda è vuota</string>
+    <string name="library_m3e_queue_empty_body">Riproduci un brano, un album o una playlist e comparirà qui.</string>
+    <string name="library_m3e_now_playing">In riproduzione</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Denne filen har sangtekster lagret i seg, men i et format som PixelPlayer ikke kan lese, så de ble hoppet over.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Denne filen har sangtekster lagret i seg, men dataene ser skadet ut, så de ble hoppet over.</string>
+    <string name="lyrics_embedded_issue_title">Kan ikke lese sangtekstene til denne sangen</string>
+    <string name="lyrics_embedded_issue_body_format">Denne filen har sangtekster lagret i seg, men i et format som PixelPlayer ikke kan lese (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Denne filen har sangtekster lagret i seg, men dataene ser skadet ut, så de kan ikke vises.</string>
+    <string name="lyrics_embedded_issue_question">Vil du heller lete etter sangtekstene til denne sangen på nettet?</string>
+    <string name="lyrics_embedded_issue_remember">Vi husker valget ditt. Du kan endre det når som helst i innstillingene for sangtekster.</string>
+    <string name="lyrics_embedded_issue_use_online">Bruk sangtekster fra nettet</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Behold bare innebygde</string>
+    <string name="lyrics_embedded_issue_detail_tag">Tagg: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Fil: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Skadde data</string>
+    <string name="settings_lyrics_embedded_fallback_title">Når innebygde sangtekster ikke kan leses</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Hva som skal skje når en sangs lagrede sangtekster bruker et format PixelPlayer ikke kan lese.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Spør meg</string>
+    <string name="settings_lyrics_embedded_fallback_online">Bruk sangtekster fra nettet</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Behold bare innebygde</string>
+</resources>

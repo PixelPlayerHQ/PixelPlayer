@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mix_title">Smart Mix</string>
+    <string name="mix_title">Akıllı Miks</string>
     <string name="mix_tune_today">Bugünün miksini ayarla</string>
     <string name="mix_daily_subtitle">Bugün kullanmadan önce değişikliği önizleyin</string>
     <string name="mix_library_subtitle">Müzik kitaplığınızdan bir miks oluşturun</string>
@@ -39,4 +39,22 @@
         <item quantity="one">%1$d eşleşen şarkı · %2$d dk</item>
         <item quantity="other">%1$d eşleşen şarkı · %2$d dk</item>
     </plurals>
+    <string name="mix_moment_morning">Neşeli sabah</string>
+    <string name="mix_moment_study">Çalışmak için müzik</string>
+    <string name="mix_moment_workout">Antrenman</string>
+    <string name="mix_moment_feel_good">İyi hissettiren</string>
+    <string name="mix_moment_chill_evening">Sakin akşam</string>
+    <string name="mix_moment_late_night">Huzurlu gece</string>
+    <string name="mix_moment_party">Parti</string>
+    <string name="mix_suggest_decade_genre">%1$s %2$s</string>
+    <string-array name="mix_decades">
+        <item>50\'ler</item>
+        <item>60\'ler</item>
+        <item>70\'ler</item>
+        <item>80\'ler</item>
+        <item>90\'lar</item>
+        <item>2000\'ler</item>
+        <item>2010\'lar</item>
+        <item>2020\'ler</item>
+    </string-array>
 </resources>

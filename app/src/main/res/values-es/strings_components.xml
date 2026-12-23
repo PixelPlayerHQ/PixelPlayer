@@ -36,7 +36,7 @@
     <string name="cd_file_icon">Archivo</string>
     <string name="cd_genre_icon">Género</string>
     <string name="cd_info_icon">Información</string>
-    <string name="cd_like_all">Me gusta a todas</string>
+    <string name="cd_like_all">Dar me gusta a todas</string>
     <string name="cd_lyrics_align_center">Alinear letras al centro</string>
     <string name="cd_lyrics_align_left">Alinear letras a la izquierda</string>
     <string name="cd_lyrics_align_right">Alinear letras a la derecha</string>
@@ -51,8 +51,8 @@
     <string name="cd_provider_icon">Proveedor</string>
     <string name="cd_remove_from_favorites">Quitar de favoritos</string>
     <string name="cd_repeat">Repetir</string>
-    <string name="cd_replaygain_album">ReplayGain álbum</string>
-    <string name="cd_replaygain_track">ReplayGain pista</string>
+    <string name="cd_replaygain_album">ReplayGain de álbum</string>
+    <string name="cd_replaygain_track">ReplayGain de pista</string>
     <string name="cd_reset">Restablecer</string>
     <string name="cd_search_lyrics_lrclib">Buscar letras en lrclib.net</string>
     <string name="cd_share_all">Compartir todo</string>
@@ -142,7 +142,7 @@
     <string name="song_info_ringtone_missing_file">No se pudo preparar este archivo de audio para tono de llamada.</string>
     <string name="song_info_ringtone_permission_missing">No se habilitó Modificar ajustes del sistema.</string>
     <string name="song_info_set_as_short">Establecer como</string>
-    <string name="song_info_share_chooser_title">Compartir archivo de canción por</string>
+    <string name="song_info_share_chooser_title">Compartir archivo de canción mediante</string>
     <string name="song_info_tab_details">Detalles</string>
     <string name="song_info_tab_info_badge">INFORMACIÓN</string>
     <string name="song_info_tab_options">Opciones</string>

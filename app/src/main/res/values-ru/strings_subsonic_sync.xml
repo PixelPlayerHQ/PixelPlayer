@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Плейлист Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Сохраняется на вашем сервере, поэтому будет виден и в других приложениях.</string>
+    <string name="subsonic_playlist_read_only">Этот плейлист на сервере доступен только для чтения, поэтому изменить его здесь нельзя.</string>
+    <string name="subsonic_playlist_delete_confirm_body">«%1$s» также будет удалён с вашего сервера Navidrome / Subsonic.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d трек отсутствует на вашем сервере, поэтому не был добавлен.</item>
+        <item quantity="few">%d трека отсутствуют на вашем сервере, поэтому не были добавлены.</item>
+        <item quantity="many">%d треков отсутствуют на вашем сервере, поэтому не были добавлены.</item>
+        <item quantity="other">%d трека отсутствует на вашем сервере, поэтому не был добавлен.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Сохранить очередь на сервере</string>
+    <string name="subsonic_play_queue_sync_subtitle">Если в очереди только песни с вашего сервера, сохраните её на сервере, чтобы продолжить на другом устройстве.</string>
+    <string name="subsonic_play_queue_continue">Продолжить с сервера</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">На вашем сервере нет сохранённой очереди.</string>
+    <string name="subsonic_play_queue_load_failed">Не удалось загрузить очередь с вашего сервера. Проверьте подключение и попробуйте ещё раз.</string>
+</resources>

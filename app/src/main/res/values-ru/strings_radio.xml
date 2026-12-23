@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">Радио</string>
+    <string name="radio_subtitle">Станции в прямом эфире со всего мира</string>
+    <string name="radio_back">Назад</string>
+    <string name="radio_live">В ЭФИРЕ</string>
+    <string name="radio_now_playing">Сейчас играет</string>
+    <string name="radio_action_play">Воспроизвести</string>
+    <string name="radio_action_details">О станции</string>
+    <string name="radio_action_favorite">Добавить в избранные станции</string>
+    <string name="radio_action_unfavorite">Удалить из избранных станций</string>
+    <string name="radio_action_homepage">Открыть сайт станции</string>
+    <string name="radio_section_favorites">Избранные станции</string>
+    <string name="radio_section_recent">Недавно прослушанные</string>
+    <string name="radio_section_genres">Жанры</string>
+    <string name="radio_section_country">Популярное в %1$s</string>
+    <string name="radio_section_trending">Сейчас в тренде</string>
+    <string name="radio_section_top">Самые прослушиваемые</string>
+    <string name="radio_show_more">Показать больше</string>
+    <string name="radio_show_less">Показать меньше</string>
+    <string name="radio_search_hint">Поиск станций</string>
+    <string name="radio_clear_search">Очистить поиск</string>
+    <string name="radio_search_min_length">Введите хотя бы 2 буквы для поиска станций.</string>
+    <string name="radio_no_results">По вашему запросу станций не найдено.</string>
+    <string name="radio_no_stations">Здесь пока нет станций.</string>
+    <string name="radio_error_loading">Не удалось подключиться к каталогу радио. Проверьте подключение.</string>
+    <string name="radio_retry">Повторить</string>
+    <string name="radio_choose_country">Выберите страну</string>
+    <string name="radio_search_countries">Поиск стран</string>
+    <plurals name="radio_station_count">
+        <item quantity="one">%1$d станция</item>
+        <item quantity="few">%1$d станции</item>
+        <item quantity="many">%1$d станций</item>
+        <item quantity="other">%1$d станции</item>
+    </plurals>
+    <string name="radio_detail_country">Страна</string>
+    <string name="radio_detail_language">Язык</string>
+    <string name="radio_detail_format">Поток</string>
+    <string name="radio_detail_votes">Голоса</string>
+    <string name="radio_detail_listeners">Прослушиваний сегодня</string>
+    <string name="radio_attribution">Каталог станций от Radio Browser (radio-browser.info) — бесплатного проекта сообщества.</string>
+</resources>

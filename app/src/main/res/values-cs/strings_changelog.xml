@@ -32,7 +32,7 @@
     <string-array name="presentation_batch_g_changelog_050_improvements">
         <item>Přepracovaná struktura nastavení</item>
         <item>Animace fronty a přehrávače</item>
-        <item>Profily Baseline Profile a vyšší výkon</item>
+        <item>Baseline profily a vyšší výkon</item>
         <item>Lepší práce s texty skladeb včetně posunu časování</item>
     </string-array>
 
@@ -127,8 +127,8 @@
     <string-array name="presentation_batch_g_changelog_070_added">
         <item>Místní přenos cloudového zvuku teď vyžaduje jedinečný token pro každou relaci.</item>
         <item>Při obnovení zálohy se přeskočí klíče předvoleb, které spravují samostatné moduly.</item>
-        <item>Přísnější protokolování v produkční verzi brání tomu, aby hlavičky požadavků HTTP a nezpracované protokoly Androidu obešly filtr Timberu.</item>
-        <item>Přibylo také ukládání chytrých playlistů, hledání duplicit, nastavení rychlosti přehrávání, srozumitelnější chybové zprávy a lepší přístupnost.</item>
+        <item>Přísnější protokolování v produkční verzi brání tomu, aby hlavičky požadavků HTTP a surové logy Androidu obešly filtr Timberu.</item>
+        <item>Přibylo také ukládání chytrých playlistů, hledání duplicit, nastavení rychlosti přehrávání, srozumitelnější zprávy o chybách při přehrávání a synchronizaci a lepší přístupnost.</item>
     </string-array>
 
     <string-array name="presentation_batch_g_changelog_v020_whats_new">

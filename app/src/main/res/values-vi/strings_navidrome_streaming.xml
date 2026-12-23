@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Chất lượng phát trực tuyến</string>
+    <string name="navidrome_streaming_search_subtitle">Chuyển mã Navidrome / Subsonic trên Wi-Fi, dữ liệu di động và cho tải xuống</string>
+    <string name="navidrome_streaming_card_summary">Không tính lưu lượng: %1$s · Tính lưu lượng: %2$s</string>
+    <string name="navidrome_streaming_note">Các thay đổi, kể cả khi chuyển mạng, sẽ có hiệu lực từ bài hát tiếp theo.</string>
+    <string name="navidrome_streaming_no_transcoding">Máy chủ này không chuyển mã, nên bài hát luôn được phát trực tiếp dưới dạng tệp gốc.</string>
+    <string name="navidrome_streaming_unmetered_section">Mạng không tính lưu lượng</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi và các mạng khác không giới hạn dữ liệu</string>
+    <string name="navidrome_streaming_metered_section">Mạng tính lưu lượng</string>
+    <string name="navidrome_streaming_metered_desc">Dữ liệu di động, điểm phát sóng và mọi mạng mà Android đánh dấu là tính lưu lượng</string>
+    <string name="navidrome_streaming_download_section">Tải xuống ngoại tuyến</string>
+    <string name="navidrome_streaming_download_desc">Bài hát bạn lưu để nghe ngoại tuyến</string>
+    <string name="navidrome_streaming_format_title">Định dạng</string>
+    <string name="navidrome_streaming_bitrate_title">Tốc độ bit</string>
+    <string name="navidrome_streaming_bitrate_desc">Mức tối đa máy chủ gửi; thấp hơn sẽ tiết kiệm dữ liệu</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">Bản gốc</string>
+    <string name="navidrome_streaming_format_original_desc">Tệp như được lưu trữ. Việc chuyển mã được thiết lập cho PixelPlayer trên máy chủ vẫn được áp dụng.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Nhỏ nhất ở cùng mức chất lượng</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Hoạt động với mọi máy chủ có chuyển mã</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">Chất lượng tốt ở tốc độ bit trung bình</string>
+    <string name="navidrome_streaming_format_unsupported">Máy chủ này không cung cấp định dạng này</string>
+</resources>

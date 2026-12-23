@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Riproduzione da</string>
+    <string name="player_playing_from_open_cd">Apri %1$s</string>
+    <string name="player_output_chip_cd">Uscita audio: %1$s. Cambia uscita</string>
+    <string name="player_audio_quality_chip_cd">Qualità audio %1$s. Mostra info audio</string>
+    <string name="audio_info_title">Info audio</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res Lossless</string>
+    <string name="audio_quality_lossless">Lossless</string>
+    <string name="audio_quality_lossy">Lossy</string>
+    <string name="audio_quality_unknown">Qualità sconosciuta</string>
+    <string name="audio_info_codec">Codec</string>
+    <string name="audio_info_bitrate">Bitrate</string>
+    <string name="audio_info_sample_rate">Frequenza di campionamento</string>
+    <string name="audio_info_bit_depth">Profondità di bit</string>
+    <string name="audio_info_bit_depth_value">%1$d bit</string>
+    <string name="audio_info_channels">Canali</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d canale</item>
+        <item quantity="many">%1$d canali</item>
+        <item quantity="other">%1$d canali</item>
+    </plurals>
+    <string name="audio_info_file">File</string>
+    <string name="audio_info_unknown_value">Sconosciuto</string>
+    <string name="audio_info_copy_path">Copia percorso file</string>
+    <string name="audio_info_path_copied">Percorso file copiato</string>
+    <string name="player_cover_seek_back_cd">Torna indietro di 10 secondi</string>
+    <string name="player_cover_seek_forward_cd">Vai avanti di 10 secondi</string>
+    <string name="player_cover_seek_seconds">%1$d s</string>
+    <string name="now_playing_settings_group_controls">Controlli</string>
+    <string name="setting_play_pause_shape_title">Forma del pulsante play</string>
+    <string name="setting_play_pause_shape_desc">Forma che assume il pulsante play durante la riproduzione; torna a forma di pillola quando è in pausa.</string>
+    <string name="setting_play_pause_shape_rounded_square">Quadrato arrotondato</string>
+    <string name="setting_play_pause_shape_cookie">Cookie</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Cookie rotante</string>
+    <string name="setting_player_buttons_title">Pulsanti del lettore</string>
+    <string name="setting_player_buttons_desc">Scegli i pulsanti sotto i controlli di riproduzione e il loro ordine. Gli altri sono nel menu ⋯.</string>
+    <string name="player_buttons_visible_title">Nel lettore</string>
+    <string name="player_buttons_hidden_title">Nel menu ⋯</string>
+    <string name="player_buttons_show_action">Mostra nel lettore</string>
+    <string name="player_buttons_hide_action">Sposta nel menu ⋯</string>
+    <string name="player_buttons_reset_dialog_title">Reimposta pulsanti</string>
+    <string name="player_buttons_reset_dialog_body">Tornare ai pulsanti e all\'ordine predefiniti?</string>
+    <string name="player_buttons_saving">Salvataggio pulsanti…</string>
+    <string name="setting_mini_player_progress_title">Avanzamento mini lettore</string>
+    <string name="setting_mini_player_progress_desc">Come il mini lettore mostra quanto è avanzato il brano.</string>
+    <string name="setting_mini_player_progress_ring">Anello</string>
+    <string name="setting_mini_player_progress_fill">Riempimento</string>
+    <string name="setting_mini_player_progress_line">Linea</string>
+    <string name="setting_mini_player_progress_off">Off</string>
+    <string name="setting_cover_double_tap_seek_title">Doppio tocco sulla copertina per spostarsi</string>
+    <string name="setting_cover_double_tap_seek_subtitle">Tocca due volte il lato sinistro o destro della copertina per tornare indietro o andare avanti di 10 secondi.</string>
+</resources>

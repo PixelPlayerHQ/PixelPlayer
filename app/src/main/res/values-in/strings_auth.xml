@@ -7,7 +7,7 @@
     <string name="auth_connection_details_subtitle">Masukkan URL server dan kredensial akun Anda.</string>
     <string name="auth_hide_password">Sembunyikan kata sandi</string>
     <string name="auth_jellyfin_connection_subtitle">Masukkan URL server Jellyfin dan kredensial akun Anda.</string>
-    <string name="auth_jellyfin_footer">Terhubung ke server Jellyfin untuk mengalirkan pustaka musik Anda</string>
+    <string name="auth_jellyfin_footer">Terhubung ke server Jellyfin untuk streaming pustaka musik Anda</string>
     <string name="auth_jellyfin_info_card">Terhubung ke server Jellyfin. HTTP dan HTTPS didukung untuk akses jaringan lokal.</string>
     <string name="auth_jellyfin_password_hint">Kata sandi akun Jellyfin Anda.</string>
     <string name="auth_jellyfin_server_url_hint">URL lengkap termasuk port. Alamat lokal, Tailscale, .local, dan .lan dapat menggunakan HTTP.</string>
@@ -16,7 +16,7 @@
     <string name="auth_jellyfin_username_hint">Nama pengguna akun Jellyfin Anda.</string>
     <string name="auth_local_network_permission_denied">Izinkan akses ke perangkat di sekitar untuk terhubung ke server di jaringan lokal Anda.</string>
     <string name="auth_navidrome_footer">Kompatibel dengan Navidrome, Gonic, Airsonic, dan server lain yang kompatibel dengan Subsonic</string>
-    <string name="auth_navidrome_info_card">Mendukung Navidrome, Airsonic, Gonic, Ampache, dan server lain yang kompatibel dengan API Subsonic.</string>
+    <string name="auth_navidrome_info_card">Berfungsi dengan Navidrome, gonic, LMS, Nextcloud Music, Airsonic, dan server lain yang kompatibel dengan API Subsonic. PixelPlayer mendeteksi apa yang didukung server Anda dan menggunakannya.</string>
     <string name="auth_navidrome_password_hint">Kata sandi aplikasi juga berfungsi jika server Anda mendukungnya.</string>
     <string name="auth_navidrome_server_url_hint">Gunakan URL server lengkap, termasuk http:// untuk server lokal atau https:// untuk server jarak jauh.</string>
     <string name="auth_navidrome_subtitle">Hubungkan ke server musik mandiri Anda</string>

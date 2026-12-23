@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_playlist_create_title">Jellyfin 歌单</string>
+    <string name="jellyfin_playlist_create_subtitle">保存到你的 Jellyfin 服务器，因此也会显示在你的其他应用中。</string>
+    <string name="jellyfin_playlist_delete_confirm_body">“%1$s”也将从你的 Jellyfin 服务器中删除。</string>
+</resources>

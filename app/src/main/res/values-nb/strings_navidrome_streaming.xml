@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">Strømmekvalitet</string>
+    <string name="navidrome_streaming_search_subtitle">Navidrome / Subsonic-transkoding på Wi-Fi, mobilnett og for nedlastinger</string>
+    <string name="navidrome_streaming_card_summary">Uten datagrense: %1$s · Med datagrense: %2$s</string>
+    <string name="navidrome_streaming_note">Endringer, også ved bytte av nettverk, gjelder fra neste sang.</string>
+    <string name="navidrome_streaming_no_transcoding">Denne serveren transkoder ikke, så sanger strømmes alltid som originalfilene.</string>
+    <string name="navidrome_streaming_unmetered_section">Nettverk uten datagrense</string>
+    <string name="navidrome_streaming_unmetered_desc">Wi-Fi og andre nettverk uten datagrense</string>
+    <string name="navidrome_streaming_metered_section">Nettverk med datagrense</string>
+    <string name="navidrome_streaming_metered_desc">Mobildata, hotspotter og alle nettverk Android merker som med datagrense</string>
+    <string name="navidrome_streaming_download_section">Nedlastinger for offline bruk</string>
+    <string name="navidrome_streaming_download_desc">Sanger du lagrer for å høre på uten nett.</string>
+    <string name="navidrome_streaming_format_title">Format</string>
+    <string name="navidrome_streaming_bitrate_title">Bitrate</string>
+    <string name="navidrome_streaming_bitrate_desc">Det høyeste serveren sender; lavere sparer data.</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">Original</string>
+    <string name="navidrome_streaming_format_original_desc">Filen slik den er lagret. Transkoding som er satt opp for PixelPlayer på serveren, gjelder fortsatt.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">Minste størrelse ved en gitt kvalitet</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">Fungerer med alle servere som transkoder</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">God kvalitet ved middels bitrat</string>
+    <string name="navidrome_streaming_format_unsupported">Denne serveren tilbyr det ikke</string>
+</resources>

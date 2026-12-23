@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Şarkıya dokunma</string>
+    <string name="setcat_song_tap_action_description">Başka bir şarkı çalarken veya duraklatılmışken listede bir şarkıya dokunulduğunda ne olacağını belirler.</string>
+    <string name="setcat_song_tap_action_play_now">Şimdi oynat</string>
+    <string name="setcat_song_tap_action_play_now_description">Kuyruğun yerine geçer ve şarkıyı hemen oynatır.</string>
+    <string name="setcat_song_tap_action_ask">Bana sor</string>
+    <string name="setcat_song_tap_action_ask_description">Bir şarkıya her dokunduğunuzda üç seçeneği gösterir.</string>
+    <string name="mix_exclude_song">Miksten hariç tut</string>
+    <string name="mix_include_song">Mikse dahil et</string>
+    <string name="mix_exclude_album">Albümü Miks\'ten hariç tut</string>
+    <string name="mix_include_album">Albümü Miks\'e dahil et</string>
+    <string name="tile_play_music">Müzik çal</string>
+    <string name="setcat_bluetooth_autoplay_title">Bluetooth otomatik oynatma</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Bir Bluetooth ses cihazı bağlandığında müzik çalmaya başlar.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Bluetooth otomatik oynatma eylemi</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Bağlandığında ne çalınacağı</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Son kuyruğa devam et</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Tüm şarkıları karıştır</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Çalma listesi kullanılamıyor (son kuyruğa devam eder)</string>
+    <string name="setcat_qs_tile_section">Hızlı Ayarlar kutucuğu</string>
+    <string name="setcat_qs_tile_source_title">Müzik çal kutucuğunun başlattığı öğe</string>
+    <string name="setcat_qs_tile_hint">Hızlı Ayarlar düzenleme menüsünden \"Müzik çal\" kutucuğunu ekleyin. Oynatmak için dokunun, duraklatmak için tekrar dokunun.</string>
+</resources>

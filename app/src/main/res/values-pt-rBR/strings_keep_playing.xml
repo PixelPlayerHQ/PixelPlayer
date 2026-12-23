@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">Continuar reproduzindo</string>
+    <string name="settings_keep_playing_subtitle">Quando a fila estiver perto de acabar, adiciona músicas parecidas. Músicas do Navidrome / Subsonic usam as sugestões do seu servidor.</string>
+    <string name="keep_playing_added_label">Adicionadas por Continuar reproduzindo</string>
+    <string name="keep_playing_clear_action">Limpar músicas do Continuar reproduzindo</string>
+    <string name="keep_playing_start_radio">Iniciar rádio</string>
+    <string name="keep_playing_radio_queue_name">Rádio %1$s</string>
+</resources>

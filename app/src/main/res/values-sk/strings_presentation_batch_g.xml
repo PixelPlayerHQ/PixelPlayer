@@ -23,10 +23,10 @@
     <string name="presentation_batch_g_stats_timeline_metric_avg_session">Priemerná dĺžka relácie</string>
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Priemerná dĺžka počúvania v jednotlivých úsekoch.</string>
     <plurals name="presentation_batch_g_stats_n_plays">
-        <item quantity="one">Prehratia: %1$d</item>
-        <item quantity="few">Prehratia: %1$d</item>
-        <item quantity="many">Prehratia: %1$d</item>
-        <item quantity="other">Prehratia: %1$d</item>
+        <item quantity="one">%1$d prehratie</item>
+        <item quantity="few">%1$d prehratia</item>
+        <item quantity="many">%1$d prehratia</item>
+        <item quantity="other">%1$d prehratí</item>
     </plurals>
     <string name="presentation_batch_g_stats_section_listening_timeline">Časová os počúvania</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Zatiaľ žiadne údaje o počúvaní</string>
@@ -103,7 +103,7 @@
     <string name="device_capabilities_storage_less_than_one_percent">Menej než 1 %</string>
     <string name="device_capabilities_storage_cloud_count">Skladby z cloudu: %1$d</string>
     <string name="device_capabilities_storage_unavailable_count">Nečitateľné súbory: %1$d</string>
-    <string name="device_capabilities_playback_path_title">Spracovanie zvuku</string>
+    <string name="device_capabilities_playback_path_title">Cesta prehrávania</string>
     <string name="device_capabilities_buffer_frames">Snímky na vyrovnávaciu pamäť: %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM s pohyblivou desatinnou čiarkou</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">32-bitový výstup s pohyblivou desatinnou čiarkou</string>
@@ -195,7 +195,7 @@
     <string name="presentation_batch_g_file_explorer_cd_refresh">Obnoviť</string>
     <string name="presentation_batch_g_file_explorer_cd_done">Hotovo</string>
     <string name="presentation_batch_g_file_explorer_done">Hotovo</string>
-    <string name="presentation_batch_g_file_explorer_hint">Predvolene sú zahrnuté všetky priečinky. Priečinok môžete vylúčiť alebo ho otvoriť a zahrnúť jednotlivé podpriečinky.</string>
+    <string name="presentation_batch_g_file_explorer_hint">Predvolene je zahrnuté všetko. Priečinok môžete vylúčiť, aby sa preskočil, alebo otvoriť vylúčený priečinok a zahrnúť podpriečinok ako výnimku.</string>
     <string name="presentation_batch_g_file_explorer_empty_folders">Nie sú tu žiadne podpriečinky</string>
     <string name="presentation_batch_g_file_explorer_cd_navigate_up">Prejsť o úroveň vyššie</string>
     <string name="presentation_batch_g_file_explorer_cd_go_root">Prejsť do koreňového priečinka</string>
@@ -284,7 +284,7 @@
     <string name="presentation_batch_g_beta_sheet_bug_steps">Kroky na zopakovanie problému: 1. 2. 3.</string>
     <string name="presentation_batch_g_beta_sheet_bug_frequency">Ako často sa to stáva? Vždy / Niekedy / Zriedka.</string>
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">Snímka obrazovky alebo video, ak je k dispozícii:</string>
-    <string name="presentation_batch_g_beta_sheet_bug_logs">Záznamy alebo zásobník volaní, ak sú k dispozícii:</string>
+    <string name="presentation_batch_g_beta_sheet_bug_logs">Záznamy alebo výpis zásobníka, ak sú k dispozícii:</string>
     <string name="presentation_batch_g_beta_sheet_env_title">Prostredie</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Verzia PixelPlayer:</string>
     <string name="presentation_batch_g_beta_sheet_env_source">Zdroj inštalácie: vydanie z GitHubu, ladiaca zostava, nočná zostava atď.</string>
@@ -495,4 +495,16 @@
         <item>Pri otočení obrazovky sa už nestrácajú udalosti zálohovania, obnovy ani úvodného nastavenia.</item>
         <item>Odstránil sa nepoužívaný kód, zastarané rozhrania sa nahradili a závislosti sa aktualizovali.</item>
     </string-array>
+    <string name="presentation_batch_g_stats_em_dash">—</string>
+    <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
+    <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
+    <string name="presentation_batch_g_device_key_model">Model</string>
+    <string name="device_capabilities_unknown_short">--</string>
+    <string name="presentation_batch_g_artist_example_arrow">→</string>
+    <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
+    <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
+    <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
+    <string name="presentation_batch_g_selection_overflow_count">+%1$d</string>
+    <string name="presentation_batch_g_list_song_artist_album">%1$s • %2$s</string>
+    <string name="presentation_batch_g_genre_sort_album">Album</string>
 </resources>

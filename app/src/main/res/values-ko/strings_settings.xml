@@ -11,7 +11,7 @@
     <string name="backup_entries_will_replace">%1$d개 항목 · 현재 데이터를 대체합니다</string>
     <string name="backup_exporting">내보내는 중</string>
     <string name="backup_history_modules_line">모듈 %1$d개 · v%2$s · 스키마 v%3$d</string>
-    <string name="backup_how_body">Choose sections, export a .pxpl file, and import it later. Restore only replaces the sections you select.</string>
+    <string name="backup_how_body">섹션을 선택해 .pxpl 파일로 내보낸 다음 나중에 가져오세요. 복구는 선택한 섹션만 대체합니다.</string>
     <string name="backup_how_title">백업 작동 방식</string>
     <string name="backup_importing">가져오는 중</string>
     <string name="backup_password_confirm_hint">비밀번호 확인</string>
@@ -33,11 +33,11 @@
     <string name="cd_remove_from_history">기록에서 제거</string>
     <string name="cd_select_all">모두 선택</string>
     <string name="confirm">확인</string>
-    <string name="dialog_cannot_undo">이 작업은 취소할 수 없습니다.</string>
+    <string name="dialog_cannot_undo">이 작업은 되돌릴 수 없습니다.</string>
     <string name="dialog_palette_progress_format">%2$d개 중 %1$d개 완료</string>
     <string name="dialog_palette_regenerate_failed">%1$s의 팔레트를 재생성할 수 없습니다</string>
     <string name="dialog_palette_regenerated">%1$s의 팔레트가 재생성되었습니다</string>
-    <string name="dialog_rebuild_database_message">음악 라이브러리를 처음부터 완전히 다시 구축합니다. 가져온 모든 가사, 즐겨찾기 및 사용자 지정 메타데이터가 손실됩니다. 이 작업은 취소할 수 없습니다.</string>
+    <string name="dialog_rebuild_database_message">MediaStore에서 로컬 파일을 다시 구축하고 해당 곡의 가져온 로컬 가사, 즐겨찾기, 사용자 지정 메타데이터를 제거합니다. Navidrome 및 Jellyfin 곡은 유지됩니다. 이 작업은 되돌릴 수 없습니다.</string>
     <string name="dialog_rebuild_database_title">데이터베이스를 다시 구축하시겠습니까?</string>
     <string name="dialog_regenerate">재생성</string>
     <string name="dialog_regenerate_daily_mix_body">현재 믹스를 버리고 최근 청취 습관을 바탕으로 새로운 믹스를 생성합니다.</string>
@@ -64,7 +64,7 @@
     <string name="palette_force_regenerate_title">앨범 팔레트 강제 재생성</string>
     <string name="palette_regenerating_progress">팔레트 재생성 중…</string>
     <string name="rebuild">다시 구축</string>
-    <string name="search_no_songs_match">검색 결과와 일치하는 노래가 없습니다.</string>
+    <string name="search_no_songs_match">검색어와 일치하는 노래가 없습니다.</string>
     <string name="search_songs_by_title_artist_album">제목, 아티스트 또는 앨범으로 검색</string>
     <string name="setcat_about_pixelplayer_subtitle">앱 버전, 제작진 등.</string>
     <string name="setcat_album_art_cache_limit">앨범 아트 캐시 제한</string>
@@ -96,7 +96,7 @@
     <string name="setcat_auto_scan_lrc_title">.lrc 파일 자동 스캔</string>
     <string name="setcat_background_playback">백그라운드 재생</string>
     <string name="setcat_carousel_no_peek">미리보기 없음</string>
-    <string name="setcat_carousel_one_peek">하나 미리보기</string>
+    <string name="setcat_carousel_one_peek">한 개 미리보기</string>
     <string name="setcat_carousel_style_desc">앨범 캐러셀의 디자인을 선택하세요.</string>
     <string name="setcat_carousel_style_label">캐러셀 스타일</string>
     <string name="setcat_choose_song">곡 선택</string>
@@ -119,10 +119,10 @@
     <string name="setcat_export_backup_subtitle">%1$s .pxpl 백업 파일을 생성합니다.</string>
     <string name="setcat_export_backup_title">백업 내보내기</string>
     <string name="setcat_external_artist_images_subtitle">없는 아티스트 이미지를 Deezer에서 가져와 로컬에 캐시하도록 허용합니다.</string>
-    <string name="setcat_smart_mix_history_title">Smart Mix 기록</string>
+    <string name="setcat_smart_mix_history_title">스마트 믹스 기록</string>
     <string name="setcat_smart_mix_history_subtitle">최근 요청과 새 믹스가 이전 믹스를 반복하지 않도록 기억하는 데이터입니다.</string>
     <string name="setcat_smart_mix_history_action">기록 지우기</string>
-    <string name="setcat_smart_mix_history_cleared">Smart Mix 기록이 삭제되었습니다</string>
+    <string name="setcat_smart_mix_history_cleared">스마트 믹스 기록이 삭제되었습니다</string>
     <string name="setcat_external_artist_images_title">Deezer의 아티스트 이미지</string>
     <string name="setcat_external_lyrics_subtitle">로컬에 가사가 없을 때 lrclib.net에서 검색하고 직접 가져올 수 있도록 허용합니다.</string>
     <string name="setcat_external_lyrics_title">LRCLIB의 온라인 가사</string>
@@ -151,7 +151,7 @@
     <string name="setcat_home_collage">홈 콜라주</string>
     <string name="setcat_immersive_lyrics_subtitle">컨트롤을 자동으로 숨기고 텍스트를 확대합니다.</string>
     <string name="setcat_immersive_lyrics_title">몰입형 가사</string>
-    <string name="setcat_import_backup_subtitle">최근 백업에서 찾아보거나 선택하세요. 선택한 데이터가 현재 데이터를 대체합니다.</string>
+    <string name="setcat_import_backup_subtitle">파일을 찾아보거나 최근 백업에서 선택하세요. 선택한 데이터가 현재 데이터를 대체합니다.</string>
     <string name="setcat_import_backup_title">백업 가져오기</string>
     <string name="setcat_keep_playing_desc">꺼져 있으면 최근 앱 목록에서 앱을 제거할 때 재생이 중지됩니다.</string>
     <string name="setcat_battery_optimization_title">배터리 최적화</string>
@@ -160,7 +160,7 @@
     <string name="setcat_toast_battery_settings_unavailable">배터리 설정을 열 수 없습니다</string>
     <string name="setcat_keep_playing_label">닫은 후에도 계속 재생</string>
     <string name="setcat_language_system">시스템 기본값</string>
-    <string name="setcat_library_nav_compact_pill">컴팩트 알약 및 그리드</string>
+    <string name="setcat_library_nav_compact_pill">컴팩트 알약형 및 그리드</string>
     <string name="setcat_library_nav_tab_row">탭 행 (기본값)</string>
     <string name="setcat_library_navigation_desc">라이브러리 탭 간 이동 방식을 선택하세요.</string>
     <string name="setcat_library_navigation_label">라이브러리 내비게이션</string>
@@ -233,7 +233,7 @@
     <string name="setcat_show_queue_history_title">대기열 기록 표시</string>
     <string name="setcat_smart_crossfade_subtitle">BPM 태그가 서로 맞을 때 크로스페이드 길이를 곡의 템포에 맞춥니다.</string>
     <string name="setcat_smart_crossfade_title">스마트 크로스페이드</string>
-    <string name="setcat_smooth_corners_subtitle">복잡한 모양의 모서리를 사용하여 미적 감각을 효과적으로 개선하지만, 저사양 기기에서는 성능에 영향을 줄 수 있습니다.</string>
+    <string name="setcat_smooth_corners_subtitle">복잡한 모양의 모서리를 사용하여 미관을 효과적으로 개선하지만, 저사양 기기에서는 성능에 영향을 줄 수 있습니다.</string>
     <string name="setcat_smooth_corners_title">부드러운 모서리 사용</string>
     <string name="setcat_show_scrollbar_title">스크롤바 표시</string>
     <string name="setcat_show_scrollbar_subtitle">빠른 스크롤을 위해 음악 목록에 측면 스크롤바를 표시합니다.</string>
@@ -263,7 +263,7 @@
     <string name="settings_category_developer_subtitle">실험적 기능 및 디버깅</string>
     <string name="settings_category_developer_title">개발자 옵션</string>
     <string name="settings_category_device_capabilities_subtitle">오디오 사양, 코덱 및 디코더 정보</string>
-    <string name="settings_category_device_capabilities_title">기기 성능</string>
+    <string name="settings_category_device_capabilities_title">기기 기능</string>
     <string name="settings_category_equalizer_subtitle">오디오 주파수 및 프리셋 조정</string>
     <string name="settings_category_equalizer_title">이퀄라이저</string>
     <string name="settings_category_library_subtitle">폴더 관리, 라이브러리 새로고침, 파싱 옵션</string>
@@ -364,4 +364,12 @@
     <string name="playback_speed_custom_supporting">%1$s×부터 %2$s×까지, 소수점 둘째 자리까지</string>
     <string name="playback_speed_custom_error">%1$s×에서 %2$s× 사이의 속도를 입력하세요</string>
     <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="setcat_min_tracks_per_artist">아티스트당 최소 트랙 수</string>
+    <string name="setcat_system_font_title">시스템 글꼴 사용</string>
+    <string name="setcat_system_font_subtitle">PixelPlayer의 둥근 글꼴 대신 Android 기본 글꼴을 사용합니다.</string>
+    <string name="setcat_interface_scale_title">인터페이스 크기</string>
+    <string name="setcat_interface_scale_subtitle">Android 디스플레이 설정을 변경하지 않고 앱 인터페이스 크기를 조절합니다.</string>
+    <string name="setcat_interface_scale_percent">%1$d%%</string>
+    <string name="backup_warning_payload_too_large">페이로드가 %1$dMB이므로 메모리 부족을 방지하기 위해 미리 보기 검증을 건너뛰었습니다.</string>
+    <string name="backup_warning_legacy_schema">이전 버전 백업(v%1$d)입니다. 일부 새 모듈은 사용하지 못할 수 있습니다.</string>
 </resources>

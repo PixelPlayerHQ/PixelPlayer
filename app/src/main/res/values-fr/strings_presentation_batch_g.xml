@@ -4,7 +4,7 @@
     <string name="device_capabilities_advanced_diagnostics_expires">Actif jusqu’au %1$s</string>
     <string name="device_capabilities_advanced_diagnostics_mark_lag">Marquer un ralentissement maintenant</string>
     <string name="device_capabilities_advanced_diagnostics_marked">Ralentissement marqué</string>
-    <string name="device_capabilities_advanced_diagnostics_title">"Diagnostics avancés des performances "</string>
+    <string name="device_capabilities_advanced_diagnostics_title">Diagnostics avancés des performances</string>
     <string name="device_capabilities_buffer_frames">%1$d trames par tampon</string>
     <string name="device_capabilities_finding_clear_body">Vos pistes indexées correspondent aux décodeurs signalés par Android sur cet appareil.</string>
     <string name="device_capabilities_finding_clear_title">Aucune incompatibilité majeure</string>
@@ -22,7 +22,7 @@
     <string name="device_capabilities_format_unsupported">Aucun décodeur signalé</string>
     <string name="device_capabilities_formats_supported_count">%1$d pistes prises en charge</string>
     <string name="device_capabilities_formats_title">Compatibilité des formats</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d format inconnu</string>
+    <string name="device_capabilities_formats_unknown_count">%1$d formats inconnus</string>
     <string name="device_capabilities_hifi_pcm_float">PCM Float Hi-Fi</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">Chemin de sortie Float 32 bits</string>
     <string name="device_capabilities_memory_available_of">disponible sur %1$s</string>
@@ -43,10 +43,10 @@
     <string name="device_capabilities_outputs_title">Sorties détectées</string>
     <string name="device_capabilities_playback_path_title">Chemin de lecture</string>
     <string name="device_capabilities_ready_title">Prêt pour la lecture</string>
-    <string name="device_capabilities_renderers_count">%1$s décodeurs</string>
+    <string name="device_capabilities_renderers_count">%1$s moteurs de rendu</string>
     <string name="device_capabilities_report_copied">Rapport copié dans le presse-papiers</string>
     <string name="device_capabilities_report_copy">Copier</string>
-    <string name="device_capabilities_report_description">Générez un rapport de diagnostic partageable pour nous aider à classifier les ralentissements de lecture ou d\'analyse. Il contient uniquement des données sur l\'appareil, la bibliothèque et les temps de réponse — aucun chemin de fichier, titre ou artiste.</string>
+    <string name="device_capabilities_report_description">Générez un rapport de diagnostic partageable pour nous aider à classer les ralentissements de lecture ou d\'analyse. Il contient uniquement des informations sur l\'appareil, la bibliothèque et des données temporelles — aucun chemin de fichier, titre ou artiste.</string>
     <string name="device_capabilities_report_generate">Générer le rapport</string>
     <string name="device_capabilities_report_regenerate">Régénérer</string>
     <string name="device_capabilities_report_share">Partager</string>
@@ -96,7 +96,7 @@
     <string name="presentation_batch_g_artist_item_word_delimiters">Délimiteurs de mots</string>
     <string name="presentation_batch_g_artist_rescan">Réanalyser</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Les paramètres d\'artiste ont changé. Analysez à nouveau votre bibliothèque pour les appliquer.</string>
-    <string name="presentation_batch_g_artist_rescan_banner_title">Analyse requise</string>
+    <string name="presentation_batch_g_artist_rescan_banner_title">Réanalyse requise</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Analyse en cours…</string>
     <string name="presentation_batch_g_artist_section_library_org">Organisation de la bibliothèque</string>
     <string name="presentation_batch_g_artist_section_multi_parsing">Analyse multi-artistes</string>
@@ -169,7 +169,7 @@
     <string name="presentation_batch_g_beta_sheet_privacy_title">Note sur la confidentialité</string>
     <string name="presentation_batch_g_beta_sheet_quality_summary">Rendre le rapport facile à trier et sûr à partager.</string>
     <string name="presentation_batch_g_beta_sheet_quality_title">Titres, confidentialité et portée</string>
-    <string name="presentation_batch_g_beta_sheet_report_bug">Signaler un ticket ou un crash</string>
+    <string name="presentation_batch_g_beta_sheet_report_bug">Signaler un problème ou un crash</string>
     <string name="presentation_batch_g_beta_sheet_report_summary">Une liste de contrôle rapide avant d\'ouvrir un nouveau ticket.</string>
     <string name="presentation_batch_g_beta_sheet_report_title">Comment signaler</string>
     <string name="presentation_batch_g_beta_sheet_title_example_1">Égaliseur : L\'indicateur se déplace lors du changement d\'onglets de préréglage</string>
@@ -185,7 +185,7 @@
     <string name="presentation_batch_g_brick_high_score">MEILLEUR SCORE  %1$d</string>
     <string name="presentation_batch_g_brick_level_complete">NIVEAU TERMINÉ !</string>
     <string name="presentation_batch_g_brick_next_level">Niveau suivant</string>
-    <string name="presentation_batch_g_brick_play">Lire</string>
+    <string name="presentation_batch_g_brick_play">Jouer</string>
     <string name="presentation_batch_g_brick_play_random">Lire de la musique aléatoire</string>
     <string name="presentation_batch_g_brick_restart">Recommencer la partie</string>
     <string name="presentation_batch_g_brick_score_line">Score : %1$d</string>
@@ -207,7 +207,7 @@
     <string name="presentation_batch_g_changelog_title">Journal des modifications</string>
     <string name="presentation_batch_g_changelog_view_github">Voir sur GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Basé sur l\'historique</string>
-    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
+    <string name="presentation_batch_g_daily_mix_heading">MIX DU JOUR</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Mix du jour</string>
     <string name="presentation_batch_g_daily_mix_see_all">Voir tout le Daily Mix</string>
     <string name="presentation_batch_g_device_info_title">Infos appareil</string>
@@ -218,8 +218,8 @@
     <string name="presentation_batch_g_device_key_manufacturer">Fabricant</string>
     <string name="presentation_batch_g_device_key_model">Modèle</string>
     <string name="presentation_batch_g_device_key_sdk_version">Version du SDK</string>
-    <string name="presentation_batch_g_device_label_low_latency">Faible latence prise en charge</string>
-    <string name="presentation_batch_g_device_label_pro_audio">Audio Pro pris en charge</string>
+    <string name="presentation_batch_g_device_label_low_latency">Prise en charge de la faible latence</string>
+    <string name="presentation_batch_g_device_label_pro_audio">Prise en charge de l\'audio Pro</string>
     <string name="presentation_batch_g_device_label_sample_rate">Taux d\'échantillonnage</string>
     <string name="presentation_batch_g_device_section_exoplayer">Moteur ExoPlayer</string>
     <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
@@ -230,7 +230,7 @@
     <string name="presentation_batch_g_file_explorer_cd_refresh">Actualiser</string>
     <string name="presentation_batch_g_file_explorer_done">Terminé</string>
     <string name="presentation_batch_g_file_explorer_empty_folders">Aucun sous-dossier ici</string>
-    <string name="presentation_batch_g_file_explorer_hint">Tout est autorisé par défaut. Appuyez sur un dossier pour l\'exclure des analyses.</string>
+    <string name="presentation_batch_g_file_explorer_hint">Tout est inclus par défaut. Excluez un dossier pour l\'ignorer, ou ouvrez un dossier exclu et incluez un sous-dossier pour outrepasser l\'exclusion.</string>
     <string name="presentation_batch_g_file_explorer_mode_folders">Dossiers</string>
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Tous les sous-dossiers</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Collecte de tous les dossiers de musique…</string>
@@ -282,7 +282,7 @@
     <string name="presentation_batch_g_sort_source">Source</string>
     <string name="presentation_batch_g_stats_avatar_placeholder">?</string>
     <string name="presentation_batch_g_stats_hero_per_day">%1$s / jour</string>
-    <string name="presentation_batch_g_stats_section_heavy_rotation">En boucle</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">Les plus écoutés</string>
     <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Ce que vous avez le plus réécouté sur cette période.</string>
     <string name="presentation_batch_g_stats_tab_tracks">Titres</string>
     <string name="presentation_batch_g_stats_tab_artists">Artistes</string>
@@ -507,4 +507,5 @@ La barre oblique inverse (\) permet d\'échapper les délimiteurs de caractères
         <item>Les événements de sauvegarde, de restauration et de configuration ne peuvent plus être perdus lors de la rotation de l\'écran.</item>
         <item>Grand ménage de printemps : code mort supprimé, API obsolètes migrées et dépendances mises à jour.</item>
     </string-array>
+    <string name="selection_select_between">Sélectionner l\'intervalle entre les pistes sélectionnées</string>
 </resources>

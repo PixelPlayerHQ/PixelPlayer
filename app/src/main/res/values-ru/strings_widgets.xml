@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Текст песни</string>
+    <string name="widget_lyrics_desc">Текущая строка текста и следующая, с кнопкой воспроизведения/паузы</string>
+    <string name="widget_lyrics_idle">Включите песню, чтобы увидеть здесь её текст</string>
+    <string name="widget_lyrics_none">Для этой песни нет текста</string>
+    <string name="widget_lyrics_preview_line">Строка, которая звучит сейчас</string>
+    <string name="widget_lyrics_preview_next_line">и следующая за ней</string>
+    <string name="widget_pill_label">Плашка «Сейчас играет»</string>
+    <string name="widget_pill_wide_label">Плашка «Сейчас играет» (широкая)</string>
+    <string name="widget_pill_desc">Обложка, название и кнопка воспроизведения в плашке</string>
+    <string name="widget_pill_wide_desc">Обложка, название, исполнитель и кнопка воспроизведения в широкой плашке</string>
+</resources>

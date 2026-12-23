@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_section">App-ikon</string>
+    <string name="app_icon_title">App-ikon</string>
+    <string name="app_icon_subtitle">Velg ikonet som vises på startskjermen. Noen launchere bruker litt tid på å oppdatere ikonet, eller flytter det tilbake til appskuffen.</string>
+    <string name="app_icon_default">Standard</string>
+    <string name="app_icon_monochrome">Monokrom</string>
+    <string name="app_icon_midnight">Midnatt</string>
+    <string name="app_icon_amoled">AMOLED</string>
+    <string name="app_icon_retro">Retro</string>
+    <string name="app_icon_vinyl">Vinyl</string>
+    <string name="app_icon_changed_toast">App-ikonet ble endret til %1$s</string>
+    <string name="app_icon_change_failed_toast">Kunne ikke endre app-ikonet</string>
+</resources>

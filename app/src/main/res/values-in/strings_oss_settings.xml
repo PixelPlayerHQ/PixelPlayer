@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Ketuk lagu</string>
+    <string name="setcat_song_tap_action_description">Apa yang terjadi saat mengetuk lagu dalam daftar ketika lagu lain sedang diputar atau dijeda.</string>
+    <string name="setcat_song_tap_action_play_now">Putar sekarang</string>
+    <string name="setcat_song_tap_action_play_now_description">Mengganti antrean dan langsung memutar lagu.</string>
+    <string name="setcat_song_tap_action_ask">Tanya saya</string>
+    <string name="setcat_song_tap_action_ask_description">Menampilkan tiga pilihan setiap kali Anda mengetuk lagu.</string>
+    <string name="mix_exclude_song">Kecualikan dari Mix</string>
+    <string name="mix_include_song">Sertakan dalam Mix</string>
+    <string name="mix_exclude_album">Kecualikan album dari Mix</string>
+    <string name="mix_include_album">Sertakan album dalam Mix</string>
+    <string name="tile_play_music">Putar musik</string>
+    <string name="setcat_bluetooth_autoplay_title">Putar otomatis Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Mulai memutar musik saat perangkat audio Bluetooth terhubung.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Tindakan putar otomatis Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Apa yang diputar saat terhubung</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Lanjutkan antrean terakhir</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Acak semua lagu</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Playlist tidak tersedia (melanjutkan antrean terakhir)</string>
+    <string name="setcat_qs_tile_section">Ubin Setelan Cepat</string>
+    <string name="setcat_qs_tile_source_title">Apa yang dimulai oleh ubin Putar musik</string>
+    <string name="setcat_qs_tile_hint">Tambahkan ubin \"Putar musik\" dari menu edit Setelan Cepat. Ketuk untuk memutar, ketuk lagi untuk menjeda.</string>
+</resources>

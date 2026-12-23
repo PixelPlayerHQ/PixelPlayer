@@ -69,7 +69,7 @@
     <string name="presentation_batch_d_transition_curves_subtitle">Sempurnakan kemiringan audio</string>
     <string name="presentation_batch_d_transition_curves_title">Kurva Volume</string>
     <string name="presentation_batch_d_transition_custom_override_body">Aktifkan untuk menetapkan aturan khusus untuk playlist ini.</string>
-    <string name="presentation_batch_d_transition_custom_override_title">Timpalan Kustom</string>
+    <string name="presentation_batch_d_transition_custom_override_title">Override Kustom</string>
     <string name="presentation_batch_d_transition_duration_subtitle_format">Total tumpang tindih %1$ds</string>
     <string name="presentation_batch_d_transition_duration_title">Durasi Transisi</string>
     <string name="presentation_batch_d_transition_fade_in">Fade In</string>
@@ -83,7 +83,7 @@
     <string name="presentation_batch_d_transition_save_cd">Simpan</string>
     <string name="presentation_batch_d_transition_snackbar_saved">Perubahan berhasil disimpan</string>
     <string name="presentation_batch_d_transition_snackbar_using_global">Menggunakan default global</string>
-    <string name="presentation_batch_d_transition_status_custom_override">Timpalan Kustom</string>
+    <string name="presentation_batch_d_transition_status_custom_override">Override Kustom</string>
     <string name="presentation_batch_d_transition_status_following_global">Mengikuti Global</string>
     <string name="presentation_batch_d_transition_status_global_default">Default Global</string>
     <string name="presentation_batch_d_transition_status_playlist_default">Default Playlist</string>
@@ -94,7 +94,7 @@
     <string name="presentation_batch_d_transition_visualizer_current">Lagu Saat Ini</string>
     <string name="presentation_batch_d_transition_visualizer_next">Lagu Berikutnya</string>
     <string name="presentation_batch_d_view_grid">Grid</string>
-    <string name="presentation_batch_d_view_list">List</string>
+    <string name="presentation_batch_d_view_list">Daftar</string>
     <string name="presentation_batch_d_view_section_view">Tampilan</string>
     <string name="presentation_batch_d_view_section_layout">Tata letak</string>
     <string name="presentation_batch_d_cd_open_album_title">Buka album %1$s</string>

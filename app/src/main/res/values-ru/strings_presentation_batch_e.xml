@@ -7,7 +7,7 @@
     <string name="presentation_batch_e_cd_hidden">Скрытый</string>
     <string name="presentation_batch_e_cd_queue_actions">Действия с очередью</string>
     <string name="presentation_batch_e_cd_remove_from_playlist">Удалить из плейлиста</string>
-    <string name="presentation_batch_e_cd_reset_presets_default">Сбросить по умолчанию</string>
+    <string name="presentation_batch_e_cd_reset_presets_default">Сбросить к настройкам по умолчанию</string>
     <string name="presentation_batch_e_cd_sleep_timer">Таймер сна</string>
     <string name="presentation_batch_e_cd_toggle_repeat">Переключить повтор</string>
     <string name="presentation_batch_e_cd_toggle_shuffle">Переключить перемешивание</string>

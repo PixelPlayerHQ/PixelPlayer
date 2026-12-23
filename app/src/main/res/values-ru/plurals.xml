@@ -103,10 +103,10 @@
         <item quantity="other">Вы уверены, что хотите удалить %d плейлиста?</item>
     </plurals>
     <plurals name="song_count">
-        <item quantity="one">%d песня</item>
-        <item quantity="few">%d песни</item>
-        <item quantity="many">%d песен</item>
-        <item quantity="other">%d песни</item>
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d трека</item>
+        <item quantity="many">%d треков</item>
+        <item quantity="other">%d трека</item>
     </plurals>
     <plurals name="time_ago_minutes">
         <item quantity="one">%d минуту назад</item>
@@ -125,5 +125,11 @@
         <item quantity="few">%d дня назад</item>
         <item quantity="many">%d дней назад</item>
         <item quantity="other">%d дня назад</item>
+    </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="one">%1$d запись</item>
+        <item quantity="few">%1$d записи</item>
+        <item quantity="many">%1$d записей</item>
+        <item quantity="other">%1$d записи</item>
     </plurals>
 </resources>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_auth_method_label">Spôsob prihlásenia</string>
+    <string name="navidrome_auth_method_token">Token</string>
+    <string name="navidrome_auth_method_password">Heslo</string>
+    <string name="navidrome_auth_method_api_key">API kľúč</string>
+    <string name="navidrome_auth_method_token_hint">Odosiela token so soľou namiesto vášho hesla. Funguje s väčšinou serverov.</string>
+    <string name="navidrome_auth_method_password_hint">Pri každej požiadavke odosiela vaše heslo v zakódovanej podobe. Potrebné pre Nextcloud Music a účty LDAP na Airsonicu.</string>
+    <string name="navidrome_auth_method_api_key_hint">Vytvorte API kľúč vo webovom rozhraní servera. Používateľské meno je voliteľné.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">LMS sa prihlasuje pomocou API kľúča. Vytvorte ho vo webovom rozhraní LMS. Používateľské meno je voliteľné.</string>
+    <string name="navidrome_username_optional">Používateľské meno (voliteľné)</string>
+    <string name="navidrome_api_key_placeholder">Vložte svoj API kľúč</string>
+    <string name="navidrome_show_api_key">Zobraziť API kľúč</string>
+    <string name="navidrome_hide_api_key">Skryť API kľúč</string>
+    <string name="navidrome_probe_detecting">Zisťuje sa server…</string>
+    <string name="navidrome_probe_failed">Server sa nepodarilo zistiť. Stále sa môžete pokúsiť pripojiť.</string>
+    <string name="subsonic_server_opensubsonic">Server OpenSubsonic</string>
+    <string name="subsonic_server_legacy">Server Subsonic</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">Text skladby</string>
+    <string name="subsonic_feature_fast_sync">Rýchla synchronizácia</string>
+    <string name="subsonic_feature_play_queue">Front prehrávania</string>
+    <string name="subsonic_feature_playback_report">Práve sa prehráva</string>
+    <string name="subsonic_feature_transcode_seek">Posúvanie v prekódovaných streamoch</string>
+    <string name="subsonic_feature_sonic_similarity">Zvuková podobnosť</string>
+    <string name="subsonic_features_none">Základné funkcie Subsonicu</string>
+    <string name="subsonic_server_unknown">Podrobnosti o serveri zatiaľ nie sú k dispozícii.</string>
+    <string name="navidrome_error_wrong_credentials">Nesprávne používateľské meno alebo heslo. Skontrolujte ich, než to skúsite znova: Navidrome a niektoré ďalšie servery po niekoľkých neúspešných pokusoch na chvíľu zablokujú prihlásenie.</string>
+    <string name="navidrome_error_invalid_api_key">Server tento API kľúč odmietol. Skontrolujte ho, než to skúsite znova: Navidrome a niektoré ďalšie servery po niekoľkých neúspešných pokusoch na chvíľu zablokujú prihlásenie.</string>
+    <string name="navidrome_error_token_unsupported">Tento server neakceptuje prihlasovanie tokenom. Vyberte Heslo a skúste to znova.</string>
+    <string name="navidrome_error_auth_method_unsupported">Tento server nepodporuje zvolený spôsob prihlásenia. Vyberte iný a skúste to znova.</string>
+    <string name="navidrome_error_not_authorized">Server odmietol prístup. Ak je za reverzným proxy s vlastným prihlásením, povoľte požiadavky na /rest/.</string>
+    <string name="navidrome_error_server_too_old">Subsonic API tohto servera je pre PixelPlayer príliš staré.</string>
+    <string name="navidrome_error_client_too_old">Tento server vyžaduje novšieho klienta Subsonic.</string>
+    <string name="navidrome_error_not_subsonic">Na tejto adrese sa nenašlo žiadne Subsonic API. Skontrolujte URL, port a prípadný prefix cesty.</string>
+    <string name="navidrome_error_rate_limited">Server obmedzuje požiadavky. Chvíľu počkajte a skúste to znova.</string>
+    <string name="navidrome_error_server_error">Server vrátil chybu (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">Nepodarilo sa spojiť so serverom. Skontrolujte adresu a svoje pripojenie.</string>
+    <string name="navidrome_error_secure_connection">Zabezpečené pripojenie zlyhalo. Skontrolujte certifikát servera.</string>
+    <string name="navidrome_error_server_message">Chyba servera %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">Nepodarilo sa prihlásiť. Skúste to znova.</string>
+    <string name="navidrome_error_unknown_detail">Nepodarilo sa prihlásiť: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="one">Server obmedzuje požiadavky. Skúste to znova o %1$d sekundu.</item>
+        <item quantity="few">Server obmedzuje požiadavky. Skúste to znova o %1$d sekundy.</item>
+        <item quantity="many">Server obmedzuje požiadavky. Skúste to znova o %1$d sekúnd.</item>
+        <item quantity="other">Server obmedzuje požiadavky. Skúste to znova o %1$d sekundy.</item>
+    </plurals>
+</resources>

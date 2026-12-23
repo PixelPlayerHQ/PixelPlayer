@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Tệp này có lời bài hát lưu bên trong nhưng ở định dạng PixelPlayer không đọc được nên đã bỏ qua.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Tệp này có lời bài hát lưu bên trong nhưng dữ liệu có vẻ bị hỏng nên đã bỏ qua.</string>
+    <string name="lyrics_embedded_issue_title">Không thể đọc lời bài hát này</string>
+    <string name="lyrics_embedded_issue_body_format">Tệp này có lời bài hát lưu bên trong nhưng ở định dạng PixelPlayer không đọc được (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Tệp này có lời bài hát lưu bên trong nhưng dữ liệu có vẻ bị hỏng nên không thể hiển thị.</string>
+    <string name="lyrics_embedded_issue_question">Bạn có muốn tìm lời bài hát này trực tuyến không?</string>
+    <string name="lyrics_embedded_issue_remember">Chúng tôi sẽ ghi nhớ lựa chọn của bạn. Bạn có thể thay đổi bất cứ lúc nào trong cài đặt Lời bài hát.</string>
+    <string name="lyrics_embedded_issue_use_online">Dùng lời bài hát trực tuyến</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Chỉ giữ lời bài hát nhúng</string>
+    <string name="lyrics_embedded_issue_detail_tag">Thẻ: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Tệp: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Dữ liệu bị hỏng</string>
+    <string name="settings_lyrics_embedded_fallback_title">Khi không thể đọc lời bài hát nhúng</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Hành động khi lời bài hát đã lưu của bài hát dùng định dạng PixelPlayer không đọc được.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Hỏi tôi</string>
+    <string name="settings_lyrics_embedded_fallback_online">Dùng lời bài hát trực tuyến</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Chỉ giữ lời bài hát nhúng</string>
+</resources>

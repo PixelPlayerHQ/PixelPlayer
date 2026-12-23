@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">点击歌曲时</string>
+    <string name="setcat_song_tap_action_description">当另一首歌曲正在播放或暂停时，点击列表中歌曲的操作。</string>
+    <string name="setcat_song_tap_action_play_now">立即播放</string>
+    <string name="setcat_song_tap_action_play_now_description">替换播放队列并立即播放该歌曲。</string>
+    <string name="setcat_song_tap_action_ask">询问我</string>
+    <string name="setcat_song_tap_action_ask_description">每次点击歌曲时显示三个选项。</string>
+    <string name="mix_exclude_song">从“为你推荐”中排除</string>
+    <string name="mix_include_song">加入“为你推荐”</string>
+    <string name="mix_exclude_album">从“为你推荐”中排除专辑</string>
+    <string name="mix_include_album">将专辑加入“为你推荐”</string>
+    <string name="tile_play_music">播放音乐</string>
+    <string name="setcat_bluetooth_autoplay_title">蓝牙自动播放</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">连接蓝牙音频设备时自动开始播放音乐。</string>
+    <string name="setcat_bluetooth_autoplay_source_title">蓝牙自动播放操作</string>
+    <string name="setcat_bluetooth_autoplay_source_description">连接后播放的内容</string>
+    <string name="setcat_bluetooth_autoplay_source_last">继续上次播放队列</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">随机播放全部歌曲</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">歌单不可用（继续上次播放队列）</string>
+    <string name="setcat_qs_tile_section">快捷设置磁贴</string>
+    <string name="setcat_qs_tile_source_title">“播放音乐”磁贴启动的内容</string>
+    <string name="setcat_qs_tile_hint">在快捷设置编辑菜单中添加“播放音乐”磁贴。点按播放，再次点按暂停。</string>
+</resources>

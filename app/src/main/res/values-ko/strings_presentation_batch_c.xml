@@ -11,7 +11,7 @@
     <string name="lib_empty_albums_offline_title">로컬 앨범을 찾을 수 없음</string>
     <string name="lib_empty_albums_online_subtitle">동기화 후 앨범 데이터가 있는 클라우드 곡이 여기에 표시됩니다.</string>
     <string name="lib_empty_albums_online_title">클라우드 앨범을 찾을 수 없음</string>
-    <string name="lib_empty_artists_all_subtitle">소스에서 곡이 인덱싱된 후 아티스트가 표시됩니다.</string>
+    <string name="lib_empty_artists_all_subtitle">어떤 소스에서든 곡이 인덱싱되면 아티스트가 표시됩니다.</string>
     <string name="lib_empty_artists_all_title">사용 가능한 아티스트 없음</string>
     <string name="lib_empty_artists_offline_subtitle">현재 로컬 곡에 대한 아티스트 메타데이터를 사용할 수 없습니다.</string>
     <string name="lib_empty_artists_offline_title">로컬 아티스트를 찾을 수 없음</string>

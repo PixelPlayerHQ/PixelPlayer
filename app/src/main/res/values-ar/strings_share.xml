@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">بطاقة المشاركة</string>
+    <string name="share_card_cd_close">إغلاق</string>
+    <string name="share_card_cd_next_theme">السمة التالية</string>
+    <string name="share_card_cd_randomize">عشوائي</string>
+    <string name="share_card_cd_save">حفظ في المعرض</string>
+    <string name="share_card_cd_share">مشاركة الصورة</string>
+    <string name="share_card_chooser_title">مشاركة البطاقة</string>
+    <string name="share_card_saved">تم الحفظ في Pictures/PixelPlayer</string>
+    <string name="share_card_save_failed">تعذر حفظ الصورة</string>
+    <string name="share_card_share_failed">تعذرت مشاركة الصورة</string>
+    <string name="share_card_preview_description">معاينة البطاقة للمشاركة</string>
+    <string name="share_card_option_cover">الغلاف</string>
+    <string name="share_card_option_title_artist">العنوان والفنان</string>
+    <string name="share_card_tone_light">فاتح</string>
+    <string name="share_card_tone_dark">داكن</string>
+    <string name="share_card_aspect_story">ستوري</string>
+    <string name="share_card_aspect_portrait">عمودي</string>
+    <string name="share_card_aspect_square">مربع</string>
+    <string name="share_card_theme_artwork">غلاف الألبوم</string>
+    <string name="share_card_theme_minimal">اقتباس</string>
+    <string name="share_card_theme_poster">ملصق</string>
+    <string name="share_card_theme_polaroid">بولارويد</string>
+    <string name="share_card_theme_block">كتلة لونية</string>
+    <string name="share_card_theme_receipt">إيصال</string>
+    <string name="share_card_now_playing">قيد التشغيل</string>
+    <string name="share_card_song_pick">استمع إلى هذه</string>
+    <string name="share_card_my_listening">استماعي</string>
+    <string name="share_card_top_songs">أفضل الأغاني</string>
+    <string name="share_card_top_artists">أفضل الفنانين</string>
+    <string name="share_card_total_time">الوقت الإجمالي</string>
+    <string name="share_card_plays">مرات التشغيل</string>
+    <string name="share_card_unique_songs">الأغاني</string>
+    <string name="share_card_receipt_lyrics">الكلمات</string>
+    <string name="share_card_receipt_date">التاريخ</string>
+    <string name="share_card_receipt_thanks">شكراً لاستماعك</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="zero">لا يوجد تشغيل</item>
+        <item quantity="one">تشغيل واحد</item>
+        <item quantity="two">تشغيلان</item>
+        <item quantity="few">%d مرات تشغيل</item>
+        <item quantity="many">%d مرة تشغيل</item>
+        <item quantity="other">%d مرة تشغيل</item>
+    </plurals>
+    <string name="lyrics_share_as_image">مشاركة الكلمات كصورة</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="zero">لم يتم تحديد أي سطر من أصل %2$d</item>
+        <item quantity="one">تم تحديد سطر واحد من أصل %2$d</item>
+        <item quantity="two">تم تحديد سطرين من أصل %2$d</item>
+        <item quantity="few">تم تحديد %1$d أسطر من أصل %2$d</item>
+        <item quantity="many">تم تحديد %1$d سطراً من أصل %2$d</item>
+        <item quantity="other">%1$d سطر محدد من أصل %2$d</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="zero">يمكنك مشاركة %1$d سطر كحد أقصى</item>
+        <item quantity="one">يمكنك مشاركة سطر واحد كحد أقصى</item>
+        <item quantity="two">يمكنك مشاركة سطرين كحد أقصى</item>
+        <item quantity="few">يمكنك مشاركة %1$d أسطر كحد أقصى</item>
+        <item quantity="many">يمكنك مشاركة %1$d سطراً كحد أقصى</item>
+        <item quantity="other">يمكنك مشاركة %1$d سطر كحد أقصى</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">انقر على الأسطر لتحديدها</string>
+    <string name="lyrics_share_cd_exit_selection">إيقاف تحديد الأسطر</string>
+    <string name="song_share_card_action">مشاركة كصورة</string>
+    <string name="stats_share_card_cd">مشاركة إيصال الاستماع</string>
+</resources>

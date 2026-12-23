@@ -79,7 +79,7 @@
     <string name="presentation_batch_f_color_accuracy_title">色彩准确度</string>
     <string name="presentation_batch_f_color_accuracy_subtitle">0 保持当前调校；数值越高越贴近专辑封面主色调。</string>
     <string name="presentation_batch_f_accuracy_current">当前</string>
-    <string name="presentation_batch_f_accuracy_more_accurate">更高准确度</string>
+    <string name="presentation_batch_f_accuracy_more_accurate">更准确</string>
     <string name="presentation_batch_f_accuracy_summary_current">0 · 当前</string>
     <string name="presentation_batch_f_accuracy_summary_subtle">%1$d · 轻微</string>
     <string name="presentation_batch_f_accuracy_summary_balanced">%1$d · 均衡</string>
@@ -89,7 +89,7 @@
     <string name="presentation_batch_f_exp_animated_lyrics_title">动画歌词（高性能设备）</string>
     <string name="presentation_batch_f_exp_animated_lyrics_subtitle">为歌词启用弹簧动画与视觉特效，低配设备可能掉帧。</string>
     <string name="presentation_batch_f_exp_lyric_blur_title">歌词模糊效果</string>
-    <string name="presentation_batch_f_exp_lyric_blur_subtitle">对非活动歌词施加景深模糊。</string>
+    <string name="presentation_batch_f_exp_lyric_blur_subtitle">对非当前歌词应用景深模糊。</string>
     <string name="presentation_batch_f_exp_blur_strength">模糊强度</string>
     <string name="presentation_batch_f_exp_blur_strength_subtitle">调节模糊效果的强弱。</string>
     <string name="presentation_batch_f_exp_blur_strength_value">%1$.1f 倍</string>

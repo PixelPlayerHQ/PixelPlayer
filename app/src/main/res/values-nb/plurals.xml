@@ -84,4 +84,8 @@
         <item quantity="one">%d dag siden</item>
         <item quantity="other">%d dager siden</item>
     </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="one">%1$d oppføring</item>
+        <item quantity="other">%1$d oppføringer</item>
+    </plurals>
 </resources>

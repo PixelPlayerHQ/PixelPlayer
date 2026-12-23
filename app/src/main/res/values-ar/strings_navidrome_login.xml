@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_auth_method_label">طريقة تسجيل الدخول</string>
+    <string name="navidrome_auth_method_token">رمز</string>
+    <string name="navidrome_auth_method_password">كلمة المرور</string>
+    <string name="navidrome_auth_method_api_key">مفتاح API</string>
+    <string name="navidrome_auth_method_token_hint">يرسل رمزاً ممزوجاً بملح بدلاً من كلمة المرور. يعمل مع معظم الخوادم.</string>
+    <string name="navidrome_auth_method_password_hint">يرسل كلمة المرور مُرمّزة مع كل طلب. مطلوب لـ Nextcloud Music وحسابات LDAP على Airsonic.</string>
+    <string name="navidrome_auth_method_api_key_hint">أنشئ مفتاح API في واجهة الويب لخادمك. اسم المستخدم اختياري.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">تسجّل LMS الدخول باستخدام مفتاح API. أنشئ واحداً في واجهة ويب LMS. اسم المستخدم اختياري.</string>
+    <string name="navidrome_username_optional">اسم المستخدم (اختياري)</string>
+    <string name="navidrome_api_key_placeholder">الصق مفتاح API</string>
+    <string name="navidrome_show_api_key">إظهار مفتاح API</string>
+    <string name="navidrome_hide_api_key">إخفاء مفتاح API</string>
+    <string name="navidrome_probe_detecting">جاري اكتشاف الخادم…</string>
+    <string name="navidrome_probe_failed">تعذر اكتشاف الخادم. لا يزال بإمكانك محاولة الاتصال.</string>
+    <string name="subsonic_server_opensubsonic">خادم OpenSubsonic</string>
+    <string name="subsonic_server_legacy">خادم Subsonic</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">كلمات الأغاني</string>
+    <string name="subsonic_feature_fast_sync">مزامنة سريعة</string>
+    <string name="subsonic_feature_play_queue">قائمة الانتظار</string>
+    <string name="subsonic_feature_playback_report">قيد التشغيل الآن</string>
+    <string name="subsonic_feature_transcode_seek">التنقل ضمن البث المعاد ترميزه</string>
+    <string name="subsonic_feature_sonic_similarity">التشابه الصوتي</string>
+    <string name="subsonic_features_none">ميزات Subsonic الأساسية</string>
+    <string name="subsonic_server_unknown">تفاصيل الخادم غير متاحة بعد.</string>
+    <string name="navidrome_error_wrong_credentials">اسم المستخدم أو كلمة المرور غير صحيحة. تحقق منهما قبل المحاولة مجدداً: يحظر Navidrome وبعض الخوادم الأخرى تسجيل الدخول لفترة قصيرة بعد عدة محاولات فاشلة.</string>
+    <string name="navidrome_error_invalid_api_key">رفض الخادم مفتاح API هذا. تحقق منه قبل المحاولة مجدداً: يحظر Navidrome وبعض الخوادم الأخرى تسجيل الدخول لفترة قصيرة بعد عدة محاولات فاشلة.</string>
+    <string name="navidrome_error_token_unsupported">لا يقبل هذا الخادم تسجيل الدخول بالرمز. اختر كلمة المرور وحاول مرة أخرى.</string>
+    <string name="navidrome_error_auth_method_unsupported">لا يدعم هذا الخادم طريقة تسجيل الدخول المختارة. اختر طريقة أخرى وحاول مرة أخرى.</string>
+    <string name="navidrome_error_not_authorized">رفض الخادم الوصول. إذا كان خلف وكيل عكسي يحتوي على تسجيل دخول خاص به، فاسمح بمرور الطلبات إلى /rest/.</string>
+    <string name="navidrome_error_server_too_old">إصدار Subsonic API على هذا الخادم قديم جداً ليعمل مع PixelPlayer.</string>
+    <string name="navidrome_error_client_too_old">يحتاج هذا الخادم إلى عميل Subsonic أحدث.</string>
+    <string name="navidrome_error_not_subsonic">لم يتم العثور على Subsonic API في هذا العنوان. تحقق من الرابط والمنفذ وأي بادئة مسار.</string>
+    <string name="navidrome_error_rate_limited">الخادم يقيّد الطلبات. انتظر لحظة وحاول مرة أخرى.</string>
+    <string name="navidrome_error_server_error">أعاد الخادم خطأً (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">تعذر الوصول إلى الخادم. تحقق من العنوان واتصالك.</string>
+    <string name="navidrome_error_secure_connection">فشل الاتصال الآمن. تحقق من شهادة الخادم.</string>
+    <string name="navidrome_error_server_message">خطأ الخادم %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">تعذر تسجيل الدخول. حاول مرة أخرى.</string>
+    <string name="navidrome_error_unknown_detail">تعذر تسجيل الدخول: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="zero">الخادم يقيّد الطلبات. أعد المحاولة الآن.</item>
+        <item quantity="one">الخادم يقيّد الطلبات. أعد المحاولة خلال ثانية واحدة.</item>
+        <item quantity="two">الخادم يقيّد الطلبات. أعد المحاولة خلال ثانيتين.</item>
+        <item quantity="few">الخادم يقيّد الطلبات. أعد المحاولة خلال %1$d ثوانٍ.</item>
+        <item quantity="many">الخادم يقيّد الطلبات. أعد المحاولة خلال %1$d ثانية.</item>
+        <item quantity="other">الخادم يقيّد الطلبات. أعد المحاولة خلال %1$d ثانية.</item>
+    </plurals>
+</resources>

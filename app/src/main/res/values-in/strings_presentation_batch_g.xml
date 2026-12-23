@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="device_capabilities_advanced_diagnostics_description">Nonaktif secara default. Merekam riwayat singkat lag untuk membantu troubleshooting beta.</string>
+    <string name="device_capabilities_advanced_diagnostics_description">Nonaktif secara default. Merekam lini masa singkat lag untuk membantu penelusuran masalah beta.</string>
     <string name="device_capabilities_advanced_diagnostics_expires">Aktif sampai %1$s</string>
     <string name="device_capabilities_advanced_diagnostics_mark_lag">Tandai lag sekarang</string>
     <string name="device_capabilities_advanced_diagnostics_marked">Momen lag ditandai</string>
@@ -9,17 +9,17 @@
     <string name="device_capabilities_finding_clear_body">Trek yang Anda indeks cocok dengan dekoder yang dilaporkan Android di perangkat ini.</string>
     <string name="device_capabilities_finding_clear_title">Tidak ada ketidakcocokan besar</string>
     <string name="device_capabilities_finding_resample_body">Pustaka mencapai %1$d Hz, di atas sample rate output saat ini.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d trek lokal mungkin diresampling</string>
+    <string name="device_capabilities_finding_resample_title">%1$d trek lokal mungkin di-resample</string>
     <string name="device_capabilities_finding_unknown_body">Pemindaian ulang pustaka lengkap dapat mengisi data MIME, bitrate, dan sample-rate yang hilang.</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d trek lokal memiliki metadata tidak diketahui</string>
+    <string name="device_capabilities_finding_unknown_title">%1$d trek memiliki metadata tidak diketahui</string>
     <string name="device_capabilities_finding_unsupported_body">Format untuk ditinjau: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d trek mungkin tidak didekode secara asli</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d trek mungkin tidak didekode secara native</string>
     <string name="device_capabilities_findings_title">Temuan Kompatibilitas</string>
     <string name="device_capabilities_format_hardware">Dekoder perangkat keras</string>
     <string name="device_capabilities_format_library_count">%1$d di pustaka</string>
     <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Dekoder perangkat lunak</string>
-    <string name="device_capabilities_format_unsupported">Tidak ada dekoder dilaporkan</string>
+    <string name="device_capabilities_format_unsupported">Tidak ada dekoder yang dilaporkan</string>
     <string name="device_capabilities_formats_supported_count">%1$d trek didukung</string>
     <string name="device_capabilities_formats_title">Kompatibilitas Format</string>
     <string name="device_capabilities_formats_unknown_count">%1$d format tidak diketahui</string>
@@ -48,7 +48,7 @@
     <string name="device_capabilities_report_copy">Salin</string>
     <string name="device_capabilities_report_description">Buat laporan diagnostik yang dapat dibagikan untuk membantu kami mengklasifikasikan lag pemutaran atau pemindaian. Laporan ini hanya berisi data perangkat, pustaka, dan waktu — tanpa jalur file, judul, atau artis.</string>
     <string name="device_capabilities_report_generate">Buat laporan</string>
-    <string name="device_capabilities_report_regenerate">Regenerasi</string>
+    <string name="device_capabilities_report_regenerate">Buat ulang</string>
     <string name="device_capabilities_report_share">Bagikan</string>
     <string name="device_capabilities_report_share_title">Laporan performa PixelPlayer</string>
     <string name="device_capabilities_report_title">Laporan performa</string>
@@ -67,7 +67,7 @@
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_count">%1$d ALBUM</string>
     <string name="presentation_batch_g_album_sel_limit">Batas: %1$d album per pilihan.</string>
-    <string name="presentation_batch_g_album_sel_queue_hint">Antrekan + putar menghormati urutan pilihan Anda.</string>
+    <string name="presentation_batch_g_album_sel_queue_hint">Antrekan + putar mengikuti urutan pilihan Anda.</string>
     <string name="presentation_batch_g_album_sel_selected">terpilih</string>
     <string name="presentation_batch_g_app_tagline">Pemutar Musik</string>
     <string name="sidebar_edit_shortcuts">Edit pintasan</string>
@@ -83,7 +83,7 @@
     <string name="presentation_batch_g_artist_ex_4_in">\"Lagu (ft. B)\" oleh A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
     <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (diabaikan)</string>
+    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (diloloskan)</string>
     <string name="presentation_batch_g_artist_example_arrow"> → </string>
     <string name="presentation_batch_g_artist_examples_title">Contoh</string>
     <string name="presentation_batch_g_artist_extract_from_title">Ekstrak Artis dari Judul</string>
@@ -122,7 +122,7 @@
     <string name="presentation_batch_g_beta_sheet_avoid_title">Harap hindari</string>
     <string name="presentation_batch_g_beta_sheet_before_1">Cari issue terbuka dan tertutup yang sudah ada untuk menghindari duplikat.</string>
     <string name="presentation_batch_g_beta_sheet_before_3">Mulai ulang aplikasi dan pastikan masalah tetap terjadi.</string>
-    <string name="presentation_batch_g_beta_sheet_before_4">Coba reproduksi masalah dan catat langkah-langkahnya secara jelas.</string>
+    <string name="presentation_batch_g_beta_sheet_before_4">Coba reproduksi masalah dan catat langkah-langkah persisnya.</string>
     <string name="presentation_batch_g_beta_sheet_before_title">Sebelum membuat issue</string>
     <string name="presentation_batch_g_beta_sheet_bug_actual">Perilaku saat ini:</string>
     <string name="presentation_batch_g_beta_sheet_bug_expected">Perilaku yang diharapkan:</string>
@@ -131,7 +131,7 @@
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">Screenshot / video: jika tersedia.</string>
     <string name="presentation_batch_g_beta_sheet_bug_steps">Langkah memutar/reproduksi: 1. 2. 3.</string>
     <string name="presentation_batch_g_beta_sheet_bug_summary">Ringkasan singkat:</string>
-    <string name="presentation_batch_g_beta_sheet_bug_summary_text">Salin bagian ini saat ada fitur yang bermasalah atau crash.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_summary_text">Salin kolom ini saat ada sesuatu yang tidak berjalan semestinya atau crash.</string>
     <string name="presentation_batch_g_beta_sheet_bug_template_title">Laporan Bug</string>
     <string name="presentation_batch_g_beta_sheet_bug_title">Laporan bug</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Versi Android:</string>
@@ -144,7 +144,7 @@
     <string name="presentation_batch_g_beta_sheet_expect_3">Versi beta mungkin lebih tidak stabil dibanding versi rilis.</string>
     <string name="presentation_batch_g_beta_sheet_expect_4">Selalu periksa pembaruan sebelum melaporkan masalah yang sudah diketahui.</string>
     <string name="presentation_batch_g_beta_sheet_expect_summary">Hal yang dapat berubah, rusak, atau ditingkatkan selama pengujian beta.</string>
-    <string name="presentation_batch_g_beta_sheet_expect_title">Yang perlu diharapkan</string>
+    <string name="presentation_batch_g_beta_sheet_expect_title">Yang dapat diharapkan</string>
     <string name="presentation_batch_g_beta_sheet_feature_alternatives">Alternatif yang dipertimbangkan: Apakah ada pendekatan lain?</string>
     <string name="presentation_batch_g_beta_sheet_feature_mockup">Mockup atau gambar referensi jika tersedia.</string>
     <string name="presentation_batch_g_beta_sheet_feature_problem">Deskripsi masalah: Masalah apa yang ingin diselesaikan?</string>
@@ -153,7 +153,7 @@
     <string name="presentation_batch_g_beta_sheet_feature_summary">Salin bagian ini jika ingin fitur atau peningkatan baru.</string>
     <string name="presentation_batch_g_beta_sheet_feature_title">Permintaan fitur</string>
     <string name="presentation_batch_g_beta_sheet_github_body">Cari terlebih dahulu, lalu buat laporan yang jelas untuk bug, crash, permintaan fitur, atau pertanyaan.</string>
-    <string name="presentation_batch_g_beta_sheet_github_title">Shortcut issue GitHub</string>
+    <string name="presentation_batch_g_beta_sheet_github_title">Pintasan issue GitHub</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_bug">Laporan bug: Ada sesuatu yang tidak berjalan semestinya.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_feature">Permintaan fitur: Tambahkan fitur atau peningkatan baru.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_question">Pertanyaan: Gunakan Discussions jika tersedia, atau buat issue dengan label pertanyaan.</string>
@@ -185,7 +185,7 @@
     <string name="presentation_batch_g_brick_high_score">SKOR TERTINGGI  %1$d</string>
     <string name="presentation_batch_g_brick_level_complete">LEVEL SELESAI!</string>
     <string name="presentation_batch_g_brick_next_level">Level Berikutnya</string>
-    <string name="presentation_batch_g_brick_play">Putar</string>
+    <string name="presentation_batch_g_brick_play">Main</string>
     <string name="presentation_batch_g_brick_play_random">Putar Musik Acak</string>
     <string name="presentation_batch_g_brick_restart">Mulai Ulang Game</string>
     <string name="presentation_batch_g_brick_score_line">Skor: %1$d</string>
@@ -227,10 +227,10 @@
     <string name="presentation_batch_g_file_explorer_cd_done">Selesai</string>
     <string name="presentation_batch_g_file_explorer_cd_go_root">Kembali ke root</string>
     <string name="presentation_batch_g_file_explorer_cd_navigate_up">Navigasi ke atas</string>
-    <string name="presentation_batch_g_file_explorer_cd_refresh">Refresh</string>
+    <string name="presentation_batch_g_file_explorer_cd_refresh">Segarkan</string>
     <string name="presentation_batch_g_file_explorer_done">Selesai</string>
     <string name="presentation_batch_g_file_explorer_empty_folders">Tidak ada subfolder di sini</string>
-    <string name="presentation_batch_g_file_explorer_hint">Semuanya diizinkan secara default. Ketuk folder untuk menandainya sebagai dikecualikan dari pemindaian.</string>
+    <string name="presentation_batch_g_file_explorer_hint">Semuanya disertakan secara default. Kecualikan folder untuk melewatinya, atau buka folder yang dikecualikan dan sertakan subfolder sebagai penimpa.</string>
     <string name="presentation_batch_g_file_explorer_mode_folders">Folder</string>
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Semua subfolder</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Mengumpulkan semua folder musik…</string>
@@ -255,7 +255,7 @@
     <string name="presentation_batch_g_lyrics_offset_seconds_fmt">%1$+.1fs</string>
     <string name="presentation_batch_g_lyrics_offset_zero">0s</string>
     <string name="presentation_batch_g_no">Tidak</string>
-    <string name="presentation_batch_g_player_cd_cloud_stream">Aliran cloud</string>
+    <string name="presentation_batch_g_player_cd_cloud_stream">Stream cloud</string>
     <string name="presentation_batch_g_player_cd_collapse">Tutup pemutar</string>
     <string name="presentation_batch_g_player_cd_lyrics">Lirik</string>
     <string name="presentation_batch_g_player_cd_queue">Antrean</string>
@@ -267,9 +267,9 @@
     <string name="presentation_batch_g_presets_saved_title">Preset Tersimpan</string>
     <string name="presentation_batch_g_recently_played_title">Baru Diputar</string>
     <string name="presentation_batch_g_selection_all">Semua</string>
-    <string name="presentation_batch_g_selection_cd_like">Sukai terpilih</string>
+    <string name="presentation_batch_g_selection_cd_like">Sukai yang dipilih</string>
     <string name="presentation_batch_g_selection_cd_more">Opsi lainnya</string>
-    <string name="presentation_batch_g_selection_cd_share">Bagikan terpilih</string>
+    <string name="presentation_batch_g_selection_cd_share">Bagikan yang dipilih</string>
     <string name="presentation_batch_g_selection_deselect">Batal pilih</string>
     <string name="presentation_batch_g_selection_n_songs">lagu terpilih</string>
     <string name="presentation_batch_g_selection_one_song">lagu terpilih</string>
@@ -283,24 +283,24 @@
     <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
     <string name="presentation_batch_g_stats_hero_per_day">%1$s / hari</string>
     <string name="presentation_batch_g_stats_section_heavy_rotation">Paling sering diputar</string>
-    <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Yang terus kamu dengarkan di rentang ini.</string>
-    <string name="presentation_batch_g_stats_tab_tracks">Lagu</string>
+    <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Yang terus Anda putar kembali di rentang ini.</string>
+    <string name="presentation_batch_g_stats_tab_tracks">Trek</string>
     <string name="presentation_batch_g_stats_tab_artists">Artis</string>
     <string name="presentation_batch_g_stats_tab_albums">Album</string>
     <string name="presentation_batch_g_stats_tab_genres">Genre</string>
-    <string name="presentation_batch_g_stats_top_pick">Teratas</string>
-    <string name="presentation_batch_g_stats_section_listening_variety">Ragam dengar</string>
+    <string name="presentation_batch_g_stats_top_pick">Pilihan teratas</string>
+    <string name="presentation_batch_g_stats_section_listening_variety">Ragam mendengarkan</string>
     <string name="presentation_batch_g_stats_habit_longest_streak">Rentetan terpanjang</string>
-    <string name="presentation_batch_g_stats_avg_plays_per_track">Rata-rata putaran/trek</string>
-    <string name="presentation_batch_g_stats_cd_refresh">Segarkan statistik</string>
+    <string name="presentation_batch_g_stats_avg_plays_per_track">Rata-rata pemutaran/trek</string>
+    <string name="presentation_batch_g_stats_cd_refresh">Segarkan statistik mendengarkan</string>
     <string name="presentation_batch_g_stats_em_dash">—</string>
-    <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Album yang sering Anda kunjungi kembali akan muncul di sini.</string>
+    <string name="presentation_batch_g_stats_empty_no_albums_subtitle">Album yang sering Anda dengarkan kembali akan muncul di sini.</string>
     <string name="presentation_batch_g_stats_empty_no_albums_title">Tidak ada album teratas</string>
     <string name="presentation_batch_g_stats_empty_no_artists_subtitle">Teruslah mendengarkan dan artis favorit Anda akan muncul di sini.</string>
     <string name="presentation_batch_g_stats_empty_no_artists_title">Tidak ada artis teratas</string>
-    <string name="presentation_batch_g_stats_empty_no_category_subtitle">Tekan putar untuk menampilkan sorotan mendengarkan Anda</string>
+    <string name="presentation_batch_g_stats_empty_no_category_subtitle">Tekan putar untuk menampilkan sorotan aktivitas mendengarkan Anda</string>
     <string name="presentation_batch_g_stats_empty_no_category_title">Belum ada data kategori</string>
-    <string name="presentation_batch_g_stats_empty_no_concentration_subtitle">Putar lebih banyak trek untuk melihat seberapa terfokus pendengaran Anda.</string>
+    <string name="presentation_batch_g_stats_empty_no_concentration_subtitle">Putar lebih banyak trek untuk melihat seberapa terfokus aktivitas mendengarkan Anda.</string>
     <string name="presentation_batch_g_stats_empty_no_concentration_title">Belum ada data konsentrasi</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_subtitle">Tekan putar untuk mulai membangun lini masa mendengarkan Anda</string>
     <string name="presentation_batch_g_stats_empty_no_timeline_title">Belum ada data mendengarkan</string>
@@ -317,9 +317,9 @@
     <string name="presentation_batch_g_stats_habit_no_playback_yet">Belum ada pemutaran</string>
     <string name="presentation_batch_g_stats_habit_sessions_per_day">Sesi/hari</string>
     <string name="presentation_batch_g_stats_hero_listening">Mendengarkan</string>
-    <string name="presentation_batch_g_stats_hero_plays">Putaran</string>
+    <string name="presentation_batch_g_stats_hero_plays">Pemutaran</string>
     <plurals name="presentation_batch_g_stats_n_plays">
-        <item quantity="other">%1$d putaran</item>
+        <item quantity="other">%1$d kali diputar</item>
     </plurals>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Rata-rata per hari</string>
     <string name="presentation_batch_g_stats_overview_title">Statistik mendengarkan</string>
@@ -327,7 +327,7 @@
     <plurals name="presentation_batch_g_stats_overview_top_track_line">
         <item quantity="other">%1$s • %2$d putaran</item>
     </plurals>
-    <string name="presentation_batch_g_stats_overview_total_plays">Total putaran</string>
+    <string name="presentation_batch_g_stats_overview_total_plays">Total pemutaran</string>
     <string name="presentation_batch_g_stats_peak_segment">Segmen puncak</string>
     <string name="presentation_batch_g_stats_percent">%1$d%%</string>
     <string name="presentation_batch_g_stats_range_all_time">Semua Waktu</string>
@@ -336,11 +336,11 @@
     <string name="presentation_batch_g_stats_range_week_to_date">Minggu Berjalan</string>
     <string name="presentation_batch_g_stats_week_label">Minggu %1$d</string>
     <string name="presentation_batch_g_stats_range_year_to_date">Tahun Berjalan</string>
-    <string name="presentation_batch_g_stats_rhythm_all_time">Progres semua waktu</string>
+    <string name="presentation_batch_g_stats_rhythm_all_time">Progres sepanjang waktu</string>
     <string name="presentation_batch_g_stats_rhythm_daily">Ritme harian</string>
     <string name="presentation_batch_g_stats_rhythm_monthly">Ritme bulanan</string>
     <string name="presentation_batch_g_stats_rhythm_weekly">Ritme mingguan</string>
-    <string name="presentation_batch_g_stats_rhythm_year">Tahun sekilas</string>
+    <string name="presentation_batch_g_stats_rhythm_year">Ringkasan setahun</string>
     <string name="presentation_batch_g_stats_section_listening_habits">Kebiasaan mendengarkan</string>
     <string name="presentation_batch_g_stats_section_listening_timeline">Lini masa mendengarkan</string>
     <string name="presentation_batch_g_stats_slice_others">Lainnya</string>
@@ -350,17 +350,17 @@
     <string name="presentation_batch_g_stats_timeline_metric_avg_session_desc">Rata-rata durasi mendengarkan untuk setiap segmen.</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time">Waktu mendengarkan</string>
     <string name="presentation_batch_g_stats_timeline_metric_listening_time_desc">Total waktu mendengarkan dalam rentang yang dipilih.</string>
-    <string name="presentation_batch_g_stats_timeline_metric_play_count">Jumlah putaran</string>
+    <string name="presentation_batch_g_stats_timeline_metric_play_count">Jumlah pemutaran</string>
     <string name="presentation_batch_g_stats_timeline_metric_play_count_desc">Berapa banyak sesi yang Anda selesaikan per segmen.</string>
     <string name="presentation_batch_g_stats_timeline_support_all">Bilah tahunan merangkum riwayat lengkap Anda.</string>
     <string name="presentation_batch_g_stats_timeline_support_day">Dibagi menjadi jendela 4 jam untuk mengungkapkan ritme harian Anda.</string>
     <string name="presentation_batch_g_stats_timeline_support_month">Bilah mingguan menunjukkan tren bulan ini.</string>
     <string name="presentation_batch_g_stats_timeline_support_week">Bilah harian memudahkan perbandingan kebiasaan dari minggu ke minggu.</string>
-    <string name="presentation_batch_g_stats_timeline_support_year">Bilah bulanan menunjukkan musiman sepanjang tahun.</string>
+    <string name="presentation_batch_g_stats_timeline_support_year">Bilah bulanan menunjukkan pola musiman sepanjang tahun.</string>
     <string name="presentation_batch_g_stats_title">Statistik Mendengarkan</string>
-    <string name="presentation_batch_g_stats_top_three_share_label">Top 3 share</string>
-    <string name="presentation_batch_g_stats_track_concentration_subtitle">Bagaimana waktu mendengarkan Anda didistribusikan ke seluruh trek teratas Anda.</string>
-    <string name="presentation_batch_g_streaming_subtitle">Alirkan musik dari akun cloud Anda</string>
+    <string name="presentation_batch_g_stats_top_three_share_label">Porsi 3 teratas</string>
+    <string name="presentation_batch_g_stats_track_concentration_subtitle">Bagaimana waktu mendengarkan Anda tersebar di antara trek teratas Anda.</string>
+    <string name="presentation_batch_g_streaming_subtitle">Streaming musik dari akun cloud Anda</string>
     <string name="presentation_batch_g_streaming_title">Cloud Streaming</string>
     <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
@@ -441,7 +441,7 @@ Garis miring terbalik (\) dapat digunakan untuk meloloskan pemisah karakter.</st
     </string-array>
     <string-array name="presentation_batch_g_changelog_030_fixes">
         <item>Memperbaiki keanehan metadata sehingga detail lagu tetap akurat di mana pun.</item>
-        <item>Memulihkan pintasan notifikasi sehingga andal kembali ke pemutaran.</item>
+        <item>Memulihkan pintasan notifikasi agar kembali ke pemutaran dengan andal.</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_020_added">
         <item>Log perubahan di dalam aplikasi agar Anda selalu mendapat kabar fitur terbaru.</item>
@@ -503,4 +503,5 @@ Garis miring terbalik (\) dapat digunakan untuk meloloskan pemisah karakter.</st
         <item>Peristiwa cadangan, pemulihan, dan penyiapan tidak lagi bisa hilang saat layar diputar.</item>
         <item>Bersih-bersih besar: kode mati dihapus, API yang usang dimigrasikan, dan dependensi diperbarui.</item>
     </string-array>
+    <string name="selection_select_between">Pilih semua di antara trek terpilih</string>
 </resources>

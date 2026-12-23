@@ -30,7 +30,7 @@
     <string name="cd_disc_number_icon">Номер диска</string>
     <string name="cd_drag_handle">Маркер перетаскивания</string>
     <string name="cd_duration_icon">Длительность</string>
-    <string name="cd_edit_song_metadata">Редактировать теги трека</string>
+    <string name="cd_edit_song_metadata">Редактировать метаданные трека</string>
     <string name="cd_export_all">Экспортировать всё</string>
     <string name="cd_favorite">Избранное</string>
     <string name="cd_file_icon">Файл</string>
@@ -51,8 +51,8 @@
     <string name="cd_provider_icon">Источник</string>
     <string name="cd_remove_from_favorites">Удалить из избранного</string>
     <string name="cd_repeat">Повтор</string>
-    <string name="cd_replaygain_album">ReplayGain альбом</string>
-    <string name="cd_replaygain_track">ReplayGain трек</string>
+    <string name="cd_replaygain_album">ReplayGain альбома</string>
+    <string name="cd_replaygain_track">ReplayGain трека</string>
     <string name="cd_reset">Сбросить</string>
     <string name="cd_search_lyrics_lrclib">Поиск текста песни на lrclib.net</string>
     <string name="cd_share_all">Поделиться всем</string>
@@ -74,7 +74,7 @@
     <string name="edit_song_crop_dialog_title">Настройте обложку</string>
     <string name="edit_song_delete_cover_art">Удалить обложку</string>
     <string name="edit_song_got_it">Понятно</string>
-    <string name="edit_song_info_dialog_body">Редактирование метаданных трека может повлиять на его отображение и организацию в вашей библиотеке. Изменения являются постоянными и могут быть необратимыми.</string>
+    <string name="edit_song_info_dialog_body">Редактирование метаданных трека может повлиять на его отображение и организацию в вашей библиотеке. Изменения сохраняются навсегда, и их может быть невозможно отменить.</string>
     <string name="edit_song_info_dialog_title">Редактирование метаданных трека</string>
     <string name="edit_song_toolbar_title">Редактировать трек</string>
     <string name="edit_song_unable_to_load_image">Не удалось загрузить выбранное изображение</string>

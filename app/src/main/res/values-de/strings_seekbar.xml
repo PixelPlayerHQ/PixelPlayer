@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Fortschrittsbalken-Stil</string>
+    <string name="seekbar_style_desc">Wie der Vollbild-Player den Songfortschritt anzeigt</string>
+    <string name="seekbar_style_wavy">Wellig</string>
+    <string name="seekbar_style_waveform">Wellenform</string>
+    <string name="seekbar_style_flat">Flach</string>
+    <string name="seekbar_style_wavy_desc">Eine Welle, die sich während der Wiedergabe bewegt</string>
+    <string name="seekbar_style_waveform_desc">Balken, die der Lautstärke des Songs folgen. Gestreamte Songs, die nicht heruntergeladen sind, nutzen Wellig</string>
+    <string name="seekbar_style_flat_desc">Ein schlichter Balken ohne Griff, der beim Ziehen dicker wird</string>
+</resources>

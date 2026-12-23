@@ -38,7 +38,7 @@
     <string name="library_error_loading_artists">Error al cargar artistas</string>
     <string name="library_error_loading_songs">Error al cargar canciones</string>
     <string name="library_no_songs_in_library_message">No se encontraron canciones en tu biblioteca.</string>
-    <string name="library_no_songs_rescan_hint">Prueba a volver a escanear en los ajustes si tienes música en tu dispositivo.</string>
+    <string name="library_no_songs_rescan_hint">Prueba a volver a escanear tu biblioteca en los ajustes si tienes música en tu dispositivo.</string>
     <string name="library_retry">Reintentar</string>
     <string name="library_storage_filter_all_songs">Todas las canciones</string>
     <string name="library_storage_filter_offline">Local</string>

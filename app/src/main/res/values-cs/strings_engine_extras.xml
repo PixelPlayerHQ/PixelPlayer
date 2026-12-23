@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Přeskočit ticho</string>
+    <string name="engine_skip_silence_subtitle">Přeskočí tiché části na začátku, na konci a uprostřed skladeb. Nepoužívá se u 32bitového float výstupu ani u bitově shodného výstupu.</string>
+    <string name="engine_playback_extras_section">Doplňky přehrávání</string>
+    <string name="engine_rhythm_haptics_title">Vibrace v rytmu</string>
+    <string name="engine_rhythm_haptics_subtitle">Telefon vibruje společně s hudbou.</string>
+    <string name="engine_rhythm_haptics_unsupported">Toto zařízení neumí vibrovat společně s hudbou.</string>
+    <string name="engine_loudness_analysis_title">Analyzovat hlasitost skladeb bez ReplayGain</string>
+    <string name="engine_loudness_analysis_subtitle">Měří skladby bez značek ReplayGain, když se telefon nabíjí, aby je ReplayGain mohl také vyrovnat.</string>
+    <string name="engine_loudness_scan_now_title">Analyzovat teď</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">Změřena %1$d skladba. Ostatní můžete analyzovat hned, bez čekání na nabíječku.</item>
+        <item quantity="few">Změřeny %1$d skladby. Ostatní můžete analyzovat hned, bez čekání na nabíječku.</item>
+        <item quantity="many">Změřeno %1$d skladby. Ostatní můžete analyzovat hned, bez čekání na nabíječku.</item>
+        <item quantity="other">Změřeno %1$d skladeb. Ostatní můžete analyzovat hned, bez čekání na nabíječku.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Analýza hlasitosti…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">Zkontrolována %1$d z %2$d skladby</item>
+        <item quantity="few">Zkontrolovány %1$d z %2$d skladeb</item>
+        <item quantity="many">Zkontrolováno %1$d z %2$d skladby</item>
+        <item quantity="other">Zkontrolováno %1$d z %2$d skladeb</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Analýza hlasitosti byla spuštěna</string>
+    <string name="engine_ab_loop_title">Opakování A-B</string>
+    <string name="engine_ab_loop_set_a">Nastavit A</string>
+    <string name="engine_ab_loop_set_b">Nastavit B</string>
+    <string name="engine_ab_loop_clear">Vymazat</string>
+    <string name="engine_ab_loop_idle">Nastavte A tam, kde část začíná, a pak B tam, kde končí. Opakuje se, dokud ji nezrušíte nebo se nezmění skladba.</string>
+    <string name="engine_ab_loop_a_only">A v %1$s. Teď nastavte B.</string>
+    <string name="engine_ab_loop_active">Opakuje se od %1$s do %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B musí být nejméně půl sekundy po A.</string>
+    <string name="engine_ab_loop_long_press_label">Nastavit bod opakování A-B</string>
+</resources>

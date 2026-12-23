@@ -51,8 +51,8 @@
     <string name="cd_provider_icon">المزود</string>
     <string name="cd_remove_from_favorites">إزالة من المفضلة</string>
     <string name="cd_repeat">تكرار</string>
-    <string name="cd_replaygain_album">ميزة ReplayGain للألبوم</string>
-    <string name="cd_replaygain_track">ميزة ReplayGain للمسار</string>
+    <string name="cd_replaygain_album">ReplayGain للألبوم</string>
+    <string name="cd_replaygain_track">ReplayGain للمسار</string>
     <string name="cd_reset">إعادة تعيين</string>
     <string name="cd_search_lyrics_lrclib">البحث عن كلمات الأغاني على lrclib.net</string>
     <string name="cd_share_all">مشاركة الكل</string>
@@ -81,8 +81,8 @@
     <string name="equalizer_action_save_new">حفظ كجديد</string>
     <string name="equalizer_preset_name_label">اسم الإعداد المسبق</string>
     <string name="equalizer_rename_preset_title">إعادة تسمية الإعداد المسبق</string>
-    <string name="equalizer_save_custom_preset_body">أدخل اسماً لإعداد موازن الصوت المخصص الجديد.</string>
-    <string name="equalizer_save_custom_preset_title">حفظ موازن مخصص</string>
+    <string name="equalizer_save_custom_preset_body">أدخل اسماً لإعدادك المسبق المخصص في موازن الصوت.</string>
+    <string name="equalizer_save_custom_preset_title">حفظ إعداد مسبق مخصص</string>
     <string name="error_name_empty">لا يمكن أن يكون الاسم فارغاً</string>
     <string name="folder_state_excluded">مستبعد</string>
     <string name="folder_state_included">مضمَّن</string>
@@ -96,7 +96,7 @@
     <string name="lyrics_more_disable_immersive_once">تعطيل الوضع الغامر (لمرة واحدة)</string>
     <string name="lyrics_more_hide_sync_controls">إخفاء عناصر تحكم المزامنة</string>
     <string name="lyrics_more_keep_screen_on">إبقاء الشاشة قيد التشغيل</string>
-    <string name="lyrics_more_show_romanization">إظهار اللتنّة (Romanization)</string>
+    <string name="lyrics_more_show_romanization">إظهار الكتابة اللاتينية</string>
     <string name="lyrics_more_show_translations">إظهار الترجمات</string>
     <string name="multi_selection_playlists_count_upper">%1$d قائمة تشغيل</string>
     <string name="multi_selection_genres_count_upper">%1$d أنواع</string>
@@ -130,8 +130,8 @@
     <string name="song_field_composer">الملحن</string>
     <string name="song_field_disc_number">رقم القرص</string>
     <string name="song_field_genre">النوع</string>
-    <string name="song_field_replaygain_album_db">ميزة ReplayGain للألبوم (ديسيبل)</string>
-    <string name="song_field_replaygain_track_db">ميزة ReplayGain للمسار (ديسيبل)</string>
+    <string name="song_field_replaygain_album_db">ReplayGain للألبوم (ديسيبل)</string>
+    <string name="song_field_replaygain_track_db">ReplayGain للمسار (ديسيبل)</string>
     <string name="song_field_title">العنوان</string>
     <string name="song_field_track_number">رقم المسار</string>
     <string name="song_info_choose_tone">تعيين كنغمة صوتية</string>
@@ -162,7 +162,7 @@
     <string name="song_info_tone_ringtone_title">نغمة رنين الهاتف</string>
     <string name="song_info_tone_success">تم تعيين \"%1$s\" كـ %2$s الخاص بك</string>
     <string name="widget_album_art">غلاف الألبوم</string>
-    <string name="widget_album_art_placeholder">مواضع غلاف الألبوم</string>
+    <string name="widget_album_art_placeholder">عنصر نائب لغلاف الألبوم</string>
     <string name="widget_preview_artist">الفنان</string>
     <string name="widget_preview_song_title">عنوان الأغنية</string>
     <string name="widget_tap_to_open">انقر للفتح</string>

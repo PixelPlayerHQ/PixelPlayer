@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">播放/暂停淡入淡出时长</string>
+    <string name="setcat_play_pause_fade_duration_desc">播放或暂停时音量淡入淡出。设为“禁用”即可直接切换。</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d 毫秒</string>
+</resources>

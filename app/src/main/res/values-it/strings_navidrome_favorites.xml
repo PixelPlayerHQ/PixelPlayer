@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Sincronizzare i brani preferiti con Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer può mantenere sincronizzati in entrambe le direzioni i tuoi brani preferiti e le stelle su %1$s. Scegli come unirli questa prima volta.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer può mantenere sincronizzati in entrambe le direzioni i tuoi brani preferiti e le stelle sul tuo server. Scegli come unirli questa prima volta.</string>
+    <string name="navidrome_favorites_mode_merge_title">Unisci entrambi</string>
+    <string name="navidrome_favorites_mode_merge_body">I brani che hai aggiunto ai preferiti nell\'app ricevono una stella sul server e i brani con stella sul server diventano preferiti nell\'app. Non viene rimosso nulla.</string>
+    <string name="navidrome_favorites_mode_server_title">Usa le stelle del server</string>
+    <string name="navidrome_favorites_mode_server_body">I brani preferiti da questo server corrisponderanno alle sue stelle. I preferiti nell\'app che non hanno una stella sul server verranno rimossi.</string>
+    <string name="navidrome_favorites_mode_app_title">Mantieni i preferiti dell\'app</string>
+    <string name="navidrome_favorites_mode_app_body">Il server corrisponderà ai tuoi preferiti nell\'app. Le stelle sui brani che non hai aggiunto ai preferiti nell\'app verranno rimosse dal server.</string>
+    <string name="navidrome_favorites_counts_merge">App: +%1$d · Server: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">App: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Server: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Controllo dei brani preferiti e delle stelle…</string>
+    <string name="navidrome_favorites_counts_library_pending">I brani di questo server stanno ancora venendo aggiunti alla tua libreria. La scelta si applicherà al termine dell\'operazione.</string>
+    <string name="navidrome_favorites_counts_failed">Impossibile raggiungere il server per contare le modifiche. La tua scelta verrà applicata alla prossima sincronizzazione.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Non hai aggiunto ai preferiti nessun brano di questo server nell\'app, quindi l\'operazione rimuoverebbe solo delle stelle.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Disponibile quando sarà possibile contare le modifiche.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">Rimuovere %1$d brano dai preferiti nell\'app?</item>
+        <item quantity="many">Rimuovere %1$d brani dai preferiti nell\'app?</item>
+        <item quantity="other">Rimuovere %1$d brani dai preferiti nell\'app?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d brano che hai aggiunto ai preferiti nell\'app non ha una stella sul server. Verrà rimosso dai brani preferiti in PixelPlayer.</item>
+        <item quantity="many">%1$d brani che hai aggiunto ai preferiti nell\'app non hanno una stella sul server. Verranno rimossi dai brani preferiti in PixelPlayer.</item>
+        <item quantity="other">%1$d brani che hai aggiunto ai preferiti nell\'app non hanno una stella sul server. Verranno rimossi dai brani preferiti in PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">Rimuovere %1$d stella dal server?</item>
+        <item quantity="many">Rimuovere %1$d stelle dal server?</item>
+        <item quantity="other">Rimuovere %1$d stelle dal server?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d brano con stella sul server non è tra i preferiti nell\'app. La sua stella verrà rimossa dal server.</item>
+        <item quantity="many">%1$d brani con stella sul server non sono tra i preferiti nell\'app. Le loro stelle verranno rimosse dal server.</item>
+        <item quantity="other">%1$d brani con stella sul server non sono tra i preferiti nell\'app. Le loro stelle verranno rimosse dal server.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Rimuovi %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Indietro</string>
+    <string name="navidrome_favorites_link_footer">Vengono sincronizzati solo i brani, non album o artisti. Puoi disattivarlo in qualsiasi momento nella dashboard di Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">Continua</string>
+    <string name="navidrome_favorites_link_decline">Non sincronizzare</string>
+    <string name="navidrome_favorites_link_cancel">Annulla</string>
+    <string name="navidrome_favorites_setting_title">Sincronizza brani preferiti</string>
+    <string name="navidrome_favorites_setting_subtitle">Sincronizzazione bidirezionale dei brani preferiti con le stelle del server</string>
+</resources>

@@ -15,7 +15,7 @@
     <string name="lib_empty_artists_all_title">Tidak ada artis yang tersedia</string>
     <string name="lib_empty_artists_offline_subtitle">Tidak ada metadata artis yang tersedia untuk lagu lokal saat ini.</string>
     <string name="lib_empty_artists_offline_title">Tidak ada artis lokal ditemukan</string>
-    <string name="lib_empty_artists_online_subtitle">Entri artis cloud muncul ketika lagu jarak jauh disinkronkan.</string>
+    <string name="lib_empty_artists_online_subtitle">Entri artis cloud muncul saat lagu dari server disinkronkan.</string>
     <string name="lib_empty_artists_online_title">Tidak ada artis cloud ditemukan</string>
     <string name="lib_empty_folders_subtitle">Folder penyimpanan internal dengan musik akan muncul di sini.</string>
     <string name="lib_empty_folders_title">Folder tidak ditemukan</string>
@@ -49,7 +49,7 @@
     <string name="library_tab_liked">Disukai</string>
     <string name="library_tab_playlists">Playlist</string>
     <string name="library_tab_songs">Lagu</string>
-    <string name="lyrics_synced_badge">SYNCED</string>
+    <string name="lyrics_synced_badge">SINKRON</string>
     <string name="song_field_artist_optional">Artis (opsional)</string>
     <string name="song_picker_action_add">Tambah</string>
     <string name="song_picker_error_load_failed">Gagal memuat lagu</string>

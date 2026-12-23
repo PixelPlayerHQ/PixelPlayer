@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">نمط الكولاج</string>
+    <string name="collage_settings_styles_section">النمط</string>
+    <string name="collage_settings_styles_summary">ترتيب الأشكال في كولاج \"المزيج الخاص بك\".</string>
+    <string name="collage_settings_motion_section">الحركة</string>
+    <string name="collage_settings_spacing_section">التباعد</string>
+    <string name="collage_settings_options_section">الخيارات</string>
+    <string name="collage_settings_classic_note">يحتفظ النمط الكلاسيكي بتخطيطه الثابت الخاص به، لذا ينطبق التباعد على أنماط الأشكال فقط.</string>
+    <string name="collage_settings_note">لا تتلامس الأشكال أبداً، والنقر لا يشغّل إلا الأغنية الموجودة على الشكل الذي تنقر عليه.</string>
+    <string name="collage_style_classic">كلاسيكي</string>
+    <string name="collage_style_cookie_garden">حديقة الكوكيز</string>
+    <string name="collage_style_orbit">مدار</string>
+    <string name="collage_style_pyramid">هرم</string>
+    <string name="collage_style_playground">ملعب</string>
+    <string name="collage_style_cascade">تتالي</string>
+    <string name="collage_style_gallery">معرض</string>
+    <string name="collage_style_confetti">كونفيتي</string>
+    <string name="collage_style_shapeshift">تحول الأشكال</string>
+    <string name="collage_style_flux">تدفق</string>
+    <string name="collage_style_seesaw">أرجوحة التوازن</string>
+    <string name="collage_motion_still">ساكن</string>
+    <string name="collage_motion_gentle">لطيف</string>
+    <string name="collage_motion_lively">حيوي</string>
+    <string name="collage_motion_summary">تدور الأشكال المستديرة، وتتأرجح الأخرى أو تتنفس أو تتحول، كما يغيّر تدفق وأرجوحة حجم شبكتهما أثناء الحركة. تتوقف الحركة عندما يكون التطبيق في الخلفية وتبقى ساكنة عند إيقاف حركات النظام.</string>
+    <string name="collage_spacing_snug">متقارب</string>
+    <string name="collage_spacing_balanced">متوازن</string>
+    <string name="collage_spacing_airy">فسيح</string>
+    <string name="collage_spacing_summary">مقدار المساحة بين الأشكال.</string>
+</resources>

@@ -17,9 +17,9 @@
     <string name="recap_close">Đóng</string>
     <string name="recap_not_enough_title">Chưa đủ dữ liệu nghe nhạc</string>
     <string name="recap_not_enough_subtitle">Tiếp tục nghe nhạc và bản nhìn lại năm %1$d của bạn sẽ được hoàn thiện.</string>
-    <string name="recap_intro_kicker">PixelPlayer Recap</string>
+    <string name="recap_intro_kicker">Bản nhìn lại PixelPlayer</string>
     <string name="recap_intro_title">Năm âm nhạc của bạn</string>
-    <string name="recap_intro_title_so_far">Năm nay của bạn đến nay</string>
+    <string name="recap_intro_title_so_far">Năm của bạn đến nay</string>
     <string name="recap_intro_subtitle">Nhìn lại những giai điệu, nghệ sĩ và khoảnh khắc đồng hành cùng bạn suốt cả năm.</string>
     <string name="recap_tap_hint">Chạm để tiếp tục</string>
     <string name="recap_minutes_kicker">Trong năm %1$d bạn đã nghe</string>

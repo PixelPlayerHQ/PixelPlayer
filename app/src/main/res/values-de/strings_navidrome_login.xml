@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_auth_method_label">Anmeldemethode</string>
+    <string name="navidrome_auth_method_token">Token</string>
+    <string name="navidrome_auth_method_password">Passwort</string>
+    <string name="navidrome_auth_method_api_key">API-Schlüssel</string>
+    <string name="navidrome_auth_method_token_hint">Sendet statt deines Passworts ein gesalzenes Token. Funktioniert mit den meisten Servern.</string>
+    <string name="navidrome_auth_method_password_hint">Sendet dein Passwort kodiert bei jeder Anfrage mit. Wird für Nextcloud Music und LDAP-Konten auf Airsonic benötigt.</string>
+    <string name="navidrome_auth_method_api_key_hint">Erstelle einen API-Schlüssel in der Weboberfläche deines Servers. Der Benutzername ist optional.</string>
+    <string name="navidrome_auth_method_api_key_lms_hint">LMS meldet sich mit einem API-Schlüssel an. Erstelle einen in der LMS-Weboberfläche. Der Benutzername ist optional.</string>
+    <string name="navidrome_username_optional">Benutzername (optional)</string>
+    <string name="navidrome_api_key_placeholder">API-Schlüssel einfügen</string>
+    <string name="navidrome_show_api_key">API-Schlüssel anzeigen</string>
+    <string name="navidrome_hide_api_key">API-Schlüssel ausblenden</string>
+    <string name="navidrome_probe_detecting">Server wird erkannt…</string>
+    <string name="navidrome_probe_failed">Server konnte nicht erkannt werden. Du kannst trotzdem versuchen, dich zu verbinden.</string>
+    <string name="subsonic_server_opensubsonic">OpenSubsonic-Server</string>
+    <string name="subsonic_server_legacy">Subsonic-Server</string>
+    <string name="subsonic_server_with_api_version">%1$s · API %2$s</string>
+    <string name="subsonic_feature_lyrics">Lyrics</string>
+    <string name="subsonic_feature_fast_sync">Schneller Sync</string>
+    <string name="subsonic_feature_play_queue">Wiedergabe-Queue</string>
+    <string name="subsonic_feature_playback_report">Aktuell läuft</string>
+    <string name="subsonic_feature_transcode_seek">Spulen in transkodierten Streams</string>
+    <string name="subsonic_feature_sonic_similarity">Klangliche Ähnlichkeit</string>
+    <string name="subsonic_features_none">Grundlegende Subsonic-Funktionen</string>
+    <string name="subsonic_server_unknown">Serverdetails sind noch nicht verfügbar.</string>
+    <string name="navidrome_error_wrong_credentials">Falscher Benutzername oder falsches Passwort. Prüfe beides, bevor du es erneut versuchst: Navidrome und einige andere Server sperren die Anmeldung nach mehreren Fehlversuchen für kurze Zeit.</string>
+    <string name="navidrome_error_invalid_api_key">Der Server hat diesen API-Schlüssel abgelehnt. Prüfe ihn, bevor du es erneut versuchst: Navidrome und einige andere Server sperren die Anmeldung nach mehreren Fehlversuchen für kurze Zeit.</string>
+    <string name="navidrome_error_token_unsupported">Dieser Server akzeptiert keine Token-Anmeldung. Wähle Passwort und versuche es erneut.</string>
+    <string name="navidrome_error_auth_method_unsupported">Dieser Server unterstützt die gewählte Anmeldemethode nicht. Wähle eine andere und versuche es erneut.</string>
+    <string name="navidrome_error_not_authorized">Der Server hat den Zugriff verweigert. Läuft er hinter einem Reverse-Proxy mit eigener Anmeldung, lass Anfragen an /rest/ durch.</string>
+    <string name="navidrome_error_server_too_old">Die Subsonic-API dieses Servers ist zu alt für PixelPlayer.</string>
+    <string name="navidrome_error_client_too_old">Dieser Server benötigt einen neueren Subsonic-Client.</string>
+    <string name="navidrome_error_not_subsonic">Unter dieser Adresse wurde keine Subsonic-API gefunden. Prüfe URL, Port und etwaige Pfadpräfixe.</string>
+    <string name="navidrome_error_rate_limited">Der Server begrenzt die Anfragen. Warte einen Moment und versuche es erneut.</string>
+    <string name="navidrome_error_server_error">Der Server hat einen Fehler zurückgegeben (HTTP %1$d).</string>
+    <string name="navidrome_error_unreachable">Server nicht erreichbar. Prüfe die Adresse und deine Verbindung.</string>
+    <string name="navidrome_error_secure_connection">Sichere Verbindung fehlgeschlagen. Prüfe das Serverzertifikat.</string>
+    <string name="navidrome_error_server_message">Serverfehler %1$d: %2$s</string>
+    <string name="navidrome_error_unknown">Anmeldung fehlgeschlagen. Versuche es erneut.</string>
+    <string name="navidrome_error_unknown_detail">Anmeldung fehlgeschlagen: %1$s</string>
+    <plurals name="navidrome_error_rate_limited_seconds">
+        <item quantity="one">Der Server begrenzt die Anfragen. Versuche es in %1$d Sekunde erneut.</item>
+        <item quantity="other">Der Server begrenzt die Anfragen. Versuche es in %1$d Sekunden erneut.</item>
+    </plurals>
+</resources>

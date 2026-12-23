@@ -7,7 +7,7 @@
     <string name="presentation_batch_f_accuracy_summary_precise">%1$d • Presis</string>
     <string name="presentation_batch_f_accuracy_summary_subtle">%1$d • Subtil</string>
     <string name="presentation_batch_f_add_songs">Legg til sanger</string>
-    <string name="presentation_batch_f_adjust_cover_hint">Bruk gester for å finne den perfekte utsnittet</string>
+    <string name="presentation_batch_f_adjust_cover_hint">Bruk knipe- og dra-gester for å finne det perfekte utsnittet</string>
     <string name="presentation_batch_f_adjust_cover_title">Juster coverbildet</string>
     <string name="presentation_batch_f_album_art_quality_high_line">Høy (800px) – Beste kvalitet</string>
     <string name="presentation_batch_f_album_art_quality_low_line">Lav (256px) – Bedre ytelse</string>
@@ -37,8 +37,8 @@
     <string name="presentation_batch_f_exp_album_art_resolution">Albumkunst-oppløsning</string>
     <string name="presentation_batch_f_exp_album_carousel_subtitle">Forsink albumkunst og karusell til arket er utvidet.</string>
     <string name="presentation_batch_f_exp_album_carousel_title">Albumkarusell</string>
-    <string name="presentation_batch_f_exp_animated_lyrics_subtitle">Bruker animasjoner og visuelle effekter for sangtekster. Kan påvirke ytelsen på svakere enheter.</string>
-    <string name="presentation_batch_f_exp_animated_lyrics_title">Animerte sangtekster (High-end enheter)</string>
+    <string name="presentation_batch_f_exp_animated_lyrics_subtitle">Bruker fjæranimasjoner og visuelle effekter for sangtekster. Kan føre til tapte bilder på svakere enheter.</string>
+    <string name="presentation_batch_f_exp_animated_lyrics_title">Animerte sangtekster (avanserte enheter)</string>
     <string name="presentation_batch_f_exp_apply_on_close_subtitle">Bruk lukke-terskel for å bytte tilbake til plassholdere ved sammenfolding.</string>
     <string name="presentation_batch_f_exp_apply_on_close_title">Bruk også ved lukking av spiller</string>
     <string name="presentation_batch_f_exp_blur_strength">Uskarphetsintensitet</string>
@@ -55,8 +55,8 @@
     <string name="presentation_batch_f_exp_drag_release_title">Dra og slipp</string>
     <string name="presentation_batch_f_exp_expand_threshold_subtitle">Hvor mye arket må være utvidet før forsinkede komponenter vises.</string>
     <string name="presentation_batch_f_exp_expand_threshold_title">Utvidelsesterskel</string>
-    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Bruker en dybdeskarphet-uskarphet på inaktive sangtekster.</string>
-    <string name="presentation_batch_f_exp_lyric_blur_title">Uskarphet for sangtekst</string>
+    <string name="presentation_batch_f_exp_lyric_blur_subtitle">Gjør inaktive sangtekster uskarpe med en dybdeskarphetseffekt.</string>
+    <string name="presentation_batch_f_exp_lyric_blur_title">Uskarphetseffekt for sangtekster</string>
     <string name="presentation_batch_f_exp_placeholders_after_collapse">Plassholdere vises etter %1$d%% sammenfolding</string>
     <string name="presentation_batch_f_exp_playback_controls_subtitle">Forsink spill/pause, spol og favoritt-kontroller.</string>
     <string name="presentation_batch_f_exp_playback_controls_title">Avspillingskontroller</string>
@@ -107,13 +107,13 @@
     <string name="presentation_batch_f_rotation">Rotasjon</string>
     <string name="presentation_batch_f_save">Lagre</string>
     <string name="presentation_batch_f_scale">Skala</string>
-    <string name="presentation_batch_f_shape_parameters">Form-parametere</string>
+    <string name="presentation_batch_f_shape_parameters">Formparametere</string>
     <string name="presentation_batch_f_shape_style">Formstil</string>
     <string name="presentation_batch_f_sides">Sider</string>
     <string name="presentation_batch_f_smart_rule">Smart regel</string>
     <string name="presentation_batch_f_smart_rule_forgotten_favorites_subtitle">Favorittspor du ikke har spilt på en stund.</string>
     <string name="presentation_batch_f_smart_rule_forgotten_favorites_title">Glemte favoritter</string>
-    <string name="presentation_batch_f_smart_rule_new_gems_subtitle">Nylig tillagte spor med få avspillinger.</string>
+    <string name="presentation_batch_f_smart_rule_new_gems_subtitle">Nylig tilføyde spor med få avspillinger.</string>
     <string name="presentation_batch_f_smart_rule_new_gems_title">Nye perler</string>
     <string name="presentation_batch_f_smart_rule_recently_played_subtitle">Sanger du har lyttet til nylig.</string>
     <string name="presentation_batch_f_smart_rule_recently_played_title">Nylig spilt</string>

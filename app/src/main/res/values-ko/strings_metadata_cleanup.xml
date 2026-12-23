@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">제목, 아티스트 및 앨범 정리</string>
+    <string name="metadata_cleanup_title">추천 정리</string>
+    <string name="metadata_cleanup_body">여분의 공백과 모두 대문자나 모두 소문자로 입력된 이름을 수정합니다. 편집기에서 변경 사항을 검토한 후 파일에 저장하세요.</string>
+    <string name="metadata_cleanup_review">검토 및 저장</string>
+    <string name="metadata_cleanup_nothing">제목, 아티스트 및 앨범이 이미 깔끔합니다</string>
+</resources>

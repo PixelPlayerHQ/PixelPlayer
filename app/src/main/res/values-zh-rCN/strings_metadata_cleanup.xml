@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="metadata_cleanup_action">清理标题、歌手和专辑</string>
+    <string name="metadata_cleanup_title">建议清理</string>
+    <string name="metadata_cleanup_body">修正多余空格以及全大写或全小写的名称。在编辑器中查看更改，然后保存到文件。</string>
+    <string name="metadata_cleanup_review">查看并保存</string>
+    <string name="metadata_cleanup_nothing">标题、歌手和专辑无需清理</string>
+</resources>

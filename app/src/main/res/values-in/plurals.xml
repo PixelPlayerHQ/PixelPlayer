@@ -46,7 +46,7 @@
         <item quantity="other">%d hari</item>
     </plurals>
     <plurals name="stats_plays_count">
-        <item quantity="other">%d putaran</item>
+        <item quantity="other">%d pemutaran</item>
     </plurals>
     <plurals name="stats_sessions_count">
         <item quantity="other">%d sesi</item>
@@ -71,5 +71,8 @@
     </plurals>
     <plurals name="time_ago_days">
         <item quantity="other">%d hari yang lalu</item>
+    </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="other">%1$d entri</item>
     </plurals>
 </resources>

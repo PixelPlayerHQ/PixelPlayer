@@ -42,7 +42,7 @@
     <string name="backup_progress_preparing_restore">جاري تحضير الاستعادة</string>
     <string name="backup_progress_starting_backup_task">جاري بدء مهمة النسخ الاحتياطي.</string>
     <string name="backup_progress_starting_task">جاري بدء مهمة الاستعادة.</string>
-    <string name="batch_edit_cover_art_heading">تعديل غلاف المجموعة</string>
+    <string name="batch_edit_cover_art_heading">غلاف الألبوم للدفعة</string>
     <string name="batch_edit_cover_art_hint">سيؤدي هذا إلى استبدال غلاف الألبوم لجميع الأغاني المحددة وعددها %d</string>
     <string name="batch_edit_failed">فشل تحديث الأغاني</string>
     <string name="batch_edit_info_message">سيتم تحديث الحقول المعدلة فقط. اترك الحقول فارغة للاحتفاظ بالقيم الحالية.</string>
@@ -55,7 +55,7 @@
     <string name="batch_edit_success">تم تحديث %d أغنية بنجاح</string>
     <string name="batch_edit_toolbar_title">تعديل %d أغنية</string>
     <string name="cancel">إلغاء</string>
-    <string name="cd_switch_on">تشغيل المفتاح</string>
+    <string name="cd_switch_on">تشغيل</string>
     <string name="close_notification_player">إغلاق المشغل</string>
     <string name="could_not_find_artist">تعذر العثور على الفنان</string>
     <string name="data_exported_successfully">تم تصدير البيانات بنجاح</string>
@@ -64,7 +64,7 @@
     <string name="delete_songs_permanent_message">سيتم حذف هذه الأغاني نهائياً من جهازك ولا يمكن استعادتها.</string>
     <string name="dev_test_crash_message">تم إطلاق تعطل تجريبي من خيارات المطور - هذا الإجراء مقصود لاختبار نظام تقارير الأعطال</string>
     <string name="disc_number_header">القرص %d</string>
-    <string name="dismiss">تجاهل</string>
+    <string name="dismiss">إغلاق</string>
     <string name="do_not_show_again">لا تظهره مرة أخرى</string>
     <string name="duplicates_group_count">عدد النسخ: %1$d</string>
     <string name="duplicates_group_title_format">%1$s — %2$s</string>
@@ -83,7 +83,7 @@
     <string name="fetch_lyrics_show_options_subtitle">فتح أداة الاختيار دائماً بدلاً من التطبيق التلقائي لأول تطابق</string>
     <string name="fetch_lyrics_show_options_title">إظهار خيارات كلمات الأغنية</string>
     <string name="found_n_matches_format">تم العثور على %d من التطابقات</string>
-    <string name="glance_widget_description">أداة ذكية مستجيبة تتكيف مع حجمها</string>
+    <string name="glance_widget_description">أداة مستجيبة تتكيف مع حجمها</string>
     <string name="grant_permission_button">منح الإذن</string>
     <string name="import_file">استيراد</string>
     <string name="invalid_album_id">معرف الألبوم غير صالح</string>
@@ -181,7 +181,7 @@
     <string name="save_lyrics_dialog_message">اختر النسخة المراد حفظها:</string>
     <string name="save_lyrics_dialog_title">حفظ كلمات الأغنية</string>
     <string name="save_plain_lyrics">عادية (نص فقط)</string>
-    <string name="save_synced_lyrics">مزامنة (مع الطوابع الزمنية)</string>
+    <string name="save_synced_lyrics">متزامنة (مع الطوابع الزمنية)</string>
     <string name="search">بحث</string>
     <string name="search_lyrics_online_prompt">هل تود البحث عن كلمات الأغنية عبر الإنترنت؟</string>
     <string name="searched_for_x_format">تم البحث عن \"%s\"</string>
@@ -262,4 +262,26 @@
     <string name="musicbrainz_match_score">نسبة الثقة في التطابق: %1$d%%</string>
     <string name="musicbrainz_applied">تم حفظ معرّفات MusicBrainz. تم استكمال السنة المفقودة والأسماء المؤقتة.</string>
     <string name="cloud_playlist_download">تنزيل قائمة التشغيل</string>
+    <string name="cloud_download_all_action">تنزيل جميع مسارات السحابة</string>
+    <string name="cloud_download_all_title">تنزيل جميع مسارات السحابة؟</string>
+    <string name="cloud_download_all_description">يضع هذا مسارات مكتبات السحابة المزامنة في قائمة الانتظار للاستماع دون اتصال. يتم تخطي المسارات التي تم تنزيلها بالفعل أو التي يجري تنزيلها.</string>
+    <string name="cloud_download_queueing">جاري وضع التنزيلات في قائمة الانتظار…</string>
+    <string name="cloud_download_no_synced_tracks">لا توجد مسارات سحابية مزامنة. زامن مكتبة سحابية أولاً.</string>
+    <string name="cloud_download_nothing_to_queue">تم تنزيل جميع المسارات السحابية المزامنة أو وضعها في قائمة الانتظار بالفعل.</string>
+    <string name="cloud_download_batch_queued">التنزيلات في قائمة الانتظار: %1$d</string>
+    <string name="cloud_download_batch_failed">تعذر وضع جميع تنزيلات السحابة في قائمة الانتظار. تحقق من التنزيلات بحثاً عن مسارات تم إدراجها بالفعل.</string>
+    <string name="cloud_download_export_folder_title">مجلد التصدير</string>
+    <string name="cloud_download_export_folder_description">تبقى النسخ دون اتصال خاصة بـ PixelPlayer دائماً. اختر مجلداً، مثل Music، لحفظ نسخة منفصلة من التنزيلات الجديدة أيضاً.</string>
+    <string name="cloud_download_export_folder_selected">حفظ النسخ في: %1$s</string>
+    <string name="cloud_download_export_choose_folder">اختيار مجلد</string>
+    <string name="cloud_download_export_change_folder">تغيير المجلد</string>
+    <string name="cloud_download_export_disable">إيقاف حفظ النسخ</string>
+    <string name="cloud_download_export_folder_failed">تعذر استخدام ذلك المجلد. اختر مجلداً قابلاً للكتابة.</string>
+    <string name="cloud_download_export_copy">تصدير نسخة</string>
+    <string name="cloud_download_export_completed">تم حفظ النسخة في مجلد التصدير.</string>
+    <string name="cloud_download_export_failed">تعذر حفظ النسخة. تحقق من إمكانية الوصول إلى مجلد التصدير.</string>
+    <string name="cloud_download_results_channel">نتائج تنزيل السحابة</string>
+    <string name="cloud_download_saved_offline">تم حفظ المسار للتشغيل دون اتصال</string>
+    <string name="cloud_download_saved_and_exported">تم حفظ المسار دون اتصال وتصديره</string>
+    <string name="cloud_download_saved_export_failed">تم حفظ المسار دون اتصال، لكن فشل التصدير</string>
 </resources>

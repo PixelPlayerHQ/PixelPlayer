@@ -2,10 +2,10 @@
 <resources>
     <string name="device_capabilities_advanced_diagnostics_description">Desactivado por defecto. Registra una breve línea de tiempo de retrasos para depuración beta.</string>
     <string name="device_capabilities_advanced_diagnostics_expires">Activo hasta %1$s</string>
-    <string name="device_capabilities_advanced_diagnostics_mark_lag">Marcar lag ahora</string>
-    <string name="device_capabilities_advanced_diagnostics_marked">Momento de lag marcado</string>
+    <string name="device_capabilities_advanced_diagnostics_mark_lag">Marcar retraso ahora</string>
+    <string name="device_capabilities_advanced_diagnostics_marked">Momento de retraso marcado</string>
     <string name="device_capabilities_advanced_diagnostics_title">Diagnóstico avanzado de rendimiento</string>
-    <string name="device_capabilities_buffer_frames">%1$d fotogramas por búfer</string>
+    <string name="device_capabilities_buffer_frames">%1$d tramas por búfer</string>
     <string name="device_capabilities_finding_clear_body">Tus pistas indexadas coinciden con los decodificadores que Android reporta en este dispositivo.</string>
     <string name="device_capabilities_finding_clear_title">Sin incompatibilidades importantes</string>
     <string name="device_capabilities_finding_resample_body">La biblioteca alcanza %1$d Hz, por encima de la frecuencia de muestreo de salida actual.</string>
@@ -17,22 +17,22 @@
     <string name="device_capabilities_findings_title">Resultados de compatibilidad</string>
     <string name="device_capabilities_format_hardware">Decodificador por hardware</string>
     <string name="device_capabilities_format_library_count">%1$d en la biblioteca</string>
-    <string name="device_capabilities_format_offload">Descarga</string>
+    <string name="device_capabilities_format_offload">Procesamiento de audio por hardware (offload)</string>
     <string name="device_capabilities_format_software">Decodificador por software</string>
     <string name="device_capabilities_format_unsupported">Ningún decodificador reportado</string>
     <string name="device_capabilities_formats_supported_count">%1$d pistas compatibles</string>
     <string name="device_capabilities_formats_title">Compatibilidad de formatos</string>
     <string name="device_capabilities_formats_unknown_count">%1$d formato desconocido</string>
     <string name="device_capabilities_hifi_pcm_float">PCM Float Hi-Fi</string>
-    <string name="device_capabilities_hifi_pcm_float_supporting">Ruta de salida flotante de 32 bits</string>
+    <string name="device_capabilities_hifi_pcm_float_supporting">Ruta de salida en coma flotante de 32 bits</string>
     <string name="device_capabilities_memory_available_of">disponible de %1$s</string>
     <string name="device_capabilities_memory_title">Memoria</string>
     <string name="device_capabilities_metric_formats">Formatos</string>
     <string name="device_capabilities_metric_hw_decoders">Decodificadores HW</string>
     <string name="device_capabilities_metric_local_music">Canciones locales</string>
     <string name="device_capabilities_more_count">+%1$d más</string>
-    <string name="device_capabilities_offload_empty">Ningún formato comprimido reportó soporte para descarga de hardware.</string>
-    <string name="device_capabilities_offload_title">Formatos listos para descarga</string>
+    <string name="device_capabilities_offload_empty">Ningún formato comprimido reportó soporte de descarga en hardware.</string>
+    <string name="device_capabilities_offload_title">Formatos listos para offload</string>
     <string name="device_capabilities_output_bluetooth">Audio Bluetooth</string>
     <string name="device_capabilities_output_builtin">Salida integrada</string>
     <string name="device_capabilities_output_digital">Salida digital</string>
@@ -55,7 +55,7 @@
     <string name="device_capabilities_review_title">La reproducción necesita revisión</string>
     <string name="device_capabilities_storage_available">Disponible</string>
     <string name="device_capabilities_storage_cloud_count">%1$d canciones en la nube</string>
-    <string name="device_capabilities_storage_device_used">Dispositivo utilizado</string>
+    <string name="device_capabilities_storage_device_used">Usado en el dispositivo</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
     <string name="device_capabilities_storage_music_count">%1$d canciones locales</string>
     <string name="device_capabilities_storage_music_footprint">Espacio de la música</string>
@@ -67,23 +67,23 @@
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_count">%1$d ÁLBUMES</string>
     <string name="presentation_batch_g_album_sel_limit">Límite: %1$d álbumes por selección.</string>
-    <string name="presentation_batch_g_album_sel_queue_hint">La cola y reproducción respetan el orden de selección.</string>
+    <string name="presentation_batch_g_album_sel_queue_hint">La cola y la reproducción respetan tu orden de selección.</string>
     <string name="presentation_batch_g_album_sel_selected">seleccionados</string>
     <string name="presentation_batch_g_app_tagline">Reproductor de música</string>
     <string name="sidebar_edit_shortcuts">Editar accesos directos</string>
     <string name="sidebar_shortcuts_dialog_title">Accesos directos de la barra lateral</string>
     <string name="sidebar_open">Abrir menú</string>
     <string name="presentation_batch_g_artist_cd_configure">Configurar</string>
-    <string name="presentation_batch_g_artist_ex_1_in">\"Artista1; Artista2\"</string>
-    <string name="presentation_batch_g_artist_ex_1_out">Artista1, Artista2</string>
+    <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
+    <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
     <string name="presentation_batch_g_artist_ex_2_in">\"Drake feat. Rihanna\"</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
     <string name="presentation_batch_g_artist_ex_3_in">\"Marshmello x Bastille\"</string>
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
-    <string name="presentation_batch_g_artist_ex_4_in">\"Canción (ft. B)\" de A</string>
+    <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" de A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
     <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (omitida)</string>
+    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escapado)</string>
     <string name="presentation_batch_g_artist_example_arrow"> → </string>
     <string name="presentation_batch_g_artist_examples_title">Ejemplos</string>
     <string name="presentation_batch_g_artist_extract_from_title">Extraer artistas del título</string>
@@ -118,7 +118,7 @@
     <string name="presentation_batch_g_backup_unknown">Desconocido</string>
     <string name="presentation_batch_g_beta_sheet_avoid_1">Informes genéricos como \"No funciona\".</string>
     <string name="presentation_batch_g_beta_sheet_avoid_2">Múltiples problemas no relacionados en un solo informe.</string>
-    <string name="presentation_batch_g_beta_sheet_avoid_3">Registros sin editar o capturas de pantalla con datos privados.</string>
+    <string name="presentation_batch_g_beta_sheet_avoid_3">Registros sin censurar o capturas de pantalla con datos privados.</string>
     <string name="presentation_batch_g_beta_sheet_avoid_title">Por favor evita</string>
     <string name="presentation_batch_g_beta_sheet_before_1">Busca en los problemas abiertos y cerrados existentes para evitar duplicados.</string>
     <string name="presentation_batch_g_beta_sheet_before_3">Reinicia la aplicación y confirma que el problema persiste.</string>
@@ -127,7 +127,7 @@
     <string name="presentation_batch_g_beta_sheet_bug_actual">Comportamiento actual:</string>
     <string name="presentation_batch_g_beta_sheet_bug_expected">Comportamiento esperado:</string>
     <string name="presentation_batch_g_beta_sheet_bug_frequency">¿Con qué frecuencia ocurre? Siempre / A veces / Raras veces.</string>
-    <string name="presentation_batch_g_beta_sheet_bug_logs">Registros / pila de llamadas: si está disponible.</string>
+    <string name="presentation_batch_g_beta_sheet_bug_logs">Registros / traza de la pila: si está disponible.</string>
     <string name="presentation_batch_g_beta_sheet_bug_screenshot">Captura de pantalla / vídeo: si está disponible.</string>
     <string name="presentation_batch_g_beta_sheet_bug_steps">Pasos para reproducir: 1. 2. 3.</string>
     <string name="presentation_batch_g_beta_sheet_bug_summary">Resumen breve:</string>
@@ -136,7 +136,7 @@
     <string name="presentation_batch_g_beta_sheet_bug_title">Informe de error</string>
     <string name="presentation_batch_g_beta_sheet_env_android">Versión de Android:</string>
     <string name="presentation_batch_g_beta_sheet_env_device">Modelo de dispositivo:</string>
-    <string name="presentation_batch_g_beta_sheet_env_extra">Contexto adicional: Uso de tarjeta SD, ajustes especiales, permisos, etc.</string>
+    <string name="presentation_batch_g_beta_sheet_env_extra">Contexto adicional: uso de tarjeta SD, ajustes especiales, permisos, etc.</string>
     <string name="presentation_batch_g_beta_sheet_env_source">Origen de la instalación: GitHub Release, compilación de depuración, compilación nocturna, etc.</string>
     <string name="presentation_batch_g_beta_sheet_env_title">Entorno</string>
     <string name="presentation_batch_g_beta_sheet_expect_1">Pueden ocurrir errores, fallos o funciones incompletas de forma inesperada.</string>
@@ -147,24 +147,24 @@
     <string name="presentation_batch_g_beta_sheet_expect_title">Qué esperar</string>
     <string name="presentation_batch_g_beta_sheet_feature_alternatives">Alternativas consideradas: ¿Algún otro enfoque?</string>
     <string name="presentation_batch_g_beta_sheet_feature_mockup">Maqueta o imagen de referencia si está disponible.</string>
-    <string name="presentation_batch_g_beta_sheet_feature_problem">Probleman statement: ¿Qué problema estás intentando resolver?</string>
+    <string name="presentation_batch_g_beta_sheet_feature_problem">Planteamiento del problema: ¿Qué problema estás intentando resolver?</string>
     <string name="presentation_batch_g_beta_sheet_feature_scope">Ámbito: ¿Qué pantallas o flujos se ven afectados?</string>
     <string name="presentation_batch_g_beta_sheet_feature_solution">Solución propuesta: ¿Cómo debería funcionar?</string>
     <string name="presentation_batch_g_beta_sheet_feature_summary">Copia estos campos cuando quieras una nueva función o mejora.</string>
     <string name="presentation_batch_g_beta_sheet_feature_title">Solicitud de función</string>
-    <string name="presentation_batch_g_beta_sheet_github_body">Busca primero, luego abre un informe enfocado para errores, fallos, solicitudes o preguntas.</string>
+    <string name="presentation_batch_g_beta_sheet_github_body">Busca primero y luego abre un informe específico para errores, fallos, solicitudes o preguntas.</string>
     <string name="presentation_batch_g_beta_sheet_github_title">Acceso rápido a problemas de GitHub</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_bug">Informe de error: Algo se comporta incorrectamente.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_feature">Solicitud de función: Añadir una nueva función o mejora.</string>
-    <string name="presentation_batch_g_beta_sheet_issue_type_question">Pregunta: Usa Discusiones si está habilitado, o abre un problema con la etiqueta de pregunta.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_question">Pregunta: Usa Discusiones si están habilitadas, o abre un problema con la etiqueta de pregunta.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">¿Qué tipo de problema?</string>
     <string name="presentation_batch_g_beta_sheet_nightly_access">Accede a ellas desde los artefactos del flujo de trabajo de GitHub Actions del repositorio si están disponibles.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_body">Las compilaciones nocturnas se generan a partir del último commit y pueden contener cambios inacabados, errores temporales o regresiones. Son más experimentales que los lanzamientos oficiales.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_body">Al informar de un problema desde una compilación nocturna, menciona siempre que ocurrió en una compilación nocturna, no en el lanzamiento oficial. Incluye la fecha de la compilación, el nombre o número de ejecución del flujo de trabajo o el SHA del commit si es posible. También comprueba si el mismo problema ocurre en el último lanzamiento oficial.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Informar de problemas de compilaciones nocturnas</string>
     <string name="presentation_batch_g_beta_sheet_nightly_summary">Cómo se diferencian las nocturnas de las versiones finales y qué incluir cuando fallan.</string>
-    <string name="presentation_batch_g_beta_sheet_nightly_title">Compilaciones nocturnas (nightly)</string>
-    <string name="presentation_batch_g_beta_sheet_open_issues">Ver problemas abiertos</string>
+    <string name="presentation_batch_g_beta_sheet_nightly_title">Compilaciones nocturnas</string>
+    <string name="presentation_batch_g_beta_sheet_open_issues">Abrir problemas existentes</string>
     <string name="presentation_batch_g_beta_sheet_privacy_body">Antes de publicar registros, capturas de pantalla o vídeos, elimina la información personal o privada.</string>
     <string name="presentation_batch_g_beta_sheet_privacy_title">Nota de privacidad</string>
     <string name="presentation_batch_g_beta_sheet_quality_summary">Haz que el informe sea fácil de clasificar y seguro de compartir.</string>
@@ -181,11 +181,11 @@
     <string name="presentation_batch_g_brick_cd_close">Cerrar</string>
     <string name="presentation_batch_g_brick_drag_paddle">Arrastra para mover la paleta</string>
     <string name="presentation_batch_g_brick_game_over">FIN DE LA PARTIDA</string>
-    <string name="presentation_batch_g_brick_high">ALTO %1$d</string>
+    <string name="presentation_batch_g_brick_high">RÉCORD %1$d</string>
     <string name="presentation_batch_g_brick_high_score">PUNTUACIÓN MÁXIMA %1$d</string>
     <string name="presentation_batch_g_brick_level_complete">¡NIVEL COMPLETADO!</string>
     <string name="presentation_batch_g_brick_next_level">Siguiente nivel</string>
-    <string name="presentation_batch_g_brick_play">Reproducir</string>
+    <string name="presentation_batch_g_brick_play">Jugar</string>
     <string name="presentation_batch_g_brick_play_random">Reproducir música aleatoria</string>
     <string name="presentation_batch_g_brick_restart">Reiniciar juego</string>
     <string name="presentation_batch_g_brick_score_line">Puntuación: %1$d</string>
@@ -200,7 +200,7 @@
     <string name="presentation_batch_g_changelog_sec_improvements">Mejoras</string>
     <string name="presentation_batch_g_changelog_sec_initial_release">Versión inicial</string>
     <string name="presentation_batch_g_changelog_sec_release_readiness">Preparación de la versión</string>
-    <string name="presentation_batch_g_changelog_sec_removed_for_foss">Eliminado por ser FOSS</string>
+    <string name="presentation_batch_g_changelog_sec_removed_for_foss">Eliminado en la versión FOSS</string>
     <string name="presentation_batch_g_changelog_sec_security_privacy">Seguridad y privacidad</string>
     <string name="presentation_batch_g_changelog_sec_under_the_hood">Por dentro</string>
     <string name="presentation_batch_g_changelog_sec_whats_new">Novedades</string>
@@ -211,13 +211,13 @@
     <string name="presentation_batch_g_daily_mix_queue_name">Mix Diario</string>
     <string name="presentation_batch_g_daily_mix_see_all">Ver todo el Mix Diario</string>
     <string name="presentation_batch_g_device_info_title">Información del dispositivo</string>
-    <string name="presentation_batch_g_device_key_android_version">Android Version</string>
+    <string name="presentation_batch_g_device_key_android_version">Versión de Android</string>
     <string name="presentation_batch_g_device_key_brand">Marca</string>
     <string name="presentation_batch_g_device_key_device">Dispositivo</string>
     <string name="presentation_batch_g_device_key_hardware">Hardware</string>
     <string name="presentation_batch_g_device_key_manufacturer">Fabricante</string>
     <string name="presentation_batch_g_device_key_model">Modelo</string>
-    <string name="presentation_batch_g_device_key_sdk_version">SDK Version</string>
+    <string name="presentation_batch_g_device_key_sdk_version">Versión del SDK</string>
     <string name="presentation_batch_g_device_label_low_latency">Soporte de baja latencia</string>
     <string name="presentation_batch_g_device_label_pro_audio">Soporte de audio profesional</string>
     <string name="presentation_batch_g_device_label_sample_rate">Frecuencia de muestreo</string>
@@ -230,7 +230,7 @@
     <string name="presentation_batch_g_file_explorer_cd_refresh">Actualizar</string>
     <string name="presentation_batch_g_file_explorer_done">Hecho</string>
     <string name="presentation_batch_g_file_explorer_empty_folders">No hay subcarpetas aquí</string>
-    <string name="presentation_batch_g_file_explorer_hint">Everything is allowed by default. Tap a folder to mark it as excluded from scans.</string>
+    <string name="presentation_batch_g_file_explorer_hint">Todo se incluye de forma predeterminada. Excluye una carpeta para omitirla, o abre una carpeta excluida e incluye una subcarpeta como excepción.</string>
     <string name="presentation_batch_g_file_explorer_mode_folders">Carpetas</string>
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Todas las subcarpetas</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Reuniendo todas las carpetas de música…</string>
@@ -282,7 +282,7 @@
     <string name="presentation_batch_g_sort_source">Origen</string>
     <string name="presentation_batch_g_stats_avatar_placeholder">?</string>
     <string name="presentation_batch_g_stats_hero_per_day">%1$s / día</string>
-    <string name="presentation_batch_g_stats_section_heavy_rotation">En bucle</string>
+    <string name="presentation_batch_g_stats_section_heavy_rotation">Más escuchadas</string>
     <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Lo que más volviste a escuchar en este período.</string>
     <string name="presentation_batch_g_stats_tab_tracks">Canciones</string>
     <string name="presentation_batch_g_stats_tab_artists">Artistas</string>
@@ -316,7 +316,7 @@
     <string name="presentation_batch_g_stats_habit_most_active_day">Día más activo</string>
     <string name="presentation_batch_g_stats_habit_no_playback_yet">Aún sin reproducción</string>
     <string name="presentation_batch_g_stats_habit_sessions_per_day">Sesiones/día</string>
-    <string name="presentation_batch_g_stats_hero_listening">Escuchando</string>
+    <string name="presentation_batch_g_stats_hero_listening">Escucha</string>
     <string name="presentation_batch_g_stats_hero_plays">Reproducciones</string>
     <plurals name="presentation_batch_g_stats_n_plays">
         <item quantity="one">%1$d reproducción</item>
@@ -507,4 +507,5 @@ La barra invertida (\) se puede usar para escapar los delimitadores de caractere
         <item>Los eventos de copia de seguridad, restauración y configuración ya no se pueden perder al girar la pantalla.</item>
         <item>Limpieza general: se eliminó el código muerto, se migraron las API obsoletas y se actualizaron las dependencias.</item>
     </string-array>
+    <string name="selection_select_between">Seleccionar todo entre las pistas seleccionadas</string>
 </resources>

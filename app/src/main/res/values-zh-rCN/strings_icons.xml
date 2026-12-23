@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_icon_section">应用图标</string>
+    <string name="app_icon_title">应用图标</string>
+    <string name="app_icon_subtitle">选择主屏幕显示的图标。部分启动器需要一点时间才能更新，或会将应用移回应用抽屉。</string>
+    <string name="app_icon_default">默认</string>
+    <string name="app_icon_monochrome">单色</string>
+    <string name="app_icon_midnight">午夜</string>
+    <string name="app_icon_amoled">AMOLED</string>
+    <string name="app_icon_retro">复古</string>
+    <string name="app_icon_vinyl">黑胶</string>
+    <string name="app_icon_changed_toast">应用图标已更改为 %1$s</string>
+    <string name="app_icon_change_failed_toast">无法更改应用图标</string>
+</resources>

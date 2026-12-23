@@ -10,6 +10,6 @@
     <string name="lyrics_highlight_style_classic_desc">Mỗi âm tiết sáng lên ngay khi bắt đầu</string>
     <string name="lyrics_duet_layout_title">Bố cục song ca</string>
     <string name="lyrics_duet_layout_subtitle">Hiển thị mỗi ca sĩ ở một phía riêng khi lời bài hát có đánh dấu giọng (v1:, v2:)</string>
-    <string name="lyrics_background_vocals_title">Hát bè / Hát nền</string>
+    <string name="lyrics_background_vocals_title">Hát bè</string>
     <string name="lyrics_background_vocals_subtitle">Hiển thị phần hát bè với cỡ chữ nhỏ hơn bên dưới dòng chính</string>
 </resources>

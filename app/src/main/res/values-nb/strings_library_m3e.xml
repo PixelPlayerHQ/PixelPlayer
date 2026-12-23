@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">Flere avspillingsalternativer</string>
+    <string name="library_m3e_playlist_actions">Spillelistefunksjoner</string>
+    <string name="library_m3e_close_playlist_actions">Lukk spillelistefunksjoner</string>
+    <string name="library_m3e_new_playlist">Ny spilleliste</string>
+    <string name="library_m3e_smart_mix">Smart miks</string>
+    <string name="library_m3e_import_m3u">Importer M3U</string>
+    <string name="library_m3e_export_all">Eksporter alle</string>
+    <string name="library_m3e_jump_back_in">Fortsett der du slapp</string>
+    <string name="library_m3e_continue_listening">Fortsett å lytte</string>
+    <string name="library_m3e_track_of">Spor %1$d av %2$d</string>
+    <string name="library_m3e_time_left">%1$s igjen</string>
+    <string name="library_m3e_resume">Fortsett</string>
+    <string name="library_m3e_album_kind">Album</string>
+    <string name="library_m3e_playlist_kind">Spilleliste</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="one">Skanner %d fil</item>
+        <item quantity="other">Skanner %d filer</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">Biblioteket er oppdatert</string>
+    <string name="library_m3e_scan_library">Skann bibliotek</string>
+    <string name="library_m3e_search_empty_title">Ingen treff</string>
+    <string name="library_m3e_queue_empty_title">Køen er tom</string>
+    <string name="library_m3e_queue_empty_body">Spill av en sang, et album eller en spilleliste, så dukker det opp her.</string>
+    <string name="library_m3e_now_playing">Spilles nå</string>
+</resources>

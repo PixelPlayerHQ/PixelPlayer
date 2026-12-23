@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">Kartu berbagi</string>
+    <string name="share_card_cd_close">Tutup</string>
+    <string name="share_card_cd_next_theme">Tema berikutnya</string>
+    <string name="share_card_cd_randomize">Acak</string>
+    <string name="share_card_cd_save">Simpan ke galeri</string>
+    <string name="share_card_cd_share">Bagikan gambar</string>
+    <string name="share_card_chooser_title">Bagikan kartu</string>
+    <string name="share_card_saved">Disimpan ke Pictures/PixelPlayer</string>
+    <string name="share_card_save_failed">Tidak dapat menyimpan gambar</string>
+    <string name="share_card_share_failed">Tidak dapat membagikan gambar</string>
+    <string name="share_card_preview_description">Pratinjau kartu yang akan dibagikan</string>
+    <string name="share_card_option_cover">Sampul</string>
+    <string name="share_card_option_title_artist">Judul &amp; artis</string>
+    <string name="share_card_tone_light">Terang</string>
+    <string name="share_card_tone_dark">Gelap</string>
+    <string name="share_card_aspect_story">Cerita</string>
+    <string name="share_card_aspect_portrait">Potret</string>
+    <string name="share_card_aspect_square">Persegi</string>
+    <string name="share_card_theme_artwork">Sampul</string>
+    <string name="share_card_theme_minimal">Kutipan</string>
+    <string name="share_card_theme_poster">Poster</string>
+    <string name="share_card_theme_polaroid">Polaroid</string>
+    <string name="share_card_theme_block">Blok warna</string>
+    <string name="share_card_theme_receipt">Struk</string>
+    <string name="share_card_now_playing">Sedang diputar</string>
+    <string name="share_card_song_pick">Dengarkan ini</string>
+    <string name="share_card_my_listening">Yang saya dengarkan</string>
+    <string name="share_card_top_songs">Lagu teratas</string>
+    <string name="share_card_top_artists">Artis teratas</string>
+    <string name="share_card_total_time">Total waktu</string>
+    <string name="share_card_plays">Pemutaran</string>
+    <string name="share_card_unique_songs">Lagu</string>
+    <string name="share_card_receipt_lyrics">Lirik</string>
+    <string name="share_card_receipt_date">Tanggal</string>
+    <string name="share_card_receipt_thanks">Terima kasih telah mendengarkan</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="other">%d kali diputar</item>
+    </plurals>
+    <string name="lyrics_share_as_image">Bagikan lirik sebagai gambar</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="other">%1$d dari %2$d baris</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="other">Anda dapat membagikan hingga %1$d baris</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">Ketuk baris untuk memilihnya</string>
+    <string name="lyrics_share_cd_exit_selection">Berhenti memilih baris</string>
+    <string name="song_share_card_action">Bagikan sebagai gambar</string>
+    <string name="stats_share_card_cd">Bagikan struk aktivitas mendengarkan</string>
+</resources>

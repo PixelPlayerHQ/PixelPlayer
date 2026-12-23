@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="seekbar_style_label">Style de la barre de progression</string>
+    <string name="seekbar_style_desc">Comment le lecteur plein écran affiche la progression du titre</string>
+    <string name="seekbar_style_wavy">Ondulée</string>
+    <string name="seekbar_style_waveform">Forme d\'onde</string>
+    <string name="seekbar_style_flat">Plate</string>
+    <string name="seekbar_style_wavy_desc">Une vague qui bouge pendant la lecture de la musique</string>
+    <string name="seekbar_style_waveform_desc">Des barres qui suivent l\'intensité sonore du titre. Les titres en streaming non téléchargés utilisent le style Ondulée</string>
+    <string name="seekbar_style_flat_desc">Une barre simple sans poignée qui s\'épaissit lorsque vous la faites glisser</string>
+</resources>

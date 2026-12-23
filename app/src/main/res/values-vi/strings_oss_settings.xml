@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_song_tap_action_title">Nhấn vào bài hát</string>
+    <string name="setcat_song_tap_action_description">Hành động khi nhấn vào bài hát trong danh sách lúc bài khác đang phát hoặc tạm dừng.</string>
+    <string name="setcat_song_tap_action_play_now">Phát ngay</string>
+    <string name="setcat_song_tap_action_play_now_description">Thay thế hàng đợi và phát bài hát ngay lập tức.</string>
+    <string name="setcat_song_tap_action_ask">Hỏi tôi</string>
+    <string name="setcat_song_tap_action_ask_description">Hiển thị ba lựa chọn mỗi lần bạn nhấn vào bài hát.</string>
+    <string name="mix_exclude_song">Loại khỏi Mix</string>
+    <string name="mix_include_song">Thêm vào Mix</string>
+    <string name="mix_exclude_album">Loại album khỏi Mix</string>
+    <string name="mix_include_album">Thêm album vào Mix</string>
+    <string name="tile_play_music">Phát nhạc</string>
+    <string name="setcat_bluetooth_autoplay_title">Tự động phát qua Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_subtitle">Tự động phát nhạc khi kết nối thiết bị âm thanh Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_source_title">Hành động tự động phát qua Bluetooth</string>
+    <string name="setcat_bluetooth_autoplay_source_description">Phát gì khi kết nối</string>
+    <string name="setcat_bluetooth_autoplay_source_last">Tiếp tục hàng đợi gần nhất</string>
+    <string name="setcat_bluetooth_autoplay_source_shuffle">Xáo trộn tất cả bài hát</string>
+    <string name="setcat_bluetooth_autoplay_source_missing">Danh sách phát không khả dụng (tiếp tục hàng đợi gần nhất)</string>
+    <string name="setcat_qs_tile_section">Ô Cài đặt nhanh</string>
+    <string name="setcat_qs_tile_source_title">Ô Phát nhạc bắt đầu phát gì</string>
+    <string name="setcat_qs_tile_hint">Thêm ô \"Phát nhạc\" từ trình đơn chỉnh sửa Cài đặt nhanh. Nhấn để phát, nhấn lần nữa để tạm dừng.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">Tiếp tục phát</string>
+    <string name="settings_keep_playing_subtitle">Khi hàng đợi sắp hết, thêm các bài hát tương tự. Bài hát từ Navidrome / Subsonic dùng gợi ý của máy chủ.</string>
+    <string name="keep_playing_added_label">Được thêm bởi Tiếp tục phát</string>
+    <string name="keep_playing_clear_action">Xóa các bài hát đã thêm bởi Tiếp tục phát</string>
+    <string name="keep_playing_start_radio">Bắt đầu radio</string>
+    <string name="keep_playing_radio_queue_name">Radio %1$s</string>
+</resources>

@@ -7,7 +7,7 @@
     <string name="action_export">Esporta</string>
     <string name="action_merge">Unisci</string>
     <string name="action_play_all">Riproduci tutti</string>
-    <string name="action_queue_next">Dopo</string>
+    <string name="action_queue_next">Successivo</string>
     <string name="action_rename">Rinomina</string>
     <string name="action_save">Salva</string>
     <string name="action_undo">Annulla</string>
@@ -17,7 +17,7 @@
     <string name="cd_add_to_playlist">Aggiungi a playlist</string>
     <string name="cd_add_to_queue">Aggiungi alla coda</string>
     <string name="cd_album_art_of">Copertina album di %1$s</string>
-    <string name="cd_album_art_placeholder">Placeholder %1$s</string>
+    <string name="cd_album_art_placeholder">Segnaposto %1$s</string>
     <string name="cd_album_icon">Album</string>
     <string name="cd_artist_icon">Artista</string>
     <string name="cd_audio_format_icon">Formato audio</string>
@@ -46,7 +46,7 @@
     <string name="cd_play_all">Riproduci tutti</string>
     <string name="cd_play_next_in_queue">Riproduci dopo in coda</string>
     <string name="cd_play_selected_albums">Riproduci gli album selezionati</string>
-    <string name="cd_play_selected_albums_next">Riproduci dopo gli album selezionati</string>
+    <string name="cd_play_selected_albums_next">Riproduci successivamente gli album selezionati</string>
     <string name="cd_play_song_action">Riproduci brano</string>
     <string name="cd_provider_icon">Provider</string>
     <string name="cd_remove_from_favorites">Rimuovi dai preferiti</string>
@@ -69,7 +69,7 @@
     <string name="edit_song_apply_cover_art">Applica copertina</string>
     <string name="edit_song_change_cover_art">Cambia copertina</string>
     <string name="edit_song_cover_art_heading">Copertina</string>
-    <string name="edit_song_cover_art_hint">Seleziona un\'immagine quadrata e ritoccalaffinché la copertina abbia un bell\'aspetto in tutta l\'app.</string>
+    <string name="edit_song_cover_art_hint">Seleziona un\'immagine quadrata e ritoccala affinché la copertina abbia un bell\'aspetto in tutta l\'app.</string>
     <string name="edit_song_crop_dialog_hint">Usa i gesti di pizzico e trascinamento per trovare l\'inquadratura perfetta.</string>
     <string name="edit_song_crop_dialog_title">Regola la tua copertina</string>
     <string name="edit_song_delete_cover_art">Elimina copertina</string>
@@ -94,8 +94,8 @@
     <string name="lyrics_more_dialog_reset_message">Sei sicuro di voler reimpostare il testo per questo brano?</string>
     <string name="lyrics_more_dialog_reset_title">Reimpostare testo?</string>
     <string name="lyrics_more_disable_immersive_once">Disabilita immersivo (una volta)</string>
-    <string name="lyrics_more_hide_sync_controls">Nascondi controlli sincronizzazione</string>
-    <string name="lyrics_more_keep_screen_on">Keep screen on</string>
+    <string name="lyrics_more_hide_sync_controls">Nascondi controlli di sincronizzazione</string>
+    <string name="lyrics_more_keep_screen_on">Mantieni schermo acceso</string>
     <string name="lyrics_more_show_romanization">Mostra romanizzazione</string>
     <string name="lyrics_more_show_translations">Mostra traduzioni</string>
     <string name="multi_selection_playlists_count_upper">%1$d PLAYLIST</string>
@@ -107,8 +107,8 @@
     <string name="no_internet_dialog_title">Nessuna connessione internet</string>
     <string name="offline_screen_message">Controlla la tua connessione internet e riprova per accedere a questo contenuto.</string>
     <string name="offline_screen_title">Sei offline</string>
-    <string name="placeholder_replaygain_album_example">-8,20</string>
-    <string name="placeholder_replaygain_track_example">-6,50</string>
+    <string name="placeholder_replaygain_album_example">-8.20</string>
+    <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">Playlist creata e brani aggiunti</string>
     <string name="playlist_dismissed_message">Playlist rimossa</string>
     <string name="playlist_picker_add_songs_title">Aggiungi %1$d brani a…</string>
@@ -137,9 +137,9 @@
     <string name="song_info_choose_tone">Imposta come suono</string>
     <string name="song_info_label_duration">Durata</string>
     <string name="song_info_label_song_metadata">Info brano</string>
-    <string name="song_info_ringtone_failed">Impossibile cambiare suono: %1$s</string>
-    <string name="song_info_ringtone_local_only">Solo i brani locali possono essere usati come suoni di sistema.</string>
-    <string name="song_info_ringtone_missing_file">Impossibile preparare questo file audio.</string>
+    <string name="song_info_ringtone_failed">Impossibile impostare la suoneria: %1$s</string>
+    <string name="song_info_ringtone_local_only">Solo i brani locali possono essere usati come suoneria.</string>
+    <string name="song_info_ringtone_missing_file">Impossibile preparare questo file audio come suoneria.</string>
     <string name="song_info_ringtone_permission_missing">Modifica impostazioni di sistema non attivata.</string>
     <string name="song_info_set_as_short">Imposta</string>
     <string name="song_info_share_chooser_title">Condividi file brano tramite</string>
@@ -162,7 +162,7 @@
     <string name="song_info_tone_ringtone_title">Suoneria telefono</string>
     <string name="song_info_tone_success">\"%1$s\" impostato come %2$s</string>
     <string name="widget_album_art">Copertina album</string>
-    <string name="widget_album_art_placeholder">Placeholder copertina album</string>
+    <string name="widget_album_art_placeholder">Segnaposto copertina album</string>
     <string name="widget_preview_artist">Artista</string>
     <string name="widget_preview_song_title">Titolo brano</string>
     <string name="widget_tap_to_open">Tocca per aprire</string>

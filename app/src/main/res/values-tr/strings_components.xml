@@ -24,7 +24,7 @@
     <string name="cd_choose_song_tone">Bu şarkıyı sistem sesi olarak nasıl kullanacağınızı seçin</string>
     <string name="cd_cover_art">Kapak resmi</string>
     <string name="cd_cover_art_preview">Yeni kapak resminin önizlemesi</string>
-    <string name="cd_current_song_cover_art">Mevcut şarkı kapak resmi</string>
+    <string name="cd_current_song_cover_art">Geçerli şarkının kapak resmi</string>
     <string name="cd_delete_all_songs">Tümünü sil</string>
     <string name="cd_details_tab">Ayrıntılar</string>
     <string name="cd_disc_number_icon">Disk numarası</string>
@@ -70,7 +70,7 @@
     <string name="edit_song_change_cover_art">Kapak resmini değiştir</string>
     <string name="edit_song_cover_art_heading">Kapak resmi</string>
     <string name="edit_song_cover_art_hint">Kare bir görsel seçin ve ince ayar yaparak kapak resminizin uygulamada harika görünmesini sağlayın.</string>
-    <string name="edit_song_crop_dialog_hint">Mükemmel çerçevelemeyi bulmak için sıkıştırma ve sürükleme hareketlerini kullanın.</string>
+    <string name="edit_song_crop_dialog_hint">Mükemmel çerçevelemeyi bulmak için kıstırma ve sürükleme hareketlerini kullanın.</string>
     <string name="edit_song_crop_dialog_title">Kapak resminizi ayarlayın</string>
     <string name="edit_song_delete_cover_art">Kapak resmini sil</string>
     <string name="edit_song_got_it">Anladım</string>
@@ -150,15 +150,15 @@
     <string name="song_info_ringtone_failed">Zil sesi ayarlanamadı: %1$s</string>
     <string name="song_info_ringtone_local_only">Yalnızca yerel şarkılar zil sesi olarak kullanılabilir.</string>
     <string name="song_info_ringtone_missing_file">Bu ses dosyası zil sesi için hazırlanamadı.</string>
-    <string name="song_info_ringtone_permission_missing">Sistem ayarlarını değiştirme etkinleştirilmedi.</string>
-    <string name="song_info_set_as_short">Şu şekilde ayarla:</string>
+    <string name="song_info_ringtone_permission_missing">Sistem ayarlarını değiştirme izni etkinleştirilmedi.</string>
+    <string name="song_info_set_as_short">Olarak ayarla</string>
     <string name="song_info_share_chooser_title">Şarkı dosyasını şununla paylaş:</string>
     <string name="song_info_tab_details">Ayrıntılar</string>
     <string name="song_info_tab_info_badge">BİLGİ</string>
     <string name="song_info_tab_options">Seçenekler</string>
     <string name="song_info_tab_options_badge">SEÇENEKLER</string>
     <string name="song_info_tone_alarm_label">alarm sesi</string>
-    <string name="song_info_tone_alarm_subtitle">Saat alarmlari</string>
+    <string name="song_info_tone_alarm_subtitle">Saat alarmları</string>
     <string name="song_info_tone_alarm_title">Alarm sesi</string>
     <string name="song_info_tone_confirm_action">Sesi ayarla</string>
     <string name="song_info_tone_confirm_body">\"%1$s\" %2$s olarak ayarlansın mı?</string>
@@ -172,12 +172,12 @@
     <string name="song_info_tone_ringtone_title">Telefon zil sesi</string>
     <string name="song_info_tone_success">\"%1$s\" %2$s olarak ayarlandı</string>
     <string name="widget_album_art">Albüm kapağı</string>
-    <string name="widget_album_art_placeholder">Albüm kapağı şablonu</string>
+    <string name="widget_album_art_placeholder">Albüm kapağı yer tutucusu</string>
     <string name="widget_preview_artist">Sanatçı</string>
     <string name="widget_preview_song_title">Şarkı adı</string>
     <string name="widget_tap_to_open">Açmak için dokun</string>
     <string name="widget_tap_to_play">Oynatmak için dokun</string>
     <string name="widget_wavy_progress_bar_desc">İlerleme çubuğu, yüzde %1$d</string>
-    <string name="song_info_tone_picker_body">PixelPlayer\'in bu sesi nereye yüklemesi gerektiğini seçin.</string>
+    <string name="song_info_tone_picker_body">PixelPlayer\'ın bu sesi nereye yükleyeceğini seçin.</string>
     <string name="song_info_ringtone_permission_prompt">Sistem ayarlarını değiştirme iznini etkinleştirin, ardından işlemi otomatik olarak tamamlamak için PixelPlayer\'e dönün.</string>
 </resources>

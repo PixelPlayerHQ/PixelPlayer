@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">متابعة التشغيل</string>
+    <string name="settings_keep_playing_subtitle">عند اقتراب انتهاء قائمة الانتظار، أضف أغاني مشابهة. تستخدم الأغاني من Navidrome / Subsonic اقتراحات خادمك.</string>
+    <string name="keep_playing_added_label">أضيفت بواسطة متابعة التشغيل</string>
+    <string name="keep_playing_clear_action">مسح أغاني متابعة التشغيل</string>
+    <string name="keep_playing_start_radio">بدء الراديو</string>
+    <string name="keep_playing_radio_queue_name">راديو %1$s</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Hoàn tác</string>
+    <string name="eq_editor_reset_curve">Đặt lại đường cong</string>
+    <string name="eq_editor_reset_band">Đặt lại về 0 dB</string>
+    <string name="eq_editor_compare">Giữ để so sánh</string>
+    <string name="eq_editor_comparing">Bản gốc</string>
+    <string name="eq_editor_compare_state_original">Đang phát không hiệu ứng</string>
+    <string name="eq_editor_compare_state_adjusted">Đang phát có hiệu ứng</string>
+    <string name="eq_preset_name_taken">Đã có cài đặt sẵn tên này</string>
+</resources>

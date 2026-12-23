@@ -38,7 +38,7 @@
     <string name="library_error_loading_artists">Fehler beim Laden der Künstler</string>
     <string name="library_error_loading_songs">Fehler beim Laden der Songs</string>
     <string name="library_no_songs_in_library_message">Keine Songs in der Bibliothek gefunden.</string>
-    <string name="library_no_songs_rescan_hint">Musik auf dem Gerät? Rescan unter Einstellungen starten.</string>
+    <string name="library_no_songs_rescan_hint">Wenn du Musik auf dem Gerät hast, versuche, deine Bibliothek in den Einstellungen neu zu scannen.</string>
     <string name="library_retry">Erneut versuchen</string>
     <string name="library_storage_filter_all_songs">Alle Songs</string>
     <string name="library_storage_filter_offline">Lokal</string>

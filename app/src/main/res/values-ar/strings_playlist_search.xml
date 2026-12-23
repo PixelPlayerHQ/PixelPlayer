@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_search_placeholder">البحث في قائمة التشغيل هذه</string>
+    <string name="playlist_search_open_cd">البحث عن الأغاني في قائمة التشغيل هذه</string>
+    <string name="playlist_search_close_cd">إغلاق البحث</string>
+    <string name="playlist_search_no_results">لا توجد أغانٍ تطابق “%1$s”</string>
+    <string name="playlist_search_toggle_label">زر البحث</string>
+</resources>

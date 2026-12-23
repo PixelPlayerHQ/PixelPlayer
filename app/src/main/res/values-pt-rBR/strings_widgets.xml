@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_lyrics_label">Letras</string>
+    <string name="widget_lyrics_desc">A linha atual da letra e a próxima, com botão de reproduzir/pausar</string>
+    <string name="widget_lyrics_idle">Reproduza uma música para ver a letra aqui</string>
+    <string name="widget_lyrics_none">Não há letras para esta música</string>
+    <string name="widget_lyrics_preview_line">A linha que você está ouvindo agora</string>
+    <string name="widget_lyrics_preview_next_line">e a que vem depois</string>
+    <string name="widget_pill_label">Pílula \'Tocando agora\'</string>
+    <string name="widget_pill_wide_label">Pílula \'Tocando agora\' (larga)</string>
+    <string name="widget_pill_desc">Capa do álbum, título e botão de reprodução em uma pílula</string>
+    <string name="widget_pill_wide_desc">Capa do álbum, título, artista e botão de reprodução em uma pílula larga</string>
+</resources>

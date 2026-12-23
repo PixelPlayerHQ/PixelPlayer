@@ -17,8 +17,8 @@
         <item quantity="other">%d şarkı favorilere eklendi</item>
     </plurals>
     <plurals name="n_songs_added_to_queue">
-        <item quantity="one">%d şarkı sıraya eklendi</item>
-        <item quantity="other">%d şarkı sıraya eklendi</item>
+        <item quantity="one">%d şarkı kuyruğa eklendi</item>
+        <item quantity="other">%d şarkı kuyruğa eklendi</item>
     </plurals>
     <plurals name="n_songs_removed_from_favorites">
         <item quantity="one">%d şarkı favorilerden çıkarıldı</item>
@@ -49,8 +49,8 @@
         <item quantity="other">%d gün</item>
     </plurals>
     <plurals name="stats_plays_count">
-        <item quantity="one">%d dinlenme</item>
-        <item quantity="other">%d dinlenme</item>
+        <item quantity="one">%d çalma</item>
+        <item quantity="other">%d çalma</item>
     </plurals>
     <plurals name="stats_sessions_count">
         <item quantity="one">%d oturum</item>
@@ -83,5 +83,9 @@
     <plurals name="time_ago_days">
         <item quantity="one">%d gün önce</item>
         <item quantity="other">%d gün önce</item>
+    </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="one">%1$d girdi</item>
+        <item quantity="other">%1$d girdi</item>
     </plurals>
 </resources>

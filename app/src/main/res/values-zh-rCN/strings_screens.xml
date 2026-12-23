@@ -24,7 +24,7 @@
     <string name="easter_egg_thank_you">感谢使用 PixelPlayer！</string>
 
     <string name="word_delimiter_section_title">当前词语分隔符</string>
-    <string name="word_delimiter_section_subtitle">该关键词在两侧存在空格时用于拆分艺术家名称，匹配不区分大小写。点击可移除。</string>
+    <string name="word_delimiter_section_subtitle">这些关键词在两侧存在空格时用于拆分歌手名称，匹配不区分大小写。点击可移除。</string>
     <string name="word_delimiter_empty">尚未配置词语分隔符</string>
     <string name="word_delimiter_add_title">新增词语分隔符</string>
     <string name="word_delimiter_hint">例如：feat. 或 ft.</string>
@@ -69,7 +69,7 @@
     <string name="setup_external_lyrics_title">来自 LRCLIB 的在线歌词</string>
     <string name="setup_external_lyrics_description">本地或内嵌歌词缺失时，从 lrclib.net 搜索歌词。</string>
     <string name="setup_external_artist_images_title">来自 Deezer 的艺术家封面</string>
-    <string name="setup_external_artist_images_description">拉取缺失的艺术家图片并缓存至本地。</string>
+    <string name="setup_external_artist_images_description">从 Deezer 获取缺失的歌手图片并缓存到本地。</string>
     <string name="setup_external_services_footer">后续可在 设置＞音乐管理＞可选在线服务 修改。</string>
     <string name="setup_library_layout_title">音乐库布局</string>
     <string name="setup_library_layout_subtitle">选择你偏好的库浏览方式。</string>
@@ -148,13 +148,13 @@
 
     <string name="home_your_mix_title">为你\n推荐</string>
     <string name="home_empty_placeholder_title">暂无内容</string>
-    <string name="home_empty_placeholder_subtitle">当程序扫描到歌曲或者同步服务器源后，推荐内容就会显示在这里。</string>
+    <string name="home_empty_placeholder_subtitle">当 PixelPlayer 找到歌曲或同步来源后，推荐内容会显示在这里。</string>
     <string name="home_empty_placeholder_refresh">刷新</string>
     <string name="cd_shuffle_play">随机播放</string>
     <string name="cd_album_art_for_title">%1$s 的专辑封面</string>
     <string name="cd_options">选项</string>
     <string name="genre_quick_fill">快速填充流派</string>
-    <string name="cd_generic_artist">未知艺术家</string>
+    <string name="cd_generic_artist">通用歌手</string>
     <string name="cd_play_album">播放专辑</string>
     <string name="cd_shuffle_play_album">随机播放专辑</string>
     <string name="detail_hero_shuffle">随机播放</string>
@@ -163,7 +163,7 @@
     <string name="detail_hero_resume">继续播放</string>
     <string name="detail_hero_add_to_playlist">添加到歌单</string>
     <string name="detail_hero_play_next">下一首播放</string>
-    <string name="detail_hero_add_to_queue">添加到队列</string>
+    <string name="detail_hero_add_to_queue">添加到播放队列</string>
     <string name="detail_hero_album_count_many">%1$d 张专辑</string>
     <string name="detail_hero_album_count_one">1 张专辑</string>
     <string name="detail_hero_duration_minutes">%1$d 分钟</string>
@@ -175,7 +175,7 @@
 
     <string name="crash_report_title">哎呀！出现异常</string>
     <string name="crash_report_subtitle">上一次使用时应用发生崩溃，你可以提交崩溃报告帮助开发者修复问题。</string>
-    <string name="crash_report_date_line">时间：%1$s</string>
+    <string name="crash_report_date_line">日期：%1$s</string>
     <string name="crash_report_error_label">错误信息：</string>
     <string name="crash_report_stack_preview_label">堆栈信息（预览）：</string>
     <string name="crash_report_clipboard_label">崩溃日志</string>
@@ -203,7 +203,7 @@
 
     <string name="about_tagline">优先本地播放、支持自建流媒体，基于 Material 3 的开源播放器。</string>
     <string name="about_version_format">版本 v%1$s</string>
-    <string name="about_contributions_format">%1$d 位贡献者</string>
+    <string name="about_contributions_format">%1$d 次贡献</string>
     <string name="screen_about">关于</string>
     <string name="about_maintainer_title">维护者</string>
     <string name="about_maintainer_subtitle">开源版本与原版维护团队。</string>
@@ -246,7 +246,7 @@
     <string name="cd_contributor_avatar">%1$s 的头像</string>
     <string name="cd_contributor_icon">%1$s 的图标</string>
 
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="dash_playlists_synced_count">已同步 %1$d 个歌单</string>
     <string name="dash_title_playlists">歌单</string>
     <string name="dash_library_playlist_title">音乐库</string>
@@ -278,7 +278,7 @@
     <string name="dash_status_library_sync_complete">媒体库同步完成</string>
     <string name="dash_song_count">%1$d 首歌曲</string>
     <string name="cd_sync">同步</string>
-    <string name="cd_logout">登出</string>
+    <string name="cd_logout">退出登录</string>
     <string name="toast_playlist_created">歌单创建成功</string>
     <string name="toast_added_to_queue">已加入播放队列</string>
     <string name="toast_playing_next">将在下一首播放</string>

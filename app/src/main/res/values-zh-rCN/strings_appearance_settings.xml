@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">播放器主题、专辑封面与文件信息</string>
+    <string name="now_playing_settings_group_style">样式</string>
+    <string name="now_playing_settings_group_artwork">专辑封面与信息</string>
+    <string name="blur_settings_title">模糊设置</string>
+    <string name="blur_settings_subtitle">自定义应用各处的模糊效果</string>
+    <string name="blur_settings_use_blur_effects">使用模糊效果</string>
+    <string name="blur_settings_use_blur_effects_subtitle">关闭后将移除所有模糊效果，包括歌词模糊。</string>
+    <string name="blur_settings_player_expansion_title">播放器展开模糊</string>
+    <string name="blur_settings_player_expansion_subtitle">打开播放器时，为应用内容添加渐进式模糊效果。</string>
+    <string name="blur_settings_navigation_title">导航模糊</string>
+    <string name="blur_settings_navigation_subtitle">在导航和返回手势期间模糊后方屏幕。关闭后，使用纯深色遮罩区分各界面。</string>
+    <string name="blur_settings_unsupported">模糊效果需要 Android 12 或更高版本。在此设备上这些设置不会生效。</string>
+    <string name="navbar_style_settings_styles_section">样式</string>
+    <string name="navbar_style_settings_options_section">选项</string>
+    <string name="navbar_style_settings_default_description">圆角悬浮导航栏，位于系统导航栏上方</string>
+    <string name="navbar_style_settings_full_width_description">贴合屏幕底部的全宽导航栏</string>
+    <string name="navbar_style_settings_corner_subtitle">将导航栏圆角与设备屏幕的物理圆角匹配，实现无缝外观。</string>
+    <string name="navbar_style_settings_note">预览按导航栏的实际尺寸并使用你的配色绘制。点按各标签可预览选中指示器，点击“应用”即可保留当前效果。</string>
+    <string name="navbar_style_settings_apply">应用</string>
+    <string name="navbar_style_settings_applied">已应用</string>
+</resources>

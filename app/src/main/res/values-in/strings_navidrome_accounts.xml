@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Server</string>
+    <string name="navidrome_accounts_add">Tambah server</string>
+    <string name="navidrome_accounts_add_cd">Tambahkan server Navidrome atau Subsonic</string>
+    <string name="navidrome_accounts_more_cd">Opsi lainnya untuk %1$s</string>
+    <string name="navidrome_accounts_rename">Ganti nama</string>
+    <string name="navidrome_accounts_remove">Hapus</string>
+    <string name="navidrome_accounts_off">Nonaktif. Lagunya disembunyikan sampai Anda mengaktifkannya kembali.</string>
+    <string name="navidrome_accounts_syncing">Menyinkronkan…</string>
+    <string name="navidrome_accounts_syncing_percent">Menyinkronkan… %1$d%%</string>
+    <string name="navidrome_accounts_never_synced">Belum disinkronkan</string>
+    <string name="navidrome_accounts_rename_title">Ganti nama server</string>
+    <string name="navidrome_accounts_rename_label">Nama</string>
+    <string name="navidrome_accounts_rename_hint">Kosongkan untuk menampilkan %1$s</string>
+    <string name="navidrome_accounts_save">Simpan</string>
+    <string name="navidrome_accounts_remove_title">Hapus %1$s?</string>
+    <string name="navidrome_accounts_remove_body">Lagu, playlist, lagu yang disukai, dan liriknya akan hilang dari aplikasi. Tidak ada yang berubah di server, dan server Anda yang lain tetap seperti semula.</string>
+    <string name="navidrome_accounts_source_badge">%1$s di %2$s</string>
+</resources>

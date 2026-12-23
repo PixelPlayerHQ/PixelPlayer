@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">预览</string>
+    <string name="settings_lyrics_preview_title">实时预览</string>
+    <string name="settings_lyrics_preview_subtitle">调整歌词时实时查看显示效果。</string>
+    <string name="settings_lyrics_preview_ambient_label">下一句</string>
+    <string name="settings_lyrics_preview_focused_label">当前句</string>
+    <string name="settings_lyrics_preview_ambient">静静等待登场的一句歌词</string>
+    <string name="settings_lyrics_preview_focused">歌词随音乐亮起</string>
+</resources>

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Ignorer le silence</string>
+    <string name="engine_skip_silence_subtitle">Ignore les parties silencieuses au début, à la fin et au milieu des chansons. Non appliqué avec la sortie 32 bits flottant ou bit-perfect.</string>
+    <string name="engine_playback_extras_section">Extras de lecture</string>
+    <string name="engine_rhythm_haptics_title">Haptique rythmique</string>
+    <string name="engine_rhythm_haptics_subtitle">Votre téléphone vibre au rythme de la musique.</string>
+    <string name="engine_rhythm_haptics_unsupported">Cet appareil ne peut pas vibrer au rythme de la musique.</string>
+    <string name="engine_loudness_analysis_title">Analyser le volume des chansons sans balises</string>
+    <string name="engine_loudness_analysis_subtitle">Mesure les chansons sans balises ReplayGain pendant que votre téléphone se recharge, pour que ReplayGain les équilibre aussi.</string>
+    <string name="engine_loudness_scan_now_title">Analyser maintenant</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="one">%1$d chanson mesurée. Analysez le reste maintenant au lieu d\'attendre d\'être branché.</item>
+        <item quantity="many">%1$d chansons mesurées. Analysez le reste maintenant au lieu d\'attendre d\'être branché.</item>
+        <item quantity="other">%1$d chansons mesurées. Analysez le reste maintenant au lieu d\'attendre d\'être branché.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Analyse du volume…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="one">%1$d sur %2$d chanson vérifiée</item>
+        <item quantity="many">%1$d sur %2$d chansons vérifiées</item>
+        <item quantity="other">%1$d sur %2$d chansons vérifiées</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Analyse du volume lancée</string>
+    <string name="engine_ab_loop_title">Répétition A-B</string>
+    <string name="engine_ab_loop_set_a">Définir A</string>
+    <string name="engine_ab_loop_set_b">Définir B</string>
+    <string name="engine_ab_loop_clear">Effacer</string>
+    <string name="engine_ab_loop_idle">Définissez A au début de la partie, puis B à la fin. La lecture se répète jusqu\'à ce que vous effaciez les points ou changiez de chanson.</string>
+    <string name="engine_ab_loop_a_only">A à %1$s. Définissez maintenant B.</string>
+    <string name="engine_ab_loop_active">Répétition de %1$s à %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B doit être au moins une demi-seconde après A.</string>
+    <string name="engine_ab_loop_long_press_label">Définir un point de répétition A-B</string>
+</resources>

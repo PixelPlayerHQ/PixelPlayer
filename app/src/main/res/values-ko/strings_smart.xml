@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shuffle_rule_favor_liked_title">좋아하는 곡 우선</string>
+    <string name="shuffle_rule_favor_liked_subtitle">셔플 시 좋아하는 곡을 더 자주 먼저 재생합니다</string>
+    <string name="shuffle_rule_spread_artists_title">아티스트 분산</string>
+    <string name="shuffle_rule_spread_artists_subtitle">셔플 시 같은 아티스트가 연속으로 재생되지 않도록 합니다</string>
+    <string name="automation_allow_title">자동화 앱 허용</string>
+    <string name="automation_allow_subtitle">Tasker, Automate, MacroDroid 같은 앱이 재생을 제어하도록 허용합니다. 이 기기의 모든 앱이 해당 명령을 보낼 수 있습니다.</string>
+    <string name="why_this_song_title">왜 이 곡인가요?</string>
+    <string name="why_this_song_action">왜 이 곡인가요?</string>
+    <string name="why_this_song_dismiss">확인</string>
+    <string name="why_this_song_song">%1$s · %2$s</string>
+    <string name="why_reason_requested_artist">요청하신 아티스트 %1$s의 곡입니다</string>
+    <string name="why_reason_similar_artist">장르가 %1$s와(과) 비슷합니다</string>
+    <string name="why_reason_genre">%1$s 장르에 해당합니다</string>
+    <string name="why_reason_era">%1$d년, 요청하신 연도의 곡입니다</string>
+    <string name="why_reason_mood_chill">장르가 차분한 분위기에 어울립니다</string>
+    <string name="why_reason_mood_workout">장르가 운동에 어울립니다</string>
+    <string name="why_reason_mood_sad">장르가 우울한 분위기에 어울립니다</string>
+    <string name="why_reason_mood_happy">장르가 밝고 신나는 분위기에 어울립니다</string>
+    <string name="why_reason_mood_generic">장르가 요청하신 분위기에 어울립니다</string>
+    <string name="why_reason_tempo">템포(%1$d BPM)가 요청하신 값에 가깝습니다</string>
+    <string name="why_reason_words">제목이나 앨범에 요청하신 단어가 포함되어 있습니다</string>
+    <string name="why_reason_liked">좋아요한 곡입니다</string>
+    <plurals name="why_reason_played_often">
+        <item quantity="other">%1$d번 재생했습니다</item>
+    </plurals>
+    <string name="why_reason_not_played">아직 재생하지 않은 곡입니다</string>
+    <string name="why_reason_recently_added">최근에 라이브러리에 추가된 곡입니다</string>
+    <string name="why_reason_frequent_artist">%1$s의 곡을 자주 재생합니다</string>
+    <string name="why_reason_frequent_genre">%1$s 장르를 자주 듣습니다</string>
+    <string name="why_this_song_daily_mix_hint">곡을 길게 눌러 믹스에 포함된 이유를 확인하세요</string>
+    <string name="why_reason_same_artist">대기열의 “%1$s”와(과) 같은 아티스트입니다</string>
+    <string name="why_reason_same_genre">%2$s, 대기열의 “%1$s”와(과) 같은 장르입니다</string>
+    <string name="why_reason_same_era">%2$d년, 대기열의 “%1$s”와(과) 비슷한 연도의 곡입니다</string>
+    <string name="why_reason_server_similar">서버에 “%1$s”와(과) 비슷한 곡으로 등록되어 있습니다</string>
+    <string name="why_reason_rounds_out">조금 다른 곡으로 믹스를 다양하게 채워 줍니다</string>
+    <string name="import_list_creation_title">목록 가져오기</string>
+    <string name="import_list_creation_subtitle">CSV 내보내기, M3U 파일 또는 텍스트 곡 목록에서 가져오기</string>
+    <string name="import_list_title">목록 가져오기</string>
+    <string name="import_list_intro">다른 앱의 플레이리스트를 가져옵니다. PixelPlayer가 라이브러리에서 각 곡을 찾아 주며, 저장하기 전에 일치 항목을 확인하고 수정할 수 있습니다.</string>
+    <string name="import_list_formats">Exportify CSV 파일, M3U 또는 M3U8 파일, 한 줄에 “Artist - Title” 형식의 일반 목록을 지원합니다.</string>
+    <string name="import_list_choose_file">파일 선택</string>
+    <string name="import_list_paste_label">또는 목록 붙여넣기</string>
+    <string name="import_list_paste_hint">Artist - Title</string>
+    <string name="import_list_match_action">곡 찾기</string>
+    <string name="import_list_matching">라이브러리에서 곡 찾는 중…</string>
+    <string name="import_list_read_failed">파일을 읽을 수 없습니다</string>
+    <string name="import_list_too_large">파일이 너무 커서 가져올 수 없습니다</string>
+    <string name="import_list_empty">목록에서 곡을 찾을 수 없습니다</string>
+    <string name="import_list_name_label">플레이리스트 이름</string>
+    <string name="import_list_default_name">가져온 플레이리스트</string>
+    <plurals name="import_list_summary">
+        <item quantity="other">%2$d곡 중 %1$d곡 찾음</item>
+    </plurals>
+    <string name="import_list_filter_all">전체</string>
+    <string name="import_list_filter_review">확인 필요</string>
+    <string name="import_list_filter_missing">찾지 못함</string>
+    <string name="import_list_status_review">이 일치 항목 확인</string>
+    <string name="import_list_status_missing">라이브러리에 없음</string>
+    <string name="import_list_status_skipped">건너뜀</string>
+    <string name="import_list_fix_title">곡 선택</string>
+    <string name="import_list_fix_search">라이브러리 검색</string>
+    <string name="import_list_fix_skip">제외</string>
+    <string name="import_list_fix_no_results">일치하는 곡 없음</string>
+    <string name="import_list_confirm_match">맞아요</string>
+    <plurals name="import_list_create_action">
+        <item quantity="other">%1$d곡으로 플레이리스트 만들기</item>
+    </plurals>
+    <string name="import_list_created">“%1$s” 생성됨</string>
+    <string name="import_list_create_failed">플레이리스트를 만들 수 없습니다</string>
+    <string name="import_list_start_over">다시 시작</string>
+</resources>

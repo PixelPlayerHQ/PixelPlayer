@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="whats_new_title">Co je nového</string>
+    <string name="whats_new_notes_online">Poznámky k této verzi najdete v poznámkách k vydání na GitHubu.</string>
+    <string name="whats_new_view_changelog">Zobrazit celý seznam změn</string>
+    <string name="whats_new_back">Zpět</string>
+    <string name="whats_new_close">Zavřít</string>
+    <string name="smart_mix_home_subtitle">Řekněte nám, co si chcete poslechnout</string>
+</resources>

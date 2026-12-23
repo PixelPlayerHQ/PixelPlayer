@@ -63,4 +63,7 @@
     <plurals name="time_ago_days">
         <item quantity="other">%d ngày trước</item>
     </plurals>
+    <plurals name="backup_issue_entries">
+        <item quantity="other">%1$d mục</item>
+    </plurals>
 </resources>

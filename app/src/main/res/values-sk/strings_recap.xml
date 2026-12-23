@@ -62,7 +62,7 @@
     <string name="recap_summary_listening_style">Štýl počúvania</string>
     <string name="recap_share">Zdieľať</string>
     <string name="recap_share_chooser_title">Zdieľať svoj prehľad</string>
-    <string name="recap_share_text">Môj rok %1$d v hudbe, vytvorené v PixelPlayer</string>
+    <string name="recap_share_text">Môj rok %1$d v hudbe, vytvorený v PixelPlayer</string>
     <string name="recap_share_failed">Obrázok prehľadu sa nepodarilo vytvoriť</string>
     <string name="recap_replay">Pozrieť znova</string>
 
@@ -108,4 +108,5 @@
         <item quantity="many">Prehrali ste %d skladby</item>
         <item quantity="other">Prehrali ste %d rôznych skladieb</item>
     </plurals>
+    <string name="recap_cd_chart_entry">%1$s: %2$s</string>
 </resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_search_placeholder">Søk i denne spillelisten</string>
+    <string name="playlist_search_open_cd">Søk etter sanger i denne spillelisten</string>
+    <string name="playlist_search_close_cd">Lukk søket</string>
+    <string name="playlist_search_no_results">Ingen sanger samsvarer med «%1$s»</string>
+    <string name="playlist_search_toggle_label">Søkeknapp</string>
+</resources>

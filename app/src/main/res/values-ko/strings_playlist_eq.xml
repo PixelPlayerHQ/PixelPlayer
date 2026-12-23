@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_action_eq_preset">이퀄라이저 프리셋</string>
+    <string name="playlist_eq_hint">이 플레이리스트를 재생하는 동안 내 이퀄라이저 설정 대신 적용됩니다.</string>
+    <string name="playlist_eq_none">없음</string>
+    <string name="eq_playlist_preset_active">플레이리스트 프리셋: %1$s</string>
+    <string name="eq_playlist_preset_explanation">플레이리스트 재생 중에는 내 이퀄라이저 대신 이 프리셋이 적용됩니다. 여기서 이퀄라이저를 변경하면 내 설정으로 다시 전환됩니다.</string>
+    <string name="eq_playlist_preset_suspended_explanation">현재 내 설정이 사용 중입니다. 플레이리스트의 프리셋은 다음 재생을 위해 유지됩니다.</string>
+    <string name="eq_playlist_preset_use_personal">내 설정 사용</string>
+    <string name="eq_playlist_preset_resume">플레이리스트 프리셋 사용</string>
+</resources>

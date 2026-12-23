@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mix_title">Smart Mix</string>
+    <string name="mix_title">스마트 믹스</string>
     <string name="mix_tune_today">오늘의 믹스 조정</string>
     <string name="mix_daily_subtitle">오늘 사용하기 전에 변경 사항을 미리 들어보세요</string>
     <string name="mix_library_subtitle">음악 라이브러리로 믹스 만들기</string>
@@ -38,4 +38,22 @@
     <plurals name="mix_matching_songs">
         <item quantity="other">일치하는 곡 %1$d개 · %2$d분</item>
     </plurals>
+    <string name="mix_moment_morning">신나는 아침</string>
+    <string name="mix_moment_study">공부할 때 듣는 음악</string>
+    <string name="mix_moment_workout">운동</string>
+    <string name="mix_moment_feel_good">기분 좋은 음악</string>
+    <string name="mix_moment_chill_evening">여유로운 저녁</string>
+    <string name="mix_moment_late_night">잔잔한 늦은 밤</string>
+    <string name="mix_moment_party">파티</string>
+    <string name="mix_suggest_decade_genre">%1$s %2$s</string>
+    <string-array name="mix_decades">
+        <item>50년대</item>
+        <item>60년대</item>
+        <item>70년대</item>
+        <item>80년대</item>
+        <item>90년대</item>
+        <item>2000년대</item>
+        <item>2010년대</item>
+        <item>2020년대</item>
+    </string-array>
 </resources>

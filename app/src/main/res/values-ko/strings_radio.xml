@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">라디오</string>
+    <string name="radio_subtitle">전 세계의 라이브 방송국</string>
+    <string name="radio_back">뒤로</string>
+    <string name="radio_live">라이브</string>
+    <string name="radio_now_playing">지금 재생 중</string>
+    <string name="radio_action_play">재생</string>
+    <string name="radio_action_details">방송국 정보</string>
+    <string name="radio_action_favorite">즐겨찾는 방송국에 추가</string>
+    <string name="radio_action_unfavorite">즐겨찾는 방송국에서 제거</string>
+    <string name="radio_action_homepage">방송국 웹사이트 열기</string>
+    <string name="radio_section_favorites">즐겨찾는 방송국</string>
+    <string name="radio_section_recent">최근 재생</string>
+    <string name="radio_section_genres">장르</string>
+    <string name="radio_section_country">%1$s 인기 방송</string>
+    <string name="radio_section_trending">지금 인기 있는</string>
+    <string name="radio_section_top">가장 많이 들은</string>
+    <string name="radio_show_more">더 보기</string>
+    <string name="radio_show_less">접기</string>
+    <string name="radio_search_hint">방송국 검색</string>
+    <string name="radio_clear_search">검색 지우기</string>
+    <string name="radio_search_min_length">방송국을 검색하려면 2자 이상 입력하세요.</string>
+    <string name="radio_no_results">검색어와 일치하는 방송국이 없습니다.</string>
+    <string name="radio_no_stations">아직 방송국이 없습니다.</string>
+    <string name="radio_error_loading">라디오 디렉터리에 연결할 수 없습니다. 연결 상태를 확인하세요.</string>
+    <string name="radio_retry">다시 시도</string>
+    <string name="radio_choose_country">국가 선택</string>
+    <string name="radio_search_countries">국가 검색</string>
+    <plurals name="radio_station_count">
+        <item quantity="other">%1$d개 방송국</item>
+    </plurals>
+    <string name="radio_detail_country">국가</string>
+    <string name="radio_detail_language">언어</string>
+    <string name="radio_detail_format">스트림</string>
+    <string name="radio_detail_votes">투표</string>
+    <string name="radio_detail_listeners">오늘 재생 수</string>
+    <string name="radio_attribution">방송국 디렉터리: 무료 커뮤니티 프로젝트인 Radio Browser(radio-browser.info)</string>
+</resources>

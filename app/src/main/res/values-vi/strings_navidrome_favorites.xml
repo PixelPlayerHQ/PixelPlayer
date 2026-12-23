@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Đồng bộ bài hát yêu thích với Navidrome / Subsonic?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer có thể đồng bộ hai chiều bài hát yêu thích của bạn và các ngôi sao trên %1$s. Chọn cách kết hợp chúng trong lần đầu này.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer có thể đồng bộ hai chiều bài hát yêu thích của bạn và các ngôi sao trên máy chủ. Chọn cách kết hợp chúng trong lần đầu này.</string>
+    <string name="navidrome_favorites_mode_merge_title">Gộp cả hai</string>
+    <string name="navidrome_favorites_mode_merge_body">Bài hát bạn thích trong ứng dụng sẽ được gắn sao trên máy chủ, và bài hát được gắn sao trên máy chủ sẽ thành yêu thích trong ứng dụng. Không có gì bị xóa.</string>
+    <string name="navidrome_favorites_mode_server_title">Dùng sao của máy chủ</string>
+    <string name="navidrome_favorites_mode_server_body">Bài hát yêu thích từ máy chủ này sẽ khớp với các ngôi sao trên đó. Các mục yêu thích trong ứng dụng không được gắn sao trên máy chủ sẽ bị xóa.</string>
+    <string name="navidrome_favorites_mode_app_title">Giữ yêu thích trong ứng dụng</string>
+    <string name="navidrome_favorites_mode_app_body">Máy chủ sẽ khớp với các mục yêu thích trong ứng dụng. Các ngôi sao trên bài hát bạn chưa thích trong ứng dụng sẽ bị xóa khỏi máy chủ.</string>
+    <string name="navidrome_favorites_counts_merge">Ứng dụng: +%1$d · Máy chủ: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">Ứng dụng: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Máy chủ: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Đang kiểm tra bài hát yêu thích và sao của bạn…</string>
+    <string name="navidrome_favorites_counts_library_pending">Các bài hát từ máy chủ này vẫn đang được thêm vào thư viện của bạn. Lựa chọn của bạn sẽ áp dụng khi việc này hoàn tất.</string>
+    <string name="navidrome_favorites_counts_failed">Không thể kết nối máy chủ để đếm các thay đổi. Lựa chọn của bạn sẽ áp dụng trong lần đồng bộ tới.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Bạn chưa thích bài hát nào từ máy chủ này trong ứng dụng, nên tùy chọn này chỉ xóa các ngôi sao.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Khả dụng khi đếm được các thay đổi.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="other">Bỏ thích %1$d bài hát trong ứng dụng?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="other">%1$d bài hát bạn đã thích trong ứng dụng không được gắn sao trên máy chủ. Chúng sẽ bị xóa khỏi bài hát yêu thích của bạn trong PixelPlayer.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="other">Xóa %1$d ngôi sao khỏi máy chủ?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="other">%1$d bài hát được gắn sao trên máy chủ chưa được thích trong ứng dụng. Các ngôi sao của chúng sẽ bị xóa khỏi máy chủ.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">Xóa %1$d</string>
+    <string name="navidrome_favorites_confirm_back">Quay lại</string>
+    <string name="navidrome_favorites_link_footer">Chỉ đồng bộ bài hát, không đồng bộ album hay nghệ sĩ. Bạn có thể tắt tính năng này bất cứ lúc nào trong bảng điều khiển Navidrome / Subsonic.</string>
+    <string name="navidrome_favorites_link_confirm">Tiếp tục</string>
+    <string name="navidrome_favorites_link_decline">Không đồng bộ</string>
+    <string name="navidrome_favorites_link_cancel">Hủy</string>
+    <string name="navidrome_favorites_setting_title">Đồng bộ bài hát yêu thích</string>
+    <string name="navidrome_favorites_setting_subtitle">Đồng bộ hai chiều bài hát yêu thích với đánh dấu sao trên máy chủ</string>
+</resources>

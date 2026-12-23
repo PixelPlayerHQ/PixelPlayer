@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_skip_silence_title">Bỏ qua khoảng lặng</string>
+    <string name="engine_skip_silence_subtitle">Bỏ qua những đoạn yên tĩnh ở đầu, cuối và giữa bài hát. Không áp dụng với đầu ra 32-bit float hoặc bit-perfect.</string>
+    <string name="engine_playback_extras_section">Tính năng phát bổ sung</string>
+    <string name="engine_rhythm_haptics_title">Rung theo nhịp</string>
+    <string name="engine_rhythm_haptics_subtitle">Điện thoại rung theo âm nhạc.</string>
+    <string name="engine_rhythm_haptics_unsupported">Thiết bị này không thể rung theo nhạc.</string>
+    <string name="engine_loudness_analysis_title">Phân tích độ to của bài hát chưa có thẻ</string>
+    <string name="engine_loudness_analysis_subtitle">Đo những bài hát không có thẻ ReplayGain khi điện thoại đang sạc, để ReplayGain cân bằng âm lượng cho chúng.</string>
+    <string name="engine_loudness_scan_now_title">Phân tích ngay</string>
+    <plurals name="engine_loudness_scan_now_subtitle">
+        <item quantity="other">Đã đo %1$d bài hát. Phân tích phần còn lại ngay thay vì chờ sạc.</item>
+    </plurals>
+    <string name="engine_loudness_scan_running_title">Đang phân tích độ to…</string>
+    <plurals name="engine_loudness_scan_running_subtitle">
+        <item quantity="other">Đã kiểm tra %1$d/%2$d bài hát</item>
+    </plurals>
+    <string name="engine_loudness_scan_started">Đã bắt đầu phân tích độ to</string>
+    <string name="engine_ab_loop_title">Lặp A-B</string>
+    <string name="engine_ab_loop_set_a">Đặt A</string>
+    <string name="engine_ab_loop_set_b">Đặt B</string>
+    <string name="engine_ab_loop_clear">Xóa</string>
+    <string name="engine_ab_loop_idle">Đặt A ở nơi đoạn bắt đầu, rồi B ở nơi đoạn kết thúc. Đoạn sẽ lặp lại cho đến khi bạn xóa hoặc đổi bài.</string>
+    <string name="engine_ab_loop_a_only">Đã đặt A tại %1$s. Giờ hãy đặt B.</string>
+    <string name="engine_ab_loop_active">Đang lặp từ %1$s đến %2$s</string>
+    <string name="engine_ab_loop_b_too_close">B phải sau A ít nhất nửa giây.</string>
+    <string name="engine_ab_loop_long_press_label">Đặt điểm lặp A-B</string>
+</resources>

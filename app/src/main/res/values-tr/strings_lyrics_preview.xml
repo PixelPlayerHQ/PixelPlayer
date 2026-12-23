@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Önizleme</string>
+    <string name="settings_lyrics_preview_title">Canlı önizleme</string>
+    <string name="settings_lyrics_preview_subtitle">Şarkı sözlerini ayarlarken nasıl göründüklerine bakın.</string>
+    <string name="settings_lyrics_preview_ambient_label">Sıradaki satır</string>
+    <string name="settings_lyrics_preview_focused_label">Geçerli satır</string>
+    <string name="settings_lyrics_preview_ambient">Anını bekleyen sakin bir satır</string>
+    <string name="settings_lyrics_preview_focused">Kelimeler müzikle birlikte ışıldar</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_keep_playing_title">Weiterspielen</string>
+    <string name="settings_keep_playing_subtitle">Wenn die Queue zu Ende geht, werden ähnliche Songs hinzugefügt. Bei Songs von Navidrome / Subsonic werden die Vorschläge deines Servers verwendet.</string>
+    <string name="keep_playing_added_label">Von Weiterspielen hinzugefügt</string>
+    <string name="keep_playing_clear_action">Weiterspielen-Songs entfernen</string>
+    <string name="keep_playing_start_radio">Radio starten</string>
+    <string name="keep_playing_radio_queue_name">%1$s-Radio</string>
+</resources>

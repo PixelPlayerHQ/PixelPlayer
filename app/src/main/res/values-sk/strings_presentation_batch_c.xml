@@ -13,7 +13,7 @@
     <string name="library_no_songs_in_library_message">V knižnici sa nenašli žiadne skladby.</string>
     <string name="library_no_songs_rescan_hint">Ak máte v zariadení hudbu, skúste knižnicu znova prehľadať v nastaveniach.</string>
     <string name="cd_no_songs_in_library">Nenašli sa žiadne skladby</string>
-    <string name="library_action_new">Nové</string>
+    <string name="library_action_new">Nový</string>
     <string name="cd_create_new_playlist">Vytvoriť nový zoznam skladieb</string>
     <string name="cd_locate_current_song">Nájsť aktuálnu skladbu</string>
     <string name="library_storage_filter_all_songs">Všetky skladby</string>

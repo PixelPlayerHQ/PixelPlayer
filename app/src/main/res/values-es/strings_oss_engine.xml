@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Duración del fundido al reproducir o pausar</string>
+    <string name="setcat_play_pause_fade_duration_desc">Aplica un fundido de volumen al reproducir o pausar. Elige Desactivado para un corte instantáneo.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

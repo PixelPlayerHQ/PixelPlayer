@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_action_eq_preset">均衡器预设</string>
+    <string name="playlist_eq_hint">播放此歌单时，用该预设替代你的均衡器设置。</string>
+    <string name="playlist_eq_none">无</string>
+    <string name="eq_playlist_preset_active">歌单预设：%1$s</string>
+    <string name="eq_playlist_preset_explanation">播放此歌单时，将使用该预设代替你的均衡器。在此处更改均衡器会切换回你自己的设置。</string>
+    <string name="eq_playlist_preset_suspended_explanation">当前使用你自己的设置。该歌单会保留预设，供下次使用。</string>
+    <string name="eq_playlist_preset_use_personal">使用我的设置</string>
+    <string name="eq_playlist_preset_resume">使用歌单预设</string>
+</resources>

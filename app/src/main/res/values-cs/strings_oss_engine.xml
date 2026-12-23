@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Délka náběhu/útlumu při spuštění/pozastavení</string>
+    <string name="setcat_play_pause_fade_duration_desc">Při spuštění nebo pozastavení hlasitost plynule zesílí a zeslabí. Pro okamžité utnutí nastavte Vypnuto.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

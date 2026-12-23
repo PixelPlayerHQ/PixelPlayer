@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="now_playing_settings_entry_subtitle">Motiv přehrávače, obal a informace o souboru</string>
+    <string name="now_playing_settings_group_style">Styl</string>
+    <string name="now_playing_settings_group_artwork">Obal a informace</string>
+    <string name="blur_settings_title">Nastavení rozostření</string>
+    <string name="blur_settings_subtitle">Přizpůsobte efekty rozostření v celé aplikaci</string>
+    <string name="blur_settings_use_blur_effects">Používat efekty rozostření</string>
+    <string name="blur_settings_use_blur_effects_subtitle">Vypnutím odstraníte veškeré rozostření včetně rozostření textu skladby.</string>
+    <string name="blur_settings_player_expansion_title">Rozostření při otevření přehrávače</string>
+    <string name="blur_settings_player_expansion_subtitle">Při otevření přehrávače postupně rozostří obsah aplikace.</string>
+    <string name="blur_settings_navigation_title">Rozostření navigace</string>
+    <string name="blur_settings_navigation_subtitle">Rozostří obrazovku v pozadí při navigaci a při gestech zpět. Když je vypnuto, obrazovky odděluje jednolitá tmavá vrstva.</string>
+    <string name="blur_settings_unsupported">Efekty rozostření vyžadují Android 12 nebo novější. Na tomto zařízení nemají tato nastavení žádný účinek.</string>
+    <string name="navbar_style_settings_styles_section">Styly</string>
+    <string name="navbar_style_settings_options_section">Možnosti</string>
+    <string name="navbar_style_settings_default_description">Plovoucí lišta se zaoblenými rohy nad systémovou navigací</string>
+    <string name="navbar_style_settings_full_width_description">Lišta na celou šířku ukotvená ke spodnímu okraji obrazovky</string>
+    <string name="navbar_style_settings_corner_subtitle">Slaďte rohy navigační lišty s fyzickými rohy zařízení pro plynulý vzhled.</string>
+    <string name="navbar_style_settings_note">Náhled má skutečnou velikost lišty a vaše barvy. Klepnutím na záložky zobrazíte indikátor výběru. Tlačítkem Použít zachováte aktuální podobu.</string>
+    <string name="navbar_style_settings_apply">Použít</string>
+    <string name="navbar_style_settings_applied">Použito</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">قائمة تشغيل Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">تُحفظ على خادمك، لتظهر أيضاً في تطبيقاتك الأخرى.</string>
+    <string name="subsonic_playlist_read_only">قائمة التشغيل هذه على الخادم للقراءة فقط، لذا لا يمكن تعديلها هنا.</string>
+    <string name="subsonic_playlist_delete_confirm_body">ستُحذف “%1$s” أيضاً من خادم Navidrome / Subsonic الخاص بك.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="zero">كل الأغاني موجودة على خادمك، لذا لم يُستبعد أي شيء.</item>
+        <item quantity="one">أغنية واحدة ليست على خادمك، لذا لم تتم إضافتها.</item>
+        <item quantity="two">أغنيتان ليستا على خادمك، لذا لم تتم إضافتهما.</item>
+        <item quantity="few">%d أغانٍ ليست على خادمك، لذا لم تتم إضافتها.</item>
+        <item quantity="many">%d أغنية ليست على خادمك، لذا لم تتم إضافتها.</item>
+        <item quantity="other">%d أغنية ليست على خادمك، لذا لم تتم إضافتها.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">حفظ قائمة الانتظار على الخادم</string>
+    <string name="subsonic_play_queue_sync_subtitle">طالما أن قائمة الانتظار لا تضم سوى أغانٍ من خادمك، احفظها هناك لتتمكن من المتابعة على جهاز آخر.</string>
+    <string name="subsonic_play_queue_continue">المتابعة من الخادم</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">لا توجد قائمة انتظار محفوظة على خادمك.</string>
+    <string name="subsonic_play_queue_load_failed">تعذر تحميل قائمة الانتظار من خادمك. تحقق من اتصالك وحاول مرة أخرى.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">Son aramalar</string>
+    <string name="settings_search_clear_history">Temizle</string>
+    <string name="settings_search_remove_recent">Son aramalardan \"%1$s\" öğesini kaldır</string>
+    <string name="settings_search_suggestions_title">Şunları aramayı deneyin</string>
+</resources>

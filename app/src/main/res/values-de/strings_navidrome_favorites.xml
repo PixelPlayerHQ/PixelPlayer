@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_favorites_link_title">Liked Songs mit Navidrome / Subsonic synchronisieren?</string>
+    <string name="navidrome_favorites_link_body">PixelPlayer kann deine Liked Songs und die Sterne auf %1$s in beide Richtungen synchron halten. Lege fest, wie sie beim ersten Mal zusammengeführt werden.</string>
+    <string name="navidrome_favorites_link_body_generic">PixelPlayer kann deine Liked Songs und die Sterne auf deinem Server in beide Richtungen synchron halten. Lege fest, wie sie beim ersten Mal zusammengeführt werden.</string>
+    <string name="navidrome_favorites_mode_merge_title">Beide zusammenführen</string>
+    <string name="navidrome_favorites_mode_merge_body">Songs, die du in der App geliked hast, werden auf dem Server mit einem Stern versehen, und Songs mit Stern auf dem Server werden in der App geliked. Nichts wird entfernt.</string>
+    <string name="navidrome_favorites_mode_server_title">Server-Sterne verwenden</string>
+    <string name="navidrome_favorites_mode_server_body">Liked Songs von diesem Server werden an die Sterne auf dem Server angepasst. Likes in der App, die auf dem Server keinen Stern haben, werden entfernt.</string>
+    <string name="navidrome_favorites_mode_app_title">App-Likes behalten</string>
+    <string name="navidrome_favorites_mode_app_body">Der Server wird an deine Likes in der App angepasst. Sterne bei Songs, die du in der App nicht geliked hast, werden vom Server entfernt.</string>
+    <string name="navidrome_favorites_counts_merge">App: +%1$d · Server: +%2$d</string>
+    <string name="navidrome_favorites_counts_server">App: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_app">Server: +%1$d / −%2$d</string>
+    <string name="navidrome_favorites_counts_loading">Liked Songs und Sterne werden abgeglichen…</string>
+    <string name="navidrome_favorites_counts_library_pending">Die Songs dieses Servers werden noch zu deiner Bibliothek hinzugefügt. Deine Auswahl gilt, sobald das abgeschlossen ist.</string>
+    <string name="navidrome_favorites_counts_failed">Der Server war nicht erreichbar, um die Änderungen zu zählen. Deine Auswahl gilt beim nächsten Sync.</string>
+    <string name="navidrome_favorites_unavailable_no_app_likes">Du hast in der App noch keine Songs von diesem Server geliked – das würde nur Sterne entfernen.</string>
+    <string name="navidrome_favorites_unavailable_counts_unknown">Verfügbar, sobald die Änderungen gezählt werden können.</string>
+    <plurals name="navidrome_favorites_confirm_title_app">
+        <item quantity="one">Like für %1$d Song in der App zurücknehmen?</item>
+        <item quantity="other">Likes für %1$d Songs in der App zurücknehmen?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_app">
+        <item quantity="one">%1$d Song, den du in der App geliked hast, hat auf dem Server keinen Stern. Er wird aus deinen Liked Songs in PixelPlayer entfernt.</item>
+        <item quantity="other">%1$d Songs, die du in der App geliked hast, haben auf dem Server keinen Stern. Sie werden aus deinen Liked Songs in PixelPlayer entfernt.</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_title_server">
+        <item quantity="one">%1$d Stern vom Server entfernen?</item>
+        <item quantity="other">%1$d Sterne vom Server entfernen?</item>
+    </plurals>
+    <plurals name="navidrome_favorites_confirm_body_server">
+        <item quantity="one">%1$d Song mit Stern auf dem Server ist in der App nicht geliked. Sein Stern wird vom Server entfernt.</item>
+        <item quantity="other">%1$d Songs mit Stern auf dem Server sind in der App nicht geliked. Ihre Sterne werden vom Server entfernt.</item>
+    </plurals>
+    <string name="navidrome_favorites_confirm_remove">%1$d entfernen</string>
+    <string name="navidrome_favorites_confirm_back">Zurück</string>
+    <string name="navidrome_favorites_link_footer">Nur Songs werden synchronisiert, keine Alben oder Künstler. Du kannst dies jederzeit im Navidrome-/Subsonic-Dashboard deaktivieren.</string>
+    <string name="navidrome_favorites_link_confirm">Weiter</string>
+    <string name="navidrome_favorites_link_decline">Nicht synchronisieren</string>
+    <string name="navidrome_favorites_link_cancel">Abbrechen</string>
+    <string name="navidrome_favorites_setting_title">Gelikte Songs synchronisieren</string>
+    <string name="navidrome_favorites_setting_subtitle">Gegenseitige Synchronisierung gelikter Songs mit Server-Sternen</string>
+</resources>

@@ -28,7 +28,7 @@
     <string name="presentation_batch_d_eq_effect_not_supported_device">Non pris en charge sur cet appareil</string>
     <string name="presentation_batch_d_eq_enable_cd">Activer l\'égaliseur</string>
     <string name="presentation_batch_d_eq_frequency_response">Réponse en fréquence</string>
-    <string name="presentation_batch_d_eq_loudness">Volume sonore</string>
+    <string name="presentation_batch_d_eq_loudness">Intensité sonore</string>
     <string name="presentation_batch_d_eq_page_n">Page %1$d</string>
     <string name="presentation_batch_d_eq_presets_cd">Préréglages</string>
     <string name="presentation_batch_d_eq_unit_hz">Hz</string>
@@ -60,7 +60,7 @@
     <string name="presentation_batch_d_playlist_view">Affichage des listes de lecture</string>
     <string name="presentation_batch_d_reorder_tabs_cd">Réorganiser les onglets</string>
     <string name="presentation_batch_d_reorder_tabs_label">Réorganiser les onglets</string>
-    <string name="presentation_batch_d_reset_to_default">Réinitialiser par défaut</string>
+    <string name="presentation_batch_d_reset_to_default">Réinitialiser aux valeurs par défaut</string>
     <string name="presentation_batch_d_sd_card_unavailable">La carte SD n\'est pas disponible actuellement.</string>
     <string name="presentation_batch_d_sort_by">Trier par</string>
     <string name="presentation_batch_d_storage_internal">Interne</string>
@@ -85,8 +85,8 @@
     <string name="presentation_batch_d_transition_snackbar_using_global">Utilisation des paramètres globaux par défaut</string>
     <string name="presentation_batch_d_transition_status_custom_override">Remplacement personnalisé</string>
     <string name="presentation_batch_d_transition_status_following_global">Suit les paramètres globaux</string>
-    <string name="presentation_batch_d_transition_status_global_default">Global par défaut</string>
-    <string name="presentation_batch_d_transition_status_playlist_default">Liste de lecture par défaut</string>
+    <string name="presentation_batch_d_transition_status_global_default">Par défaut global</string>
+    <string name="presentation_batch_d_transition_status_playlist_default">Par défaut de la liste de lecture</string>
     <string name="presentation_batch_d_transition_style_subtitle">Comment les pistes se mélangent</string>
     <string name="presentation_batch_d_transition_style_title">Style de transition</string>
     <string name="presentation_batch_d_transition_title_global">Transitions globales</string>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_playing_from">Şuradan çalınıyor</string>
+    <string name="player_playing_from_open_cd">%1$s öğesini aç</string>
+    <string name="player_output_chip_cd">Ses çıkışı: %1$s. Çıkışı değiştir</string>
+    <string name="player_audio_quality_chip_cd">Ses kalitesi %1$s. Ses bilgilerini göster</string>
+    <string name="audio_info_title">Ses bilgileri</string>
+    <string name="audio_quality_hi_res_lossless">Hi-Res Kayıpsız</string>
+    <string name="audio_quality_lossless">Kayıpsız</string>
+    <string name="audio_quality_lossy">Kayıplı</string>
+    <string name="audio_quality_unknown">Bilinmeyen kalite</string>
+    <string name="audio_info_codec">Kodek</string>
+    <string name="audio_info_bitrate">Bit hızı</string>
+    <string name="audio_info_sample_rate">Örnekleme hızı</string>
+    <string name="audio_info_bit_depth">Bit derinliği</string>
+    <string name="audio_info_bit_depth_value">%1$d bit</string>
+    <string name="audio_info_channels">Kanallar</string>
+    <string name="audio_info_channels_mono">Mono</string>
+    <string name="audio_info_channels_stereo">Stereo</string>
+    <plurals name="audio_info_channels_count">
+        <item quantity="one">%1$d kanal</item>
+        <item quantity="other">%1$d kanal</item>
+    </plurals>
+    <string name="audio_info_file">Dosya</string>
+    <string name="audio_info_unknown_value">Bilinmiyor</string>
+    <string name="audio_info_copy_path">Dosya yolunu kopyala</string>
+    <string name="audio_info_path_copied">Dosya yolu kopyalandı</string>
+    <string name="player_cover_seek_back_cd">10 saniye geri git</string>
+    <string name="player_cover_seek_forward_cd">10 saniye ileri atla</string>
+    <string name="player_cover_seek_seconds">%1$d sn</string>
+    <string name="now_playing_settings_group_controls">Kontroller</string>
+    <string name="setting_play_pause_shape_title">Oynat düğmesi şekli</string>
+    <string name="setting_play_pause_shape_desc">Müzik çalarken oynat düğmesinin alacağı şekil; duraklatıldığında yeniden hap şekline döner.</string>
+    <string name="setting_play_pause_shape_rounded_square">Yuvarlatılmış kare</string>
+    <string name="setting_play_pause_shape_cookie">Kurabiye</string>
+    <string name="setting_play_pause_shape_spinning_cookie">Dönen kurabiye</string>
+    <string name="setting_player_buttons_title">Oynatıcı düğmeleri</string>
+    <string name="setting_player_buttons_desc">Oynatma kontrollerinin altındaki düğmeleri ve sıralarını seçin. Diğerleri ⋯ menüsündedir.</string>
+    <string name="player_buttons_visible_title">Oynatıcıda</string>
+    <string name="player_buttons_hidden_title">⋯ menüsünde</string>
+    <string name="player_buttons_show_action">Oynatıcıda göster</string>
+    <string name="player_buttons_hide_action">⋯ menüsüne taşı</string>
+    <string name="player_buttons_reset_dialog_title">Düğmeleri sıfırla</string>
+    <string name="player_buttons_reset_dialog_body">Varsayılan düğmelere ve sıralamaya geri dönülsün mü?</string>
+    <string name="player_buttons_saving">Düğmeler kaydediliyor…</string>
+    <string name="setting_mini_player_progress_title">Mini oynatıcı ilerlemesi</string>
+    <string name="setting_mini_player_progress_desc">Mini oynatıcının şarkının ne kadarının çalındığını nasıl göstereceği.</string>
+    <string name="setting_mini_player_progress_ring">Halka</string>
+    <string name="setting_mini_player_progress_fill">Dolgu</string>
+    <string name="setting_mini_player_progress_line">Çizgi</string>
+    <string name="setting_mini_player_progress_off">Kapalı</string>
+    <string name="setting_cover_double_tap_seek_title">Kapak resmine çift dokunarak sarma</string>
+    <string name="setting_cover_double_tap_seek_subtitle">10 saniye geri gitmek veya ileri atlamak için kapak resminin sol veya sağ tarafına çift dokunun.</string>
+</resources>

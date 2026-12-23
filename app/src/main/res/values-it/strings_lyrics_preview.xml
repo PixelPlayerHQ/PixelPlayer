@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_lyrics_preview_section">Anteprima</string>
+    <string name="settings_lyrics_preview_title">Anteprima dal vivo</string>
+    <string name="settings_lyrics_preview_subtitle">Vedi come appaiono i testi mentre li regoli.</string>
+    <string name="settings_lyrics_preview_ambient_label">Prossima riga</string>
+    <string name="settings_lyrics_preview_focused_label">Riga corrente</string>
+    <string name="settings_lyrics_preview_ambient">Una riga silenziosa in attesa del suo momento</string>
+    <string name="settings_lyrics_preview_focused">Le parole si illuminano con la musica</string>
+</resources>

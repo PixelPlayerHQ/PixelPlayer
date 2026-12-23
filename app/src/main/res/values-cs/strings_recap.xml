@@ -46,7 +46,7 @@
     <string name="recap_genres_kicker">Vaše nejhranější žánry</string>
     <string name="recap_genres_share">%1$s z doby poslechu</string>
     <string name="recap_decade_kicker">Vaše hudební éra</string>
-    <string name="recap_decade_value">Od roku %1$d</string>
+    <string name="recap_decade_value">%1$d. léta</string>
     <string name="recap_decade_detail">Hudba vydaná v tomto desetiletí tvořila %1$s vaší doby poslechu.</string>
     <string name="recap_albums_kicker">Vaše nejhranější alba</string>
     <string name="recap_artists_kicker">Váš nejhranější interpret</string>
@@ -65,4 +65,5 @@
     <string name="recap_share_text">Můj rok %1$d v hudbě, vytvořeno v PixelPlayer</string>
     <string name="recap_share_failed">Nepodařilo se vytvořit obrázek ohlédnutí</string>
     <string name="recap_replay">Přehrát znovu</string>
+    <string name="recap_cd_chart_entry">%1$s: %2$s</string>
 </resources>

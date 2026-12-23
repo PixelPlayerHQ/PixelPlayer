@@ -141,7 +141,7 @@
     <string name="action_delete_all">Odstrániť všetko</string>
     <string name="playlist_dismissed_message">Zoznam skladieb bol skrytý</string>
     <string name="action_undo">Späť</string>
-    <string name="home_option_dj_mashup">Zmes od DJ-a</string>
+    <string name="home_option_dj_mashup">DJ Mashup</string>
     <string name="create_playlist_dialog_title">Nový zoznam skladieb</string>
     <string name="create_playlist_name_label">Názov zoznamu skladieb</string>
     <string name="create_playlist_name_placeholder">Môj zoznam skladieb</string>
@@ -169,11 +169,15 @@
     <string name="cd_reset">Obnoviť</string>
     <string name="action_done">Hotovo</string>
     <string name="cd_play_selected_albums">Prehrať vybrané albumy</string>
-    <string name="cd_play_selected_albums_next">Prehrať vybrané albumy ako nasledujúce</string>
+    <string name="cd_play_selected_albums_next">Prehrať vybrané albumy ako ďalšie</string>
     <string name="cd_add_selected_albums_to_queue">Pridať vybrané albumy do frontu</string>
     <string name="playlist_songs_added_toast">Skladby boli pridané do zoznamov</string>
     <string name="playlist_created_songs_added_toast">Zoznam bol vytvorený a skladby boli pridané</string>
     <string name="playlist_saved_toast">Uložené</string>
     <string name="folder_state_excluded">Vylúčené</string>
     <string name="folder_state_included">Zahrnuté</string>
+    <string name="song_field_album">Album</string>
+    <string name="placeholder_replaygain_track_example">-6.50</string>
+    <string name="placeholder_replaygain_album_example">-8.20</string>
+    <string name="cd_album_icon">Album</string>
 </resources>

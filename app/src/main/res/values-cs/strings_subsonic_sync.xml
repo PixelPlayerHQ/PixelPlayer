@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subsonic_playlist_create_title">Playlist Navidrome / Subsonic</string>
+    <string name="subsonic_playlist_create_subtitle">Uloží se na váš server, takže se objeví i v dalších aplikacích.</string>
+    <string name="subsonic_playlist_read_only">Tento playlist na serveru je jen pro čtení, zde ho nelze měnit.</string>
+    <string name="subsonic_playlist_delete_confirm_body">„%1$s“ bude smazán i z vašeho serveru Navidrome / Subsonic.</string>
+    <plurals name="subsonic_playlist_songs_not_on_server">
+        <item quantity="one">%d skladba není na vašem serveru, proto nebyla přidána.</item>
+        <item quantity="few">%d skladby nejsou na vašem serveru, proto nebyly přidány.</item>
+        <item quantity="many">%d skladby není na vašem serveru, proto nebyla přidána.</item>
+        <item quantity="other">%d skladeb není na vašem serveru, proto nebyly přidány.</item>
+    </plurals>
+    <string name="subsonic_play_queue_sync_title">Uložit frontu přehrávání na server</string>
+    <string name="subsonic_play_queue_sync_subtitle">Dokud jsou ve frontě jen skladby z vašeho serveru, uložte ji tam a můžete pokračovat na jiném zařízení.</string>
+    <string name="subsonic_play_queue_continue">Pokračovat ze serveru</string>
+    <string name="subsonic_play_queue_source">Navidrome / Subsonic</string>
+    <string name="subsonic_play_queue_empty">Na vašem serveru není uložena žádná fronta.</string>
+    <string name="subsonic_play_queue_load_failed">Frontu z vašeho serveru se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu.</string>
+</resources>

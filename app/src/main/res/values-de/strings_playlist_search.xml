@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_search_placeholder">In dieser Playlist suchen</string>
+    <string name="playlist_search_open_cd">Titel in dieser Playlist suchen</string>
+    <string name="playlist_search_close_cd">Suche schließen</string>
+    <string name="playlist_search_no_results">Keine Titel passen zu „%1$s“</string>
+    <string name="playlist_search_toggle_label">Suchschaltfläche</string>
+</resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">Pemutaran antrean melingkar</string>
+    <string name="settings_circular_queue_subtitle">Saat antrean berakhir, lanjutkan pemutaran dari lagu pertama</string>
+</resources>

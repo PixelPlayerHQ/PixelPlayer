@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="backup_confirm_export_pxpl">Ekspor .pxpl</string>
-    <string name="backup_dialog_creating">Creating Backup</string>
-    <string name="backup_dialog_restoring">Restoring Backup</string>
+    <string name="backup_dialog_creating">Membuat Cadangan</string>
+    <string name="backup_dialog_restoring">Memulihkan Cadangan</string>
     <string name="backup_dialog_supporting_export">Pilih dengan tepat apa yang ingin Anda sertakan dalam paket cadangan.</string>
     <string name="backup_encrypt_subtitle">Lindungi file dengan kata sandi (AES-256). Anda memerlukannya untuk memulihkan.</string>
     <string name="backup_encrypt_title">Enkripsi cadangan</string>
@@ -37,7 +37,7 @@
     <string name="dialog_palette_progress_format">%1$d dari %2$d selesai</string>
     <string name="dialog_palette_regenerate_failed">Tidak dapat meregenerasi palet untuk %1$s</string>
     <string name="dialog_palette_regenerated">Palet diregenerasi untuk %1$s</string>
-    <string name="dialog_rebuild_database_message">Ini akan sepenuhnya membangun kembali pustaka musik Anda dari awal. Semua lirik yang diimpor, favorit, dan metadata kustom akan hilang. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="dialog_rebuild_database_message">Ini akan membangun kembali file lokal dari MediaStore dan menghapus lirik yang diimpor secara lokal, favorit, serta metadata kustom untuk lagu-lagu tersebut. Lagu Navidrome dan Jellyfin tetap dipertahankan. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="dialog_rebuild_database_title">Bangun kembali database?</string>
     <string name="dialog_regenerate">Regenerasi</string>
     <string name="dialog_regenerate_daily_mix_body">Ini akan membuang mix saat ini dan menghasilkan yang baru berdasarkan kebiasaan mendengarkan baru-baru ini.</string>
@@ -82,7 +82,7 @@
     <string name="setcat_application">Aplikasi</string>
     <string name="setcat_artists_subtitle">Opsi penguraian dan pengorganisasian multi-artis.</string>
     <string name="setcat_group_local_albums_by_title">Kelompokkan album lokal berdasarkan judul</string>
-    <string name="setcat_group_local_albums_by_title_subtitle">Gabungkan lagu lokal dengan judul album yang sama, meskipun artis albumnya berbeda. Ini juga dapat menggabungkan album lain yang tidak terkait tetapi berjudul sama.</string>
+    <string name="setcat_group_local_albums_by_title_subtitle">Gabungkan trek lokal dengan judul album yang sama, meskipun artis albumnya berbeda. Ini juga dapat menggabungkan album lain yang tidak terkait tetapi berjudul sama.</string>
     <string name="setcat_artists_title">Artis</string>
     <string name="setcat_auto_hide_delay_desc">Waktu sebelum kontrol disembunyikan.</string>
     <string name="setcat_auto_hide_delay_label">Penundaan Sembunyi Otomatis</string>
@@ -108,7 +108,7 @@
     <string name="setcat_crossfade_desc">Aktifkan transisi halus antar lagu.</string>
     <string name="setcat_crossfade_duration">Durasi Crossfade</string>
     <string name="setcat_crossfade_label">Crossfade</string>
-    <string name="setcat_default_tab_desc">Pilih tab peluncuran Default.</string>
+    <string name="setcat_default_tab_desc">Pilih tab default saat peluncuran.</string>
     <string name="setcat_default_tab_label">Tab Default</string>
     <string name="setcat_diagnostics">Diagnostik</string>
     <string name="setcat_excluded_directories_subtitle">Folder di sini akan dilewati saat memindai pustaka Anda.</string>
@@ -130,7 +130,7 @@
     <string name="setcat_folder_back_gesture_subtitle">Di tab Folder, tombol kembali sistem menavigasi tumpukan folder sebelum meninggalkan Pustaka.</string>
     <string name="setcat_folder_back_gesture_title">Gerakan kembali mengontrol folder</string>
     <string name="setcat_folders">Folder</string>
-    <string name="setcat_force_daily_mix_subtitle">Membuat ulang daftar putar daily mix segera.</string>
+    <string name="setcat_force_daily_mix_subtitle">Membuat ulang playlist daily mix segera.</string>
     <string name="setcat_force_daily_mix_title">Paksa Regenerasi Daily Mix</string>
     <string name="setcat_force_palette_empty">Tidak ditemukan lagu dengan sampul album.</string>
     <string name="setcat_force_palette_subtitle">Bangun kembali semua varian palet yang dicache untuk setiap sampul album, atau pilih satu saja untuk disegarkan.</string>
@@ -142,9 +142,9 @@
     <string name="setcat_gain_mode_label">Mode Gain</string>
     <string name="setcat_gain_mode_track">Trek</string>
     <string name="setcat_global_theme">Tema Global</string>
-    <string name="setcat_haptic_feedback_subtitle">Aktifkan haptic feedback di seluruh aplikasi.</string>
-    <string name="setcat_haptic_feedback_title">Haptic feedback</string>
-    <string name="setcat_haptics">Haptic</string>
+    <string name="setcat_haptic_feedback_subtitle">Aktifkan umpan balik haptik di seluruh aplikasi.</string>
+    <string name="setcat_haptic_feedback_title">Umpan balik haptik</string>
+    <string name="setcat_haptics">Haptik</string>
     <string name="setcat_headphones">Headphone</string>
     <string name="setcat_headphones_resume_subtitle">Jika pemutaran dijeda karena headphone dilepas, lanjutkan secara otomatis saat terhubung kembali.</string>
     <string name="setcat_headphones_resume_title">Lanjutkan saat headphone terhubung kembali</string>
@@ -165,10 +165,10 @@
     <string name="setcat_library_navigation_desc">Pilih cara berpindah antar tab Pustaka.</string>
     <string name="setcat_library_navigation_label">Navigasi Pustaka</string>
     <string name="setcat_library_structure">Struktur Pustaka</string>
-    <string name="setcat_lyrics_delay_3s">3d</string>
-    <string name="setcat_lyrics_delay_4s">4d</string>
-    <string name="setcat_lyrics_delay_5s">5d</string>
-    <string name="setcat_lyrics_delay_6s">6d</string>
+    <string name="setcat_lyrics_delay_3s">3 dtk</string>
+    <string name="setcat_lyrics_delay_4s">4 dtk</string>
+    <string name="setcat_lyrics_delay_5s">5 dtk</string>
+    <string name="setcat_lyrics_delay_6s">6 dtk</string>
     <string name="setcat_lyrics_embedded_first">Tertanam Terlebih Dahulu</string>
     <string name="setcat_lyrics_local_first">Lokal (.lrc) Terlebih Dahulu</string>
     <string name="setcat_lyrics_management">Manajemen Lirik</string>
@@ -236,14 +236,14 @@
     <string name="setcat_smooth_corners_subtitle">Gunakan sudut berbentuk kompleks yang secara efektif meningkatkan estetika tetapi mungkin memengaruhi performa pada perangkat berspesifikasi rendah</string>
     <string name="setcat_smooth_corners_title">Gunakan Sudut Halus</string>
     <string name="setcat_show_scrollbar_title">Tampilkan Scrollbar</string>
-    <string name="setcat_show_scrollbar_subtitle">Menampilkan scrollbar samping pada daftar musik untuk navigasi cepat.</string>
+    <string name="setcat_show_scrollbar_subtitle">Tampilkan scrollbar samping pada daftar musik untuk menggulir dengan cepat</string>
     <string name="setcat_sync_full_rescan_label">Menjalankan pemindaian ulang penuh</string>
     <string name="setcat_sync_scanning">Sinkronisasi dan Pemindaian</string>
     <string name="setcat_tap_bg_closes_subtitle">Ketuk latar belakang yang kabur untuk menutup panel pemutar.</string>
     <string name="setcat_mini_player_swipe_to_skip_title">Geser untuk mengganti lagu</string>
     <string name="setcat_mini_player_swipe_to_skip_subtitle">Geser pemutar mini ke kiri untuk lagu berikutnya dan ke kanan untuk lagu sebelumnya. Untuk menutupnya, geser ke bawah.</string>
     <string name="setcat_tap_bg_closes_title">Ketuk latar belakang menutup pemutar</string>
-    <string name="setcat_test_setup_subtitle">Luncurkan layar penyiapan orientasi untuk pengujian.</string>
+    <string name="setcat_test_setup_subtitle">Luncurkan layar penyiapan onboarding untuk pengujian.</string>
     <string name="setcat_test_setup_title">Uji Alur Penyiapan</string>
     <string name="setcat_theme_dark">Tema Gelap</string>
     <string name="setcat_theme_follow_system">Ikuti Sistem</string>
@@ -268,7 +268,7 @@
     <string name="settings_category_equalizer_title">Equalizer</string>
     <string name="settings_category_library_subtitle">Kelola folder, segarkan pustaka, opsi penguraian</string>
     <string name="settings_category_library_title">Manajemen Musik</string>
-    <string name="settings_category_playback_subtitle">Perilaku audio, crossfade, dan putar latar belakang</string>
+    <string name="settings_category_playback_subtitle">Perilaku audio, crossfade, dan pemutaran latar belakang</string>
     <string name="settings_category_playback_title">Pemutaran</string>
     <string name="settings_search_hint">Cari pengaturan</string>
     <string name="settings_search_no_results">Tidak ada hasil untuk \"%1$s\"</string>
@@ -326,7 +326,7 @@
     <string name="updates_action_switch">Cara berpindah</string>
     <string name="updates_action_dismiss">Abaikan</string>
     <string name="updates_switch_dialog_title">Perlu instal ulang</string>
-    <string name="updates_switch_dialog_body">APK ini tidak dapat memperbarui aplikasi terpasang. Buat dan periksa cadangan sebelum menghapus aplikasi.</string>
+    <string name="updates_switch_dialog_body">APK ini tidak dapat memperbarui aplikasi yang terpasang. Simpan cadangan sebelum beralih build. Hapus instalasi hanya setelah memeriksa cadangan Anda.</string>
     <string name="updates_switch_step_backup">1. Buat cadangan dan simpan file tersebut di luar aplikasi.</string>
     <string name="updates_switch_step_download">2. Unduh APK %1$s.</string>
     <string name="updates_switch_action_backup">Cadangkan</string>
@@ -354,7 +354,7 @@
     <string name="setcat_autoplay_on_skip_subtitle">Mulai memutar secara otomatis saat Anda berpindah ke lagu lain ketika dijeda.</string>
     <string name="playback_speed_description">Nada suara tetap sama. Berlaku untuk semua yang Anda putar.</string>
     <string name="playback_speed_value">%1$s×</string>
-    <string name="playback_speed_state_description">%1$s kali</string>
+    <string name="playback_speed_state_description">Kecepatan %1$s×</string>
     <string name="playback_speed_decrease">Kurangi kecepatan pemutaran</string>
     <string name="playback_speed_increase">Tambah kecepatan pemutaran</string>
     <string name="playback_speed_presets">Preset</string>
@@ -364,4 +364,12 @@
     <string name="playback_speed_custom_supporting">Dari %1$s× hingga %2$s×, maksimal dua desimal</string>
     <string name="playback_speed_custom_error">Masukkan kecepatan dari %1$s× hingga %2$s×</string>
     <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="setcat_min_tracks_per_artist">Minimum Trek per Artis</string>
+    <string name="setcat_system_font_title">Gunakan font sistem</string>
+    <string name="setcat_system_font_subtitle">Gunakan font bawaan Android alih-alih font bulat PixelPlayer.</string>
+    <string name="setcat_interface_scale_title">Ukuran antarmuka</string>
+    <string name="setcat_interface_scale_subtitle">Ubah ukuran antarmuka aplikasi tanpa mengubah pengaturan tampilan Android.</string>
+    <string name="setcat_interface_scale_percent">%1$d%%</string>
+    <string name="backup_warning_payload_too_large">Ukuran payload %1$dMB, jadi validasi pratinjau dilewati agar tidak kehabisan memori.</string>
+    <string name="backup_warning_legacy_schema">Ini adalah cadangan versi lama (v%1$d). Beberapa modul baru mungkin tidak tersedia.</string>
 </resources>

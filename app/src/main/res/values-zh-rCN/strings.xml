@@ -1,6 +1,6 @@
 <resources>
-<string name="app_name_change_title">应用名称已变更</string>
-<string name="app_name_change_message">本应用现已更名为 PixelPlayer！开启你的音乐之旅吧！</string>
+    <string name="app_name_change_title">更改应用名称</string>
+    <string name="app_name_change_message">本应用现已更名为 PixelPlayer，继续享受音乐吧！</string>
 <string name="do_not_show_again">不再提示</string>
 <string name="dismiss">关闭</string>
 <string name="all_files_access_title">需要特殊权限</string>
@@ -163,9 +163,9 @@
 <string name="player_only_first_n_albums_queued">仅加入前 %1$d 个专辑</string>
 <string name="player_albums_queued_format">已加入 %1$d 个专辑（共%2$d首歌曲）</string>
 <string name="player_could_not_queue_albums">无法将选中专辑加入队列</string>
-<string name="player_only_first_n_albums_next">仅将前 %1$d 个专辑设置为下一个播放</string>
+    <string name="player_only_first_n_albums_next">仅将前 %1$d 个专辑添加为下一首播放</string>
 <string name="player_albums_will_play_next_format">接下来播放 %1$d 个专辑</string>
-<string name="player_could_not_add_albums_next">无法将选中专辑设为下一个播放</string>
+    <string name="player_could_not_add_albums_next">无法将选中专辑设为下一首播放</string>
 <string name="player_only_first_n_albums_added_queue">仅将前 %1$d 个专辑加入播放队列</string>
 <string name="player_albums_added_to_queue_format">%1$d 个专辑已加入队列</string>
 <string name="player_could_not_add_albums_queue">无法将选中专辑加入队列</string>
@@ -282,4 +282,26 @@
     <string name="musicbrainz_match_score">匹配度：%1$d%%</string>
     <string name="musicbrainz_applied">已保存 MusicBrainz 标识符，并补全了缺失的年份和占位名称。</string>
     <string name="cloud_playlist_download">下载歌单</string>
+    <string name="cloud_download_all_action">下载全部云端曲目</string>
+    <string name="cloud_download_all_title">下载全部云端曲目？</string>
+    <string name="cloud_download_all_description">此操作会将已同步的云端曲库中的曲目加入离线收听队列。已下载或正在下载的曲目会被跳过。</string>
+    <string name="cloud_download_queueing">正在加入下载队列…</string>
+    <string name="cloud_download_no_synced_tracks">没有已同步的云端曲目。请先同步云端曲库。</string>
+    <string name="cloud_download_nothing_to_queue">所有已同步的云端曲目均已下载或已在队列中。</string>
+    <string name="cloud_download_batch_queued">已加入下载队列：%1$d</string>
+    <string name="cloud_download_batch_failed">无法将所有云端曲目加入下载队列。请在“下载”中查看已加入队列的曲目。</string>
+    <string name="cloud_download_export_folder_title">导出文件夹</string>
+    <string name="cloud_download_export_folder_description">离线副本仅在 PixelPlayer 内部保留。选择一个文件夹（例如 Music），还可将新下载内容另存一份副本。</string>
+    <string name="cloud_download_export_folder_selected">正在将副本保存至：%1$s</string>
+    <string name="cloud_download_export_choose_folder">选择文件夹</string>
+    <string name="cloud_download_export_change_folder">更改文件夹</string>
+    <string name="cloud_download_export_disable">停止保存副本</string>
+    <string name="cloud_download_export_folder_failed">无法使用该文件夹。请选择可写入的文件夹。</string>
+    <string name="cloud_download_export_copy">导出副本</string>
+    <string name="cloud_download_export_completed">副本已保存至导出文件夹。</string>
+    <string name="cloud_download_export_failed">无法保存副本。请检查导出文件夹的访问权限。</string>
+    <string name="cloud_download_results_channel">云端下载结果</string>
+    <string name="cloud_download_saved_offline">曲目已保存，可供离线播放</string>
+    <string name="cloud_download_saved_and_exported">曲目已离线保存并导出</string>
+    <string name="cloud_download_saved_export_failed">曲目已离线保存，但导出失败</string>
 </resources>

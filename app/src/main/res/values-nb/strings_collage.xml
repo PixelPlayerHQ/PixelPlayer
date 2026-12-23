@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="collage_settings_title">Kollasjstil</string>
+    <string name="collage_settings_styles_section">Stil</string>
+    <string name="collage_settings_styles_summary">Oppsettet av figurene i kollasjen Din miks.</string>
+    <string name="collage_settings_motion_section">Bevegelse</string>
+    <string name="collage_settings_spacing_section">Avstand</string>
+    <string name="collage_settings_options_section">Alternativer</string>
+    <string name="collage_settings_classic_note">Klassisk har sitt eget faste oppsett, så avstand gjelder bare for figurstilene.</string>
+    <string name="collage_settings_note">Figurene berører aldri hverandre, og et trykk spiller bare sangen på figuren du trykker på.</string>
+    <string name="collage_style_classic">Klassisk</string>
+    <string name="collage_style_cookie_garden">Kjekshagen</string>
+    <string name="collage_style_orbit">Kretsløp</string>
+    <string name="collage_style_pyramid">Pyramide</string>
+    <string name="collage_style_playground">Lekeplass</string>
+    <string name="collage_style_cascade">Kaskade</string>
+    <string name="collage_style_gallery">Galleri</string>
+    <string name="collage_style_confetti">Konfetti</string>
+    <string name="collage_style_shapeshift">Formskifte</string>
+    <string name="collage_style_flux">Flyt</string>
+    <string name="collage_style_seesaw">Vippe</string>
+    <string name="collage_motion_still">Ubevegelig</string>
+    <string name="collage_motion_gentle">Rolig</string>
+    <string name="collage_motion_lively">Livlig</string>
+    <string name="collage_motion_summary">Runde figurer snurrer, mens andre vugger, puster eller skifter form, og Flyt og Vippe endrer størrelsen på rutenettet mens de beveger seg. Settes på pause når appen er i bakgrunnen, og står stille når systemanimasjoner er slått av.</string>
+    <string name="collage_spacing_snug">Tett</string>
+    <string name="collage_spacing_balanced">Balansert</string>
+    <string name="collage_spacing_airy">Luftig</string>
+    <string name="collage_spacing_summary">Hvor mye plass det er mellom figurene.</string>
+</resources>

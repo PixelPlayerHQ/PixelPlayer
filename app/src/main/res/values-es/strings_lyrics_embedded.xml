@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_embedded_unreadable_format">Este archivo tiene letras guardadas, pero en un formato que PixelPlayer no puede leer, así que se omitieron.</string>
+    <string name="lyrics_embedded_unreadable_damaged">Este archivo tiene letras guardadas, pero los datos parecen dañados, así que se omitieron.</string>
+    <string name="lyrics_embedded_issue_title">No se pueden leer las letras de esta canción</string>
+    <string name="lyrics_embedded_issue_body_format">Este archivo tiene letras guardadas, pero en un formato que PixelPlayer no puede leer (%1$s).</string>
+    <string name="lyrics_embedded_issue_body_corrupted">Este archivo tiene letras guardadas, pero los datos parecen dañados, así que no se pueden mostrar.</string>
+    <string name="lyrics_embedded_issue_question">¿Prefieres buscar las letras de esta canción en internet?</string>
+    <string name="lyrics_embedded_issue_remember">Recordaremos tu elección. Puedes cambiarla cuando quieras en los ajustes de Letras.</string>
+    <string name="lyrics_embedded_issue_use_online">Usar letras de internet</string>
+    <string name="lyrics_embedded_issue_keep_embedded">Usar solo las incluidas</string>
+    <string name="lyrics_embedded_issue_detail_tag">Etiqueta: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_file">Archivo: %1$s</string>
+    <string name="lyrics_embedded_issue_detail_damaged">Datos dañados</string>
+    <string name="settings_lyrics_embedded_fallback_title">Si no se pueden leer las letras incluidas</string>
+    <string name="settings_lyrics_embedded_fallback_subtitle">Qué hacer cuando las letras guardadas de una canción usan un formato que PixelPlayer no puede leer.</string>
+    <string name="settings_lyrics_embedded_fallback_ask">Preguntar</string>
+    <string name="settings_lyrics_embedded_fallback_online">Usar letras de internet</string>
+    <string name="settings_lyrics_embedded_fallback_keep">Usar solo las incluidas</string>
+</resources>

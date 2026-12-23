@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_streaming_title">جودة البث</string>
+    <string name="navidrome_streaming_search_subtitle">إعادة ترميز Navidrome / Subsonic عبر Wi-Fi وبيانات الجوال وللتنزيلات</string>
+    <string name="navidrome_streaming_card_summary">غير محدودة: %1$s · محدودة: %2$s</string>
+    <string name="navidrome_streaming_note">تُطبق التغييرات، بما في ذلك تبديل الشبكات، بدءاً من الأغنية التالية.</string>
+    <string name="navidrome_streaming_no_transcoding">هذا الخادم لا يعيد الترميز، لذا تُبث الأغاني دائماً كملفاتها الأصلية.</string>
+    <string name="navidrome_streaming_unmetered_section">الشبكات غير المحدودة</string>
+    <string name="navidrome_streaming_unmetered_desc">شبكات Wi-Fi والشبكات الأخرى التي لا يوجد بها حد للبيانات</string>
+    <string name="navidrome_streaming_metered_section">الشبكات المحدودة</string>
+    <string name="navidrome_streaming_metered_desc">بيانات الجوال ونقاط الاتصال الساخنة وأي شبكة يصنفها Android كشبكة محدودة</string>
+    <string name="navidrome_streaming_download_section">التنزيلات دون اتصال</string>
+    <string name="navidrome_streaming_download_desc">الأغاني التي تحفظها للاستماع دون اتصال</string>
+    <string name="navidrome_streaming_format_title">الصيغة</string>
+    <string name="navidrome_streaming_bitrate_title">معدل البت</string>
+    <string name="navidrome_streaming_bitrate_desc">الحد الأقصى لما يرسله الخادم؛ كلما انخفض وفّر البيانات</string>
+    <string name="navidrome_streaming_bitrate_value">%1$d kbps</string>
+    <string name="navidrome_streaming_profile_summary">%1$s %2$d kbps</string>
+    <string name="navidrome_streaming_format_original">الأصلي</string>
+    <string name="navidrome_streaming_format_original_desc">الملف كما هو مخزّن. لا يزال إعداد إعادة الترميز الخاص بـ PixelPlayer على الخادم مطبقاً.</string>
+    <string name="navidrome_streaming_format_opus">Opus</string>
+    <string name="navidrome_streaming_format_opus_desc">الأصغر حجماً عند جودة معينة</string>
+    <string name="navidrome_streaming_format_mp3">MP3</string>
+    <string name="navidrome_streaming_format_mp3_desc">يعمل مع كل خادم يعيد الترميز</string>
+    <string name="navidrome_streaming_format_aac">AAC</string>
+    <string name="navidrome_streaming_format_aac_desc">جودة جيدة عند معدلات بت متوسطة</string>
+    <string name="navidrome_streaming_format_unsupported">غير متاح على هذا الخادم</string>
+</resources>

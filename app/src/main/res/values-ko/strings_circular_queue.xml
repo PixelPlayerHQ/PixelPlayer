@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">대기열 순환 재생</string>
+    <string name="settings_circular_queue_subtitle">대기열이 끝나면 첫 번째 곡부터 계속 재생합니다</string>
+</resources>

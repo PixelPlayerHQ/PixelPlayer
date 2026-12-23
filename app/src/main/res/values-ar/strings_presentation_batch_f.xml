@@ -8,8 +8,8 @@
     <string name="presentation_batch_f_accuracy_summary_subtle">%1$d • طفيف</string>
     <string name="presentation_batch_f_add_songs">إضافة أغانٍ</string>
     <string name="presentation_batch_f_adjust_cover_hint">استخدم إيماءات التكبير والسحب للحصول على الإطار المثالي</string>
-    <string name="presentation_batch_f_adjust_cover_title">ضبط غلافك الفني</string>
-    <string name="presentation_batch_f_album_art_quality_high_line">عالية (800 بكسل) - جودة أفضل</string>
+    <string name="presentation_batch_f_adjust_cover_title">ضبط غلاف الألبوم</string>
+    <string name="presentation_batch_f_album_art_quality_high_line">عالية (800 بكسل) - أفضل جودة</string>
     <string name="presentation_batch_f_album_art_quality_low_line">منخفضة (256 بكسل) - أداء أفضل</string>
     <string name="presentation_batch_f_album_art_quality_medium_line">متوسطة (512 بكسل) - متوازنة</string>
     <string name="presentation_batch_f_album_art_quality_original_line">الأصلية - الجودة القصوى</string>
@@ -37,7 +37,7 @@
     <string name="presentation_batch_f_exp_album_art_resolution">دقة غلاف الألبوم</string>
     <string name="presentation_batch_f_exp_album_carousel_subtitle">تأخير عرض غلاف الألبوم والعرض الدوار حتى تتمدد اللوحة السفلية.</string>
     <string name="presentation_batch_f_exp_album_carousel_title">العرض الدوار للألبومات</string>
-    <string name="presentation_batch_f_exp_animated_lyrics_subtitle">تستخدم تأثيرات بصرية ورسوم زنبركية متحركة للكلمات. قد تسبب سقوطاً في معدل الإطارات على الأجهزة الضعيفة.</string>
+    <string name="presentation_batch_f_exp_animated_lyrics_subtitle">تستخدم حركات نابضية وتأثيرات بصرية لكلمات الأغاني. قد تسبب انخفاضاً في معدل الإطارات على الأجهزة الضعيفة.</string>
     <string name="presentation_batch_f_exp_animated_lyrics_title">كلمات الأغاني المتحركة (للأجهزة القوية)</string>
     <string name="presentation_batch_f_exp_apply_on_close_subtitle">استخدام عتبة الإغلاق للتحول مجدداً إلى العناصر النائبة أثناء الطي.</string>
     <string name="presentation_batch_f_exp_apply_on_close_title">التطبيق أيضاً عند إغلاق المشغل</string>
@@ -55,7 +55,7 @@
     <string name="presentation_batch_f_exp_drag_release_title">إفلات السحب</string>
     <string name="presentation_batch_f_exp_expand_threshold_subtitle">مدى التمدد المطلوب للوحة قبل أن تصبح المكونات المؤجلة مرئية.</string>
     <string name="presentation_batch_f_exp_expand_threshold_title">عتبة التمدد</string>
-    <string name="presentation_batch_f_exp_lyric_blur_subtitle">يطبق تمويهاً لعمق الحقل على الكلمات غير النشطة حالياً.</string>
+    <string name="presentation_batch_f_exp_lyric_blur_subtitle">يطبق تمويه عمق الميدان على الكلمات غير النشطة.</string>
     <string name="presentation_batch_f_exp_lyric_blur_title">تأثير تمويه كلمات الأغاني (Blur)</string>
     <string name="presentation_batch_f_exp_placeholders_after_collapse">تظهر العناصر النائبة بعد طي بنسبة %1$d%%</string>
     <string name="presentation_batch_f_exp_playback_controls_subtitle">تأخير أزرار التشغيل/الإيقاف المؤقت، التقديم، وعناصر الإعجاب.</string>
@@ -113,7 +113,7 @@
     <string name="presentation_batch_f_smart_rule">قاعدة ذكية</string>
     <string name="presentation_batch_f_smart_rule_forgotten_favorites_subtitle">المسارات المفضلة التي لم تقم بتشغيلها منذ فترة.</string>
     <string name="presentation_batch_f_smart_rule_forgotten_favorites_title">المفضلات المنسية</string>
-    <string name="presentation_batch_f_smart_rule_new_gems_subtitle">المسارات المضافة حديثاً مع نسب تشغيل منخفضة.</string>
+    <string name="presentation_batch_f_smart_rule_new_gems_subtitle">المسارات المضافة حديثاً مع أعداد تشغيل منخفضة.</string>
     <string name="presentation_batch_f_smart_rule_new_gems_title">جواهر جديدة</string>
     <string name="presentation_batch_f_smart_rule_recently_played_subtitle">الأغاني التي استمعت إليها مؤخراً.</string>
     <string name="presentation_batch_f_smart_rule_recently_played_title">المشغلة حديثاً</string>

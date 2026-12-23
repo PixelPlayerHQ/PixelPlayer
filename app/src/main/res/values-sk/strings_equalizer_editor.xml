@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eq_editor_undo">Späť</string>
+    <string name="eq_editor_reset_curve">Obnoviť krivku</string>
+    <string name="eq_editor_reset_band">Vrátiť na 0 dB</string>
+    <string name="eq_editor_compare">Podržte na porovnanie</string>
+    <string name="eq_editor_comparing">Originál</string>
+    <string name="eq_editor_compare_state_original">Prehráva sa bez efektov</string>
+    <string name="eq_editor_compare_state_adjusted">Prehráva sa s efektmi</string>
+    <string name="eq_preset_name_taken">Predvoľba s týmto názvom už existuje</string>
+</resources>

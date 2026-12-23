@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_sync_checking_changes">جاري فحص الخادم بحثاً عن تغييرات في المكتبة…</string>
+    <string name="navidrome_sync_library_unchanged">لا توجد تغييرات في المكتبة على الخادم</string>
+    <string name="navidrome_sync_fetched_songs_format">جاري جلب الأغاني: %1$d حتى الآن</string>
+    <string name="navidrome_sync_fetched_songs_of_format">جاري جلب الأغاني: %1$d من %2$d</string>
+    <string name="navidrome_sync_fetched_albums_format">جاري قراءة الألبومات: %1$d من %2$d</string>
+    <string name="navidrome_sync_playlists_progress_format">جاري تحديث قوائم التشغيل: %1$d من %2$d</string>
+    <string name="navidrome_sync_notification_channel">مزامنة Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">جاري مزامنة مكتبة Navidrome / Subsonic الخاصة بك</string>
+    <string name="navidrome_sync_error_empty_library">لم يُعِدِ الخادم أي أغانٍ، لذا بقيت مكتبتك كما هي.</string>
+    <string name="navidrome_sync_error_playlists_unreadable">تعذرت قراءة قوائم التشغيل من الخادم.</string>
+    <string name="navidrome_sync_error_network">تعذر الوصول إلى الخادم. سيعيد PixelPlayer المحاولة.</string>
+    <string name="navidrome_sync_error_server_format">أجاب الخادم بخطأ (HTTP %1$d).</string>
+    <string name="navidrome_sync_error_subsonic_format">رفض الخادم المزامنة: %1$s</string>
+    <plurals name="navidrome_sync_error_playlist_failures">
+        <item quantity="zero">لم يتم تحديث أي قائمة تشغيل.</item>
+        <item quantity="one">تعذر تحديث قائمة تشغيل واحدة.</item>
+        <item quantity="two">تعذر تحديث قائمتَي تشغيل.</item>
+        <item quantity="few">تعذر تحديث %1$d قوائم تشغيل.</item>
+        <item quantity="many">تعذر تحديث %1$d قائمة تشغيل.</item>
+        <item quantity="other">تعذر تحديث %1$d قائمة تشغيل.</item>
+    </plurals>
+    <string name="navidrome_sync_error_generic">فشلت المزامنة.</string>
+</resources>

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_title">电台</string>
+    <string name="radio_subtitle">来自世界各地的直播电台</string>
+    <string name="radio_back">返回</string>
+    <string name="radio_live">直播</string>
+    <string name="radio_now_playing">正在播放</string>
+    <string name="radio_action_play">播放</string>
+    <string name="radio_action_details">电台详情</string>
+    <string name="radio_action_favorite">添加到收藏电台</string>
+    <string name="radio_action_unfavorite">从收藏电台中移除</string>
+    <string name="radio_action_homepage">打开电台网站</string>
+    <string name="radio_section_favorites">收藏电台</string>
+    <string name="radio_section_recent">最近播放</string>
+    <string name="radio_section_genres">流派</string>
+    <string name="radio_section_country">%1$s 的热门电台</string>
+    <string name="radio_section_trending">当前热门</string>
+    <string name="radio_section_top">收听最多</string>
+    <string name="radio_show_more">显示更多</string>
+    <string name="radio_show_less">收起</string>
+    <string name="radio_search_hint">搜索电台</string>
+    <string name="radio_clear_search">清除搜索</string>
+    <string name="radio_search_min_length">输入至少 2 个字符以搜索电台。</string>
+    <string name="radio_no_results">没有符合搜索条件的电台。</string>
+    <string name="radio_no_stations">这里还没有电台。</string>
+    <string name="radio_error_loading">无法连接电台目录，请检查网络连接。</string>
+    <string name="radio_retry">重试</string>
+    <string name="radio_choose_country">选择国家/地区</string>
+    <string name="radio_search_countries">搜索国家/地区</string>
+    <plurals name="radio_station_count">
+        <item quantity="other">%1$d 个电台</item>
+    </plurals>
+    <string name="radio_detail_country">国家/地区</string>
+    <string name="radio_detail_language">语言</string>
+    <string name="radio_detail_format">音频流</string>
+    <string name="radio_detail_votes">投票数</string>
+    <string name="radio_detail_listeners">今日播放次数</string>
+    <string name="radio_attribution">电台目录由 Radio Browser（radio-browser.info）提供，这是一个免费的社区项目。</string>
+</resources>

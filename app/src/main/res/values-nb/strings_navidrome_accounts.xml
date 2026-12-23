@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="navidrome_accounts_title">Servere</string>
+    <string name="navidrome_accounts_add">Legg til server</string>
+    <string name="navidrome_accounts_add_cd">Legg til en Navidrome- eller Subsonic-server</string>
+    <string name="navidrome_accounts_more_cd">Flere alternativer for %1$s</string>
+    <string name="navidrome_accounts_rename">Gi nytt navn</string>
+    <string name="navidrome_accounts_remove">Fjern</string>
+    <string name="navidrome_accounts_off">Av. Sangene fra serveren er skjult til du slår den på igjen.</string>
+    <string name="navidrome_accounts_syncing">Synkroniserer…</string>
+    <string name="navidrome_accounts_syncing_percent">Synkroniserer… %1$d %%</string>
+    <string name="navidrome_accounts_never_synced">Ikke synkronisert ennå</string>
+    <string name="navidrome_accounts_rename_title">Gi serveren nytt navn</string>
+    <string name="navidrome_accounts_rename_label">Navn</string>
+    <string name="navidrome_accounts_rename_hint">La stå tomt for å vise %1$s</string>
+    <string name="navidrome_accounts_save">Lagre</string>
+    <string name="navidrome_accounts_remove_title">Fjerne %1$s?</string>
+    <string name="navidrome_accounts_remove_body">Sangene, spillelistene, de likte sangene og sangtekstene fra serveren forsvinner fra appen. Ingenting endres på serveren, og de andre serverne dine blir som de er.</string>
+    <string name="navidrome_accounts_source_badge">%1$s på %2$s</string>
+</resources>

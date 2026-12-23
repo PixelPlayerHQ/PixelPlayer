@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Kapak resmini dışa aktar</string>
+    <string name="edit_song_cover_art_exported">Kapak resmi dışa aktarıldı</string>
+    <string name="edit_song_cover_art_export_failed">Kapak resmi dışa aktarılamadı</string>
+    <string name="edit_song_no_cover_art_to_export">Dışa aktarılacak kapak resmi yok</string>
+    <string name="oss_playlist_custom_color">Özel renk</string>
+    <string name="oss_playlist_custom_color_hue">Ton</string>
+    <string name="oss_playlist_custom_color_saturation">Doygunluk</string>
+    <string name="oss_playlist_custom_color_brightness">Parlaklık</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">Material 3 uygulama simgesini dışa aktar</string>
+    <string name="about_icon_export_title">Material 3 simgesi</string>
+    <string name="about_icon_export_subtitle">Mevcut temanıza uygun yüksek çözünürlüklü bir simge dışa aktarın.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Kare</string>
+    <string name="about_icon_export_shape_rounded">Yuvarlatılmış</string>
+    <string name="about_icon_export_shape_circle">Daire</string>
+    <string name="about_icon_export_palette_primary_container">Birincil kapsayıcı</string>
+    <string name="about_icon_export_palette_primary">Birincil</string>
+    <string name="about_icon_export_palette_secondary">İkincil</string>
+    <string name="about_icon_export_palette_tertiary">Üçüncül</string>
+    <string name="about_icon_export_palette_surface">Tek renkli yüzey</string>
+    <string name="about_icon_export_action">Dışa aktar</string>
+    <string name="cd_about_icon_export_save_as">Simgeyi farklı kaydet…</string>
+    <string name="cd_about_icon_export_share">Simgeyi paylaş</string>
+    <string name="cd_about_icon_export_preview">Material 3 uygulama simgesi önizlemesi</string>
+    <string name="about_icon_export_share_chooser">Material 3 simgesini paylaş</string>
+    <string name="toast_about_icon_exported_gallery">Simge Pictures/%1$s konumuna kaydedildi</string>
+    <string name="toast_about_icon_exported_file">Simge dışa aktarıldı</string>
+    <string name="toast_about_icon_export_failed">Simge dışa aktarılamadı</string>
+</resources>

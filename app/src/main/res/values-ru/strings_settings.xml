@@ -8,7 +8,7 @@
     <string name="backup_encrypt_title">Шифровать резервную копию</string>
     <string name="backup_encrypted_prompt_body">Эта резервная копия защищена паролем. Введите его, чтобы продолжить.</string>
     <string name="backup_encrypted_prompt_title">Зашифрованная резервная копия</string>
-    <string name="backup_entries_will_replace">%1$d записей · Текущие данные будут заменены</string>
+    <string name="backup_entries_will_replace">Записей: %1$d · Текущие данные будут заменены</string>
     <string name="backup_exporting">Экспорт</string>
     <string name="backup_history_modules_line">%1$d модулей · v%2$s · схема v%3$d</string>
     <string name="backup_how_body">Выберите разделы, экспортируйте файл .pxpl и при необходимости импортируйте его позже. При восстановлении будут заменены только выбранные разделы.</string>
@@ -37,7 +37,7 @@
     <string name="dialog_palette_progress_format">Завершено %1$d из %2$d</string>
     <string name="dialog_palette_regenerate_failed">Не удалось пересоздать палитру для %1$s</string>
     <string name="dialog_palette_regenerated">Палитра для %1$s успешно пересоздана</string>
-    <string name="dialog_rebuild_database_message">Это полностью пересоберёт вашу фонотеку с нуля. Все импортированные тексты, избранное и метаданные будут потеряны. Это действие нельзя отменить.</string>
+    <string name="dialog_rebuild_database_message">Локальные файлы будут пересобраны из MediaStore, а локально импортированные тексты песен, избранное и пользовательские метаданные этих треков будут удалены. Треки Navidrome и Jellyfin сохранятся. Это действие нельзя отменить.</string>
     <string name="dialog_rebuild_database_title">Пересоздать базу данных?</string>
     <string name="dialog_regenerate">Пересоздать</string>
     <string name="dialog_regenerate_daily_mix_body">Текущий микс будет удалён, а новый создан на основе последних привычек прослушивания.</string>
@@ -73,7 +73,7 @@
     <string name="setcat_app_language_desc">Выберите язык интерфейса приложения.</string>
     <string name="setcat_app_language_label">Язык приложения</string>
     <string name="setcat_app_navigation_section">Навигация приложения</string>
-    <string name="setcat_app_theme_desc">Светлая, тёмная тема или настройки системы.</string>
+    <string name="setcat_app_theme_desc">Светлая, тёмная тема или как в системе.</string>
     <string name="setcat_theme_preset_label">Пресет темы</string>
     <string name="setcat_theme_preset_desc">«По умолчанию» подстраивается под цвета обоев. AMOLED использует чисто чёрный фон и всегда остаётся тёмной.</string>
     <string name="setcat_theme_preset_default">По умолчанию</string>
@@ -195,7 +195,7 @@
     <string name="setcat_audio_output_mode_direct">Прямой вывод (экспериментальный)</string>
     <string name="setcat_audio_output_mode_direct_description">На большинстве устройств пытается использовать частоту дискретизации исходного аудио, чтобы избежать ненужной передискретизации.</string>
     <string name="setcat_audio_output_mode_pcm_float">32-битный PCM с плавающей точкой</string>
-    <string name="setcat_audio_output_mode_pcm_float_description">Больше запаса для обработки PCM высокого разрешения. Android всё равно может выполнить передискретизацию; это не гарантирует побитовый вывод.</string>
+    <string name="setcat_audio_output_mode_pcm_float_description">Больше запаса для обработки PCM высокого разрешения. Android всё равно может выполнить передискретизацию; это не bit-perfect.</string>
     <string name="setcat_audio_output_mode_pcm_float_unsupported">Недоступно, поскольку устройство не смогло инициализировать PCM_FLOAT AudioTrack.</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb">Bit-perfect USB (экспериментальный)</string>
     <string name="setcat_audio_output_mode_bit_perfect_usb_description">Передаёт каждый трек на USB-ЦАП без изменений, с его собственной частотой дискретизации. Телефон и ЦАП должны поддерживать bit-perfect вывод по USB, иначе используется обычный путь. Громкость в этом режиме регулирует ЦАП, а включённый эквалайзер изменяет сигнал.</string>
@@ -205,7 +205,7 @@
     <string name="setcat_player_gestures">Жесты плеера</string>
     <string name="setcat_player_theme_album_art">Обложка альбома</string>
     <string name="setcat_player_theme_desc">Выберите оформление плавающего плеера.</string>
-    <string name="setcat_player_theme_dynamic">Динамическая система</string>
+    <string name="setcat_player_theme_dynamic">Динамические цвета системы</string>
     <string name="setcat_player_theme_label">Тема плеера</string>
     <string name="setcat_queue_transitions">Очередь и переходы</string>
     <string name="setcat_regenerate_all">Пересоздать всё</string>
@@ -297,7 +297,7 @@
     <string name="updates_channel_alpha_source">Альфа · GitHub</string>
     <string name="updates_channel_title">Канал выпуска</string>
     <string name="updates_channel_stable_description">Проверенные версии на GitHub.</string>
-    <string name="updates_channel_alpha_description">Сборка для каждого принятого изменения, публикуется на GitHub. Возможны шероховатости.</string>
+    <string name="updates_channel_alpha_description">Сборка для каждого принятого изменения, публикуемая на GitHub. Возможны шероховатости.</string>
     <string name="updates_auto_check_title">Проверять автоматически</string>
     <string name="updates_auto_check_subtitle">Искать обновления раз в день и уведомлять, когда появится новая версия.</string>
     <string name="updates_status_idle">Проверьте, доступна ли более новая сборка.</string>
@@ -364,4 +364,12 @@
     <string name="playback_speed_custom_supporting">От %1$s× до %2$s×, не более двух знаков после запятой</string>
     <string name="playback_speed_custom_error">Введите скорость от %1$s× до %2$s×</string>
     <string name="playback_speed_multiplier_suffix">×</string>
+    <string name="setcat_min_tracks_per_artist">Минимум треков у исполнителя</string>
+    <string name="setcat_system_font_title">Использовать системный шрифт</string>
+    <string name="setcat_system_font_subtitle">Использовать стандартный шрифт Android вместо скруглённого шрифта PixelPlayer.</string>
+    <string name="setcat_interface_scale_title">Размер интерфейса</string>
+    <string name="setcat_interface_scale_subtitle">Масштабировать интерфейс приложения без изменения настроек экрана Android.</string>
+    <string name="setcat_interface_scale_percent">%1$d%%</string>
+    <string name="backup_warning_payload_too_large">Размер данных — %1$d МБ, поэтому проверка предпросмотра пропущена, чтобы избежать нехватки памяти.</string>
+    <string name="backup_warning_legacy_schema">Это резервная копия старого формата (v%1$d). Некоторые новые модули могут быть недоступны.</string>
 </resources>

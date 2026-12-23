@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="share_card_editor_title">Karte zum Teilen</string>
+    <string name="share_card_cd_close">Schließen</string>
+    <string name="share_card_cd_next_theme">Nächstes Design</string>
+    <string name="share_card_cd_randomize">Zufällig auswählen</string>
+    <string name="share_card_cd_save">In Galerie speichern</string>
+    <string name="share_card_cd_share">Bild teilen</string>
+    <string name="share_card_chooser_title">Karte teilen</string>
+    <string name="share_card_saved">In Pictures/PixelPlayer gespeichert</string>
+    <string name="share_card_save_failed">Das Bild konnte nicht gespeichert werden</string>
+    <string name="share_card_share_failed">Das Bild konnte nicht geteilt werden</string>
+    <string name="share_card_preview_description">Vorschau der Karte zum Teilen</string>
+    <string name="share_card_option_cover">Cover</string>
+    <string name="share_card_option_title_artist">Titel &amp; Künstler</string>
+    <string name="share_card_tone_light">Hell</string>
+    <string name="share_card_tone_dark">Dunkel</string>
+    <string name="share_card_aspect_story">Story</string>
+    <string name="share_card_aspect_portrait">Hochformat</string>
+    <string name="share_card_aspect_square">Quadrat</string>
+    <string name="share_card_theme_artwork">Artwork</string>
+    <string name="share_card_theme_minimal">Zitat</string>
+    <string name="share_card_theme_poster">Poster</string>
+    <string name="share_card_theme_polaroid">Polaroid</string>
+    <string name="share_card_theme_block">Farbblock</string>
+    <string name="share_card_theme_receipt">Beleg</string>
+    <string name="share_card_now_playing">Läuft gerade</string>
+    <string name="share_card_song_pick">Reinhören</string>
+    <string name="share_card_my_listening">Mein Hörprofil</string>
+    <string name="share_card_top_songs">Top-Songs</string>
+    <string name="share_card_top_artists">Top-Künstler</string>
+    <string name="share_card_total_time">Gesamtzeit</string>
+    <string name="share_card_plays">Wiedergaben</string>
+    <string name="share_card_unique_songs">Songs</string>
+    <string name="share_card_receipt_lyrics">Lyrics</string>
+    <string name="share_card_receipt_date">Datum</string>
+    <string name="share_card_receipt_thanks">Danke fürs Zuhören</string>
+    <string name="share_card_receipt_item_count">1x</string>
+    <plurals name="share_card_play_count">
+        <item quantity="one">%d Wiedergabe</item>
+        <item quantity="other">%d Wiedergaben</item>
+    </plurals>
+    <string name="lyrics_share_as_image">Lyrics als Bild teilen</string>
+    <plurals name="lyrics_share_selection_count">
+        <item quantity="one">%1$d von %2$d Zeile</item>
+        <item quantity="other">%1$d von %2$d Zeilen</item>
+    </plurals>
+    <plurals name="lyrics_share_selection_limit">
+        <item quantity="one">Du kannst bis zu %1$d Zeile teilen</item>
+        <item quantity="other">Du kannst bis zu %1$d Zeilen teilen</item>
+    </plurals>
+    <string name="lyrics_share_selection_empty">Tippe auf Zeilen, um sie auszuwählen</string>
+    <string name="lyrics_share_cd_exit_selection">Zeilenauswahl beenden</string>
+    <string name="song_share_card_action">Als Bild teilen</string>
+    <string name="stats_share_card_cd">Hörbeleg teilen</string>
+</resources>

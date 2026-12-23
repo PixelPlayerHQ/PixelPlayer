@@ -48,7 +48,8 @@
     <string name="audio_bookmarks_cd_selected">Selezionato</string>
     <string name="audio_bookmarks_cd_delete_selected">Elimina selezionati</string>
     <plurals name="audio_bookmarks_delete_folders_title">
-        <item quantity="one">Eliminare %1$d cartella?</item>
+        <item quantity="one">Eliminare questa cartella?</item>
+        <item quantity="many">Eliminare %1$d cartelle?</item>
         <item quantity="other">Eliminare %1$d cartelle?</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_folders_message">
@@ -56,7 +57,8 @@
         <item quantity="other">%1$d momenti salvati verranno rimossi definitivamente. L\'operazione non può essere annullata.</item>
     </plurals>
     <plurals name="audio_bookmarks_delete_moments_title">
-        <item quantity="one">Eliminare %1$d momento?</item>
+        <item quantity="one">Eliminare questo momento?</item>
+        <item quantity="many">Eliminare %1$d momenti?</item>
         <item quantity="other">Eliminare %1$d momenti?</item>
     </plurals>
     <string name="audio_bookmarks_delete_moments_message">I momenti salvati selezionati verranno rimossi definitivamente. L\'operazione non può essere annullata.</string>
@@ -94,7 +96,7 @@
     <string name="cd_search_history_icon">Cronologia</string>
     <string name="cd_search_icon">Cerca</string>
     <string name="cd_shuffle_play">Riproduzione casuale</string>
-    <string name="cd_shuffle_play_album">Riproduzione casuale album</string>
+    <string name="cd_shuffle_play_album">Riproduci album in ordine casuale</string>
     <string name="detail_hero_shuffle">Casuale</string>
     <string name="detail_hero_play">Riproduci</string>
     <string name="detail_hero_pause">Pausa</string>
@@ -127,7 +129,7 @@
     <string name="dash_libraries_change">Cambia</string>
     <string name="dash_libraries_folder_subtitle">Includi questa libreria nella prossima sincronizzazione</string>
     <string name="dash_libraries_load_failed">Impossibile caricare le librerie; la sincronizzazione le usa tutte</string>
-    <string name="dash_libraries_more_count">+%1$d altri</string>
+    <string name="dash_libraries_more_count">+%1$d altre</string>
     <string name="dash_libraries_not_music">Non è una libreria musicale</string>
     <string name="dash_libraries_selected_count">%1$d di %2$d selezionate</string>
     <string name="dash_libraries_sheet_subtitle">Scegli quali librerie del server includere quando sincronizzi la libreria principale.</string>
@@ -167,7 +169,7 @@
     <string name="genre_quick_fill">Riempimento rapido genere</string>
     <string name="home_empty_placeholder_refresh">Aggiorna</string>
     <string name="home_empty_placeholder_title">Ancora nessun dato da mostrare</string>
-    <string name="home_your_mix_title">Your\nMix</string>
+    <string name="home_your_mix_title">Il tuo\nMix</string>
     <string name="mashup_cd_play_pause">Riproduci/Pausa</string>
     <string name="nav_error_genre_id_missing">Errore: ID genere mancante</string>
     <string name="no_genres_available">Nessun genere disponibile.</string>
@@ -176,7 +178,7 @@
     <string name="restore_selected">Ripristina selezionati</string>
     <string name="restoring">Ripristino in corso</string>
     <string name="screen_about">Informazioni</string>
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Nessun risultato per \"%1$s\"</string>
     <string name="search_no_results_found">Nessun risultato trovato.</string>
     <string name="search_nothing_found">Nessun risultato trovato</string>
@@ -204,7 +206,7 @@
     <string name="setup_external_artist_images_title">Immagini artista da Deezer</string>
     <string name="setup_external_lyrics_description">Cerca su lrclib.net quando mancano i testi locali o incorporati.</string>
     <string name="setup_external_lyrics_title">Testi online da LRCLIB</string>
-    <string name="setup_external_services_footer">Puoi cambiarlo in seguito in Impostazioni &gt; Gestione musica &gt; Servizi online opzionali.</string>
+    <string name="setup_external_services_footer">Puoi cambiarle in seguito in Impostazioni &gt; Gestione musica &gt; Servizi online opzionali.</string>
     <string name="setup_external_services_title">Servizi online opzionali</string>
     <string name="setup_grant_media_permission">Concedi permesso media</string>
     <string name="setup_grant_permission_generic">Concedi autorizzazione</string>
@@ -254,12 +256,12 @@
     <string name="toast_grant_all_permissions">Concedi tutti i permessi richiesti.</string>
     <string name="toast_grant_permission_first">Concedi prima il permesso richiesto.</string>
     <string name="toast_grant_storage_first">Concedi prima i permessi di archiviazione</string>
-    <string name="toast_playing_next">Riproduzione successiva</string>
+    <string name="toast_playing_next">Verrà riprodotto dopo</string>
     <string name="toast_playlist_created">Playlist creata correttamente</string>
     <string name="unknown_version">Versione sconosciuta</string>
     <string name="word_delimiter_add_title">Aggiungi nuovo delimitatore parola</string>
     <string name="word_delimiter_empty">Nessun delimitatore parola configurato</string>
-    <string name="word_delimiter_help_body">I delimitatori parola corrispondono senza distinzione maiuscole/minuscole con spazi attorno.\n\nI delimitatori a singolo carattere (like \"x\") richiedono spazi su entrambi i lati per evitare corrispondenze false.\n\nEsempi:\n  \"Drake feat. Rihanna\" -&gt; Drake, Rihanna\n  \"Marshmello x Bastille\" -&gt; Marshmello, Bastille\n  \"A vs. B\" -&gt; A, B</string>
+    <string name="word_delimiter_help_body">I delimitatori parola corrispondono senza distinzione maiuscole/minuscole con spazi attorno.\n\nI delimitatori a singolo carattere (come \"x\") richiedono spazi su entrambi i lati per evitare corrispondenze false.\n\nEsempi:\n  \"Drake feat. Rihanna\" -&gt; Drake, Rihanna\n  \"Marshmello x Bastille\" -&gt; Marshmello, Bastille\n  \"A vs. B\" -&gt; A, B</string>
     <string name="word_delimiter_help_title">Come funzionano i delimitatori parola</string>
     <string name="word_delimiter_hint">es., feat. o ft.</string>
     <string name="word_delimiter_reset_message">Questo cancellerà tutti i tuoi delimitatori parola personalizzati e ripristinerà le parole chiave predefinite. Questa azione non può essere annullata.</string>

@@ -33,7 +33,7 @@
     <string name="mix_saved">Сохранено как «%1$s»</string>
     <string name="mix_save_failed">Не удалось сохранить плейлист. Предпросмотр никуда не делся — попробуйте сохранить ещё раз.</string>
     <string name="mix_no_matches">Подходящих треков не найдено. Измените запрос или выберите для энергии значение «Авто».</string>
-    <string name="mix_daily_updated">Daily Mix обновлён</string>
+    <string name="mix_daily_updated">Ежедневный микс обновлён</string>
     <string name="mix_undo">Отменить</string>
     <plurals name="mix_matching_songs">
         <item quantity="one">%1$d подходящий трек · %2$d мин</item>
@@ -41,4 +41,22 @@
         <item quantity="many">%1$d подходящих треков · %2$d мин</item>
         <item quantity="other">%1$d подходящего трека · %2$d мин</item>
     </plurals>
+    <string name="mix_moment_morning">Бодрое утро</string>
+    <string name="mix_moment_study">Музыка для учёбы</string>
+    <string name="mix_moment_workout">Тренировка</string>
+    <string name="mix_moment_feel_good">Позитив</string>
+    <string name="mix_moment_chill_evening">Спокойный вечер</string>
+    <string name="mix_moment_late_night">Спокойная ночь</string>
+    <string name="mix_moment_party">Вечеринка</string>
+    <string name="mix_suggest_decade_genre">%1$s %2$s</string>
+    <string-array name="mix_decades">
+        <item>50-е</item>
+        <item>60-е</item>
+        <item>70-е</item>
+        <item>80-е</item>
+        <item>90-е</item>
+        <item>2000-е</item>
+        <item>2010-е</item>
+        <item>2020-е</item>
+    </string-array>
 </resources>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="library_m3e_play_options">더 많은 재생 옵션</string>
+    <string name="library_m3e_playlist_actions">플레이리스트 작업</string>
+    <string name="library_m3e_close_playlist_actions">플레이리스트 작업 닫기</string>
+    <string name="library_m3e_new_playlist">새 플레이리스트</string>
+    <string name="library_m3e_smart_mix">스마트 믹스</string>
+    <string name="library_m3e_import_m3u">M3U 가져오기</string>
+    <string name="library_m3e_export_all">모두 내보내기</string>
+    <string name="library_m3e_jump_back_in">다시 이어 듣기</string>
+    <string name="library_m3e_continue_listening">계속 듣기</string>
+    <string name="library_m3e_track_of">%2$d곡 중 %1$d번째 트랙</string>
+    <string name="library_m3e_time_left">%1$s 남음</string>
+    <string name="library_m3e_resume">이어 재생</string>
+    <string name="library_m3e_album_kind">앨범</string>
+    <string name="library_m3e_playlist_kind">플레이리스트</string>
+    <plurals name="library_m3e_scanning_files">
+        <item quantity="other">%d개 파일 스캔 중</item>
+    </plurals>
+    <string name="library_m3e_library_up_to_date">라이브러리가 최신 상태입니다</string>
+    <string name="library_m3e_scan_library">라이브러리 스캔</string>
+    <string name="library_m3e_search_empty_title">일치하는 항목 없음</string>
+    <string name="library_m3e_queue_empty_title">대기열이 비어 있음</string>
+    <string name="library_m3e_queue_empty_body">곡, 앨범 또는 플레이리스트를 재생하면 여기에 표시됩니다.</string>
+    <string name="library_m3e_now_playing">지금 재생 중</string>
+</resources>

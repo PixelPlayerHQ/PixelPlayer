@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="advanced_audio_title">Audio lanjutan</string>
+    <string name="advanced_audio_entry_subtitle">EQ parametrik, koreksi headphone, crossfeed, dan mode malam</string>
+    <string name="headphone_correction_title">Koreksi headphone</string>
+    <string name="headphone_correction_subtitle">Sesuaikan headphone Anda ke referensi netral dengan profil AutoEq</string>
+    <string name="headphone_correction_none">Belum ada headphone dipilih</string>
+    <string name="headphone_correction_pick_hint">Cari headphone Anda di bawah dan ketuk untuk menerapkan koreksinya.</string>
+    <string name="headphone_correction_profile_source">%1$s · %2$s</string>
+    <plurals name="headphone_correction_profile_details">
+        <item quantity="other">Preamp %1$s · %2$d filter</item>
+    </plurals>
+    <string name="headphone_correction_toggle_cd">Gunakan koreksi headphone</string>
+    <string name="headphone_correction_on">Koreksi aktif</string>
+    <string name="headphone_correction_off">Koreksi nonaktif</string>
+    <string name="headphone_correction_search_hint">Cari headphone</string>
+    <string name="headphone_correction_clear_search_cd">Hapus pencarian</string>
+    <string name="headphone_correction_recommended">Direkomendasikan</string>
+    <string name="headphone_correction_selected_cd">Dipilih</string>
+    <string name="headphone_correction_no_results">Tidak ada headphone yang cocok dengan “%1$s”</string>
+    <string name="headphone_correction_load_failed">Tidak dapat memuat daftar headphone</string>
+    <string name="headphone_correction_attribution">Profil koreksi dari AutoEq oleh Jaakko Pasanen (Lisensi MIT), diukur oleh oratory1990, crinacle, Rtings, dan lainnya. github.com/jaakkopasanen/AutoEq</string>
+    <string name="parametric_eq_title">EQ parametrik</string>
+    <string name="parametric_eq_subtitle">Filter Anda sendiri, di atas ekualiser grafis</string>
+    <string name="parametric_eq_preamp">Preamp</string>
+    <string name="parametric_eq_add_filter">Tambah filter</string>
+    <string name="parametric_eq_reset">Reset</string>
+    <string name="parametric_eq_empty">Belum ada filter. Tambahkan satu untuk membentuk rentang frekuensi.</string>
+    <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
+    <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
+    <string name="parametric_eq_delete_filter">Hapus filter</string>
+    <string name="parametric_eq_done">Selesai</string>
+    <string name="parametric_eq_type_peaking">Puncak</string>
+    <string name="parametric_eq_type_low_shelf">Shelf bawah</string>
+    <string name="parametric_eq_type_high_shelf">Shelf atas</string>
+    <string name="parametric_eq_frequency">Frekuensi</string>
+    <string name="parametric_eq_gain">Gain</string>
+    <string name="parametric_eq_q">Q</string>
+    <string name="parametric_eq_curve_cd">Kurva respons EQ parametrik</string>
+    <string name="audio_value_db">%1$s dB</string>
+    <string name="audio_value_hz">%1$s Hz</string>
+    <string name="audio_value_khz">%1$s kHz</string>
+    <string name="crossfeed_title">Crossfeed</string>
+    <string name="crossfeed_subtitle">Mencampur sebagian setiap kanal ke telinga lainnya, seperti speaker di ruangan. Meredakan stereo yang terlalu condong ke satu sisi di headphone.</string>
+    <string name="crossfeed_level_light">Ringan</string>
+    <string name="crossfeed_level_medium">Sedang</string>
+    <string name="crossfeed_level_strong">Kuat</string>
+    <string name="night_mode_title">Mode malam</string>
+    <string name="night_mode_subtitle">Meratakan bagian yang keras dan pelan, agar Anda dapat mendengarkan dengan volume rendah tanpa terus menekan tombol volume</string>
+    <string name="night_mode_light">Ringan</string>
+    <string name="night_mode_medium">Sedang</string>
+    <string name="night_mode_strong">Kuat</string>
+</resources>

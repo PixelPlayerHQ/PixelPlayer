@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="about_contributions_format">%1$d вклад.</string>
+    <string name="about_contributions_format">%1$d участий</string>
     <string name="about_licenses_title">Лицензии и авторство</string>
     <string name="about_licenses_subtitle">Библиотеки с открытым исходным кодом, шрифты и встроенные данные</string>
     <string name="about_licenses_sheet_subtitle">Стороннее ПО, шрифты и данные, входящие в состав приложения.</string>
@@ -75,7 +75,7 @@
     <string name="browse_by_genre">Обзор по жанрам</string>
     <string name="cd_about_open_link">Открыть %1$s</string>
     <string name="cd_add_path_delimiter">Добавить разделитель</string>
-    <string name="cd_add_word_delimiter">Добавить словесный разделитель</string>
+    <string name="cd_add_word_delimiter">Добавить разделитель слов</string>
     <string name="cd_album_art_for_title">Обложка альбома: %1$s</string>
     <string name="cd_artist_format">Исполнитель: %1$s</string>
     <string name="cd_clear_search_query">Очистить поиск</string>
@@ -91,7 +91,7 @@
     <string name="cd_next_step">Далее</string>
     <string name="cd_open_github_profile">Открыть профиль GitHub</string>
     <string name="cd_open_telegram_profile">Открыть профиль Telegram</string>
-    <string name="cd_options">Опции</string>
+    <string name="cd_options">Параметры</string>
     <string name="cd_play_album">Воспроизвести альбом</string>
     <string name="cd_play_artist">Воспроизвести исполнителя</string>
     <string name="cd_play_playlist">Воспроизвести плейлист</string>
@@ -182,7 +182,7 @@
     <string name="restore_selected">Восстановить выбранное</string>
     <string name="restoring">Восстановление</string>
     <string name="screen_about">О приложении</string>
-    <string name="screen_subsonic_dashboard_title">Subsonic</string>
+    <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Нет результатов для «%1$s»</string>
     <string name="search_no_results_found">Результаты не найдены.</string>
     <string name="search_nothing_found">Ничего не найдено</string>
@@ -209,7 +209,7 @@
     <string name="setup_external_artist_images_description">Загружать недостающие фото исполнителей из Deezer и кэшировать их локально.</string>
     <string name="setup_external_artist_images_title">Изображения исполнителей из Deezer</string>
     <string name="setup_external_lyrics_description">Искать на lrclib.net, когда локального или встроенного текста нет.</string>
-    <string name="setup_external_lyrics_title">Онлайн-тексты из LRCLIB</string>
+    <string name="setup_external_lyrics_title">Онлайн-тексты песен из LRCLIB</string>
     <string name="setup_external_services_footer">Позже это можно изменить в Настройки &gt; Управление музыкой &gt; Дополнительные онлайн-сервисы.</string>
     <string name="setup_external_services_title">Дополнительные онлайн-сервисы</string>
     <string name="setup_grant_media_permission">Предоставить доступ к медиафайлам</string>
@@ -250,7 +250,7 @@
     <string name="setup_theme_title">Тема приложения</string>
     <string name="setup_welcome_prefix">Добро пожаловать в </string>
     <string name="skip_for_now">Пропустить</string>
-    <string name="skip_not_now">Пропустить / Пока нет</string>
+    <string name="skip_not_now">Пропустить / Не сейчас</string>
     <string name="tab_albums">АЛЬБОМЫ</string>
     <string name="tab_artists">ИСПОЛНИТЕЛИ</string>
     <string name="tab_library">Медиатека</string>
@@ -263,19 +263,19 @@
     <string name="toast_playing_next">Будет воспроизведено следующим</string>
     <string name="toast_playlist_created">Плейлист успешно создан</string>
     <string name="unknown_version">Неизвестная версия</string>
-    <string name="word_delimiter_add_title">Добавить словесный разделитель</string>
-    <string name="word_delimiter_empty">Словесные разделители не настроены</string>
-    <string name="word_delimiter_help_body">Словесные разделители определяются без учёта регистра при наличии пробелов с обеих сторон.\n\nОдносимвольные разделители (например, \"x\") требуют пробелов с обеих сторон, чтобы избежать ложных совпадений.\n\nПримеры:\n  \"Drake feat. Rihanna\" -&gt; Drake, Rihanna\n  \"Marshmello x Bastille\" -&gt; Marshmello, Bastille\n  \"A vs. B\" -&gt; A, B</string>
-    <string name="word_delimiter_help_title">Как работают словесные разделители</string>
+    <string name="word_delimiter_add_title">Добавить разделитель слов</string>
+    <string name="word_delimiter_empty">Разделители слов не настроены</string>
+    <string name="word_delimiter_help_body">Разделители слов сопоставляются без учёта регистра, если с обеих сторон от них есть пробелы.\n\nОдносимвольные разделители (например, \"x\") требуют пробелов с обеих сторон, чтобы избежать ложных совпадений.\n\nПримеры:\n  \"Drake feat. Rihanna\" -&gt; Drake, Rihanna\n  \"Marshmello x Bastille\" -&gt; Marshmello, Bastille\n  \"A vs. B\" -&gt; A, B</string>
+    <string name="word_delimiter_help_title">Как работают разделители слов</string>
     <string name="word_delimiter_hint">Например: feat. или ft.</string>
-    <string name="word_delimiter_reset_message">Все пользовательские словесные разделители будут удалены, а значения по умолчанию восстановлены. Это действие нельзя отменить.</string>
-    <string name="word_delimiter_reset_title">Сбросить словесные разделители?</string>
+    <string name="word_delimiter_reset_message">Все пользовательские разделители слов будут удалены, а ключевые слова по умолчанию восстановлены. Это действие нельзя отменить.</string>
+    <string name="word_delimiter_reset_title">Сбросить разделители слов?</string>
     <string name="word_delimiter_section_subtitle">Эти ключевые слова разделяют исполнителей при наличии пробелов вокруг них. Без учёта регистра. Нажмите для удаления.</string>
-    <string name="word_delimiter_section_title">Текущие словесные разделители</string>
-    <string name="word_delimiter_toast_added">Словесный разделитель добавлен</string>
+    <string name="word_delimiter_section_title">Текущие разделители слов</string>
+    <string name="word_delimiter_toast_added">Разделитель слов добавлен</string>
     <string name="word_delimiter_toast_invalid">Уже существует или недопустим</string>
-    <string name="word_delimiter_toast_reset">Словесные разделители сброшены</string>
-    <string name="word_delimiters_screen_title">Словесные разделители</string>
+    <string name="word_delimiter_toast_reset">Разделители слов сброшены</string>
+    <string name="word_delimiters_screen_title">Разделители слов</string>
     <string name="easter_egg_thank_you">Спасибо, что пользуетесь PixelPlayer!</string>
     <string name="setup_external_services_subtitle">По умолчанию PixelPlayer работает офлайн. Включайте только те онлайн-запросы, которые вам нужны.</string>
     <string name="setup_permission_media_description">PixelPlayer нужен доступ к вашим аудиофайлам, чтобы создать музыкальную медиатеку.</string>

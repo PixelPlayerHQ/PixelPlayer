@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">تصدير غلاف الألبوم</string>
+    <string name="edit_song_cover_art_exported">تم تصدير غلاف الألبوم</string>
+    <string name="edit_song_cover_art_export_failed">تعذر تصدير غلاف الألبوم</string>
+    <string name="edit_song_no_cover_art_to_export">لا يوجد غلاف ألبوم لتصديره</string>
+    <string name="oss_playlist_custom_color">لون مخصص</string>
+    <string name="oss_playlist_custom_color_hue">درجة اللون</string>
+    <string name="oss_playlist_custom_color_saturation">التشبع</string>
+    <string name="oss_playlist_custom_color_brightness">السطوع</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">تصدير أيقونة التطبيق بنمط Material 3</string>
+    <string name="about_icon_export_title">أيقونة Material 3</string>
+    <string name="about_icon_export_subtitle">تصدير أيقونة عالية الدقة تناسب سمتك الحالية.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">مربع</string>
+    <string name="about_icon_export_shape_rounded">مستدير</string>
+    <string name="about_icon_export_shape_circle">دائرة</string>
+    <string name="about_icon_export_palette_primary_container">الحاوية الأساسية</string>
+    <string name="about_icon_export_palette_primary">أساسي</string>
+    <string name="about_icon_export_palette_secondary">ثانوي</string>
+    <string name="about_icon_export_palette_tertiary">ثالثي</string>
+    <string name="about_icon_export_palette_surface">سطح أحادي اللون</string>
+    <string name="about_icon_export_action">تصدير</string>
+    <string name="cd_about_icon_export_save_as">حفظ الأيقونة باسم…</string>
+    <string name="cd_about_icon_export_share">مشاركة الأيقونة</string>
+    <string name="cd_about_icon_export_preview">معاينة أيقونة التطبيق بنمط Material 3</string>
+    <string name="about_icon_export_share_chooser">مشاركة أيقونة Material 3</string>
+    <string name="toast_about_icon_exported_gallery">تم حفظ الأيقونة في Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">تم تصدير الأيقونة</string>
+    <string name="toast_about_icon_export_failed">تعذر تصدير الأيقونة</string>
+</resources>

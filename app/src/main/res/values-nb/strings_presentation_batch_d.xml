@@ -44,11 +44,11 @@
     <string name="presentation_batch_d_mashup_deck_1">Deck 1</string>
     <string name="presentation_batch_d_mashup_deck_2">Deck 2</string>
     <string name="presentation_batch_d_mashup_deck_n">Deck %1$d</string>
-    <string name="presentation_batch_d_mashup_load_song_cd">Last sang</string>
-    <string name="presentation_batch_d_mashup_no_song_loaded">Ingen sang lastet</string>
+    <string name="presentation_batch_d_mashup_load_song_cd">Last inn en sang</string>
+    <string name="presentation_batch_d_mashup_no_song_loaded">Ingen sang lastet inn</string>
     <string name="presentation_batch_d_mashup_select_song_title">Velg en sang</string>
     <string name="presentation_batch_d_mashup_speed">Hastighet</string>
-    <string name="presentation_batch_d_mashup_stem_separation_unavailable">Stems-separasjon er ikke tilgjengelig ennå.</string>
+    <string name="presentation_batch_d_mashup_stem_separation_unavailable">Stemmeseparasjon er ikke tilgjengelig ennå.</string>
     <string name="presentation_batch_d_mashup_title">DJ Space</string>
     <string name="presentation_batch_d_mashup_volume">Volum</string>
     <string name="presentation_batch_d_max_albums_selection">Du kan velge opptil %1$d album</string>
@@ -70,7 +70,7 @@
     <string name="presentation_batch_d_transition_curves_title">Volumkurver</string>
     <string name="presentation_batch_d_transition_custom_override_body">Aktiver for å angi spesifikke regler for denne spillelisten.</string>
     <string name="presentation_batch_d_transition_custom_override_title">Egendefinert overstyring</string>
-    <string name="presentation_batch_d_transition_duration_subtitle_format">%1$ds total overlapp</string>
+    <string name="presentation_batch_d_transition_duration_subtitle_format">%1$ds totalt overlapp</string>
     <string name="presentation_batch_d_transition_duration_title">Overgangsvarighet</string>
     <string name="presentation_batch_d_transition_fade_in">Fade In</string>
     <string name="presentation_batch_d_transition_fade_out">Fade Out</string>
@@ -84,7 +84,7 @@
     <string name="presentation_batch_d_transition_snackbar_saved">Endringer lagret</string>
     <string name="presentation_batch_d_transition_snackbar_using_global">Bruker globale standardverdier</string>
     <string name="presentation_batch_d_transition_status_custom_override">Egendefinert overstyring</string>
-    <string name="presentation_batch_d_transition_status_following_global">Følger global</string>
+    <string name="presentation_batch_d_transition_status_following_global">Følger global standard</string>
     <string name="presentation_batch_d_transition_status_global_default">Global standard</string>
     <string name="presentation_batch_d_transition_status_playlist_default">Spilleliste-standard</string>
     <string name="presentation_batch_d_transition_style_subtitle">Hvordan spor tones inn i hverandre</string>

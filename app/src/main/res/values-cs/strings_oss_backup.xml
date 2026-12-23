@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_song_export_cover_art">Exportovat obal</string>
+    <string name="edit_song_cover_art_exported">Obal byl exportován</string>
+    <string name="edit_song_cover_art_export_failed">Obal se nepodařilo exportovat</string>
+    <string name="edit_song_no_cover_art_to_export">Chybí obal k exportu</string>
+    <string name="oss_playlist_custom_color">Vlastní barva</string>
+    <string name="oss_playlist_custom_color_hue">Odstín</string>
+    <string name="oss_playlist_custom_color_saturation">Sytost</string>
+    <string name="oss_playlist_custom_color_brightness">Jas</string>
+    <string name="oss_playlist_custom_color_hex">Hex</string>
+    <string name="cd_about_export_icon">Exportovat ikonu aplikace Material 3</string>
+    <string name="about_icon_export_title">Ikona Material 3</string>
+    <string name="about_icon_export_subtitle">Exportuje ikonu ve vysokém rozlišení odpovídající vašemu aktuálnímu motivu.</string>
+    <string name="about_icon_export_resolution_format">%1$d × %1$d PNG</string>
+    <string name="about_icon_export_shape_square">Čtverec</string>
+    <string name="about_icon_export_shape_rounded">Zaoblený</string>
+    <string name="about_icon_export_shape_circle">Kruh</string>
+    <string name="about_icon_export_palette_primary_container">Primární kontejner</string>
+    <string name="about_icon_export_palette_primary">Primární</string>
+    <string name="about_icon_export_palette_secondary">Sekundární</string>
+    <string name="about_icon_export_palette_tertiary">Terciární</string>
+    <string name="about_icon_export_palette_surface">Monochromatický povrch</string>
+    <string name="about_icon_export_action">Exportovat</string>
+    <string name="cd_about_icon_export_save_as">Uložit ikonu jako…</string>
+    <string name="cd_about_icon_export_share">Sdílet ikonu</string>
+    <string name="cd_about_icon_export_preview">Náhled ikony aplikace Material 3</string>
+    <string name="about_icon_export_share_chooser">Sdílet ikonu Material 3</string>
+    <string name="toast_about_icon_exported_gallery">Ikona uložena do Pictures/%1$s</string>
+    <string name="toast_about_icon_exported_file">Ikona byla exportována</string>
+    <string name="toast_about_icon_export_failed">Ikonu se nepodařilo exportovat</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_search_recent_title">Недавние запросы</string>
+    <string name="settings_search_clear_history">Очистить</string>
+    <string name="settings_search_remove_recent">Удалить \"%1$s\" из недавних запросов</string>
+    <string name="settings_search_suggestions_title">Попробуйте найти</string>
+</resources>

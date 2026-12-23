@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_circular_queue_title">Warteschlange in Schleife abspielen</string>
+    <string name="settings_circular_queue_subtitle">Wenn die Warteschlange endet, von Anfang an weiterspielen</string>
+</resources>

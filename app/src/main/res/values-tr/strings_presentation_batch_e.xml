@@ -42,7 +42,7 @@
     <string name="presentation_batch_e_removed">kaldırıldı</string>
     <string name="presentation_batch_e_reset_presets_message">Bu işlem, varsayılan ön ayar sırasını ve görünürlüğünü geri yükleyecektir. Devam edilsin mi?</string>
     <string name="presentation_batch_e_reset_presets_title">Ön ayarları sıfırla</string>
-    <string name="presentation_batch_e_save_as_format">Farklı kaydet: %1$s</string>
+    <string name="presentation_batch_e_save_as_format">%1$s olarak kaydet</string>
     <string name="presentation_batch_e_save_as_playlist_sheet_title">Çalma listesi olarak kaydet</string>
     <string name="presentation_batch_e_search_songs_to_include_placeholder">Dahil edilecek şarkıları ara…</string>
 </resources>

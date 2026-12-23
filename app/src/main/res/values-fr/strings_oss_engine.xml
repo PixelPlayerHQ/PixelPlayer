@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Durée du fondu lecture/pause</string>
+    <string name="setcat_play_pause_fade_duration_desc">Fait varier le volume en douceur lors de la lecture ou de la pause. Choisissez Désactivé pour une coupure instantanée.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

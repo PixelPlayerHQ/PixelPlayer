@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setcat_play_pause_fade_duration">Duração do fade de reprodução/pausa</string>
+    <string name="setcat_play_pause_fade_duration_desc">Aumenta e diminui o volume gradualmente ao reproduzir ou pausar. Defina como Desativado para um corte instantâneo.</string>
+    <string name="setcat_play_pause_fade_duration_value">%1$d ms</string>
+</resources>

@@ -37,34 +37,4 @@ class PlayerRebuildPolicyTest {
 
         assertThat(useAuxiliary).isFalse()
     }
-
-    @Test
-    fun auxiliaryRebuild_usesPreparedQueueWindowMapping() {
-        val window = selectPlayerRebuildQueueWindow(
-            useAuxiliaryPlayer = true,
-            activeWindowStartIndex = 0,
-            activePlayerUsesWindowedQueue = false,
-            preparedWindowStartIndex = 300,
-            preparedPlayerUsesWindowedQueue = true
-        )
-
-        assertThat(window).isEqualTo(
-            PlayerRebuildQueueWindow(startIndex = 300, usesWindowedQueue = true)
-        )
-    }
-
-    @Test
-    fun masterRebuild_keepsActiveQueueWindowMapping() {
-        val window = selectPlayerRebuildQueueWindow(
-            useAuxiliaryPlayer = false,
-            activeWindowStartIndex = 100,
-            activePlayerUsesWindowedQueue = true,
-            preparedWindowStartIndex = 300,
-            preparedPlayerUsesWindowedQueue = true
-        )
-
-        assertThat(window).isEqualTo(
-            PlayerRebuildQueueWindow(startIndex = 100, usesWindowedQueue = true)
-        )
-    }
 }

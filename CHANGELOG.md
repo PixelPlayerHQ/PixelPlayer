@@ -92,6 +92,9 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - Grabbing the queue sheet while it is closing keeps it open.
 - Listening history, Daily Mix stats and cached lyrics saved by earlier releases keep loading after updates.
 - Turning shuffle off on a long queue no longer restarts the current song.
+- Changing the queue or shuffle during a crossfade no longer cuts a long queue down to 200 songs or fewer. Pausing during the crossfade keeps the change.
+- Turning shuffle on or off near the end of a song no longer cuts the audio several times, restarts the player or leaves playback stopped at the end of the song.
+- Turning shuffle off keeps songs you added to the queue and leaves out the ones you removed. A radio keeps adding songs after you turn shuffle on.
 - Word-by-word TTML lyrics no longer run words together when the file puts spaces or line breaks between words.
 - Embedded lyrics saved under tags such as `LYRICS:ENG` or `LYRICS-ENG` are found. Embedded lyrics stored as JSON, other XML or damaged data are no longer shown as raw text; the app looks for lyrics elsewhere instead.
 - When a phone's built-in decoder fails partway through an ALAC or Dolby (E-AC-3, E-AC-3 JOC) track, playback continues from the same position with the bundled decoder instead of skipping the song. Device capabilities list AC-3, E-AC-3 and E-AC-3 JOC separately.

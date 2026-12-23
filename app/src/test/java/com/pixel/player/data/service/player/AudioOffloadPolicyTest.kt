@@ -176,7 +176,8 @@ class AudioOffloadPolicyTest {
             timeSincePlayingMs = 120L,
             isPostSeekBuffering = false,
             isPostTransitionBuffering = false,
-            isPostMediaItemTransition = false
+            isPostMediaItemTransition = false,
+            isPostQueueEditBuffering = false
         )
 
         assertThat(shouldDisable).isTrue()
@@ -191,7 +192,8 @@ class AudioOffloadPolicyTest {
             timeSincePlayingMs = 120L,
             isPostSeekBuffering = false,
             isPostTransitionBuffering = true,
-            isPostMediaItemTransition = false
+            isPostMediaItemTransition = false,
+            isPostQueueEditBuffering = false
         )
 
         assertThat(shouldDisable).isFalse()
@@ -206,7 +208,8 @@ class AudioOffloadPolicyTest {
             timeSincePlayingMs = 120L,
             isPostSeekBuffering = true,
             isPostTransitionBuffering = false,
-            isPostMediaItemTransition = false
+            isPostMediaItemTransition = false,
+            isPostQueueEditBuffering = false
         )
 
         assertThat(shouldDisable).isFalse()
@@ -221,7 +224,8 @@ class AudioOffloadPolicyTest {
             timeSincePlayingMs = 120L,
             isPostSeekBuffering = false,
             isPostTransitionBuffering = false,
-            isPostMediaItemTransition = false
+            isPostMediaItemTransition = false,
+            isPostQueueEditBuffering = false
         )
 
         assertThat(shouldDisable).isFalse()
@@ -236,7 +240,8 @@ class AudioOffloadPolicyTest {
             timeSincePlayingMs = 5_000L,
             isPostSeekBuffering = false,
             isPostTransitionBuffering = false,
-            isPostMediaItemTransition = false
+            isPostMediaItemTransition = false,
+            isPostQueueEditBuffering = false
         )
 
         assertThat(shouldDisable).isFalse()
@@ -251,7 +256,24 @@ class AudioOffloadPolicyTest {
             timeSincePlayingMs = 120L,
             isPostSeekBuffering = false,
             isPostTransitionBuffering = false,
-            isPostMediaItemTransition = true
+            isPostMediaItemTransition = true,
+            isPostQueueEditBuffering = false
+        )
+
+        assertThat(shouldDisable).isFalse()
+    }
+
+    @Test
+    fun earlyBuffering_doesNotDisableOffloadRightAfterQueueEdit() {
+        val shouldDisable = shouldDisableAudioOffloadOnEarlyBuffering(
+            audioOffloadEnabled = true,
+            transitionRunning = false,
+            lastPlayingAtMs = 1_000L,
+            timeSincePlayingMs = 120L,
+            isPostSeekBuffering = false,
+            isPostTransitionBuffering = false,
+            isPostMediaItemTransition = false,
+            isPostQueueEditBuffering = true
         )
 
         assertThat(shouldDisable).isFalse()

@@ -44,7 +44,6 @@ class CircularQueuePolicyTest {
         assertThat(restarts(mediaItemCount = 0)).isFalse()
         assertThat(restarts(sleepTimerPausesAtEnd = true)).isFalse()
         assertThat(restarts(transitionRunning = true)).isFalse()
-        assertThat(restarts(usesWindowedQueue = true)).isFalse()
     }
 
     @Test
@@ -96,15 +95,13 @@ class CircularQueuePolicyTest {
         playWhenReady: Boolean = true,
         mediaItemCount: Int = 3,
         sleepTimerPausesAtEnd: Boolean = false,
-        transitionRunning: Boolean = false,
-        usesWindowedQueue: Boolean = false
+        transitionRunning: Boolean = false
     ) = shouldRestartEndedQueue(
         circularQueuePlayback = circular,
         repeatMode = repeatMode,
         playWhenReady = playWhenReady,
         mediaItemCount = mediaItemCount,
         sleepTimerPausesAtEnd = sleepTimerPausesAtEnd,
-        transitionRunning = transitionRunning,
-        usesWindowedQueue = usesWindowedQueue
+        transitionRunning = transitionRunning
     )
 }

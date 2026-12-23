@@ -53,7 +53,7 @@ class KeepPlayingController @Inject constructor(
     /** First song of a queue started with Start radio; that queue continues even with Keep playing off. */
     private var radioSeedId: String? = null
 
-    /** Whether the radio queue has reached the player; a different first song afterwards ends the radio. */
+    /** Whether the radio queue has reached the player; a queue without its seed afterwards ends the radio. */
     private var radioQueueSeen = false
 
     /** Last song of the queue whose added songs the user cleared: nothing more until the queue's end changes. */
@@ -112,7 +112,7 @@ class KeepPlayingController @Inject constructor(
      */
     fun clearAddedSongs() {
         val engine = playerEngine ?: return
-        if (engine.isTransitionRunning() || engine.isUsingWindowedQueue()) return
+        if (engine.isTransitionRunning()) return
         val player = engine.masterPlayer
         val added = _addedMediaIds.value
         if (added.isEmpty()) return
@@ -143,7 +143,7 @@ class KeepPlayingController @Inject constructor(
         val engine = playerEngine ?: return
         val player = engine.masterPlayer
         if (_addedMediaIds.value.isNotEmpty()) pruneAddedIds(player)
-        if (!engine.isTransitionRunning() && !engine.isUsingWindowedQueue()) {
+        if (!engine.isTransitionRunning()) {
             pendingBatch?.let { (tail, songs) ->
                 pendingBatch = null
                 append(engine, tail, songs)
@@ -168,7 +168,7 @@ class KeepPlayingController @Inject constructor(
             remainingAfterCurrent = remainingAfterCurrent(player, limit = KeepPlayingPolicy.TRIGGER_TAIL),
             repeatMode = player.repeatMode,
             circularQueuePlayback = engine.circularQueuePlayback,
-            queueInTransition = engine.isTransitionRunning() || engine.isUsingWindowedQueue(),
+            queueInTransition = engine.isTransitionRunning(),
         )
         if (!KeepPlayingPolicy.shouldExtend(isActive(player), state)) return null
         val lastId = lastIdInPlayOrder(player) ?: return null
@@ -198,7 +198,7 @@ class KeepPlayingController @Inject constructor(
                 emptyList()
             }
             val currentEngine = playerEngine ?: return@launch
-            if (currentEngine.isTransitionRunning() || currentEngine.isUsingWindowedQueue()) {
+            if (currentEngine.isTransitionRunning()) {
                 pendingBatch = tail to picks
             } else {
                 append(currentEngine, tail, picks)
@@ -242,17 +242,22 @@ class KeepPlayingController @Inject constructor(
 
     private fun isActive(player: Player): Boolean = enabled || isRadioQueue(player)
 
+    /**
+     * A radio starts with its seed as the first song and lasts while the seed is anywhere in the
+     * queue: turning shuffle on puts the playing song in front of it.
+     */
     private fun isRadioQueue(player: Player): Boolean {
         val seed = radioSeedId ?: return false
-        val first = if (player.mediaItemCount > 0) player.getMediaItemAt(0).mediaId else null
-        if (first == seed) {
-            radioQueueSeen = true
-            return true
+        val count = player.mediaItemCount
+        if (!radioQueueSeen) {
+            radioQueueSeen = count > 0 && player.getMediaItemAt(0).mediaId == seed
+            return radioQueueSeen
         }
-        if (radioQueueSeen) {
-            radioSeedId = null
-            radioQueueSeen = false
+        for (index in 0 until count) {
+            if (player.getMediaItemAt(index).mediaId == seed) return true
         }
+        radioSeedId = null
+        radioQueueSeen = false
         return false
     }
 

@@ -42,6 +42,21 @@ class QueueStateHolderTest {
     }
 
     @Test
+    fun `removing the copy added by hand leaves the playlist's copy at its own place`() {
+        val original = listOf(song("x"), song("a"), song("x"))
+
+        val restored = restoredQueueOrder(
+            original,
+            originalPlaylistIds = listOf(null, "p", "p"),
+            queued = listOf("x" to "p", "new" to null, "a" to "p"),
+            songAt = { song("new") }
+        )
+
+        assertEquals(listOf("a", "x", "new"), restored.songs.map { it.id })
+        assertEquals(listOf("p", "p", null), restored.playlistIds)
+    }
+
+    @Test
     fun `playlist ids that do not line up with the original order are dropped`() {
         val holder = QueueStateHolder(mockk(relaxed = true), mockk(relaxed = true))
         holder.setOriginalQueueOrder(listOf(song("a")), listOf("p"))

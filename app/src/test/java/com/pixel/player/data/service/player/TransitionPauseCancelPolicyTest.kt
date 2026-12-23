@@ -15,13 +15,15 @@ class TransitionPauseCancelPolicyTest {
         assertThat(
             transitionPauseCancelAction(
                 transitionRunning = false,
-                auxiliaryPlayerPresented = false
+                auxiliaryPlayerPresented = false,
+                incomingQueueEdited = false
             )
         ).isEqualTo(TransitionPauseCancelAction.NONE)
         assertThat(
             transitionPauseCancelAction(
                 transitionRunning = false,
-                auxiliaryPlayerPresented = true
+                auxiliaryPlayerPresented = true,
+                incomingQueueEdited = true
             )
         ).isEqualTo(TransitionPauseCancelAction.NONE)
     }
@@ -34,7 +36,8 @@ class TransitionPauseCancelPolicyTest {
         assertThat(
             transitionPauseCancelAction(
                 transitionRunning = true,
-                auxiliaryPlayerPresented = false
+                auxiliaryPlayerPresented = false,
+                incomingQueueEdited = false
             )
         ).isEqualTo(TransitionPauseCancelAction.CANCEL_TRANSITION)
     }
@@ -47,8 +50,21 @@ class TransitionPauseCancelPolicyTest {
         assertThat(
             transitionPauseCancelAction(
                 transitionRunning = true,
-                auxiliaryPlayerPresented = true
+                auxiliaryPlayerPresented = true,
+                incomingQueueEdited = false
             )
         ).isEqualTo(TransitionPauseCancelAction.PAUSE_MASTER_AND_CANCEL_TRANSITION)
+    }
+
+    @Test
+    fun transitionWithEditedIncomingQueue_pausesAndKeepsTheIncomingPlayer() {
+        // Going back to the outgoing player would lose the edit: only the incoming one has it.
+        assertThat(
+            transitionPauseCancelAction(
+                transitionRunning = true,
+                auxiliaryPlayerPresented = true,
+                incomingQueueEdited = true
+            )
+        ).isEqualTo(TransitionPauseCancelAction.PAUSE_INCOMING_AND_FINISH_TRANSITION)
     }
 }

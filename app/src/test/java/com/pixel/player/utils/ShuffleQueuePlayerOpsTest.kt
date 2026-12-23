@@ -10,30 +10,54 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import kotlin.random.Random
 
 class ShuffleQueuePlayerOpsTest {
     private fun item(id: String) = MediaItem.Builder().setMediaId(id).build()
+
+    /** How often the entry after the playing one became another. */
+    private fun MutableList<MediaItem>.countingNextChanges(playingItem: MediaItem, edit: () -> Unit): Int {
+        val nextItem = { getOrNull(indexOfFirst { it === playingItem } + 1) }
+        val before = nextItem()
+        edit()
+        return if (nextItem() === before) 0 else 1
+    }
 
     private fun player(queue: MutableList<MediaItem>, playingItem: MediaItem): Player = mockk<Player>(relaxed = true) {
         every { currentMediaItemIndex } answers { queue.indexOfFirst { it === playingItem } }
         every { currentMediaItem } returns playingItem
         every { mediaItemCount } answers { queue.size }
+        every { getMediaItemAt(any()) } answers { queue[firstArg()] }
         every { currentPosition } returns 47_000L
         every { playWhenReady } returns false
         every { moveMediaItem(any(), any()) } answers {
-            queue.add(secondArg(), queue.removeAt(firstArg()))
+            assertTrue(queue[firstArg<Int>()] !== playingItem, "Never move the playing occurrence")
+            nextChanges += queue.countingNextChanges(playingItem) {
+                queue.add(secondArg(), queue.removeAt(firstArg()))
+            }
+        }
+        every { removeMediaItems(any(), any()) } answers {
+            val removed = queue.subList(firstArg(), secondArg())
+            assertTrue(removed.none { it === playingItem }, "Never remove the playing occurrence")
+            nextChanges += queue.countingNextChanges(playingItem) { removed.clear() }
         }
         every { replaceMediaItems(any(), any(), any()) } answers {
             val from = firstArg<Int>()
             val to = secondArg<Int>()
             assertTrue(queue.subList(from, to).none { it === playingItem }, "Never replace the playing occurrence")
-            queue.subList(from, to).clear()
-            queue.addAll(from, thirdArg<List<MediaItem>>())
+            nextChanges += queue.countingNextChanges(playingItem) {
+                queue.subList(from, to).clear()
+                queue.addAll(from, thirdArg<List<MediaItem>>())
+            }
         }
         every { addMediaItems(any<Int>(), any<List<MediaItem>>()) } answers {
-            queue.addAll(firstArg(), secondArg<List<MediaItem>>())
+            nextChanges += queue.countingNextChanges(playingItem) {
+                queue.addAll(firstArg(), secondArg<List<MediaItem>>())
+            }
         }
     }
+
+    private var nextChanges = 0
 
     @Test
     fun `expands a nearly finished queue with constant commands and retains paused position`() {
@@ -46,8 +70,9 @@ class ShuffleQueuePlayerOpsTest {
         assertSame(current, queue.first())
         assertEquals(47_000L, player.currentPosition)
         assertFalse(player.playWhenReady)
-        verify(exactly = 1) { player.moveMediaItem(1, 0) }
-        verify(exactly = 1) { player.replaceMediaItems(1, 2, library) }
+        assertEquals(1, nextChanges)
+        verify(exactly = 1) { player.addMediaItems(2, library) }
+        verify(exactly = 1) { player.removeMediaItems(0, 1) }
         verify(exactly = 0) { player.setMediaItems(any<List<MediaItem>>(), any(), any()); player.seekTo(any<Long>()); player.play() }
     }
 
@@ -88,11 +113,87 @@ class ShuffleQueuePlayerOpsTest {
     }
 
     @Test
+    fun `changes the next song at most once from and to any position`() {
+        for (currentIndex in 0..3) for (targetIndex in 0..3) {
+            val current = item("current")
+            val queue = MutableList(4) { if (it == currentIndex) current else item("old-$it") }
+            nextChanges = 0
+            val before = List(targetIndex) { item("before-$it") }
+            val after = List(3 - targetIndex) { item("after-$it") }
+
+            assertTrue(
+                ShuffleQueuePlayerOps.replaceAroundCurrent(player(queue, current), current, targetIndex, before, after)
+            )
+
+            assertEquals(before + current + after, queue)
+            assertTrue(nextChanges <= 1, "$currentIndex -> $targetIndex changed the next song $nextChanges times")
+        }
+    }
+
+    @Test
+    fun `reorders a short queue by moves around the playing item`() {
+        val random = Random(7)
+        repeat(300) { round ->
+            // Few distinct ids, so copies of the playing song and of others are common.
+            val size = random.nextInt(1, 12)
+            val queue = MutableList(size) { item("${random.nextInt(8)}") }
+            val current = queue.random(random)
+            val before = queue.toList()
+            val desired = queue.shuffled(random)
+            val targetIndex = desired.indexOfFirst { it === current }
+            nextChanges = 0
+
+            ShuffleQueuePlayerOps.reorderAroundCurrent(
+                player(queue, current), targetIndex, desired.map { it.mediaId }, desiredTags = null, tagOf = { null }
+            )
+
+            assertEquals(desired.map { it.mediaId }, queue.map { it.mediaId }, "round $round")
+            assertSame(current, queue[targetIndex])
+            assertTrue(before.all { old -> queue.any { it === old } }, "Entries are moved, not rebuilt")
+            if (targetIndex < size - 1) assertTrue(nextChanges <= 1, "round $round: $nextChanges changes")
+        }
+    }
+
+    @Test
+    fun `puts each copy of a song back at the place of its own tag`() {
+        val current = item("current")
+        val queued = item("x")
+        val fromPlaylist = item("x")
+        val queue = mutableListOf(current, fromPlaylist, item("a"), queued)
+
+        ShuffleQueuePlayerOps.reorderAroundCurrent(
+            player = player(queue, current),
+            targetIndex = 1,
+            desiredIds = listOf("x", "current", "x", "a"),
+            desiredTags = listOf(null, null, "playlist", null),
+            tagOf = { if (it === fromPlaylist) "playlist" else null }
+        )
+
+        assertSame(queued, queue[0])
+        assertSame(fromPlaylist, queue[2])
+    }
+
+    @Test
+    fun `native shuffle stands in only when no app controller can reorder the queue`() {
+        // The app reports what it already applied to the queue.
+        assertFalse(shouldUseNativeShuffle(shuffleEnabled = true, appliedByApp = true, appControllerConnected = true))
+        // A notification or widget toggle, with and without the app behind it.
+        assertFalse(shouldUseNativeShuffle(shuffleEnabled = true, appliedByApp = false, appControllerConnected = true))
+        assertTrue(shouldUseNativeShuffle(shuffleEnabled = true, appliedByApp = false, appControllerConnected = false))
+        assertFalse(shouldUseNativeShuffle(shuffleEnabled = false, appliedByApp = false, appControllerConnected = false))
+    }
+
+    @Test
     fun `does not mutate a queue after the playing item changes`() {
         val current = item("current")
         val queue = mutableListOf(current)
         val player = player(queue, current)
         assertFalse(ShuffleQueuePlayerOps.replaceAroundCurrent(player, item("different"), 0, emptyList(), listOf(item("next"))))
-        verify(exactly = 0) { player.moveMediaItem(any(), any()); player.replaceMediaItems(any(), any(), any()) }
+        verify(exactly = 0) {
+            player.moveMediaItem(any(), any())
+            player.replaceMediaItems(any(), any(), any())
+            player.addMediaItems(any<Int>(), any<List<MediaItem>>())
+            player.removeMediaItems(any(), any())
+        }
     }
 }

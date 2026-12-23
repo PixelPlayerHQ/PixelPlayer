@@ -52,6 +52,7 @@ import com.pixel.player.data.automation.AutomationCommand
 import com.pixel.player.data.automation.AutomationCommandRunner
 import com.pixel.player.data.automation.AutomationPlaybackHost
 import com.pixel.player.data.diagnostics.AdvancedPerformanceDiagnostics
+import com.pixel.player.data.media.MediaControllerFactory
 import com.pixel.player.data.model.PlayerInfo
 import com.pixel.player.data.navidrome.NavidromeSongUri
 import com.pixel.player.data.navidrome.playback.NavidromePlaybackReporter
@@ -118,6 +119,7 @@ import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import com.pixel.player.utils.ArtworkTransportSanitizer
 import com.pixel.player.utils.MediaItemBuilder
 import com.pixel.player.utils.PlaybackSpeedUtils
+import com.pixel.player.utils.shouldUseNativeShuffle
 import com.pixel.player.data.navidrome.playqueue.NavidromePlayQueueSync
 import com.pixel.player.data.navidrome.playqueue.navidromeSongId
 import com.pixel.player.data.navidrome.playqueue.navidromeSongRef
@@ -443,6 +445,11 @@ class MusicService : MediaLibraryService() {
     private val transitionFinishedListener: () -> Unit = {
         replayGainProcessor.onTransitionFinished()
         keepPlayingController.onPlaybackChanged()
+        // Queue edits during the crossfade went to the incoming player, but anything captured
+        // meanwhile was read from the outgoing one.
+        playbackSnapshotItemCache.invalidate()
+        navidromePlayQueueSync.onQueueChanged()
+        schedulePlaybackSnapshotPersist()
     }
 
     private fun Player.unwrapCircularQueuePlayer(): Player {
@@ -2211,7 +2218,7 @@ class MusicService : MediaLibraryService() {
      * the notification, connected controllers and the in-app player like any metadata change.
      */
     private fun showRadioNowPlaying(metadata: Metadata) {
-        if (engine.isTransitionRunning() || engine.isUsingWindowedQueue()) return
+        if (engine.isTransitionRunning()) return
         val player = engine.masterPlayer
         val item = player.currentMediaItem ?: return
         if (!RadioStationMedia.isStation(item.mediaId)) return
@@ -2305,22 +2312,16 @@ class MusicService : MediaLibraryService() {
         playWhenReadyOverride: Boolean? = null
     ): RawPlayerSnapshotState? {
         val player = engine.masterPlayer
-        val isWindowed = engine.isUsingWindowedQueue()
-        val fullQueue = if (isWindowed) engine.getFullQueue() else null
-        val mediaItemCount = fullQueue?.size ?: player.mediaItemCount
+        val mediaItemCount = player.mediaItemCount
         if (mediaItemCount <= 0) {
             return null
         }
 
         val cached = playbackSnapshotItemCache.peek()
         val mediaItemsToBuild = if (cached == null) {
-            if (fullQueue != null) {
-                ArrayList(fullQueue)
-            } else {
-                ArrayList<MediaItem>(mediaItemCount).apply {
-                    for (index in 0 until mediaItemCount) {
-                        add(player.getMediaItemAt(index))
-                    }
+            ArrayList<MediaItem>(mediaItemCount).apply {
+                for (index in 0 until mediaItemCount) {
+                    add(player.getMediaItemAt(index))
                 }
             }
         } else {
@@ -2328,7 +2329,7 @@ class MusicService : MediaLibraryService() {
         }
 
         val currentMediaId = player.currentMediaItem?.mediaId
-        val playerIndex = if (isWindowed) engine.getCurrentAbsoluteIndex() else player.currentMediaItemIndex
+        val playerIndex = player.currentMediaItemIndex
         val safeRepeatMode = when (player.repeatMode) {
             Player.REPEAT_MODE_OFF,
             Player.REPEAT_MODE_ONE,
@@ -2356,20 +2357,13 @@ class MusicService : MediaLibraryService() {
         playWhenReadyOverride: Boolean? = null
     ): PlaybackQueueSnapshot? {
         val player = engine.masterPlayer
-        // A crossfade prepares the incoming player with only a window of the queue. If we
-        // persist while that player is master, its timeline is not the queue; persisting it
-        // would shrink the restored queue to the window. Use the engine's full queue instead.
-        val isWindowed = engine.isUsingWindowedQueue()
-        val fullQueue = if (isWindowed) engine.getFullQueue() else null
-        val mediaItemCount = fullQueue?.size ?: player.mediaItemCount
+        val mediaItemCount = player.mediaItemCount
         if (mediaItemCount <= 0) {
             return null
         }
 
         val snapshotItems = playbackSnapshotItemCache.getOrBuild {
-            buildPlaybackSnapshotItems(mediaItemCount) { index ->
-                fullQueue?.get(index) ?: player.getMediaItemAt(index)
-            }
+            buildPlaybackSnapshotItems(mediaItemCount) { index -> player.getMediaItemAt(index) }
         }
 
         if (snapshotItems.isEmpty()) {
@@ -2377,9 +2371,7 @@ class MusicService : MediaLibraryService() {
         }
 
         val currentMediaId = player.currentMediaItem?.mediaId
-        // player.currentMediaItemIndex is window-relative while a crossfade window is in
-        // place, so only trust it when the timeline really is the whole queue.
-        val playerIndex = if (isWindowed) engine.getCurrentAbsoluteIndex() else player.currentMediaItemIndex
+        val playerIndex = player.currentMediaItemIndex
         val safeCurrentIndex = when {
             playerIndex in snapshotItems.indices &&
                 (currentMediaId == null || snapshotItems[playerIndex].mediaId == currentMediaId) -> playerIndex
@@ -3366,6 +3358,10 @@ class MusicService : MediaLibraryService() {
         }
     }
 
+    /**
+     * [broadcast] is false when the app reports a shuffle state it has already applied to the
+     * queue, and true for a toggle from outside it (notification, widget, other controllers).
+     */
     private fun updateManualShuffleState(
         session: MediaSession,
         enabled: Boolean,
@@ -3373,8 +3369,17 @@ class MusicService : MediaLibraryService() {
     ) {
         val changed = isManualShuffleEnabled != enabled
         isManualShuffleEnabled = enabled
-        session.player.shuffleModeEnabled = enabled
-        
+        val nativeShuffle = shouldUseNativeShuffle(
+            shuffleEnabled = enabled,
+            appliedByApp = !broadcast,
+            appControllerConnected = session.connectedControllers.any {
+                it.packageName == packageName && MediaControllerFactory.reordersQueueForShuffle(it.connectionHints)
+            }
+        )
+        if (session.player.shuffleModeEnabled != nativeShuffle) {
+            session.player.shuffleModeEnabled = nativeShuffle
+        }
+
         if (persistentShuffleEnabled) {
             serviceScope.launch {
                 userPreferencesRepository.setShuffleOn(enabled)

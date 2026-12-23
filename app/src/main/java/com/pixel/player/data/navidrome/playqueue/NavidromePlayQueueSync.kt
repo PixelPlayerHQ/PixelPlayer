@@ -262,20 +262,16 @@ fun MediaItem.navidromeSongRef(): NavidromeSongRef? {
 /** The server song id of [this] media item, or null for any other source. */
 fun MediaItem.navidromeSongId(): String? = navidromeSongRef()?.songId
 
-/** The whole queue (not the crossfade window) when every entry is a server song; null otherwise. Main thread. */
+/** The whole queue when every entry is a server song; null otherwise. Main thread. */
 private fun DualPlayerEngine.captureServerPlayQueue(): CapturedPlayQueue? {
     val player = masterPlayer
-    val windowed = isUsingWindowedQueue()
-    val fullQueue = if (windowed) getFullQueue() else null
-    val count = fullQueue?.size ?: player.mediaItemCount
+    val count = player.mediaItemCount
     if (count == 0) return null
     val songs = ArrayList<NavidromeSongRef>(count)
     for (index in 0 until count) {
-        val item = fullQueue?.get(index) ?: player.getMediaItemAt(index)
-        songs += item.navidromeSongRef() ?: return null
+        songs += player.getMediaItemAt(index).navidromeSongRef() ?: return null
     }
-    val current = if (windowed) getCurrentAbsoluteIndex() else player.currentMediaItemIndex
-    return CapturedPlayQueue(songs, current, player.currentPosition)
+    return CapturedPlayQueue(songs, player.currentMediaItemIndex, player.currentPosition)
 }
 
 /**

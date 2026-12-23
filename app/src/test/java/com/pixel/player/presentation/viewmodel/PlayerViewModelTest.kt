@@ -309,11 +309,10 @@ class PlayerViewModelTest {
         val player = mockk<Player>(relaxed = true)
         val playerItems = mutableListOf<MediaItem>()
         every { mockDualPlayerEngine.masterPlayer } returns player
-        every { mockDualPlayerEngine.isUsingWindowedQueue() } returns true
         var fullQueueReads = 0
-        every { mockDualPlayerEngine.getFullQueue() } answers {
+        every { mockController.currentTimeline } answers {
             fullQueueReads++
-            playerItems.toList()
+            timelineOf(playerItems.toList())
         }
         every { player.currentMediaItem } answers { playerItems.firstOrNull() }
         every { player.mediaItemCount } answers { playerItems.size }
@@ -357,6 +356,36 @@ class PlayerViewModelTest {
         assertEquals(songs.map { it.id }, playerItems.map { it.mediaId })
         assertEquals(songs.map { it.id }, viewModel.playerUiState.value.currentPlaybackQueue.map { it.id })
         assertTrue(fullQueueReads > 0)
+    }
+
+    @Test
+    fun `a song added during a crossfade reaches the shown queue`() = runTest {
+        val songs = List(2) { index -> Song.emptySong().copy(id = "$index", title = "Song $index") }
+        every { mockLibraryStateHolder.allSongsById } returns MutableStateFlow(songs.associateBy { it.id })
+        every { mockDualPlayerEngine.isTransitionRunning() } returns true
+        every { mockController.currentMediaItem } returns null
+        val viewModel = createViewModel(testDispatchers)
+        advanceUntilIdle()
+        val listeners = mutableListOf<Player.Listener>()
+        verify { mockController.addListener(capture(listeners)) }
+        every { mockController.currentTimeline } returns
+            timelineOf(songs.map { MediaItem.Builder().setMediaId(it.id).build() })
+
+        listeners.last().onTimelineChanged(
+            androidx.media3.common.Timeline.EMPTY,
+            Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED
+        )
+        advanceTimeBy(500)
+        runCurrent()
+
+        assertEquals(songs.map { it.id }, viewModel.playerUiState.value.currentPlaybackQueue.map { it.id })
+    }
+
+    private fun timelineOf(items: List<MediaItem>) = mockk<androidx.media3.common.Timeline> {
+        every { windowCount } returns items.size
+        every { getWindow(any(), any()) } answers {
+            secondArg<androidx.media3.common.Timeline.Window>().also { it.mediaItem = items[firstArg()] }
+        }
     }
 
     @AfterEach

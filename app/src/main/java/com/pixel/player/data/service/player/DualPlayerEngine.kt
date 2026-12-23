@@ -93,11 +93,6 @@ internal class TransitionRunTracker {
     fun isCurrent(runId: Long): Boolean = runId == generation
 }
 
-internal data class PlayerRebuildQueueWindow(
-    val startIndex: Int,
-    val usesWindowedQueue: Boolean
-)
-
 internal fun shouldUsePresentedAuxiliaryForPlayerRebuild(
     transitionRunning: Boolean,
     auxiliaryPlayerPresented: Boolean,
@@ -123,30 +118,52 @@ internal enum class TransitionPauseCancelAction {
      * would otherwise stay audible for the rest of the crossfade.
      */
     PAUSE_MASTER_AND_CANCEL_TRANSITION,
+
+    /**
+     * Pause the incoming player and finish the crossfade at once, keeping it. Its queue was
+     * edited since it was presented, and going back to the outgoing player would lose that.
+     */
+    PAUSE_INCOMING_AND_FINISH_TRANSITION,
 }
 
 internal fun transitionPauseCancelAction(
     transitionRunning: Boolean,
-    auxiliaryPlayerPresented: Boolean
+    auxiliaryPlayerPresented: Boolean,
+    incomingQueueEdited: Boolean
 ): TransitionPauseCancelAction {
     return when {
         !transitionRunning -> TransitionPauseCancelAction.NONE
-        auxiliaryPlayerPresented -> TransitionPauseCancelAction.PAUSE_MASTER_AND_CANCEL_TRANSITION
-        else -> TransitionPauseCancelAction.CANCEL_TRANSITION
+        !auxiliaryPlayerPresented -> TransitionPauseCancelAction.CANCEL_TRANSITION
+        incomingQueueEdited -> TransitionPauseCancelAction.PAUSE_INCOMING_AND_FINISH_TRANSITION
+        else -> TransitionPauseCancelAction.PAUSE_MASTER_AND_CANCEL_TRANSITION
     }
 }
 
-internal fun selectPlayerRebuildQueueWindow(
-    useAuxiliaryPlayer: Boolean,
-    activeWindowStartIndex: Int,
-    activePlayerUsesWindowedQueue: Boolean,
-    preparedWindowStartIndex: Int,
-    preparedPlayerUsesWindowedQueue: Boolean
-): PlayerRebuildQueueWindow {
-    return if (useAuxiliaryPlayer) {
-        PlayerRebuildQueueWindow(preparedWindowStartIndex, preparedPlayerUsesWindowedQueue)
-    } else {
-        PlayerRebuildQueueWindow(activeWindowStartIndex, activePlayerUsesWindowedQueue)
+/**
+ * The pause a scheduled crossfade causes at the end of its outgoing song: ExoPlayer stops there
+ * (pauseAtEndOfMediaItems) so it cannot skip ahead of the fade. Nobody asked for that pause, so
+ * playback has to go on when the crossfade does not happen after all. A pause by the user, or by
+ * the sleep timer at the end of the song, is never held here.
+ */
+internal class CrossfadeEndHold {
+    var isHeld: Boolean = false
+        private set
+
+    fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int, sleepTimerPausesAtEnd: Boolean) {
+        isHeld = !playWhenReady &&
+            reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM &&
+            !sleepTimerPausesAtEnd
+    }
+
+    fun clear() {
+        isHeld = false
+    }
+
+    /** Ends the hold; true when the player has to resume. */
+    fun release(sleepTimerPausesAtEnd: Boolean): Boolean {
+        val resume = isHeld && !sleepTimerPausesAtEnd
+        isHeld = false
+        return resume
     }
 }
 
@@ -260,9 +277,10 @@ internal fun shouldTriggerAudioOffloadStallFallback(
  * as a HAL offload reset and trigger disabling offload for the session.
  *
  * The buffering is NOT treated as a HAL reset when it is explained by a recent user seek
- * ([isPostSeekBuffering]) or by a just-finished crossfade ([isPostTransitionBuffering]) —
- * in those cases the buffering is expected, and disabling offload would needlessly drop the
- * battery saving and rebuild the player (an audible glitch).
+ * ([isPostSeekBuffering]), by a just-finished crossfade ([isPostTransitionBuffering]) or by a
+ * queue edit ([isPostQueueEditBuffering]), which flushes the renderer when it already reads the
+ * next song — in those cases the buffering is expected, and disabling offload would needlessly
+ * drop the battery saving and rebuild the player (an audible glitch).
  */
 internal fun shouldDisableAudioOffloadOnEarlyBuffering(
     audioOffloadEnabled: Boolean,
@@ -271,7 +289,8 @@ internal fun shouldDisableAudioOffloadOnEarlyBuffering(
     timeSincePlayingMs: Long,
     isPostSeekBuffering: Boolean,
     isPostTransitionBuffering: Boolean,
-    isPostMediaItemTransition: Boolean
+    isPostMediaItemTransition: Boolean,
+    isPostQueueEditBuffering: Boolean
 ): Boolean {
     return audioOffloadEnabled &&
         !transitionRunning &&
@@ -279,7 +298,8 @@ internal fun shouldDisableAudioOffloadOnEarlyBuffering(
         timeSincePlayingMs < 500L &&
         !isPostSeekBuffering &&
         !isPostTransitionBuffering &&
-        !isPostMediaItemTransition
+        !isPostMediaItemTransition &&
+        !isPostQueueEditBuffering
 }
 
 /**
@@ -305,8 +325,8 @@ internal fun nextTransitionIndex(
 /**
  * Whether a queue that just played to its end starts over, as repeat all would: only with
  * "Circular queue playback" on and repeat off (repeat one and all never reach the end), while
- * still meant to play. A sleep-timer hold that stops at the end of the song, a running
- * crossfade or a crossfade window standing in for the full queue keep the end as it is.
+ * still meant to play. A sleep-timer hold that stops at the end of the song or a running
+ * crossfade keep the end as it is.
  */
 internal fun shouldRestartEndedQueue(
     circularQueuePlayback: Boolean,
@@ -314,15 +334,13 @@ internal fun shouldRestartEndedQueue(
     playWhenReady: Boolean,
     mediaItemCount: Int,
     sleepTimerPausesAtEnd: Boolean,
-    transitionRunning: Boolean,
-    usesWindowedQueue: Boolean
+    transitionRunning: Boolean
 ): Boolean = circularQueuePlayback &&
     repeatMode == Player.REPEAT_MODE_OFF &&
     playWhenReady &&
     mediaItemCount > 0 &&
     !sleepTimerPausesAtEnd &&
-    !transitionRunning &&
-    !usesWindowedQueue
+    !transitionRunning
 
 /**
  * Errors the float output path can cause and the standard path may not: a float AudioTrack the
@@ -514,9 +532,9 @@ class DualPlayerEngine @Inject constructor(
         private const val OFFLOAD_HEALTH_PREFS = "audio_offload_health"
         private const val KEY_OFFLOAD_STALLED_BUILD = "offload_stalled_build_fingerprint"
         private const val POST_TRANSITION_OFFLOAD_GUARD_MS = 2_000L
+        private const val POST_QUEUE_EDIT_OFFLOAD_GUARD_MS = 1_500L
         // A speed slider dragged across 1.0x must not flap between float and 16-bit players.
         private const val OUTPUT_MODE_REBUILD_DEBOUNCE_MS = 400L
-        private const val MAX_AUXILIARY_TIMELINE_ITEMS = QueueWindowPolicy.MAX_AUXILIARY_TIMELINE_ITEMS
         private val LOCAL_MEDIA_SCHEMES = setOf("content", "file", "android.resource")
         private val REMOTE_MEDIA_SCHEMES = setOf("http", "https", "navidrome", "jellyfin")
         private val CLOUD_PROXY_SCHEMES = setOf("navidrome", "jellyfin")
@@ -568,10 +586,19 @@ class DualPlayerEngine @Inject constructor(
     private var auxiliaryPlayerPresented = false
     private var preResolutionJob: Job? = null
     private var queueSnapshot: List<MediaItem> = emptyList()
-    private var activeWindowStartIndex = 0
-    private var activePlayerUsesWindowedQueue = false
+    /** Queue index of the first item [prepareNext] gave the auxiliary player. */
     private var preparedWindowStartIndex = 0
-    private var preparedPlayerUsesWindowedQueue = false
+
+    /** The presented incoming player's queue was edited, so the crossfade may no longer revert. */
+    private var incomingQueueEdited = false
+    private val incomingQueueListener = object : Player.Listener {
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                incomingQueueEdited = true
+                lastQueueEditAtMs = SystemClock.elapsedRealtime()
+            }
+        }
+    }
 
     private lateinit var playerA: ExoPlayer
     private var playerB: ExoPlayer? = null
@@ -609,6 +636,7 @@ class DualPlayerEngine @Inject constructor(
 
     /** What TransitionController asked for; the effective flag also honours the sleep-timer hold. */
     private var transitionPauseAtEnd = false
+    private val endHold = CrossfadeEndHold()
     private var lastSleepingForOffload = false
 
     @Volatile
@@ -726,7 +754,6 @@ class DualPlayerEngine @Inject constructor(
         val volume: Float,
         val pauseAtEndOfMediaItems: Boolean,
         val playbackParameters: PlaybackParameters,
-        val queueWindow: PlayerRebuildQueueWindow,
         val promotedPresentedAuxiliary: Boolean
     )
 
@@ -787,6 +814,7 @@ class DualPlayerEngine @Inject constructor(
     private var lastSeekAtMs: Long = 0L
     private var lastTransitionFinishedAtMs: Long = 0L
     private var lastMediaItemTransitionAtMs: Long = 0L
+    private var lastQueueEditAtMs: Long = 0L
 
     /**
      * Set by MusicService once ReplayGain for the incoming track is known.
@@ -804,6 +832,7 @@ class DualPlayerEngine @Inject constructor(
             AudioManager.AUDIOFOCUS_LOSS -> {
                 Timber.tag("TransitionDebug").d("AudioFocus LOSS. Pausing.")
                 isFocusLossPause = false
+                endHold.clear()
                 playerA.playWhenReady = false
                 playerB?.playWhenReady = false
                 abandonAudioFocus()
@@ -812,12 +841,14 @@ class DualPlayerEngine @Inject constructor(
                 Timber.tag("TransitionDebug").d("AudioFocus LOSS_TRANSIENT. Pausing.")
                 val auxiliaryPlayer = playerB
                 isFocusLossPause = shouldResumeAfterTransientAudioFocusLoss(
-                    masterPlayWhenReady = playerA.playWhenReady,
+                    // Held at its end for a crossfade, the master still counts as playing.
+                    masterPlayWhenReady = playerA.playWhenReady || endHold.isHeld,
                     masterIsPlaying = playerA.isPlaying,
                     transitionRunning = transitionRunning,
                     auxiliaryPlayWhenReady = auxiliaryPlayer?.playWhenReady == true,
                     auxiliaryIsPlaying = auxiliaryPlayer?.isPlaying == true
                 )
+                endHold.clear()
                 playerA.playWhenReady = false
                 auxiliaryPlayer?.playWhenReady = false
             }
@@ -834,6 +865,11 @@ class DualPlayerEngine @Inject constructor(
 
     private val masterPlayerListener = object : Player.Listener, AnalyticsListener, ExoPlayer.AudioOffloadListener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            endHold.onPlayWhenReadyChanged(
+                playWhenReady,
+                reason,
+                sleepTimerPausesAtEnd = _sleepTimerHold.value.pauseAtEndOfCurrentItem
+            )
             if (playWhenReady) {
                 lastPlayWhenReadyAtMs = SystemClock.elapsedRealtime()
                 requestAudioFocus()
@@ -848,6 +884,9 @@ class DualPlayerEngine @Inject constructor(
                 ) {
                     onPausedAtEndOfItemListeners.toList().forEach { it() }
                 }
+                // The crossfade was called off while this pause was still on its way from the
+                // playback thread, so nothing else is going to resume it.
+                if (!transitionPauseAtEnd && !transitionRunning) resumeIfHeldAtEnd()
             }
         }
 
@@ -939,14 +978,9 @@ class DualPlayerEngine @Inject constructor(
         }
 
         override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-            if (transitionRunning) return
-            // While the master timeline is only a crossfade window over the real queue,
-            // rebuilding the snapshot from it would silently truncate the queue to
-            // MAX_AUXILIARY_TIMELINE_ITEMS. restoreFullMasterTimelineIfWindowed() clears
-            // the flag as soon as the full timeline is back, so this is a short window.
-            if (activePlayerUsesWindowedQueue) return
-            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED || queueSnapshot.isEmpty()) {
-                refreshQueueSnapshotFromMaster(windowStartIndex = 0, usesWindowedQueue = false)
+            if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
+                lastQueueEditAtMs = SystemClock.elapsedRealtime()
+                refreshQueueSnapshotFromMaster()
             }
         }
 
@@ -963,6 +997,8 @@ class DualPlayerEngine @Inject constructor(
                         timeSinceTransitionMs < POST_TRANSITION_OFFLOAD_GUARD_MS
                     val isPostMediaItemTransition = lastMediaItemTransitionAtMs > 0L &&
                         timeSinceMediaItemTransitionMs < 2_000L
+                    val isPostQueueEditBuffering = lastQueueEditAtMs > 0L &&
+                        now - lastQueueEditAtMs < POST_QUEUE_EDIT_OFFLOAD_GUARD_MS
                     if (shouldDisableAudioOffloadOnEarlyBuffering(
                             audioOffloadEnabled = audioOffloadEnabledForCurrentMode,
                             transitionRunning = transitionRunning,
@@ -970,7 +1006,8 @@ class DualPlayerEngine @Inject constructor(
                             timeSincePlayingMs = timeSincePlayingMs,
                             isPostSeekBuffering = isPostSeekBuffering,
                             isPostTransitionBuffering = isPostTransitionBuffering,
-                            isPostMediaItemTransition = isPostMediaItemTransition
+                            isPostMediaItemTransition = isPostMediaItemTransition,
+                            isPostQueueEditBuffering = isPostQueueEditBuffering
                         )
                     ) {
                         disableAudioOffloadForSession(
@@ -1062,26 +1099,6 @@ class DualPlayerEngine @Inject constructor(
 
     fun isTransitionRunning(): Boolean = transitionRunning
 
-    fun isUsingWindowedQueue(): Boolean = activePlayerUsesWindowedQueue
-
-    fun getFullQueue(): List<MediaItem> = ensureQueueSnapshot()
-
-    fun getCurrentAbsoluteIndex(): Int {
-        if (!::playerA.isInitialized) return 0
-        val mediaItem = playerA.currentMediaItem ?: return playerA.currentMediaItemIndex.coerceAtLeast(0)
-        val snapshot = ensureQueueSnapshot()
-        val index = resolveCurrentAbsoluteIndex(mediaItem, snapshot)
-        return if (index == C.INDEX_UNSET) {
-            if (activePlayerUsesWindowedQueue) {
-                (activeWindowStartIndex + playerA.currentMediaItemIndex).coerceIn(0, (snapshot.size - 1).coerceAtLeast(0))
-            } else {
-                playerA.currentMediaItemIndex.coerceAtLeast(0)
-            }
-        } else {
-            index
-        }
-    }
-
     fun triggerAdjacentPreResolution() {
         if (!::playerA.isInitialized) return
         preResolutionJob?.cancel()
@@ -1163,9 +1180,8 @@ class DualPlayerEngine @Inject constructor(
         _activeAudioSessionId.value = playerA.audioSessionId
         isReleased = false
         queueSnapshot = emptyList()
-        activeWindowStartIndex = 0
-        activePlayerUsesWindowedQueue = false
-        resetPreparedWindowState()
+        preparedWindowStartIndex = 0
+        endHold.clear()
     }
 
     private fun requestAudioFocus() {
@@ -1364,6 +1380,7 @@ class DualPlayerEngine @Inject constructor(
         val playbackParameters = pendingTimeStretch ?: state.playbackParameters
         pendingTimeStretch = null
         outputModeJob?.cancel()
+        endHold.clear()
         cancelTransitionForPlayerRebuild()
         cancelAudioOffloadFallback()
 
@@ -1383,20 +1400,14 @@ class DualPlayerEngine @Inject constructor(
         playerA.playbackParameters = playbackParameters
 
         if (state.mediaItems.isNotEmpty()) {
-            activeWindowStartIndex = state.queueWindow.startIndex
-            activePlayerUsesWindowedQueue = state.queueWindow.usesWindowedQueue
             playerA.setMediaItems(state.mediaItems, state.currentIndex, state.positionMs)
-            restoreFullMasterTimelineIfWindowed()
             playerA.repeatMode = state.repeatMode
             playerA.shuffleModeEnabled = state.shuffleModeEnabled
             playerA.prepare()
             playerA.playWhenReady = state.playWhenReady
             applyWakeModeForCurrentItem()
-        } else {
-            activeWindowStartIndex = 0
-            activePlayerUsesWindowedQueue = false
         }
-        resetPreparedWindowState()
+        preparedWindowStartIndex = 0
 
         _activeAudioSessionId.value = playerA.audioSessionId
         onPlayerSwappedListeners.forEach { it(playerA) }
@@ -1416,13 +1427,7 @@ class DualPlayerEngine @Inject constructor(
             auxiliaryMediaItemCount = auxiliaryPlayer?.mediaItemCount ?: 0
         )
         val sourcePlayer = if (useAuxiliaryPlayer) auxiliaryPlayer!! else playerA
-        val queueWindow = selectPlayerRebuildQueueWindow(
-            useAuxiliaryPlayer = useAuxiliaryPlayer,
-            activeWindowStartIndex = activeWindowStartIndex,
-            activePlayerUsesWindowedQueue = activePlayerUsesWindowedQueue,
-            preparedWindowStartIndex = preparedWindowStartIndex,
-            preparedPlayerUsesWindowedQueue = preparedPlayerUsesWindowedQueue
-        )
+        val heldAtEnd = !useAuxiliaryPlayer && endHold.isHeld
         val mediaItemCount = sourcePlayer.mediaItemCount
         val mediaItems = ArrayList<MediaItem>(mediaItemCount)
         for (i in 0 until mediaItemCount) mediaItems.add(sourcePlayer.getMediaItemAt(i))
@@ -1446,17 +1451,16 @@ class DualPlayerEngine @Inject constructor(
             mediaItems = mediaItems,
             currentIndex = currentIndex,
             positionMs = positionMs,
-            playWhenReady = sourcePlayer.playWhenReady,
+            playWhenReady = sourcePlayer.playWhenReady || heldAtEnd,
             repeatMode = sourcePlayer.repeatMode,
             shuffleModeEnabled = sourcePlayer.shuffleModeEnabled,
             volume = stableVolume,
-            pauseAtEndOfMediaItems = if (transitionWasRunning) {
+            pauseAtEndOfMediaItems = if (transitionWasRunning || heldAtEnd) {
                 false
             } else {
                 sourcePlayer.pauseAtEndOfMediaItems
             },
             playbackParameters = sourcePlayer.playbackParameters,
-            queueWindow = queueWindow,
             promotedPresentedAuxiliary = useAuxiliaryPlayer
         )
     }
@@ -1465,7 +1469,7 @@ class DualPlayerEngine @Inject constructor(
         if (!transitionRunning && transitionJob == null) return
 
         invalidateActiveTransition()
-        resetPreparedWindowState()
+        preparedWindowStartIndex = 0
         incomingTrackReplayGainVolume = null
         if (::playerA.isInitialized) {
             restoreVolumeBeforeTransition()
@@ -1480,6 +1484,17 @@ class DualPlayerEngine @Inject constructor(
         transitionJob = null
         transitionRunning = false
         auxiliaryPlayerPresented = false
+        stopTrackingIncomingQueue()
+    }
+
+    private fun trackIncomingQueue(incomingPlayer: ExoPlayer) {
+        incomingQueueEdited = false
+        incomingPlayer.addListener(incomingQueueListener)
+    }
+
+    private fun stopTrackingIncomingQueue() {
+        playerB?.removeListener(incomingQueueListener)
+        incomingQueueEdited = false
     }
 
     /**
@@ -1850,9 +1865,22 @@ class DualPlayerEngine @Inject constructor(
         }
     }
 
+    /**
+     * Arms or releases the pause at the end of the current song that a crossfade needs. Released
+     * while the song is already held there, playback goes on: the crossfade is not coming.
+     */
     fun setPauseAtEndOfMediaItems(shouldPause: Boolean) {
         transitionPauseAtEnd = shouldPause
         applyPauseAtEndOfMediaItems()
+        if (!shouldPause) resumeIfHeldAtEnd()
+    }
+
+    private fun resumeIfHeldAtEnd() {
+        if (!endHold.release(_sleepTimerHold.value.pauseAtEndOfCurrentItem)) return
+        Timber.tag("TransitionDebug").d("No crossfade after all; resuming the song held at its end.")
+        playerA.play()
+        // Held on the last song, the queue ended while paused, which circular playback ignored.
+        if (playerA.playbackState == Player.STATE_ENDED) scope.launch { restartEndedQueue() }
     }
 
     private fun applyPauseAtEndOfMediaItems() {
@@ -1954,8 +1982,7 @@ class DualPlayerEngine @Inject constructor(
         playWhenReady = playerA.playWhenReady,
         mediaItemCount = playerA.mediaItemCount,
         sleepTimerPausesAtEnd = _sleepTimerHold.value.pauseAtEndOfCurrentItem,
-        transitionRunning = transitionRunning,
-        usesWindowedQueue = activePlayerUsesWindowedQueue
+        transitionRunning = transitionRunning
     )
 
     /** Starts the queue over from its first song, the way repeat all continues past the end. */
@@ -2109,10 +2136,9 @@ class DualPlayerEngine @Inject constructor(
                     windowItems.add(if (i == targetIndex) resolvedItem else item)
                 }
                 preparedWindowStartIndex = start
-                preparedPlayerUsesWindowedQueue = count > MAX_AUXILIARY_TIMELINE_ITEMS
                 auxiliaryPlayer.setMediaItems(windowItems, targetIndex - start, startPositionMs)
             } else {
-                resetPreparedWindowState()
+                preparedWindowStartIndex = 0
                 auxiliaryPlayer.setMediaItem(resolvedItem)
                 auxiliaryPlayer.seekTo(startPositionMs)
             }
@@ -2121,15 +2147,28 @@ class DualPlayerEngine @Inject constructor(
             auxiliaryPlayer.volume = 0f
             auxiliaryPlayer.pause()
         } catch (e: Exception) {
-            resetPreparedWindowState()
+            preparedWindowStartIndex = 0
             Timber.tag("TransitionDebug").e(e, "Failed to prepare next player")
         }
     }
 
-    fun cancelNext() {
+    /**
+     * Drops the prepared or running crossfade and goes back to the outgoing player, or finishes
+     * the crossfade at once when the incoming player's queue was edited since it was presented:
+     * only that player holds the edit.
+     *
+     * [keepPauseAtEnd] leaves the pause at the end of the song armed for a caller that prepares
+     * the crossfade again right away. Clearing it for that gap lets ExoPlayer read into the next
+     * song, and arming it again then flushes the audio.
+     */
+    fun cancelNext(keepPauseAtEnd: Boolean = false) {
+        if (auxiliaryPlayerPresented && incomingQueueEdited) {
+            finishTransitionNow()
+            return
+        }
         val shouldPublishMasterPlayer = auxiliaryPlayerPresented
         invalidateActiveTransition()
-        resetPreparedWindowState()
+        preparedWindowStartIndex = 0
         playerB?.takeIf { it.mediaItemCount > 0 }?.let { auxiliaryPlayer ->
             try {
                 auxiliaryPlayer.stop()
@@ -2143,7 +2182,21 @@ class DualPlayerEngine @Inject constructor(
             }
         }
         incomingTrackReplayGainVolume = null
-        setPauseAtEndOfMediaItems(false)
+        if (!keepPauseAtEnd) setPauseAtEndOfMediaItems(false)
+    }
+
+    /** Ends the running crossfade with the presented incoming player as the master. */
+    private fun finishTransitionNow() {
+        val incomingPlayer = playerB ?: return
+        Timber.tag("TransitionDebug").d("Finishing the crossfade early to keep the edited queue.")
+        promoteIncomingPlayer(outgoingPlayer = playerA, incomingPlayer = incomingPlayer)
+        invalidateActiveTransition()
+        notifyTransitionFinished()
+    }
+
+    private fun notifyTransitionFinished() {
+        lastTransitionFinishedAtMs = SystemClock.elapsedRealtime()
+        onTransitionFinishedListeners.forEach { it() }
     }
 
     /**
@@ -2156,7 +2209,8 @@ class DualPlayerEngine @Inject constructor(
      * transition starts both players and undoes the pause entirely. Cancelling reverts
      * to the outgoing track, as [cancelNext] does for queue edits: the incoming player
      * is stopped and cleared, the master volume is restored, and the master timeline is
-     * untouched, so resuming plays the outgoing tail and then advances normally.
+     * untouched, so resuming plays the outgoing tail and then advances normally. Once the
+     * incoming player's queue was edited, it is kept instead and the crossfade ends there.
      *
      * When the incoming player was presented, the master is paused before cancelling so
      * the session republishes it already paused instead of briefly playing; no pause
@@ -2165,8 +2219,11 @@ class DualPlayerEngine @Inject constructor(
      * left to silence it.
      */
     fun cancelTransitionOnPauseOrStop() {
-        when (transitionPauseCancelAction(transitionRunning, auxiliaryPlayerPresented)) {
+        // From here on the pause is the user's, so nothing may resume it.
+        endHold.clear()
+        when (transitionPauseCancelAction(transitionRunning, auxiliaryPlayerPresented, incomingQueueEdited)) {
             TransitionPauseCancelAction.NONE -> return
+            TransitionPauseCancelAction.PAUSE_INCOMING_AND_FINISH_TRANSITION -> playerB?.pause()
             TransitionPauseCancelAction.PAUSE_MASTER_AND_CANCEL_TRANSITION -> {
                 if (::playerA.isInitialized) playerA.pause()
             }
@@ -2209,8 +2266,8 @@ class DualPlayerEngine @Inject constructor(
                     transitionJob = null
                     transitionRunning = false
                     auxiliaryPlayerPresented = false
-                    lastTransitionFinishedAtMs = SystemClock.elapsedRealtime()
-                    onTransitionFinishedListeners.forEach { it() }
+                    stopTrackingIncomingQueue()
+                    notifyTransitionFinished()
                 }
             }
         }
@@ -2232,9 +2289,24 @@ class DualPlayerEngine @Inject constructor(
             return
         }
 
+        // The MediaSession shows the incoming player from here on, and its timeline *is* the
+        // queue every edit acts on. It must hold the whole queue before that, never the window.
+        val queue = ensureQueueSnapshot()
+        if (!QueueWindowPolicy.spliceFullQueue(auxiliaryPlayer, preparedWindowStartIndex, queue)) {
+            Timber.tag("DualPlayerEngine").w(
+                "Skipping the crossfade: %d items prepared at %d are not a slice of the queue of %d",
+                auxiliaryPlayer.mediaItemCount, preparedWindowStartIndex, queue.size
+            )
+            restoreVolumeBeforeTransition()
+            setPauseAtEndOfMediaItems(false)
+            return
+        }
+        preparedWindowStartIndex = 0
+
         val outgoingStartVolume = (volumeBeforeTransition ?: playerA.volume).coerceIn(0f, 1f)
         auxiliaryPlayer.volume = 0f
-        if (!playerA.isPlaying && playerA.playbackState == Player.STATE_READY) playerA.play()
+        // Playing on from the end of its song would start the next one on this player too.
+        if (!endHold.isHeld && !playerA.isPlaying && playerA.playbackState == Player.STATE_READY) playerA.play()
         auxiliaryPlayer.playWhenReady = true
         auxiliaryPlayer.play()
 
@@ -2245,6 +2317,7 @@ class DualPlayerEngine @Inject constructor(
         incomingPlayer.shuffleModeEnabled = outgoingPlayer.shuffleModeEnabled
         outgoingPlayer.pauseAtEndOfMediaItems = true
         incomingPlayer.pauseAtEndOfMediaItems = false
+        trackIncomingQueue(incomingPlayer)
         auxiliaryPlayerPresented = true
         onTransitionDisplayPlayerListeners.forEach { it(incomingPlayer) }
 
@@ -2265,6 +2338,13 @@ class DualPlayerEngine @Inject constructor(
             delay(stepMs)
         }
 
+        promoteIncomingPlayer(outgoingPlayer, incomingPlayer)
+    }
+
+    /** Makes the presented [incomingPlayer] the master and stops [outgoingPlayer]. */
+    private fun promoteIncomingPlayer(outgoingPlayer: ExoPlayer, incomingPlayer: ExoPlayer) {
+        stopTrackingIncomingQueue()
+        endHold.clear()
         outgoingPlayer.volume = 0f
         incomingPlayer.volume = incomingTrackReplayGainVolume ?: 1f
         incomingTrackReplayGainVolume = null
@@ -2275,10 +2355,7 @@ class DualPlayerEngine @Inject constructor(
         playerA = incomingPlayer
         playerB = outgoingPlayer
         auxiliaryOutputMode = builtOutputMode.also { builtOutputMode = auxiliaryOutputMode }
-        activeWindowStartIndex = preparedWindowStartIndex
-        activePlayerUsesWindowedQueue = preparedPlayerUsesWindowedQueue
         auxiliaryPlayerPresented = false
-        resetPreparedWindowState()
 
         playerA.pauseAtEndOfMediaItems = false
         playerB?.pauseAtEndOfMediaItems = false
@@ -2286,10 +2363,8 @@ class DualPlayerEngine @Inject constructor(
         // The promoted player may predate a float/16-bit switch that happened meanwhile.
         scheduleOutputModeRebuild()
 
-        // Splice the rest of the queue back in *before* the new master is published, so
-        // the MediaSession, the queue sheet and the persisted snapshot never observe the
-        // truncated crossfade window.
-        restoreFullMasterTimelineIfWindowed()
+        // Edits made during the crossfade reached only this player.
+        refreshQueueSnapshotFromMaster()
 
         if (playerA.playWhenReady) requestAudioFocus()
 
@@ -2304,49 +2379,24 @@ class DualPlayerEngine @Inject constructor(
     }
 
     private fun ensureQueueSnapshot(): List<MediaItem> {
-        if (queueSnapshot.isEmpty() ||
-            (!activePlayerUsesWindowedQueue && queueSnapshot.size != playerA.mediaItemCount)
-        ) {
-            refreshQueueSnapshotFromMaster(windowStartIndex = 0, usesWindowedQueue = false)
-        }
+        if (queueSnapshot.size != playerA.mediaItemCount) refreshQueueSnapshotFromMaster()
         return queueSnapshot
     }
 
-    private fun refreshQueueSnapshotFromMaster(windowStartIndex: Int, usesWindowedQueue: Boolean) {
-        if (!::playerA.isInitialized) return
-
+    private fun refreshQueueSnapshotFromMaster() {
         val count = playerA.mediaItemCount
-        if (count <= 0) {
-            queueSnapshot = emptyList()
-            activeWindowStartIndex = 0
-            activePlayerUsesWindowedQueue = false
-            return
-        }
-
         val items = ArrayList<MediaItem>(count)
         for (i in 0 until count) {
             items.add(playerA.getMediaItemAt(i))
         }
-
         queueSnapshot = items
-        activeWindowStartIndex = windowStartIndex
-        activePlayerUsesWindowedQueue = usesWindowedQueue
     }
 
     private fun resolveCurrentAbsoluteIndex(mediaItem: MediaItem, snapshot: List<MediaItem>): Int {
         if (snapshot.isEmpty()) return C.INDEX_UNSET
 
         val playerIndex = playerA.currentMediaItemIndex
-        if (activePlayerUsesWindowedQueue) {
-            val absoluteIndex = activeWindowStartIndex + playerIndex
-            if (absoluteIndex in snapshot.indices &&
-                snapshot[absoluteIndex].mediaId == mediaItem.mediaId
-            ) {
-                return absoluteIndex
-            }
-        } else if (playerIndex in snapshot.indices &&
-            snapshot[playerIndex].mediaId == mediaItem.mediaId
-        ) {
+        if (playerIndex in snapshot.indices && snapshot[playerIndex].mediaId == mediaItem.mediaId) {
             return playerIndex
         }
 
@@ -2366,72 +2416,6 @@ class DualPlayerEngine @Inject constructor(
             }
         }
         return fallback
-    }
-
-    /**
-     * Puts the whole queue back on the master player after a crossfade swap or a player
-     * rebuild that promoted the windowed auxiliary player.
-     *
-     * [prepareNext] only gives the auxiliary player a [MAX_AUXILIARY_TIMELINE_ITEMS]-wide
-     * window around the incoming track, so preparing a crossfade stays cheap on huge queues.
-     * Once that player becomes the master, its timeline *is* the app's queue: the
-     * MediaSession, the queue sheet, every absolute-index queue edit and the persisted
-     * snapshot all read it. Leaving it windowed truncated large queues to the window.
-     *
-     * The tail is appended before the head so the append indices stay valid; prepending
-     * afterwards shifts the current index, which Media3 handles without interrupting playback.
-     */
-    private fun restoreFullMasterTimelineIfWindowed() {
-        if (!activePlayerUsesWindowedQueue) return
-        if (!::playerA.isInitialized) return
-
-        val snapshot = queueSnapshot
-        val windowStart = activeWindowStartIndex
-        val windowLength = playerA.mediaItemCount
-
-        val plan = QueueWindowPolicy.restorePlan(windowStart, windowLength, snapshot.size)
-        // If the snapshot no longer describes the queue this window was cut from we cannot
-        // splice safely; fall back to trusting the player timeline rather than corrupting it.
-        if (plan == null || !windowMatchesSnapshot(windowStart, windowStart + windowLength, snapshot)) {
-            Timber.tag("DualPlayerEngine").w(
-                "Cannot restore full timeline: window [%d,%d) does not match snapshot of %d",
-                windowStart, windowStart + windowLength, snapshot.size
-            )
-            refreshQueueSnapshotFromMaster(windowStartIndex = 0, usesWindowedQueue = false)
-            return
-        }
-
-        try {
-            plan.tail?.let { playerA.addMediaItems(ArrayList(snapshot.subList(it.first, it.last + 1))) }
-            plan.head?.let { playerA.addMediaItems(0, ArrayList(snapshot.subList(it.first, it.last + 1))) }
-        } catch (e: Exception) {
-            Timber.tag("DualPlayerEngine").e(e, "Failed to restore full master timeline")
-            refreshQueueSnapshotFromMaster(windowStartIndex = 0, usesWindowedQueue = false)
-            return
-        }
-
-        refreshQueueSnapshotFromMaster(windowStartIndex = 0, usesWindowedQueue = false)
-    }
-
-    /**
-     * Cheap sanity check that the master's windowed timeline is still the slice of
-     * [snapshot] it was cut from. Anything that edited the queue while the window was in
-     * place invalidates the offsets, and splicing against it would duplicate or drop tracks.
-     */
-    private fun windowMatchesSnapshot(
-        windowStart: Int,
-        windowEnd: Int,
-        snapshot: List<MediaItem>
-    ): Boolean {
-        if (windowEnd <= windowStart) return false
-        val lastPlayerIndex = windowEnd - windowStart - 1
-        return playerA.getMediaItemAt(0).mediaId == snapshot[windowStart].mediaId &&
-            playerA.getMediaItemAt(lastPlayerIndex).mediaId == snapshot[windowEnd - 1].mediaId
-    }
-
-    private fun resetPreparedWindowState() {
-        preparedWindowStartIndex = 0
-        preparedPlayerUsesWindowedQueue = false
     }
 
     private suspend fun awaitPlayerReady(player: ExoPlayer, timeoutMs: Long): Boolean {

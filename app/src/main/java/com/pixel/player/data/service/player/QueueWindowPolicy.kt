@@ -1,14 +1,18 @@
 package com.pixel.player.data.service.player
 
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+
 /**
  * Arithmetic behind the crossfade queue window.
  *
  * [DualPlayerEngine] prepares the incoming crossfade player with only a slice of the queue
- * so preparing a transition stays cheap on very large queues. That slice becomes the master
- * timeline once the players swap, and the master timeline *is* the app's queue — the
- * MediaSession, the queue sheet, absolute-index queue edits and the snapshot persisted for
- * process death all read it. It therefore has to be spliced back to the full queue right
- * after the swap, or the queue silently shrinks to the window and the truncation is saved.
+ * so preparing a transition stays cheap on very large queues. The MediaSession presents that
+ * player as soon as the fade starts, and the presented timeline *is* the app's queue — the
+ * queue sheet, absolute-index queue edits and the snapshot persisted for process death all
+ * read it. The slice therefore has to be completed to the full queue before the player is
+ * presented: an edit applied to the slice leaves nothing to splice the rest back onto, and the
+ * queue silently shrinks to the window for good.
  *
  * Kept separate from the engine (like [AudioDecoderPolicy]) so the index maths is unit
  * testable without an ExoPlayer.
@@ -62,5 +66,27 @@ internal object QueueWindowPolicy {
             tail = if (windowEnd < queueSize) windowEnd until queueSize else null,
             head = if (windowStart > 0) 0 until windowStart else null
         )
+    }
+
+    /**
+     * Completes [player], which holds the slice of [queue] starting at [windowStart], to the
+     * whole [queue] around its current item. Returns false, leaving [player] as it is, when what
+     * it holds is not that slice: splicing against wrong offsets would duplicate or drop tracks.
+     *
+     * The tail is appended before the head so the append indices stay valid; prepending
+     * afterwards shifts the current index, which Media3 handles without interrupting playback.
+     */
+    fun spliceFullQueue(player: Player, windowStart: Int, queue: List<MediaItem>): Boolean {
+        val windowLength = player.mediaItemCount
+        if (windowLength == 0) return false
+        val plan = restorePlan(windowStart, windowLength, queue.size) ?: return false
+        if (player.getMediaItemAt(0).mediaId != queue[windowStart].mediaId ||
+            player.getMediaItemAt(windowLength - 1).mediaId != queue[windowStart + windowLength - 1].mediaId
+        ) {
+            return false
+        }
+        plan.tail?.let { player.addMediaItems(windowLength, queue.subList(it.first, it.last + 1)) }
+        plan.head?.let { player.addMediaItems(0, queue.subList(it.first, it.last + 1)) }
+        return true
     }
 }

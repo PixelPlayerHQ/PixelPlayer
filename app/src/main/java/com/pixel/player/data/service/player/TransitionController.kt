@@ -38,6 +38,18 @@ private data class TransitionSettingsSnapshot(
 )
 
 /**
+ * Whether a crossfade dropped by a queue edit can still be prepared again before the song ends:
+ * scheduling waits a moment and the next song then loads from scratch. An unknown duration
+ * leaves the time.
+ */
+internal fun hasTimeToRescheduleTransition(durationMs: Long, positionMs: Long, speed: Float): Boolean {
+    if (durationMs == C.TIME_UNSET || durationMs <= 0L) return true
+    return (durationMs - positionMs) / speed.coerceAtLeast(0.1f) >= MIN_RESCHEDULE_TIME_MS
+}
+
+private const val MIN_RESCHEDULE_TIME_MS = 2_000L
+
+/**
  * Orchestrates song transitions by observing the player state and
  * commanding the DualPlayerEngine.
  */
@@ -54,6 +66,13 @@ class TransitionController @Inject constructor(
     private var transitionSchedulerJob: Job? = null
     private var currentObservedPlayer: Player? = null
     private var needsDurationReschedule = false
+
+    /** Player and song [transitionSchedulerJob] was started for. */
+    private var scheduledPlayer: Player? = null
+    private var scheduledMediaId: String? = null
+
+    /** Counts schedules, so a cancelled one cannot release the pause its successor relies on. */
+    private var scheduleGeneration = 0L
 
     private val swapListener: (Player) -> Unit = { newPlayer ->
         Timber.tag("TransitionDebug").d("Controller detected player swap. Moving listener.")
@@ -102,11 +121,16 @@ class TransitionController @Inject constructor(
                 if (!isPlaying) {
                     if (!engine.isTransitionRunning()) {
                         transitionSchedulerJob?.cancel()
+                        // Also ends the hold of a song that reached its end before the crossfade
+                        // could start; the job may not have got far enough to release it.
+                        engine.setPauseAtEndOfMediaItems(shouldPause = false)
                     }
                     return
                 }
                 val job = transitionSchedulerJob
-                if (job == null || !job.isActive || needsDurationReschedule) {
+                if (job == null || !job.isActive || needsDurationReschedule ||
+                    scheduledPlayer !== engine.masterPlayer
+                ) {
                     needsDurationReschedule = false
                     Timber.tag("TransitionDebug").d("Playback resumed. Checking if transition needs scheduling.")
                     engine.masterPlayer.currentMediaItem?.let { scheduleTransitionFor(it) }
@@ -149,9 +173,23 @@ class TransitionController @Inject constructor(
                 if (reason == Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED) {
                     Timber.tag("TransitionDebug").d("Timeline changed (reason=%d). Cancelling pending transition.", reason)
                     transitionSchedulerJob?.cancel()
-                    engine.cancelNext()
 
-                    engine.masterPlayer.currentMediaItem?.let { scheduleTransitionFor(it) }
+                    val player = engine.masterPlayer
+                    val currentItem = player.currentMediaItem
+                    val sameSong = currentItem != null &&
+                        scheduledPlayer === player &&
+                        scheduledMediaId == currentItem.mediaId
+                    val hasTime = hasTimeToRescheduleTransition(
+                        durationMs = player.duration,
+                        positionMs = player.currentPosition,
+                        speed = player.playbackParameters.speed
+                    )
+                    engine.cancelNext(keepPauseAtEnd = sameSong && hasTime)
+                    if (sameSong && !hasTime) {
+                        Timber.tag("TransitionDebug").d("Too close to the end to crossfade after the queue edit.")
+                        return
+                    }
+                    currentItem?.let { scheduleTransitionFor(it, keepPauseAtEnd = sameSong) }
                 } else if (needsDurationReschedule) {
                     val duration = engine.masterPlayer.duration
                     if (duration != C.TIME_UNSET && duration > 0) {
@@ -188,10 +226,15 @@ class TransitionController @Inject constructor(
         }
     }
 
-    private fun scheduleTransitionFor(currentMediaItem: MediaItem) {
+    /** [keepPauseAtEnd]: see [DualPlayerEngine.cancelNext]. */
+    private fun scheduleTransitionFor(currentMediaItem: MediaItem, keepPauseAtEnd: Boolean = false) {
         transitionSchedulerJob?.cancel()
         needsDurationReschedule = false
-        engine.setPauseAtEndOfMediaItems(shouldPause = false)
+        scheduledPlayer = engine.masterPlayer
+        scheduledMediaId = currentMediaItem.mediaId
+        scheduleGeneration += 1
+        val generation = scheduleGeneration
+        if (!keepPauseAtEnd) engine.setPauseAtEndOfMediaItems(shouldPause = false)
 
         if (engine.isCrossfadeSuppressed()) {
             Timber.tag("TransitionDebug").d("Sleep timer or A-B loop holds the track. No transition.")
@@ -461,7 +504,7 @@ class TransitionController @Inject constructor(
                     // Always release pauseAtEndOfMediaItems unless a transition actually took
                     // ownership of the outgoing player. Without this, cancelling on pause,
                     // buffering, or settings change left ExoPlayer stuck paused at track end.
-                    if (!transitionFired && !engine.isTransitionRunning()) {
+                    if (!transitionFired && !engine.isTransitionRunning() && generation == scheduleGeneration) {
                         engine.setPauseAtEndOfMediaItems(shouldPause = false)
                     }
                 }
@@ -479,6 +522,7 @@ class TransitionController @Inject constructor(
         transitionListener?.let { currentObservedPlayer?.removeListener(it) }
         transitionListener = null
         currentObservedPlayer = null
+        scheduledPlayer = null
         scope.cancel()
     }
 

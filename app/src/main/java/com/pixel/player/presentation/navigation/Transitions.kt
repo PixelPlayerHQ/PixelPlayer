@@ -24,6 +24,9 @@ internal const val SCREEN_OPEN_DURATION = 280
 /** Back commit: the expressive springs need room to settle, and a quick release must not feel clipped. */
 internal const val SCREEN_BACK_DURATION = 520
 
+/** Share of the back transition the finger can seek; the rest is always left for the commit. */
+internal const val BACK_GESTURE_SHARE = .4f
+
 internal val LocalScreenMotion = staticCompositionLocalOf<ScreenMotion?> { null }
 
 /**
@@ -35,6 +38,8 @@ internal val LocalScreenMotion = staticCompositionLocalOf<ScreenMotion?> { null 
  */
 internal class ScreenMotion(
     val swipeEdge: BackSwipeEdge = BackSwipeEdge(),
+    /** How much of the transition the back gesture itself seeks; 1 for hosts without [NavHostBackBridge]. */
+    val gestureShare: Float = 1f,
     private val backSwipeDirection: () -> Int = swipeEdge::direction
 ) {
     private var fromId: String? by mutableStateOf(null)

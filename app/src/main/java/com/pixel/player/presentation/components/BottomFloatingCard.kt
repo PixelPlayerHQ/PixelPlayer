@@ -82,6 +82,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.OneShotPreDrawListener
 import androidx.core.view.WindowCompat
+import com.pixel.player.presentation.navigation.BACK_GESTURE_SHARE
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
@@ -336,7 +337,8 @@ fun <Page : Any> BottomFloatingCard(
                         it.collect { event ->
                             if (dismissAllowed.value && !closing) {
                                 swipeFromLeft = event.swipeEdge == 0
-                                if (destination != null) pages.seekTo(event.progress, destination)
+                                // Never to the end: the commit only plays what the finger left over.
+                                if (destination != null) pages.seekTo(event.progress * BACK_GESTURE_SHARE, destination)
                                 else backProgress.snapTo(event.progress)
                             }
                         }

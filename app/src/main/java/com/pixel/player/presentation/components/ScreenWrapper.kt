@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LocalHostDefaultProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
@@ -36,6 +38,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import com.pixel.player.presentation.navigation.LocalScreenHostDefaults
 import com.pixel.player.presentation.navigation.LocalScreenMotion
 import com.pixel.player.presentation.navigation.SCREEN_TRANSITION_DURATION
 import com.pixel.player.presentation.navigation.ScreenMotionRole
@@ -144,6 +147,7 @@ internal fun ScreenSurface(
     ) { state -> if (state == EnterExitState.Visible) 1f else 0f }
 
     val motionRole = screenMotion?.role(myEntry?.id)
+    val gestureShare = screenMotion?.gestureShare ?: 1f
     val isTopEntry = (navController.currentBackStackEntry?.id == myEntry?.id).also { _ -> currentBackStackEntry }
     // A back gesture is committed once the stack pops: the leaving entry, the top until then, stops
     // being the top and the one behind takes its place. A cancelled gesture does neither, so it
@@ -226,7 +230,9 @@ internal fun ScreenSurface(
                             }
                             ScreenMotionRole.Dismiss -> {
                                 val progress = 1f - visibility
-                                val backProgress = if (popCommitted) progressAtRelease else progress
+                                val backProgress = ScreenSurfaceMotion.gestureProgress(
+                                    if (popCommitted) progressAtRelease else progress, gestureShare
+                                )
                                 val commit = if (popCommitted) {
                                     FloatingSurfaceMotion.releaseFraction(progress, progressAtRelease)
                                 } else 0f
@@ -260,12 +266,16 @@ internal fun ScreenSurface(
                             ScreenMotionRole.Return -> if (isReturning) {
                                 // Zooms in from slightly smaller until it fills the display, following
                                 // the finger and then springing the rest of the way once committed.
-                                val zoom = ScreenSurfaceMotion.returnProgress(visibility, progressAtRelease, popCommitted)
+                                val zoom = ScreenSurfaceMotion.returnProgress(
+                                    visibility, progressAtRelease, popCommitted, gestureShare
+                                )
                                 transformOrigin = TransformOrigin(.5f, .5f)
                                 scaleX = ScreenSurfaceMotion.returnScale(zoom)
                                 scaleY = scaleX
                                 // Follows the finger too, more gently, and settles as it fills the display.
-                                val behindProgress = if (popCommitted) progressAtRelease else visibility
+                                val behindProgress = ScreenSurfaceMotion.gestureProgress(
+                                    if (popCommitted) progressAtRelease else visibility, gestureShare
+                                )
                                 val settled = if (popCommitted) ScreenSurfaceMotion.spatial.transform(
                                     FloatingSurfaceMotion.releaseFraction(visibility, progressAtRelease)
                                 ) else 0f
@@ -302,10 +312,20 @@ internal fun ScreenSurface(
                 .background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.TopCenter
         ) {
-            if (contentMaxWidth.isSpecified) {
-                Box(modifier = Modifier.widthIn(max = contentMaxWidth).fillMaxSize()) { content() }
+            // NavHost gets its back events through a bridge; the screen's own handlers belong to
+            // the dispatcher outside it.
+            val hostDefaults = LocalScreenHostDefaults.current
+            val body: @Composable () -> Unit = {
+                if (contentMaxWidth.isSpecified) {
+                    Box(modifier = Modifier.widthIn(max = contentMaxWidth).fillMaxSize()) { content() }
+                } else {
+                    content()
+                }
+            }
+            if (hostDefaults != null) {
+                CompositionLocalProvider(LocalHostDefaultProvider provides hostDefaults, content = body)
             } else {
-                content()
+                body()
             }
         }
 

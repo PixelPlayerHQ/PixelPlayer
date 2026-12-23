@@ -121,11 +121,16 @@ internal object ScreenSurfaceMotion {
         ScreenMotionRole.Recede, ScreenMotionRole.Return, null -> 1f
     }
 
+    /** The finger's own 0..1 progress, from a transition that only gives the gesture its first [share]. */
+    fun gestureProgress(progress: Float, share: Float): Float = (progress / share).coerceIn(0f, 1f)
+
     /** Continues from the sought frame at release to the end, eased by [spatial]. */
-    fun returnProgress(progress: Float, progressAtRelease: Float, committed: Boolean): Float =
-        if (!committed) progress
-        else progressAtRelease + (1f - progressAtRelease) *
+    fun returnProgress(progress: Float, progressAtRelease: Float, committed: Boolean, share: Float = 1f): Float {
+        if (!committed) return gestureProgress(progress, share)
+        val released = gestureProgress(progressAtRelease, share)
+        return released + (1f - released) *
             spatial.transform(FloatingSurfaceMotion.releaseFraction(progress, progressAtRelease))
+    }
 }
 
 /**

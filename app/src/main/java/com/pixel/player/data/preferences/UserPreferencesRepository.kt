@@ -325,6 +325,8 @@ class UserPreferencesRepository(
         val MINI_PLAYER_PROGRESS_STYLE = stringPreferencesKey("mini_player_progress_style")
         val PLAY_PAUSE_SHAPE_STYLE = stringPreferencesKey("play_pause_shape_style")
         val COVER_DOUBLE_TAP_SEEK = booleanPreferencesKey("cover_double_tap_seek")
+        /** Comma-separated [PlayerToolbarButton.storageKey]s in display order. */
+        val PLAYER_TOOLBAR_BUTTONS = stringPreferencesKey("player_toolbar_buttons")
         val AUTOPLAY_ON_SKIP = booleanPreferencesKey("autoplay_on_skip")
         val CIRCULAR_QUEUE_PLAYBACK = booleanPreferencesKey("circular_queue_playback")
         val KEEP_PLAYING_SIMILAR_SONGS = booleanPreferencesKey("keep_playing_similar_songs")
@@ -2534,9 +2536,22 @@ class UserPreferencesRepository(
                 playPauseShapeStyle = PlayPauseShapeStyle.fromStorageKey(
                     preferences[PreferencesKeys.PLAY_PAUSE_SHAPE_STYLE]
                 ),
-                coverDoubleTapSeek = preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] ?: true
+                coverDoubleTapSeek = preferences[PreferencesKeys.COVER_DOUBLE_TAP_SEEK] ?: true,
+                toolbarButtons = PlayerToolbarButton.fromStorageKeys(
+                    preferences[PreferencesKeys.PLAYER_TOOLBAR_BUTTONS].orEmpty().split(',')
+                )
             )
         }.distinctUntilChanged()
+
+    suspend fun setPlayerToolbarButtons(buttons: List<PlayerToolbarButton>) {
+        dataStore.edit { preferences ->
+            preferences[PreferencesKeys.PLAYER_TOOLBAR_BUTTONS] = buttons.joinToString(",") { it.storageKey }
+        }
+    }
+
+    suspend fun resetPlayerToolbarButtons() {
+        dataStore.edit { preferences -> preferences.remove(PreferencesKeys.PLAYER_TOOLBAR_BUTTONS) }
+    }
 
     suspend fun setMiniPlayerProgressStyle(style: MiniPlayerProgressStyle) {
         dataStore.edit { preferences ->

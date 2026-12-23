@@ -118,6 +118,7 @@ import com.pixel.player.presentation.components.LyricsDisplayPrefs
 import com.pixel.player.presentation.components.LyricsLoadingPlaceholder
 import com.pixel.player.presentation.components.LyricsSyncControls
 import com.pixel.player.presentation.components.PlainLyricsLine
+import com.pixel.player.presentation.components.SyncedLineInset
 import com.pixel.player.presentation.components.SyncedLyricsList
 import com.pixel.player.presentation.components.lyricsSheetColors
 import com.pixel.player.presentation.components.rememberModalSheetState
@@ -607,7 +608,7 @@ fun EmbeddedLyricsPane(
                                     SyncedLyricsList(
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .padding(horizontal = 20.dp),
+                                            .padding(horizontal = 22.dp - SyncedLineInset),
                                         contentPadding = PaddingValues(top = 28.dp, bottom = 48.dp),
                                         lines = syncedLines,
                                         listState = syncedListState,
@@ -640,7 +641,6 @@ fun EmbeddedLyricsPane(
                                         useAnimatedLyrics = useAnimatedLyrics,
                                         animatedLyricsBlurEnabled = animatedLyricsBlurEnabled,
                                         animatedLyricsBlurStrength = animatedLyricsBlurStrength,
-                                        immersiveMode = false,
                                         lyricsAlignment = lyricsAlignment,
                                         showTranslation = showLyricsTranslation,
                                         showRomanization = showLyricsRomanization,

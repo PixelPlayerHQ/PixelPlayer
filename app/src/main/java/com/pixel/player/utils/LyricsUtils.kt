@@ -4,10 +4,12 @@ import android.os.Build
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 
 import androidx.compose.material3.MaterialTheme
@@ -17,6 +19,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.withLink
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +33,7 @@ import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathNode
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
@@ -1380,7 +1384,8 @@ fun ProviderText(
  * @param modifier Modifier applied to this layout.
  */
 /**
- * Renders animated musical-note bubbles for an active instrumental break line.
+ * Renders animated musical-note bubbles for an active instrumental break line. The line keeps its
+ * height while it is not current, so the lyrics around it do not jump when the break starts or ends.
  */
 @Composable
 fun BubblesLine(
@@ -1389,7 +1394,16 @@ fun BubblesLine(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    if (!isCurrent) return
+    val visibility = animateFloatAsState(
+        targetValue = if (isCurrent) 1f else 0f,
+        animationSpec = tween(durationMillis = 300),
+        label = "bubbles_visibility"
+    )
+    val isShown by remember { derivedStateOf { visibility.value > 0f } }
+    if (!isCurrent && !isShown) {
+        Spacer(modifier = modifier.size(64.dp, 48.dp))
+        return
+    }
 
     val animatedValueState = if (isPlaying) {
         val transition = rememberInfiniteTransition(label = "bubbles_transition")
@@ -1418,7 +1432,7 @@ fun BubblesLine(
     }
     val reusablePath = remember { Path() }
 
-    Canvas(modifier = modifier.size(64.dp, 48.dp)) {
+    Canvas(modifier = modifier.size(64.dp, 48.dp).graphicsLayer { alpha = visibility.value }) {
         val bubbleCount = 3
         val bubbleColor = color.copy(alpha = 0.7f)
         val animatedValue = animatedValueState.value

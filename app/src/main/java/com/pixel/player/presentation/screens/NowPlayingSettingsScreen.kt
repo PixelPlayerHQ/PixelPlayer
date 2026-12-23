@@ -23,11 +23,16 @@ import androidx.compose.material.icons.outlined.Timelapse
 import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -43,15 +48,23 @@ import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.SeekbarStyle
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.data.preferences.PlayerToolbarButton
 import com.pixel.player.data.preferences.ThemePreference
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.ReorderEntry
+import com.pixel.player.presentation.components.ReorderVisibilityLabels
+import com.pixel.player.presentation.components.ReorderVisibilitySheet
+import com.pixel.player.presentation.components.player.icon
+import com.pixel.player.presentation.components.player.labelRes
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.player.seekbar.SeekbarStyleViewModel
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Everything that shapes the full-screen player, split out of the Appearance page.
@@ -69,6 +82,7 @@ fun NowPlayingSettingsScreen(
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val seekbarStyleViewModel: SeekbarStyleViewModel = hiltViewModel()
     val seekbarStyle by seekbarStyleViewModel.seekbarStyle.collectAsStateWithLifecycle()
+    var showPlayerButtonsSheet by rememberSaveable { mutableStateOf(false) }
 
     val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
@@ -166,6 +180,16 @@ fun NowPlayingSettingsScreen(
                             },
                             modifier = Modifier.settingHighlight("item_now_playing_play_pause_shape", highlightKey)
                         )
+                        SettingsItem(
+                            title = stringResource(R.string.setting_player_buttons_title),
+                            subtitle = stringResource(R.string.setting_player_buttons_desc),
+                            leadingIcon = { Icon(Icons.Rounded.Tune, null, tint = MaterialTheme.colorScheme.secondary) },
+                            trailingIcon = {
+                                Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            },
+                            modifier = Modifier.settingHighlight("item_now_playing_player_buttons", highlightKey),
+                            onClick = { showPlayerButtonsSheet = true }
+                        )
                         ThemeSelectorItem(
                             label = stringResource(R.string.setting_mini_player_progress_title),
                             description = stringResource(R.string.setting_mini_player_progress_desc),
@@ -248,6 +272,43 @@ fun NowPlayingSettingsScreen(
             onBackClick = { navController.popBackStack() }
         )
     }
+
+    if (showPlayerButtonsSheet) {
+        PlayerButtonsSheet(
+            buttons = uiState.nowPlayingControls.toolbarButtons,
+            onSave = settingsViewModel::setPlayerToolbarButtons,
+            onReset = settingsViewModel::resetPlayerToolbarButtons,
+            onDismiss = { showPlayerButtonsSheet = false }
+        )
+    }
+}
+
+@Composable
+private fun PlayerButtonsSheet(
+    buttons: ImmutableList<PlayerToolbarButton>,
+    onSave: (List<PlayerToolbarButton>) -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ReorderVisibilitySheet(
+        visibleKeys = remember(buttons) { buttons.map { it.storageKey }.toImmutableList() },
+        entries = PlayerToolbarButton.entries.map { button ->
+            ReorderEntry(key = button.storageKey, label = stringResource(button.labelRes), icon = button.icon())
+        },
+        labels = ReorderVisibilityLabels(
+            title = stringResource(R.string.setting_player_buttons_title),
+            visibleTitle = stringResource(R.string.player_buttons_visible_title),
+            hiddenTitle = stringResource(R.string.player_buttons_hidden_title),
+            showAction = stringResource(R.string.player_buttons_show_action),
+            hideAction = stringResource(R.string.player_buttons_hide_action),
+            resetTitle = stringResource(R.string.player_buttons_reset_dialog_title),
+            resetBody = stringResource(R.string.player_buttons_reset_dialog_body),
+            saving = stringResource(R.string.player_buttons_saving)
+        ),
+        onSave = { keys -> onSave(PlayerToolbarButton.fromStorageKeys(keys)) },
+        onReset = onReset,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable

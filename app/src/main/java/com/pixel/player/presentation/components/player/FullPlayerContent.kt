@@ -117,10 +117,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.HighQuality
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -142,6 +139,7 @@ import com.pixel.player.data.preferences.CarouselStyle
 import com.pixel.player.data.preferences.FullPlayerLoadingTweaks
 import com.pixel.player.data.preferences.NowPlayingControlsPreferences
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.data.preferences.PlayerToolbarButton
 import com.pixel.player.presentation.components.AlbumCarouselSection
 import com.pixel.player.presentation.components.AutoScrollingTextOnDemand
 import com.pixel.player.presentation.components.LocalMaterialTheme
@@ -160,6 +158,7 @@ import com.pixel.player.utils.ValidatedLyricsImport
 import com.pixel.player.utils.formatDuration
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -681,6 +680,7 @@ fun FullPlayerContent(
             onRepeatToggle = onRepeatToggle,
             onFavoriteToggle = onFavoriteToggle,
             playPauseShapeStyle = nowPlayingControls.playPauseShapeStyle,
+            toolbarButtons = nowPlayingControls.toolbarButtons,
             spinAllowed = allowRealtimeUpdates,
             onLyricsClick = onLyricsClick,
             isLyricsActive = isFoldableTwoPane && foldableRightPane == FoldableRightPane.LYRICS,
@@ -1260,6 +1260,10 @@ private fun FullPlayerAlbumCoverSection(
     }
 }
 
+/** A live station has no queue order, repeat, lyrics or library favorite. */
+private val LiveStationToolbarButtons =
+    persistentListOf(PlayerToolbarButton.SLEEP_TIMER, PlayerToolbarButton.EQUALIZER)
+
 @Composable
 private fun FullPlayerControlsSection(
     loadingTweaks: FullPlayerLoadingTweaks,
@@ -1282,6 +1286,7 @@ private fun FullPlayerControlsSection(
     onRepeatToggle: () -> Unit,
     onFavoriteToggle: () -> Unit,
     playPauseShapeStyle: PlayPauseShapeStyle,
+    toolbarButtons: ImmutableList<PlayerToolbarButton>,
     spinAllowed: Boolean,
     onLyricsClick: () -> Unit,
     isLyricsActive: Boolean,
@@ -1347,75 +1352,79 @@ private fun FullPlayerControlsSection(
             val scheme = LocalMaterialTheme.current
             val repeatMode = repeatModeProvider()
             val isFavorite = isFavoriteProvider()
-            val timerAction = PlayerToolbarAction(
-                icon = rememberVectorPainter(Icons.Rounded.Timer),
-                label = stringResource(R.string.presentation_batch_e_cd_sleep_timer),
-                checked = isTimerActive,
-                checkedContainerColor = scheme.secondaryFixed,
-                checkedContentColor = scheme.onSecondaryFixed,
-                onClick = onTimerClick
-            )
-            val equalizerAction = PlayerToolbarAction(
-                icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
-                label = stringResource(R.string.settings_category_equalizer_title),
-                checked = false,
-                checkedContainerColor = scheme.primary,
-                checkedContentColor = scheme.onPrimary,
-                onClick = onEqualizerClick
-            )
-            // A live station has no queue order, repeat, lyrics or library favorite.
-            val actions = if (isLiveStation) persistentListOf(timerAction, equalizerAction) else persistentListOf(
-                PlayerToolbarAction(
-                    icon = painterResource(R.drawable.rounded_shuffle_24),
-                    label = stringResource(R.string.cd_shuffle),
-                    checked = isShuffleEnabledProvider(),
-                    enabled = !shuffleTransitionInProgress,
-                    checkedContainerColor = scheme.primaryFixed,
-                    checkedContentColor = scheme.onPrimaryFixed,
-                    onClick = onShuffleToggle
-                ),
-                PlayerToolbarAction(
-                    icon = painterResource(
-                        if (repeatMode == Player.REPEAT_MODE_ONE) R.drawable.rounded_repeat_one_24
-                        else R.drawable.rounded_repeat_24
-                    ),
-                    label = stringResource(R.string.cd_repeat),
-                    checked = repeatMode != Player.REPEAT_MODE_OFF,
-                    checkedContainerColor = scheme.secondaryFixed,
-                    checkedContentColor = scheme.onSecondaryFixed,
-                    onClick = onRepeatToggle
-                ),
-                PlayerToolbarAction(
-                    icon = painterResource(
-                        if (isFavorite) R.drawable.round_favorite_24 else R.drawable.rounded_favorite_24
-                    ),
-                    label = stringResource(R.string.cd_favorite),
-                    checked = isFavorite,
-                    checkedContainerColor = scheme.tertiaryFixed,
-                    checkedContentColor = scheme.onTertiaryFixed,
-                    onClick = onFavoriteToggle
-                ),
-                PlayerToolbarAction(
-                    icon = painterResource(R.drawable.rounded_lyrics_24),
-                    label = stringResource(R.string.presentation_batch_g_player_cd_lyrics),
-                    checked = isLyricsActive,
-                    checkedContainerColor = scheme.primary,
-                    checkedContentColor = scheme.onPrimary,
-                    onClick = onLyricsClick
-                ),
-                PlayerToolbarAction(
-                    icon = painterResource(R.drawable.rounded_queue_music_24),
-                    label = stringResource(R.string.presentation_batch_g_player_cd_queue),
-                    checked = isQueueActive,
-                    checkedContainerColor = scheme.primary,
-                    checkedContentColor = scheme.onPrimary,
-                    onClick = onQueueClick
-                ),
-                timerAction,
-                equalizerAction
-            )
+            val toolbarAction: @Composable (PlayerToolbarButton) -> PlayerToolbarAction = { button ->
+                val label = stringResource(button.labelRes)
+                when (button) {
+                    PlayerToolbarButton.SHUFFLE -> PlayerToolbarAction(
+                        icon = button.icon(),
+                        label = label,
+                        checked = isShuffleEnabledProvider(),
+                        enabled = !shuffleTransitionInProgress,
+                        checkedContainerColor = scheme.primaryFixed,
+                        checkedContentColor = scheme.onPrimaryFixed,
+                        onClick = onShuffleToggle
+                    )
+                    PlayerToolbarButton.REPEAT -> PlayerToolbarAction(
+                        icon = if (repeatMode == Player.REPEAT_MODE_ONE) {
+                            painterResource(R.drawable.rounded_repeat_one_24)
+                        } else {
+                            button.icon()
+                        },
+                        label = label,
+                        checked = repeatMode != Player.REPEAT_MODE_OFF,
+                        checkedContainerColor = scheme.secondaryFixed,
+                        checkedContentColor = scheme.onSecondaryFixed,
+                        onClick = onRepeatToggle
+                    )
+                    PlayerToolbarButton.FAVORITE -> PlayerToolbarAction(
+                        icon = if (isFavorite) painterResource(R.drawable.round_favorite_24) else button.icon(),
+                        label = label,
+                        checked = isFavorite,
+                        checkedContainerColor = scheme.tertiaryFixed,
+                        checkedContentColor = scheme.onTertiaryFixed,
+                        onClick = onFavoriteToggle
+                    )
+                    PlayerToolbarButton.LYRICS -> PlayerToolbarAction(
+                        icon = button.icon(),
+                        label = label,
+                        checked = isLyricsActive,
+                        checkedContainerColor = scheme.primary,
+                        checkedContentColor = scheme.onPrimary,
+                        onClick = onLyricsClick
+                    )
+                    PlayerToolbarButton.QUEUE -> PlayerToolbarAction(
+                        icon = button.icon(),
+                        label = label,
+                        checked = isQueueActive,
+                        checkedContainerColor = scheme.primary,
+                        checkedContentColor = scheme.onPrimary,
+                        onClick = onQueueClick
+                    )
+                    PlayerToolbarButton.SLEEP_TIMER -> PlayerToolbarAction(
+                        icon = button.icon(),
+                        label = label,
+                        checked = isTimerActive,
+                        checkedContainerColor = scheme.secondaryFixed,
+                        checkedContentColor = scheme.onSecondaryFixed,
+                        onClick = onTimerClick
+                    )
+                    PlayerToolbarButton.EQUALIZER -> PlayerToolbarAction(
+                        icon = button.icon(),
+                        label = label,
+                        checked = false,
+                        checkedContainerColor = scheme.primary,
+                        checkedContentColor = scheme.onPrimary,
+                        onClick = onEqualizerClick
+                    )
+                }
+            }
+            val shownButtons = if (isLiveStation) LiveStationToolbarButtons else toolbarButtons
+            val menuButtons = remember(toolbarButtons, isLiveStation) {
+                if (isLiveStation) emptyList() else PlayerToolbarButton.entries - toolbarButtons.toSet()
+            }
             PlayerControlsToolbar(
-                actions = actions,
+                actions = shownButtons.map { toolbarAction(it) }.toImmutableList(),
+                menuActions = menuButtons.map { toolbarAction(it) }.toImmutableList(),
                 containerColor = scheme.onSurface.copy(alpha = 0.08f),
                 contentColor = scheme.onSurface,
                 modifier = Modifier

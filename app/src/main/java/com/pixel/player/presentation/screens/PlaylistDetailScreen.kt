@@ -69,8 +69,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -167,7 +165,9 @@ import com.pixel.player.presentation.components.expressive.rememberCollectionRad
 import com.pixel.player.presentation.components.PlaylistCover
 import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
 import com.pixel.player.presentation.components.QueuePlaylistSongItem
+import com.pixel.player.presentation.components.QueueRowGap
 import com.pixel.player.presentation.components.SongPickerBottomSheet
+import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.ExpressiveScrollBar
 import com.pixel.player.presentation.components.animatedScrollbarInset
 import com.pixel.player.ui.theme.LocalShowScrollbar
@@ -529,16 +529,10 @@ fun PlaylistDetailScreen(
                     )
                 },
                 navigationIcon = {
-                    FilledTonalIconButton(
-                        modifier = Modifier.padding(start = 10.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        onClick = { if (selection.isActive) selection.clear() else onBackClick() }
-                    ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.auth_cd_back))
-                    }
+                    ExpressiveBackButton(
+                        onClick = { if (selection.isActive) selection.clear() else onBackClick() },
+                        modifier = Modifier.padding(start = 12.dp)
+                    )
                 },
                 actions = {
                     IconButton(
@@ -921,7 +915,7 @@ fun PlaylistDetailScreen(
                                     )
                                 )
                                 .background(color = MaterialTheme.colorScheme.surfaceContainerHigh),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(QueueRowGap),
                             contentPadding = run {
                                 val scrollbarEnd = animatedScrollbarInset(
                                     LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward),
@@ -988,6 +982,8 @@ fun PlaylistDetailScreen(
                                         modifier = Modifier.fillMaxWidth()
                                     ) { rowModifier ->
                                         QueuePlaylistSongItem(
+                                            isFirst = entry.index == displayedEntries.first().index,
+                                            isLast = entry.index == displayedEntries.last().index,
                                             modifier = rowModifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 0.dp)

@@ -137,7 +137,6 @@
     <string name="genre_quick_fill">Rychle vyplnit žánr</string>
     <string name="cd_generic_artist">Výchozí obrázek interpreta</string>
     <string name="cd_play_album">Přehrát album</string>
-    <string name="cd_shuffle_play_album">Přehrát album náhodně</string>
     <string name="album_cover_for">Obal alba %1$s</string>
     <string name="detail_hero_shuffle">Přehrát náhodně</string>
     <string name="detail_hero_play">Přehrát</string>
@@ -268,7 +267,6 @@
     <string name="home_recently_added_play_cd">Přehrát nedávno přidané skladby</string>
     <string name="setup_beta_symbol">β</string>
     <string name="setup_beta_label">Beta</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="detail_hero_duration_minutes">%1$d min</string>
     <string name="detail_hero_duration_hours">%1$d h %2$d min</string>
     <string name="licenses_tab_data">Data</string>

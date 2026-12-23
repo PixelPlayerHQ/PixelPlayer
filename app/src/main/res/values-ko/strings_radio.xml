@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">라디오</string>
     <string name="radio_subtitle">전 세계의 라이브 방송국</string>
-    <string name="radio_back">뒤로</string>
     <string name="radio_live">라이브</string>
     <string name="radio_now_playing">지금 재생 중</string>
     <string name="radio_action_play">재생</string>

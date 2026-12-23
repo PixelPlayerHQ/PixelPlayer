@@ -251,7 +251,6 @@
     <string name="cloud_downloads_failed_fallback">Tải xuống thất bại</string>
     <string name="cloud_downloads_empty_title">Chưa có bản tải xuống ngoại tuyến nào</string>
     <string name="cloud_downloads_empty_subtitle">Các bài hát đám mây bạn tải xuống sẽ xuất hiện tại đây.</string>
-    <string name="cloud_download_selected">Tải xuống các bài hát đám mây đã chọn</string>
     <string name="cloud_download_selected_count">Tải xuống %1$d bài hát đám mây</string>
     <string name="musicbrainz_lookup">Tìm trên MusicBrainz</string>
     <string name="musicbrainz_searching">Đang tìm bản ghi phù hợp…</string>

@@ -7,7 +7,6 @@
     <string name="action_export">Esporta</string>
     <string name="action_merge">Unisci</string>
     <string name="action_play_all">Riproduci tutti</string>
-    <string name="action_queue_next">Successivo</string>
     <string name="action_rename">Rinomina</string>
     <string name="action_save">Salva</string>
     <string name="action_undo">Annulla</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">Anteprima della nuova copertina</string>
     <string name="cd_current_song_cover_art">Copertina attuale del brano</string>
     <string name="cd_delete_all_songs">Elimina tutti</string>
-    <string name="cd_details_tab">Dettagli</string>
     <string name="cd_disc_number_icon">Numero disco</string>
     <string name="cd_drag_handle">Maniglia trascinamento</string>
     <string name="cd_duration_icon">Durata</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">Mantieni schermo acceso</string>
     <string name="lyrics_more_show_romanization">Mostra romanizzazione</string>
     <string name="lyrics_more_show_translations">Mostra traduzioni</string>
-    <string name="multi_selection_playlists_count_upper">%1$d PLAYLIST</string>
-    <string name="multi_selection_genres_count_upper">%1$d GENERI</string>
     <string name="multi_selection_genres_queue_hint">Esegui operazioni batch su tutti i brani all\'interno di questi generi.</string>
-    <string name="multi_selection_selected">selezionati</string>
-    <string name="multi_selection_songs_count_upper">%1$d BRANI</string>
     <string name="no_internet_dialog_message">Questo contenuto richiede una connessione internet. Controlla le impostazioni di rete e riprova.</string>
     <string name="no_internet_dialog_title">Nessuna connessione internet</string>
     <string name="offline_screen_message">Controlla la tua connessione internet e riprova per accedere a questo contenuto.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">Solo i brani locali possono essere usati come suoneria.</string>
     <string name="song_info_ringtone_missing_file">Impossibile preparare questo file audio come suoneria.</string>
     <string name="song_info_ringtone_permission_missing">Modifica impostazioni di sistema non attivata.</string>
-    <string name="song_info_set_as_short">Imposta</string>
     <string name="song_info_share_chooser_title">Condividi file brano tramite</string>
     <string name="song_info_tab_details">Dettagli</string>
-    <string name="song_info_tab_info_badge">INFO</string>
     <string name="song_info_tab_options">Opzioni</string>
-    <string name="song_info_tab_options_badge">OPZIONI</string>
     <string name="song_info_tone_alarm_label">suono sveglia</string>
     <string name="song_info_tone_alarm_subtitle">Sveglie dell\'orologio</string>
     <string name="song_info_tone_alarm_title">Suono sveglia</string>

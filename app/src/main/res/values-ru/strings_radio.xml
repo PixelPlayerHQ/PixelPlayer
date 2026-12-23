@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">Радио</string>
     <string name="radio_subtitle">Станции в прямом эфире со всего мира</string>
-    <string name="radio_back">Назад</string>
     <string name="radio_live">В ЭФИРЕ</string>
     <string name="radio_now_playing">Сейчас играет</string>
     <string name="radio_action_play">Воспроизвести</string>

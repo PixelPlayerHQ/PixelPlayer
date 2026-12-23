@@ -3,16 +3,17 @@ package com.pixel.player.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
@@ -29,28 +30,30 @@ import com.pixel.player.presentation.viewmodel.PlayerViewModel
 fun SongTapAskSheet(playerViewModel: PlayerViewModel) {
     val pending by playerViewModel.pendingSongTap.collectAsStateWithLifecycle()
     val tap = pending ?: return
-    val sheetState = rememberModalSheetState()
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
         onDismissRequest = { playerViewModel.dismissPendingSongTap() },
         sheetState = sheetState
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            Text(
-                text = tap.song.title,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
-            )
-            ListItem(onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NOW) }) {
-                Text(stringResource(R.string.setcat_song_tap_action_play_now))
-            }
-            ListItem(onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NEXT) }) {
-                Text(stringResource(R.string.setcat_swipe_to_queue_next))
-            }
-            ListItem(onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.ADD_TO_QUEUE) }) {
-                Text(stringResource(R.string.setcat_swipe_to_queue_add))
+            SheetTitle(text = tap.song.title)
+            SegmentedActionGroup(modifier = Modifier.padding(horizontal = 16.dp)) {
+                SegmentedActionItem(
+                    label = stringResource(R.string.setcat_song_tap_action_play_now),
+                    icon = rememberVectorPainter(Icons.Rounded.PlayArrow),
+                    onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NOW) }
+                )
+                SegmentedActionItem(
+                    label = stringResource(R.string.setcat_swipe_to_queue_next),
+                    icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistPlay),
+                    onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NEXT) }
+                )
+                SegmentedActionItem(
+                    label = stringResource(R.string.setcat_swipe_to_queue_add),
+                    icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic),
+                    onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.ADD_TO_QUEUE) }
+                )
             }
         }
     }

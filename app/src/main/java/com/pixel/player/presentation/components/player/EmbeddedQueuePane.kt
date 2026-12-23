@@ -81,9 +81,9 @@ import com.pixel.player.presentation.components.ExpressiveScrollBar
 import com.pixel.player.presentation.components.QueueControlsToolbar
 import com.pixel.player.presentation.components.QueueHeader
 import com.pixel.player.presentation.components.QueuePlaylistSongItem
+import com.pixel.player.presentation.components.QueueRowGap
 import com.pixel.player.presentation.components.QueueToolbarMenuButton
 import com.pixel.player.presentation.components.SaveQueueAsPlaylistSheet
-import com.pixel.player.presentation.components.TimerOptionsBottomSheet
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -181,9 +181,6 @@ fun EmbeddedQueuePane(
     }.collectAsStateWithLifecycle(initialValue = EmbeddedQueueUndoBarProjection())
 
     val activeTimerValueDisplay = playerViewModel.activeTimerValueDisplay.collectAsStateWithLifecycle()
-    val activeDurationTimer = playerViewModel.activeDurationTimer.collectAsStateWithLifecycle()
-    val playCount = playerViewModel.playCount.collectAsStateWithLifecycle()
-    val isEndOfTrackTimerActive = playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
     val defaultPlaybackSpeed = playerViewModel.defaultPlaybackSpeed.collectAsStateWithLifecycle()
     val currentSongPlaybackSpeed = playerViewModel.currentSongPlaybackSpeed.collectAsStateWithLifecycle()
     val playbackSpeed = remember {
@@ -487,7 +484,7 @@ fun EmbeddedQueuePane(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         userScrollEnabled = !(isReordering || reorderHandleInUse),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(QueueRowGap),
                         contentPadding = PaddingValues(
                             start = 8.dp,
                             end = 8.dp,
@@ -546,6 +543,8 @@ fun EmbeddedQueuePane(
                                     isCurrentSong = index == currentSongDisplayIndex,
                                     isPlaying = isPlaying,
                                     isDragging = isDragging,
+                                    isFirst = index == 0,
+                                    isLast = index == displaySongCount - 1,
                                     onRemoveClick = { onRemoveSong(song.id) },
                                     isReorderModeEnabled = false,
                                     isDragHandleVisible = canReorder,
@@ -802,32 +801,24 @@ fun EmbeddedQueuePane(
         }
 
         if (showTimerOptions) {
-            TimerOptionsBottomSheet(
-                durationTimer = activeDurationTimer.value,
-                isEndOfTrackTimerActive = isEndOfTrackTimerActive.value,
-                playCount = playCount.value,
-                onDismiss = { showTimerOptions = false },
-                onStartTimer = playerViewModel::setSleepTimer,
-                onPauseTimer = playerViewModel::pauseSleepTimer,
-                onResumeTimer = playerViewModel::resumeSleepTimer,
-                onExtendTimer = playerViewModel::extendSleepTimer,
-                onCancelTimer = { playerViewModel.cancelSleepTimer() },
-                onSetEndOfTrackTimer = playerViewModel::setEndOfTrackTimer,
-                onPlayCounter = playerViewModel::playCounted,
-                onCancelCountedPlay = playerViewModel::cancelCountedPlay,
+            PlayerSleepTimerSheet(
+                playerViewModel = playerViewModel,
+                onDismiss = { showTimerOptions = false }
             )
         }
 
         if (showSpeedSheet) {
-            PlaybackSpeedBottomSheet(
-                speed = playbackSpeed.value,
-                currentSongOnly = currentSongPlaybackSpeed.value != null,
-                onSpeedChange = playerViewModel::setPlaybackSpeed,
-                onCurrentSongOnlyChange = { enabled ->
-                    playerViewModel.setPlaybackSpeedCurrentSongOnly(enabled, playbackSpeed.value)
-                },
-                onDismiss = { showSpeedSheet = false }
-            )
+            PlayerSheetTheme {
+                PlaybackSpeedBottomSheet(
+                    speed = playbackSpeed.value,
+                    currentSongOnly = currentSongPlaybackSpeed.value != null,
+                    onSpeedChange = playerViewModel::setPlaybackSpeed,
+                    onCurrentSongOnlyChange = { enabled ->
+                        playerViewModel.setPlaybackSpeedCurrentSongOnly(enabled, playbackSpeed.value)
+                    },
+                    onDismiss = { showSpeedSheet = false }
+                )
+            }
         }
 
         if (showClearQueueDialog) {
@@ -858,10 +849,11 @@ fun EmbeddedQueuePane(
         if (showSavePlaylistSheet) {
             val context = LocalContext.current
             val defaultName = remember(currentQueueSourceName) {
-                if (currentQueueSourceName.isNotBlank()) {
+                val queueLabel = displayQueueName(currentQueueSourceName)
+                if (queueLabel.isNotEmpty()) {
                     context.resources.getString(
                         R.string.presentation_batch_e_queue_named_suffix,
-                        currentQueueSourceName
+                        queueLabel
                     )
                 } else {
                     context.resources.getString(R.string.presentation_batch_e_queue_current)

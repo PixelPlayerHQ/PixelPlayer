@@ -3,7 +3,6 @@ package com.pixel.player.presentation.components.player
 import android.content.ClipData
 import android.widget.Toast
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,17 +13,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -35,20 +35,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
+import com.pixel.player.presentation.components.SegmentedActionGroup
+import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.rememberModalSheetState
-import com.pixel.player.presentation.utils.SegmentedItemShapeDefaults
-import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.SegmentedRowCorner
 import kotlinx.coroutines.launch
 
 /**
@@ -61,28 +59,17 @@ internal fun AudioInfoBottomSheet(
     info: AudioQualityInfo,
     onDismiss: () -> Unit
 ) {
-    val colors = MaterialTheme.colorScheme
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
-        dragHandle = { BottomSheetDefaults.DragHandle(color = colors.onSurfaceVariant.copy(alpha = 0.4f)) },
-        containerColor = colors.surfaceContainerLow
+        sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     ) {
+        SheetTitle(stringResource(R.string.audio_info_title))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp)
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp)
         ) {
-            Text(
-                text = stringResource(R.string.audio_info_title),
-                style = MaterialTheme.typography.titleMedium,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(start = 4.dp, bottom = 16.dp)
-                    .semantics { heading() }
-            )
             QualityHeader(info)
             Spacer(Modifier.height(20.dp))
             AudioInfoRows(info)
@@ -101,7 +88,10 @@ private fun QualityHeader(info: AudioQualityInfo) {
         AudioQualityTier.UNKNOWN -> R.string.audio_quality_unknown to Icons.Rounded.MusicNote
     }
     val tileShape = MaterialShapes.Cookie9Sided.toShape()
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Box(
             modifier = Modifier
                 .size(72.dp)
@@ -119,9 +109,7 @@ private fun QualityHeader(info: AudioQualityInfo) {
         Column {
             Text(
                 text = stringResource(titleRes),
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLargeEmphasized,
                 color = colors.onSurface
             )
             info.chipLabel()?.let { label ->
@@ -163,31 +151,21 @@ private fun AudioInfoRows(info: AudioQualityInfo) {
         )
     }
     val path = info.filePath?.takeIf { it.isNotBlank() }
-    val lastIndex = if (path != null) rows.size else rows.lastIndex
 
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        rows.forEachIndexed { index, (label, value) ->
-            InfoRow(label = label, value = value, shape = segmentShape(index, lastIndex))
-        }
-        if (path != null) {
-            FilePathRow(path = path, shape = segmentShape(rows.size, lastIndex))
-        }
+    SegmentedActionGroup {
+        rows.forEach { (label, value) -> InfoRow(label = label, value = value) }
+        if (path != null) FilePathRow(path)
     }
 }
 
-private fun segmentShape(index: Int, lastIndex: Int): Shape = when {
-    lastIndex == 0 -> SegmentedItemShapeDefaults.SongSingleShape
-    index == 0 -> SegmentedItemShapeDefaults.SongTopShape
-    index == lastIndex -> SegmentedItemShapeDefaults.SongBottomShape
-    else -> SegmentedItemShapeDefaults.MiddleShape
-}
+private val InfoRowShape = RoundedCornerShape(SegmentedRowCorner)
 
 @Composable
-private fun InfoRow(label: String, value: String, shape: Shape) {
+private fun InfoRow(label: String, value: String) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = shape, color = colors.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = InfoRowShape, color = colors.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+            modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
@@ -207,15 +185,15 @@ private fun InfoRow(label: String, value: String, shape: Shape) {
 }
 
 @Composable
-private fun FilePathRow(path: String, shape: Shape) {
+private fun FilePathRow(path: String) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val copiedMessage = stringResource(R.string.audio_info_path_copied)
-    Surface(shape = shape, color = colors.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = InfoRowShape, color = colors.surfaceContainerHigh, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.padding(start = 20.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -237,7 +215,8 @@ private fun FilePathRow(path: String, shape: Shape) {
                         clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("path", path)))
                         Toast.makeText(context, copiedMessage, Toast.LENGTH_SHORT).show()
                     }
-                }
+                },
+                shapes = IconButtonDefaults.shapes()
             ) {
                 Icon(
                     imageVector = Icons.Rounded.ContentCopy,

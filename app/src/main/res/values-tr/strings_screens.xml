@@ -42,7 +42,6 @@
     <string name="action_reset">Sıfırla</string>
     <string name="action_share">Paylaş</string>
     <string name="album_cover_for">%1$s kapağı</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="audio_bookmarks_cd_add">Yer imi kaydet</string>
     <string name="audio_bookmarks_selected_count">%1$d seçildi</string>
     <string name="audio_bookmarks_cd_selected">Seçildi</string>
@@ -94,7 +93,6 @@
     <string name="cd_search_history_icon">Geçmiş</string>
     <string name="cd_search_icon">Ara</string>
     <string name="cd_shuffle_play">Karışık Oynat</string>
-    <string name="cd_shuffle_play_album">Albümü karışık oynat</string>
     <string name="detail_hero_shuffle">Karıştır</string>
     <string name="detail_hero_play">Oynat</string>
     <string name="detail_hero_pause">Duraklat</string>

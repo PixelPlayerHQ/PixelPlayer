@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">Radio</string>
     <string name="radio_subtitle">Các đài trực tiếp từ khắp thế giới</string>
-    <string name="radio_back">Quay lại</string>
     <string name="radio_live">LIVE</string>
     <string name="radio_now_playing">Đang phát</string>
     <string name="radio_action_play">Phát</string>

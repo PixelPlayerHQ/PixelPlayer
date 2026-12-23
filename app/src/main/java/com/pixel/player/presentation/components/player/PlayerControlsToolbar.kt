@@ -1,28 +1,27 @@
 package com.pixel.player.presentation.components.player
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.preferences.PlayerToolbarButton
+import com.pixel.player.presentation.components.LocalMaterialTheme
 import com.pixel.player.presentation.components.TimerOptionsBottomSheet
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -91,8 +91,8 @@ internal fun PlayerToolbarButton.icon(): Painter = when (this) {
 /**
  * The player's secondary controls as a Material 3 Expressive connected button group
  * (Metrolist's player toolbar): toggle buttons whose shape morphs when checked or pressed,
- * sized to share the row. [menuActions], and any of [actions] that do not fit, are in the menu
- * of the last button.
+ * sized to share the row. A connected group keeps its widths while pressed. [menuActions], and
+ * any of [actions] that do not fit, are in the menu of the last button.
  */
 @Composable
 internal fun PlayerControlsToolbar(
@@ -119,57 +119,35 @@ internal fun PlayerControlsToolbar(
         }
         val itemWidth = with(density) { layout.itemWidthPx.toDp() }
         val inMenu = actions.drop(layout.visibleCount) + menuActions
+        val itemModifier = Modifier.width(itemWidth).height(ToolbarHeight)
 
-        // The layout above always fits, so the group's own overflow menu never comes up.
-        ButtonGroup(
-            overflowIndicator = {},
-            modifier = Modifier.widthIn(max = maxWidth),
+        Row(
             horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             verticalAlignment = Alignment.CenterVertically
         ) {
             for (index in 0 until layout.visibleCount) {
                 val action = actions[index]
-                customItem(
-                    buttonGroupContent = {
-                        val interactionSource = remember { MutableInteractionSource() }
-                        ToolbarButton(
-                            icon = action.icon,
-                            label = action.label,
-                            checked = action.checked,
-                            enabled = action.enabled,
-                            shapes = toolbarShapes(index, layout.slotCount),
-                            containerColor = containerColor,
-                            contentColor = contentColor,
-                            checkedContainerColor = action.checkedContainerColor,
-                            checkedContentColor = action.checkedContentColor,
-                            interactionSource = interactionSource,
-                            onClick = action.onClick,
-                            modifier = Modifier
-                                .animateWidth(interactionSource)
-                                .width(itemWidth)
-                                .height(ToolbarHeight)
-                        )
-                    },
-                    menuContent = {}
+                ToolbarButton(
+                    icon = action.icon,
+                    label = action.label,
+                    checked = action.checked,
+                    enabled = action.enabled,
+                    shapes = toolbarShapes(index, layout.slotCount),
+                    containerColor = containerColor,
+                    contentColor = contentColor,
+                    checkedContainerColor = action.checkedContainerColor,
+                    checkedContentColor = action.checkedContentColor,
+                    onClick = action.onClick,
+                    modifier = itemModifier
                 )
             }
             if (inMenu.isNotEmpty()) {
-                customItem(
-                    buttonGroupContent = {
-                        val interactionSource = remember { MutableInteractionSource() }
-                        ToolbarMenuButton(
-                            actions = inMenu,
-                            shapes = toolbarShapes(layout.visibleCount, layout.slotCount),
-                            containerColor = containerColor,
-                            contentColor = contentColor,
-                            interactionSource = interactionSource,
-                            modifier = Modifier
-                                .animateWidth(interactionSource)
-                                .width(itemWidth)
-                                .height(ToolbarHeight)
-                        )
-                    },
-                    menuContent = {}
+                ToolbarMenuButton(
+                    actions = inMenu,
+                    shapes = toolbarShapes(layout.visibleCount, layout.slotCount),
+                    containerColor = containerColor,
+                    contentColor = contentColor,
+                    modifier = itemModifier
                 )
             }
         }
@@ -195,7 +173,6 @@ private fun ToolbarButton(
     contentColor: Color,
     checkedContainerColor: Color,
     checkedContentColor: Color,
-    interactionSource: MutableInteractionSource,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -212,7 +189,6 @@ private fun ToolbarButton(
         ),
         elevation = null,
         contentPadding = PaddingValues(0.dp),
-        interactionSource = interactionSource,
         modifier = modifier.semantics { contentDescription = label }
     ) {
         Icon(
@@ -230,12 +206,11 @@ private fun ToolbarMenuButton(
     shapes: ToggleButtonShapes,
     containerColor: Color,
     contentColor: Color,
-    interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier
 ) {
     var isMenuOpen by remember { mutableStateOf(false) }
     val activeAction = actions.firstOrNull { it.checked }
-    // The menu needs a parent of its own, or the group would lay it out as another button.
+    // The menu is anchored to this box, so it opens at its own button.
     Box(modifier = modifier) {
         ToolbarButton(
             icon = rememberVectorPainter(Icons.Rounded.MoreHoriz),
@@ -247,7 +222,6 @@ private fun ToolbarMenuButton(
             contentColor = contentColor,
             checkedContainerColor = activeAction?.checkedContainerColor ?: containerColor,
             checkedContentColor = activeAction?.checkedContentColor ?: contentColor,
-            interactionSource = interactionSource,
             onClick = { isMenuOpen = true },
             modifier = Modifier.fillMaxSize()
         )
@@ -307,7 +281,13 @@ private val ToolbarHeight = 52.dp
 private val ToolbarMinItemWidth = 48.dp
 private val ToolbarMaxItemWidth = 72.dp
 
-/** The sleep timer sheet opened from the toolbar; its countdown is collected only while shown. */
+/** Gives a sheet opened from the player the colours of the playing album. */
+@Composable
+internal fun PlayerSheetTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = LocalMaterialTheme.current, content = content)
+}
+
+/** The sleep timer sheet of the player; its countdown is collected only while shown. */
 @Composable
 internal fun PlayerSleepTimerSheet(
     playerViewModel: PlayerViewModel,
@@ -316,18 +296,20 @@ internal fun PlayerSleepTimerSheet(
     val durationTimer by playerViewModel.activeDurationTimer.collectAsStateWithLifecycle()
     val playCount by playerViewModel.playCount.collectAsStateWithLifecycle()
     val isEndOfTrackTimerActive by playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
-    TimerOptionsBottomSheet(
-        durationTimer = durationTimer,
-        isEndOfTrackTimerActive = isEndOfTrackTimerActive,
-        playCount = playCount,
-        onDismiss = onDismiss,
-        onStartTimer = { minutes -> playerViewModel.setSleepTimer(minutes) },
-        onPauseTimer = playerViewModel::pauseSleepTimer,
-        onResumeTimer = playerViewModel::resumeSleepTimer,
-        onExtendTimer = playerViewModel::extendSleepTimer,
-        onCancelTimer = { playerViewModel.cancelSleepTimer() },
-        onSetEndOfTrackTimer = { enable -> playerViewModel.setEndOfTrackTimer(enable) },
-        onPlayCounter = { count -> playerViewModel.playCounted(count) },
-        onCancelCountedPlay = { playerViewModel.cancelCountedPlay() },
-    )
+    PlayerSheetTheme {
+        TimerOptionsBottomSheet(
+            durationTimer = durationTimer,
+            isEndOfTrackTimerActive = isEndOfTrackTimerActive,
+            playCount = playCount,
+            onDismiss = onDismiss,
+            onStartTimer = { minutes -> playerViewModel.setSleepTimer(minutes) },
+            onPauseTimer = playerViewModel::pauseSleepTimer,
+            onResumeTimer = playerViewModel::resumeSleepTimer,
+            onExtendTimer = playerViewModel::extendSleepTimer,
+            onCancelTimer = { playerViewModel.cancelSleepTimer() },
+            onSetEndOfTrackTimer = { enable -> playerViewModel.setEndOfTrackTimer(enable) },
+            onPlayCounter = { count -> playerViewModel.playCounted(count) },
+            onCancelCountedPlay = { playerViewModel.cancelCountedPlay() },
+        )
+    }
 }

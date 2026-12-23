@@ -1,8 +1,10 @@
 package com.pixel.player.presentation.components
 
 import androidx.annotation.OptIn
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -26,7 +28,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.rounded.Check
@@ -35,6 +36,7 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -68,6 +70,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -87,11 +90,12 @@ import com.pixel.player.R
 import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.screens.TabAnimation
+import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.LocalShowScrollbar
-import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.ui.theme.SegmentedRowGap
 import kotlinx.coroutines.flow.map
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
@@ -116,7 +120,6 @@ fun SongPickerBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface,
         modifier = Modifier.fillMaxSize()
     ) {
         SongPickerContent(
@@ -147,19 +150,10 @@ fun SongPickerContent(
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 26.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    stringResource(R.string.song_picker_title),
-                    style = MaterialTheme.typography.displaySmall,
-                    fontFamily = RoundedSans
-                )
-            }
+            SheetTitle(
+                text = stringResource(R.string.song_picker_title),
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 8.dp)
+            )
         },
         bottomBar = {
             if (showCloudFilter) {
@@ -182,7 +176,8 @@ fun SongPickerContent(
                         modifier = Modifier
                             .weight(1f)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            // One step above the rows it floats over.
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                             .padding(5.dp),
                         containerColor = Color.Transparent,
                         divider = {},
@@ -228,10 +223,9 @@ fun SongPickerContent(
                     FilledIconButton(
                         onClick = { onConfirm(selectedSongIds.filterValues { it }.keys) },
                         modifier = Modifier.size(56.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        shapes = IconButtonDefaults.shapes(
+                            shape = IconButtonDefaults.mediumRoundShape,
+                            pressedShape = IconButtonDefaults.mediumPressedShape
                         )
                     ) {
                         Icon(
@@ -251,9 +245,8 @@ fun SongPickerContent(
                     LargeExtendedFloatingActionButton(
                         onClick = { onConfirm(selectedSongIds.filterValues { it }.keys) },
                         modifier = Modifier.align(Alignment.CenterEnd),
-                        shape = RoundedCornerShape(20.dp),
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
                         Icon(
                             Icons.Rounded.Check,
@@ -263,9 +256,7 @@ fun SongPickerContent(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = stringResource(R.string.song_picker_action_add),
-                            fontFamily = RoundedSans,
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
+                            style = MaterialTheme.typography.titleMediumEmphasized
                         )
                     }
                 }
@@ -352,14 +343,8 @@ fun SongPickerSelectionPane(
             FilterChip(
                 selected = favoritesOnly,
                 onClick = { favoritesOnly = !favoritesOnly },
-                label = {
-                    Text(
-                        text = stringResource(R.string.song_picker_filter_favorites),
-                        fontFamily = RoundedSans,
-                        fontWeight = if (favoritesOnly) FontWeight.Bold else FontWeight.Medium
-                    )
-                },
-                shape = if (favoritesOnly) ShapeCache.smooth12 else ShapeCache.smoothPill,
+                label = { Text(stringResource(R.string.song_picker_filter_favorites)) },
+                shapes = FilterChipDefaults.shapes(),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
                     selected = favoritesOnly,
@@ -461,7 +446,7 @@ private fun SongPickerSearchField(
         },
         trailingIcon = {
             if (searchQuery.isNotEmpty()) {
-                IconButton(onClick = { onSearchQueryChange("") }) {
+                IconButton(onClick = { onSearchQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Filled.Clear, null)
                 }
             }
@@ -508,7 +493,7 @@ fun SongPickerPagingList(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Button(onClick = { pagedSongs.retry() }) {
+                    Button(onClick = { pagedSongs.retry() }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.library_retry), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -538,7 +523,7 @@ fun SongPickerPagingList(
                         start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
                         end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 12.dp, 0.dp)
                     ),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(SegmentedRowGap)
                 ) {
                     items(
                         count = pagedSongs.itemCount,
@@ -546,14 +531,16 @@ fun SongPickerPagingList(
                         contentType = pagedSongs.itemContentType { "song_picker_song" }
                     ) { index ->
                         val song = pagedSongs[index]
+                        val rowShape = getSegmentedItemShape(index, pagedSongs.itemCount)
                         if (song != null) {
                             SongPickerRow(
                                 song = song,
+                                shape = rowShape,
                                 selectedSongIds = selectedSongIds,
                                 albumShape = albumShape
                             )
                         } else {
-                            SongPickerPlaceholderRow()
+                            SongPickerPlaceholderRow(shape = rowShape)
                         }
                     }
 
@@ -578,7 +565,7 @@ fun SongPickerPagingList(
                                     .padding(vertical = 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Button(onClick = { pagedSongs.retry() }) {
+                                Button(onClick = { pagedSongs.retry() }, shapes = ButtonDefaults.shapes()) {
                                     Text(stringResource(R.string.song_picker_load_more), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -603,26 +590,41 @@ fun SongPickerPagingList(
 @Composable
 private fun SongPickerRow(
     song: Song,
+    shape: Shape,
     selectedSongIds: MutableMap<String, Boolean>,
-    albumShape: androidx.compose.ui.graphics.Shape
+    albumShape: Shape
 ) {
+    val selected = selectedSongIds[song.id] ?: false
+    val contentColor = if (selected) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(CircleShape)
-            .clickable {
-                val currentSelection = selectedSongIds[song.id] ?: false
-                selectedSongIds[song.id] = !currentSelection
-            }
+            // Adds the outer corners of the group to the ones the row draws itself.
+            .clip(shape)
+            .pressMorphClip(interactionSource)
             .background(
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shape = CircleShape
+                if (selected) {
+                    MaterialTheme.colorScheme.secondaryContainer
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh
+                }
             )
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current
+            ) {
+                selectedSongIds[song.id] = !selected
+            }
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Checkbox(
-            checked = selectedSongIds[song.id] ?: false,
+            checked = selected,
             onCheckedChange = { isChecked ->
                 selectedSongIds[song.id] = isChecked
             }
@@ -645,10 +647,17 @@ private fun SongPickerRow(
         }
         Spacer(Modifier.width(16.dp))
         Column {
-            Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                song.title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Text(
                 song.displayArtist,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (selected) contentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -657,14 +666,13 @@ private fun SongPickerRow(
 }
 
 @Composable
-private fun SongPickerPlaceholderRow() {
+private fun SongPickerPlaceholderRow(shape: Shape) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(CircleShape)
             .background(
-                color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                shape = CircleShape
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = shape
             )
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -860,11 +868,16 @@ fun SongPickerList(
                     start = contentPadding.calculateLeftPadding(LayoutDirection.Ltr),
                     end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 12.dp, 0.dp)
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(SegmentedRowGap)
             ) {
-                items(filteredSongs, key = { it.id }, contentType = { "song_picker_row" }) { song ->
+                itemsIndexed(
+                    filteredSongs,
+                    key = { _, song -> song.id },
+                    contentType = { _, _ -> "song_picker_row" }
+                ) { index, song ->
                     SongPickerRow(
                         song = song,
+                        shape = getSegmentedItemShape(index, filteredSongs.size),
                         selectedSongIds = selectedSongIds,
                         albumShape = albumShape
                     )

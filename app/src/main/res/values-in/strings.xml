@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">Unduhan gagal</string>
     <string name="cloud_downloads_empty_title">Tidak ada unduhan offline</string>
     <string name="cloud_downloads_empty_subtitle">Trek cloud yang Anda unduh akan muncul di sini.</string>
-    <string name="cloud_download_selected">Unduh trek cloud yang dipilih</string>
     <string name="cloud_download_selected_count">Unduh %1$d trek cloud</string>
     <string name="musicbrainz_lookup">Cari di MusicBrainz</string>
     <string name="musicbrainz_searching">Mencari kecocokan rekaman…</string>

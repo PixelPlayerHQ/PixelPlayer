@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">Radyo</string>
     <string name="radio_subtitle">Dünyanın dört bir yanından canlı istasyonlar</string>
-    <string name="radio_back">Geri</string>
     <string name="radio_live">CANLI</string>
     <string name="radio_now_playing">Şimdi çalıyor</string>
     <string name="radio_action_play">Oynat</string>

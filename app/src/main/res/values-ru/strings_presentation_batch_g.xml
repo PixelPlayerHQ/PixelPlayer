@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">Всего %1$s</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d файлов недоступно для чтения</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d АЛЬБОМОВ</string>
     <string name="presentation_batch_g_album_sel_limit">Лимит: %1$d альбомов за одно выделение.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Очередь + воспроизведение сохраняют порядок вашего выбора.</string>
-    <string name="presentation_batch_g_album_sel_selected">выбрано</string>
     <string name="presentation_batch_g_app_tagline">Музыкальный плеер</string>
     <string name="sidebar_edit_shortcuts">Изменить ярлыки</string>
     <string name="sidebar_shortcuts_dialog_title">Ярлыки боковой панели</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Список изменений</string>
     <string name="presentation_batch_g_changelog_view_github">Открыть на GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">На основе истории</string>
-    <string name="presentation_batch_g_daily_mix_heading">ЕЖЕДНЕВНЫЙ МИКС</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Ежедневный микс</string>
     <string name="presentation_batch_g_daily_mix_see_all">Посмотреть весь ежедневный микс</string>
     <string name="presentation_batch_g_device_info_title">Информация об устройстве</string>

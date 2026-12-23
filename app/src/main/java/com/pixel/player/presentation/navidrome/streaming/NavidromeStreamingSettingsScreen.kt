@@ -1,19 +1,22 @@
 package com.pixel.player.presentation.navidrome.streaming
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -22,14 +25,9 @@ import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -45,11 +43,14 @@ import com.pixel.player.R
 import com.pixel.player.data.navidrome.playback.NavidromeStreamFormat
 import com.pixel.player.data.navidrome.playback.NavidromeTranscodeProfile
 import com.pixel.player.data.preferences.NavidromeStreamingPreferencesRepository.Target
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SettingsSection
 import com.pixel.player.presentation.screens.ThemeSelectorItem
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.SegmentedRowGap
 
 /** Settings search keys of the three profile rows. */
 object NavidromeStreamingSettingKeys {
@@ -67,40 +68,21 @@ fun NavidromeStreamingSettingsScreen(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val supportedFormats = viewModel.supportedFormats
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.navidrome_streaming_title),
-                        fontFamily = RoundedSans,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = onBack,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_cd_back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            )
-        }
-    ) { padding ->
+    val lazyListState = rememberLazyListState()
+
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.navidrome_streaming_title),
+        onBackClick = onBack,
+        lazyListState = lazyListState
+    ) { topBarHeight ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-            contentPadding = PaddingValues(bottom = MiniPlayerHeight + 16.dp)
+            state = lazyListState,
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                top = topBarHeight + 8.dp,
+                bottom = MiniPlayerHeight +
+                    WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+            )
         ) {
             item(key = "note") {
                 Text(
@@ -176,7 +158,7 @@ private fun ProfileSection(
         .mapTo(mutableSetOf()) { it.storageKey }
     val unsupportedText = stringResource(R.string.navidrome_streaming_format_unsupported)
     SettingsSection(title = title, icon = {}) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ExpressiveSettingsGroup {
             ThemeSelectorItem(
                 label = stringResource(R.string.navidrome_streaming_format_title),
                 description = description,
@@ -189,6 +171,7 @@ private fun ProfileSection(
                 modifier = Modifier.settingHighlight(itemKey = itemKey, highlightKey = highlightKey)
             )
             if (!profile.isOriginal) {
+                Spacer(Modifier.height(SegmentedRowGap))
                 val bitRateLabel = stringResource(R.string.navidrome_streaming_bitrate_value)
                 ThemeSelectorItem(
                     label = stringResource(R.string.navidrome_streaming_bitrate_title),

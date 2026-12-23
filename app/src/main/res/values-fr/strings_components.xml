@@ -7,7 +7,6 @@
     <string name="action_export">Exporter</string>
     <string name="action_merge">Fusionner</string>
     <string name="action_play_all">Tout lire</string>
-    <string name="action_queue_next">Suivant</string>
     <string name="action_rename">Renommer</string>
     <string name="action_save">Enregistrer</string>
     <string name="action_undo">Annuler</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">Aperçu de la nouvelle pochette</string>
     <string name="cd_current_song_cover_art">Pochette actuelle de la chanson</string>
     <string name="cd_delete_all_songs">Tout supprimer</string>
-    <string name="cd_details_tab">Détails</string>
     <string name="cd_disc_number_icon">Numéro de disque</string>
     <string name="cd_drag_handle">Poignée de glissement</string>
     <string name="cd_duration_icon">Durée</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">Garder l\'écran allumé</string>
     <string name="lyrics_more_show_romanization">Afficher la romanisation</string>
     <string name="lyrics_more_show_translations">Afficher les traductions</string>
-    <string name="multi_selection_playlists_count_upper">%1$d PLAYLISTS</string>
-    <string name="multi_selection_genres_count_upper">%1$d GENRES</string>
     <string name="multi_selection_genres_queue_hint">Effectuer des opérations par lots sur toutes les chansons de ces genres.</string>
-    <string name="multi_selection_selected">sélectionnées</string>
-    <string name="multi_selection_songs_count_upper">%1$d CHANSONS</string>
     <string name="no_internet_dialog_message">Ce contenu nécessite une connexion Internet. Veuillez vérifier vos paramètres réseau et réessayer.</string>
     <string name="no_internet_dialog_title">Pas de connexion Internet</string>
     <string name="offline_screen_message">Veuillez vérifier votre connexion Internet et réessayer pour accéder à ce contenu.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">Seules les chansons locales peuvent être utilisées comme sonneries.</string>
     <string name="song_info_ringtone_missing_file">Impossible de préparer ce fichier audio pour la sonnerie.</string>
     <string name="song_info_ringtone_permission_missing">La modification des paramètres système n\'a pas été activée.</string>
-    <string name="song_info_set_as_short">Définir comme</string>
     <string name="song_info_share_chooser_title">Partager le fichier de la chanson via</string>
     <string name="song_info_tab_details">Détails</string>
-    <string name="song_info_tab_info_badge">INFOS</string>
     <string name="song_info_tab_options">Options</string>
-    <string name="song_info_tab_options_badge">OPTIONS</string>
     <string name="song_info_tone_alarm_label">son d\'alarme</string>
     <string name="song_info_tone_alarm_subtitle">Alarmes d\'horloge</string>
     <string name="song_info_tone_alarm_title">Son d\'alarme</string>

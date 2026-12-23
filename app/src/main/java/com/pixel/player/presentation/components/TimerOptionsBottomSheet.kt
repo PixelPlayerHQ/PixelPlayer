@@ -3,15 +3,14 @@ package com.pixel.player.presentation.components
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -42,6 +42,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePickerDefaults
@@ -60,14 +61,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.HapticFeedbackConstantsCompat
@@ -79,8 +82,9 @@ import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.SegmentedGroupCorner
+import com.pixel.player.ui.theme.SegmentedRowCorner
 import kotlinx.coroutines.delay
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import java.util.Date
 import kotlin.math.roundToInt
 
@@ -116,28 +120,14 @@ fun TimerOptionsBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
+        SheetTitle(stringResource(R.string.sleep_timer_ui_title))
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 18.dp, vertical = 4.dp),
+                .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier.background(
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    shape = CircleShape
-                )
-            ) {
-                Text(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                    text = stringResource(R.string.sleep_timer_ui_title),
-                    fontFamily = RoundedSans,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-
             AnimatedContent(
                 targetState = durationTimer,
                 contentKey = { it != null },
@@ -155,7 +145,7 @@ fun TimerOptionsBottomSheet(
                         onCancel = { confirmHaptic(); onCancelTimer() },
                     )
                 } else {
-                    Spacer(modifier = Modifier.fillMaxWidth().height(16.dp))
+                    Spacer(modifier = Modifier.fillMaxWidth())
                 }
             }
 
@@ -165,7 +155,7 @@ fun TimerOptionsBottomSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 4.dp, bottom = 8.dp)
+                    .padding(start = 8.dp, bottom = 8.dp)
             )
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
@@ -208,29 +198,38 @@ fun TimerOptionsBottomSheet(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            EndOfTrackRow(
-                checked = isEndOfTrackTimerActive,
-                enabled = !countedPlayActive,
-                onCheckedChange = { enabled ->
-                    performAppCompatHapticFeedback(
-                        view,
-                        appHapticsConfig,
-                        HapticFeedbackConstantsCompat.GESTURE_START
-                    )
-                    onSetEndOfTrackTimer(enabled)
-                }
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            PlayCountSlider(
-                playCount = playCount,
-                enabled = durationTimer == null && !isEndOfTrackTimerActive,
-                onPlayCounter = onPlayCounter,
-                onCancelCountedPlay = onCancelCountedPlay,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
+            SegmentedActionGroup {
+                SegmentedSwitchItem(
+                    label = stringResource(R.string.sleep_timer_ui_end_of_current_track),
+                    checked = isEndOfTrackTimerActive,
+                    enabled = !countedPlayActive,
+                    onCheckedChange = { enabled ->
+                        performAppCompatHapticFeedback(
+                            view,
+                            appHapticsConfig,
+                            HapticFeedbackConstantsCompat.GESTURE_START
+                        )
+                        onSetEndOfTrackTimer(enabled)
+                    },
+                    thumbContent = if (isEndOfTrackTimerActive) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Check,
+                                contentDescription = stringResource(R.string.cd_switch_on),
+                                modifier = Modifier.size(SwitchDefaults.IconSize)
+                            )
+                        }
+                    } else {
+                        null
+                    }
+                )
+                PlayCountRow(
+                    playCount = playCount,
+                    enabled = durationTimer == null && !isEndOfTrackTimerActive,
+                    onPlayCounter = onPlayCounter,
+                    onCancelCountedPlay = onCancelCountedPlay,
+                )
+            }
         }
     }
 }
@@ -262,7 +261,7 @@ private fun SleepTimerCountdown(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 20.dp, bottom = 24.dp),
+            .padding(top = 4.dp, bottom = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(232.dp)) {
@@ -388,7 +387,7 @@ private fun CustomDurationPicker(onStart: (minutes: Int) -> Unit) {
             .fillMaxWidth()
             .background(
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shape = RoundedCornerShape(24.dp)
+                shape = RoundedCornerShape(SegmentedGroupCorner)
             )
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -415,80 +414,78 @@ private fun CustomDurationPicker(onStart: (minutes: Int) -> Unit) {
     }
 }
 
+/** One switch of a sheet, drawn as a list row of a [SegmentedActionGroup]. The whole row toggles. */
 @Composable
-private fun EndOfTrackRow(
+internal fun SegmentedSwitchItem(
+    label: String,
     checked: Boolean,
-    enabled: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: Painter? = null,
+    supportingText: String? = null,
+    enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    switchColors: SwitchColors = SwitchDefaults.colors(),
+    thumbContent: (@Composable () -> Unit)? = null
 ) {
-    val backgroundColor by animateColorAsState(
-        targetValue = if (checked) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.surfaceContainerHigh,
-        label = "endOfTrackBackground"
-    )
-    val cornerRadius by animateDpAsState(
-        targetValue = if (checked) 18.dp else 50.dp,
-        label = "endOfTrackCorner"
-    )
-    Box(
-        modifier = Modifier
+    val interactionSource = remember { MutableInteractionSource() }
+    val contentAlpha = if (enabled) 1f else 0.38f
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .clip(
-                AbsoluteSmoothCornerShape(
-                    cornerRadiusBL = cornerRadius,
-                    smoothnessAsPercentBR = 60,
-                    cornerRadiusTR = cornerRadius,
-                    smoothnessAsPercentTL = 60,
-                    cornerRadiusTL = cornerRadius,
-                    smoothnessAsPercentBL = 60,
-                    cornerRadiusBR = cornerRadius,
-                    smoothnessAsPercentTR = 60
-                )
-            )
-            .background(color = backgroundColor)
-            .clickable(enabled = enabled, onClick = { onCheckedChange(!checked) })
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.sleep_timer_ui_end_of_current_track),
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(end = 8.dp),
-                color = if (checked) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onSurface
-            )
-            Switch(
-                checked = checked,
+            .pressMorphClip(interactionSource)
+            .background(containerColor)
+            .toggleable(
+                value = checked,
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
                 enabled = enabled,
-                onCheckedChange = onCheckedChange,
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = MaterialTheme.colorScheme.tertiary,
-                    checkedTrackColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant
-                ),
-                thumbContent = if (checked) {
-                    {
-                        Icon(
-                            imageVector = Icons.Rounded.Check,
-                            contentDescription = stringResource(R.string.cd_switch_on),
-                            tint = MaterialTheme.colorScheme.tertiaryContainer,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                } else {
-                    null
-                }
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .heightIn(min = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (icon != null) {
+            Icon(
+                painter = icon,
+                contentDescription = null,
+                tint = iconTint.copy(alpha = iconTint.alpha * contentAlpha),
+                modifier = Modifier.size(24.dp)
             )
         }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor.copy(alpha = contentColor.alpha * contentAlpha)
+            )
+            if (supportingText != null) {
+                Text(
+                    text = supportingText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha)
+                )
+            }
+        }
+        Switch(
+            checked = checked,
+            // The whole row toggles; the switch only shows the state.
+            onCheckedChange = null,
+            enabled = enabled,
+            interactionSource = interactionSource,
+            colors = switchColors,
+            thumbContent = thumbContent
+        )
     }
 }
 
 @Composable
-private fun PlayCountSlider(
+private fun PlayCountRow(
     playCount: Float,
     enabled: Boolean,
     onPlayCounter: (count: Int) -> Unit,
@@ -503,7 +500,15 @@ private fun PlayCountSlider(
         lastTickValue = playCount.roundToInt().coerceIn(1, 10)
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                shape = RoundedCornerShape(SegmentedRowCorner)
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    ) {
         val currentPlayCount = sliderPosition.roundToInt()
         val timesPart = if (currentPlayCount == 1) {
             stringResource(R.string.sleep_timer_ui_play_count_one_time)
@@ -512,48 +517,37 @@ private fun PlayCountSlider(
         }
         Text(
             text = stringResource(R.string.sleep_timer_ui_play_count_label, timesPart),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
+            modifier = Modifier.padding(bottom = 8.dp)
         )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shape = RoundedCornerShape(18.dp)
+        Slider(
+            state = rememberSyncedSliderState(
+                value = sliderPosition,
+                steps = 8,
+                valueRange = 1f..10f
+            ),
+            onValueChange = { newValue ->
+                sliderPosition = newValue
+                val rounded = newValue.roundToInt().coerceIn(1, 10)
+                if (rounded != lastTickValue) {
+                    lastTickValue = rounded
+                    performAppCompatHapticFeedback(view, appHapticsConfig, HapticFeedbackConstantsCompat.CLOCK_TICK)
+                }
+            },
+            enabled = enabled,
+            onValueChangeFinished = {
+                val count = sliderPosition.roundToInt().coerceIn(1, 10)
+                // One play is the resting state: counted play off.
+                if (count == 1) onCancelCountedPlay() else onPlayCounter(count)
+            },
+            track = { sliderState ->
+                SliderDefaults.Track(
+                    sliderState = sliderState,
+                    modifier = Modifier.heightIn(min = 32.dp),
                 )
-        ) {
-            Slider(
-                state = rememberSyncedSliderState(
-                    value = sliderPosition,
-                    steps = 8,
-                    valueRange = 1f..10f
-                ),
-                onValueChange = { newValue ->
-                    sliderPosition = newValue
-                    val rounded = newValue.roundToInt().coerceIn(1, 10)
-                    if (rounded != lastTickValue) {
-                        lastTickValue = rounded
-                        performAppCompatHapticFeedback(view, appHapticsConfig, HapticFeedbackConstantsCompat.CLOCK_TICK)
-                    }
-                },
-                enabled = enabled,
-                onValueChangeFinished = {
-                    val count = sliderPosition.roundToInt().coerceIn(1, 10)
-                    // One play is the resting state: counted play off.
-                    if (count == 1) onCancelCountedPlay() else onPlayCounter(count)
-                },
-                track = { sliderState ->
-                    SliderDefaults.Track(
-                        sliderState = sliderState,
-                        modifier = Modifier.heightIn(min = 32.dp),
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 14.dp, vertical = 12.dp)
-            )
-        }
+            },
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }

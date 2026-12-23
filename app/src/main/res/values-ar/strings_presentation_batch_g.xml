@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">الإجمالي %1$s</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d ملف غير قابل للقراءة</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ألبومات</string>
     <string name="presentation_batch_g_album_sel_limit">الحد الأقصى: %1$d ألبومات لكل تحديد.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">ميزة (إضافة للقائمة وتشغيل) تحترم ترتيب تحديدك تماماً.</string>
-    <string name="presentation_batch_g_album_sel_selected">محدد</string>
     <string name="presentation_batch_g_app_tagline">مشغل موسيقى</string>
     <string name="sidebar_edit_shortcuts">تعديل الاختصارات</string>
     <string name="sidebar_shortcuts_dialog_title">اختصارات الشريط الجانبي</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">سجل التغييرات</string>
     <string name="presentation_batch_g_changelog_view_github">عرض على GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">بناءً على تاريخ الاستماع</string>
-    <string name="presentation_batch_g_daily_mix_heading">المزيج اليومي</string>
     <string name="presentation_batch_g_daily_mix_queue_name">المزيج اليومي (Daily Mix)</string>
     <string name="presentation_batch_g_daily_mix_see_all">عرض المزيج اليومي بالكامل</string>
     <string name="presentation_batch_g_device_info_title">معلومات الجهاز</string>

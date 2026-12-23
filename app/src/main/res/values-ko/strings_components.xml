@@ -7,7 +7,6 @@
     <string name="action_export">내보내기</string>
     <string name="action_merge">병합</string>
     <string name="action_play_all">모두 재생</string>
-    <string name="action_queue_next">다음에 재생</string>
     <string name="action_rename">이름 변경</string>
     <string name="action_save">저장</string>
     <string name="action_undo">실행 취소</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">새 커버 아트 미리보기</string>
     <string name="cd_current_song_cover_art">현재 곡 커버 아트</string>
     <string name="cd_delete_all_songs">모두 삭제</string>
-    <string name="cd_details_tab">상세 정보</string>
     <string name="cd_disc_number_icon">디스크 번호</string>
     <string name="cd_drag_handle">드래그 핸들</string>
     <string name="cd_duration_icon">재생 시간</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">화면 켜짐 유지</string>
     <string name="lyrics_more_show_romanization">로마자 표기 표시</string>
     <string name="lyrics_more_show_translations">번역 표시</string>
-    <string name="multi_selection_playlists_count_upper">플레이리스트 %1$d개</string>
-    <string name="multi_selection_genres_count_upper">장르 %1$d개</string>
     <string name="multi_selection_genres_queue_hint">이 장르에 속한 모든 곡에 대해 일괄 작업을 수행합니다.</string>
-    <string name="multi_selection_selected">선택됨</string>
-    <string name="multi_selection_songs_count_upper">곡 %1$d개</string>
     <string name="no_internet_dialog_message">이 콘텐츠를 이용하려면 인터넷 연결이 필요합니다. 네트워크 설정을 확인하고 다시 시도해 주세요.</string>
     <string name="no_internet_dialog_title">인터넷 연결 없음</string>
     <string name="offline_screen_message">이 콘텐츠를 이용하려면 인터넷 연결을 확인하고 다시 시도해 주세요.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">로컬 곡만 벨소리로 사용할 수 있습니다.</string>
     <string name="song_info_ringtone_missing_file">벨소리 지정을 위해 오디오 파일을 준비하지 못했습니다.</string>
     <string name="song_info_ringtone_permission_missing">시스템 설정 수정이 활성화되지 않았습니다.</string>
-    <string name="song_info_set_as_short">설정</string>
     <string name="song_info_share_chooser_title">곡 파일 공유 방법</string>
     <string name="song_info_tab_details">상세 정보</string>
-    <string name="song_info_tab_info_badge">정보</string>
     <string name="song_info_tab_options">옵션</string>
-    <string name="song_info_tab_options_badge">옵션</string>
     <string name="song_info_tone_alarm_label">알람음</string>
     <string name="song_info_tone_alarm_subtitle">시계 알람</string>
     <string name="song_info_tone_alarm_title">알람음</string>

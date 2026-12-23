@@ -2,14 +2,13 @@ package com.pixel.player.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -24,7 +23,7 @@ import com.pixel.player.R
 import com.pixel.player.presentation.viewmodel.PlaylistEqViewModel
 
 /** Lets the user attach an equalizer preset that plays while the playlist is playing. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistEqSheet(
     playlistId: String,
@@ -38,55 +37,42 @@ fun PlaylistEqSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        tonalElevation = 4.dp
+        sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
+                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
+            SheetTitle(
+                text = stringResource(R.string.playlist_action_eq_preset),
+                contentPadding = PaddingValues()
+            )
+            if (!playlistName.isNullOrBlank()) {
                 Text(
-                    text = stringResource(R.string.playlist_action_eq_preset),
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onSurface
+                    text = playlistName,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                if (!playlistName.isNullOrBlank()) {
-                    Text(
-                        text = playlistName,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
             }
             Text(
                 text = stringResource(R.string.playlist_eq_hint),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            FlowRow(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilterChip(
+            SegmentedActionGroup(modifier = Modifier.padding(top = 12.dp).selectableGroup()) {
+                SheetChoiceRow(
+                    label = stringResource(R.string.playlist_eq_none),
                     selected = selectedName == null,
-                    onClick = { viewModel.setPlaylistPreset(playlistId, null) },
-                    label = { Text(stringResource(R.string.playlist_eq_none)) }
+                    onClick = { viewModel.setPlaylistPreset(playlistId, null) }
                 )
                 presets.forEach { preset ->
-                    FilterChip(
+                    SheetChoiceRow(
+                        label = preset.label(),
                         selected = selectedName == preset.name,
-                        onClick = { viewModel.setPlaylistPreset(playlistId, preset.name) },
-                        label = { Text(preset.displayName) }
+                        onClick = { viewModel.setPlaylistPreset(playlistId, preset.name) }
                     )
                 }
             }

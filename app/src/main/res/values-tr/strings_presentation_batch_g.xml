@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">Toplam %1$s</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d dosya okunamaz durumda</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ALBÜM</string>
     <string name="presentation_batch_g_album_sel_limit">Sınır: seçim başına %1$d albüm.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Kuyruğa ekle ve oynat, seçim sıranıza göre davranır.</string>
-    <string name="presentation_batch_g_album_sel_selected">seçildi</string>
     <string name="presentation_batch_g_app_tagline">Müzik Çalar</string>
     <string name="sidebar_edit_shortcuts">Kısayolları düzenle</string>
     <string name="sidebar_shortcuts_dialog_title">Kenar çubuğu kısayolları</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Değişiklik Günlüğü</string>
     <string name="presentation_batch_g_changelog_view_github">GitHub\'da görüntüle</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Geçmişe Dayalı</string>
-    <string name="presentation_batch_g_daily_mix_heading">GÜNLÜK MİKS</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Günlük Miks</string>
     <string name="presentation_batch_g_daily_mix_see_all">Tüm Günlük Miks\'i Gör</string>
     <string name="presentation_batch_g_device_info_title">Cihaz Bilgisi</string>

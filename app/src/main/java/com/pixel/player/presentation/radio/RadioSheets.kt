@@ -2,6 +2,7 @@ package com.pixel.player.presentation.radio
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +18,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -52,10 +54,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,10 +67,23 @@ import androidx.core.net.toUri
 import com.pixel.player.R
 import com.pixel.player.data.radio.RadioCountry
 import com.pixel.player.data.radio.RadioStation
+import com.pixel.player.presentation.components.SegmentedActionGroup
+import com.pixel.player.presentation.components.SheetTitle
+import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.utils.getSegmentedItemShape
+import com.pixel.player.ui.theme.SegmentedRowCorner
+import com.pixel.player.ui.theme.SegmentedRowGap
 import kotlinx.collections.immutable.ImmutableList
 import timber.log.Timber
 import java.text.NumberFormat
+
+private val LeadingActionShape =
+    RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 8.dp, bottomEnd = 8.dp)
+private val TrailingActionShape =
+    RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 28.dp, bottomEnd = 28.dp)
+private val PressedActionShape = RoundedCornerShape(12.dp)
+private val DetailRowShape = RoundedCornerShape(SegmentedRowCorner)
 
 /** Everything known about a station, with play, favorite and homepage actions. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -92,12 +109,14 @@ fun RadioStationSheet(
         ) {
             RadioStationArtwork(favicon = station.favicon, size = 128.dp, shape = RoundedCornerShape(36.dp))
             Spacer(Modifier.height(16.dp))
+            // Not a SheetTitle: station names come from the directory and can run on for lines.
             Text(
                 text = station.name,
                 style = MaterialTheme.typography.headlineSmallEmphasized,
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             val description = radioStationSubtitle(station)
             if (description.isNotEmpty()) {
@@ -118,11 +137,14 @@ fun RadioStationSheet(
                 Button(
                     onClick = { onPlay(station) },
                     modifier = Modifier.weight(1.6f).height(56.dp),
-                    shape = RoundedCornerShape(topStart = 28.dp, bottomStart = 28.dp, topEnd = 8.dp, bottomEnd = 8.dp),
+                    shapes = ButtonDefaults.shapes(shape = LeadingActionShape, pressedShape = PressedActionShape),
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
-                    Text(stringResource(R.string.radio_action_play), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = stringResource(R.string.radio_action_play),
+                        style = MaterialTheme.typography.titleMediumEmphasized,
+                    )
                 }
                 ToggleButton(
                     checked = isFavorite,
@@ -153,7 +175,7 @@ fun RadioStationSheet(
                             }
                         },
                         modifier = Modifier.weight(1f).height(56.dp),
-                        shape = RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp, topEnd = 28.dp, bottomEnd = 28.dp),
+                        shapes = ButtonDefaults.shapes(shape = TrailingActionShape, pressedShape = PressedActionShape),
                         contentPadding = PaddingValues(0.dp),
                     ) {
                         Icon(
@@ -176,7 +198,7 @@ fun RadioStationSheet(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(20.dp))
             val numbers = remember { NumberFormat.getIntegerInstance() }
             val details = listOfNotNull(
                 station.country?.let { R.string.radio_detail_country to it },
@@ -187,12 +209,17 @@ fun RadioStationSheet(
                 (R.string.radio_detail_votes to numbers.format(station.votes)),
                 (R.string.radio_detail_listeners to numbers.format(station.clickCount)),
             )
-            details.forEach { (label, value) ->
-                ListItem(
-                    overlineContent = { Text(stringResource(label)) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-                ) {
-                    Text(value)
+            SegmentedActionGroup {
+                details.forEach { (label, value) ->
+                    ListItem(
+                        modifier = Modifier.clip(DetailRowShape),
+                        overlineContent = { Text(stringResource(label)) },
+                        colors = ListItemDefaults.colors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        ),
+                    ) {
+                        Text(value)
+                    }
                 }
             }
         }
@@ -213,10 +240,9 @@ fun RadioCountrySheet(
     var filter by rememberSaveable { mutableStateOf("") }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
-            Text(
+            SheetTitle(
                 text = stringResource(R.string.radio_choose_country),
-                style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 8.dp),
             )
             OutlinedTextField(
                 value = filter,
@@ -239,7 +265,9 @@ fun RadioCountrySheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(stringResource(R.string.radio_error_loading))
-                    TextButton(onClick = onLoad) { Text(stringResource(R.string.radio_retry)) }
+                    TextButton(onClick = onLoad, shapes = ButtonDefaults.shapes()) {
+                        Text(stringResource(R.string.radio_retry))
+                    }
                 }
                 is RadioLoad.Ready -> {
                     val visible = remember(countries.value, filter) {
@@ -250,12 +278,30 @@ fun RadioCountrySheet(
                         }
                     }
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = 24.dp),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(SegmentedRowGap),
                         modifier = Modifier.navigationBarsPadding(),
                     ) {
-                        items(visible, key = { it.code }, contentType = { "radio_country" }) { country ->
+                        itemsIndexed(
+                            visible,
+                            key = { _, country -> country.code },
+                            contentType = { _, _ -> "radio_country" },
+                        ) { index, country ->
+                            val interactionSource = remember { MutableInteractionSource() }
                             ListItem(
                                 onClick = { onSelect(country) },
+                                interactionSource = interactionSource,
+                                modifier = Modifier
+                                    // Adds the outer corners of the list to the ones the row draws itself.
+                                    .clip(getSegmentedItemShape(index, visible.size))
+                                    .pressMorphClip(interactionSource),
+                                colors = ListItemDefaults.colors(
+                                    containerColor = if (country.code == selectedCode) {
+                                        MaterialTheme.colorScheme.secondaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                    },
+                                ),
                                 supportingContent = {
                                     Text(
                                         pluralStringResource(

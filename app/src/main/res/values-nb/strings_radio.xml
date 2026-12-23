@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">Radio</string>
     <string name="radio_subtitle">Direktesendte stasjoner fra hele verden</string>
-    <string name="radio_back">Tilbake</string>
     <string name="radio_live">DIREKTE</string>
     <string name="radio_now_playing">Spilles nå</string>
     <string name="radio_action_play">Spill av</string>

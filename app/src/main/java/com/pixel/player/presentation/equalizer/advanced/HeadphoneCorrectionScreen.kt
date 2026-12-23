@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.equalizer.advanced
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,21 +30,22 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -55,9 +58,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.equalizer.AutoEqEntry
 import com.pixel.player.data.equalizer.HeadphoneCorrection
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.settings.search.settingHighlight
+import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.SegmentedGroupCorner
+import com.pixel.player.ui.theme.SegmentedRowCorner
+import com.pixel.player.ui.theme.SegmentedRowGap
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -71,30 +80,21 @@ fun HeadphoneCorrectionScreen(
     val searchState by viewModel.searchState.collectAsStateWithLifecycle()
     val selectedId = correction.profile?.id
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.headphone_correction_title),
-                        fontFamily = RoundedSans,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                navigationIcon = { BackButton(onBack) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            )
-        },
-    ) { padding ->
+    val lazyListState = rememberLazyListState()
+
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.headphone_correction_title),
+        onBackClick = onBack,
+        lazyListState = lazyListState,
+    ) { topBarHeight ->
         LazyColumn(
+            state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding() + 8.dp,
+                top = topBarHeight + 8.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
+            verticalArrangement = Arrangement.spacedBy(SegmentedRowGap),
         ) {
             item(key = "active") {
                 ActiveProfileCard(
@@ -105,6 +105,7 @@ fun HeadphoneCorrectionScreen(
                         .settingHighlight(
                             itemKey = AdvancedAudioSettingKeys.HEADPHONE_CORRECTION,
                             highlightKey = highlightKey,
+                            shape = RoundedCornerShape(SegmentedGroupCorner),
                         ),
                 )
             }
@@ -130,9 +131,11 @@ fun HeadphoneCorrectionScreen(
                             MessageText(stringResource(R.string.headphone_correction_no_results, query.trim()))
                         }
                     }
-                    items(state.results, key = { it.id }, contentType = { "profile" }) { entry ->
+                    itemsIndexed(state.results, key = { _, entry -> entry.id }, contentType = { _, _ -> "profile" }) { index, entry ->
                         ProfileRow(
                             entry = entry,
+                            index = index,
+                            count = state.results.size,
                             selected = entry.id == selectedId,
                             onClick = { viewModel.select(entry) },
                         )
@@ -164,7 +167,7 @@ private fun ActiveProfileCard(
         } else {
             MaterialTheme.colorScheme.surfaceContainerHigh
         },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(SegmentedGroupCorner),
         modifier = modifier.fillMaxWidth(),
     ) {
         Column {
@@ -238,7 +241,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
             {
-                IconButton(onClick = { onQueryChange("") }) {
+                IconButton(onClick = { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.headphone_correction_clear_search_cd))
                 }
             }
@@ -258,14 +261,22 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier
 }
 
 @Composable
-private fun ProfileRow(entry: AutoEqEntry, selected: Boolean, onClick: () -> Unit) {
+private fun ProfileRow(entry: AutoEqEntry, index: Int, count: Int, selected: Boolean, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(10.dp),
+        shape = RectangleShape,
+        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            // The first and last result close the group; the rows inside it morph while pressed.
+            .clip(getSegmentedItemShape(index, count))
+            .pressMorphClip(
+                interactionSource = interactionSource,
+                restCorner = if (selected) SegmentedGroupCorner else SegmentedRowCorner,
+            ),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

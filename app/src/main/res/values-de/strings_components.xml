@@ -7,7 +7,6 @@
     <string name="action_export">Exportieren</string>
     <string name="action_merge">Zusammenführen</string>
     <string name="action_play_all">Alle abspielen</string>
-    <string name="action_queue_next">Als nächstes</string>
     <string name="action_rename">Umbenennen</string>
     <string name="action_save">Speichern</string>
     <string name="action_undo">Rückgängig</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">Vorschau des neuen Covers</string>
     <string name="cd_current_song_cover_art">Aktuelles Song-Cover</string>
     <string name="cd_delete_all_songs">Alle löschen</string>
-    <string name="cd_details_tab">Details</string>
     <string name="cd_disc_number_icon">Disc-Nummer</string>
     <string name="cd_drag_handle">Ziehpunkt</string>
     <string name="cd_duration_icon">Dauer</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">Bildschirm an lassen</string>
     <string name="lyrics_more_show_romanization">Romanisierung anzeigen</string>
     <string name="lyrics_more_show_translations">Übersetzungen anzeigen</string>
-    <string name="multi_selection_playlists_count_upper">%1$d PLAYLISTS</string>
-    <string name="multi_selection_genres_count_upper">%1$d GENRES</string>
     <string name="multi_selection_genres_queue_hint">Führe Stapelaktionen für alle Songs in diesen Genres aus.</string>
-    <string name="multi_selection_selected">ausgewählt</string>
-    <string name="multi_selection_songs_count_upper">%1$d SONGS</string>
     <string name="no_internet_dialog_message">Dieser Inhalt erfordert eine Internetverbindung. Bitte überprüfe deine Netzwerkeinstellungen und versuche es erneut.</string>
     <string name="no_internet_dialog_title">Keine Internetverbindung</string>
     <string name="offline_screen_message">Bitte überprüfe deine Internetverbindung und versuche es erneut, um auf diesen Inhalt zuzugreifen.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">Nur lokale Songs können als Klingeltöne verwendet werden.</string>
     <string name="song_info_ringtone_missing_file">Diese Audiodatei konnte nicht als Klingelton vorbereitet werden.</string>
     <string name="song_info_ringtone_permission_missing">Systemeinstellungen ändern wurde nicht aktiviert.</string>
-    <string name="song_info_set_as_short">Festlegen als</string>
     <string name="song_info_share_chooser_title">Song-Datei teilen via</string>
     <string name="song_info_tab_details">Details</string>
-    <string name="song_info_tab_info_badge">INFO</string>
     <string name="song_info_tab_options">Optionen</string>
-    <string name="song_info_tab_options_badge">OPTIONEN</string>
     <string name="song_info_tone_alarm_label">Weckton</string>
     <string name="song_info_tone_alarm_subtitle">Wecker</string>
     <string name="song_info_tone_alarm_title">Weckton</string>

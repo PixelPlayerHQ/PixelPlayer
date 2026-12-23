@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">%1$s au total</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d fichiers illisibles</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ALBUMS</string>
     <string name="presentation_batch_g_album_sel_limit">Limite : %1$d albums par sélection.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">La file d\'attente + lecture respecte l\'ordre de votre sélection.</string>
-    <string name="presentation_batch_g_album_sel_selected">sélectionné(s)</string>
     <string name="presentation_batch_g_app_tagline">Lecteur de musique</string>
     <string name="sidebar_edit_shortcuts">Modifier les raccourcis</string>
     <string name="sidebar_shortcuts_dialog_title">Raccourcis de la barre latérale</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Journal des modifications</string>
     <string name="presentation_batch_g_changelog_view_github">Voir sur GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Basé sur l\'historique</string>
-    <string name="presentation_batch_g_daily_mix_heading">MIX DU JOUR</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Mix du jour</string>
     <string name="presentation_batch_g_daily_mix_see_all">Voir tout le Daily Mix</string>
     <string name="presentation_batch_g_device_info_title">Infos appareil</string>

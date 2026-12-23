@@ -98,8 +98,6 @@
     <string name="cd_play_next_in_queue">Play next in queue</string>
     <string name="cd_add_to_playlist">Add to playlist</string>
     <string name="action_add_to_queue">Add to queue</string>
-    <string name="action_queue_next">Next</string>
-    <string name="song_info_set_as_short">Set as</string>
     <string name="song_info_choose_tone">Set as sound</string>
     <string name="cd_choose_song_tone">Choose how to use this song as a system sound</string>
     <string name="song_info_tone_picker_title">Use this song as</string>
@@ -135,13 +133,8 @@
     <string name="cd_remove_from_favorites">Remove from favorites</string>
     <string name="cd_add_to_favorites">Add to favorites</string>
     <string name="song_info_tab_options">Options</string>
-    <string name="song_info_tab_options_badge">OPTIONS</string>
     <string name="song_info_tab_details">Details</string>
-    <string name="song_info_tab_info_badge">INFO</string>
-    <string name="cd_details_tab">Details</string>
 
-    <string name="multi_selection_songs_count_upper">%1$d SONGS</string>
-    <string name="multi_selection_selected">selected</string>
     <string name="cd_play_all">Play all</string>
     <string name="action_play_all">Play all</string>
     <string name="cd_like_all">Like all</string>
@@ -162,8 +155,6 @@
     <string name="playlist_picker_select_playlists">Select playlists</string>
     <string name="search_playlists_hint">Search for playlists…</string>
 
-    <string name="multi_selection_playlists_count_upper">%1$d PLAYLISTS</string>
-    <string name="multi_selection_genres_count_upper">%1$d GENRES</string>
     <string name="multi_selection_genres_queue_hint">Perform batch operations on all songs within these genres.</string>
     <string name="cd_export_all">Export all</string>
     <string name="cd_merge_all">Merge all</string>

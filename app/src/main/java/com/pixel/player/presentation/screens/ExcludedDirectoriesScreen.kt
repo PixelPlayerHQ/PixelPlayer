@@ -3,12 +3,6 @@ package com.pixel.player.presentation.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
+import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.FileExplorerContent
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
@@ -90,19 +85,10 @@ fun ExcludedDirectoriesScreen(
         onDismiss = leave,
         title = stringResource(R.string.setcat_excluded_directories_title),
         navigationIcon = {
-            FilledIconButton(
-                modifier = Modifier.padding(start = 6.dp),
+            ExpressiveBackButton(
                 onClick = leave,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = stringResource(R.string.auth_cd_back)
-                )
-            }
+                modifier = Modifier.padding(start = 8.dp)
+            )
         },
         // Leave room for the mini player only while it is actually showing.
         extraBottomPadding = if (isMiniplayerVisible) MiniPlayerHeight else 0.dp,

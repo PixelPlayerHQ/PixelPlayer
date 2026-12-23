@@ -18,7 +18,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -68,6 +67,7 @@ import com.pixel.player.presentation.components.expressive.LocateCurrentSongButt
 import com.pixel.player.presentation.components.expressive.rememberCollectionPlayMenuActions
 import com.pixel.player.presentation.components.expressive.rememberCollectionRadioStarter
 import com.pixel.player.presentation.components.EditMultipleSongsSheet
+import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.ExpressiveTopBarContent
 import com.pixel.player.presentation.components.ExpressiveScrollBar
 import com.pixel.player.presentation.components.GenreSortBottomSheet
@@ -674,7 +674,7 @@ fun GenreDetailScreen(
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                                 ),
-                                shape = racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape(16.dp, 60)
+                                shapes = ButtonDefaults.shapesFor(56.dp)
                             ) {
                                 Icon(Icons.Rounded.AutoFixHigh, contentDescription = null)
                                 Spacer(modifier = Modifier.width(8.dp))
@@ -1000,19 +1000,15 @@ fun GenreCollapsibleTopBar(
         )
 
         Box(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
-             FilledIconButton(
+            ExpressiveBackButton(
+                onClick = onBackPressed,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 12.dp, top = 4.dp)
                     .zIndex(10f),
-                onClick = onBackPressed,
-                colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = animatedContentColor.copy(alpha = 0.1f),
-                    contentColor = animatedContentColor
-                )
-            ) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_cd_back), tint = animatedContentColor)
-            }
+                containerColor = animatedContentColor.copy(alpha = 0.1f),
+                contentColor = animatedContentColor
+            )
 
             ExpressiveTopBarContent(
                 title = title,

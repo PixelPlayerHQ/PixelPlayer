@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">%1$s totali</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d file non leggibili</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ALBUM</string>
     <string name="presentation_batch_g_album_sel_limit">Limite: %1$d album per selezione.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Coda + riproduzione rispetta l\'ordine della tua selezione.</string>
-    <string name="presentation_batch_g_album_sel_selected">selezionati</string>
     <string name="presentation_batch_g_app_tagline">Lettore musicale</string>
     <string name="sidebar_edit_shortcuts">Modifica scorciatoie</string>
     <string name="sidebar_shortcuts_dialog_title">Scorciatoie della barra laterale</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Changelog</string>
     <string name="presentation_batch_g_changelog_view_github">Vedi su GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Basato sulla cronologia</string>
-    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
     <string name="presentation_batch_g_daily_mix_see_all">Vedi tutto il Daily Mix</string>
     <string name="presentation_batch_g_device_info_title">Informazioni dispositivo</string>

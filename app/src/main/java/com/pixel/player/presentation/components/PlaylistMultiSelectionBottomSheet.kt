@@ -1,32 +1,26 @@
 package com.pixel.player.presentation.components
 
-import android.app.Activity
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Headphones
@@ -36,9 +30,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Piano
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Speaker
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -48,20 +40,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import com.pixel.player.data.model.Playlist
-import com.pixel.player.presentation.components.subcomps.AutoSizingTextToFill
-import com.pixel.player.presentation.components.subcomps.TightWrapText
-import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.resolvePlaylistCoverContentColor
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
 import kotlinx.collections.immutable.ImmutableList
@@ -90,13 +80,6 @@ fun PlaylistMultiSelectionBottomSheet(
     onShareAll: () -> Unit
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
-    val evenCornerRadius = 26.dp
-    val buttonShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = evenCornerRadius, smoothnessAsPercentBR = 60,
-        cornerRadiusBR = evenCornerRadius, smoothnessAsPercentTL = 60,
-        cornerRadiusTL = evenCornerRadius, smoothnessAsPercentBL = 60,
-        cornerRadiusBL = evenCornerRadius, smoothnessAsPercentTR = 60
-    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -104,7 +87,7 @@ fun PlaylistMultiSelectionBottomSheet(
     ) {
         Box(
             modifier = Modifier
-                .animateContentSize(animationSpec = tween(durationMillis = 200))
+                .animateContentSize(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec())
                 .fillMaxWidth(),
             contentAlignment = Alignment.TopCenter
         ) {
@@ -134,27 +117,11 @@ fun PlaylistMultiSelectionBottomSheet(
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    Column {
-                        // Inherits LocalContentColor, which is onSurface inside the sheet.
-                        AutoSizingTextToFill(
-                            text = stringResource(R.string.multi_selection_playlists_count_upper, selectedPlaylists.size),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold,
-                            fontFamily = RoundedSans,
-                            minFontSize = 16.sp,
-                            maxFontSizeLimit = 24.sp,
-                            maxLines = 2,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(R.string.multi_selection_selected),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontFamily = RoundedSans,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
-                        )
-                    }
+                    SheetTitle(
+                        text = stringResource(R.string.audio_bookmarks_selected_count, selectedPlaylists.size),
+                        modifier = Modifier.weight(1f),
+                        contentPadding = PaddingValues()
+                    )
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -162,147 +129,79 @@ fun PlaylistMultiSelectionBottomSheet(
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth(),
                     contentPadding = PaddingValues(bottom = 32.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            FilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp),
-                                shape = CircleShape,
-                                onClick = {
-                                    onDeleteAll()
-                                    onDismiss()
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = stringResource(R.string.cd_delete_all_songs)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                TightWrapText(
-                                    text = stringResource(R.string.delete_action),
-                                    modifier = Modifier.padding(end = 4.dp),
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 2,
-                                    lineHeight = 22.sp,
-                                )
-                            }
-
-                            FilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp),
-                                shape = CircleShape,
-                                onClick = {
-                                    onExportAll()
-                                    onDismiss()
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.FileDownload,
-                                    contentDescription = stringResource(R.string.cd_export_all)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                TightWrapText(
-                                    text = stringResource(R.string.action_export),
-                                    modifier = Modifier.padding(end = 4.dp),
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 2,
-                                    lineHeight = 22.sp,
-                                )
-                            }
-                        }
-                    }
-
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(IntrinsicSize.Min),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            FilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp),
-                                shape = CircleShape,
-                                onClick = {
-                                    onMergeAll()
-                                    onDismiss()
-                                }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Merge,
-                                    contentDescription = stringResource(R.string.cd_merge_all)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                TightWrapText(
-                                    text = stringResource(R.string.action_merge),
-                                    modifier = Modifier.padding(end = 4.dp),
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 2,
-                                    lineHeight = 22.sp,
-                                )
-                            }
-
-                            FilledTonalButton(
-                                modifier = Modifier
-                                    .weight(0.5f)
-                                    .heightIn(min = 66.dp),
-                                colors = ButtonDefaults.filledTonalButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                                ),
-                                contentPadding = PaddingValues(horizontal = 10.dp),
-                                shape = CircleShape,
+                    item(key = "manage", contentType = "actions") {
+                        SegmentedActionGroup {
+                            PlaylistSelectionAction(
+                                label = stringResource(R.string.action_share),
+                                description = stringResource(R.string.cd_share_all),
+                                icon = Icons.Rounded.Share,
                                 onClick = {
                                     onShareAll()
                                     onDismiss()
                                 }
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Share,
-                                    contentDescription = stringResource(R.string.cd_share_all)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                TightWrapText(
-                                    text = stringResource(R.string.action_share),
-                                    modifier = Modifier.padding(end = 4.dp),
-                                    overflow = TextOverflow.Ellipsis,
-                                    maxLines = 2,
-                                    lineHeight = 22.sp,
-                                )
-                            }
+                            )
+                            PlaylistSelectionAction(
+                                label = stringResource(R.string.action_export),
+                                description = stringResource(R.string.cd_export_all),
+                                icon = Icons.Rounded.FileDownload,
+                                onClick = {
+                                    onExportAll()
+                                    onDismiss()
+                                }
+                            )
+                            PlaylistSelectionAction(
+                                label = stringResource(R.string.action_merge),
+                                description = stringResource(R.string.cd_merge_all),
+                                icon = Icons.Rounded.Merge,
+                                onClick = {
+                                    onMergeAll()
+                                    onDismiss()
+                                }
+                            )
+                        }
+                    }
+
+                    item(key = "delete", contentType = "actions") {
+                        SegmentedActionGroup {
+                            PlaylistSelectionAction(
+                                label = stringResource(R.string.delete_action),
+                                description = stringResource(R.string.cd_delete_all_songs),
+                                icon = Icons.Rounded.DeleteForever,
+                                onClick = {
+                                    onDeleteAll()
+                                    onDismiss()
+                                },
+                                contentColor = MaterialTheme.colorScheme.error,
+                                iconTint = MaterialTheme.colorScheme.error
+                            )
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** An action row whose [description] tells screen readers that it applies to the whole selection. */
+@Composable
+private fun PlaylistSelectionAction(
+    label: String,
+    description: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    iconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    SegmentedActionItem(
+        label = label,
+        icon = rememberVectorPainter(icon),
+        onClick = onClick,
+        modifier = Modifier.semantics { contentDescription = description },
+        contentColor = contentColor,
+        iconTint = iconTint
+    )
 }
 
 /**

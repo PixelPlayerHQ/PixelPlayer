@@ -7,7 +7,6 @@
     <string name="action_export">Экспорт</string>
     <string name="action_merge">Объединить</string>
     <string name="action_play_all">Воспроизвести всё</string>
-    <string name="action_queue_next">Следующий</string>
     <string name="action_rename">Переименовать</string>
     <string name="action_save">Сохранить</string>
     <string name="action_undo">Отменить</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">Предпросмотр новой обложки</string>
     <string name="cd_current_song_cover_art">Текущая обложка трека</string>
     <string name="cd_delete_all_songs">Удалить всё</string>
-    <string name="cd_details_tab">Детали</string>
     <string name="cd_disc_number_icon">Номер диска</string>
     <string name="cd_drag_handle">Маркер перетаскивания</string>
     <string name="cd_duration_icon">Длительность</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">Не выключать экран</string>
     <string name="lyrics_more_show_romanization">Показать романизацию</string>
     <string name="lyrics_more_show_translations">Показать переводы</string>
-    <string name="multi_selection_playlists_count_upper">%1$d ПЛЕЙЛИСТОВ</string>
-    <string name="multi_selection_genres_count_upper">%1$d ЖАНРОВ</string>
     <string name="multi_selection_genres_queue_hint">Выполняйте пакетные операции для всех треков в этих жанрах.</string>
-    <string name="multi_selection_selected">выбрано</string>
-    <string name="multi_selection_songs_count_upper">%1$d ТРЕКОВ</string>
     <string name="no_internet_dialog_message">Для этого контента требуется подключение к интернету. Проверьте настройки сети и попробуйте снова.</string>
     <string name="no_internet_dialog_title">Нет подключения к интернету</string>
     <string name="offline_screen_message">Проверьте подключение к интернету и попробуйте снова получить доступ к этому контенту.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">Только локальные треки можно использовать как рингтоны.</string>
     <string name="song_info_ringtone_missing_file">Не удалось подготовить этот аудиофайл для рингтона.</string>
     <string name="song_info_ringtone_permission_missing">Разрешение «Изменение системных настроек» не было предоставлено.</string>
-    <string name="song_info_set_as_short">Установить как</string>
     <string name="song_info_share_chooser_title">Поделиться аудиофайлом через</string>
     <string name="song_info_tab_details">Детали</string>
-    <string name="song_info_tab_info_badge">ИНФО</string>
     <string name="song_info_tab_options">Параметры</string>
-    <string name="song_info_tab_options_badge">ПАРАМЕТРЫ</string>
     <string name="song_info_tone_alarm_label">звук будильника</string>
     <string name="song_info_tone_alarm_subtitle">Будильники</string>
     <string name="song_info_tone_alarm_title">Звук будильника</string>

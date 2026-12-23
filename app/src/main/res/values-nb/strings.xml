@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">Nedlastingen mislyktes</string>
     <string name="cloud_downloads_empty_title">Ingen offline-nedlastinger</string>
     <string name="cloud_downloads_empty_subtitle">Skysanger du laster ned vises her.</string>
-    <string name="cloud_download_selected">Last ned valgte skysanger</string>
     <string name="cloud_download_selected_count">Last ned %1$d skysanger</string>
     <string name="musicbrainz_lookup">Finn på MusicBrainz</string>
     <string name="musicbrainz_searching">Søker etter samsvarende opptak…</string>

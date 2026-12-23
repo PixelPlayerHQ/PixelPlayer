@@ -89,8 +89,6 @@
     <string name="cd_play_next_in_queue">Přehrát jako další ve frontě</string>
     <string name="cd_add_to_playlist">Přidat do playlistu</string>
     <string name="action_add_to_queue">Přidat do fronty</string>
-    <string name="action_queue_next">Další</string>
-    <string name="song_info_set_as_short">Nastavit jako</string>
     <string name="song_info_choose_tone">Nastavit jako systémový zvuk</string>
     <string name="cd_choose_song_tone">Vybrat, k čemu se má tato skladba použít jako systémový zvuk</string>
     <string name="song_info_tone_picker_title">Použít tuto skladbu jako</string>
@@ -125,11 +123,7 @@
     <string name="cd_remove_from_favorites">Odebrat z oblíbených</string>
     <string name="cd_add_to_favorites">Přidat do oblíbených</string>
     <string name="song_info_tab_options">Možnosti</string>
-    <string name="song_info_tab_options_badge">MOŽNOSTI</string>
     <string name="song_info_tab_details">Podrobnosti</string>
-    <string name="cd_details_tab">Podrobnosti</string>
-    <string name="multi_selection_songs_count_upper">SKLADEB: %1$d</string>
-    <string name="multi_selection_selected">vybráno</string>
     <string name="cd_play_all">Přehrát vše</string>
     <string name="action_play_all">Přehrát vše</string>
     <string name="cd_like_all">Přidat vše do oblíbených</string>
@@ -148,8 +142,6 @@
     <string name="playlist_picker_add_songs_title">Přidat skladby (%1$d) do…</string>
     <string name="playlist_picker_select_playlists">Vybrat playlisty</string>
     <string name="search_playlists_hint">Hledat playlisty…</string>
-    <string name="multi_selection_playlists_count_upper">PLAYLISTŮ: %1$d</string>
-    <string name="multi_selection_genres_count_upper">ŽÁNRŮ: %1$d</string>
     <string name="multi_selection_genres_queue_hint">Proveďte hromadnou akci se všemi skladbami z těchto žánrů.</string>
     <string name="cd_export_all">Exportovat vše</string>
     <string name="cd_merge_all">Sloučit vše</string>
@@ -179,5 +171,4 @@
     <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="placeholder_replaygain_album_example">-8.20</string>
     <string name="cd_album_icon">Album</string>
-    <string name="song_info_tab_info_badge">INFO</string>
 </resources>

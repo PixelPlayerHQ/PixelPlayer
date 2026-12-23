@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">Radio</string>
     <string name="radio_subtitle">Live stations from around the world</string>
-    <string name="radio_back">Back</string>
     <string name="radio_live">LIVE</string>
     <string name="radio_now_playing">Now playing</string>
 

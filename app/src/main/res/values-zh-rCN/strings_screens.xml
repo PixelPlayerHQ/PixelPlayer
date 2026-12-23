@@ -156,7 +156,6 @@
     <string name="genre_quick_fill">快速填充流派</string>
     <string name="cd_generic_artist">通用歌手</string>
     <string name="cd_play_album">播放专辑</string>
-    <string name="cd_shuffle_play_album">随机播放专辑</string>
     <string name="detail_hero_shuffle">随机播放</string>
     <string name="detail_hero_play">播放</string>
     <string name="detail_hero_pause">暂停</string>
@@ -169,7 +168,6 @@
     <string name="detail_hero_duration_minutes">%1$d 分钟</string>
     <string name="detail_hero_duration_hours">%1$d 小时 %2$d 分钟</string>
     <string name="album_cover_for">%1$s 的封面</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="mashup_cd_play_pause">播放/暂停</string>
     <string name="cd_song_cover">歌曲封面</string>
 

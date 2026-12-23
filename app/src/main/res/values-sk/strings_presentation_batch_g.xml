@@ -203,7 +203,6 @@
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Všetky podpriečinky</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Vyhľadávajú sa všetky priečinky s hudbou…</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Denný mix</string>
-    <string name="presentation_batch_g_daily_mix_heading">DENNÝ MIX</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Podľa histórie počúvania</string>
     <string name="presentation_batch_g_daily_mix_see_all">Zobraziť celý denný mix</string>
     <string name="presentation_batch_g_selection_one_song">Vybraná skladba</string>
@@ -316,8 +315,6 @@
     <string name="presentation_batch_g_beta_sheet_nightly_access">Ak sú dostupné, nájdete ich medzi výstupmi pracovného postupu GitHub Actions v repozitári.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Hlásenie problémov v nočných zostavách</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_body">Pri hlásení vždy uveďte, že problém nastal v nočnej zostave, nie v oficiálnom vydaní. Ak je to možné, doplňte dátum zostavy, názov či číslo behu pracovného postupu alebo identifikátor zmeny (SHA). Overte tiež, či sa problém vyskytuje aj v najnovšom oficiálnom vydaní.</string>
-    <string name="presentation_batch_g_album_sel_count">ALBUMY: %1$d</string>
-    <string name="presentation_batch_g_album_sel_selected">vybrané</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Pri pridaní do frontu a prehrávaní sa zachová poradie výberu.</string>
     <string name="presentation_batch_g_album_sel_limit">Maximálny počet albumov na výber: %1$d.</string>
     <string name="presentation_batch_g_app_tagline">Hudobný prehrávač</string>

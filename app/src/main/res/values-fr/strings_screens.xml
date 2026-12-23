@@ -42,7 +42,6 @@
     <string name="action_reset">Réinitialiser</string>
     <string name="action_share">Partager</string>
     <string name="album_cover_for">Pochette de %1$s</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="audio_bookmarks_cd_add">Enregistrer le marque-page</string>
     <string name="audio_bookmarks_selected_count">%1$d sélectionné(s)</string>
     <string name="audio_bookmarks_cd_selected">Sélectionné</string>
@@ -97,7 +96,6 @@
     <string name="cd_search_history_icon">Historique</string>
     <string name="cd_search_icon">Rechercher</string>
     <string name="cd_shuffle_play">Lecture aléatoire</string>
-    <string name="cd_shuffle_play_album">Lire l\'album en aléatoire</string>
     <string name="detail_hero_shuffle">Aléatoire</string>
     <string name="detail_hero_play">Lire</string>
     <string name="detail_hero_pause">Pause</string>

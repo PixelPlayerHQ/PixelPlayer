@@ -270,7 +270,6 @@
     <string name="cloud_downloads_failed_fallback">下载失败</string>
     <string name="cloud_downloads_empty_title">暂无离线下载</string>
     <string name="cloud_downloads_empty_subtitle">你下载的云端曲目会显示在这里。</string>
-    <string name="cloud_download_selected">下载所选云端曲目</string>
     <string name="cloud_download_selected_count">下载 %1$d 首云端曲目</string>
     <string name="musicbrainz_lookup">在 MusicBrainz 上查找</string>
     <string name="musicbrainz_searching">正在搜索匹配的录音…</string>

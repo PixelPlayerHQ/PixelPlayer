@@ -42,7 +42,6 @@
     <string name="action_reset">Nullstill</string>
     <string name="action_share">Del</string>
     <string name="album_cover_for">Cover for %1$s</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="audio_bookmarks_cd_add">Lagre bokmerke</string>
     <string name="audio_bookmarks_selected_count">%1$d valgt</string>
     <string name="audio_bookmarks_cd_selected">Valgt</string>
@@ -94,7 +93,6 @@
     <string name="cd_search_history_icon">Historikk</string>
     <string name="cd_search_icon">Søk</string>
     <string name="cd_shuffle_play">Bland og spill</string>
-    <string name="cd_shuffle_play_album">Bland album</string>
     <string name="detail_hero_shuffle">Bland</string>
     <string name="detail_hero_play">Spill av</string>
     <string name="detail_hero_pause">Pause</string>

@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">Radio</string>
     <string name="radio_subtitle">Stasiun siaran langsung dari seluruh dunia</string>
-    <string name="radio_back">Kembali</string>
     <string name="radio_live">LIVE</string>
     <string name="radio_now_playing">Sedang diputar</string>
     <string name="radio_action_play">Putar</string>

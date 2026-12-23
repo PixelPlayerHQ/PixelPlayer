@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">total %1$s</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d file tidak terbaca</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ALBUM</string>
     <string name="presentation_batch_g_album_sel_limit">Batas: %1$d album per pilihan.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Antrekan + putar mengikuti urutan pilihan Anda.</string>
-    <string name="presentation_batch_g_album_sel_selected">terpilih</string>
     <string name="presentation_batch_g_app_tagline">Pemutar Musik</string>
     <string name="sidebar_edit_shortcuts">Edit pintasan</string>
     <string name="sidebar_shortcuts_dialog_title">Pintasan bilah sisi</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Log Perubahan</string>
     <string name="presentation_batch_g_changelog_view_github">Lihat di GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Berdasarkan Riwayat</string>
-    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
     <string name="presentation_batch_g_daily_mix_see_all">Lihat semua Daily Mix</string>
     <string name="presentation_batch_g_device_info_title">Info Perangkat</string>

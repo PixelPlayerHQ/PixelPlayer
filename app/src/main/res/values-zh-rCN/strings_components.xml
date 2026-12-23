@@ -88,8 +88,6 @@
     <string name="cd_play_next_in_queue">下一首播放</string>
     <string name="cd_add_to_playlist">添加到歌单</string>
     <string name="action_add_to_queue">添加到队列</string>
-    <string name="action_queue_next">下一首</string>
-    <string name="song_info_set_as_short">设置为</string>
     <string name="song_info_choose_tone">设为系统声音</string>
     <string name="cd_choose_song_tone">选择将该歌曲用作系统音效</string>
     <string name="song_info_tone_picker_title">将歌曲用作</string>
@@ -125,13 +123,8 @@
     <string name="cd_remove_from_favorites">取消收藏</string>
     <string name="cd_add_to_favorites">加入收藏</string>
     <string name="song_info_tab_options">选项</string>
-    <string name="song_info_tab_options_badge">选项</string>
     <string name="song_info_tab_details">详情</string>
-    <string name="song_info_tab_info_badge">信息</string>
-    <string name="cd_details_tab">详情</string>
 
-    <string name="multi_selection_songs_count_upper">%1$d 首歌曲</string>
-    <string name="multi_selection_selected">已选中</string>
     <string name="cd_play_all">全部播放</string>
     <string name="action_play_all">全部播放</string>
     <string name="cd_like_all">全部收藏</string>
@@ -152,8 +145,6 @@
     <string name="playlist_picker_select_playlists">选择歌单</string>
     <string name="search_playlists_hint">搜索歌单…</string>
 
-    <string name="multi_selection_playlists_count_upper">%1$d 个歌单</string>
-    <string name="multi_selection_genres_count_upper">%1$d 个流派</string>
     <string name="multi_selection_genres_queue_hint">对这些流派中的所有歌曲进行批量操作。</string>
     <string name="cd_export_all">全部导出</string>
     <string name="cd_merge_all">全部合并</string>

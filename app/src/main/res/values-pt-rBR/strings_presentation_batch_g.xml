@@ -211,7 +211,6 @@
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Todas as subpastas</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Coletando todas as pastas de música…</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Mix diário</string>
-    <string name="presentation_batch_g_daily_mix_heading">MIX DIÁRIO</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Baseado no histórico</string>
     <string name="presentation_batch_g_daily_mix_see_all">Ver todo o Mix diário</string>
     <string name="presentation_batch_g_selection_one_song">música selecionada</string>
@@ -326,8 +325,6 @@
     <string name="presentation_batch_g_beta_sheet_nightly_access">Acesse-as pelos artefatos de fluxo de trabalho do GitHub Actions no repositório, se disponíveis.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Relatar problemas em builds noturnas</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_body">Ao relatar um problema em uma build noturna, sempre mencione que ele ocorreu nessa build, não na versão oficial. Inclua a data da build, o nome ou número da execução do fluxo de trabalho ou o SHA do commit, se possível. Verifique também se o mesmo problema ocorre na versão oficial mais recente.</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ÁLBUNS</string>
-    <string name="presentation_batch_g_album_sel_selected">selecionados</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Fila + reprodução respeitam a ordem de seleção.</string>
     <string name="presentation_batch_g_album_sel_limit">Limite: %1$d álbuns por seleção.</string>
     <string name="presentation_batch_g_app_tagline">Reprodutor de música</string>

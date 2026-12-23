@@ -150,6 +150,14 @@ private fun rememberCookieSpinAngle(spinning: Boolean): State<Float> {
 internal class PlayPauseMorphShapes(private val style: PlayPauseShapeStyle) {
     private val morphs = HashMap<Int, Morph>()
     internal val scratchMatrix = android.graphics.Matrix()
+
+    /**
+     * Shared by every in-between frame. The layer copies a path when it takes an outline and
+     * compares generic outlines by identity, so a new [Outline] around the rewritten path is
+     * enough for it to notice the change.
+     */
+    internal val morphPath = android.graphics.Path()
+    internal val morphComposePath = morphPath.asComposePath()
     private val pausedShape: Shape = MorphFrameShape(this, 0f, cacheRestingOutline = true)
     private val playingShape: Shape = MorphFrameShape(this, 1f, cacheRestingOutline = true)
 
@@ -206,12 +214,15 @@ private class MorphFrameShape(
         }
         val aspectKey = (size.width / size.height * ASPECT_STEPS).roundToInt()
             .coerceIn(MIN_ASPECT_KEY, MAX_ASPECT_KEY)
-        val path = android.graphics.Path()
+        // A cached outline outlives the frame, so it needs a path of its own.
+        val path = if (cacheRestingOutline) android.graphics.Path() else shapes.morphPath
         shapes.morphFor(aspectKey).toPath(progress, path)
         val matrix = shapes.scratchMatrix
         matrix.setScale(size.width / (aspectKey / ASPECT_STEPS), size.height)
         path.transform(matrix)
-        val outline = Outline.Generic(path.asComposePath())
+        val outline = Outline.Generic(
+            if (cacheRestingOutline) path.asComposePath() else shapes.morphComposePath
+        )
         if (cacheRestingOutline) {
             cachedSizePacked = size.packedValue
             cachedOutline = outline

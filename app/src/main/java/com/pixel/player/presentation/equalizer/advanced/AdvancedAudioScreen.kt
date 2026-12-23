@@ -1,6 +1,6 @@
 package com.pixel.player.presentation.equalizer.advanced
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
@@ -29,22 +29,19 @@ import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,9 +50,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -73,14 +72,21 @@ import com.pixel.player.data.equalizer.ParametricEq
 import com.pixel.player.data.equalizer.ParametricFilter
 import com.pixel.player.data.equalizer.ParametricFilterType
 import com.pixel.player.data.equalizer.parametricResponseDb
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.ConnectedToggleButtonRow
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.SheetTitle
+import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SettingsSection
 import com.pixel.player.presentation.screens.SwitchSettingItem
 import com.pixel.player.presentation.settings.search.settingHighlight
-import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.presentation.utils.getSegmentedItemShape
+import com.pixel.player.ui.theme.SegmentedGroupCorner
+import com.pixel.player.ui.theme.SegmentedRowCorner
+import com.pixel.player.ui.theme.SegmentedRowGap
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlin.math.abs
@@ -107,41 +113,34 @@ fun AdvancedAudioScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var editingIndex by rememberSaveable { mutableStateOf<Int?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.advanced_audio_title),
-                        fontFamily = RoundedSans,
-                        fontWeight = FontWeight.Bold,
-                    )
-                },
-                navigationIcon = { BackButton(onBack) },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
-            )
-        },
-    ) { padding ->
+    val lazyListState = rememberLazyListState()
+
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.advanced_audio_title),
+        onBackClick = onBack,
+        lazyListState = lazyListState,
+    ) { topBarHeight ->
         LazyColumn(
+            state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
-                top = padding.calculateTopPadding(),
+                top = topBarHeight + 8.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
         ) {
             item(key = "headphone_correction") {
                 SettingsSection(title = stringResource(R.string.headphone_correction_title), icon = {}) {
-                    HeadphoneCorrectionRow(
-                        correction = state.headphoneCorrection,
-                        onClick = onOpenHeadphoneCorrection,
-                        onEnabledChange = viewModel::setHeadphoneCorrectionEnabled,
-                        modifier = Modifier.settingHighlight(
-                            itemKey = AdvancedAudioSettingKeys.HEADPHONE_CORRECTION,
-                            highlightKey = highlightKey,
-                        ),
-                    )
+                    ExpressiveSettingsGroup {
+                        HeadphoneCorrectionRow(
+                            correction = state.headphoneCorrection,
+                            onClick = onOpenHeadphoneCorrection,
+                            onEnabledChange = viewModel::setHeadphoneCorrectionEnabled,
+                            modifier = Modifier.settingHighlight(
+                                itemKey = AdvancedAudioSettingKeys.HEADPHONE_CORRECTION,
+                                highlightKey = highlightKey,
+                            ),
+                        )
+                    }
                 }
             }
             item(key = "parametric_eq") {
@@ -156,6 +155,7 @@ fun AdvancedAudioScreen(
             itemsIndexed(state.parametricEq.filters, key = { index, _ -> "filter_$index" }, contentType = { _, _ -> "peq_filter" }) { index, filter ->
                 FilterRow(
                     index = index,
+                    count = state.parametricEq.filters.size,
                     filter = filter,
                     enabled = state.parametricEq.enabled,
                     onClick = { editingIndex = index },
@@ -229,18 +229,6 @@ fun AdvancedAudioScreen(
 }
 
 @Composable
-internal fun BackButton(onBack: () -> Unit) {
-    FilledTonalIconButton(
-        onClick = onBack,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-        ),
-    ) {
-        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_cd_back))
-    }
-}
-
-@Composable
 private fun HeadphoneCorrectionRow(
     correction: HeadphoneCorrection,
     onClick: () -> Unit,
@@ -248,16 +236,19 @@ private fun HeadphoneCorrectionRow(
     modifier: Modifier = Modifier,
 ) {
     val profile = correction.profile
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
+        onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(10.dp),
-        modifier = modifier.fillMaxWidth(),
+        shape = RectangleShape,
+        interactionSource = interactionSource,
+        modifier = modifier
+            .fillMaxWidth()
+            .pressMorphClip(interactionSource),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .padding(16.dp),
+            modifier = Modifier.padding(16.dp),
         ) {
             Icon(Icons.Rounded.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(16.dp))
@@ -306,7 +297,7 @@ private fun ParametricEqSection(
     onPreampChangeFinished: () -> Unit,
 ) {
     SettingsSection(title = stringResource(R.string.parametric_eq_title), icon = {}) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        ExpressiveSettingsGroup {
             SwitchSettingItem(
                 title = stringResource(R.string.parametric_eq_title),
                 subtitle = stringResource(R.string.parametric_eq_subtitle),
@@ -318,10 +309,12 @@ private fun ParametricEqSection(
                     highlightKey = highlightKey,
                 ),
             )
+            Spacer(Modifier.height(SegmentedRowGap))
             ResponseCurve(filters = eq.filters, preampDb = eq.preampDb, active = eq.enabled)
+            Spacer(Modifier.height(SegmentedRowGap))
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SegmentedRowCorner),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 ValueSlider(
@@ -334,14 +327,14 @@ private fun ParametricEqSection(
                     modifier = Modifier.padding(16.dp),
                 )
             }
-            if (eq.filters.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.parametric_eq_empty),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
+        }
+        if (eq.filters.isEmpty()) {
+            Text(
+                text = stringResource(R.string.parametric_eq_empty),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 8.dp),
+            )
         }
     }
 }
@@ -356,7 +349,7 @@ private fun ResponseCurve(filters: List<ParametricFilter>, preampDb: Double, act
     val description = stringResource(R.string.parametric_eq_curve_cd)
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(SegmentedRowCorner),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Box(
@@ -390,24 +383,29 @@ private val CurveFrequencies = DoubleArray(128) { 20.0 * 1_000.0.pow(it / 127.0)
 @Composable
 private fun FilterRow(
     index: Int,
+    count: Int,
     filter: ParametricFilter,
     enabled: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val contentAlpha = if (enabled) 1f else 0.6f
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
+        onClick = onClick,
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = RoundedCornerShape(10.dp),
+        shape = RectangleShape,
+        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 2.dp),
+            .padding(start = 16.dp, end = 16.dp, bottom = SegmentedRowGap)
+            // The first and last filter close the group; the rows inside it morph while pressed.
+            .clip(getSegmentedItemShape(index, count))
+            .pressMorphClip(interactionSource),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clickable(onClick = onClick)
-                .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
@@ -426,7 +424,7 @@ private fun FilterRow(
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = contentAlpha),
                 )
             }
-            IconButton(onClick = onDelete) {
+            IconButton(onClick = onDelete, shapes = IconButtonDefaults.shapes()) {
                 Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.parametric_eq_delete_filter))
             }
         }
@@ -442,12 +440,12 @@ private fun ParametricActions(canAdd: Boolean, canReset: Boolean, onAdd: () -> U
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
-        FilledTonalButton(onClick = onAdd, enabled = canAdd) {
+        FilledTonalButton(onClick = onAdd, shapes = ButtonDefaults.shapes(), enabled = canAdd) {
             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.parametric_eq_add_filter))
         }
-        TextButton(onClick = onReset, enabled = canReset) {
+        TextButton(onClick = onReset, shapes = ButtonDefaults.shapes(), enabled = canReset) {
             Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.parametric_eq_reset))
@@ -469,9 +467,12 @@ private fun ChoiceEffectSection(
     highlightKey: String?,
 ) {
     SettingsSection(title = title, icon = {}) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-            modifier = Modifier.settingHighlight(itemKey = itemKey, highlightKey = highlightKey),
+        ExpressiveSettingsGroup(
+            modifier = Modifier.settingHighlight(
+                itemKey = itemKey,
+                highlightKey = highlightKey,
+                shape = RoundedCornerShape(SegmentedGroupCorner),
+            ),
         ) {
             SwitchSettingItem(
                 title = title,
@@ -480,9 +481,10 @@ private fun ChoiceEffectSection(
                 onCheckedChange = onCheckedChange,
                 leadingIcon = icon,
             )
+            Spacer(Modifier.height(SegmentedRowGap))
             Surface(
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(SegmentedRowCorner),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 ConnectedToggleButtonRow(
@@ -515,11 +517,9 @@ private fun FilterEditorSheet(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
         ) {
-            Text(
+            SheetTitle(
                 text = stringResource(R.string.parametric_eq_filter_title, index + 1, filterTypeLabel(filter.type)),
-                style = MaterialTheme.typography.headlineSmall,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold,
+                contentPadding = PaddingValues(0.dp),
             )
             ConnectedToggleButtonRow(
                 labels = persistentListOf(
@@ -553,9 +553,9 @@ private fun FilterEditorSheet(
                 onValueChange = { onChange(filter.copy(q = positionToQ(it))) },
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                TextButton(onClick = onDelete) { Text(stringResource(R.string.parametric_eq_delete_filter)) }
+                TextButton(onClick = onDelete, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.parametric_eq_delete_filter)) }
                 Spacer(Modifier.weight(1f))
-                FilledTonalButton(onClick = onDismiss) { Text(stringResource(R.string.parametric_eq_done)) }
+                FilledTonalButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.parametric_eq_done)) }
             }
         }
     }

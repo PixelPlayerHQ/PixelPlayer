@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">فشل التنزيل</string>
     <string name="cloud_downloads_empty_title">لا توجد تنزيلات دون اتصال</string>
     <string name="cloud_downloads_empty_subtitle">ستظهر هنا المسارات السحابية التي تقوم بتنزيلها.</string>
-    <string name="cloud_download_selected">تنزيل المسارات السحابية المحددة</string>
     <string name="cloud_download_selected_count">تنزيل %1$d من المسارات السحابية</string>
     <string name="musicbrainz_lookup">البحث في MusicBrainz</string>
     <string name="musicbrainz_searching">جاري البحث عن تسجيلات مطابقة…</string>

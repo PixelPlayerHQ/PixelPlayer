@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">Не удалось скачать</string>
     <string name="cloud_downloads_empty_title">Нет офлайн-загрузок</string>
     <string name="cloud_downloads_empty_subtitle">Скачанные вами облачные треки появятся здесь.</string>
-    <string name="cloud_download_selected">Скачать выбранные облачные треки</string>
     <string name="cloud_download_selected_count">Скачать облачные треки: %1$d</string>
     <string name="musicbrainz_lookup">Найти в MusicBrainz</string>
     <string name="musicbrainz_searching">Поиск подходящих записей…</string>

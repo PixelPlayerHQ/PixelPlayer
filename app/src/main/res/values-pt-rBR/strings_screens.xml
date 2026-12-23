@@ -153,9 +153,7 @@
     <string name="genre_quick_fill">Preencher gênero rapidamente</string>
     <string name="cd_generic_artist">Artista genérico</string>
     <string name="cd_play_album">Reproduzir álbum</string>
-    <string name="cd_shuffle_play_album">Reproduzir álbum aleatoriamente</string>
     <string name="album_cover_for">Capa de %1$s</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="detail_hero_shuffle">Aleatório</string>
     <string name="detail_hero_play">Reproduzir</string>
     <string name="detail_hero_pause">Pausar</string>

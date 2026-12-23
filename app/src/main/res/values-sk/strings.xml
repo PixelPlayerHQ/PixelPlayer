@@ -244,7 +244,6 @@
     <string name="cloud_downloads_failed_fallback">Sťahovanie zlyhalo</string>
     <string name="cloud_downloads_empty_title">Žiadne súbory na počúvanie offline</string>
     <string name="cloud_downloads_empty_subtitle">Tu sa zobrazia skladby, ktoré stiahnete z cloudu.</string>
-    <string name="cloud_download_selected">Stiahnuť vybrané skladby z cloudu</string>
     <string name="cloud_download_selected_count">Stiahnuť skladby z cloudu (počet: %1$d)</string>
     <string name="cloud_download_all_action">Stiahnuť všetky skladby z cloudu</string>
     <string name="cloud_download_all_title">Stiahnuť všetky skladby z cloudu?</string>

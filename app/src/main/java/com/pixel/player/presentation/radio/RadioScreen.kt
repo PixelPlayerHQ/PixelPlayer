@@ -16,28 +16,27 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MediumFlexibleTopAppBar
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
@@ -48,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,6 +58,7 @@ import com.pixel.player.data.radio.RadioGenres
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.radio.RadioTag
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import java.util.Locale
@@ -127,35 +126,29 @@ fun RadioScreen(
         )
     }
 
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val lazyListState = rememberLazyListState()
     val bottomPadding = MiniPlayerHeight +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
 
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            MediumFlexibleTopAppBar(
-                title = { Text(stringResource(R.string.radio_title)) },
-                subtitle = { Text(stringResource(R.string.radio_subtitle)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.radio_back),
-                        )
-                    }
-                },
-                scrollBehavior = scrollBehavior,
-            )
-        },
-    ) { innerPadding ->
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.radio_title),
+        onBackClick = { navController.popBackStack() },
+        lazyListState = lazyListState,
+    ) { topBarHeight ->
         LazyColumn(
+            state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = innerPadding.calculateTopPadding(), bottom = bottomPadding),
+            contentPadding = PaddingValues(top = topBarHeight + 8.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            item(key = "subtitle", contentType = "subtitle") {
+                Text(
+                    text = stringResource(R.string.radio_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 28.dp),
+                )
+            }
             item(key = "search", contentType = "search") {
                 RadioSearchField(query = query, onQueryChange = viewModel::onQueryChange)
             }
@@ -283,7 +276,7 @@ private fun RadioSearchField(query: String, onQueryChange: (String) -> Unit) {
         leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
         trailingIcon = if (query.isNotEmpty()) {
             {
-                IconButton(onClick = { onQueryChange("") }) {
+                IconButton(onClick = { onQueryChange("") }, shapes = IconButtonDefaults.shapes()) {
                     Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.radio_clear_search))
                 }
             }
@@ -334,7 +327,7 @@ private fun SectionMessage(text: String, onRetry: (() -> Unit)? = null) {
     ) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (onRetry != null) {
-            TextButton(onClick = onRetry) { Text(stringResource(R.string.radio_retry)) }
+            TextButton(onClick = onRetry, shapes = ButtonDefaults.shapes()) { Text(stringResource(R.string.radio_retry)) }
         }
     }
 }
@@ -452,6 +445,7 @@ private fun LazyListScope.stationListSection(
                 item(key = "$key:more", contentType = "more") {
                     TextButton(
                         onClick = { onToggleExpanded(key) },
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.padding(horizontal = 16.dp),
                     ) {
                         Text(stringResource(if (expanded) R.string.radio_show_less else R.string.radio_show_more))

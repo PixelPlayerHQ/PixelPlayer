@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">Rádio</string>
     <string name="radio_subtitle">Živé stanice z celého světa</string>
-    <string name="radio_back">Zpět</string>
     <string name="radio_live">ŽIVĚ</string>
     <string name="radio_now_playing">Právě hraje</string>
     <string name="radio_action_play">Přehrát</string>

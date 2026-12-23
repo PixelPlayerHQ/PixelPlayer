@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,24 +22,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -49,6 +50,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -70,10 +74,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.SheetTitle
+import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafelyReplacing
+import com.pixel.player.presentation.utils.getSegmentedItemShape
+import com.pixel.player.ui.theme.SegmentedRowGap
 
 /** Mime types of the lists the importer reads; many file managers label CSV and M3U loosely. */
 private val IMPORT_MIME_TYPES = arrayOf(
@@ -110,15 +119,31 @@ fun PlaylistImportScreen(
         }
     }
 
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    // Each phase opens at the top of its own content.
+    LaunchedEffect(state.phase) { scrollBehavior.state.contentOffset = 0f }
+
     Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.import_list_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.auth_cd_back))
-                    }
+                title = {
+                    Text(
+                        text = stringResource(R.string.import_list_title),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                    )
                 },
+                navigationIcon = {
+                    ExpressiveBackButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+                ),
+                scrollBehavior = scrollBehavior,
             )
         },
     ) { padding ->
@@ -164,7 +189,11 @@ private fun ImportSource(
         error?.let {
             Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error)
         }
-        FilledTonalButton(onClick = { picker.launch(IMPORT_MIME_TYPES) }, modifier = Modifier.fillMaxWidth().height(56.dp)) {
+        FilledTonalButton(
+            onClick = { picker.launch(IMPORT_MIME_TYPES) },
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
+        ) {
             Icon(Icons.Rounded.UploadFile, contentDescription = null)
             Spacer(Modifier.size(8.dp))
             Text(stringResource(R.string.import_list_choose_file))
@@ -181,6 +210,7 @@ private fun ImportSource(
         )
         Button(
             onClick = { onText(pasted) },
+            shapes = ButtonDefaults.shapes(),
             enabled = pasted.isNotBlank(),
             modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
@@ -217,7 +247,7 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomInset + 72.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(SegmentedRowGap),
         ) {
             item(key = "header") {
                 Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -235,7 +265,9 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
                             style = MaterialTheme.typography.titleMedium,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = viewModel::startOver) { Text(stringResource(R.string.import_list_start_over)) }
+                        TextButton(onClick = viewModel::startOver, shapes = ButtonDefaults.shapes()) {
+                            Text(stringResource(R.string.import_list_start_over))
+                        }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ImportFilter.entries.forEach { option ->
@@ -261,12 +293,13 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
                     }
                 }
             }
-            items(shown, key = { it.index }, contentType = { "import_row" }) { row ->
-                ImportRowItem(row, onClick = { fixing = row })
+            itemsIndexed(shown, key = { _, row -> row.index }, contentType = { _, _ -> "import_row" }) { index, row ->
+                ImportRowItem(row, index = index, count = shown.size, onClick = { fixing = row })
             }
         }
         Button(
             onClick = viewModel::create,
+            shapes = ButtonDefaults.shapes(),
             enabled = state.songCount > 0 && !state.isCreating,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -287,7 +320,7 @@ private fun ImportReview(state: PlaylistImportState, bottomInset: androidx.compo
 }
 
 @Composable
-private fun ImportRowItem(row: ImportRow, onClick: () -> Unit) {
+private fun ImportRowItem(row: ImportRow, index: Int, count: Int, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val (icon, tint) = when (row.status) {
         ImportRowStatus.MATCHED -> Icons.Rounded.CheckCircle to colors.primary
@@ -295,10 +328,17 @@ private fun ImportRowItem(row: ImportRow, onClick: () -> Unit) {
         ImportRowStatus.MISSING -> Icons.Rounded.ErrorOutline to colors.error
         ImportRowStatus.SKIPPED -> Icons.Rounded.Block to colors.onSurfaceVariant
     }
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
+        onClick = onClick,
         color = colors.surfaceContainer,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick),
+        shape = RectangleShape,
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .fillMaxWidth()
+            // The first and last row close the group; the rows inside it morph while pressed.
+            .clip(getSegmentedItemShape(index, count))
+            .pressMorphClip(interactionSource),
     ) {
         Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -341,15 +381,15 @@ private fun FixMatchSheet(row: ImportRow, viewModel: PlaylistImportViewModel, on
             Modifier.fillMaxWidth().padding(horizontal = 20.dp).imePadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.import_list_fix_title), style = MaterialTheme.typography.titleLarge)
+            SheetTitle(stringResource(R.string.import_list_fix_title), contentPadding = PaddingValues(0.dp))
             Text(row.entry.source, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (row.song != null && row.status == ImportRowStatus.REVIEW) {
-                    Button(onClick = { viewModel.confirm(row.index); onDismiss() }) {
+                    Button(onClick = { viewModel.confirm(row.index); onDismiss() }, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.import_list_confirm_match))
                     }
                 }
-                OutlinedButton(onClick = { viewModel.skip(row.index); onDismiss() }) {
+                OutlinedButton(onClick = { viewModel.skip(row.index); onDismiss() }, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.import_list_fix_skip))
                 }
             }

@@ -1189,6 +1189,20 @@ class PlayerViewModelTest {
             verify { mockDailyMixStateHolder.checkAndUpdateIfNeeded(any()) }
             verify(exactly = 0) { mockDailyMixStateHolder.updateDailyMix(any()) }
         }
+
+        @Test
+        fun `changing the excluded folders checks the mixes without waiting for a sync`() = runTest {
+            val rulesVersion = MutableStateFlow(1)
+            every { mockUserPreferencesRepository.directoryRulesVersionFlow } returns rulesVersion
+            createViewModel(testDispatchers)
+            advanceUntilIdle()
+            clearMocks(mockDailyMixStateHolder, answers = false)
+
+            rulesVersion.value = 2
+            advanceUntilIdle()
+
+            verify(exactly = 1) { mockDailyMixStateHolder.checkAndUpdateIfNeeded(any()) }
+        }
     }
 
     @Nested

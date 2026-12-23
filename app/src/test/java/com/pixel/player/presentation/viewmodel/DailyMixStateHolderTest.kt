@@ -19,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
@@ -52,9 +51,9 @@ class DailyMixStateHolderTest {
         every { preferences.lastDailyMixUpdateFlow } returns flowOf(lastUpdateMillis)
         every { preferences.dailyMixReplacedAtFlow } returns flowOf(savedReplacedAtMillis)
         every { preferences.dailyMixSongIdsFlow } returns flowOf(dailyMixIds)
-        every { musicRepository.getSongsByIds(any()) } answers {
-            val ids = firstArg<List<String>>()
-            flowOf(library.filter { it.id in ids })
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } answers {
+            val ids = firstArg<Collection<String>>()
+            library.filter { it.id in ids }
         }
         coEvery { mixPreferences.mixExclusions() } returns MixExclusions()
         every { mixPreferences.mixExclusionsFlow } returns flowOf(MixExclusions())
@@ -374,13 +373,13 @@ class DailyMixStateHolderTest {
         val lookups = AtomicInteger()
         val keepCheckLooking = CompletableDeferred<Unit>()
         val finishLookup = CompletableDeferred<Unit>()
-        every { musicRepository.getSongsByIds(listOf("removed")) } returns flow {
+        coEvery { musicRepository.getSongsByIdsOnce(listOf("removed")) } coAnswers {
             // The first lookup decides the check is due; the second is the keep check.
             if (lookups.incrementAndGet() == 2) {
                 keepCheckLooking.complete(Unit)
                 finishLookup.await()
             }
-            emit(emptyList())
+            emptyList()
         }
         holder.initialize(owner)
 
@@ -393,6 +392,30 @@ class DailyMixStateHolderTest {
         coVerify(timeout = 5_000) { preferences.saveDailyMixSongIds(listOf("smart")) }
         assertEquals(listOf("smart"), holder.dailyMixSongs.value.map { it.id })
         coVerify(exactly = 0) { preferences.saveDailyMixSongIds(listOf("other")) }
+        owner.cancel()
+    }
+
+    @Test
+    fun `saved mixes load without songs in folders excluded since`() = runTest {
+        val owner = CoroutineScope(Dispatchers.Default + Job())
+        // Until a sync finishes, songs in an excluded folder are still stored.
+        every { musicRepository.getSongsByIds(any()) } returns flowOf(listOf(song("a"), song("excluded")))
+        val holder = holder(
+            lastUpdateMillis = System.currentTimeMillis(),
+            dailyMixIds = listOf("excluded", "a"),
+            songsStillInLibrary = listOf(song("a"))
+        )
+        every { preferences.yourMixSongIdsFlow } returns flowOf(listOf("a", "excluded"))
+        holder.initialize(owner)
+
+        holder.loadPersistedDailyMix()
+
+        val deadline = System.currentTimeMillis() + 5_000
+        while ((holder.dailyMixSongs.value.isEmpty() || holder.yourMixSongs.value.isEmpty()) &&
+            System.currentTimeMillis() < deadline
+        ) Thread.sleep(20)
+        assertEquals(listOf("a"), holder.dailyMixSongs.value.map { it.id })
+        assertEquals(listOf("a"), holder.yourMixSongs.value.map { it.id })
         owner.cancel()
     }
 

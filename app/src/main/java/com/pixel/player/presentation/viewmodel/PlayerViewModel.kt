@@ -115,6 +115,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -1951,6 +1952,13 @@ class PlayerViewModel @Inject constructor(
             }
 
             loadPersistedDailyMix()
+
+            // The library follows the excluded folders at once; the mixes must not wait for the
+            // sync that comes later, which may also fail.
+            userPreferencesRepository.directoryRulesVersionFlow
+                .drop(1)
+                .onEach { checkAndUpdateDailyMixIfNeeded() }
+                .launchIn(viewModelScope)
 
             viewModelScope.launch {
                 isSyncingStateFlow.collect { isSyncing ->

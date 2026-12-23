@@ -79,6 +79,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- Daily Mix and Your Mix leave out songs in excluded folders as soon as you exclude them, instead of keeping them until a library scan finishes.
 - All 15 translations are complete, including Brazilian Portuguese, and about 1,400 wrong or unclear texts in them are corrected.
 - The progress bar on the lyrics screen follows the song again instead of staying at 0:00, or where you last dragged it.
 - Animated lyrics move smoothly: the sung line arrives right away with the lines below following one after another, words rise gently as they are sung instead of popping, held words glow, and a finished line fades out. Lines no longer jump when an instrumental break starts or ends, turn bold and rewrap as they are sung, or run words together.

@@ -64,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.equalizer.CrossfeedLevel
@@ -115,6 +116,11 @@ fun AdvancedAudioScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var editingIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.beginEditing()
+        onPauseOrDispose { viewModel.endEditing() }
+    }
 
     val lazyListState = rememberLazyListState()
 

@@ -61,6 +61,10 @@ class AdvancedAudioViewModel @Inject constructor(
         viewModelScope.launch { controller.restore() }
     }
 
+    fun beginEditing() = controller.beginEditing()
+
+    fun endEditing() = controller.endEditing()
+
     private val parametric: ParametricEq get() = controller.settings.value.parametricEq
 
     fun setParametricEnabled(enabled: Boolean) = controller.setParametricEq(parametric.copy(enabled = enabled))

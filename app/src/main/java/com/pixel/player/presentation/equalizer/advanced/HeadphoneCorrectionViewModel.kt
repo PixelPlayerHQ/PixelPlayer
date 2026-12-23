@@ -59,6 +59,10 @@ class HeadphoneCorrectionViewModel @Inject constructor(
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), controller.settings.value.headphoneCorrection)
 
+    fun beginEditing() = controller.beginEditing()
+
+    fun endEditing() = controller.endEditing()
+
     @OptIn(FlowPreview::class)
     val searchState: StateFlow<HeadphoneSearchState> =
         combine(catalog, _query.debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }) { catalog, query ->

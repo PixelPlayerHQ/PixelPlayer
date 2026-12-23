@@ -37,11 +37,16 @@ class EqualizerManager @Inject constructor(
     /** Preset assigned to the playlist that is playing, or null outside an assigned playlist. */
     val playlistPreset: StateFlow<PlaylistPresetOverride?> = _playlistPreset.asStateFlow()
 
+    private val _isBeingEdited = MutableStateFlow(false)
+    /** An effects screen is in front; playback then lets changes through sooner. */
+    val isBeingEdited: StateFlow<Boolean> = _isBeingEdited.asStateFlow()
+
     private val restoreLock = Mutex()
     private var restored = false
 
     // Guarded by [lock].
     private var comparingOriginal = false
+    private var openEditors = 0
 
     /**
      * Loads the stored settings once per process. Later calls are no-ops so a screen opening
@@ -151,6 +156,18 @@ class EqualizerManager @Inject constructor(
             if (comparingOriginal == comparing) return
             comparingOriginal = comparing
             publish()
+        }
+    }
+
+    /** An effects screen came to the front; [endEditing] when it leaves. Screens may overlap briefly. */
+    fun beginEditing() = countEditors(1)
+
+    fun endEditing() = countEditors(-1)
+
+    private fun countEditors(change: Int) {
+        synchronized(lock) {
+            openEditors += change
+            _isBeingEdited.value = openEditors > 0
         }
     }
 

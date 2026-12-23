@@ -26,6 +26,10 @@ class AdvancedEffectsController @Inject constructor(
     /** The user's own settings (no playlist preset or A/B comparison applied). */
     val settings: StateFlow<AudioEffectsSettings> get() = manager.personalSettings
 
+    fun beginEditing() = manager.beginEditing()
+
+    fun endEditing() = manager.endEditing()
+
     suspend fun restore() = manager.restoreFromPreferences()
 
     /** Plays [eq] at once; stores it unless [persist] is false (live slider drags). */

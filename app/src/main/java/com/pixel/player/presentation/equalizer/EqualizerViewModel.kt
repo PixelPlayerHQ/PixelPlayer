@@ -122,6 +122,10 @@ class EqualizerViewModel @Inject constructor(
         viewModelScope.launch { controller.restore() }
     }
 
+    fun beginEditing() = manager.beginEditing()
+
+    fun endEditing() = manager.endEditing()
+
     fun setEnabled(enabled: Boolean) = controller.setEnabled(enabled)
 
     fun setBand(band: Int, db: Int) = controller.setBand(band, db)

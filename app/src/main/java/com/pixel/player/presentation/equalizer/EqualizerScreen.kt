@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.equalizer.EqualizerDsp
@@ -85,6 +86,11 @@ fun EqualizerScreen(
     var openSheet by rememberSaveable { mutableStateOf<OpenSheet?>(null) }
     var isNaming by rememberSaveable { mutableStateOf(false) }
     var renamingId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    LifecycleResumeEffect(viewModel) {
+        viewModel.beginEditing()
+        onPauseOrDispose { viewModel.endEditing() }
+    }
 
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     Scaffold(

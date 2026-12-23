@@ -112,11 +112,15 @@ class AdvancedAudioViewModel @Inject constructor(
     /** Picking a level also switches crossfeed on. */
     fun setCrossfeedLevel(level: CrossfeedLevel) = controller.setCrossfeed(true, level)
 
-    /** Live while dragging; stored unless [persist] is false. */
-    fun setVirtualizer(strength: Int, persist: Boolean = false) = graphicEq.setVirtualizer(strength, persist)
+    /** Live while dragging; [commitVirtualizer] stores it. */
+    fun setVirtualizer(strength: Int) = graphicEq.setVirtualizer(strength)
 
-    /** Live while dragging; stored unless [persist] is false. */
-    fun setLoudness(gainMb: Int, persist: Boolean = false) = graphicEq.setLoudness(gainMb, persist)
+    fun commitVirtualizer() = graphicEq.storeVirtualizer()
+
+    /** Live while dragging; [commitLoudness] stores it. */
+    fun setLoudness(gainMb: Int) = graphicEq.setLoudness(gainMb)
+
+    fun commitLoudness() = graphicEq.storeLoudness()
 
     fun setNightModeEnabled(enabled: Boolean) =
         controller.setNightMode(enabled, controller.settings.value.nightModePreset)

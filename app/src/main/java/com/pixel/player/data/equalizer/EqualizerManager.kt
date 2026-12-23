@@ -69,7 +69,7 @@ class EqualizerManager @Inject constructor(
         }
         val stored = AudioEffectsSettings(
             equalizerEnabled = preferences.equalizerEnabledFlow.first(),
-            bandLevelsDb = bands.toBands(),
+            bandLevelsDb = bands.toTenBands(),
             bassBoostEnabled = preferences.bassBoostEnabledFlow.first(),
             bassBoostStrength = preferences.bassBoostStrengthFlow.first(),
             virtualizerEnabled = preferences.virtualizerEnabledFlow.first(),
@@ -96,7 +96,7 @@ class EqualizerManager @Inject constructor(
         current.copy(bandLevelsDb = bands.toMutableList().also { it[bandIndex] = clamped })
     }
 
-    fun setBands(bands: List<Int>) = updatePersonal { it.copy(bandLevelsDb = bands.toBands()) }
+    fun setBands(bands: List<Int>) = updatePersonal { it.copy(bandLevelsDb = bands.toTenBands()) }
 
     /** 0..1000; 0 switches the effect off. */
     fun setBassBoost(strength: Int) = updatePersonal {
@@ -194,11 +194,8 @@ class EqualizerManager @Inject constructor(
         val effective = if (override == null) {
             personal
         } else {
-            personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toBands())
+            personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toTenBands())
         }
         _settings.value = if (comparingOriginal) effective.copy(comparingOriginal = true) else effective
     }
-
-    /** Presets saved by older versions can have fewer bands; missing ones are flat. */
-    private fun List<Int>.toBands(): List<Int> = List(EqualizerDsp.BAND_COUNT) { getOrElse(it) { 0 } }
 }

@@ -142,15 +142,49 @@ class GraphicEqControllerTest {
     fun `a strength of zero stores the effect as off`() = runTest(dispatcher) {
         val controller = controller()
 
-        controller.setBassBoost(400, persist = true)
+        controller.setBassBoost(400)
+        controller.storeBassBoost()
         advanceUntilIdle()
         assertThat(personal.bassBoostEnabled).isTrue()
         assertThat(preferences.bassBoostEnabledFlow.first()).isTrue()
 
-        controller.setBassBoost(0, persist = true)
+        controller.setBassBoost(0)
+        controller.storeBassBoost()
         advanceUntilIdle()
         assertThat(personal.anyEnabled).isFalse()
         assertThat(preferences.bassBoostEnabledFlow.first()).isFalse()
+    }
+
+    @Test
+    fun `the last value of a drag is what gets stored`() = runTest(dispatcher) {
+        val controller = controller()
+
+        controller.setVirtualizer(300)
+        controller.setVirtualizer(700)
+        controller.storeVirtualizer()
+        controller.setLoudness(250)
+        controller.storeLoudness()
+        advanceUntilIdle()
+
+        assertThat(preferences.virtualizerStrengthFlow.first()).isEqualTo(700)
+        assertThat(personal.virtualizerStrength).isEqualTo(700)
+        assertThat(preferences.loudnessEnhancerStrengthFlow.first()).isEqualTo(250)
+    }
+
+    @Test
+    fun `every band of a preset saved with fewer bands can be edited`() = runTest(dispatcher) {
+        val old = EqualizerPreset.saved("Old", listOf(5, 4, 3, 2, 1))
+        preferences.saveCustomPreset(old)
+        val controller = controller()
+
+        controller.select(old)
+        controller.setBand(9, 6)
+        controller.endGesture()
+        advanceUntilIdle()
+
+        val expected = listOf(5, 4, 3, 2, 1, 0, 0, 0, 0, 6)
+        assertThat(personal.bandLevelsDb).isEqualTo(expected)
+        assertThat(preferences.equalizerCustomBandsFlow.first()).isEqualTo(expected)
     }
 
     @Test

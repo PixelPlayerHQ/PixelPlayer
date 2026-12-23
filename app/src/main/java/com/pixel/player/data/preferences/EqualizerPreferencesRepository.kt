@@ -17,6 +17,7 @@ import com.pixel.player.data.equalizer.HeadphoneCorrection
 import com.pixel.player.data.equalizer.NightModePreset
 import com.pixel.player.data.equalizer.ParametricEq
 import com.pixel.player.data.equalizer.PlaylistEqAssignments
+import com.pixel.player.data.equalizer.toTenBands
 import timber.log.Timber
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -174,9 +175,6 @@ class EqualizerPreferencesRepository @Inject constructor(
             it[Keys.NIGHT_MODE_ENABLED] = enabled
             it[Keys.NIGHT_MODE_PRESET] = preset.storageKey
         }
-
-    /** Curves from older versions can have fewer bands; missing ones are flat. */
-    private fun List<Int>.toTenBands(): List<Int> = List(10) { getOrElse(it) { 0 } }
 
     private inline fun <reified T> decodeOrNull(stored: String, what: String): T? =
         runCatching { json.decodeFromString<T>(stored) }

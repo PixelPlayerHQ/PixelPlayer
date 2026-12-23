@@ -53,7 +53,7 @@ data class EqualizerEditor(
 
     fun withPreset(presetId: String, presetBands: List<Int>): EqualizerEditor {
         val ended = withGestureEnded()
-        val bands = if (presetId == EqualizerPreset.CUSTOM_ID) customDraft else presetBands
+        val bands = if (presetId == EqualizerPreset.CUSTOM_ID) customDraft else presetBands.toTenBands()
         val next = EqualizerCurve(presetId, bands)
         if (next == ended.curve) return ended
         return ended.copy(curve = next, undoSteps = ended.undoSteps.adding(ended.curve, next))
@@ -100,3 +100,7 @@ data class EqualizerEditor(
         const val UNDO_LIMIT = 30
     }
 }
+
+/** Curves saved by older versions can have fewer bands; missing ones are flat. */
+internal fun List<Int>.toTenBands(): List<Int> =
+    if (size == EqualizerDsp.BAND_COUNT) this else List(EqualizerDsp.BAND_COUNT) { getOrElse(it) { 0 } }

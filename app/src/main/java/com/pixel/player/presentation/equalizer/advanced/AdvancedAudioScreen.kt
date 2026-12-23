@@ -184,7 +184,9 @@ fun AdvancedAudioScreen(
                     virtualizerStrength = state.virtualizerStrength,
                     loudnessGainMb = state.loudnessGainMb,
                     onVirtualizerChange = viewModel::setVirtualizer,
+                    onVirtualizerChangeFinished = viewModel::commitVirtualizer,
                     onLoudnessChange = viewModel::setLoudness,
+                    onLoudnessChangeFinished = viewModel::commitLoudness,
                 )
             }
             item(key = "crossfeed") {
@@ -475,8 +477,10 @@ private fun ParametricActions(canAdd: Boolean, canReset: Boolean, onAdd: () -> U
 private fun SoundEffectsSection(
     virtualizerStrength: Int,
     loudnessGainMb: Int,
-    onVirtualizerChange: (strength: Int, persist: Boolean) -> Unit,
-    onLoudnessChange: (gainMb: Int, persist: Boolean) -> Unit,
+    onVirtualizerChange: (strength: Int) -> Unit,
+    onVirtualizerChangeFinished: () -> Unit,
+    onLoudnessChange: (gainMb: Int) -> Unit,
+    onLoudnessChangeFinished: () -> Unit,
 ) {
     val off = stringResource(R.string.label_off)
     val percent = NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0])
@@ -489,8 +493,8 @@ private fun SoundEffectsSection(
                 value = virtualizerStrength.toFloat(),
                 valueRange = 0f..1000f,
                 steps = 0,
-                onValueChange = { onVirtualizerChange(it.roundToInt(), false) },
-                onValueChangeFinished = { onVirtualizerChange(virtualizerStrength, true) },
+                onValueChange = { onVirtualizerChange(it.roundToInt()) },
+                onValueChangeFinished = onVirtualizerChangeFinished,
                 valueText = { if (it == 0f) off else percent },
             )
             Spacer(Modifier.height(SegmentedRowGap))
@@ -499,8 +503,8 @@ private fun SoundEffectsSection(
                 value = loudnessGainMb.toFloat(),
                 valueRange = 0f..1000f,
                 steps = 0,
-                onValueChange = { onLoudnessChange(it.roundToInt(), false) },
-                onValueChangeFinished = { onLoudnessChange(loudnessGainMb, true) },
+                onValueChange = { onLoudnessChange(it.roundToInt()) },
+                onValueChangeFinished = onLoudnessChangeFinished,
                 valueText = { if (it == 0f) off else gain },
             )
         }

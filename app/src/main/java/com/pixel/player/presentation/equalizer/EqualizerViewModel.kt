@@ -163,11 +163,9 @@ class EqualizerViewModel @Inject constructor(
     /** While [comparing], playback hears the music without any effect. */
     fun setComparing(comparing: Boolean) = manager.setComparingOriginal(comparing)
 
-    fun setBassStrength(strength: Int) = controller.setBassBoost(strength, persist = false)
+    fun setBassStrength(strength: Int) = controller.setBassBoost(strength)
 
-    fun commitBassStrength() = controller.setBassBoost(bassStrengthNow, persist = true)
-
-    private val bassStrengthNow: Int get() = manager.personalSettings.value.bassStrengthInUse
+    fun commitBassStrength() = controller.storeBassBoost()
 
     override fun onCleared() {
         manager.setComparingOriginal(false)

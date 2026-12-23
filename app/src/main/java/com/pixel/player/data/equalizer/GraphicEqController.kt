@@ -127,23 +127,20 @@ class GraphicEqController @Inject constructor(
 
     fun setPinnedPresets(presetIds: List<String>) = persist { preferences.setPinnedPresets(presetIds) }
 
-    /** 0 switches bass boost off. Live while dragging; stored unless [persist] is false. */
-    fun setBassBoost(strength: Int, persist: Boolean) {
-        manager.setBassBoost(strength)
-        if (persist) persist { preferences.setBassBoost(it.bassBoostEnabled, it.bassBoostStrength) }
-    }
+    /** 0 switches bass boost off. Live while dragging; [storeBassBoost] stores what it ended on. */
+    fun setBassBoost(strength: Int) = manager.setBassBoost(strength)
 
-    /** 0 switches the virtualizer off. Live while dragging; stored unless [persist] is false. */
-    fun setVirtualizer(strength: Int, persist: Boolean) {
-        manager.setVirtualizer(strength)
-        if (persist) persist { preferences.setVirtualizer(it.virtualizerEnabled, it.virtualizerStrength) }
-    }
+    fun storeBassBoost() = persist { preferences.setBassBoost(it.bassBoostEnabled, it.bassBoostStrength) }
 
-    /** Gain in millibels; 0 switches loudness off. Live while dragging; stored unless [persist] is false. */
-    fun setLoudness(gainMb: Int, persist: Boolean) {
-        manager.setLoudness(gainMb)
-        if (persist) persist { preferences.setLoudness(it.loudnessEnabled, it.loudnessGainMb) }
-    }
+    /** 0 switches the virtualizer off. Live while dragging; [storeVirtualizer] stores what it ended on. */
+    fun setVirtualizer(strength: Int) = manager.setVirtualizer(strength)
+
+    fun storeVirtualizer() = persist { preferences.setVirtualizer(it.virtualizerEnabled, it.virtualizerStrength) }
+
+    /** Gain in millibels; 0 switches loudness off. Live while dragging; [storeLoudness] stores what it ended on. */
+    fun setLoudness(gainMb: Int) = manager.setLoudness(gainMb)
+
+    fun storeLoudness() = persist { preferences.setLoudness(it.loudnessEnabled, it.loudnessGainMb) }
 
     private fun play(next: EqualizerEditor, suspendPlaylistPreset: Boolean = true) {
         _editor.value = next

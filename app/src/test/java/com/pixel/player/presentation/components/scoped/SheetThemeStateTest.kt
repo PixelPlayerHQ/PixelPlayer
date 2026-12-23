@@ -21,6 +21,7 @@ class SheetThemeStateTest {
             currentSongActiveScheme = darkAlbum,
             lastAlbumScheme = null,
             systemColorScheme = systemScheme,
+            isDarkTheme = true,
             isAmoledTheme = true,
         )
         assertThat(resolved.primary).isEqualTo(darkAlbum.primary)
@@ -37,6 +38,7 @@ class SheetThemeStateTest {
             currentSongActiveScheme = null,
             lastAlbumScheme = previousAlbumScheme,
             systemColorScheme = fallback,
+            isDarkTheme = true,
             isAmoledTheme = true,
         )
         assertThat(resolved.primary).isEqualTo(fallback.primary)
@@ -50,7 +52,8 @@ class SheetThemeStateTest {
             hasAlbumArt = false,
             currentSongActiveScheme = null,
             lastAlbumScheme = previousAlbumScheme,
-            systemColorScheme = systemScheme
+            systemColorScheme = systemScheme,
+            isDarkTheme = false
         )
 
         assertThat(resolved).isSameInstanceAs(systemScheme)
@@ -63,7 +66,8 @@ class SheetThemeStateTest {
             hasAlbumArt = true,
             currentSongActiveScheme = null,
             lastAlbumScheme = previousAlbumScheme,
-            systemColorScheme = systemScheme
+            systemColorScheme = systemScheme,
+            isDarkTheme = false
         )
 
         assertThat(resolved).isSameInstanceAs(previousAlbumScheme)
@@ -76,9 +80,50 @@ class SheetThemeStateTest {
             hasAlbumArt = true,
             currentSongActiveScheme = activeAlbumScheme,
             lastAlbumScheme = previousAlbumScheme,
-            systemColorScheme = systemScheme
+            systemColorScheme = systemScheme,
+            isDarkTheme = false
         )
 
         assertThat(resolved).isSameInstanceAs(activeAlbumScheme)
+    }
+
+    @Test
+    fun darkTheme_withGrayscaleSystemColors_keepsThePlayerDark() {
+        // The roles of a Material monochrome dark scheme.
+        val grayscale = darkColorScheme(
+            primary = Color.White,
+            onPrimary = Color(0xFF1B1B1B),
+            primaryContainer = Color(0xFFD4D4D4),
+            onPrimaryContainer = Color.Black,
+            surfaceVariant = Color(0xFF474747),
+            onSurface = Color(0xFFE2E2E2),
+        )
+        for (amoled in listOf(false, true)) {
+            val resolved = resolvePlayerSheetTargetScheme(
+                isAlbumArtTheme = false,
+                hasAlbumArt = true,
+                currentSongActiveScheme = null,
+                lastAlbumScheme = null,
+                systemColorScheme = grayscale,
+                isDarkTheme = true,
+                isAmoledTheme = amoled,
+            )
+            assertThat(resolved.primaryContainer).isEqualTo(Color(0xFF474747))
+            assertThat(resolved.onPrimaryContainer).isEqualTo(Color(0xFFE2E2E2))
+        }
+    }
+
+    @Test
+    fun darkTheme_withADarkBackgroundAlready_keepsTheScheme() {
+        val scheme = darkColorScheme()
+        val resolved = resolvePlayerSheetTargetScheme(
+            isAlbumArtTheme = false,
+            hasAlbumArt = true,
+            currentSongActiveScheme = null,
+            lastAlbumScheme = null,
+            systemColorScheme = scheme,
+            isDarkTheme = true,
+        )
+        assertThat(resolved).isSameInstanceAs(scheme)
     }
 }

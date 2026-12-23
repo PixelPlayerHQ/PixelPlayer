@@ -820,6 +820,11 @@ class MainActivity : ComponentActivity() {
                 Screen.ExcludedDirectories.route,
                 Screen.AudioBookmarks.route,
                 Screen.AudioBookmarkFolder.route,
+                Screen.CloudDownloads.route,
+                Screen.Duplicates.route,
+                Screen.NavidromeDashboard.route,
+                Screen.NavidromeStreamingSettings.route,
+                Screen.JellyfinDashboard.route,
                 Screen.Updates.route
             )
         }

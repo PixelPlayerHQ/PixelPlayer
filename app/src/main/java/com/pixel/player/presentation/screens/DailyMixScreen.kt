@@ -5,6 +5,7 @@ import com.pixel.player.ui.theme.withInterfaceFont
 import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.navigation.navigateSafely
 
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,20 +23,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LargeExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -49,17 +47,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import com.pixel.player.presentation.components.ExpressiveBackButton
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import com.pixel.player.utils.traceSection
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -279,12 +281,7 @@ fun DailyMixScreen(
                                 .weight(1f)
                                 .height(76.dp),
                             enabled = dailyMixSongs.isNotEmpty(),
-                            shape = RoundedCornerShape(
-                                topStart = 60.dp,
-                                topEnd = 14.dp,
-                                bottomStart = 60.dp,
-                                bottomEnd = 14.dp
-                            )
+                            shapes = PlayButtonShapes
                         ) {
                             Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.cd_play), modifier = Modifier.size(
                                 ButtonDefaults.IconSize))
@@ -305,12 +302,7 @@ fun DailyMixScreen(
                                 .weight(1f)
                                 .height(76.dp),
                             enabled = dailyMixSongs.isNotEmpty(),
-                            shape = RoundedCornerShape(
-                                topStart = 14.dp,
-                                topEnd = 60.dp,
-                                bottomStart = 14.dp,
-                                bottomEnd = 60.dp
-                            )
+                            shapes = ShuffleButtonShapes
                         ) {
                             Icon(Icons.Rounded.Shuffle, contentDescription = shuffleLabel, modifier = Modifier.size(
                                 ButtonDefaults.IconSize))
@@ -353,23 +345,6 @@ fun DailyMixScreen(
             }
         }
 
-        FilledIconButton(
-            onClick = { navController.popBackStack() },
-            colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(start = 10.dp, top = 8.dp)
-                .clip(CircleShape)
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                contentDescription = stringResource(R.string.auth_cd_back)
-            )
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -404,6 +379,70 @@ fun DailyMixScreen(
         ) {
 
         }
+
+        DailyMixTopBar(
+            title = dailyMixTitle,
+            lazyListState = lazyListState,
+            onBackClick = { navController.popBackStack() }
+        )
+    }
+}
+
+private val PlayButtonShapes = ButtonShapes(
+    shape = RoundedCornerShape(topStart = 60.dp, topEnd = 14.dp, bottomStart = 60.dp, bottomEnd = 14.dp),
+    pressedShape = RoundedCornerShape(14.dp)
+)
+private val ShuffleButtonShapes = ButtonShapes(
+    shape = RoundedCornerShape(topStart = 14.dp, topEnd = 60.dp, bottomStart = 14.dp, bottomEnd = 60.dp),
+    pressedShape = RoundedCornerShape(14.dp)
+)
+
+/** Scroll distance after which the large header has faded and the bar takes over its title. */
+private val HeaderHandoverOffset = 150.dp
+
+/** Only the back button over the header; gains a background and the title once that is gone. */
+@Composable
+private fun DailyMixTopBar(
+    title: String,
+    lazyListState: LazyListState,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val handoverPx = with(LocalDensity.current) { HeaderHandoverOffset.roundToPx() }
+    val headerGone by remember(lazyListState, handoverPx) {
+        derivedStateOf {
+            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > handoverPx
+        }
+    }
+    val reveal = animateFloatAsState(
+        targetValue = if (headerGone) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
+        label = "dailyMixTopBarReveal"
+    )
+    val containerColor = MaterialTheme.colorScheme.surfaceContainer
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .drawBehind { drawRect(containerColor, alpha = reveal.value) }
+            .statusBarsPadding()
+            .height(64.dp)
+            // The bottom padding puts the button where the collapsing top bar has it.
+            .padding(start = 12.dp, end = 24.dp, bottom = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ExpressiveBackButton(onClick = onBackClick)
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLargeEmphasized,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            // The header already announces the title while it is on screen.
+            modifier = Modifier
+                .graphicsLayer { alpha = reveal.value }
+                .then(if (headerGone) Modifier else Modifier.clearAndSetSemantics { })
+        )
     }
 }
 
@@ -418,14 +457,6 @@ private fun ExpressiveDailyMixHeader(
     val albumArts = remember(songs) { songs.map { it.albumArtUriString }.distinct().take(3) }
     val totalDuration = remember(songs) { songs.sumOf { it.duration } }
 
-    val parallaxOffset by remember { derivedStateOf { if (scrollState.firstVisibleItemIndex == 0) scrollState.firstVisibleItemScrollOffset * 0.5f else 0f } }
-
-    val headerAlpha by remember {
-        derivedStateOf {
-            (1f - (scrollState.firstVisibleItemScrollOffset / 600f)).coerceIn(0f, 1f)
-        }
-    }
-
     val titleStyle = rememberDailyMixTitleStyle()
 
     Box(
@@ -433,8 +464,9 @@ private fun ExpressiveDailyMixHeader(
             .fillMaxWidth()
             .height(340.dp)
             .graphicsLayer {
-                translationY = parallaxOffset
-                alpha = headerAlpha
+                val scrolled = if (scrollState.firstVisibleItemIndex == 0) scrollState.firstVisibleItemScrollOffset else 0
+                translationY = scrolled * 0.5f
+                alpha = (1f - scrolled / HeaderHandoverOffset.toPx()).coerceIn(0f, 1f)
             }
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -550,7 +582,7 @@ private fun ExpressiveDailyMixHeader(
                         formatDuration(totalDuration)
                     ),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             LargeExtendedFloatingActionButton(

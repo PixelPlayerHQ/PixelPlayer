@@ -1,13 +1,10 @@
 package com.pixel.player.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -24,7 +21,8 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * Single-choice row of Material 3 connected toggle buttons: the ends are fully rounded, the inner
- * corners stay tight, and the selected option shows a check.
+ * corners stay tight, and the selected option becomes a full pill. There is no check: next to it,
+ * longer labels were cut off when three options shared the row.
  */
 @Composable
 fun ConnectedToggleButtonRow(
@@ -46,11 +44,7 @@ fun ConnectedToggleButtonRow(
                     .weight(1f)
                     .height(48.dp)
                     .semantics { role = Role.RadioButton },
-                icon = if (selected) {
-                    { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp)) }
-                } else {
-                    null
-                },
+                contentPadding = PaddingValues(horizontal = 12.dp),
                 shapes = when (index) {
                     0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                     labels.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()

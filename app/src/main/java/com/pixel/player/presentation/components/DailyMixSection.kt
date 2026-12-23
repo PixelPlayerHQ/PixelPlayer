@@ -303,7 +303,7 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 BasicText(
-                    text = stringResource(R.string.presentation_batch_g_daily_mix_heading),
+                    text = stringResource(R.string.presentation_batch_b_daily_mix_title),
                     style = titleStyle.copy(color = MaterialTheme.colorScheme.onPrimary),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

@@ -1,7 +1,6 @@
 package com.pixel.player.presentation.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -28,10 +27,10 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -111,18 +110,19 @@ fun HomeGradientTopBar(
     onChangelogPositioned: (LayoutCoordinates) -> Unit = {},
     changelogProgress: () -> Float = { 0f },
 ) {
-    val surfaceContainerHigh = MaterialTheme.colorScheme.surfaceContainerHighest
+    val scrolledColor = MaterialTheme.colorScheme.surfaceContainer
+    val buttonShapes = IconButtonDefaults.shapes()
 
-    PixelPlayerStatusBarStyle(color = surfaceContainerHigh)
+    PixelPlayerStatusBarStyle(color = scrolledColor)
 
-    val animatedAlpha by animateFloatAsState(
+    val scrolledAlpha = animateFloatAsState(
         targetValue = if (isScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 300),
+        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
         label = "topbar_alpha_transition"
     )
 
     TopAppBar(
-        modifier = Modifier.background(surfaceContainerHigh.copy(alpha = animatedAlpha)),
+        modifier = Modifier.drawBehind { drawRect(scrolledColor, alpha = scrolledAlpha.value) },
         title = { },
         navigationIcon = {
             Row(
@@ -136,7 +136,8 @@ fun HomeGradientTopBar(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    onClick = onMenuClick
+                    onClick = onMenuClick,
+                    shapes = buttonShapes
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Menu,
@@ -144,7 +145,7 @@ fun HomeGradientTopBar(
                     )
                 }
                 FilledTonalButton(
-                    shape = CircleShape,
+                    shapes = ButtonDefaults.shapes(),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -177,7 +178,8 @@ fun HomeGradientTopBar(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    onClick = onStreamingClick
+                    onClick = onStreamingClick,
+                    shapes = buttonShapes
                 ) {
                     Icon(
                           imageVector = Icons.Rounded.Cloud,
@@ -190,6 +192,7 @@ fun HomeGradientTopBar(
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     onClick = onMoreOptionsClick,
+                    shapes = buttonShapes,
                     modifier = Modifier
                         .onGloballyPositioned(onChangelogPositioned)
                         .graphicsLayer { alpha = (1f - changelogProgress() / 0.3f).coerceIn(0f, 1f) }
@@ -204,7 +207,8 @@ fun HomeGradientTopBar(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface
                     ),
-                    onClick = onNavigationIconClick
+                    onClick = onNavigationIconClick,
+                    shapes = buttonShapes
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.rounded_settings_24),

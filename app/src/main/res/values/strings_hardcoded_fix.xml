@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">No bookmarked audio yet</string>
+    <string name="audio_bookmarks_empty_subtitle">Saved moments will appear here grouped by track.</string>
+    <string name="audio_bookmarks_no_results_title">No bookmark folders found</string>
+    <string name="audio_bookmarks_no_results_subtitle">Try searching by song, artist, album, cue, or bookmark tag.</string>
+    <string name="audio_bookmarks_folder_empty_title">No moments in this folder</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Bookmarks for this track may have been deleted.</string>
+    <string name="audio_bookmarks_file_not_found">Audio file not found</string>
+    <string name="audio_bookmarks_cue_copied">Cue copied</string>
+    <string name="audio_bookmarks_copy_cue">Copy cue</string>
+    <string name="audio_bookmarks_cue_at">Cue %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Saved moments</string>
+    <string name="audio_bookmarks_sort_most_moments">Most moments</string>
+    <string name="audio_bookmarks_sort_recent">Recent</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Search bookmarks</string>
+    <string name="audio_bookmarks_cd_open_actions">Open bookmark actions</string>
+    <string name="audio_bookmarks_cd_close_actions">Close bookmark actions</string>
+    <string name="audio_bookmarks_cd_delete">Delete bookmark</string>
+    <string name="audio_bookmarks_rename_title">Rename bookmark</string>
+    <string name="audio_bookmarks_rename_body">Update the label for this saved cue.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d moment</item>
+        <item quantity="other">%1$d moments</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Connect Navidrome, gonic, LMS &amp; others</string>
+
+    <string name="about_role_foss_maintainer">FOSS maintainer</string>
+    <string name="about_role_original_maintainer">Author / non-FOSS maintainer</string>
+    <string name="about_maintainer_foss_detail">Maintains PixelPlayer. GitHub and Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Author and maintainer of the original Google Play / non-FOSS PixelPlayer release.</string>
+    <string name="about_badge_original_app">Original app</string>
+
+    <string name="storage_internal">Internal storage</string>
+    <string name="storage_usb">USB storage</string>
+    <string name="storage_usb_numbered">USB storage %1$d</string>
+    <string name="file_explorer_preparing">Preparing folders…</string>
+    <string name="file_explorer_loading">Loading folders…</string>
+    <string name="file_explorer_preparing_hint">This can take a moment while PixelPlayer scans the available subfolders.</string>
+    <string name="file_explorer_song_count_over_99">99+ Songs</string>
+
+    <string name="lyrics_import_success">Lyrics imported successfully</string>
+
+    <string name="metadata_error_file_not_found">The song file could not be found. It may have been moved or deleted.</string>
+    <string name="metadata_error_no_write_permission">Cannot edit this file. You may need to grant additional permissions, or the file is on read-only storage.</string>
+    <string name="metadata_error_invalid_input">Invalid input provided.</string>
+    <string name="metadata_error_unsupported_format">This file format is not supported for editing.</string>
+    <string name="metadata_error_write_failed">Failed to write metadata to the file. The file may be corrupted.</string>
+    <string name="metadata_error_timeout">The operation took too long and was cancelled.</string>
+    <string name="metadata_error_file_corrupted">The file appears to be corrupted or in an unsupported format.</string>
+    <string name="metadata_error_io">An error occurred while accessing the file. Please try again.</string>
+    <string name="metadata_error_unknown">An unknown error occurred while editing metadata.</string>
+    <string name="metadata_error_unsupported_source">This song source does not support metadata editing.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Scrobble your listens to ListenBrainz</string>
+    <string name="search_queue_name">Search: %1$s</string>
+    <string name="search_queue_name_unnamed">Search results</string>
+</resources>

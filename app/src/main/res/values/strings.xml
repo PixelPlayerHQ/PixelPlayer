@@ -274,7 +274,6 @@
     <string name="cloud_downloads_failed_fallback">Download failed</string>
     <string name="cloud_downloads_empty_title">No offline downloads</string>
     <string name="cloud_downloads_empty_subtitle">Cloud tracks you download will appear here.</string>
-    <string name="cloud_download_selected">Download selected cloud tracks</string>
     <string name="cloud_download_selected_count">Download %1$d cloud tracks</string>
     <string name="cloud_download_all_action">Download all cloud tracks</string>
     <string name="cloud_download_all_title">Download all cloud tracks?</string>

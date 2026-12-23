@@ -209,7 +209,6 @@
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">所有子文件夹</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">正在收集所有音乐文件夹…</string>
     <string name="presentation_batch_g_daily_mix_queue_name">每日精选</string>
-    <string name="presentation_batch_g_daily_mix_heading">每日精选</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">基于收听历史</string>
     <string name="presentation_batch_g_daily_mix_see_all">查看全部每日精选</string>
     <string name="presentation_batch_g_selection_one_song">已选择 1 首歌曲</string>
@@ -251,7 +250,6 @@
     <string name="presentation_batch_g_changelog_title">更新日志</string>
     <string name="presentation_batch_g_changelog_view_github">前往 GitHub 查看</string>
     <string name="presentation_batch_g_presets_saved_title">已保存预设</string>
-    <string name="presentation_batch_g_presets_empty">暂无保存的自定义预设。</string>
     <string name="presentation_batch_g_presets_cd_unpin">取消置顶</string>
     <string name="presentation_batch_g_presets_cd_pin">置顶</string>
     <string name="presentation_batch_g_presets_cd_rename">重命名</string>
@@ -321,8 +319,6 @@
     <string name="presentation_batch_g_beta_sheet_nightly_access">如可用，可以在仓库GitHub Actions产物中获取。</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">反馈每日构建版本的问题</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_body">反馈每日构建的问题时，务必注明问题发生在每日构建版而非正式版；尽可能附上构建日期、工作流运行名称或编号、提交 SHA，同时确认最新正式版是否也存在同样问题。</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d 张专辑</string>
-    <string name="presentation_batch_g_album_sel_selected">已选择</string>
     <string name="presentation_batch_g_album_sel_queue_hint">加入队列并播放将严格遵循你的选中顺序。</string>
     <string name="presentation_batch_g_album_sel_limit">上限：单次最多选择 %1$d 张专辑。</string>
     <string name="presentation_batch_g_app_tagline">音乐播放器</string>

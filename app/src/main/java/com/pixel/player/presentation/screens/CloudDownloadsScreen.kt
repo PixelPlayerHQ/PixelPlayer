@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
@@ -33,20 +33,17 @@ import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.offline.OfflineDownload
 import com.pixel.player.data.offline.OfflineDownloadStatus
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.CloudDownloadsViewModel
 
@@ -110,41 +108,18 @@ fun CloudDownloadsScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.cloud_downloads_title),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = onBack,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_cd_back)
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
-            )
-        }
-    ) { scaffoldPadding ->
+    val lazyListState = rememberLazyListState()
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.cloud_downloads_title),
+        onBackClick = onBack,
+        lazyListState = lazyListState
+    ) { topBarHeight ->
         LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background),
+            state = lazyListState,
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(
                 start = 16.dp,
-                top = scaffoldPadding.calculateTopPadding() + 12.dp,
+                top = topBarHeight + 8.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight + 24.dp
             ),
@@ -161,6 +136,7 @@ fun CloudDownloadsScreen(
             item {
                 Button(
                     onClick = { confirmDownloadAll = true },
+                    shapes = ButtonDefaults.shapes(),
                     enabled = !queueingAll,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -264,7 +240,7 @@ private fun ExportFolderCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            OutlinedButton(onClick = onChoose) {
+            OutlinedButton(onClick = onChoose, shapes = ButtonDefaults.shapes()) {
                 Text(
                     stringResource(
                         if (folderName == null) R.string.cloud_download_export_choose_folder
@@ -273,7 +249,7 @@ private fun ExportFolderCard(
                 )
             }
             if (folderName != null) {
-                TextButton(onClick = onClear) {
+                TextButton(onClick = onClear, shapes = ButtonDefaults.shapes()) {
                     Text(stringResource(R.string.cloud_download_export_disable))
                 }
             }
@@ -420,7 +396,7 @@ private fun DownloadItemCard(
                 }
             }
             onRetry?.let {
-                IconButton(onClick = it) {
+                IconButton(onClick = it, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.Rounded.Refresh,
                         contentDescription = stringResource(R.string.cloud_download_retry),
@@ -429,14 +405,14 @@ private fun DownloadItemCard(
                 }
             }
             onExport?.let {
-                IconButton(onClick = it) {
+                IconButton(onClick = it, shapes = IconButtonDefaults.shapes()) {
                     Icon(
                         Icons.Rounded.SaveAlt,
                         contentDescription = stringResource(R.string.cloud_download_export_copy)
                     )
                 }
             }
-            IconButton(onClick = onRemove) {
+            IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     Icons.Rounded.Delete,
                     contentDescription = stringResource(R.string.cloud_remove_download),

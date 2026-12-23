@@ -1,50 +1,43 @@
 package com.pixel.player.presentation.share
 
 import android.content.res.Resources
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.stats.PlaybackStatsRepository.PlaybackStatsSummary
+import com.pixel.player.presentation.components.SegmentedActionItem
 import com.pixel.player.presentation.stats.displayNameRes
 import com.pixel.player.utils.formatListeningDurationCompact
 import com.pixel.player.utils.formatListeningDurationLong
 
 /**
- * Song options entry: opens the editor with a song card for [song]. [isCurrentSong] is asked on
+ * Song options row: opens the editor with a song card for [song]. [isCurrentSong] is asked on
  * tap, so the card says "Now playing" only for the song that is playing then.
  */
 @Composable
 fun SongShareCardButton(song: Song, isCurrentSong: () -> Boolean, modifier: Modifier = Modifier) {
     var content by remember(song) { mutableStateOf<ShareCardContent?>(null) }
-    FilledTonalButton(
-        modifier = modifier,
-        shape = CircleShape,
+    SegmentedActionItem(
+        label = stringResource(R.string.song_share_card_action),
+        icon = rememberVectorPainter(Icons.Rounded.Image),
         onClick = { content = ShareCardContent.NowPlaying(song.toShareCardSubject(), isCurrentSong()) },
-    ) {
-        Icon(Icons.Rounded.Image, contentDescription = null)
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.song_share_card_action))
-    }
+        modifier = modifier,
+    )
     content?.let { ShareCardEditorDialog(content = it, onDismiss = { content = null }) }
 }
 

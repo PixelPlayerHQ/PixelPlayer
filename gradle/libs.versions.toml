@@ -28,6 +28,8 @@ material = "1.14.0"
 media = "1.8.0"
 media3Session = "1.10.1"
 navigationCompose = "2.10.2"
+# The version Navigation brings in at runtime; the code uses its API directly.
+navigationEvent = "1.1.2"
 reorderables = "3.1.0"
 paging = "3.5.3"
 roomCompiler = "2.8.5"
@@ -100,6 +102,7 @@ androidx-media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls
 androidx-media3-session = { module = "androidx.media3:media3-session", version.ref = "media3Session" }
 androidx-media3-exoplayer-ffmpeg = { module = "org.jellyfin.media3:media3-ffmpeg-decoder", version = "1.9.0+1" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
+androidx-navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationEvent" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "roomCompiler" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "roomKtx" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "roomRuntime" }

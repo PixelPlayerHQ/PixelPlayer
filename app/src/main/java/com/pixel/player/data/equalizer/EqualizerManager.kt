@@ -37,18 +37,29 @@ class EqualizerManager @Inject constructor(
     /** Preset assigned to the playlist that is playing, or null outside an assigned playlist. */
     val playlistPreset: StateFlow<PlaylistPresetOverride?> = _playlistPreset.asStateFlow()
 
+    private val _isBeingEdited = MutableStateFlow(false)
+    /** An effects screen is in front; playback then lets changes through sooner. */
+    val isBeingEdited: StateFlow<Boolean> = _isBeingEdited.asStateFlow()
+
     private val restoreLock = Mutex()
     private var restored = false
 
     // Guarded by [lock].
     private var comparingOriginal = false
+    private var openEditors = 0
 
     /**
      * Loads the stored settings once per process. Later calls are no-ops so a screen opening
      * cannot roll back changes that are still waiting to be persisted.
      */
     suspend fun restoreFromPreferences() = restoreLock.withLock {
-        if (restored) return@withLock
+        if (!restored) loadFromPreferences()
+    }
+
+    /** Replaces the live settings with the stored ones after a backup rewrote the store. */
+    suspend fun reloadFromPreferences() = restoreLock.withLock { loadFromPreferences() }
+
+    private suspend fun loadFromPreferences() {
         preferences.migratePresetIdentifiers()
         val presetName = preferences.equalizerPresetFlow.first()
         val bands = when (presetName) {
@@ -58,7 +69,7 @@ class EqualizerManager @Inject constructor(
         }
         val stored = AudioEffectsSettings(
             equalizerEnabled = preferences.equalizerEnabledFlow.first(),
-            bandLevelsDb = bands.toBands(),
+            bandLevelsDb = bands.toTenBands(),
             bassBoostEnabled = preferences.bassBoostEnabledFlow.first(),
             bassBoostStrength = preferences.bassBoostStrengthFlow.first(),
             virtualizerEnabled = preferences.virtualizerEnabledFlow.first(),
@@ -85,24 +96,25 @@ class EqualizerManager @Inject constructor(
         current.copy(bandLevelsDb = bands.toMutableList().also { it[bandIndex] = clamped })
     }
 
-    fun applyPreset(preset: EqualizerPreset) =
-        updatePersonal { it.copy(bandLevelsDb = preset.bandLevels.toBands()) }
+    fun setBands(bands: List<Int>) = updatePersonal { it.copy(bandLevelsDb = bands.toTenBands()) }
 
-    fun setBassBoostEnabled(enabled: Boolean) = updatePersonal { it.copy(bassBoostEnabled = enabled) }
+    /** 0..1000; 0 switches the effect off. */
+    fun setBassBoost(strength: Int) = updatePersonal {
+        val clamped = strength.coerceIn(0, 1000)
+        it.copy(bassBoostEnabled = clamped > 0, bassBoostStrength = clamped)
+    }
 
-    fun setBassBoostStrength(strength: Int) =
-        updatePersonal { it.copy(bassBoostStrength = strength.coerceIn(0, 1000)) }
+    /** 0..1000; 0 switches the effect off. */
+    fun setVirtualizer(strength: Int) = updatePersonal {
+        val clamped = strength.coerceIn(0, 1000)
+        it.copy(virtualizerEnabled = clamped > 0, virtualizerStrength = clamped)
+    }
 
-    fun setVirtualizerEnabled(enabled: Boolean) = updatePersonal { it.copy(virtualizerEnabled = enabled) }
-
-    fun setVirtualizerStrength(strength: Int) =
-        updatePersonal { it.copy(virtualizerStrength = strength.coerceIn(0, 1000)) }
-
-    fun setLoudnessEnhancerEnabled(enabled: Boolean) = updatePersonal { it.copy(loudnessEnabled = enabled) }
-
-    /** Loudness gain in millibels, 0..1000 (0..10 dB). */
-    fun setLoudnessEnhancerStrength(strength: Int) =
-        updatePersonal { it.copy(loudnessGainMb = strength.coerceIn(0, 1000)) }
+    /** Loudness gain in millibels, 0..1000 (0..10 dB); 0 switches the effect off. */
+    fun setLoudness(gainMb: Int) = updatePersonal {
+        val clamped = gainMb.coerceIn(0, 1000)
+        it.copy(loudnessEnabled = clamped > 0, loudnessGainMb = clamped)
+    }
 
     fun setParametricEq(eq: ParametricEq) = updatePersonal { it.copy(parametricEq = eq.sanitized()) }
 
@@ -147,6 +159,18 @@ class EqualizerManager @Inject constructor(
         }
     }
 
+    /** An effects screen came to the front; [endEditing] when it leaves. Screens may overlap briefly. */
+    fun beginEditing() = countEditors(1)
+
+    fun endEditing() = countEditors(-1)
+
+    private fun countEditors(change: Int) {
+        synchronized(lock) {
+            openEditors += change
+            _isBeingEdited.value = openEditors > 0
+        }
+    }
+
     /** Switches between the playlist preset and the user's own settings without forgetting either. */
     fun setPlaylistPresetSuspended(suspended: Boolean) {
         synchronized(lock) {
@@ -170,11 +194,8 @@ class EqualizerManager @Inject constructor(
         val effective = if (override == null) {
             personal
         } else {
-            personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toBands())
+            personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toTenBands())
         }
         _settings.value = if (comparingOriginal) effective.copy(comparingOriginal = true) else effective
     }
-
-    /** Presets saved by older versions can have fewer bands; missing ones are flat. */
-    private fun List<Int>.toBands(): List<Int> = List(EqualizerDsp.BAND_COUNT) { getOrElse(it) { 0 } }
 }

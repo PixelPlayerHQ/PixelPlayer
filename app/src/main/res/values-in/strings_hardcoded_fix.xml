@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Belum ada audio dengan bookmark</string>
+    <string name="audio_bookmarks_empty_subtitle">Momen tersimpan akan muncul di sini, dikelompokkan menurut trek.</string>
+    <string name="audio_bookmarks_no_results_title">Folder bookmark tidak ditemukan</string>
+    <string name="audio_bookmarks_no_results_subtitle">Coba cari berdasarkan lagu, artis, album, posisi, atau nama bookmark.</string>
+    <string name="audio_bookmarks_folder_empty_title">Tidak ada momen di folder ini</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Bookmark untuk trek ini mungkin telah dihapus.</string>
+    <string name="audio_bookmarks_file_not_found">File audio tidak ditemukan</string>
+    <string name="audio_bookmarks_cue_copied">Posisi disalin</string>
+    <string name="audio_bookmarks_copy_cue">Salin posisi</string>
+    <string name="audio_bookmarks_cue_at">Posisi %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Momen tersimpan</string>
+    <string name="audio_bookmarks_sort_most_moments">Momen terbanyak</string>
+    <string name="audio_bookmarks_sort_recent">Terbaru</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Cari bookmark</string>
+    <string name="audio_bookmarks_cd_open_actions">Buka tindakan bookmark</string>
+    <string name="audio_bookmarks_cd_close_actions">Tutup tindakan bookmark</string>
+    <string name="audio_bookmarks_cd_delete">Hapus bookmark</string>
+    <string name="audio_bookmarks_rename_title">Ubah nama bookmark</string>
+    <string name="audio_bookmarks_rename_body">Perbarui nama untuk posisi tersimpan ini.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="other">%1$d momen</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Hubungkan Navidrome, gonic, LMS, dan lainnya</string>
+
+    <string name="about_role_foss_maintainer">Pemelihara edisi FOSS</string>
+    <string name="about_role_original_maintainer">Pembuat / pemelihara edisi non-FOSS</string>
+    <string name="about_maintainer_foss_detail">Memelihara PixelPlayer. GitHub dan Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Pembuat dan pemelihara rilis asli PixelPlayer di Google Play (non-FOSS).</string>
+    <string name="about_badge_original_app">Aplikasi asli</string>
+
+    <string name="storage_internal">Penyimpanan internal</string>
+    <string name="storage_usb">Penyimpanan USB</string>
+    <string name="storage_usb_numbered">Penyimpanan USB %1$d</string>
+    <string name="file_explorer_preparing">Menyiapkan folder…</string>
+    <string name="file_explorer_loading">Memuat folder…</string>
+    <string name="file_explorer_preparing_hint">Ini mungkin memerlukan waktu sejenak saat PixelPlayer memindai subfolder yang tersedia.</string>
+    <string name="file_explorer_song_count_over_99">99+ Lagu</string>
+
+    <string name="lyrics_import_success">Lirik berhasil diimpor</string>
+
+    <string name="metadata_error_file_not_found">File lagu tidak ditemukan. File mungkin telah dipindahkan atau dihapus.</string>
+    <string name="metadata_error_no_write_permission">File ini tidak dapat diedit. Anda mungkin perlu memberikan izin tambahan, atau file berada di penyimpanan hanya-baca.</string>
+    <string name="metadata_error_invalid_input">Input tidak valid.</string>
+    <string name="metadata_error_unsupported_format">Format file ini tidak mendukung pengeditan.</string>
+    <string name="metadata_error_write_failed">Gagal menulis metadata ke file. File mungkin rusak.</string>
+    <string name="metadata_error_timeout">Operasi memakan waktu terlalu lama dan dibatalkan.</string>
+    <string name="metadata_error_file_corrupted">File tampaknya rusak atau formatnya tidak didukung.</string>
+    <string name="metadata_error_io">Terjadi kesalahan saat mengakses file. Silakan coba lagi.</string>
+    <string name="metadata_error_unknown">Terjadi kesalahan tidak dikenal saat mengedit metadata.</string>
+    <string name="metadata_error_unsupported_source">Sumber lagu ini tidak mendukung pengeditan metadata.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Kirim riwayat dengar Anda ke ListenBrainz</string>
+    <string name="search_queue_name">Penelusuran: %1$s</string>
+    <string name="search_queue_name_unnamed">Hasil penelusuran</string>
+</resources>

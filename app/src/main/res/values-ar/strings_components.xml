@@ -7,7 +7,6 @@
     <string name="action_export">تصدير</string>
     <string name="action_merge">دمج</string>
     <string name="action_play_all">تشغيل الكل</string>
-    <string name="action_queue_next">التالي</string>
     <string name="action_rename">إعادة تسمية</string>
     <string name="action_save">حفظ</string>
     <string name="action_undo">تراجع</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">معاينة الغلاف الجديد</string>
     <string name="cd_current_song_cover_art">غلاف الأغنية الحالي</string>
     <string name="cd_delete_all_songs">حذف الكل</string>
-    <string name="cd_details_tab">علامة تبويب التفاصيل</string>
     <string name="cd_disc_number_icon">رقم القرص</string>
     <string name="cd_drag_handle">مقبض السحب</string>
     <string name="cd_duration_icon">المدة</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">إبقاء الشاشة قيد التشغيل</string>
     <string name="lyrics_more_show_romanization">إظهار الكتابة اللاتينية</string>
     <string name="lyrics_more_show_translations">إظهار الترجمات</string>
-    <string name="multi_selection_playlists_count_upper">%1$d قائمة تشغيل</string>
-    <string name="multi_selection_genres_count_upper">%1$d أنواع</string>
     <string name="multi_selection_genres_queue_hint">نفّذ عمليات جماعية على كل الأغاني ضمن هذه الأنواع.</string>
-    <string name="multi_selection_selected">تم تحديدها</string>
-    <string name="multi_selection_songs_count_upper">%1$d أغنية</string>
     <string name="no_internet_dialog_message">يتطلب هذا المحتوى اتصالاً بالإنترنت. يرجى التحقق من إعدادات الشبكة والمحاولة مرة أخرى.</string>
     <string name="no_internet_dialog_title">لا يوجد اتصال بالإنترنت</string>
     <string name="offline_screen_message">يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى للوصول إلى هذا المحتوى.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">يمكن استخدام الأغاني المحلية فقط كنغمات رنين.</string>
     <string name="song_info_ringtone_missing_file">تعذر إعداد ملف الصوت هذا كنغمة رنين.</string>
     <string name="song_info_ringtone_permission_missing">لم يتم تمكين إذن تعديل إعدادات النظام.</string>
-    <string name="song_info_set_as_short">تعيين كـ</string>
     <string name="song_info_share_chooser_title">مشاركة ملف الأغنية عبر</string>
     <string name="song_info_tab_details">التفاصيل</string>
-    <string name="song_info_tab_info_badge">المعلومات</string>
     <string name="song_info_tab_options">الخيارات</string>
-    <string name="song_info_tab_options_badge">الخيارات</string>
     <string name="song_info_tone_alarm_label">صوت منبه</string>
     <string name="song_info_tone_alarm_subtitle">منبهات الساعة</string>
     <string name="song_info_tone_alarm_title">صوت المنبه</string>

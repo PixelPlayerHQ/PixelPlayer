@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Ancora nessun audio con segnalibri</string>
+    <string name="audio_bookmarks_empty_subtitle">I momenti salvati appariranno qui raggruppati per traccia.</string>
+    <string name="audio_bookmarks_no_results_title">Nessuna cartella di segnalibri trovata</string>
+    <string name="audio_bookmarks_no_results_subtitle">Prova a cercare per brano, artista, album, posizione o nome del segnalibro.</string>
+    <string name="audio_bookmarks_folder_empty_title">Nessun momento in questa cartella</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">I segnalibri di questa traccia potrebbero essere stati eliminati.</string>
+    <string name="audio_bookmarks_file_not_found">File audio non trovato</string>
+    <string name="audio_bookmarks_cue_copied">Posizione copiata</string>
+    <string name="audio_bookmarks_copy_cue">Copia posizione</string>
+    <string name="audio_bookmarks_cue_at">Posizione %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Momenti salvati</string>
+    <string name="audio_bookmarks_sort_most_moments">Più momenti</string>
+    <string name="audio_bookmarks_sort_recent">Recenti</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Cerca segnalibri</string>
+    <string name="audio_bookmarks_cd_open_actions">Apri azioni dei segnalibri</string>
+    <string name="audio_bookmarks_cd_close_actions">Chiudi azioni dei segnalibri</string>
+    <string name="audio_bookmarks_cd_delete">Elimina segnalibro</string>
+    <string name="audio_bookmarks_rename_title">Rinomina segnalibro</string>
+    <string name="audio_bookmarks_rename_body">Aggiorna il nome di questa posizione salvata.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d momento</item>
+        <item quantity="many">%1$d momenti</item>
+        <item quantity="other">%1$d momenti</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Connetti Navidrome, gonic, LMS e altri</string>
+
+    <string name="about_role_foss_maintainer">Manutentore della versione FOSS</string>
+    <string name="about_role_original_maintainer">Autore / manutentore della versione non FOSS</string>
+    <string name="about_maintainer_foss_detail">Si occupa della manutenzione di PixelPlayer. GitHub e Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Autore e manutentore della versione originale di PixelPlayer su Google Play (non FOSS).</string>
+    <string name="about_badge_original_app">App originale</string>
+
+    <string name="storage_internal">Archiviazione interna</string>
+    <string name="storage_usb">Archiviazione USB</string>
+    <string name="storage_usb_numbered">Archiviazione USB %1$d</string>
+    <string name="file_explorer_preparing">Preparazione delle cartelle…</string>
+    <string name="file_explorer_loading">Caricamento delle cartelle…</string>
+    <string name="file_explorer_preparing_hint">Potrebbe volerci un momento mentre PixelPlayer analizza le sottocartelle disponibili.</string>
+    <string name="file_explorer_song_count_over_99">99+ brani</string>
+
+    <string name="lyrics_import_success">Testi importati correttamente</string>
+
+    <string name="metadata_error_file_not_found">Impossibile trovare il file del brano. Potrebbe essere stato spostato o eliminato.</string>
+    <string name="metadata_error_no_write_permission">Impossibile modificare questo file. Potrebbero servire altre autorizzazioni oppure il file si trova in un\'archiviazione di sola lettura.</string>
+    <string name="metadata_error_invalid_input">I dati inseriti non sono validi.</string>
+    <string name="metadata_error_unsupported_format">La modifica di questo formato di file non è supportata.</string>
+    <string name="metadata_error_write_failed">Impossibile scrivere i metadati nel file. Il file potrebbe essere danneggiato.</string>
+    <string name="metadata_error_timeout">L\'operazione ha richiesto troppo tempo ed è stata annullata.</string>
+    <string name="metadata_error_file_corrupted">Il file sembra danneggiato o in un formato non supportato.</string>
+    <string name="metadata_error_io">Si è verificato un errore durante l\'accesso al file. Riprova.</string>
+    <string name="metadata_error_unknown">Si è verificato un errore sconosciuto durante la modifica dei metadati.</string>
+    <string name="metadata_error_unsupported_source">La sorgente di questo brano non supporta la modifica dei metadati.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Invia i tuoi ascolti a ListenBrainz</string>
+    <string name="search_queue_name">Ricerca: %1$s</string>
+    <string name="search_queue_name_unnamed">Risultati della ricerca</string>
+</resources>

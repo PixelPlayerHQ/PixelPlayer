@@ -7,7 +7,6 @@
     <string name="action_export">Exportar</string>
     <string name="action_merge">Combinar</string>
     <string name="action_play_all">Reproducir todo</string>
-    <string name="action_queue_next">Siguiente</string>
     <string name="action_rename">Renombrar</string>
     <string name="action_save">Guardar</string>
     <string name="action_undo">Deshacer</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">Vista previa de la nueva portada</string>
     <string name="cd_current_song_cover_art">Portada actual de la canción</string>
     <string name="cd_delete_all_songs">Eliminar todo</string>
-    <string name="cd_details_tab">Detalles</string>
     <string name="cd_disc_number_icon">Número de disco</string>
     <string name="cd_drag_handle">Control de arrastre</string>
     <string name="cd_duration_icon">Duración</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">Mantener pantalla encendida</string>
     <string name="lyrics_more_show_romanization">Mostrar romanización</string>
     <string name="lyrics_more_show_translations">Mostrar traducciones</string>
-    <string name="multi_selection_playlists_count_upper">%1$d LISTAS</string>
-    <string name="multi_selection_genres_count_upper">%1$d GÉNEROS</string>
     <string name="multi_selection_genres_queue_hint">Realizar operaciones por lotes en todas las canciones de estos géneros.</string>
-    <string name="multi_selection_selected">seleccionadas</string>
-    <string name="multi_selection_songs_count_upper">%1$d CANCIONES</string>
     <string name="no_internet_dialog_message">Este contenido requiere conexión a internet. Comprueba la red e inténtalo de nuevo.</string>
     <string name="no_internet_dialog_title">Sin conexión a internet</string>
     <string name="offline_screen_message">Comprueba tu conexión a internet e inténtalo de nuevo para acceder a este contenido.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">Solo se pueden usar canciones locales como tono de llamada.</string>
     <string name="song_info_ringtone_missing_file">No se pudo preparar este archivo de audio para tono de llamada.</string>
     <string name="song_info_ringtone_permission_missing">No se habilitó Modificar ajustes del sistema.</string>
-    <string name="song_info_set_as_short">Establecer como</string>
     <string name="song_info_share_chooser_title">Compartir archivo de canción mediante</string>
     <string name="song_info_tab_details">Detalles</string>
-    <string name="song_info_tab_info_badge">INFORMACIÓN</string>
     <string name="song_info_tab_options">Opciones</string>
-    <string name="song_info_tab_options_badge">OPCIONES</string>
     <string name="song_info_tone_alarm_label">sonido de alarma</string>
     <string name="song_info_tone_alarm_subtitle">Alarmas del reloj</string>
     <string name="song_info_tone_alarm_title">Sonido de alarma</string>

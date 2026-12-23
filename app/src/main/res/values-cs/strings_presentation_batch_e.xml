@@ -30,11 +30,4 @@
     <string name="presentation_batch_e_create_playlist_subtitle">Vyberte způsob vytvoření playlistu.</string>
     <string name="presentation_batch_e_creation_mode_manual">Ručně</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">Navrhněte obal, ikonu i tvar a sami vyberte skladby.</string>
-    <string name="presentation_batch_e_reset_presets_title">Obnovit předvolby</string>
-    <string name="presentation_batch_e_reset_presets_message">Obnoví se výchozí pořadí a viditelnost předvoleb. Pokračovat?</string>
-    <string name="presentation_batch_e_manage_presets_title">Spravovat předvolby</string>
-    <string name="presentation_batch_e_presets_drag_hint">Pořadí změňte tažením • Klepnutím na oko předvolbu zobrazíte nebo skryjete</string>
-    <string name="presentation_batch_e_cd_reset_presets_default">Obnovit výchozí nastavení</string>
-    <string name="presentation_batch_e_cd_visible">Zobrazeno</string>
-    <string name="presentation_batch_e_cd_hidden">Skryto</string>
 </resources>

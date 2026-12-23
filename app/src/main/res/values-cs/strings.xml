@@ -243,7 +243,6 @@
     <string name="cloud_downloads_failed_fallback">Stahování se nezdařilo</string>
     <string name="cloud_downloads_empty_title">Zatím žádné skladby stažené pro offline poslech</string>
     <string name="cloud_downloads_empty_subtitle">Skladby stažené z cloudu se zobrazí tady.</string>
-    <string name="cloud_download_selected">Stáhnout vybrané skladby z cloudu</string>
     <string name="cloud_download_selected_count">Stáhnout skladby z cloudu (%1$d)</string>
     <string name="cloud_download_all_action">Stáhnout všechny skladby z cloudu</string>
     <string name="cloud_download_all_title">Stáhnout všechny skladby z cloudu?</string>

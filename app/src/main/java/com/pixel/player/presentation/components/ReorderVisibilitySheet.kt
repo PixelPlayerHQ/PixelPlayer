@@ -2,6 +2,7 @@ package com.pixel.player.presentation.components
 
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,15 +15,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -49,22 +52,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
+import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
-import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.SegmentedGroupCorner
+import com.pixel.player.ui.theme.SegmentedRowCorner
+import com.pixel.player.ui.theme.SegmentedRowGap
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -83,6 +89,8 @@ internal class ReorderVisibilityLabels(
     val resetBody: String,
     val saving: String
 )
+
+private val DraggedRowShape = RoundedCornerShape(SegmentedGroupCorner)
 
 /** The stored order *is* the list of visible items, so every known key missing from it is hidden. */
 internal fun hiddenKeys(allKeys: List<String>, visibleKeys: List<String>): List<String> =
@@ -134,14 +142,16 @@ internal fun ReorderVisibilitySheet(
                         onReset()
                         localKeys = visibleKeys
                         showResetDialog = false
-                    }
+                    },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(stringResource(R.string.action_reset), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             },
             dismissButton = {
                 TextButton(
-                    onClick = { showResetDialog = false }
+                    onClick = { showResetDialog = false },
+                    shapes = ButtonDefaults.shapes()
                 ) {
                     Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -175,24 +185,14 @@ internal fun ReorderVisibilitySheet(
 
     ModalBottomSheet(
         onDismissRequest = { onDismiss() },
-        sheetState = sheetState,
-        containerColor = MaterialTheme.colorScheme.surface
+        sheetState = sheetState
     ) {
         Scaffold(
             topBar = {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 26.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        labels.title,
-                        style = MaterialTheme.typography.displaySmall,
-                        fontFamily = RoundedSans
-                    )
-                }
+                SheetTitle(
+                    text = labels.title,
+                    contentPadding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 8.dp)
+                )
             },
             floatingActionButton = {
                 FloatingToolBar(
@@ -209,7 +209,8 @@ internal fun ReorderVisibilitySheet(
                 )
             },
             floatingActionButtonPosition = FabPosition.Center,
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.onSurface
         ) { paddingValues ->
             Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
                 if (isLoading) {
@@ -225,22 +226,23 @@ internal fun ReorderVisibilitySheet(
                 } else {
                     LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
                         // Leaves room for the last hidden row above the floating toolbar.
-                        contentPadding = PaddingValues(bottom = 120.dp, top = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        contentPadding = PaddingValues(bottom = 120.dp),
+                        verticalArrangement = Arrangement.spacedBy(SegmentedRowGap)
                     ) {
                         item(key = "visible_header", contentType = "header") {
                             SectionHeader(title = labels.visibleTitle, count = localKeys.size)
                         }
 
-                        items(localKeys, key = { it }, contentType = { "visible" }) { key ->
+                        itemsIndexed(localKeys, key = { _, key -> key }, contentType = { _, _ -> "visible" }) { index, key ->
                             val entry = entriesByKey[key]
                             ReorderableItem(reorderableState, key = key) { isDragging ->
                                 VisibleRow(
                                     label = entry?.label ?: key,
                                     icon = entry?.icon,
                                     hideAction = labels.hideAction,
+                                    shape = segmentedRowShape(index, localKeys.size),
                                     isDragging = isDragging,
                                     canHide = localKeys.size > 1,
                                     dragHandle = {
@@ -265,7 +267,7 @@ internal fun ReorderVisibilitySheet(
                                                 )
                                                 .size(44.dp),
                                             colors = IconButtonDefaults.filledIconButtonColors(
-                                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                                containerColor = Color.Transparent,
                                                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                                             )
                                         ) {
@@ -288,9 +290,14 @@ internal fun ReorderVisibilitySheet(
                             item(key = "hidden_header", contentType = "header") {
                                 SectionHeader(title = labels.hiddenTitle, count = hiddenEntries.size)
                             }
-                            items(hiddenEntries, key = { "hidden_${it.key}" }, contentType = { "hidden" }) { entry ->
+                            itemsIndexed(
+                                hiddenEntries,
+                                key = { _, entry -> "hidden_${entry.key}" },
+                                contentType = { _, _ -> "hidden" }
+                            ) { index, entry ->
                                 HiddenRow(
                                     entry = entry,
+                                    shape = segmentedRowShape(index, hiddenEntries.size),
                                     showAction = labels.showAction,
                                     onShow = {
                                         localKeys = (localKeys + entry.key).toImmutableList()
@@ -305,26 +312,27 @@ internal fun ReorderVisibilitySheet(
     }
 }
 
+private fun segmentedRowShape(index: Int, count: Int): Shape =
+    getSegmentedItemShape(index, count, SegmentedGroupCorner, SegmentedRowCorner)
+
 /** Header for the visible and hidden groups, with the number of items in each. */
 @Composable
 private fun SectionHeader(title: String, count: Int) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            style = MaterialTheme.typography.titleMediumEmphasized
         )
         Text(
             text = count.toString(),
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
@@ -335,6 +343,7 @@ private fun VisibleRow(
     label: String,
     icon: Painter?,
     hideAction: String,
+    shape: Shape,
     isDragging: Boolean,
     canHide: Boolean,
     dragHandle: @Composable () -> Unit,
@@ -342,8 +351,13 @@ private fun VisibleRow(
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = if (isDragging) .88f else 1f),
+        shape = if (isDragging) DraggedRowShape else shape,
+        color = if (isDragging) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        contentColor = MaterialTheme.colorScheme.onSurface,
         shadowElevation = if (isDragging) 8.dp else 0.dp
     ) {
         Row(
@@ -356,28 +370,27 @@ private fun VisibleRow(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 if (icon != null) {
                     Icon(
                         painter = icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimary
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                 }
             }
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             FilledIconButton(
                 onClick = onHide,
+                shapes = IconButtonDefaults.shapes(),
                 enabled = canHide,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -396,14 +409,21 @@ private fun VisibleRow(
 @Composable
 private fun HiddenRow(
     entry: ReorderEntry,
+    shape: Shape,
     showAction: String,
     onShow: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Surface(
         onClick = onShow,
-        modifier = Modifier.fillMaxWidth(),
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerLowest
+        modifier = Modifier
+            .fillMaxWidth()
+            // Adds the outer corners of the group to the ones the row draws itself.
+            .clip(shape)
+            .pressMorphClip(interactionSource),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        interactionSource = interactionSource
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -414,24 +434,25 @@ private fun HiddenRow(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = entry.icon,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
                 text = entry.label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.bodyLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             FilledIconButton(
                 onClick = onShow,
+                shapes = IconButtonDefaults.shapes(),
                 colors = IconButtonDefaults.filledIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer
@@ -448,32 +469,19 @@ private fun FloatingToolBar(
     onReset: () -> Unit,
     onClick: () -> Unit
 ) {
-    val backgroundShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = 22.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusTL = 22.dp,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBR = 22.dp,
-        smoothnessAsPercentBL = 60,
-        cornerRadiusBL = 22.dp,
-        smoothnessAsPercentBR = 60
-    )
-    Box(
-        modifier = Modifier
-            .padding(8.dp)
-            .background(
-                shape = backgroundShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            )
+    Surface(
+        modifier = Modifier.padding(8.dp),
+        shape = CircleShape,
+        // One step above the rows it floats over.
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+        shadowElevation = 3.dp
     ) {
         Row(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .padding(12.dp),
+            modifier = Modifier.padding(8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onReset) {
+            IconButton(onClick = onReset, shapes = IconButtonDefaults.shapes()) {
                 Icon(
                     painter = painterResource(R.drawable.outline_restart_alt_24),
                     contentDescription = stringResource(R.string.cd_reset),
@@ -483,6 +491,8 @@ private fun FloatingToolBar(
 
             MediumExtendedFloatingActionButton(
                 shape = CircleShape,
+                containerColor = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
                 onClick = onClick,
                 icon = { Icon(Icons.Rounded.Check, contentDescription = stringResource(R.string.action_done)) },
                 text = { Text(stringResource(R.string.action_done)) }

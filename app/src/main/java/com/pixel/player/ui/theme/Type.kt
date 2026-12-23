@@ -228,10 +228,40 @@ private val BundledRoundedSans = FontFamily(
             FontVariation.Setting("ROND", RoundedSansFlexRond)
         )
     ),
+    androidx.compose.ui.text.font.Font(
+        resId = R.font.gflex_variable,
+        weight = FontWeight.ExtraBold,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(FontWeight.ExtraBold.weight),
+            FontVariation.Setting("ROND", RoundedSansFlexRond)
+        )
+    ),
 )
 
-val Typography = appTypography(BundledRoundedSans)
-internal val SystemTypography = appTypography(FontFamily.Default)
+val Typography = appTypography(BundledRoundedSans).withEmphasizedStyles()
+internal val SystemTypography = appTypography(FontFamily.Default).withEmphasizedStyles()
+
+/**
+ * Derives the emphasized styles from the baseline ones. Material copies the baseline into every
+ * emphasized style it is not given, which would make the two look the same.
+ */
+private fun Typography.withEmphasizedStyles() = copy(
+    displayLargeEmphasized = displayLarge.copy(fontWeight = FontWeight.ExtraBold),
+    displayMediumEmphasized = displayMedium.copy(fontWeight = FontWeight.ExtraBold),
+    displaySmallEmphasized = displaySmall.copy(fontWeight = FontWeight.SemiBold),
+    headlineLargeEmphasized = headlineLarge.copy(fontWeight = FontWeight.Bold),
+    headlineMediumEmphasized = headlineMedium.copy(fontWeight = FontWeight.Bold),
+    headlineSmallEmphasized = headlineSmall.copy(fontWeight = FontWeight.Bold),
+    titleLargeEmphasized = titleLarge.copy(fontWeight = FontWeight.SemiBold),
+    titleMediumEmphasized = titleMedium.copy(fontWeight = FontWeight.Bold),
+    titleSmallEmphasized = titleSmall.copy(fontWeight = FontWeight.Bold),
+    bodyLargeEmphasized = bodyLarge.copy(fontWeight = FontWeight.Medium),
+    bodyMediumEmphasized = bodyMedium.copy(fontWeight = FontWeight.Medium),
+    bodySmallEmphasized = bodySmall.copy(fontWeight = FontWeight.Medium),
+    labelLargeEmphasized = labelLarge.copy(fontWeight = FontWeight.Bold),
+    labelMediumEmphasized = labelMedium.copy(fontWeight = FontWeight.Bold),
+    labelSmallEmphasized = labelSmall.copy(fontWeight = FontWeight.Bold)
+)
 
 private fun appTypography(fontFamily: FontFamily) = Typography(
     displayLarge = TextStyle(

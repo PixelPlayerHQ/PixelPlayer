@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">Error en la descarga</string>
     <string name="cloud_downloads_empty_title">No hay descargas sin conexión</string>
     <string name="cloud_downloads_empty_subtitle">Las pistas de la nube que descargues aparecerán aquí.</string>
-    <string name="cloud_download_selected">Descargar las pistas de la nube seleccionadas</string>
     <string name="cloud_download_selected_count">Descargar %1$d pistas de la nube</string>
     <string name="musicbrainz_lookup">Buscar en MusicBrainz</string>
     <string name="musicbrainz_searching">Buscando coincidencias de grabaciones…</string>

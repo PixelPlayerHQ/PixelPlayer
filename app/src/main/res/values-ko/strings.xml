@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">다운로드 실패</string>
     <string name="cloud_downloads_empty_title">오프라인 다운로드 없음</string>
     <string name="cloud_downloads_empty_subtitle">다운로드한 클라우드 트랙이 여기에 표시됩니다.</string>
-    <string name="cloud_download_selected">선택한 클라우드 트랙 다운로드</string>
     <string name="cloud_download_selected_count">클라우드 트랙 %1$d개 다운로드</string>
     <string name="musicbrainz_lookup">MusicBrainz에서 찾기</string>
     <string name="musicbrainz_searching">일치하는 녹음 검색 중…</string>

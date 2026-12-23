@@ -4,8 +4,5 @@
     <string name="playlist_eq_hint">É usada no lugar das suas configurações do equalizador enquanto esta playlist estiver tocando.</string>
     <string name="playlist_eq_none">Nenhuma</string>
     <string name="eq_playlist_preset_active">Predefinição da playlist: %1$s</string>
-    <string name="eq_playlist_preset_explanation">Esta predefinição é usada no lugar do seu equalizador enquanto a playlist está tocando. Alterar o equalizador aqui volta às suas próprias configurações.</string>
-    <string name="eq_playlist_preset_suspended_explanation">Suas próprias configurações estão em uso. A playlist mantém a predefinição dela para a próxima vez.</string>
     <string name="eq_playlist_preset_use_personal">Usar minhas configurações</string>
-    <string name="eq_playlist_preset_resume">Usar predefinição da playlist</string>
 </resources>

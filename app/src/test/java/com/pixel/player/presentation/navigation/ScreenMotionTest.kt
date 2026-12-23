@@ -161,4 +161,20 @@ class ScreenMotionTest {
         assertEquals(0f, ScreenSurfaceMotion.reducedMotionAlpha(ScreenMotionRole.Dismiss, -.2f))
         assertEquals(1f, ScreenSurfaceMotion.reducedMotionAlpha(ScreenMotionRole.Reveal, 1.2f))
     }
+
+    @Test
+    fun `a gesture dragged to the end holds its last frame and commits from it`() {
+        val share = BACK_GESTURE_SHARE
+        // Dragged all the way, the finger has used up only its share of the transition.
+        assertEquals(1f, ScreenSurfaceMotion.gestureProgress(share, share))
+        assertEquals(1f, ScreenSurfaceMotion.returnProgress(share, 0f, committed = false, share))
+        for (release in listOf(.1f, .25f, share)) {
+            assertEquals(0f, FloatingSurfaceMotion.releaseFraction(release, release))
+            assertEquals(
+                ScreenSurfaceMotion.returnProgress(release, 0f, committed = false, share),
+                ScreenSurfaceMotion.returnProgress(release, release, committed = true, share)
+            )
+            assertEquals(1f, ScreenSurfaceMotion.returnProgress(1f, release, committed = true, share))
+        }
+    }
 }

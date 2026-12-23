@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Geri al</string>
-    <string name="eq_editor_reset_curve">Eğriyi sıfırla</string>
     <string name="eq_editor_reset_band">0 dB\'ye sıfırla</string>
     <string name="eq_editor_compare">Karşılaştırmak için basılı tutun</string>
     <string name="eq_editor_comparing">Orijinal</string>
     <string name="eq_editor_compare_state_original">Efektler olmadan oynatılıyor</string>
     <string name="eq_editor_compare_state_adjusted">Efektlerle oynatılıyor</string>
     <string name="eq_preset_name_taken">Bu ada sahip bir ön ayar zaten var</string>
+    <string name="eq_preset_flat">Düz</string>
+    <string name="eq_preset_treble_boost">Tiz Güçlendirme</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_custom">Özel</string>
+    <string name="eq_compare">Karşılaştır</string>
+    <string name="eq_state_edited">Düzenlendi</string>
+    <string name="eq_state_not_saved">Kaydedilmedi</string>
+    <string name="eq_state_flat">Ses değişmiyor</string>
+    <string name="eq_state_playlist">Bu çalma listesinden</string>
+    <string name="eq_all_bands">Tüm bantlar</string>
+    <string name="eq_band_frequency_cd">%1$s hertz</string>
+    <string name="eq_band_gain_cd">%1$s desibel</string>
+    <string name="eq_advanced_active">Açık: %1$s</string>
+    <string name="eq_sound_effects">Ses efektleri</string>
+    <string name="eq_presets_built_in">Yerleşik</string>
 </resources>

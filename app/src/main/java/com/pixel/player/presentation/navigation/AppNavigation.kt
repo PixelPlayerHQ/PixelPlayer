@@ -69,7 +69,7 @@ import com.pixel.player.presentation.screens.StatsScreen
 import com.pixel.player.presentation.screens.DuplicateSongsScreen
 import com.pixel.player.presentation.screens.SettingsScreen
 import com.pixel.player.presentation.screens.SettingsCategoryScreen
-import com.pixel.player.presentation.screens.EqualizerScreen
+import com.pixel.player.presentation.equalizer.EqualizerScreen
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.RecapViewModel
@@ -105,7 +105,7 @@ fun AppNavigation(
             .toRoute()
     }
 
-    val screenMotion = remember(navController) { ScreenMotion() }
+    val screenMotion = remember(navController) { ScreenMotion(gestureShare = BACK_GESTURE_SHARE) }
     // Pop transitions follow the side a back swipe started from, and the finger's vertical drift.
     val backDispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
     if (backDispatcher != null) {
@@ -115,14 +115,30 @@ fun AppNavigation(
     SideEffect { screenMotion.reducedMotion = !animationsEnabled }
 
     val initialRoute = startDestination ?: return
-    CompositionLocalProvider(LocalScreenMotion provides screenMotion) {
+    val backBridge = rememberNavHostBackBridge(BACK_GESTURE_SHARE)
+    CompositionLocalProvider(LocalScreenMotion provides screenMotion, *backBridge) {
         NavHost(
             navController = navController,
             startDestination = initialRoute,
             enterTransition = { screenMotion.enter(initialState.id, targetState.id, isPop = false) },
             exitTransition = { screenMotion.exit(initialState.id, targetState.id, isPop = false) },
             popEnterTransition = { screenMotion.enter(initialState.id, targetState.id, isPop = true) },
-            popExitTransition = { screenMotion.exit(initialState.id, targetState.id, isPop = true) }
+            popExitTransition = { screenMotion.exit(initialState.id, targetState.id, isPop = true) },
+            // Used instead of the pop transitions while a back gesture runs, for every destination.
+            predictivePopEnterTransition = { _ ->
+                mainRootEnterTransition(
+                    fromRoute = initialState.destination.route,
+                    toRoute = targetState.destination.route,
+                    fallback = { screenMotion.enter(initialState.id, targetState.id, isPop = true) }
+                )
+            },
+            predictivePopExitTransition = { _ ->
+                mainRootExitTransition(
+                    fromRoute = initialState.destination.route,
+                    toRoute = targetState.destination.route,
+                    fallback = { screenMotion.exit(initialState.id, targetState.id, isPop = true) }
+                )
+            }
         ) {
             composable(
                 Screen.Home.route,
@@ -610,10 +626,10 @@ fun AppNavigation(
                 route = Screen.Equalizer.route,
                 arguments = listOf(navArgument("highlightKey") { type = NavType.StringType; nullable = true; defaultValue = null })
             ) {
-                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
+                ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SettingsContentMaxWidth) {
                     EqualizerScreen(
-                        navController = navController,
-                        playerViewModel = playerViewModel
+                        onBack = { navController.popBackStack() },
+                        onOpenAdvancedAudio = { navController.navigateSafely(Screen.AdvancedAudio.createRoute()) }
                     )
                 }
             }
@@ -730,8 +746,8 @@ fun AppNavigation(
                 )
             }
         }
-        NavigationTransitionBackGuard(navController)
     }
+    NavigationTransitionBackGuard(navController)
 }
 
 private fun String.toRoute(): String = when (this) {

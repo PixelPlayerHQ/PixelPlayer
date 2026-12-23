@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Deshacer</string>
-    <string name="eq_editor_reset_curve">Restablecer curva</string>
     <string name="eq_editor_reset_band">Restablecer a 0 dB</string>
     <string name="eq_editor_compare">Mantén pulsado para comparar</string>
     <string name="eq_editor_comparing">Original</string>
     <string name="eq_editor_compare_state_original">Reproduciendo sin efectos</string>
     <string name="eq_editor_compare_state_adjusted">Reproduciendo con efectos</string>
     <string name="eq_preset_name_taken">Ya existe un preajuste con ese nombre</string>
+    <string name="eq_preset_flat">Plano</string>
+    <string name="eq_preset_treble_boost">Refuerzo de agudos</string>
+    <string name="eq_preset_vocal">Voces</string>
+    <string name="eq_preset_custom">Personalizado</string>
+    <string name="eq_compare">Comparar</string>
+    <string name="eq_state_edited">Editado</string>
+    <string name="eq_state_not_saved">Sin guardar</string>
+    <string name="eq_state_flat">Sonido sin cambios</string>
+    <string name="eq_state_playlist">De esta playlist</string>
+    <string name="eq_all_bands">Todas las bandas</string>
+    <string name="eq_band_frequency_cd">%1$s hercios</string>
+    <string name="eq_band_gain_cd">%1$s decibelios</string>
+    <string name="eq_advanced_active">Activado: %1$s</string>
+    <string name="eq_sound_effects">Efectos de sonido</string>
+    <string name="eq_presets_built_in">Integrados</string>
 </resources>

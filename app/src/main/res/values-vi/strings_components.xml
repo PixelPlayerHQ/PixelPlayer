@@ -98,8 +98,6 @@
     <string name="cd_play_next_in_queue">Phát tiếp theo trong hàng đợi</string>
     <string name="cd_add_to_playlist">Thêm vào danh sách phát</string>
     <string name="action_add_to_queue">Thêm vào hàng đợi</string>
-    <string name="action_queue_next">Tiếp theo</string>
-    <string name="song_info_set_as_short">Đặt làm</string>
     <string name="song_info_choose_tone">Đặt làm âm thanh</string>
     <string name="cd_choose_song_tone">Chọn cách dùng bài hát này làm âm thanh hệ thống</string>
     <string name="song_info_tone_picker_title">Dùng bài hát này làm</string>
@@ -135,13 +133,8 @@
     <string name="cd_remove_from_favorites">Xóa khỏi yêu thích</string>
     <string name="cd_add_to_favorites">Thêm vào yêu thích</string>
     <string name="song_info_tab_options">Tùy chọn</string>
-    <string name="song_info_tab_options_badge">TÙY CHỌN</string>
     <string name="song_info_tab_details">Chi tiết</string>
-    <string name="song_info_tab_info_badge">THÔNG TIN</string>
-    <string name="cd_details_tab">Chi tiết</string>
 
-    <string name="multi_selection_songs_count_upper">%1$d BÀI HÁT</string>
-    <string name="multi_selection_selected">đã chọn</string>
     <string name="cd_play_all">Phát tất cả</string>
     <string name="action_play_all">Phát tất cả</string>
     <string name="cd_like_all">Thích tất cả</string>
@@ -162,8 +155,6 @@
     <string name="playlist_picker_select_playlists">Chọn danh sách phát</string>
     <string name="search_playlists_hint">Tìm kiếm danh sách phát…</string>
 
-    <string name="multi_selection_playlists_count_upper">%1$d DANH SÁCH PHÁT</string>
-    <string name="multi_selection_genres_count_upper">%1$d THỂ LOẠI</string>
     <string name="multi_selection_genres_queue_hint">Thực hiện tác vụ hàng loạt trên tất cả các bài hát trong các thể loại này.</string>
     <string name="cd_export_all">Xuất tất cả</string>
     <string name="cd_merge_all">Hợp nhất tất cả</string>

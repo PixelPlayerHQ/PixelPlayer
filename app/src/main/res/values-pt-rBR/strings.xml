@@ -276,7 +276,6 @@
     <string name="cloud_downloads_failed_fallback">Falha no download</string>
     <string name="cloud_downloads_empty_title">Nenhum download offline</string>
     <string name="cloud_downloads_empty_subtitle">As músicas da nuvem que você baixar aparecerão aqui.</string>
-    <string name="cloud_download_selected">Baixar músicas selecionadas da nuvem</string>
     <string name="cloud_download_selected_count">Baixar %1$d músicas da nuvem</string>
     <string name="musicbrainz_lookup">Pesquisar no MusicBrainz</string>
     <string name="musicbrainz_searching">Procurando gravações correspondentes…</string>

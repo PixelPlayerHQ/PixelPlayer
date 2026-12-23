@@ -148,9 +148,7 @@
     <string name="genre_quick_fill">Điền nhanh thể loại</string>
     <string name="cd_generic_artist">Nghệ sĩ chung</string>
     <string name="cd_play_album">Phát album</string>
-    <string name="cd_shuffle_play_album">Phát ngẫu nhiên album</string>
     <string name="album_cover_for">Ảnh bìa album của %1$s</string>
-    <string name="album_detail_meta_line">%1$s • %2$s</string>
     <string name="detail_hero_shuffle">Xáo trộn</string>
     <string name="detail_hero_play">Phát</string>
     <string name="detail_hero_pause">Tạm dừng</string>

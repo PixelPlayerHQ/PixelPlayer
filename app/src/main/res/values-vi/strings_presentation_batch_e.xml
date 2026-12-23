@@ -40,11 +40,4 @@
     <string name="presentation_batch_e_creation_mode_manual">Thủ công</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">Tự thiết kế ảnh bìa, biểu tượng, hình dạng và tự chọn bài hát.</string>
 
-    <string name="presentation_batch_e_reset_presets_title">Đặt lại cài đặt sẵn</string>
-    <string name="presentation_batch_e_reset_presets_message">Thao tác này sẽ khôi phục thứ tự và chế độ hiển thị mặc định của các cài đặt sẵn. Tiếp tục?</string>
-    <string name="presentation_batch_e_manage_presets_title">Quản lý cài đặt sẵn</string>
-    <string name="presentation_batch_e_presets_drag_hint">Kéo để sắp xếp lại • Nhấn vào biểu tượng mắt để ẩn hoặc hiện</string>
-    <string name="presentation_batch_e_cd_reset_presets_default">Đặt lại về mặc định</string>
-    <string name="presentation_batch_e_cd_visible">Hiển thị</string>
-    <string name="presentation_batch_e_cd_hidden">Đã ẩn</string>
 </resources>

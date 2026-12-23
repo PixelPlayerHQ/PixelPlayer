@@ -42,7 +42,6 @@
     <string name="action_reset">초기화</string>
     <string name="action_share">공유</string>
     <string name="album_cover_for">%1$s 커버</string>
-    <string name="album_detail_meta_line">%1$s • %2$s</string>
     <string name="audio_bookmarks_cd_add">북마크 저장</string>
     <string name="audio_bookmarks_selected_count">%1$d개 선택됨</string>
     <string name="audio_bookmarks_cd_selected">선택됨</string>
@@ -91,7 +90,6 @@
     <string name="cd_search_history_icon">기록</string>
     <string name="cd_search_icon">검색</string>
     <string name="cd_shuffle_play">셔플 재생</string>
-    <string name="cd_shuffle_play_album">앨범 셔플 재생</string>
     <string name="detail_hero_shuffle">셔플</string>
     <string name="detail_hero_play">재생</string>
     <string name="detail_hero_pause">일시정지</string>

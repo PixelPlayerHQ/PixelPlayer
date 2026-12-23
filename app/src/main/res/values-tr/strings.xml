@@ -249,7 +249,6 @@
     <string name="cloud_downloads_failed_fallback">İndirme başarısız oldu</string>
     <string name="cloud_downloads_empty_title">Çevrimdışı indirme yok</string>
     <string name="cloud_downloads_empty_subtitle">İndirdiğiniz bulut parçaları burada görünür.</string>
-    <string name="cloud_download_selected">Seçili bulut parçalarını indir</string>
     <string name="cloud_download_selected_count">%1$d bulut parçasını indir</string>
     <string name="app_name_change_message">Bu uygulamanın yeni adı PixelPlayer. Keyifli dinlemeler!</string>
     <string name="all_files_access_description">Şarkı meta verilerini (.mp3 dosyaları) düzenlemek için PixelPlayer\'in tüm dosyalara özel erişime ihtiyacı vardır. Bu, parça etiketlerini doğrudan değiştirmemizi sağlar. Meta veri düzenlemeyi etkinleştirmek için lütfen sonraki ekranda bu izni verin.</string>

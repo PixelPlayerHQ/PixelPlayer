@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">Échec du téléchargement</string>
     <string name="cloud_downloads_empty_title">Aucun téléchargement hors ligne</string>
     <string name="cloud_downloads_empty_subtitle">Les titres cloud que vous téléchargez apparaîtront ici.</string>
-    <string name="cloud_download_selected">Télécharger les titres cloud sélectionnés</string>
     <string name="cloud_download_selected_count">Télécharger %1$d titres cloud</string>
     <string name="musicbrainz_lookup">Rechercher sur MusicBrainz</string>
     <string name="musicbrainz_searching">Recherche de correspondances d\'enregistrements…</string>

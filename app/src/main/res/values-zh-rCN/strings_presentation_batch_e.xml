@@ -40,12 +40,5 @@
     <string name="presentation_batch_e_creation_mode_manual">手动创建</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">自定义封面、图标、形状，并手动挑选歌曲。</string>
 
-    <string name="presentation_batch_e_reset_presets_title">重置预设</string>
-    <string name="presentation_batch_e_reset_presets_message">将会恢复预设的原始顺序与显示状态，是否继续？</string>
-    <string name="presentation_batch_e_manage_presets_title">管理预设</string>
-    <string name="presentation_batch_e_presets_drag_hint">拖拽调整顺序 • 点击眼睛图标显示或隐藏</string>
-    <string name="presentation_batch_e_cd_reset_presets_default">恢复默认</string>
-    <string name="presentation_batch_e_cd_visible">显示</string>
-    <string name="presentation_batch_e_cd_hidden">隐藏</string>
 
 </resources>

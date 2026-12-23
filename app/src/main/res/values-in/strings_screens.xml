@@ -42,7 +42,6 @@
     <string name="action_reset">Reset</string>
     <string name="action_share">Bagikan</string>
     <string name="album_cover_for">Sampul %1$s</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="audio_bookmarks_cd_add">Simpan bookmark</string>
     <string name="audio_bookmarks_selected_count">%1$d terpilih</string>
     <string name="audio_bookmarks_cd_selected">Terpilih</string>
@@ -94,7 +93,6 @@
     <string name="cd_search_history_icon">Riwayat</string>
     <string name="cd_search_icon">Cari</string>
     <string name="cd_shuffle_play">Putar Acak</string>
-    <string name="cd_shuffle_play_album">Putar acak album</string>
     <string name="detail_hero_shuffle">Acak</string>
     <string name="detail_hero_play">Putar</string>
     <string name="detail_hero_pause">Jeda</string>

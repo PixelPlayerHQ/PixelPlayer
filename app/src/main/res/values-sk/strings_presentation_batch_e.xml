@@ -30,13 +30,6 @@
     <string name="presentation_batch_e_create_playlist_subtitle">Vyberte spôsob vytvorenia.</string>
     <string name="presentation_batch_e_creation_mode_manual">Ručne</string>
     <string name="presentation_batch_e_creation_mode_manual_subtitle">Navrhnite obal, ikonu a tvar a sami vyberte skladby.</string>
-    <string name="presentation_batch_e_reset_presets_title">Obnoviť predvoľby</string>
-    <string name="presentation_batch_e_reset_presets_message">Obnoví sa predvolené poradie a viditeľnosť predvolieb. Chcete pokračovať?</string>
-    <string name="presentation_batch_e_manage_presets_title">Spravovať predvoľby</string>
-    <string name="presentation_batch_e_presets_drag_hint">Ťahaním zmeníte poradie. Ťuknutím na oko položku zobrazíte alebo skryjete.</string>
-    <string name="presentation_batch_e_cd_reset_presets_default">Obnoviť predvolené</string>
-    <string name="presentation_batch_e_cd_visible">Viditeľné</string>
-    <string name="presentation_batch_e_cd_hidden">Skryté</string>
 
     <plurals name="presentation_batch_e_queue_tracks_lined_up">
         <item quantity="one">Vo fronte je jedna skladba.</item>

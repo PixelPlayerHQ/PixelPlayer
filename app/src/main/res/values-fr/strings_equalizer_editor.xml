@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Annuler</string>
-    <string name="eq_editor_reset_curve">Réinitialiser la courbe</string>
     <string name="eq_editor_reset_band">Rétablir à 0 dB</string>
     <string name="eq_editor_compare">Maintenez pour comparer</string>
     <string name="eq_editor_comparing">Original</string>
     <string name="eq_editor_compare_state_original">Lecture sans effets</string>
     <string name="eq_editor_compare_state_adjusted">Lecture avec effets</string>
     <string name="eq_preset_name_taken">Un préréglage portant ce nom existe déjà</string>
+    <string name="eq_preset_flat">Plat</string>
+    <string name="eq_preset_treble_boost">Amplification des aigus</string>
+    <string name="eq_preset_vocal">Voix</string>
+    <string name="eq_preset_custom">Personnalisé</string>
+    <string name="eq_compare">Comparer</string>
+    <string name="eq_state_edited">Modifié</string>
+    <string name="eq_state_not_saved">Non enregistré</string>
+    <string name="eq_state_flat">Son inchangé</string>
+    <string name="eq_state_playlist">De cette playlist</string>
+    <string name="eq_all_bands">Toutes les bandes</string>
+    <string name="eq_band_frequency_cd">%1$s hertz</string>
+    <string name="eq_band_gain_cd">%1$s décibels</string>
+    <string name="eq_advanced_active">Activé : %1$s</string>
+    <string name="eq_sound_effects">Effets sonores</string>
+    <string name="eq_presets_built_in">Intégrés</string>
 </resources>

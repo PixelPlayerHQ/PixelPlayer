@@ -155,7 +155,7 @@ fun GenreCategoriesGrid(
             ) {
                 Text(
                     text = stringResource(R.string.browse_by_genre),
-                    style = MaterialTheme.typography.titleLarge
+                    style = MaterialTheme.typography.titleLargeEmphasized
                 )
                 
                 val shape = androidx.compose.animation.core.animateFloatAsState(

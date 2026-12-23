@@ -2,6 +2,7 @@ package com.pixel.player.presentation.viewmodel
 
 import android.content.Context
 import android.net.Uri
+import com.pixel.player.R
 import com.pixel.player.data.media.CoverArtUpdate
 import com.pixel.player.data.media.CustomMetadataChanges
 import com.pixel.player.data.media.ImageCacheManager
@@ -35,26 +36,27 @@ class MetadataEditStateHolder @Inject constructor(
         val updatedAlbumArtUri: String? = null,
         val parsedLyrics: Lyrics? = null,
         val error: MetadataEditError? = null,
+        /** Text for the user in the app language; null when the edit succeeded. */
         val errorMessage: String? = null
     ) {
-        /**
-         * Returns a user-friendly error message based on the error type
-         */
-        fun getUserFriendlyErrorMessage(): String {
-            return when (error) {
-                MetadataEditError.FILE_NOT_FOUND -> "The song file could not be found. It may have been moved or deleted."
-                MetadataEditError.NO_WRITE_PERMISSION -> "Cannot edit this file. You may need to grant additional permissions or the file is on read-only storage."
-                MetadataEditError.INVALID_INPUT -> errorMessage ?: "Invalid input provided."
-                MetadataEditError.UNSUPPORTED_FORMAT -> "This file format is not supported for editing."
-                MetadataEditError.TAGLIB_ERROR -> "Failed to write metadata to the file. The file may be corrupted."
-                MetadataEditError.TIMEOUT -> "The operation took too long and was cancelled."
-                MetadataEditError.FILE_CORRUPTED -> "The file appears to be corrupted or in an unsupported format."
-                MetadataEditError.IO_ERROR -> "An error occurred while accessing the file. Please try again."
-                // SongMetadataEditor always resolves this message from a string resource.
-                MetadataEditError.WRITE_INTERRUPTED -> errorMessage ?: "Saving was interrupted before the song file was fully written."
-                MetadataEditError.UNKNOWN, null -> errorMessage ?: "An unknown error occurred while editing metadata."
-            }
-        }
+        fun getUserFriendlyErrorMessage(): String = errorMessage.orEmpty()
+    }
+
+    /** What to tell the user about [error]; [detail] is what the editor reported. */
+    private fun userMessage(error: MetadataEditError?, detail: String?): String = when (error) {
+        MetadataEditError.FILE_NOT_FOUND -> context.getString(R.string.metadata_error_file_not_found)
+        MetadataEditError.NO_WRITE_PERMISSION -> context.getString(R.string.metadata_error_no_write_permission)
+        // Names the field that was rejected.
+        MetadataEditError.INVALID_INPUT -> detail ?: context.getString(R.string.metadata_error_invalid_input)
+        MetadataEditError.UNSUPPORTED_FORMAT -> context.getString(R.string.metadata_error_unsupported_format)
+        MetadataEditError.TAGLIB_ERROR -> context.getString(R.string.metadata_error_write_failed)
+        MetadataEditError.TIMEOUT -> context.getString(R.string.metadata_error_timeout)
+        MetadataEditError.FILE_CORRUPTED -> context.getString(R.string.metadata_error_file_corrupted)
+        MetadataEditError.IO_ERROR -> context.getString(R.string.metadata_error_io)
+        // SongMetadataEditor always resolves this message from a string resource.
+        MetadataEditError.WRITE_INTERRUPTED -> detail ?: context.getString(R.string.metadata_edit_write_interrupted)
+        // The detail is a raw exception message, which is only logged.
+        MetadataEditError.UNKNOWN, null -> context.getString(R.string.metadata_error_unknown)
     }
 
     /** MediaStore URIs of songs left cut off by an interrupted save that need write access to be restored. */
@@ -113,7 +115,7 @@ class MetadataEditStateHolder @Inject constructor(
             return@withContext MetadataEditResult(
                 success = false,
                 error = MetadataEditError.INVALID_INPUT,
-                errorMessage = "This song source does not support metadata editing."
+                errorMessage = context.getString(R.string.metadata_error_unsupported_source)
             )
         }
 
@@ -189,7 +191,7 @@ class MetadataEditStateHolder @Inject constructor(
             MetadataEditResult(
                 success = false,
                 error = result.error,
-                errorMessage = result.errorMessage
+                errorMessage = userMessage(result.error, result.errorMessage)
             )
         }
     }

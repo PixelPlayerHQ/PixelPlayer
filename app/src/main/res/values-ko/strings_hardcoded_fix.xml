@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">아직 북마크한 오디오가 없습니다</string>
+    <string name="audio_bookmarks_empty_subtitle">저장된 북마크가 트랙별로 묶여 여기에 표시됩니다.</string>
+    <string name="audio_bookmarks_no_results_title">북마크 폴더를 찾을 수 없습니다</string>
+    <string name="audio_bookmarks_no_results_subtitle">곡, 아티스트, 앨범, 재생 위치 또는 북마크 이름으로 검색해 보세요.</string>
+    <string name="audio_bookmarks_folder_empty_title">이 폴더에 북마크가 없습니다</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">이 트랙의 북마크가 삭제되었을 수 있습니다.</string>
+    <string name="audio_bookmarks_file_not_found">오디오 파일을 찾을 수 없습니다</string>
+    <string name="audio_bookmarks_cue_copied">재생 위치를 복사했습니다</string>
+    <string name="audio_bookmarks_copy_cue">위치 복사</string>
+    <string name="audio_bookmarks_cue_at">위치 %1$s</string>
+    <string name="audio_bookmarks_saved_moments">저장된 북마크</string>
+    <string name="audio_bookmarks_sort_most_moments">북마크 많은 순</string>
+    <string name="audio_bookmarks_sort_recent">최근순</string>
+    <string name="audio_bookmarks_sort_title">가나다순</string>
+    <string name="audio_bookmarks_search_placeholder">북마크 검색</string>
+    <string name="audio_bookmarks_cd_open_actions">북마크 작업 열기</string>
+    <string name="audio_bookmarks_cd_close_actions">북마크 작업 닫기</string>
+    <string name="audio_bookmarks_cd_delete">북마크 삭제</string>
+    <string name="audio_bookmarks_rename_title">북마크 이름 변경</string>
+    <string name="audio_bookmarks_rename_body">저장된 이 위치의 이름을 변경하세요.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="other">북마크 %1$d개</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Navidrome, gonic, LMS 등에 연결</string>
+
+    <string name="about_role_foss_maintainer">FOSS 버전 메인테이너</string>
+    <string name="about_role_original_maintainer">제작자 / 비FOSS 버전 메인테이너</string>
+    <string name="about_maintainer_foss_detail">PixelPlayer를 관리합니다. GitHub 및 Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Google Play의 원본(비FOSS) PixelPlayer 제작자이자 메인테이너입니다.</string>
+    <string name="about_badge_original_app">원본 앱</string>
+
+    <string name="storage_internal">내부 저장공간</string>
+    <string name="storage_usb">USB 저장공간</string>
+    <string name="storage_usb_numbered">USB 저장공간 %1$d</string>
+    <string name="file_explorer_preparing">폴더 준비 중…</string>
+    <string name="file_explorer_loading">폴더 불러오는 중…</string>
+    <string name="file_explorer_preparing_hint">PixelPlayer가 하위 폴더를 스캔하는 동안 잠시 시간이 걸릴 수 있습니다.</string>
+    <string name="file_explorer_song_count_over_99">99곡 이상</string>
+
+    <string name="lyrics_import_success">가사를 가져왔습니다</string>
+
+    <string name="metadata_error_file_not_found">곡 파일을 찾을 수 없습니다. 이동되었거나 삭제되었을 수 있습니다.</string>
+    <string name="metadata_error_no_write_permission">이 파일을 편집할 수 없습니다. 추가 권한이 필요하거나 파일이 읽기 전용 저장공간에 있을 수 있습니다.</string>
+    <string name="metadata_error_invalid_input">입력한 값이 올바르지 않습니다.</string>
+    <string name="metadata_error_unsupported_format">이 파일 형식은 편집을 지원하지 않습니다.</string>
+    <string name="metadata_error_write_failed">파일에 메타데이터를 쓰지 못했습니다. 파일이 손상되었을 수 있습니다.</string>
+    <string name="metadata_error_timeout">작업이 너무 오래 걸려 취소되었습니다.</string>
+    <string name="metadata_error_file_corrupted">파일이 손상되었거나 지원되지 않는 형식인 것 같습니다.</string>
+    <string name="metadata_error_io">파일에 액세스하는 중 오류가 발생했습니다. 다시 시도해 주세요.</string>
+    <string name="metadata_error_unknown">메타데이터를 편집하는 중 알 수 없는 오류가 발생했습니다.</string>
+    <string name="metadata_error_unsupported_source">이 곡의 소스는 메타데이터 편집을 지원하지 않습니다.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">감상 기록을 ListenBrainz에 스크로블</string>
+    <string name="search_queue_name">검색: %1$s</string>
+    <string name="search_queue_name_unnamed">검색 결과</string>
+</resources>

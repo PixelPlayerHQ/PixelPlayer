@@ -250,7 +250,6 @@
     <string name="cloud_downloads_failed_fallback">Download non riuscito</string>
     <string name="cloud_downloads_empty_title">Nessun download offline</string>
     <string name="cloud_downloads_empty_subtitle">Le tracce cloud che scarichi appariranno qui.</string>
-    <string name="cloud_download_selected">Scarica le tracce cloud selezionate</string>
     <string name="cloud_download_selected_count">Scarica %1$d tracce cloud</string>
     <string name="musicbrainz_lookup">Cerca su MusicBrainz</string>
     <string name="musicbrainz_searching">Ricerca di registrazioni corrispondenti…</string>

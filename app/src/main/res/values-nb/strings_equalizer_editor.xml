@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Angre</string>
-    <string name="eq_editor_reset_curve">Tilbakestill kurve</string>
     <string name="eq_editor_reset_band">Tilbakestill til 0 dB</string>
     <string name="eq_editor_compare">Hold for å sammenligne</string>
     <string name="eq_editor_comparing">Original</string>
     <string name="eq_editor_compare_state_original">Spiller uten effekter</string>
     <string name="eq_editor_compare_state_adjusted">Spiller med effekter</string>
     <string name="eq_preset_name_taken">Det finnes allerede en forhåndsinnstilling med dette navnet</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_treble_boost">Diskantforsterkning</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_custom">Egendefinert</string>
+    <string name="eq_compare">Sammenlign</string>
+    <string name="eq_state_edited">Redigert</string>
+    <string name="eq_state_not_saved">Ikke lagret</string>
+    <string name="eq_state_flat">Uendret lyd</string>
+    <string name="eq_state_playlist">Fra denne spillelisten</string>
+    <string name="eq_all_bands">Alle bånd</string>
+    <string name="eq_band_frequency_cd">%1$s hertz</string>
+    <string name="eq_band_gain_cd">%1$s desibel</string>
+    <string name="eq_advanced_active">På: %1$s</string>
+    <string name="eq_sound_effects">Lydeffekter</string>
+    <string name="eq_presets_built_in">Innebygde</string>
 </resources>

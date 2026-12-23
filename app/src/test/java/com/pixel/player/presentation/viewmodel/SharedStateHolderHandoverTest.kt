@@ -186,6 +186,7 @@ class SharedStateHolderHandoverTest {
                 musicRepository = mockk(relaxed = true),
                 userPreferencesRepository = mockk(relaxed = true),
                 songMetadataEditor = mockk(relaxed = true),
+                context = mockk(relaxed = true),
             )
             val playerState = MutableStateFlow(StablePlayerState())
             val mainCallback = RecordingLyricsLoadCallback()
@@ -217,6 +218,7 @@ class SharedStateHolderHandoverTest {
                 musicRepository = musicRepository,
                 userPreferencesRepository = mockk(relaxed = true),
                 songMetadataEditor = mockk(relaxed = true),
+                context = mockk(relaxed = true),
             )
             val playerState = MutableStateFlow(StablePlayerState())
             val mainCallback = RecordingLyricsLoadCallback()

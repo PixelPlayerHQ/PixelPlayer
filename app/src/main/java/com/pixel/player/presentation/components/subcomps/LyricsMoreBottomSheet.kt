@@ -1,7 +1,6 @@
 package com.pixel.player.presentation.components.subcomps
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,30 +24,22 @@ import androidx.compose.material.icons.rounded.FormatAlignCenter
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.BrightnessHigh
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -56,8 +47,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.pixel.player.R
 import com.pixel.player.data.model.Lyrics
+import com.pixel.player.presentation.components.SegmentedActionGroup
+import com.pixel.player.presentation.components.SegmentedActionItem
+import com.pixel.player.presentation.components.SegmentedSwitchItem
+import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.ToggleSegmentButton
 import com.pixel.player.presentation.components.player.BottomToggleRow
+import com.pixel.player.ui.theme.SegmentedGroupCorner
 import androidx.compose.ui.text.style.TextOverflow
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,129 +110,64 @@ fun LyricsMoreBottomSheet(
         // window; keep its handle and first rows below the status bar.
         contentWindowInsets = { WindowInsets.statusBars }
     ) {
+        SheetTitle(text = stringResource(R.string.lyrics), color = contentColor)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
                 .padding(horizontal = 16.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-
             val itemBackgroundColor = contentColor.copy(alpha = 0.08f)
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    modifier = Modifier
-                        .padding(start = 6.dp, bottom = 6.dp),
-                    text = stringResource(R.string.lyrics),
-                    color = accentColor,
-                    style = MaterialTheme.typography.bodyLargeEmphasized
-                )
+            SegmentedActionGroup {
                 if (lyrics != null) {
-                    ListItem(
-                        content = { Text(stringResource(R.string.save_lyrics_dialog_title).substringBefore("?")) },
-                        leadingContent = {
-                            Icon(
-                                painter = painterResource(R.drawable.outline_save_24),
-                                contentDescription = null
-                            )
+                    SegmentedActionItem(
+                        label = stringResource(R.string.save_lyrics_dialog_title).substringBefore("?"),
+                        icon = painterResource(R.drawable.outline_save_24),
+                        onClick = {
+                            onDismissRequest()
+                            onSaveLyricsAsLrc()
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp, bottomStart = 8.dp, bottomEnd = 8.dp))
-                            .background(itemBackgroundColor)
-                            .clickable {
-                                onDismissRequest()
-                                onSaveLyricsAsLrc()
-                            },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
+                        containerColor = itemBackgroundColor,
+                        contentColor = contentColor,
+                        iconTint = contentColor
                     )
                 }
-                // Copyable lyrics imply lyrics != null, so this row always sits between
-                // Save and Reset.
                 if (canCopyLyrics) {
-                    ListItem(
-                        content = { Text(stringResource(R.string.lyrics_more_copy_lyrics)) },
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.ContentCopy,
-                                contentDescription = null
-                            )
+                    SegmentedActionItem(
+                        label = stringResource(R.string.lyrics_more_copy_lyrics),
+                        icon = rememberVectorPainter(Icons.Rounded.ContentCopy),
+                        onClick = {
+                            onDismissRequest()
+                            onCopyLyrics()
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(itemBackgroundColor)
-                            .clickable {
-                                onDismissRequest()
-                                onCopyLyrics()
-                            },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
+                        containerColor = itemBackgroundColor,
+                        contentColor = contentColor,
+                        iconTint = contentColor
                     )
                 }
                 if (onShareLyrics != null) {
-                    ListItem(
-                        content = { Text(stringResource(R.string.lyrics_share_as_image)) },
-                        leadingContent = {
-                            Icon(
-                                imageVector = Icons.Rounded.Share,
-                                contentDescription = null
-                            )
+                    SegmentedActionItem(
+                        label = stringResource(R.string.lyrics_share_as_image),
+                        icon = rememberVectorPainter(Icons.Rounded.Share),
+                        onClick = {
+                            onDismissRequest()
+                            onShareLyrics()
                         },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(itemBackgroundColor)
-                            .clickable {
-                                onDismissRequest()
-                                onShareLyrics()
-                            },
-                        colors = ListItemDefaults.colors(
-                            containerColor = Color.Transparent,
-                            headlineColor = contentColor,
-                            leadingIconColor = contentColor
-                        )
+                        containerColor = itemBackgroundColor,
+                        contentColor = contentColor,
+                        iconTint = contentColor
                     )
                 }
-
-                val resetShape = if (lyrics != null) {
-                    RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp, bottomStart = 18.dp, bottomEnd = 18.dp)
-                } else {
-                    RoundedCornerShape(24.dp)
-                }
-
-                ListItem(
-                    content = { Text(stringResource(R.string.reset_imported_lyrics)) },
-                    leadingContent = {
-                        Icon(
-                            painter = painterResource(R.drawable.outline_restart_alt_24),
-                            contentDescription = null
-                        )
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(resetShape)
-                        .background(itemBackgroundColor)
-                        .clickable {
-                            showResetDialog = true
-                        },
-                    colors = ListItemDefaults.colors(
-                        containerColor = Color.Transparent,
-                        headlineColor = contentColor,
-                        leadingIconColor = contentColor
-                    )
+                SegmentedActionItem(
+                    label = stringResource(R.string.reset_imported_lyrics),
+                    icon = painterResource(R.drawable.outline_restart_alt_24),
+                    onClick = { showResetDialog = true },
+                    containerColor = itemBackgroundColor,
+                    contentColor = contentColor,
+                    iconTint = contentColor
                 )
             }
 
@@ -269,30 +200,20 @@ fun LyricsMoreBottomSheet(
                 )
             }
 
-            Column(
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    modifier = Modifier
-                        .padding(start = 6.dp, bottom = 6.dp),
-                    text = stringResource(R.string.lyrics_more_appearance),
-                    color = accentColor,
-                    style = MaterialTheme.typography.bodyLargeEmphasized
-                 )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                LyricsSheetSectionLabel(stringResource(R.string.lyrics_more_appearance), accentColor)
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(RoundedCornerShape(SegmentedGroupCorner))
                         .background(itemBackgroundColor)
-                        .padding(14.dp),
+                        .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
                         text = stringResource(R.string.lyrics_more_alignment),
                         color = contentColor,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium
+                        style = MaterialTheme.typography.bodyLarge
                     )
 
                     Row(
@@ -347,246 +268,82 @@ fun LyricsMoreBottomSheet(
                 }
             }
 
-            val isSyncVisible = showSyncedLyrics
-            val isRomanizationVisible = hasRomanizedLyrics
-            val isTranslationVisible = hasTranslatedLyrics
-            val isImmersiveVisible = showSyncedLyrics && immersiveLyricsEnabled
-            val isKeepScreenOnVisible = true
-
-            if (isSyncVisible || isRomanizationVisible || isTranslationVisible || isKeepScreenOnVisible) {
-                val isRomanizationFirst = isRomanizationVisible && !isSyncVisible
-                val isTranslationFirst = isTranslationVisible && !isSyncVisible && !isRomanizationVisible
-
-                val isSyncLast = isSyncVisible && !isRomanizationVisible && !isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
-                val isRomanizationLast = isRomanizationVisible && !isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
-                val isTranslationLast = isTranslationVisible && !isImmersiveVisible && !isKeepScreenOnVisible
-                val isImmersiveLast = isImmersiveVisible && !isKeepScreenOnVisible
-                val isKeepScreenOnFirst = isKeepScreenOnVisible && !isSyncVisible &&
-                    !isRomanizationVisible && !isTranslationVisible && !isImmersiveVisible
-
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        modifier = Modifier
-                            .padding(start = 6.dp, bottom = 6.dp),
-                        text = stringResource(R.string.lyrics_more_controls),
-                        color = accentColor,
-                        style = MaterialTheme.typography.bodyLargeEmphasized
+            val switchColors = SwitchDefaults.colors(
+                checkedThumbColor = onAccentColor,
+                checkedTrackColor = accentColor,
+                uncheckedThumbColor = contentColor,
+                uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
+            )
+            Column(modifier = Modifier.fillMaxWidth()) {
+                LyricsSheetSectionLabel(stringResource(R.string.lyrics_more_controls), accentColor)
+                SegmentedActionGroup {
+                    if (showSyncedLyrics) {
+                        SegmentedActionItem(
+                            label = stringResource(
+                                if (isSyncControlsVisible) {
+                                    R.string.lyrics_more_hide_sync_controls
+                                } else {
+                                    R.string.lyrics_more_adjust_sync
+                                }
+                            ),
+                            icon = rememberVectorPainter(Icons.Rounded.Tune),
+                            onClick = {
+                                onDismissRequest()
+                                onToggleSyncControls()
+                            },
+                            containerColor = itemBackgroundColor,
+                            contentColor = contentColor,
+                            iconTint = contentColor
+                        )
+                    }
+                    if (hasRomanizedLyrics) {
+                        SegmentedSwitchItem(
+                            label = stringResource(R.string.lyrics_more_show_romanization),
+                            icon = rememberVectorPainter(Icons.Rounded.Abc),
+                            checked = showRomanization,
+                            onCheckedChange = onShowRomanizationChange,
+                            containerColor = itemBackgroundColor,
+                            contentColor = contentColor,
+                            iconTint = contentColor,
+                            switchColors = switchColors
+                        )
+                    }
+                    if (hasTranslatedLyrics) {
+                        SegmentedSwitchItem(
+                            label = stringResource(R.string.lyrics_more_show_translations),
+                            icon = rememberVectorPainter(Icons.Rounded.Translate),
+                            checked = showTranslation,
+                            onCheckedChange = onShowTranslationChange,
+                            containerColor = itemBackgroundColor,
+                            contentColor = contentColor,
+                            iconTint = contentColor,
+                            switchColors = switchColors
+                        )
+                    }
+                    if (showSyncedLyrics && immersiveLyricsEnabled) {
+                        SegmentedSwitchItem(
+                            label = stringResource(R.string.lyrics_more_disable_immersive_once),
+                            icon = rememberVectorPainter(Icons.Rounded.VisibilityOff),
+                            checked = isImmersiveTemporarilyDisabled,
+                            onCheckedChange = onSetImmersiveTemporarilyDisabled,
+                            containerColor = itemBackgroundColor,
+                            contentColor = contentColor,
+                            iconTint = contentColor,
+                            switchColors = switchColors
+                        )
+                    }
+                    SegmentedSwitchItem(
+                        label = stringResource(R.string.lyrics_more_keep_screen_on),
+                        icon = rememberVectorPainter(Icons.Rounded.BrightnessHigh),
+                        checked = keepScreenOn,
+                        onCheckedChange = onKeepScreenOnChange,
+                        containerColor = itemBackgroundColor,
+                        contentColor = contentColor,
+                        iconTint = contentColor,
+                        switchColors = switchColors
                     )
-
-                    if (isSyncVisible) {
-                        ListItem(
-                            content = {
-                                Text(
-                                    if (isSyncControlsVisible) {
-                                        stringResource(R.string.lyrics_more_hide_sync_controls)
-                                    } else {
-                                        stringResource(R.string.lyrics_more_adjust_sync)
-                                    }
-                                )
-                            },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Tune,
-                                    contentDescription = null
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = 18.dp,
-                                        topEnd = 18.dp,
-                                        bottomStart = if (isSyncLast) 24.dp else 8.dp,
-                                        bottomEnd = if (isSyncLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable {
-                                    onDismissRequest()
-                                    onToggleSyncControls()
-                                },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isRomanizationVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_show_romanization)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Abc,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                Switch(
-                                    checked = showRomanization,
-                                    onCheckedChange = onShowRomanizationChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = if (isRomanizationFirst) 18.dp else 8.dp,
-                                        topEnd = if (isRomanizationFirst) 18.dp else 8.dp,
-                                        bottomStart = if (isRomanizationLast) 24.dp else 8.dp,
-                                        bottomEnd = if (isRomanizationLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable { onShowRomanizationChange(!showRomanization) },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isTranslationVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_show_translations)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.Translate,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                Switch(
-                                    checked = showTranslation,
-                                    onCheckedChange = onShowTranslationChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = if (isTranslationFirst) 18.dp else 8.dp,
-                                        topEnd = if (isTranslationFirst) 18.dp else 8.dp,
-                                        bottomStart = if (isTranslationLast) 24.dp else 8.dp,
-                                        bottomEnd = if (isTranslationLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable { onShowTranslationChange(!showTranslation) },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isImmersiveVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_disable_immersive_once)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.VisibilityOff,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                Switch(
-                                    modifier = Modifier,
-                                    checked = isImmersiveTemporarilyDisabled,
-                                    onCheckedChange = {
-                                        onSetImmersiveTemporarilyDisabled(it)
-                                    },
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
-                                        topStart = 8.dp,
-                                        topEnd = 8.dp,
-                                        bottomStart = if (isImmersiveLast) 24.dp else 8.dp,
-                                        bottomEnd = if (isImmersiveLast) 24.dp else 8.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor),
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
-
-                    if (isKeepScreenOnVisible) {
-                        ListItem(
-                            content = { Text(stringResource(R.string.lyrics_more_keep_screen_on)) },
-                            leadingContent = {
-                                Icon(
-                                    imageVector = Icons.Rounded.BrightnessHigh,
-                                    contentDescription = null
-                                )
-                            },
-                            trailingContent = {
-                                Switch(
-                                    checked = keepScreenOn,
-                                    onCheckedChange = onKeepScreenOnChange,
-                                    colors = SwitchDefaults.colors(
-                                        checkedThumbColor = onAccentColor,
-                                        checkedTrackColor = accentColor,
-                                        uncheckedThumbColor = contentColor,
-                                        uncheckedTrackColor = contentColor.copy(alpha = 0.3f)
-                                    )
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(
-                                    RoundedCornerShape(
-                                        // Plain lyrics leave this as the only control:
-                                        // round it as a standalone card, not a group tail.
-                                        topStart = if (isKeepScreenOnFirst) 24.dp else 8.dp,
-                                        topEnd = if (isKeepScreenOnFirst) 24.dp else 8.dp,
-                                        bottomStart = 24.dp,
-                                        bottomEnd = 24.dp
-                                    )
-                                )
-                                .background(itemBackgroundColor)
-                                .clickable { onKeepScreenOnChange(!keepScreenOn) },
-                            colors = ListItemDefaults.colors(
-                                containerColor = Color.Transparent,
-                                headlineColor = contentColor,
-                                leadingIconColor = contentColor
-                            )
-                        )
-                    }
                 }
             }
-            
-            Spacer(modifier = Modifier.height(8.dp))
 
             Box(
                 modifier = Modifier
@@ -613,4 +370,14 @@ fun LyricsMoreBottomSheet(
             Spacer(modifier = Modifier.height(16.dp + navigationBarsPadding))
         }
     }
+}
+
+@Composable
+private fun LyricsSheetSectionLabel(text: String, color: Color) {
+    Text(
+        text = text,
+        color = color,
+        style = MaterialTheme.typography.labelLarge,
+        modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
+    )
 }

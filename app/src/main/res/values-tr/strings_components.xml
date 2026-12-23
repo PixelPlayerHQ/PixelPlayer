@@ -7,7 +7,6 @@
     <string name="action_export">Dışa aktar</string>
     <string name="action_merge">Birleştir</string>
     <string name="action_play_all">Tümünü oynat</string>
-    <string name="action_queue_next">Sıradaki</string>
     <string name="action_rename">Yeniden adlandır</string>
     <string name="action_save">Kaydet</string>
     <string name="action_undo">Geri al</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">Yeni kapak resminin önizlemesi</string>
     <string name="cd_current_song_cover_art">Geçerli şarkının kapak resmi</string>
     <string name="cd_delete_all_songs">Tümünü sil</string>
-    <string name="cd_details_tab">Ayrıntılar</string>
     <string name="cd_disc_number_icon">Disk numarası</string>
     <string name="cd_drag_handle">Sürükleme tutamacı</string>
     <string name="cd_duration_icon">Süre</string>
@@ -108,11 +106,7 @@
     <string name="lyrics_more_keep_screen_on">Ekranı açık tut</string>
     <string name="lyrics_more_show_romanization">Romanizasyonu göster</string>
     <string name="lyrics_more_show_translations">Çevirileri göster</string>
-    <string name="multi_selection_playlists_count_upper">%1$d ÇALMA LİSTESİ</string>
-    <string name="multi_selection_genres_count_upper">%1$d TÜR</string>
     <string name="multi_selection_genres_queue_hint">Bu türlerdeki tüm şarkılarda toplu işlemler gerçekleştirin.</string>
-    <string name="multi_selection_selected">seçildi</string>
-    <string name="multi_selection_songs_count_upper">%1$d ŞARKI</string>
     <string name="no_internet_dialog_message">Bu içerik için internet bağlantısı gereklidir. Lütfen ağ ayarlarınızı kontrol edip tekrar deneyin.</string>
     <string name="no_internet_dialog_title">İnternet bağlantısı yok</string>
     <string name="offline_screen_message">Bu içeriğe erişmek için lütfen internet bağlantınızı kontrol edip tekrar deneyin.</string>
@@ -151,12 +145,9 @@
     <string name="song_info_ringtone_local_only">Yalnızca yerel şarkılar zil sesi olarak kullanılabilir.</string>
     <string name="song_info_ringtone_missing_file">Bu ses dosyası zil sesi için hazırlanamadı.</string>
     <string name="song_info_ringtone_permission_missing">Sistem ayarlarını değiştirme izni etkinleştirilmedi.</string>
-    <string name="song_info_set_as_short">Olarak ayarla</string>
     <string name="song_info_share_chooser_title">Şarkı dosyasını şununla paylaş:</string>
     <string name="song_info_tab_details">Ayrıntılar</string>
-    <string name="song_info_tab_info_badge">BİLGİ</string>
     <string name="song_info_tab_options">Seçenekler</string>
-    <string name="song_info_tab_options_badge">SEÇENEKLER</string>
     <string name="song_info_tone_alarm_label">alarm sesi</string>
     <string name="song_info_tone_alarm_subtitle">Saat alarmları</string>
     <string name="song_info_tone_alarm_title">Alarm sesi</string>

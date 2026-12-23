@@ -4,6 +4,8 @@ import android.content.Context
 import android.os.Environment
 import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
+import androidx.annotation.StringRes
+import com.pixel.player.R
 import java.io.File
 
 /**
@@ -20,9 +22,12 @@ enum class StorageType {
  */
 data class StorageInfo(
     val path: File,
-    val displayName: String,
+    /** Name of the storage; its only format argument, if it has one, is [labelNumber]. */
+    @StringRes val labelRes: Int,
     val storageType: StorageType,
-    val isRemovable: Boolean
+    val isRemovable: Boolean,
+    /** Position among the storages of the same type, starting at 1. */
+    val labelNumber: Int = 1
 )
 
 /**
@@ -48,21 +53,22 @@ object StorageUtils {
             val path = getVolumePath(volume) ?: continue
 
             val storageType = determineStorageType(volume)
-            val displayName = when (storageType) {
-                StorageType.INTERNAL -> "Internal Storage"
-                StorageType.SD_CARD -> "SD Card"
+            val labelRes = when (storageType) {
+                StorageType.INTERNAL -> R.string.storage_internal
+                StorageType.SD_CARD -> R.string.presentation_batch_d_storage_sd_card
                 StorageType.USB -> {
                     usbCounter++
-                    if (usbCounter > 1) "USB Storage $usbCounter" else "USB Storage"
+                    if (usbCounter > 1) R.string.storage_usb_numbered else R.string.storage_usb
                 }
             }
 
             storages.add(
                 StorageInfo(
                     path = path,
-                    displayName = displayName,
+                    labelRes = labelRes,
                     storageType = storageType,
-                    isRemovable = volume.isRemovable
+                    isRemovable = volume.isRemovable,
+                    labelNumber = if (storageType == StorageType.USB) usbCounter else 1
                 )
             )
         }
@@ -128,7 +134,7 @@ object StorageUtils {
     fun getInternalStorage(): StorageInfo {
         return StorageInfo(
             path = Environment.getExternalStorageDirectory(),
-            displayName = "Internal Storage",
+            labelRes = R.string.storage_internal,
             storageType = StorageType.INTERNAL,
             isRemovable = false
         )

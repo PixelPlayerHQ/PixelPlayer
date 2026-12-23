@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import coil.size.Size
+import com.pixel.player.presentation.components.player.playPauseButtonColors
 import com.pixel.player.R
 import com.pixel.player.data.preferences.sanitizeNavBarCornerRadius
 import com.pixel.player.presentation.components.OptimizedAlbumArt
@@ -180,8 +181,10 @@ fun ExternalPlayerOverlay(
                     val colorScheme = MaterialTheme.colorScheme
                     val skipContainer = colorScheme.secondaryFixedDim
                     val skipContent = colorScheme.onSecondaryFixed
-                    val playPauseContainer = colorScheme.tertiaryFixedDim
-                    val playPauseContent = colorScheme.onTertiaryFixed
+                    val (playPauseContainer, playPauseContent) = playPauseButtonColors(
+                        colorScheme = colorScheme,
+                        background = colorScheme.surfaceContainerHigh
+                    )
                     val progressColor = colorScheme.primary
 
                     Column(

@@ -265,7 +265,6 @@ import com.pixel.player.presentation.components.subcomps.PlayingEqIcon
 import com.pixel.player.ui.theme.RoundedSans
 import java.util.Locale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLocale
 import android.widget.Toast
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.focus.focusModifier
@@ -985,7 +984,7 @@ fun LibraryScreen(
                                 }
                             ) {
                                 Text(
-                                    text = stringResource(tabId.titleRes).uppercase(LocalLocale.current.platformLocale),
+                                    text = stringResource(tabId.titleRes),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (currentTabIndex == index) FontWeight.Bold else FontWeight.Medium
                                 )
@@ -1292,7 +1291,7 @@ fun LibraryScreen(
                                     folderRootPath = playerUiState.folderSourceRootPath.ifBlank {
                                         Environment.getExternalStorageDirectory().path
                                     },
-                                    folderRootLabel = playerUiState.folderSource.displayName,
+                                    folderRootLabel = stringResource(playerUiState.folderSource.labelRes),
                                     onFolderClick = { playerViewModel.navigateToFolder(it) },
                                     onNavigateBack = { playerViewModel.navigateBackFolder() },
                                     isShuffleEnabled = isShuffleEnabled,
@@ -1528,12 +1527,8 @@ fun LibraryScreen(
                                 } else null,
                                 extraContent = {
                                     if (currentTabId == LibraryTabId.PLAYLISTS || (isFoldersTab && playerUiState.isFoldersPlaylistView)) {
-                                        Text(
-                                            text = stringResource(R.string.presentation_batch_d_view_section_layout),
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            fontFamily = com.pixel.player.ui.theme.RoundedSans,
-                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                            modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
+                                        com.pixel.player.presentation.components.SheetSectionLabel(
+                                            stringResource(R.string.presentation_batch_d_view_section_layout)
                                         )
                                         Row(
                                             modifier = Modifier
@@ -1571,12 +1566,8 @@ fun LibraryScreen(
                                     // Genres span every source, so "cloud only" would not change that tab.
                                     if (!isFoldersTab && !isGenresTab) {
                                         Spacer(modifier = Modifier.height(12.dp))
-                                        Text(
-                                            text = stringResource(R.string.presentation_batch_d_cloud_sources_heading),
-                                            style = MaterialTheme.typography.headlineSmall,
-                                            fontFamily = com.pixel.player.ui.theme.RoundedSans,
-                                            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                                            modifier = Modifier.padding(start = 2.dp, bottom = 8.dp)
+                                        com.pixel.player.presentation.components.SheetSectionLabel(
+                                            stringResource(R.string.presentation_batch_d_cloud_sources_heading)
                                         )
                                         com.pixel.player.presentation.components.LibrarySheetToggleCard(
                                             label = stringResource(R.string.presentation_batch_d_cloud_only),
@@ -1584,7 +1575,7 @@ fun LibraryScreen(
                                             boxBackgroundColor = if (playerUiState.hideLocalMedia)
                                                 MaterialTheme.colorScheme.tertiary
                                             else
-                                                MaterialTheme.colorScheme.surfaceContainerLow,
+                                                MaterialTheme.colorScheme.surfaceContainerHigh,
                                             boxCornerRadius = if (playerUiState.hideLocalMedia) 18.dp else 50.dp,
                                             onCheckedChange = { playerViewModel.setHideLocalMedia(it) }
                                         )

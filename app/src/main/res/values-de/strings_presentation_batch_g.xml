@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">%1$s gesamt</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d Dateien nicht lesbar</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ALBEN</string>
     <string name="presentation_batch_g_album_sel_limit">Limit: %1$d Alben pro Auswahl.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Queue + Abspielen beachtet die Auswahlreihenfolge.</string>
-    <string name="presentation_batch_g_album_sel_selected">ausgewählt</string>
     <string name="presentation_batch_g_app_tagline">Musikplayer</string>
     <string name="sidebar_edit_shortcuts">Shortcuts bearbeiten</string>
     <string name="sidebar_shortcuts_dialog_title">Seitenleisten-Shortcuts</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Changelog</string>
     <string name="presentation_batch_g_changelog_view_github">Auf GitHub anzeigen</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Basierend auf dem Verlauf</string>
-    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
     <string name="presentation_batch_g_daily_mix_see_all">Gesamten Daily Mix anzeigen</string>
     <string name="presentation_batch_g_device_info_title">Geräteinfo</string>
@@ -263,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Anheften</string>
     <string name="presentation_batch_g_presets_cd_rename">Umbenennen</string>
     <string name="presentation_batch_g_presets_cd_unpin">Lösen</string>
-    <string name="presentation_batch_g_presets_empty">Noch keine eigenen Presets gespeichert.</string>
     <string name="presentation_batch_g_presets_saved_title">Gespeicherte Presets</string>
     <string name="presentation_batch_g_recently_played_title">Zuletzt gespielt</string>
     <string name="presentation_batch_g_selection_all">Alle</string>

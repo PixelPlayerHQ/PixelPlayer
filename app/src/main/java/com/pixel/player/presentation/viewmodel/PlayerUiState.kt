@@ -27,7 +27,8 @@ data class HomeCollageSettings(
 @Immutable
 data class PlayerUiState(
     val currentPlaybackQueue: ImmutableList<Song> = persistentListOf(),
-    val currentQueueSourceName: String = "All Songs",
+    /** Empty until playback names its queue; the UI then falls back to a localized label. */
+    val currentQueueSourceName: String = "",
     /** Page the queue was started from, so the player can link back to it. */
     val currentQueueSource: PlaybackQueueSource? = null,
     val searchResults: ImmutableList<SearchResultItem> = persistentListOf(),

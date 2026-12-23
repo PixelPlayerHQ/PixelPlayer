@@ -89,6 +89,7 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -368,7 +369,10 @@ fun FullPlayerContent(
     val playerOnBaseColor = LocalMaterialTheme.current.onPrimaryContainer
     val playerAccentColor = LocalMaterialTheme.current.primary
     val playerOnAccentColor = LocalMaterialTheme.current.onPrimary
-    val transportPlayPauseColors = expressivePlayPauseButtonColors(LocalMaterialTheme.current)
+    val transportPlayPauseColors = playPauseButtonColors(
+        colorScheme = LocalMaterialTheme.current,
+        background = LocalMaterialTheme.current.primaryContainer
+    )
     val transportSkipColors = expressiveSkipButtonColors(LocalMaterialTheme.current)
     val transportSkipButtonColors = TransportButtonColors(
         container = playerAccentColor,
@@ -1061,16 +1065,18 @@ fun FullPlayerContent(
 
     val artistPickerSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     if (showArtistPicker && currentSongArtists.isNotEmpty()) {
-        PlayerArtistPickerBottomSheet(
-            song = song,
-            artists = currentSongArtists,
-            sheetState = artistPickerSheetState,
-            onDismiss = { showArtistPicker = false },
-            onArtistClick = { artist ->
-                playerViewModel.triggerArtistNavigationFromPlayer(artist.id)
-                showArtistPicker = false
-            }
-        )
+        PlayerSheetTheme {
+            PlayerArtistPickerBottomSheet(
+                song = song,
+                artists = currentSongArtists,
+                sheetState = artistPickerSheetState,
+                onDismiss = { showArtistPicker = false },
+                onArtistClick = { artist ->
+                    playerViewModel.triggerArtistNavigationFromPlayer(artist.id)
+                    showArtistPicker = false
+                }
+            )
+        }
     }
 
     if (showAudioOutputSheet) {
@@ -1297,9 +1303,7 @@ private fun FullPlayerControlsSection(
     onEqualizerClick: () -> Unit,
     isLiveStation: Boolean
 ) {
-    val stableControlAnimationSpec = remember {
-        tween<Float>(durationMillis = 240, easing = FastOutSlowInEasing)
-    }
+    val pressAnimationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>()
     val shouldDelay = loadingTweaks.delayAll || loadingTweaks.delayControls
 
     DelayedContent(
@@ -1333,7 +1337,7 @@ private fun FullPlayerControlsSection(
                 onPlayPause = onPlayPause,
                 onNext = onNext,
                 height = 80.dp,
-                pressAnimationSpec = stableControlAnimationSpec,
+                pressAnimationSpec = pressAnimationSpec,
                 releaseDelay = 220L,
                 playPauseShapeStyle = playPauseShapeStyle,
                 spinAllowed = spinAllowed,
@@ -1350,6 +1354,7 @@ private fun FullPlayerControlsSection(
             Spacer(modifier = Modifier.height(14.dp))
 
             val scheme = LocalMaterialTheme.current
+            val colors = remember(scheme) { PlayerToolbarColors(scheme) }
             val repeatMode = repeatModeProvider()
             val isFavorite = isFavoriteProvider()
             val toolbarAction: @Composable (PlayerToolbarButton) -> PlayerToolbarAction = { button ->
@@ -1360,8 +1365,8 @@ private fun FullPlayerControlsSection(
                         label = label,
                         checked = isShuffleEnabledProvider(),
                         enabled = !shuffleTransitionInProgress,
-                        checkedContainerColor = scheme.primaryFixed,
-                        checkedContentColor = scheme.onPrimaryFixed,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onShuffleToggle
                     )
                     PlayerToolbarButton.REPEAT -> PlayerToolbarAction(
@@ -1372,48 +1377,48 @@ private fun FullPlayerControlsSection(
                         },
                         label = label,
                         checked = repeatMode != Player.REPEAT_MODE_OFF,
-                        checkedContainerColor = scheme.secondaryFixed,
-                        checkedContentColor = scheme.onSecondaryFixed,
+                        checkedContainerColor = colors.secondary.container,
+                        checkedContentColor = colors.secondary.content,
                         onClick = onRepeatToggle
                     )
                     PlayerToolbarButton.FAVORITE -> PlayerToolbarAction(
                         icon = if (isFavorite) painterResource(R.drawable.round_favorite_24) else button.icon(),
                         label = label,
                         checked = isFavorite,
-                        checkedContainerColor = scheme.tertiaryFixed,
-                        checkedContentColor = scheme.onTertiaryFixed,
+                        checkedContainerColor = colors.tertiary.container,
+                        checkedContentColor = colors.tertiary.content,
                         onClick = onFavoriteToggle
                     )
                     PlayerToolbarButton.LYRICS -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = isLyricsActive,
-                        checkedContainerColor = scheme.primary,
-                        checkedContentColor = scheme.onPrimary,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onLyricsClick
                     )
                     PlayerToolbarButton.QUEUE -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = isQueueActive,
-                        checkedContainerColor = scheme.primary,
-                        checkedContentColor = scheme.onPrimary,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onQueueClick
                     )
                     PlayerToolbarButton.SLEEP_TIMER -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = isTimerActive,
-                        checkedContainerColor = scheme.secondaryFixed,
-                        checkedContentColor = scheme.onSecondaryFixed,
+                        checkedContainerColor = colors.secondary.container,
+                        checkedContentColor = colors.secondary.content,
                         onClick = onTimerClick
                     )
                     PlayerToolbarButton.EQUALIZER -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = false,
-                        checkedContainerColor = scheme.primary,
-                        checkedContentColor = scheme.onPrimary,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onEqualizerClick
                     )
                 }
@@ -1425,8 +1430,8 @@ private fun FullPlayerControlsSection(
             PlayerControlsToolbar(
                 actions = shownButtons.map { toolbarAction(it) }.toImmutableList(),
                 menuActions = menuButtons.map { toolbarAction(it) }.toImmutableList(),
-                containerColor = scheme.onSurface.copy(alpha = 0.08f),
-                contentColor = scheme.onSurface,
+                containerColor = colors.container,
+                contentColor = colors.content,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp)
@@ -2790,16 +2795,31 @@ private fun ControlsPlaceholder(color: Color, onColor: Color) {
     }
 }
 
-private data class TransportButtonColors(
+internal data class TransportButtonColors(
     val container: Color,
     val content: Color
 )
 
-private fun expressivePlayPauseButtonColors(colorScheme: ColorScheme): TransportButtonColors {
-    return TransportButtonColors(
-        container = colorScheme.tertiaryFixedDim,
-        content = colorScheme.onTertiaryFixed
-    )
+/** Below this contrast ratio two fills read as one surface. */
+private const val MIN_BUTTON_FILL_CONTRAST = 1.2f
+
+/**
+ * Colours of a play button that sits on [background]. The fixed tone is the default, but in a
+ * grayscale palette no hue separates it from a background of similar tone, which leaves only the
+ * icon visible. The first colour that stands out is used.
+ */
+internal fun playPauseButtonColors(colorScheme: ColorScheme, background: Color): TransportButtonColors = when {
+    standsOut(colorScheme.tertiaryFixedDim, background) ->
+        TransportButtonColors(colorScheme.tertiaryFixedDim, colorScheme.onTertiaryFixed)
+    standsOut(colorScheme.tertiary, background) ->
+        TransportButtonColors(colorScheme.tertiary, colorScheme.onTertiary)
+    else -> TransportButtonColors(colorScheme.primary, colorScheme.onPrimary)
+}
+
+private fun standsOut(fill: Color, background: Color): Boolean {
+    val first = fill.luminance() + 0.05f
+    val second = background.luminance() + 0.05f
+    return maxOf(first, second) / minOf(first, second) >= MIN_BUTTON_FILL_CONTRAST
 }
 
 private fun expressiveSkipButtonColors(colorScheme: ColorScheme): TransportButtonColors {

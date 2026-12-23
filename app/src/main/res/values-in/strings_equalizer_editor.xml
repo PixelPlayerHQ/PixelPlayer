@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Urungkan</string>
-    <string name="eq_editor_reset_curve">Setel ulang kurva</string>
     <string name="eq_editor_reset_band">Setel ulang ke 0 dB</string>
     <string name="eq_editor_compare">Tahan untuk membandingkan</string>
     <string name="eq_editor_comparing">Asli</string>
     <string name="eq_editor_compare_state_original">Memutar tanpa efek</string>
     <string name="eq_editor_compare_state_adjusted">Memutar dengan efek</string>
     <string name="eq_preset_name_taken">Preset dengan nama ini sudah ada</string>
+    <string name="eq_preset_flat">Datar</string>
+    <string name="eq_preset_treble_boost">Treble Boost</string>
+    <string name="eq_preset_vocal">Vokal</string>
+    <string name="eq_preset_custom">Kustom</string>
+    <string name="eq_compare">Bandingkan</string>
+    <string name="eq_state_edited">Diedit</string>
+    <string name="eq_state_not_saved">Belum disimpan</string>
+    <string name="eq_state_flat">Suara tidak berubah</string>
+    <string name="eq_state_playlist">Dari playlist ini</string>
+    <string name="eq_all_bands">Semua band</string>
+    <string name="eq_band_frequency_cd">%1$s hertz</string>
+    <string name="eq_band_gain_cd">%1$s desibel</string>
+    <string name="eq_advanced_active">Aktif: %1$s</string>
+    <string name="eq_sound_effects">Efek suara</string>
+    <string name="eq_presets_built_in">Bawaan</string>
 </resources>

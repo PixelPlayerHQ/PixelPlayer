@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.pixel.player.data.equalizer.AdvancedEffectsController
 import com.pixel.player.data.equalizer.AudioEffectsSettings
 import com.pixel.player.data.equalizer.CrossfeedLevel
+import com.pixel.player.data.equalizer.GraphicEqController
 import com.pixel.player.data.equalizer.HeadphoneCorrection
 import com.pixel.player.data.equalizer.NightModePreset
 import com.pixel.player.data.equalizer.ParametricEq
@@ -27,6 +28,10 @@ data class AdvancedAudioUiState(
     val crossfeedLevel: CrossfeedLevel = CrossfeedLevel.DEFAULT,
     val nightModeEnabled: Boolean = false,
     val nightModePreset: NightModePreset = NightModePreset.DEFAULT,
+    /** 0..1000; 0 is off. */
+    val virtualizerStrength: Int = 0,
+    /** Millibels, 0..1000; 0 is off. */
+    val loudnessGainMb: Int = 0,
 )
 
 private fun AudioEffectsSettings.toUiState() = AdvancedAudioUiState(
@@ -36,11 +41,14 @@ private fun AudioEffectsSettings.toUiState() = AdvancedAudioUiState(
     crossfeedLevel = crossfeedLevel,
     nightModeEnabled = nightModeEnabled,
     nightModePreset = nightModePreset,
+    virtualizerStrength = if (virtualizerEnabled) virtualizerStrength else 0,
+    loudnessGainMb = if (loudnessEnabled) loudnessGainMb else 0,
 )
 
 @HiltViewModel
 class AdvancedAudioViewModel @Inject constructor(
     private val controller: AdvancedEffectsController,
+    private val graphicEq: GraphicEqController,
 ) : ViewModel() {
 
     val uiState: StateFlow<AdvancedAudioUiState> = controller.settings
@@ -52,6 +60,10 @@ class AdvancedAudioViewModel @Inject constructor(
         // The service normally restored already; this covers opening the screen before playback.
         viewModelScope.launch { controller.restore() }
     }
+
+    fun beginEditing() = controller.beginEditing()
+
+    fun endEditing() = controller.endEditing()
 
     private val parametric: ParametricEq get() = controller.settings.value.parametricEq
 
@@ -99,6 +111,16 @@ class AdvancedAudioViewModel @Inject constructor(
 
     /** Picking a level also switches crossfeed on. */
     fun setCrossfeedLevel(level: CrossfeedLevel) = controller.setCrossfeed(true, level)
+
+    /** Live while dragging; [commitVirtualizer] stores it. */
+    fun setVirtualizer(strength: Int) = graphicEq.setVirtualizer(strength)
+
+    fun commitVirtualizer() = graphicEq.storeVirtualizer()
+
+    /** Live while dragging; [commitLoudness] stores it. */
+    fun setLoudness(gainMb: Int) = graphicEq.setLoudness(gainMb)
+
+    fun commitLoudness() = graphicEq.storeLoudness()
 
     fun setNightModeEnabled(enabled: Boolean) =
         controller.setNightMode(enabled, controller.settings.value.nightModePreset)

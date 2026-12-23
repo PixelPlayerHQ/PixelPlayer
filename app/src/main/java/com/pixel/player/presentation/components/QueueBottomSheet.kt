@@ -13,7 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.updateTransition
@@ -114,6 +113,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -125,6 +125,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
@@ -149,6 +150,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.pixel.player.R
+import com.pixel.player.presentation.components.player.displayQueueName
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.AutoScrollingText
 import com.pixel.player.presentation.components.SmartImage
@@ -164,6 +166,8 @@ import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.LocalShowScrollbar
+import com.pixel.player.ui.theme.SegmentedGroupCorner
+import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.utils.PlaybackSpeedUtils
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
@@ -214,6 +218,9 @@ private data class QueueUndoBarProjection(
     val isVisible: Boolean = false,
     val removedSongTitle: String = ""
 )
+
+/** Space between the rows of the queue lists, which read as one segmented group. */
+internal val QueueRowGap = 4.dp
 
 private fun PlayerUiState.toQueueUndoBarProjection(): QueueUndoBarProjection =
     QueueUndoBarProjection(
@@ -831,15 +838,15 @@ fun QueueBottomSheet(
                                     }
                                 ),
                             userScrollEnabled = !(isReordering || reorderHandleInUse),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(QueueRowGap),
                             contentPadding = PaddingValues(
                                 start = 0.dp,
                                 end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 26.dp, 0.dp),
                                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
                             )
                         ) {
-                            item("queue_top_spacer") {
-                                Spacer(modifier = Modifier.height(6.dp))
+                            item(key = "queue_top_spacer", contentType = "queue_top_spacer") {
+                                Spacer(modifier = Modifier.height(8.dp))
                             }
 
                             items(
@@ -893,6 +900,8 @@ fun QueueBottomSheet(
                                         isCurrentSong = index == currentSongDisplayIndex,
                                         isPlaying = isPlaying && isVisible,
                                         isDragging = isDragging,
+                                        isFirst = index == 0,
+                                        isLast = index == displaySongCount - 1,
                                         onRemoveClick = { onRemoveSong(song.id) },
                                         isReorderModeEnabled = false,
                                         isDragHandleVisible = canReorder,
@@ -1121,10 +1130,11 @@ fun QueueBottomSheet(
                                 onClick = {
                                     isFabExpanded = false
                                     val res = context.resources
-                                    val defaultName = if (currentQueueSourceName.isNotBlank()) {
+                                    val queueLabel = displayQueueName(currentQueueSourceName)
+                                    val defaultName = if (queueLabel.isNotEmpty()) {
                                         res.getString(
                                             R.string.presentation_batch_e_queue_named_suffix,
-                                            currentQueueSourceName
+                                            queueLabel
                                         )
                                     } else {
                                         res.getString(R.string.presentation_batch_e_queue_current)
@@ -1389,13 +1399,14 @@ internal fun QueueHeader(
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.Top
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(
+            SheetTitle(
+                text = stringResource(R.string.presentation_batch_e_next_up),
                 modifier = Modifier.clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() }
@@ -1407,12 +1418,7 @@ internal fun QueueHeader(
                     )
                     onLocateCurrentSong()
                 },
-                text = stringResource(R.string.presentation_batch_e_next_up),
-                style = MaterialTheme.typography.headlineLarge.copy(
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = MaterialTheme.colorScheme.onSurface
+                contentPadding = PaddingValues(0.dp)
             )
             Text(
                 text = when {
@@ -1429,8 +1435,7 @@ internal fun QueueHeader(
         }
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            modifier = Modifier.padding(top = 6.dp)
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             QueueSourceBadge(
                 queueSourceName = queueSourceName
@@ -1477,7 +1482,8 @@ internal fun QueueSourceBadge(
                 tint = colors.onSurfaceVariant
             )
             Text(
-                text = queueSourceName.ifBlank { stringResource(R.string.presentation_batch_e_queue_source_fallback) },
+                text = displayQueueName(queueSourceName)
+                    .ifEmpty { stringResource(R.string.presentation_batch_e_queue_source_fallback) },
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
                 color = colors.onSurfaceVariant,
                 overflow = TextOverflow.Ellipsis,
@@ -1539,6 +1545,7 @@ internal fun QueueControlsToolbar(
             ) {
                 FilledTonalIconButton(
                     onClick = onToggleShuffle,
+                    shapes = IconButtonDefaults.shapes(),
                     colors = if (isShuffleOn) activeColors else inactiveColors,
                     modifier = Modifier.size(QueueToolbarButtonSize)
                 ) {
@@ -1550,6 +1557,7 @@ internal fun QueueControlsToolbar(
                 Spacer(modifier = Modifier.width(gap))
                 FilledTonalIconButton(
                     onClick = onToggleRepeat,
+                    shapes = IconButtonDefaults.shapes(),
                     colors = if (repeatMode != Player.REPEAT_MODE_OFF) activeColors else inactiveColors,
                     modifier = Modifier.size(QueueToolbarButtonSize)
                 ) {
@@ -1565,6 +1573,7 @@ internal fun QueueControlsToolbar(
                 Spacer(modifier = Modifier.width(gap))
                 FilledTonalIconButton(
                     onClick = onTimerClick,
+                    shapes = IconButtonDefaults.shapes(),
                     colors = if (isTimerActive.value) activeColors else inactiveColors,
                     modifier = Modifier.size(QueueToolbarButtonSize)
                 ) {
@@ -1576,6 +1585,7 @@ internal fun QueueControlsToolbar(
                 Spacer(modifier = Modifier.width(gap))
                 FilledTonalIconButton(
                     onClick = onSpeedClick,
+                    shapes = IconButtonDefaults.shapes(),
                     colors = if (isSpeedModified.value) activeColors else inactiveColors,
                     modifier = Modifier.size(QueueToolbarButtonSize)
                 ) {
@@ -1672,6 +1682,7 @@ fun SaveQueueAsPlaylistSheet(
                                 FilledTonalIconButton(
                                     modifier = Modifier.padding(start = 8.dp),
                                     onClick = { onDismiss() },
+                                    shapes = IconButtonDefaults.shapes(),
                                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                         contentColor = MaterialTheme.colorScheme.onSurface
@@ -1870,7 +1881,7 @@ fun SaveQueueAsPlaylistSheet(
                                     },
                                     enabled = hasSelection,
                                     modifier = Modifier.height(48.dp),
-                                    shape = CircleShape,
+                                    shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                                     colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                                         containerColor = MaterialTheme.colorScheme.primary,
                                         contentColor = MaterialTheme.colorScheme.onPrimary
@@ -1984,6 +1995,87 @@ fun SaveQueueAsPlaylistSheet(
         }
     }
 
+/** What decides the corners of a queue row, most important first: dragged, playing, place in the group. */
+private enum class QueueRowForm(
+    val topCorner: Dp,
+    val bottomCorner: Dp,
+    val artCorner: Dp = 8.dp,
+    val elevation: Dp = 0.dp
+) {
+    DRAGGED(topCorner = SegmentedGroupCorner, bottomCorner = SegmentedGroupCorner, elevation = 4.dp),
+    CURRENT(topCorner = 60.dp, bottomCorner = 60.dp, artCorner = 60.dp),
+    SINGLE(topCorner = SegmentedGroupCorner, bottomCorner = SegmentedGroupCorner),
+    FIRST(topCorner = SegmentedGroupCorner, bottomCorner = SegmentedRowCorner),
+    LAST(topCorner = SegmentedRowCorner, bottomCorner = SegmentedGroupCorner),
+    MIDDLE(topCorner = SegmentedRowCorner, bottomCorner = SegmentedRowCorner)
+}
+
+/**
+ * The red area a swiped row uncovers. The offset is read while laying out and drawing, so
+ * following the finger recomposes nothing.
+ */
+@Composable
+private fun QueueRowDismissBackground(
+    offset: Animatable<Float, AnimationVector1D>,
+    isTargeted: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val motionScheme = MaterialTheme.motionScheme
+    val containerColor = animateColorAsState(
+        targetValue = if (isTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = 0.82f),
+        animationSpec = motionScheme.fastEffectsSpec(),
+        label = "dismissBackgroundColor"
+    )
+    val iconEmphasis = animateFloatAsState(
+        targetValue = if (isTargeted) 1f else 0.88f,
+        animationSpec = motionScheme.fastEffectsSpec(),
+        label = "dismissIconAlpha"
+    )
+    val iconScale = animateFloatAsState(
+        targetValue = if (isTargeted) 1.08f else 0.95f,
+        animationSpec = motionScheme.fastSpatialSpec(),
+        label = "dismissIconScale"
+    )
+    Box(
+        modifier = modifier.padding(end = 12.dp),
+        contentAlignment = Alignment.CenterEnd
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .layout { measurable, constraints ->
+                    val width = (-offset.value).roundToInt().coerceIn(0, constraints.maxWidth)
+                    val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                    layout(width, placeable.height) { placeable.place(0, 0) }
+                }
+                .clip(CircleShape)
+                .drawBehind { drawRect(containerColor.value) },
+            contentAlignment = Alignment.CenterEnd
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.rounded_close_24),
+                contentDescription = stringResource(R.string.presentation_batch_e_cd_dismiss_song),
+                modifier = Modifier
+                    .padding(end = 16.dp)
+                    .graphicsLayer {
+                        val revealed = (-offset.value / 56.dp.toPx()).coerceIn(0f, 1f)
+                        alpha = revealed * iconEmphasis.value
+                        scaleX = iconScale.value
+                        scaleY = iconScale.value
+                    },
+                tint = colors.onErrorContainer
+            )
+        }
+    }
+}
+
+/**
+ * A song row of the queue and of a playlist.
+ *
+ * @param isFirst whether the row opens its group, which rounds its top corners further.
+ * @param isLast whether the row closes its group, which rounds its bottom corners further.
+ */
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 fun QueuePlaylistSongItem(
@@ -2008,27 +2100,28 @@ fun QueuePlaylistSongItem(
     addedByKeepPlaying: Boolean = false,
     /** Opens "Why this song?" from the Keep playing label. */
     onKeepPlayingInfoClick: ((Song) -> Unit)? = null,
+    isFirst: Boolean = false,
+    isLast: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
 
-    val currentSongTransition = updateTransition(
-        targetState = isCurrentSong,
-        label = "queueItemCurrentSong"
+    // Read only in the layer blocks below, so a morphing row redraws without recomposing.
+    val formTransition = updateTransition(
+        targetState = when {
+            isDragging -> QueueRowForm.DRAGGED
+            isCurrentSong -> QueueRowForm.CURRENT
+            isFirst && isLast -> QueueRowForm.SINGLE
+            isFirst -> QueueRowForm.FIRST
+            isLast -> QueueRowForm.LAST
+            else -> QueueRowForm.MIDDLE
+        },
+        label = "queueRowForm"
     )
-    val cornerRadius by currentSongTransition.animateDp(
-        label = "cornerRadiusAnimation"
-    ) { current -> if (current) 60.dp else 22.dp }
-    val itemShape = remember(cornerRadius) { RoundedCornerShape(cornerRadius) }
-
-    val albumCornerRadius by currentSongTransition.animateDp(
-        label = "albumCornerRadiusAnimation"
-    ) { current -> if (current) 60.dp else 8.dp }
-    val albumShape = remember(albumCornerRadius) { RoundedCornerShape(albumCornerRadius) }
-
-    val elevation by animateDpAsState(
-        targetValue = if (isDragging) 4.dp else 0.dp,
-        label = "elevationAnimation"
-    )
+    val formSpec = MaterialTheme.motionScheme.fastSpatialSpec<Dp>()
+    val topCorner = formTransition.animateDp({ formSpec }, label = "queueRowTopCorner") { it.topCorner }
+    val bottomCorner = formTransition.animateDp({ formSpec }, label = "queueRowBottomCorner") { it.bottomCorner }
+    val artCorner = formTransition.animateDp({ formSpec }, label = "queueRowArtCorner") { it.artCorner }
+    val elevation = formTransition.animateDp({ formSpec }, label = "queueRowElevation") { it.elevation }
 
     val backgroundColor = if (selectionChecked == true) colors.secondaryContainer else colors.surfaceContainerLowest
     val mvContainerColor = if (isCurrentSong) colors.tertiaryContainer else colors.surfaceContainerHigh
@@ -2069,63 +2162,26 @@ fun QueuePlaylistSongItem(
             }
     ) {
         if (isSwiping) {
-            val isSwipeTargeted = dismissHandler?.isInDismissZone == true
-            val currentOffsetPx = dismissOffsetAnimatable.value
-            val revealWidthPx = (-currentOffsetPx).coerceAtLeast(0f)
-            val revealProgress = if (density.density > 0f) {
-                (revealWidthPx / (56.dp.value * density.density)).coerceIn(0f, 1f)
-            } else 0f
-            val dismissBackgroundColor by animateColorAsState(
-                targetValue = if (isSwipeTargeted) colors.errorContainer else colors.errorContainer.copy(alpha = 0.82f),
-                animationSpec = tween(durationMillis = 150),
-                label = "dismissBackgroundColor"
+            QueueRowDismissBackground(
+                offset = dismissOffsetAnimatable,
+                isTargeted = dismissHandler?.isInDismissZone == true,
+                modifier = Modifier.matchParentSize()
             )
-            val dismissIconAlphaState = animateFloatAsState(
-                targetValue = revealProgress * if (isSwipeTargeted) 1f else 0.88f,
-                animationSpec = tween(durationMillis = 120),
-                label = "dismissIconAlpha"
-            )
-            val dismissIconScaleState = animateFloatAsState(
-                targetValue = if (isSwipeTargeted) 1.08f else 0.95f,
-                animationSpec = tween(durationMillis = 120),
-                label = "dismissIconScale"
-            )
-            val revealWidthDp = with(density) { revealWidthPx.toDp() }
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .padding(end = 12.dp),
-                contentAlignment = Alignment.CenterEnd
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .width(revealWidthDp)
-                        .clip(CircleShape)
-                        .background(dismissBackgroundColor),
-                    contentAlignment = Alignment.CenterEnd
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.rounded_close_24),
-                        contentDescription = stringResource(R.string.presentation_batch_e_cd_dismiss_song),
-                        modifier = Modifier
-                            .padding(end = 16.dp)
-                            .graphicsLayer {
-                                alpha = dismissIconAlphaState.value
-                                val iconScale = dismissIconScaleState.value
-                                scaleX = iconScale
-                                scaleY = iconScale
-                            },
-                        tint = colors.onErrorContainer
-                    )
-                }
-            }
         }
 
         Surface(
             modifier = Modifier
+                // A layer of its own, so a swipe does not rebuild the row's outline every frame.
                 .graphicsLayer { translationX = dismissOffsetAnimatable.value }
                 .padding(horizontal = 12.dp)
+                .graphicsLayer {
+                    // The spring overshoots, and a negative radius throws.
+                    val top = topCorner.value.coerceAtLeast(0.dp)
+                    val bottom = bottomCorner.value.coerceAtLeast(0.dp)
+                    shape = RoundedCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
+                    clip = true
+                    shadowElevation = elevation.value.coerceAtLeast(0.dp).toPx()
+                }
                 .then(
                     if (selectionChecked != null) {
                         Modifier.semantics { selected = selectionChecked }
@@ -2143,10 +2199,7 @@ fun QueuePlaylistSongItem(
                         )
                     }
                 ),
-            shape = itemShape,
-            color = backgroundColor,
-            tonalElevation = elevation,
-            shadowElevation = elevation
+            color = backgroundColor
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 16.dp),
@@ -2180,9 +2233,13 @@ fun QueuePlaylistSongItem(
 
                     SmartImage(
                         model = song.albumArtUriString,
-                        shape = albumShape,
                         contentDescription = stringResource(R.string.cd_album_art_for_title, song.title),
-                        modifier = Modifier.size(42.dp),
+                        modifier = Modifier
+                            .size(42.dp)
+                            .graphicsLayer {
+                                shape = RoundedCornerShape(artCorner.value.coerceAtLeast(0.dp))
+                                clip = true
+                            },
                         contentScale = ContentScale.Crop,
                         targetSize = SmartImageCompactListTargetSize
                     )

@@ -4,35 +4,34 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,16 +53,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import com.pixel.player.R
 import com.pixel.player.data.model.SortDirection
 import com.pixel.player.data.model.SortOption
-import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.SegmentedGroupCorner
+import com.pixel.player.ui.theme.SegmentedRowCorner
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -105,8 +104,7 @@ fun LibrarySortBottomSheet(
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
 
-    val selectedColor = MaterialTheme.colorScheme.secondaryContainer
-    val unselectedColor = MaterialTheme.colorScheme.surfaceContainerLow
+    val unselectedColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
     val boxBackgroundColor by animateColorAsState(
         targetValue = if (viewToggleChecked) MaterialTheme.colorScheme.tertiary else unselectedColor,
@@ -120,10 +118,7 @@ fun LibrarySortBottomSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = { BottomSheetDefaults.DragHandle() },
-        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 8.dp
+        sheetState = sheetState
     ) {
         // Scrolls when both sort targets plus the view and source sections outgrow short screens.
         Column(
@@ -134,20 +129,14 @@ fun LibrarySortBottomSheet(
                 .selectableGroup(),
             verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 2.dp, top = 0.dp, bottom = 16.dp)
-            )
+            SheetTitle(text = title, contentPadding = PaddingValues(bottom = 16.dp))
 
             if (advancedSortingEnabled != null) {
                 LibrarySheetToggleCard(
                     label = stringResource(R.string.sort_advanced_sorting),
                     checked = advancedSortingEnabled,
                     boxBackgroundColor = if (advancedSortingEnabled) MaterialTheme.colorScheme.tertiary else unselectedColor,
-                    boxCornerRadius = 20.dp,
+                    boxCornerRadius = SegmentedGroupCorner,
                     onCheckedChange = onAdvancedSortingChange
                 )
                 Spacer(modifier = Modifier.height(12.dp))
@@ -167,11 +156,12 @@ fun LibrarySortBottomSheet(
                 )
             }
 
+            val motionScheme = MaterialTheme.motionScheme
             AnimatedContent(
                 targetState = showSecondaryTarget,
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(durationMillis = 220, delayMillis = 90)) togetherWith
-                        fadeOut(animationSpec = tween(durationMillis = 90))
+                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
+                        fadeOut(motionScheme.fastEffectsSpec())
                 },
                 label = "sortTargetSwitch"
             ) { secondary ->
@@ -180,31 +170,21 @@ fun LibrarySortBottomSheet(
                         options = secondaryOptions,
                         selectedOption = secondarySelectedOption,
                         onOptionSelected = onSecondaryOptionSelected,
-                        onDirectionToggle = onSecondaryDirectionToggle,
-                        selectedColor = selectedColor,
-                        unselectedColor = unselectedColor
+                        onDirectionToggle = onSecondaryDirectionToggle
                     )
                 } else {
                     LibrarySheetSortSection(
                         options = options,
                         selectedOption = selectedOption,
                         onOptionSelected = onOptionSelected,
-                        onDirectionToggle = onDirectionToggle,
-                        selectedColor = selectedColor,
-                        unselectedColor = unselectedColor
+                        onDirectionToggle = onDirectionToggle
                     )
                 }
             }
 
             if (showViewToggle || viewToggleContent != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = viewSectionTitle,
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 8.dp)
-                )
+                SheetSectionLabel(viewSectionTitle)
 
                 if (viewToggleContent != null) {
                     viewToggleContent()
@@ -221,13 +201,7 @@ fun LibrarySortBottomSheet(
 
             if (sourceToggleContent != null) {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_sort_source),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(start = 2.dp, top = 8.dp, bottom = 8.dp)
-                )
+                SheetSectionLabel(stringResource(R.string.presentation_batch_g_sort_source))
                 sourceToggleContent()
             }
 
@@ -241,14 +215,73 @@ fun LibrarySortBottomSheet(
     }
 }
 
+/** Names a group of controls below the title of a sheet. */
+@Composable
+internal fun SheetSectionLabel(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMediumEmphasized,
+        modifier = modifier
+            .padding(vertical = 8.dp)
+            .semantics { heading() }
+    )
+}
+
+/** One option of a single-choice list in a sheet, drawn as a row of a [SegmentedActionGroup]. */
+@Composable
+internal fun SheetChoiceRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Surface(
+        color = if (selected) {
+            MaterialTheme.colorScheme.secondaryContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        contentColor = if (selected) {
+            MaterialTheme.colorScheme.onSecondaryContainer
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        modifier = modifier
+            .fillMaxWidth()
+            .pressMorphClip(interactionSource)
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f)
+            )
+            RadioButton(selected = selected, onClick = null)
+        }
+    }
+}
+
 @Composable
 private fun LibrarySheetSortSection(
     options: ImmutableList<SortOption>,
     selectedOption: SortOption?,
     onOptionSelected: (SortOption) -> Unit,
     onDirectionToggle: (SortOption) -> Unit,
-    selectedColor: Color,
-    unselectedColor: Color,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -293,64 +326,13 @@ private fun LibrarySheetSortSection(
             )
         }
 
-        Column(
-            modifier = Modifier
-                .clip(
-                    shape = RoundedCornerShape(
-                        topStart = 20.dp,
-                        topEnd = 20.dp,
-                        bottomStart = 20.dp,
-                        bottomEnd = 20.dp
-                    )
-                ),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
+        SegmentedActionGroup {
             methodOptions.forEach { option ->
-                val isSelected = resolvedSelectedOption?.methodKey == option.methodKey
-                val containerColor = remember(isSelected) {
-                    if (isSelected) selectedColor else unselectedColor
-                }
-
-                Surface(
-                    color = containerColor,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 0.dp)
-                        .clip(
-                            shape = RoundedCornerShape(
-                                topStart = 8.dp,
-                                topEnd = 8.dp,
-                                bottomStart = 8.dp,
-                                bottomEnd = 8.dp
-                            )
-                        )
-                        .selectable(
-                            selected = isSelected,
-                            onClick = {
-                                onOptionSelected(option.resolveForDirection(selectedDirection))
-                            },
-                            role = Role.RadioButton
-                        )
-                        .semantics { this.selected = isSelected }
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 20.dp, end = 14.dp, top = 14.dp, bottom = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = stringResource(option.methodLabelRes),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
-                        RadioButton(
-                            selected = isSelected,
-                            onClick = null
-                        )
-                    }
-                }
+                SheetChoiceRow(
+                    label = stringResource(option.methodLabelRes),
+                    selected = resolvedSelectedOption?.methodKey == option.methodKey,
+                    onClick = { onOptionSelected(option.resolveForDirection(selectedDirection)) }
+                )
             }
         }
     }
@@ -408,27 +390,17 @@ private fun LibrarySheetSortDirectionCard(
         label = "sortDirectionTransition"
     )
     val containerColor by transition.animateColor(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.82f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.defaultEffectsSpec() },
         label = "sortDirectionContainerColor"
     ) { descending ->
         when {
-            !enabled -> MaterialTheme.colorScheme.surfaceContainerLow
+            !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh
             descending -> MaterialTheme.colorScheme.tertiaryContainer
             else -> MaterialTheme.colorScheme.primaryContainer
         }
     }
     val contentColor by transition.animateColor(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.86f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.defaultEffectsSpec() },
         label = "sortDirectionContentColor"
     ) { descending ->
         when {
@@ -442,35 +414,35 @@ private fun LibrarySheetSortDirectionCard(
         label = "sortDirectionIconContainerColor"
     )
     val iconRotationState = transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.7f,
-                stiffness = Spring.StiffnessLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.defaultSpatialSpec() },
         label = "sortDirectionIconRotation"
     ) { descending ->
         if (descending) 0f else 180f
     }
     val iconScaleState = transition.animateFloat(
-        transitionSpec = {
-            spring(
-                dampingRatio = 0.62f,
-                stiffness = Spring.StiffnessMediumLow
-            )
-        },
+        transitionSpec = { MaterialTheme.motionScheme.fastSpatialSpec() },
         label = "sortDirectionIconScale"
     ) { descending ->
         if (descending) 1f else 1.08f
     }
 
+    val interactionSource = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = if (enabled) 1f else 0.72f }
-            .clip(AbsoluteSmoothCornerShape(18.dp, 60))
+            .pressMorphClip(
+                interactionSource = interactionSource,
+                restCorner = SegmentedGroupCorner,
+                pressedCorner = SegmentedRowCorner
+            )
             .background(containerColor)
-            .clickable(enabled = enabled, onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick
+            )
     ) {
         Row(
             modifier = Modifier
@@ -509,8 +481,7 @@ private fun LibrarySheetSortDirectionCard(
                 )
                 Text(
                     text = label,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     color = contentColor
                 )
             }

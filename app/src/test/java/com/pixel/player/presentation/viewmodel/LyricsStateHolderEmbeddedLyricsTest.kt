@@ -24,7 +24,8 @@ class LyricsStateHolderEmbeddedLyricsTest {
     private val holder = LyricsStateHolder(
         musicRepository = musicRepository,
         userPreferencesRepository = mockk<UserPreferencesRepository>(relaxed = true),
-        songMetadataEditor = mockk<SongMetadataEditor>(relaxed = true)
+        songMetadataEditor = mockk<SongMetadataEditor>(relaxed = true),
+        context = mockk(relaxed = true)
     )
 
     private fun song(lyrics: String) = Song(

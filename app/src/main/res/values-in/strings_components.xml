@@ -7,7 +7,6 @@
     <string name="action_export">Ekspor</string>
     <string name="action_merge">Gabungkan</string>
     <string name="action_play_all">Putar semua</string>
-    <string name="action_queue_next">Putar berikutnya</string>
     <string name="action_rename">Ubah Nama</string>
     <string name="action_save">Simpan</string>
     <string name="action_undo">Urungkan</string>
@@ -26,7 +25,6 @@
     <string name="cd_cover_art_preview">Preview sampul album baru</string>
     <string name="cd_current_song_cover_art">Sampul album lagu saat ini</string>
     <string name="cd_delete_all_songs">Hapus semua</string>
-    <string name="cd_details_tab">Detail</string>
     <string name="cd_disc_number_icon">Nomor disc</string>
     <string name="cd_drag_handle">Pegangan seret</string>
     <string name="cd_duration_icon">Durasi</string>
@@ -98,11 +96,7 @@
     <string name="lyrics_more_keep_screen_on">Layar tetap menyala</string>
     <string name="lyrics_more_show_romanization">Tampilkan romanisasi</string>
     <string name="lyrics_more_show_translations">Tampilkan terjemahan</string>
-    <string name="multi_selection_playlists_count_upper">%1$d PLAYLIST</string>
-    <string name="multi_selection_genres_count_upper">%1$d GENRE</string>
     <string name="multi_selection_genres_queue_hint">Lakukan operasi batch pada semua lagu dalam genre ini.</string>
-    <string name="multi_selection_selected">terpilih</string>
-    <string name="multi_selection_songs_count_upper">%1$d LAGU</string>
     <string name="no_internet_dialog_message">Konten ini memerlukan koneksi internet. Silakan periksa pengaturan jaringan Anda dan coba lagi.</string>
     <string name="no_internet_dialog_title">Tidak ada koneksi internet</string>
     <string name="offline_screen_message">Silakan periksa koneksi internet Anda dan coba lagi untuk mengakses konten ini.</string>
@@ -141,12 +135,9 @@
     <string name="song_info_ringtone_local_only">Hanya lagu lokal yang dapat digunakan sebagai nada dering.</string>
     <string name="song_info_ringtone_missing_file">Tidak dapat menyiapkan file audio ini sebagai nada dering.</string>
     <string name="song_info_ringtone_permission_missing">Ubah setelan sistem belum diaktifkan.</string>
-    <string name="song_info_set_as_short">Jadikan</string>
     <string name="song_info_share_chooser_title">Bagikan file lagu melalui</string>
     <string name="song_info_tab_details">Detail</string>
-    <string name="song_info_tab_info_badge">INFO</string>
     <string name="song_info_tab_options">Opsi</string>
-    <string name="song_info_tab_options_badge">OPSI</string>
     <string name="song_info_tone_alarm_label">suara alarm</string>
     <string name="song_info_tone_alarm_subtitle">Alarm jam</string>
     <string name="song_info_tone_alarm_title">Suara alarm</string>

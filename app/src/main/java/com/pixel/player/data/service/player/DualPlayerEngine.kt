@@ -32,6 +32,7 @@ import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioRendererEventListener
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.AudioTrackAudioOutputProvider
 import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.mediacodec.MediaCodecSelector
@@ -1580,6 +1581,12 @@ class DualPlayerEngine @Inject constructor(
                     val defaultSink = DefaultAudioSink.Builder(context)
                         .setEnableFloatOutput(outputMode.usesFloatOutput)
                         .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                        .setAudioOutputProvider(
+                            ResponsiveAudioOutputProvider(
+                                AudioTrackAudioOutputProvider.Builder(context).build(),
+                                equalizerManager.isBeingEdited
+                            )
+                        )
                         .setAudioProcessorChain(
                             DefaultAudioSink.DefaultAudioProcessorChain(
                                 HiResSampleRateCapAudioProcessor(),

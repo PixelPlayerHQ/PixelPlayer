@@ -4,21 +4,20 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,6 +31,8 @@ import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.library.DuplicateFinder
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.DuplicateSongsViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 
@@ -45,27 +46,22 @@ fun DuplicateSongsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val duplicatesQueueName = stringResource(R.string.duplicates_title)
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.duplicates_title)) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigateUp() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.auth_cd_back))
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    val lazyListState = rememberLazyListState()
+
+    CollapsibleTopBarScreen(
+        title = duplicatesQueueName,
+        onBackClick = { navController.navigateUp() },
+        lazyListState = lazyListState
+    ) { topBarHeight ->
         when {
             uiState.isLoading -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(top = topBarHeight), contentAlignment = Alignment.Center) {
                     ContainedLoadingIndicator()
                 }
             }
 
             uiState.groups.isEmpty() -> {
-                Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxSize().padding(top = topBarHeight), contentAlignment = Alignment.Center) {
                     Text(
                         stringResource(R.string.duplicates_none),
                         style = MaterialTheme.typography.bodyLarge,
@@ -76,8 +72,13 @@ fun DuplicateSongsScreen(
 
             else -> {
                 LazyColumn(
+                    state = lazyListState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = padding,
+                    contentPadding = PaddingValues(
+                        top = topBarHeight + 8.dp,
+                        bottom = MiniPlayerHeight +
+                            WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+                    ),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     item {

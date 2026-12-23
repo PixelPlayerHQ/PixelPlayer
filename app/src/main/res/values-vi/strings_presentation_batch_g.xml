@@ -213,7 +213,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Tất cả thư mục con</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Đang thu thập tất cả thư mục nhạc…</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
-    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Dựa trên lịch sử nghe</string>
     <string name="presentation_batch_g_daily_mix_see_all">Xem tất cả Daily Mix</string>
     <string name="presentation_batch_g_selection_one_song">bài hát đã chọn</string>
@@ -255,7 +254,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_changelog_title">Nhật ký thay đổi</string>
     <string name="presentation_batch_g_changelog_view_github">Xem trên GitHub</string>
     <string name="presentation_batch_g_presets_saved_title">Cài đặt sẵn đã lưu</string>
-    <string name="presentation_batch_g_presets_empty">Chưa có cài đặt sẵn tùy chỉnh nào.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Bỏ ghim</string>
     <string name="presentation_batch_g_presets_cd_pin">Ghim</string>
     <string name="presentation_batch_g_presets_cd_rename">Đổi tên</string>
@@ -325,8 +323,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_beta_sheet_nightly_access">Truy cập chúng từ phần artifact của quy trình GitHub Actions trong kho lưu trữ nếu có.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Báo cáo lỗi bản Nightly</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_body">Khi báo cáo vấn đề từ bản dựng nightly, hãy luôn nêu rõ vấn đề xảy ra trên bản nightly chứ không phải bản phát hành chính thức. Kèm theo ngày dựng, tên hoặc số lần chạy quy trình, hoặc commit SHA nếu có thể. Đồng thời kiểm tra xem vấn đề tương tự có xảy ra trên bản phát hành chính thức mới nhất không.</string>
-    <string name="presentation_batch_g_album_sel_count">Đã chọn %1$d album</string>
-    <string name="presentation_batch_g_album_sel_selected">đã chọn</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Xếp hàng + phát sẽ giữ đúng thứ tự bạn đã chọn.</string>
     <string name="presentation_batch_g_album_sel_limit">Giới hạn: %1$d album mỗi lần chọn.</string>
     <string name="presentation_batch_g_app_tagline">Trình phát nhạc</string>

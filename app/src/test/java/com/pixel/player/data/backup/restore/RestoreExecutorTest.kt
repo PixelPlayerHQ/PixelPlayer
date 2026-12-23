@@ -11,9 +11,11 @@ import com.pixel.player.data.backup.model.ModuleRestoreDetail
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.backup.module.BackupModuleHandler
+import com.pixel.player.data.equalizer.GraphicEqController
 import com.pixel.player.data.backup.validation.ValidationPipeline
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,13 +33,18 @@ class RestoreExecutorTest {
     private val favoritesHandler: BackupModuleHandler = mockk(relaxed = true)
     private val playbackHistoryHandler: BackupModuleHandler = mockk(relaxed = true)
 
+    private val equalizerHandler: BackupModuleHandler = mockk(relaxed = true)
+    private val equalizer: GraphicEqController = mockk(relaxed = true)
+
     private val executor = RestoreExecutor(
         backupReader = backupReader,
         validationPipeline = validationPipeline,
         handlers = mapOf(
             BackupSection.FAVORITES to favoritesHandler,
-            BackupSection.PLAYBACK_HISTORY to playbackHistoryHandler
-        )
+            BackupSection.PLAYBACK_HISTORY to playbackHistoryHandler,
+            BackupSection.EQUALIZER to equalizerHandler
+        ),
+        equalizer = { equalizer }
     )
 
     private val backupUri: Uri = mockk(relaxed = true)
@@ -68,6 +75,22 @@ class RestoreExecutorTest {
         assertTrue(failure.error.contains("Playback History"))
         coVerify(exactly = 1) { favoritesHandler.rollback("favorites-snapshot") }
         coVerify(exactly = 1) { playbackHistoryHandler.rollback("history-snapshot") }
+    }
+
+    @Test
+    fun `execute applies restored equalizer settings to playback`() = runTest {
+        coEvery { equalizerHandler.snapshot() } returns "equalizer-snapshot"
+        coEvery { backupReader.readModulePayload(backupUri, BackupSection.EQUALIZER.key) } returns
+            Result.success("equalizer-payload")
+        every { validationPipeline.validateModulePayload(any(), any(), any()) } returns BackupValidationResult.Valid
+
+        val result = executor.execute(backupUri, restorePlan(setOf(BackupSection.EQUALIZER))) { }
+
+        assertEquals(RestoreResult.Success, result)
+        coVerifyOrder {
+            equalizerHandler.restore("equalizer-payload")
+            equalizer.reload()
+        }
     }
 
     @Test

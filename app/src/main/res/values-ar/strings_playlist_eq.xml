@@ -4,8 +4,5 @@
     <string name="playlist_eq_hint">يعمل بدلاً من إعدادات المعادل الخاصة بك أثناء تشغيل قائمة التشغيل هذه.</string>
     <string name="playlist_eq_none">لا شيء</string>
     <string name="eq_playlist_preset_active">الإعداد المسبق لقائمة التشغيل: %1$s</string>
-    <string name="eq_playlist_preset_explanation">يُستخدم هذا الإعداد المسبق بدلاً من المعادل الخاص بك أثناء تشغيل قائمة التشغيل. يؤدي تغيير المعادل هنا إلى العودة إلى إعداداتك الخاصة.</string>
-    <string name="eq_playlist_preset_suspended_explanation">إعداداتك الخاصة قيد الاستخدام. تحتفظ قائمة التشغيل بإعدادها المسبق للمرة القادمة.</string>
     <string name="eq_playlist_preset_use_personal">استخدام إعداداتي</string>
-    <string name="eq_playlist_preset_resume">استخدام إعداد قائمة التشغيل المسبق</string>
 </resources>

@@ -7,20 +7,17 @@ import android.media.MediaRouter2
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
@@ -32,9 +29,6 @@ import androidx.compose.material.icons.rounded.Hearing
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Speaker
 import androidx.compose.material.icons.rounded.Usb
-import androidx.compose.material3.BottomSheetDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,25 +38,27 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
+import com.pixel.player.presentation.components.SegmentedActionGroup
+import com.pixel.player.presentation.components.SegmentedActionItem
+import com.pixel.player.presentation.components.SheetTitle
+import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.viewmodel.AudioOutputDevice
 import com.pixel.player.presentation.viewmodel.AudioOutputKind
 import com.pixel.player.presentation.viewmodel.AudioOutputViewModel
-import com.pixel.player.ui.theme.RoundedSans
 import timber.log.Timber
 
 /** Lets the user pick which connected output (speaker, wired, USB, Bluetooth) plays the app's audio. */
@@ -81,42 +77,26 @@ internal fun AudioOutputBottomSheet(
         onDispose { viewModel.setPickerActive(false) }
     }
 
-    val colorScheme = MaterialTheme.colorScheme
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-            )
-        },
-        containerColor = colorScheme.surfaceContainerHigh,
-        tonalElevation = 8.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+    PlayerSheetTheme {
+        ModalBottomSheet(
+            onDismissRequest = onDismiss,
+            sheetState = sheetState
         ) {
-            Text(
-                text = stringResource(R.string.player_audio_output_title),
-                style = MaterialTheme.typography.headlineMedium,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold,
-                color = colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() }
-            )
+            SheetTitle(stringResource(R.string.player_audio_output_title))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AudioOutputList(
+                    outputs = outputs,
+                    onSelectOutput = viewModel::selectOutput
+                )
 
-            AudioOutputList(
-                outputs = outputs,
-                onSelectOutput = viewModel::selectOutput
-            )
-
-            MoreDevicesRow(onClick = { openSystemOutputSwitcher(context) })
-
-            Spacer(modifier = Modifier.height(12.dp))
+                MoreDevicesRow(onClick = { openSystemOutputSwitcher(context) })
+            }
         }
     }
 }
@@ -127,40 +107,44 @@ private fun AudioOutputList(
     onSelectOutput: (Int) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier.clip(RoundedCornerShape(24.dp)),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
+    SegmentedActionGroup {
         outputs.forEach { output ->
-            val containerColor by animateColorAsState(
-                targetValue = if (output.isActive) colors.secondaryContainer else colors.surfaceContainer,
+            val containerColor = animateColorAsState(
+                targetValue = if (output.isActive) colors.secondaryContainer else colors.surfaceContainerHigh,
+                animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
                 label = "audioOutputRowContainer"
             )
             val contentColor = if (output.isActive) colors.onSecondaryContainer else colors.onSurface
+            val interactionSource = remember { MutableInteractionSource() }
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(containerColor)
+                    .pressMorphClip(interactionSource)
+                    .drawBehind { drawRect(containerColor.value) }
                     .selectable(
                         selected = output.isActive,
+                        interactionSource = interactionSource,
+                        indication = LocalIndication.current,
                         role = Role.RadioButton,
                         onClick = { onSelectOutput(output.id) }
                     )
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Icon(
                     imageVector = output.kind.icon(),
                     contentDescription = null,
-                    tint = if (output.isActive) colors.onSecondaryContainer else colors.primary
+                    tint = if (output.isActive) colors.onSecondaryContainer else colors.onSurfaceVariant
                 )
                 Text(
                     text = output.name,
-                    style = MaterialTheme.typography.bodyLarge.copy(
-                        fontWeight = if (output.isActive) FontWeight.SemiBold else FontWeight.Normal
-                    ),
+                    style = if (output.isActive) {
+                        MaterialTheme.typography.bodyLargeEmphasized
+                    } else {
+                        MaterialTheme.typography.bodyLarge
+                    },
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -181,53 +165,21 @@ private fun AudioOutputList(
 
 @Composable
 private fun MoreDevicesRow(onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainer),
-        shape = RoundedCornerShape(24.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(14.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .background(colors.tertiaryContainer, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
+    SegmentedActionGroup {
+        SegmentedActionItem(
+            label = stringResource(R.string.player_audio_output_more_devices),
+            supportingText = stringResource(R.string.player_audio_output_more_devices_subtitle),
+            icon = rememberVectorPainter(Icons.Rounded.Devices),
+            onClick = onClick,
+            trailingContent = {
                 Icon(
-                    imageVector = Icons.Rounded.Devices,
+                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
                     contentDescription = null,
-                    tint = colors.onTertiaryContainer,
-                    modifier = Modifier.size(20.dp)
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
                 )
             }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.player_audio_output_more_devices),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                )
-                Text(
-                    text = stringResource(R.string.player_audio_output_more_devices_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Icon(
-                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                contentDescription = null,
-                tint = colors.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+        )
     }
 }
 

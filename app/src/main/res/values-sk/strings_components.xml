@@ -89,8 +89,6 @@
     <string name="cd_play_next_in_queue">Prehrať ako nasledujúcu</string>
     <string name="cd_add_to_playlist">Pridať do zoznamu skladieb</string>
     <string name="action_add_to_queue">Pridať do frontu</string>
-    <string name="action_queue_next">Nasledujúca</string>
-    <string name="song_info_set_as_short">Nastaviť ako</string>
     <string name="song_info_choose_tone">Nastaviť ako zvuk</string>
     <string name="cd_choose_song_tone">Vybrať, ako použiť túto skladbu ako systémový zvuk</string>
     <string name="song_info_tone_picker_title">Použiť túto skladbu ako</string>
@@ -125,12 +123,7 @@
     <string name="cd_remove_from_favorites">Odstrániť z obľúbených</string>
     <string name="cd_add_to_favorites">Pridať do obľúbených</string>
     <string name="song_info_tab_options">Možnosti</string>
-    <string name="song_info_tab_options_badge">MOŽNOSTI</string>
     <string name="song_info_tab_details">Podrobnosti</string>
-    <string name="song_info_tab_info_badge">ÚDAJE</string>
-    <string name="cd_details_tab">Podrobnosti</string>
-    <string name="multi_selection_songs_count_upper">SKLADBY: %1$d</string>
-    <string name="multi_selection_selected">vybrané</string>
     <string name="cd_play_all">Prehrať všetko</string>
     <string name="action_play_all">Prehrať všetko</string>
     <string name="cd_like_all">Pridať všetky do obľúbených</string>
@@ -149,8 +142,6 @@
     <string name="playlist_picker_add_songs_title">Pridať skladby do… (počet: %1$d)</string>
     <string name="playlist_picker_select_playlists">Vybrať zoznamy skladieb</string>
     <string name="search_playlists_hint">Hľadať zoznamy skladieb…</string>
-    <string name="multi_selection_playlists_count_upper">ZOZNAMY SKLADIEB: %1$d</string>
-    <string name="multi_selection_genres_count_upper">ŽÁNRE: %1$d</string>
     <string name="multi_selection_genres_queue_hint">Vykonať hromadné akcie pre všetky skladby v týchto žánroch.</string>
     <string name="cd_export_all">Exportovať všetko</string>
     <string name="cd_merge_all">Zlúčiť všetko</string>

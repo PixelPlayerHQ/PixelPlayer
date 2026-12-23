@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Noch keine Lesezeichen</string>
+    <string name="audio_bookmarks_empty_subtitle">Gespeicherte Lesezeichen erscheinen hier, nach Titel gruppiert.</string>
+    <string name="audio_bookmarks_no_results_title">Keine Lesezeichen-Ordner gefunden</string>
+    <string name="audio_bookmarks_no_results_subtitle">Suche nach Song, Künstler, Album, Position oder Name des Lesezeichens.</string>
+    <string name="audio_bookmarks_folder_empty_title">Keine Lesezeichen in diesem Ordner</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Die Lesezeichen für diesen Titel wurden möglicherweise gelöscht.</string>
+    <string name="audio_bookmarks_file_not_found">Audiodatei nicht gefunden</string>
+    <string name="audio_bookmarks_cue_copied">Position kopiert</string>
+    <string name="audio_bookmarks_copy_cue">Position kopieren</string>
+    <string name="audio_bookmarks_cue_at">Position %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Gespeicherte Lesezeichen</string>
+    <string name="audio_bookmarks_sort_most_moments">Meiste Lesezeichen</string>
+    <string name="audio_bookmarks_sort_recent">Neueste</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Lesezeichen suchen</string>
+    <string name="audio_bookmarks_cd_open_actions">Lesezeichen-Aktionen öffnen</string>
+    <string name="audio_bookmarks_cd_close_actions">Lesezeichen-Aktionen schließen</string>
+    <string name="audio_bookmarks_cd_delete">Lesezeichen löschen</string>
+    <string name="audio_bookmarks_rename_title">Lesezeichen umbenennen</string>
+    <string name="audio_bookmarks_rename_body">Ändere den Namen für diese gespeicherte Position.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d Lesezeichen</item>
+        <item quantity="other">%1$d Lesezeichen</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Navidrome, gonic, LMS und andere verbinden</string>
+
+    <string name="about_role_foss_maintainer">FOSS-Maintainer</string>
+    <string name="about_role_original_maintainer">Autor / Nicht-FOSS-Maintainer</string>
+    <string name="about_maintainer_foss_detail">Betreut PixelPlayer. GitHub und Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Autor und Maintainer der ursprünglichen Google-Play-/Nicht-FOSS-Version von PixelPlayer.</string>
+    <string name="about_badge_original_app">Original-App</string>
+
+    <string name="storage_internal">Interner Speicher</string>
+    <string name="storage_usb">USB-Speicher</string>
+    <string name="storage_usb_numbered">USB-Speicher %1$d</string>
+    <string name="file_explorer_preparing">Ordner werden vorbereitet…</string>
+    <string name="file_explorer_loading">Ordner werden geladen…</string>
+    <string name="file_explorer_preparing_hint">Das kann einen Moment dauern, während PixelPlayer die verfügbaren Unterordner scannt.</string>
+    <string name="file_explorer_song_count_over_99">99+ Songs</string>
+
+    <string name="lyrics_import_success">Lyrics importiert</string>
+
+    <string name="metadata_error_file_not_found">Die Songdatei wurde nicht gefunden. Möglicherweise wurde sie verschoben oder gelöscht.</string>
+    <string name="metadata_error_no_write_permission">Diese Datei kann nicht bearbeitet werden. Eventuell sind weitere Berechtigungen nötig oder die Datei liegt auf einem schreibgeschützten Speicher.</string>
+    <string name="metadata_error_invalid_input">Ungültige Eingabe.</string>
+    <string name="metadata_error_unsupported_format">Dieses Dateiformat kann nicht bearbeitet werden.</string>
+    <string name="metadata_error_write_failed">Die Metadaten konnten nicht in die Datei geschrieben werden. Die Datei ist möglicherweise beschädigt.</string>
+    <string name="metadata_error_timeout">Der Vorgang hat zu lange gedauert und wurde abgebrochen.</string>
+    <string name="metadata_error_file_corrupted">Die Datei ist anscheinend beschädigt oder hat ein nicht unterstütztes Format.</string>
+    <string name="metadata_error_io">Beim Zugriff auf die Datei ist ein Fehler aufgetreten. Bitte versuche es erneut.</string>
+    <string name="metadata_error_unknown">Beim Bearbeiten der Metadaten ist ein unbekannter Fehler aufgetreten.</string>
+    <string name="metadata_error_unsupported_source">Diese Songquelle unterstützt keine Bearbeitung von Metadaten.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Scrobble deine Listens zu ListenBrainz</string>
+    <string name="search_queue_name">Suche: %1$s</string>
+    <string name="search_queue_name_unnamed">Suchergebnisse</string>
+</resources>

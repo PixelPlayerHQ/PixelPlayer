@@ -17,6 +17,7 @@ import com.pixel.player.data.equalizer.HeadphoneCorrection
 import com.pixel.player.data.equalizer.NightModePreset
 import com.pixel.player.data.equalizer.ParametricEq
 import com.pixel.player.data.equalizer.PlaylistEqAssignments
+import com.pixel.player.data.equalizer.toTenBands
 import timber.log.Timber
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -43,10 +44,6 @@ class EqualizerPreferencesRepository @Inject constructor(
         val VIRTUALIZER_ENABLED = booleanPreferencesKey("virtualizer_enabled")
         val LOUDNESS_ENHANCER_ENABLED = booleanPreferencesKey("loudness_enhancer_enabled")
         val LOUDNESS_ENHANCER_STRENGTH = intPreferencesKey("loudness_enhancer_strength")
-        val BASS_BOOST_DISMISSED = booleanPreferencesKey("bass_boost_dismissed")
-        val VIRTUALIZER_DISMISSED = booleanPreferencesKey("virtualizer_dismissed")
-        val LOUDNESS_DISMISSED = booleanPreferencesKey("loudness_dismissed")
-        val VIEW_MODE = stringPreferencesKey("equalizer_view_mode")
         val CUSTOM_PRESETS = stringPreferencesKey("custom_presets_json")
         val PINNED_PRESETS = stringPreferencesKey("pinned_presets_json")
         val PLAYLIST_EQ_PRESETS = stringPreferencesKey(PLAYLIST_EQ_PRESETS_KEY)
@@ -63,20 +60,6 @@ class EqualizerPreferencesRepository @Inject constructor(
         const val PLAYLIST_EQ_PRESETS_KEY = "playlist_eq_presets_json"
     }
 
-    val equalizerViewModeFlow: Flow<UserPreferencesRepository.EqualizerViewMode> = dataStore.data.map { preferences ->
-        val modeString = preferences[Keys.VIEW_MODE]
-        if (modeString != null) {
-            try {
-                UserPreferencesRepository.EqualizerViewMode.valueOf(modeString)
-            } catch (_: Exception) {
-                UserPreferencesRepository.EqualizerViewMode.SLIDERS
-            }
-        } else {
-            val isGraph = preferences[booleanPreferencesKey("is_graph_view")] ?: false
-            if (isGraph) UserPreferencesRepository.EqualizerViewMode.GRAPH else UserPreferencesRepository.EqualizerViewMode.SLIDERS
-        }
-    }.distinctUntilChanged()
-
     val equalizerEnabledFlow: Flow<Boolean> = dataStore.data.map { preferences ->
         preferences[Keys.EQUALIZER_ENABLED] ?: false
     }.distinctUntilChanged()
@@ -91,12 +74,7 @@ class EqualizerPreferencesRepository @Inject constructor(
         .map { stored ->
             if (stored != null) {
                 try {
-                    val decoded = json.decodeFromString<List<Int>>(stored)
-                    when {
-                        decoded.size >= 10 -> decoded.take(10)
-                        decoded.isEmpty() -> List(10) { 0 }
-                        else -> decoded + List(10 - decoded.size) { 0 }
-                    }
+                    json.decodeFromString<List<Int>>(stored).toTenBands()
                 } catch (_: Exception) {
                     List(10) { 0 }
                 }
@@ -128,18 +106,6 @@ class EqualizerPreferencesRepository @Inject constructor(
 
     val loudnessEnhancerStrengthFlow: Flow<Int> = dataStore.data.map { preferences ->
         (preferences[Keys.LOUDNESS_ENHANCER_STRENGTH] ?: 0).coerceIn(0, 1000)
-    }.distinctUntilChanged()
-
-    val bassBoostDismissedFlow: Flow<Boolean> = dataStore.data.map { preferences ->
-        preferences[Keys.BASS_BOOST_DISMISSED] ?: false
-    }.distinctUntilChanged()
-
-    val virtualizerDismissedFlow: Flow<Boolean> = dataStore.data.map { preferences ->
-        preferences[Keys.VIRTUALIZER_DISMISSED] ?: false
-    }.distinctUntilChanged()
-
-    val loudnessDismissedFlow: Flow<Boolean> = dataStore.data.map { preferences ->
-        preferences[Keys.LOUDNESS_DISMISSED] ?: false
     }.distinctUntilChanged()
 
     val customPresetsFlow: Flow<List<EqualizerPreset>> = dataStore.data
@@ -314,74 +280,34 @@ class EqualizerPreferencesRepository @Inject constructor(
         }
     }
 
-    suspend fun setEqualizerViewMode(mode: UserPreferencesRepository.EqualizerViewMode) =
-        dataStore.edit { preferences ->
-            preferences[Keys.VIEW_MODE] = mode.name
-        }
-
     suspend fun setEqualizerEnabled(enabled: Boolean) =
         dataStore.edit { preferences ->
             preferences[Keys.EQUALIZER_ENABLED] = enabled
         }
 
-    suspend fun setEqualizerPreset(preset: String) =
+    /** Stores the active preset with the custom curve, so no reader sees one without the other. */
+    suspend fun storeCurve(presetId: String, customBands: List<Int>) =
         dataStore.edit { preferences ->
-            preferences[Keys.EQUALIZER_PRESET] = preset
+            preferences[Keys.EQUALIZER_PRESET] = presetId
+            preferences[Keys.EQUALIZER_CUSTOM_BANDS] = json.encodeToString(customBands.toTenBands())
         }
 
-    suspend fun setEqualizerCustomBands(bands: List<Int>) =
+    suspend fun setBassBoost(enabled: Boolean, strength: Int) =
         dataStore.edit { preferences ->
-            val normalized = when {
-                bands.size >= 10 -> bands.take(10)
-                bands.isEmpty() -> List(10) { 0 }
-                else -> bands + List(10 - bands.size) { 0 }
-            }
-            preferences[Keys.EQUALIZER_CUSTOM_BANDS] = json.encodeToString(normalized)
-        }
-
-    suspend fun setBassBoostStrength(strength: Int) =
-        dataStore.edit { preferences ->
+            preferences[Keys.BASS_BOOST_ENABLED] = enabled
             preferences[Keys.BASS_BOOST_STRENGTH] = strength.coerceIn(0, 1000)
         }
 
-    suspend fun setVirtualizerStrength(strength: Int) =
+    suspend fun setVirtualizer(enabled: Boolean, strength: Int) =
         dataStore.edit { preferences ->
+            preferences[Keys.VIRTUALIZER_ENABLED] = enabled
             preferences[Keys.VIRTUALIZER_STRENGTH] = strength.coerceIn(0, 1000)
         }
 
-    suspend fun setBassBoostEnabled(enabled: Boolean) =
-        dataStore.edit { preferences ->
-            preferences[Keys.BASS_BOOST_ENABLED] = enabled
-        }
-
-    suspend fun setVirtualizerEnabled(enabled: Boolean) =
-        dataStore.edit { preferences ->
-            preferences[Keys.VIRTUALIZER_ENABLED] = enabled
-        }
-
-    suspend fun setLoudnessEnhancerEnabled(enabled: Boolean) =
+    suspend fun setLoudness(enabled: Boolean, gainMb: Int) =
         dataStore.edit { preferences ->
             preferences[Keys.LOUDNESS_ENHANCER_ENABLED] = enabled
-        }
-
-    suspend fun setLoudnessEnhancerStrength(strength: Int) =
-        dataStore.edit { preferences ->
-            preferences[Keys.LOUDNESS_ENHANCER_STRENGTH] = strength.coerceIn(0, 1000)
-        }
-
-    suspend fun setBassBoostDismissed(dismissed: Boolean) =
-        dataStore.edit { preferences ->
-            preferences[Keys.BASS_BOOST_DISMISSED] = dismissed
-        }
-
-    suspend fun setVirtualizerDismissed(dismissed: Boolean) =
-        dataStore.edit { preferences ->
-            preferences[Keys.VIRTUALIZER_DISMISSED] = dismissed
-        }
-
-    suspend fun setLoudnessDismissed(dismissed: Boolean) =
-        dataStore.edit { preferences ->
-            preferences[Keys.LOUDNESS_DISMISSED] = dismissed
+            preferences[Keys.LOUDNESS_ENHANCER_STRENGTH] = gainMb.coerceIn(0, 1000)
         }
 
     suspend fun setPinnedPresets(presetNames: List<String>) =
@@ -428,14 +354,7 @@ class EqualizerPreferencesRepository @Inject constructor(
             if (preset.name !in pinned) {
                 preferences[Keys.PINNED_PRESETS] = json.encodeToString(pinned + preset.name)
             }
-            customDraft?.let { bands ->
-                val normalized = when {
-                    bands.size >= 10 -> bands.take(10)
-                    bands.isEmpty() -> List(10) { 0 }
-                    else -> bands + List(10 - bands.size) { 0 }
-                }
-                preferences[Keys.EQUALIZER_CUSTOM_BANDS] = json.encodeToString(normalized)
-            }
+            customDraft?.let { preferences[Keys.EQUALIZER_CUSTOM_BANDS] = json.encodeToString(it.toTenBands()) }
             preferences[Keys.EQUALIZER_PRESET] = preset.name
         }
     }

@@ -9,6 +9,7 @@ import com.pixel.player.data.model.Lyrics
 import com.pixel.player.R
 import com.pixel.player.presentation.utils.ScreenAwakeCoordinator
 import androidx.activity.compose.BackHandler
+import com.pixel.player.presentation.components.player.playPauseButtonColors
 import com.pixel.player.presentation.components.scoped.LyricsPredictiveBackHandler
 import com.pixel.player.presentation.share.LyricsShareSelectionBar
 import com.pixel.player.presentation.share.lyricsShareHighlight
@@ -232,6 +233,8 @@ internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
     val accent = colorScheme.primary
     val accentContent = colorScheme.onPrimary
 
+    val playPause = playPauseButtonColors(colorScheme, background = container)
+
     return LyricsSheetColors(
         container = container,
         content = content,
@@ -244,8 +247,8 @@ internal fun lyricsSheetColors(colorScheme: ColorScheme): LyricsSheetColors {
             preferred = accent,
             fallback = content
         ),
-        playPauseContainer = colorScheme.tertiaryFixedDim,
-        playPauseContent = colorScheme.onTertiaryFixed,
+        playPauseContainer = playPause.container,
+        playPauseContent = playPause.content,
         syncButtonContainer = colorScheme.secondaryFixedDim,
         syncButtonContent = colorScheme.onSecondaryFixed
     )

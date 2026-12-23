@@ -3,6 +3,7 @@ package com.pixel.player.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,10 +21,12 @@ import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Save
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
@@ -55,9 +58,10 @@ import com.pixel.player.presentation.components.subcomps.LibraryActionRow
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistUiState
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
-import com.pixel.player.ui.theme.RoundedSans
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+
+private val SaveButtonHeight = 56.dp
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,6 +110,7 @@ fun PlaylistBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         sheetGesturesEnabled = false,
+        // The sheet fills the screen and cannot be dragged, so a close button replaces the handle.
         dragHandle = null,
         contentWindowInsets = { BottomSheetDefaults.modalWindowInsets }
     ) {
@@ -118,20 +123,19 @@ fun PlaylistBottomSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 26.dp, end = 8.dp, top = 12.dp),
+                        .padding(start = 24.dp, end = 8.dp, top = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        if (songs.size > 1) {
+                    SheetTitle(
+                        text = if (songs.size > 1) {
                             stringResource(R.string.playlist_picker_add_songs_title, songs.size)
                         } else {
                             stringResource(R.string.playlist_picker_select_playlists)
                         },
                         modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.displaySmall,
-                        fontFamily = RoundedSans
+                        contentPadding = PaddingValues()
                     )
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Close, stringResource(R.string.cd_close))
                     }
                 }
@@ -160,9 +164,12 @@ fun PlaylistBottomSheet(
                         shape = CircleShape,
                         singleLine = true,
                         trailingIcon = {
-                            if (searchQuery.isNotEmpty()) IconButton(onClick = {
-                                searchQuery = ""
-                            }) { Icon(Icons.Filled.Clear, null) }
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { searchQuery = "" },
+                                    shapes = IconButtonDefaults.shapes()
+                                ) { Icon(Icons.Filled.Clear, null) }
+                            }
                         }
                     )
                     val layoutDescription = stringResource(
@@ -171,6 +178,7 @@ fun PlaylistBottomSheet(
                     )
                     FilledTonalIconButton(
                         onClick = { isGridView = !isGridView },
+                        shapes = IconButtonDefaults.shapes(),
                         modifier = Modifier.semantics { stateDescription = layoutDescription }
                     ) {
                         Icon(
@@ -195,7 +203,7 @@ fun PlaylistBottomSheet(
                     isFoldersTab = false,
                     currentFolder = null,
                     folderRootPath = "",
-                    folderRootLabel = "Internal Storage",
+                    folderRootLabel = stringResource(R.string.storage_internal),
                     onFolderClick = { },
                     onNavigateBack = { }
                 )
@@ -242,8 +250,8 @@ fun PlaylistBottomSheet(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .padding(bottom = 18.dp, end = 8.dp)
-                    .heightIn(min = 56.dp),
-                shape = CircleShape,
+                    .heightIn(min = SaveButtonHeight),
+                shapes = ButtonDefaults.shapesFor(SaveButtonHeight),
                 enabled = selection.canSave,
                 onClick = {
                     val selectedPlaylistIds = selection.selectedPlaylistIds.toList()

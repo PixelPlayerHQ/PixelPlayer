@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">%1$s totalt</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d filer kan ikke leses</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ALBUM</string>
     <string name="presentation_batch_g_album_sel_limit">Grense: %1$d album per valg.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Kø og avspilling følger valgrekkefølgen din.</string>
-    <string name="presentation_batch_g_album_sel_selected">valgt</string>
     <string name="presentation_batch_g_app_tagline">Musikkspiller</string>
     <string name="sidebar_edit_shortcuts">Rediger snarveier</string>
     <string name="sidebar_shortcuts_dialog_title">Snarveier i sidepanelet</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Endringslogg</string>
     <string name="presentation_batch_g_changelog_view_github">Vis på GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Basert på historikk</string>
-    <string name="presentation_batch_g_daily_mix_heading">DAILY MIX</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Daily Mix</string>
     <string name="presentation_batch_g_daily_mix_see_all">Se hele Daily Mix</string>
     <string name="presentation_batch_g_device_info_title">Enhetsinformasjon</string>
@@ -263,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Fest</string>
     <string name="presentation_batch_g_presets_cd_rename">Gi nytt navn</string>
     <string name="presentation_batch_g_presets_cd_unpin">Løsne</string>
-    <string name="presentation_batch_g_presets_empty">Ingen egendefinerte forhåndsinnstillinger ennå.</string>
     <string name="presentation_batch_g_presets_saved_title">Lagrede forhåndsinnstillinger</string>
     <string name="presentation_batch_g_recently_played_title">Nylig spilt</string>
     <string name="presentation_batch_g_selection_all">Alle</string>

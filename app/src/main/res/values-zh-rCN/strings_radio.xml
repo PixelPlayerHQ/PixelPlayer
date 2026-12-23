@@ -2,7 +2,6 @@
 <resources>
     <string name="radio_title">电台</string>
     <string name="radio_subtitle">来自世界各地的直播电台</string>
-    <string name="radio_back">返回</string>
     <string name="radio_live">直播</string>
     <string name="radio_now_playing">正在播放</string>
     <string name="radio_action_play">播放</string>

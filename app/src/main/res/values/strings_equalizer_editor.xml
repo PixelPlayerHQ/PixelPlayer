@@ -1,11 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="eq_editor_undo">Undo</string>
-    <string name="eq_editor_reset_curve">Reset curve</string>
     <string name="eq_editor_reset_band">Reset to 0 dB</string>
     <string name="eq_editor_compare">Hold to compare</string>
     <string name="eq_editor_comparing">Original</string>
     <string name="eq_editor_compare_state_original">Playing without effects</string>
     <string name="eq_editor_compare_state_adjusted">Playing with effects</string>
     <string name="eq_preset_name_taken">A preset with this name already exists</string>
+    <string name="eq_preset_flat">Flat</string>
+    <string name="eq_preset_treble_boost">Treble Boost</string>
+    <string name="eq_preset_vocal">Vocal</string>
+    <string name="eq_preset_custom">Custom</string>
+    <string name="eq_compare">Compare</string>
+    <string name="eq_state_edited">Edited</string>
+    <string name="eq_state_not_saved">Not saved</string>
+    <string name="eq_state_flat">Sound unchanged</string>
+    <string name="eq_state_playlist">From this playlist</string>
+    <string name="eq_all_bands">All bands</string>
+    <string name="eq_band_frequency_cd">%1$s hertz</string>
+    <string name="eq_band_gain_cd">%1$s decibels</string>
+    <string name="eq_advanced_active">On: %1$s</string>
+    <string name="eq_sound_effects">Sound effects</string>
+    <string name="eq_presets_built_in">Built-in</string>
 </resources>

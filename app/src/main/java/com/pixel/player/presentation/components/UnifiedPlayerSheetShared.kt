@@ -36,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -223,15 +222,19 @@ internal fun MiniPlayerContentInternal(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
+                        .size(MiniPlayerButtonSize)
+                        .pressMorphClip(
+                            interactionSource = previousInteraction,
+                            restCorner = MiniPlayerButtonSize / 2,
+                            pressedCorner = MiniPlayerButtonPressedCorner
+                        )
                         .background(LocalMaterialTheme.current.onPrimary)
                         .clickable(
                             interactionSource = previousInteraction,
                             indication = miniPlayerIndication,
                             enabled = controlsEnabled
                         ) {
-                            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
                             onPrevious()
                         },
                     contentAlignment = Alignment.Center
@@ -249,7 +252,9 @@ internal fun MiniPlayerContentInternal(
                 PlayPauseMorphButton(
                     isPlaying = isPlaying,
                     onClick = {
-                        hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        hapticFeedback.performHapticFeedback(
+                            if (isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn
+                        )
                         onPlayPause()
                     },
                     containerColor = LocalMaterialTheme.current.primary,
@@ -258,21 +263,28 @@ internal fun MiniPlayerContentInternal(
                     shapeStyle = playPauseShapeStyle,
                     enabled = controlsEnabled,
                     spinAllowed = isVisible,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(MiniPlayerButtonSize)
                 )
 
                 Spacer(modifier = Modifier.width(8.dp))
 
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
+                        .size(MiniPlayerButtonSize)
+                        .pressMorphClip(
+                            interactionSource = nextInteraction,
+                            restCorner = MiniPlayerButtonSize / 2,
+                            pressedCorner = MiniPlayerButtonPressedCorner
+                        )
                         .background(LocalMaterialTheme.current.onPrimary)
                         .clickable(
                             interactionSource = nextInteraction,
                             indication = miniPlayerIndication,
                             enabled = controlsEnabled
-                        ) { onNext() },
+                        ) {
+                            hapticFeedback.performHapticFeedback(HapticFeedbackType.VirtualKey)
+                            onNext()
+                        },
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -331,6 +343,8 @@ private fun DrawScope.drawArc(
     )
 }
 
+private val MiniPlayerButtonSize = 36.dp
+private val MiniPlayerButtonPressedCorner = 10.dp
 private val MiniPlayerProgressLineThickness = 3.dp
 private val MiniPlayerProgressLineInset = 14.dp
 private val MiniPlayerProgressLineBottomGap = 3.dp

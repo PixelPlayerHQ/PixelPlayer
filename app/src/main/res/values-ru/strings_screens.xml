@@ -42,7 +42,6 @@
     <string name="action_reset">Сброс</string>
     <string name="action_share">Поделиться</string>
     <string name="album_cover_for">Обложка %1$s</string>
-    <string name="album_detail_meta_line">%1$s · %2$s</string>
     <string name="audio_bookmarks_cd_add">Сохранить закладку</string>
     <string name="audio_bookmarks_selected_count">Выбрано: %1$d</string>
     <string name="audio_bookmarks_cd_selected">Выбрано</string>
@@ -100,7 +99,6 @@
     <string name="cd_search_history_icon">История</string>
     <string name="cd_search_icon">Поиск</string>
     <string name="cd_shuffle_play">Случайное воспроизведение</string>
-    <string name="cd_shuffle_play_album">Перемешать альбом</string>
     <string name="detail_hero_shuffle">Перемешать</string>
     <string name="detail_hero_play">Воспроизвести</string>
     <string name="detail_hero_pause">Пауза</string>

@@ -199,7 +199,6 @@
     <string name="presentation_batch_g_file_explorer_mode_all_subfolders">Všechny podsložky</string>
     <string name="presentation_batch_g_file_explorer_loading_all_subfolders">Vyhledávání všech složek s hudbou…</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Denní mix</string>
-    <string name="presentation_batch_g_daily_mix_heading">DENNÍ MIX</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Podle historie poslechu</string>
     <string name="presentation_batch_g_daily_mix_see_all">Zobrazit celý denní mix</string>
     <string name="presentation_batch_g_selection_one_song">vybraná skladba</string>
@@ -242,7 +241,6 @@
     <string name="presentation_batch_g_changelog_title">Přehled změn</string>
     <string name="presentation_batch_g_changelog_view_github">Zobrazit na GitHubu</string>
     <string name="presentation_batch_g_presets_saved_title">Uložené předvolby</string>
-    <string name="presentation_batch_g_presets_empty">Zatím nebyly uloženy žádné vlastní předvolby.</string>
     <string name="presentation_batch_g_presets_cd_unpin">Odepnout</string>
     <string name="presentation_batch_g_presets_cd_pin">Připnout</string>
     <string name="presentation_batch_g_presets_cd_rename">Přejmenovat</string>
@@ -312,8 +310,6 @@
     <string name="presentation_batch_g_beta_sheet_nightly_access">Pokud jsou k dispozici, najdete je mezi soubory vytvořenými v GitHub Actions tohoto repozitáře.</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_title">Hlášení problémů v nočních sestaveních</string>
     <string name="presentation_batch_g_beta_sheet_nightly_report_body">V hlášení vždy uveďte, že problém nastal v nočním sestavení, ne v oficiálním vydání. Pokud můžete, přidejte datum sestavení, název nebo číslo běhu v GitHub Actions nebo otisk změny (SHA). Ověřte také, jestli se problém projevuje v nejnovějším oficiálním vydání.</string>
-    <string name="presentation_batch_g_album_sel_count">ALB: %1$d</string>
-    <string name="presentation_batch_g_album_sel_selected">vybráno</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Přehrávání i zařazení do fronty se řídí pořadím výběru.</string>
     <string name="presentation_batch_g_album_sel_limit">Limit na výběr: %1$d</string>
     <string name="presentation_batch_g_app_tagline">Hudební přehrávač</string>

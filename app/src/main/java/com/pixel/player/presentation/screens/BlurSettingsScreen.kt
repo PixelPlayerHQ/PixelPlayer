@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -192,7 +191,11 @@ private fun BlurMasterSwitch(
     val appHapticsConfig = LocalAppHapticsConfig.current
     val colors = MaterialTheme.colorScheme
     val toggle: (Boolean) -> Unit = { value ->
-        performAppCompatHapticFeedback(view, appHapticsConfig, HapticFeedbackConstantsCompat.GESTURE_START)
+        performAppCompatHapticFeedback(
+            view,
+            appHapticsConfig,
+            if (value) HapticFeedbackConstantsCompat.TOGGLE_ON else HapticFeedbackConstantsCompat.TOGGLE_OFF
+        )
         onCheckedChange(value)
     }
     Row(
@@ -216,19 +219,13 @@ private fun BlurMasterSwitch(
             Text(
                 text = stringResource(R.string.blur_settings_use_blur_effects_subtitle),
                 style = MaterialTheme.typography.bodySmall,
-                color = colors.onPrimaryContainer.copy(alpha = 0.8f)
+                color = colors.onPrimaryContainer
             )
         }
         Switch(
             checked = checked,
             // The whole row toggles; the switch only shows the state.
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = colors.primary,
-                checkedTrackColor = colors.onPrimaryContainer.copy(alpha = 0.35f),
-                uncheckedThumbColor = colors.outline,
-                uncheckedTrackColor = colors.surfaceContainerHighest
-            )
+            onCheckedChange = null
         )
     }
 }

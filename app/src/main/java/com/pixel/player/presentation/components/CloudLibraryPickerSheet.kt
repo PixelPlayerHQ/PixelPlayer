@@ -1,10 +1,12 @@
 package com.pixel.player.presentation.components
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,8 +24,8 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -40,11 +42,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
-import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.SegmentedGroupCorner
+import com.pixel.player.ui.theme.SegmentedRowGap
 import kotlinx.collections.immutable.ImmutableList
 
 /**
@@ -83,63 +85,64 @@ fun CloudLibraryPickerSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
         ) {
-            Text(
+            SheetTitle(
                 text = stringResource(R.string.auth_select_libraries_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold
+                contentPadding = PaddingValues(bottom = 4.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.auth_select_libraries_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
-                fontFamily = RoundedSans,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.height(16.dp))
 
-            CloudLibrarySelectorChoice(
-                icon = Icons.Rounded.SelectAll,
-                title = stringResource(R.string.dash_libraries_all),
-                subtitle = stringResource(R.string.dash_libraries_all_subtitle),
-                checked = selectedIds.size == selectableIds.size,
-                enabled = true,
-                onClick = { selectedIds = selectableIds }
-            )
+            Box(modifier = Modifier.clip(RoundedCornerShape(SegmentedGroupCorner))) {
+                CloudLibrarySelectorChoice(
+                    icon = Icons.Rounded.SelectAll,
+                    title = stringResource(R.string.dash_libraries_all),
+                    subtitle = stringResource(R.string.dash_libraries_all_subtitle),
+                    checked = selectedIds.size == selectableIds.size,
+                    enabled = true,
+                    onClick = { selectedIds = selectableIds }
+                )
+            }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            items.forEach { item ->
-                if (item.selectable) {
-                    CloudLibrarySelectorChoice(
-                        icon = Icons.Rounded.LibraryMusic,
-                        title = item.name,
-                        subtitle = stringResource(R.string.dash_libraries_folder_subtitle),
-                        checked = item.id in selectedIds,
-                        enabled = true,
-                        onClick = {
-                            selectedIds = if (item.id in selectedIds) {
-                                selectedIds - item.id
-                            } else {
-                                selectedIds + item.id
+            Column(modifier = Modifier.clip(RoundedCornerShape(SegmentedGroupCorner))) {
+                items.forEach { item ->
+                    if (item.selectable) {
+                        CloudLibrarySelectorChoice(
+                            icon = Icons.Rounded.LibraryMusic,
+                            title = item.name,
+                            subtitle = stringResource(R.string.dash_libraries_folder_subtitle),
+                            checked = item.id in selectedIds,
+                            enabled = true,
+                            onClick = {
+                                selectedIds = if (item.id in selectedIds) {
+                                    selectedIds - item.id
+                                } else {
+                                    selectedIds + item.id
+                                }
                             }
-                        }
-                    )
-                } else {
-                    CloudLibrarySelectorChoice(
-                        icon = Icons.Rounded.Folder,
-                        title = item.name,
-                        subtitle = stringResource(R.string.dash_libraries_not_music),
-                        checked = false,
-                        enabled = false,
-                        onClick = {}
-                    )
+                        )
+                    } else {
+                        CloudLibrarySelectorChoice(
+                            icon = Icons.Rounded.Folder,
+                            title = item.name,
+                            subtitle = stringResource(R.string.dash_libraries_not_music),
+                            checked = false,
+                            enabled = false,
+                            onClick = {}
+                        )
+                    }
                 }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
             Button(
                 onClick = { onConfirm(selectedIds) },
+                shapes = ButtonDefaults.shapes(),
                 enabled = selectedIds.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -149,10 +152,7 @@ fun CloudLibraryPickerSheet(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.auth_select_libraries_confirm),
-                    fontFamily = RoundedSans
-                )
+                Text(stringResource(R.string.auth_select_libraries_confirm))
             }
         }
     }
@@ -172,25 +172,30 @@ fun CloudLibrarySelectorChoice(
     onClick: () -> Unit
 ) {
     val containerColor = when {
-        !enabled -> MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.6f)
-        checked -> MaterialTheme.colorScheme.primaryContainer
-        else -> MaterialTheme.colorScheme.surfaceContainer
+        !enabled -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f)
+        checked -> MaterialTheme.colorScheme.secondaryContainer
+        else -> MaterialTheme.colorScheme.surfaceContainerHigh
     }
     val contentColor = when {
         !enabled -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-        checked -> MaterialTheme.colorScheme.onPrimaryContainer
+        checked -> MaterialTheme.colorScheme.onSecondaryContainer
         else -> MaterialTheme.colorScheme.onSurface
     }
+    val interactionSource = remember { MutableInteractionSource() }
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .clip(RoundedCornerShape(18.dp))
-            .clickable(enabled = enabled, onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = containerColor,
-        tonalElevation = if (checked) 3.dp else 0.dp
+            // Half the gap on each side, so the rows of a plain column sit one gap apart.
+            .padding(vertical = SegmentedRowGap / 2)
+            .pressMorphClip(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabled,
+                onClick = onClick
+            ),
+        color = containerColor
     ) {
         Row(
             modifier = Modifier.padding(14.dp),
@@ -224,18 +229,19 @@ fun CloudLibrarySelectorChoice(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontFamily = RoundedSans,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = contentColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = RoundedSans,
-                    color = contentColor.copy(alpha = 0.72f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = when {
+                        !enabled -> contentColor
+                        checked -> MaterialTheme.colorScheme.onSecondaryContainer
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

@@ -10,11 +10,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudQueue
@@ -37,6 +38,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.R
@@ -47,6 +49,9 @@ import com.pixel.player.data.navidrome.NavidromeCoverUri
 import com.pixel.player.data.navidrome.NavidromeRepository
 import com.pixel.player.data.navidrome.model.NavidromeMusicFolder
 import com.pixel.player.data.navidrome.selectedNavidromeMusicFolderIds
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.navidrome.NavidromeServerSummary
 import com.pixel.player.presentation.navidrome.favorites.NavidromeFavoritesSyncSetting
@@ -117,37 +122,13 @@ fun NavidromeDashboardScreen(
         smoothnessAsPercentBR = 60, smoothnessAsPercentBL = 60
     )
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        stringResource(R.string.screen_subsonic_dashboard_title),
-                        fontFamily = RoundedSans,
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                ),
-                navigationIcon = {
-                    FilledTonalIconButton(
-                        onClick = onBack,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                    ) {
-                        Icon(
-                            Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.auth_cd_back)
-                        )
-                    }
-                },
-                actions = {}
-            )
-        }
-    ) { paddingValues ->
+    val lazyListState = rememberLazyListState()
+
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.screen_subsonic_dashboard_title),
+        onBackClick = onBack,
+        lazyListState = lazyListState
+    ) { topBarHeight ->
         DashboardContent(
             playlists = playlists,
             isSyncing = isSyncing,
@@ -182,7 +163,8 @@ fun NavidromeDashboardScreen(
             onOpenStreamingSettings = onOpenStreamingSettings,
             onLogout = { accountToRemove = account },
             cardShape = cardShape,
-            paddingValues = paddingValues
+            lazyListState = lazyListState,
+            topBarHeight = topBarHeight
         )
     }
 }
@@ -212,7 +194,8 @@ private fun DashboardContent(
     onOpenStreamingSettings: () -> Unit,
     onLogout: () -> Unit,
     cardShape: AbsoluteSmoothCornerShape,
-    paddingValues: PaddingValues
+    lazyListState: LazyListState,
+    topBarHeight: Dp
 ) {
     // Deleting removes the playlist from the server too, so it is confirmed first.
     var playlistPendingDelete by remember { mutableStateOf<NavidromePlaylistEntity?>(null) }
@@ -239,10 +222,13 @@ private fun DashboardContent(
 
     // One scrolling list, so the servers, settings and playlists all fit on small screens.
     LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(paddingValues),
-        contentPadding = PaddingValues(bottom = 16.dp)
+        state = lazyListState,
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(
+            top = topBarHeight + 8.dp,
+            bottom = MiniPlayerHeight +
+                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
+        )
     ) {
         item(key = "sync_message") {
         AnimatedVisibility(
@@ -409,7 +395,7 @@ private fun DashboardContent(
                 fontWeight = FontWeight.Bold
             )
             if (playlists.isEmpty()) {
-                TextButton(onClick = onSyncAll) {
+                TextButton(onClick = onSyncAll, shapes = ButtonDefaults.shapes()) {
                     Icon(
                         Icons.Rounded.Sync,
                         contentDescription = null,
@@ -592,6 +578,7 @@ private fun SubsonicMenuCard(
             ) {
                 FilledTonalButton(
                     onClick = onSyncAll,
+                    shapes = ButtonDefaults.shapes(),
                     enabled = !isSyncing,
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -619,6 +606,7 @@ private fun SubsonicMenuCard(
 
                 FilledTonalButton(
                     onClick = onLogout,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.weight(1f),
                     colors = ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -836,13 +824,10 @@ private fun LibrarySelectorSheet(
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
         ) {
-            Text(
+            SheetTitle(
                 text = stringResource(R.string.dash_libraries_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.Bold
+                contentPadding = PaddingValues(bottom = 4.dp)
             )
-            Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = stringResource(R.string.dash_libraries_sheet_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
@@ -1109,6 +1094,7 @@ private fun PlaylistCard(
 
             FilledTonalIconButton(
                 onClick = onSyncClick,
+                shapes = IconButtonDefaults.shapes(),
                 enabled = !isSyncing,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
@@ -1127,6 +1113,7 @@ private fun PlaylistCard(
 
                 FilledTonalIconButton(
                     onClick = onDeleteClick,
+                    shapes = IconButtonDefaults.shapes(),
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer

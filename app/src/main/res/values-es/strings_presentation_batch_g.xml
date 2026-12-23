@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">%1$s en total</string>
     <string name="device_capabilities_storage_unavailable_count">%1$d archivos no legibles</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">%1$d ÁLBUMES</string>
     <string name="presentation_batch_g_album_sel_limit">Límite: %1$d álbumes por selección.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">La cola y la reproducción respetan tu orden de selección.</string>
-    <string name="presentation_batch_g_album_sel_selected">seleccionados</string>
     <string name="presentation_batch_g_app_tagline">Reproductor de música</string>
     <string name="sidebar_edit_shortcuts">Editar accesos directos</string>
     <string name="sidebar_shortcuts_dialog_title">Accesos directos de la barra lateral</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">Registro de cambios</string>
     <string name="presentation_batch_g_changelog_view_github">Ver en GitHub</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">Basado en el historial</string>
-    <string name="presentation_batch_g_daily_mix_heading">MIX DIARIO</string>
     <string name="presentation_batch_g_daily_mix_queue_name">Mix Diario</string>
     <string name="presentation_batch_g_daily_mix_see_all">Ver todo el Mix Diario</string>
     <string name="presentation_batch_g_device_info_title">Información del dispositivo</string>
@@ -263,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">Fijar</string>
     <string name="presentation_batch_g_presets_cd_rename">Renombrar</string>
     <string name="presentation_batch_g_presets_cd_unpin">Desfijar</string>
-    <string name="presentation_batch_g_presets_empty">Aún no hay preajustes personalizados guardados.</string>
     <string name="presentation_batch_g_presets_saved_title">Preajustes guardados</string>
     <string name="presentation_batch_g_recently_played_title">Reproducido recientemente</string>
     <string name="presentation_batch_g_selection_all">Todos</string>

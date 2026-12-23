@@ -1,4 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="equalizer_flat_hint">플랫 — 밴드를 조정하거나 프리셋을 선택할 때까지는 소리가 그대로 유지됩니다.</string>
 </resources>

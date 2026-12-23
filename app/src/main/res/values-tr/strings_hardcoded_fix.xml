@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="audio_bookmarks_empty_title">Henüz yer imi eklenmiş ses yok</string>
+    <string name="audio_bookmarks_empty_subtitle">Kayıtlı anlar burada parçaya göre gruplanmış olarak görünecek.</string>
+    <string name="audio_bookmarks_no_results_title">Yer imi klasörü bulunamadı</string>
+    <string name="audio_bookmarks_no_results_subtitle">Şarkı, sanatçı, albüm, zaman veya yer imi adıyla aramayı deneyin.</string>
+    <string name="audio_bookmarks_folder_empty_title">Bu klasörde an yok</string>
+    <string name="audio_bookmarks_folder_empty_subtitle">Bu parçanın yer imleri silinmiş olabilir.</string>
+    <string name="audio_bookmarks_file_not_found">Ses dosyası bulunamadı</string>
+    <string name="audio_bookmarks_cue_copied">Konum kopyalandı</string>
+    <string name="audio_bookmarks_copy_cue">Konumu kopyala</string>
+    <string name="audio_bookmarks_cue_at">Konum %1$s</string>
+    <string name="audio_bookmarks_saved_moments">Kayıtlı anlar</string>
+    <string name="audio_bookmarks_sort_most_moments">En çok an</string>
+    <string name="audio_bookmarks_sort_recent">En yeni</string>
+    <string name="audio_bookmarks_sort_title">A-Z</string>
+    <string name="audio_bookmarks_search_placeholder">Yer imlerinde ara</string>
+    <string name="audio_bookmarks_cd_open_actions">Yer imi işlemlerini aç</string>
+    <string name="audio_bookmarks_cd_close_actions">Yer imi işlemlerini kapat</string>
+    <string name="audio_bookmarks_cd_delete">Yer imini sil</string>
+    <string name="audio_bookmarks_rename_title">Yer imini yeniden adlandır</string>
+    <string name="audio_bookmarks_rename_body">Bu kayıtlı konumun adını güncelleyin.</string>
+    <plurals name="audio_bookmarks_moment_count">
+        <item quantity="one">%1$d an</item>
+        <item quantity="other">%1$d an</item>
+    </plurals>
+
+    <string name="streaming_provider_navidrome_subtitle">Navidrome, gonic, LMS ve diğerlerine bağlanın</string>
+
+    <string name="about_role_foss_maintainer">FOSS bakımcısı</string>
+    <string name="about_role_original_maintainer">Yazar / FOSS olmayan sürümün bakımcısı</string>
+    <string name="about_maintainer_foss_detail">PixelPlayer\'ın bakımını yapıyor. GitHub ve Telegram: @lostf1sh.</string>
+    <string name="about_maintainer_original_detail">Orijinal Google Play / FOSS olmayan PixelPlayer sürümünün yazarı ve bakımcısı.</string>
+    <string name="about_badge_original_app">Orijinal uygulama</string>
+
+    <string name="storage_internal">Dahili depolama</string>
+    <string name="storage_usb">USB depolama</string>
+    <string name="storage_usb_numbered">USB depolama %1$d</string>
+    <string name="file_explorer_preparing">Klasörler hazırlanıyor…</string>
+    <string name="file_explorer_loading">Klasörler yükleniyor…</string>
+    <string name="file_explorer_preparing_hint">PixelPlayer mevcut alt klasörleri tararken bu işlem biraz sürebilir.</string>
+    <string name="file_explorer_song_count_over_99">99+ Şarkı</string>
+
+    <string name="lyrics_import_success">Şarkı sözleri içe aktarıldı</string>
+
+    <string name="metadata_error_file_not_found">Şarkı dosyası bulunamadı. Taşınmış veya silinmiş olabilir.</string>
+    <string name="metadata_error_no_write_permission">Bu dosya düzenlenemiyor. Ek izin vermeniz gerekebilir veya dosya salt okunur bir depolama alanındadır.</string>
+    <string name="metadata_error_invalid_input">Girilen değer geçersiz.</string>
+    <string name="metadata_error_unsupported_format">Bu dosya biçiminin düzenlenmesi desteklenmiyor.</string>
+    <string name="metadata_error_write_failed">Meta veriler dosyaya yazılamadı. Dosya bozuk olabilir.</string>
+    <string name="metadata_error_timeout">İşlem çok uzun sürdü ve iptal edildi.</string>
+    <string name="metadata_error_file_corrupted">Dosya bozuk veya desteklenmeyen bir biçimde görünüyor.</string>
+    <string name="metadata_error_io">Dosyaya erişilirken bir hata oluştu. Lütfen tekrar deneyin.</string>
+    <string name="metadata_error_unknown">Meta veriler düzenlenirken bilinmeyen bir hata oluştu.</string>
+    <string name="metadata_error_unsupported_source">Bu şarkı kaynağı meta veri düzenlemeyi desteklemiyor.</string>
+
+    <string name="accounts_listenbrainz_search_subtitle">Dinlemelerinizi ListenBrainz\'e gönderin</string>
+    <string name="search_queue_name">Arama: %1$s</string>
+    <string name="search_queue_name_unnamed">Arama sonuçları</string>
+</resources>

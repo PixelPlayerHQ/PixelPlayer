@@ -4,8 +4,5 @@
     <string name="playlist_eq_hint">Brukes i stedet for equalizer-innstillingene dine mens denne spillelisten spilles av.</string>
     <string name="playlist_eq_none">Ingen</string>
     <string name="eq_playlist_preset_active">Forhåndsinnstilling for spilleliste: %1$s</string>
-    <string name="eq_playlist_preset_explanation">Denne forhåndsinnstillingen brukes i stedet for equalizeren din mens spillelisten spilles av. Hvis du endrer equalizeren her, byttes det tilbake til dine egne innstillinger.</string>
-    <string name="eq_playlist_preset_suspended_explanation">Dine egne innstillinger er i bruk. Spillelisten beholder forhåndsinnstillingen sin til neste gang.</string>
     <string name="eq_playlist_preset_use_personal">Bruk mine innstillinger</string>
-    <string name="eq_playlist_preset_resume">Bruk forhåndsinnstilling for spilleliste</string>
 </resources>

@@ -65,10 +65,8 @@
     <string name="device_capabilities_storage_total">총 %1$s</string>
     <string name="device_capabilities_storage_unavailable_count">읽을 수 없는 파일 %1$d개</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_album_sel_count">앨범 %1$d개</string>
     <string name="presentation_batch_g_album_sel_limit">제한: 선택당 앨범 최대 %1$d개.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">대기열 추가 및 재생은 선택한 순서를 따릅니다.</string>
-    <string name="presentation_batch_g_album_sel_selected">선택됨</string>
     <string name="presentation_batch_g_app_tagline">뮤직 플레이어</string>
     <string name="sidebar_edit_shortcuts">바로가기 편집</string>
     <string name="sidebar_shortcuts_dialog_title">사이드바 바로가기</string>
@@ -207,7 +205,6 @@
     <string name="presentation_batch_g_changelog_title">변경 로그</string>
     <string name="presentation_batch_g_changelog_view_github">GitHub에서 보기</string>
     <string name="presentation_batch_g_daily_mix_based_on_history">재생 기록 기반</string>
-    <string name="presentation_batch_g_daily_mix_heading">데일리 믹스</string>
     <string name="presentation_batch_g_daily_mix_queue_name">데일리 믹스</string>
     <string name="presentation_batch_g_daily_mix_see_all">데일리 믹스 전체 확인</string>
     <string name="presentation_batch_g_device_info_title">기기 정보</string>
@@ -263,7 +260,6 @@
     <string name="presentation_batch_g_presets_cd_pin">고정</string>
     <string name="presentation_batch_g_presets_cd_rename">이름 변경</string>
     <string name="presentation_batch_g_presets_cd_unpin">고정 해제</string>
-    <string name="presentation_batch_g_presets_empty">저장된 사용자 지정 프리셋이 없습니다.</string>
     <string name="presentation_batch_g_presets_saved_title">저장된 프리셋</string>
     <string name="presentation_batch_g_recently_played_title">최근 재생한 곡</string>
     <string name="presentation_batch_g_selection_all">전체</string>

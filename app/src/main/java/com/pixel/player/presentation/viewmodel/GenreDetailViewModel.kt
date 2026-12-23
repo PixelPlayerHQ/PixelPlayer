@@ -111,7 +111,8 @@ class GenreDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(GenreDetailUiState())
     val uiState: StateFlow<GenreDetailUiState> = _uiState.asStateFlow()
 
-    private var artistMap: Map<String, String?> = emptyMap()
+    /** Artist images by [artistKey]; artists without an image are left out. */
+    private var artistImages: Map<String, String> = emptyMap()
 
     init {
         savedStateHandle.get<String>("genreId")?.let { genreId ->
@@ -149,10 +150,12 @@ class GenreDetailViewModel @Inject constructor(
 
                     val songs = musicRepository.getMusicByGenre(genre.name).first()
                     val artists = musicRepository.getArtists().first()
-                    artistMap = artists.associate { it.name.trim().lowercase() to it.imageUrl }
+                    artistImages = buildMap {
+                        artists.forEach { artist -> artist.effectiveImageUrl?.let { put(artistKey(artist.name), it) } }
+                    }
 
                     val sections = buildDisplaySections(songs, SortOption.ARTIST)
-                    val flattened = flattenSections(sections, artistMap)
+                    val flattened = flattenSections(sections)
                     val sorted = songs.sortedBy { it.artist }
                     
                     ProcessingResult(genre, songs, sorted, sections, flattened)
@@ -225,7 +228,7 @@ class GenreDetailViewModel @Inject constructor(
             _uiState.update { it.copy(isLoadingSongs = true) }
             val (updatedSections, updatedFlattened, updatedSorted) = withContext(dispatchers.default) {
                 val sections = buildDisplaySections(currentState.songs, newSort)
-                val flattened = flattenSections(sections, artistMap)
+                val flattened = flattenSections(sections)
                 val sorted = when (newSort) {
                     SortOption.ARTIST -> currentState.songs.sortedBy { it.artist }
                     SortOption.ALBUM -> currentState.songs.sortedBy { it.album }
@@ -245,7 +248,16 @@ class GenreDetailViewModel @Inject constructor(
         }
     }
 
-    private fun flattenSections(sections: List<SectionData>, artistMap: Map<String, String?> = emptyMap()): List<GenreDetailListItem> {
+    private fun artistKey(name: String): String = name.trim().lowercase()
+
+    /** The image of the section's artist or, for a credit such as "A, B", of its first artist that has one. */
+    private fun artistImageFor(section: SectionData.ArtistSection): String? =
+        artistImages[artistKey(section.artistName)]
+            ?: section.albums.first().songs.first().artists
+                .sortedByDescending { it.isPrimary }
+                .firstNotNullOfOrNull { artistImages[artistKey(it.name)] }
+
+    private fun flattenSections(sections: List<SectionData>): List<GenreDetailListItem> {
         val items = mutableListOf<GenreDetailListItem>()
         sections.forEach { section ->
             when (section) {
@@ -253,7 +265,7 @@ class GenreDetailViewModel @Inject constructor(
                     items.add(GenreDetailListItem.ArtistHeader(
                         key = "header_${section.id}", 
                         artistName = section.artistName,
-                        artistImageUrl = artistMap[section.artistName.trim().lowercase()]
+                        artistImageUrl = artistImageFor(section)
                     ))
                     section.albums.forEachIndexed { albumIndex, album ->
                         if (albumIndex > 0) {

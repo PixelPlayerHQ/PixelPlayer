@@ -172,6 +172,7 @@ import com.pixel.player.ui.theme.ExpTitleTypography
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.AppLocaleManager
 import com.pixel.player.utils.StorageInfo
+import com.pixel.player.utils.asString
 import com.pixel.player.utils.isIgnoringBatteryOptimizations
 import com.pixel.player.utils.openBatteryOptimizationSettings
 import kotlinx.collections.immutable.ImmutableList
@@ -1103,12 +1104,12 @@ fun BackupRestorePage(
 
                     if (progress != null) {
                         Text(
-                            text = progress.title,
+                            text = progress.title.asString(),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = progress.detail,
+                            text = progress.detail.asString(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -2073,7 +2074,9 @@ private fun SetupRestoreDialog(
     val context = LocalContext.current
     val dateText = remember(plan.manifest.createdAt) {
         val formatter = SetupRestoreDateFormatters.computeIfAbsent(Locale.getDefault()) {
-            java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", it)
+            java.time.format.DateTimeFormatter
+            .ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
+            .withLocale(it)
         }
         java.time.Instant.ofEpochMilli(plan.manifest.createdAt)
             .atZone(java.time.ZoneId.systemDefault())
@@ -2196,12 +2199,12 @@ private fun SetupRestoreDialog(
                             if (progress != null) {
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = progress.title,
+                                    text = progress.title.asString(),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 Text(
-                                    text = progress.detail,
+                                    text = progress.detail.asString(),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -2315,12 +2318,12 @@ private fun SetupRestoreSectionRow(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = section.label,
+                    text = stringResource(section.labelRes),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = section.description,
+                    text = stringResource(section.descriptionRes),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

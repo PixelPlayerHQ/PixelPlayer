@@ -7,6 +7,8 @@ import androidx.work.WorkManager
 import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
 import com.pixel.player.data.worker.JellyfinSyncWorker
+import com.pixel.player.presentation.jellyfin.jellyfinErrorText
+import com.pixel.player.utils.UserText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -30,7 +32,7 @@ sealed interface JellyfinLoginState {
     ) : JellyfinLoginState
 
     data class Success(val username: String) : JellyfinLoginState
-    data class Error(val message: String) : JellyfinLoginState
+    data class Error(val message: UserText) : JellyfinLoginState
 }
 
 @HiltViewModel
@@ -52,7 +54,7 @@ class JellyfinLoginViewModel @Inject constructor(
 
             _state.value = result.fold(
                 onSuccess = { loggedInUser -> stateAfterLogin(loggedInUser) },
-                onFailure = { JellyfinLoginState.Error(it.message ?: "Login failed") }
+                onFailure = { JellyfinLoginState.Error(jellyfinErrorText(it, signingIn = true)) }
             )
         }
     }

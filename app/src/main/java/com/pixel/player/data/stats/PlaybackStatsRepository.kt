@@ -1549,10 +1549,10 @@ class PlaybackStatsRepository private constructor(
     }
 }
 
-enum class StatsTimeRange(val displayName: String) {
-    DAY("Today"),
-    WEEK("Week to Date"),
-    MONTH("Month to Date"),
-    YEAR("Year to Date"),
-    ALL("All Time")
+enum class StatsTimeRange {
+    DAY,
+    WEEK,
+    MONTH,
+    YEAR,
+    ALL
 }

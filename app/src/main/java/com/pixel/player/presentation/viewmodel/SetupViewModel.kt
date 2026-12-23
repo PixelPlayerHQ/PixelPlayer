@@ -23,6 +23,7 @@ import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.worker.SyncManager
+import com.pixel.player.utils.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -351,7 +352,7 @@ class SetupViewModel @Inject constructor(
                     SetupEvent.Message(
                         context.getString(
                             R.string.backup_invalid_format,
-                            error.localizedMessage ?: context.getString(R.string.error_unknown),
+                            error.userText(fallback = R.string.error_unknown).resolve(context),
                         )
                     )
                 )
@@ -403,8 +404,8 @@ class SetupViewModel @Inject constructor(
                         operation = BackupOperationType.IMPORT,
                         step = 0,
                         totalSteps = 1,
-                        title = context.getString(R.string.backup_progress_preparing_restore),
-                        detail = context.getString(R.string.backup_progress_starting_task),
+                        title = userText(R.string.backup_progress_preparing_restore),
+                        detail = userText(R.string.backup_progress_starting_task),
                     )
                 )
             }
@@ -430,14 +431,14 @@ class SetupViewModel @Inject constructor(
                             SetupEvent.Message(
                                 context.getString(
                                     R.string.restore_could_not_complete,
-                                    result.failed.values.joinToString(),
+                                    result.failed.values.joinToString { it.resolve(context) },
                                 ),
                             )
                         )
                     }
                 }
                 is RestoreResult.TotalFailure -> {
-                    _events.send(SetupEvent.Message(context.getString(R.string.restore_failed_format, result.error)))
+                    _events.send(SetupEvent.Message(context.getString(R.string.restore_failed_format, result.error.resolve(context))))
                 }
             }
 

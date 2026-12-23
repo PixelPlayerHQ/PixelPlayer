@@ -15,6 +15,7 @@ import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.data.stream.ServerUrlException
 import com.pixel.player.data.worker.NavidromeSyncWorker
 import com.pixel.player.di.AppScope
 import dagger.Lazy
@@ -187,7 +188,7 @@ class NavidromeAccounts internal constructor(
      */
     suspend fun probeServer(serverUrl: String): Result<ServerCapabilities> {
         val validationError = NavidromeCredentials(serverUrl, "", "").connectionValidationError()
-        if (validationError != null) return Result.failure(NavidromeServerUrlException(validationError))
+        if (validationError != null) return Result.failure(ServerUrlException(validationError))
         return apiFactory.create().probeServer(serverUrl)
     }
 
@@ -205,7 +206,7 @@ class NavidromeAccounts internal constructor(
 
             val validationError = credentials.connectionValidationError()
             if (validationError != null) {
-                return@withContext Result.failure(NavidromeServerUrlException(validationError))
+                return@withContext Result.failure(ServerUrlException(validationError))
             }
             val probed = request.probedCapabilities
             api.setCredentials(credentials, request.authMethod, probed)

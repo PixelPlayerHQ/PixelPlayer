@@ -86,7 +86,9 @@ private val BackupDialogDateFormatters =
 
 private fun formatBackupTimestamp(epochMs: Long): String {
     val formatter = BackupDialogDateFormatters.computeIfAbsent(Locale.getDefault()) {
-        java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", it)
+        java.time.format.DateTimeFormatter
+            .ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
+            .withLocale(it)
     }
     return java.time.Instant.ofEpochMilli(epochMs)
         .atZone(java.time.ZoneId.systemDefault())
@@ -537,7 +539,7 @@ private fun BackupSectionSelectableCardShared(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = section.label,
+                        text = stringResource(section.labelRes),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = RoundedSans
                         ),
@@ -545,7 +547,7 @@ private fun BackupSectionSelectableCardShared(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = section.description,
+                        text = stringResource(section.descriptionRes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

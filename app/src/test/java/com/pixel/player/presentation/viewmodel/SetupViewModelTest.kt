@@ -20,6 +20,8 @@ import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.utils.UserTextException
+import com.pixel.player.utils.userText
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -145,8 +147,10 @@ class SetupViewModelTest {
 
     @Test
     fun `failed validation closes the password prompt and reports an invalid backup`() = runTest {
-        coEvery { backups.inspectBackup(uri, "correct") } returns Result.failure(IllegalArgumentException("bad manifest"))
-        every { context.getString(R.string.backup_invalid_format, "bad manifest") } returns "Invalid backup"
+        coEvery { backups.inspectBackup(uri, "correct") } returns
+            Result.failure(UserTextException(userText(R.string.backup_error_damaged), "bad manifest"))
+        every { context.getString(R.string.backup_error_damaged) } returns "The file is damaged."
+        every { context.getString(R.string.backup_invalid_format, "The file is damaged.") } returns "Invalid backup"
 
         viewModel.events.test {
             viewModel.inspectBackupFile(uri, "correct")

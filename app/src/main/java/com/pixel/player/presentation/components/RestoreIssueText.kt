@@ -7,9 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import com.pixel.player.R
 import com.pixel.player.data.backup.model.RestoreIssue
+import com.pixel.player.utils.asString
 
 /** One restore notice: the module and how many of its entries are affected, then the problem. */
 @Composable
@@ -21,13 +23,13 @@ internal fun RestoreIssueText(
     Column(modifier = modifier) {
         issue.section?.let { section ->
             val label = if (issue.entryCount > 0) {
-                section.label + " • " + pluralStringResource(
+                stringResource(section.labelRes) + " • " + pluralStringResource(
                     R.plurals.backup_issue_entries,
                     issue.entryCount,
                     issue.entryCount
                 )
             } else {
-                section.label
+                stringResource(section.labelRes)
             }
             Text(
                 text = label,
@@ -37,7 +39,7 @@ internal fun RestoreIssueText(
             )
         }
         Text(
-            text = issue.message,
+            text = issue.message.asString(),
             style = MaterialTheme.typography.bodySmall,
             color = color
         )

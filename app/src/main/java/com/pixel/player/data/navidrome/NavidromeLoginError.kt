@@ -4,15 +4,14 @@ import com.pixel.player.data.network.navidrome.HttpStatusException
 import com.pixel.player.data.network.navidrome.SubsonicErrorCode
 import com.pixel.player.data.network.navidrome.SubsonicException
 import com.pixel.player.data.network.navidrome.SubsonicInvalidResponseException
+import com.pixel.player.data.stream.ServerUrlError
+import com.pixel.player.data.stream.ServerUrlException
 import org.json.JSONException
 import java.io.InterruptedIOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.UnknownHostException
 import javax.net.ssl.SSLException
-
-/** The server URL was rejected before any request was made. */
-class NavidromeServerUrlException(message: String) : IllegalArgumentException(message)
 
 /** Why a sign-in or server probe failed, in terms the login screen can explain. */
 sealed interface NavidromeLoginError {
@@ -53,7 +52,7 @@ sealed interface NavidromeLoginError {
     data object SecureConnectionFailed : NavidromeLoginError
 
     /** The URL itself is invalid or not allowed (e.g. plain HTTP to a remote host). */
-    data class InvalidServerUrl(val message: String) : NavidromeLoginError
+    data class InvalidServerUrl(val error: ServerUrlError) : NavidromeLoginError
 
     /** Any other Subsonic error, with the server's message. */
     data class ServerMessage(val code: Int, val message: String) : NavidromeLoginError
@@ -66,7 +65,7 @@ sealed interface NavidromeLoginError {
 
     companion object {
         fun from(error: Throwable): NavidromeLoginError = when (error) {
-            is NavidromeServerUrlException -> InvalidServerUrl(error.message.orEmpty())
+            is ServerUrlException -> InvalidServerUrl(error.error)
             is SubsonicException -> fromSubsonicCode(error)
             is HttpStatusException -> when (error.status) {
                 401, 403, 407 -> NotAuthorized
@@ -79,7 +78,7 @@ sealed interface NavidromeLoginError {
             is UnknownHostException, is ConnectException, is NoRouteToHostException,
             is InterruptedIOException -> Unreachable
             // okhttp3.HttpUrl rejects malformed URLs with IllegalArgumentException.
-            is IllegalArgumentException -> InvalidServerUrl(error.message.orEmpty())
+            is IllegalArgumentException -> InvalidServerUrl(ServerUrlError.INVALID)
             else -> Unknown(error.message)
         }
 

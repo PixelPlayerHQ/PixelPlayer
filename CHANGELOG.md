@@ -80,6 +80,7 @@ This changelog follows the PixelPlayerOSS codebase into PixelPlayer.
 - The Playlists tab creates and imports playlists from its + menu; settings screens are width-limited on wide screens; the output chip reads "This tablet" or "This device" off phones.
 
 ### Fixed
+- Texts that stayed in English in every language are translated: backup sections, progress and problems, Jellyfin sign-in and sync, Accounts, Recently Played ranges, lyrics import and song sharing. Backup dates follow your language's format, and messages explain what to do instead of quoting technical errors.
 - The player and its lyrics stay dark in the dark and AMOLED themes when your system colors are grayscale, instead of turning light gray.
 - Genre pages show the artist image you picked, and songs by several artists show the first artist's image that is available.
 - Daily Mix and Your Mix leave out songs in excluded folders as soon as you exclude them, instead of keeping them until a library scan finishes.

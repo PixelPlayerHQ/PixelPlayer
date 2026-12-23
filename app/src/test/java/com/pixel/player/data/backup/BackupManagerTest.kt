@@ -20,6 +20,8 @@ import com.pixel.player.data.backup.module.BackupModuleHandler
 import com.pixel.player.data.backup.restore.RestoreExecutor
 import com.pixel.player.data.backup.restore.RestorePlanner
 import com.pixel.player.data.backup.validation.ValidationPipeline
+import com.pixel.player.utils.UserTextException
+import com.pixel.player.utils.userText
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
@@ -98,8 +100,12 @@ class BackupManagerTest {
 
         assertEquals(
             listOf(
-                RestoreIssue("File extension is not .pxpl."),
-                RestoreIssue("Missing songId", BackupSection.ENGAGEMENT_STATS, entryCount = 1)
+                RestoreIssue(userText(R.string.backup_warning_extension)),
+                RestoreIssue(
+                    userText(R.string.backup_warning_invalid_entries),
+                    BackupSection.ENGAGEMENT_STATS,
+                    entryCount = 1
+                )
             ),
             result.warnings
         )
@@ -112,12 +118,6 @@ class BackupManagerTest {
         every { validationPipeline.validateFile(backupUri) } returns BackupValidationResult.Valid
         coEvery { restorePlanner.buildRestorePlan(backupUri) } returns Result.success(plan)
         every { validationPipeline.validateManifest(plan.manifest) } returns BackupValidationResult.Valid
-        every {
-            context.getString(R.string.backup_warning_payload_too_large, any())
-        } answers {
-            val sizeMb = secondArg<Array<Any>>().first()
-            "Payload is ${sizeMb}MB, so preview validation was skipped to avoid running out of memory."
-        }
         coEvery {
             backupReader.readModulePayload(backupUri, BackupSection.FAVORITES.key)
         } returns Result.failure(IllegalArgumentException("Module 'favorites' not found in backup"))
@@ -125,10 +125,10 @@ class BackupManagerTest {
         val result = manager.inspectBackup(backupUri)
 
         assertTrue(result.isFailure)
-        assertEquals(
-            "Module 'favorites' not found in backup",
-            result.exceptionOrNull()?.message
-        )
+        val error = result.exceptionOrNull() as UserTextException
+        assertEquals(userText(R.string.backup_error_damaged), error.text)
+        // The technical reason stays available for logs.
+        assertEquals("Module 'favorites' not found in backup", error.message)
     }
 
     @Test
@@ -142,19 +142,13 @@ class BackupManagerTest {
         every { validationPipeline.validateFile(backupUri) } returns BackupValidationResult.Valid
         coEvery { restorePlanner.buildRestorePlan(backupUri) } returns Result.success(plan)
         every { validationPipeline.validateManifest(plan.manifest) } returns BackupValidationResult.Valid
-        every {
-            context.getString(R.string.backup_warning_payload_too_large, any())
-        } answers {
-            val sizeMb = secondArg<Array<Any>>().first()
-            "Payload is ${sizeMb}MB, so preview validation was skipped to avoid running out of memory."
-        }
 
         val result = manager.inspectBackup(backupUri).getOrThrow()
 
         assertTrue(
             result.warnings.any {
                 it.section == BackupSection.PLAYBACK_HISTORY &&
-                    it.message.contains("preview validation was skipped", ignoreCase = true)
+                    it.message.id == R.string.backup_warning_payload_too_large
             }
         )
     }

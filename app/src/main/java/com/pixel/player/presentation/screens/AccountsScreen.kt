@@ -101,6 +101,7 @@ import com.pixel.player.presentation.viewmodel.ExternalServiceAccount
 import com.pixel.player.presentation.viewmodel.ListenBrainzConnectState
 import com.pixel.player.presentation.viewmodel.ListenBrainzStatsUiState
 import com.pixel.player.presentation.viewmodel.ListenBrainzUiModel
+import com.pixel.player.utils.asString
 import java.text.NumberFormat
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
@@ -383,7 +384,7 @@ private fun ConnectedAccountCard(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = account.accountLabel,
+            text = account.accountLabel ?: stringResource(R.string.accounts_connected),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 2,
@@ -421,7 +422,7 @@ private fun ConnectedAccountCard(
                     )
                     Spacer(modifier = Modifier.size(8.dp))
                     Text(
-                        text = account.syncedContentLabel,
+                        text = account.syncedContentLabel.asString(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )

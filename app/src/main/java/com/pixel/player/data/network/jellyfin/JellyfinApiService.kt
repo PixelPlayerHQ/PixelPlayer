@@ -10,6 +10,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 import timber.log.Timber
 import java.util.concurrent.TimeUnit
@@ -96,7 +97,7 @@ class JellyfinApiService @Inject constructor(
 
                 okHttpClient.newCall(request).execute().use { response ->
                     if (!response.isSuccessful) {
-                        return@withContext Result.failure(Exception("HTTP ${response.code}: ${response.message}"))
+                        return@withContext Result.failure(JellyfinHttpException(response.code, response.message))
                     }
 
                     val responseBody = response.body.string()
@@ -105,7 +106,7 @@ class JellyfinApiService @Inject constructor(
                     val userId = json.optJSONObject("User")?.optString("Id", "") ?: ""
 
                     if (accessToken.isBlank() || userId.isBlank()) {
-                        return@withContext Result.failure(Exception("Invalid authentication response"))
+                        return@withContext Result.failure(JSONException("Invalid authentication response"))
                     }
 
                     Timber.d("$TAG: Authentication successful for user $username")

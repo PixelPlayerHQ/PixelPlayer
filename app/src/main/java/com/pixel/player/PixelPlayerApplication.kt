@@ -15,6 +15,7 @@ import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
+import com.pixel.player.R
 import com.pixel.player.data.diagnostics.AdvancedPerformanceDiagnosticsController
 import com.pixel.player.data.media.SongMetadataEditor
 import com.pixel.player.data.preferences.UserPreferencesRepository
@@ -146,7 +147,7 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 NOTIFICATION_CHANNEL_ID,
-                "PixelPlayer Music Playback",
+                getString(R.string.notification_channel_playback),
                 NotificationManager.IMPORTANCE_LOW
             )
             val notificationManager = getSystemService(NotificationManager::class.java)

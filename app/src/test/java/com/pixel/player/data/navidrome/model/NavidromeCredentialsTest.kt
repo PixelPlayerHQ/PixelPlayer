@@ -1,5 +1,6 @@
 package com.pixel.player.data.navidrome.model
 
+import com.pixel.player.data.stream.ServerUrlError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -59,7 +60,7 @@ class NavidromeCredentialsTest {
         )
 
         assertEquals(
-            "Use https:// for remote Navidrome/Subsonic servers. HTTP is only allowed for local network addresses.",
+            ServerUrlError.HTTPS_REQUIRED,
             credentials.connectionValidationError()
         )
     }
@@ -73,7 +74,7 @@ class NavidromeCredentialsTest {
         )
 
         assertEquals(
-            "Server URL must not include embedded credentials.",
+            ServerUrlError.CONTAINS_CREDENTIALS,
             credentials.connectionValidationError()
         )
     }
@@ -135,7 +136,7 @@ class NavidromeCredentialsTest {
         val credentials = NavidromeCredentials("user:secret@music.example.com", "user", "pass")
 
         assertEquals(
-            "Server URL must not include embedded credentials.",
+            ServerUrlError.CONTAINS_CREDENTIALS,
             credentials.connectionValidationError()
         )
     }
@@ -143,7 +144,7 @@ class NavidromeCredentialsTest {
     @Test
     fun `blank server url is rejected as invalid`() {
         assertEquals(
-            "Enter a valid server URL.",
+            ServerUrlError.INVALID,
             NavidromeCredentials("  ", "user", "pass").connectionValidationError()
         )
     }

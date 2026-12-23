@@ -10,6 +10,8 @@ import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.OpenSubsonicExtension
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.network.navidrome.SubsonicException
+import com.pixel.player.data.stream.ServerUrlError
+import com.pixel.player.data.stream.ServerUrlException
 import kotlinx.coroutines.test.runTest
 import org.json.JSONException
 import org.junit.jupiter.api.Nested
@@ -239,8 +241,8 @@ class NavidromeLoginTest {
                 .isEqualTo(NavidromeLoginError.SecureConnectionFailed)
             assertThat(NavidromeLoginError.from(JSONException("not json")))
                 .isEqualTo(NavidromeLoginError.NotSubsonicServer)
-            assertThat(NavidromeLoginError.from(NavidromeServerUrlException("Use https://")))
-                .isEqualTo(NavidromeLoginError.InvalidServerUrl("Use https://"))
+            assertThat(NavidromeLoginError.from(ServerUrlException(ServerUrlError.HTTPS_REQUIRED)))
+                .isEqualTo(NavidromeLoginError.InvalidServerUrl(ServerUrlError.HTTPS_REQUIRED))
         }
 
         @Test

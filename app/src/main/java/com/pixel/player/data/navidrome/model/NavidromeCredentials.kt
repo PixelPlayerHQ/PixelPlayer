@@ -1,6 +1,7 @@
 package com.pixel.player.data.navidrome.model
 
 import com.pixel.player.data.stream.CloudStreamSecurity
+import com.pixel.player.data.stream.ServerUrlError
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -86,16 +87,16 @@ data class NavidromeCredentials(
     /**
      * Returns a validation error for connection setup, or null when the URL is acceptable.
      */
-    fun connectionValidationError(requireHttps: Boolean = false): String? {
-        val httpUrl = normalizedHttpUrlOrNull ?: return "Enter a valid server URL."
+    fun connectionValidationError(requireHttps: Boolean = false): ServerUrlError? {
+        val httpUrl = normalizedHttpUrlOrNull ?: return ServerUrlError.INVALID
         if (httpUrl.username.isNotEmpty() || httpUrl.password.isNotEmpty()) {
-            return "Server URL must not include embedded credentials."
+            return ServerUrlError.CONTAINS_CREDENTIALS
         }
         if (requireHttps && !httpUrl.isHttps) {
-            return "Use an https:// server URL for Navidrome/Subsonic."
+            return ServerUrlError.HTTPS_REQUIRED
         }
         if (!httpUrl.isHttps && !isHttpAllowedHost(httpUrl.host.lowercase())) {
-            return "Use https:// for remote Navidrome/Subsonic servers. HTTP is only allowed for local network addresses."
+            return ServerUrlError.HTTPS_REQUIRED
         }
         return null
     }

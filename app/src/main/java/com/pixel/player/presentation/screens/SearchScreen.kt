@@ -1446,6 +1446,7 @@ fun SearchResultsList(
                                     playerViewModel.observeSongs(previewSongIds)
                                         .map { it.toImmutableList() }
                                 }.collectAsStateWithLifecycle(initialValue = persistentListOf())
+                                val emptyPlaylistMessage = stringResource(R.string.presentation_batch_b_playlist_empty_title)
                                 val coroutineScope = rememberCoroutineScope()
                                 val onPlayClick: () -> Unit = {
                                     coroutineScope.launch {
@@ -1458,7 +1459,7 @@ fun SearchResultsList(
                                             )
                                             if (playerViewModel.stablePlayerState.value.isShuffleEnabled) playerViewModel.toggleShuffle()
                                         } else {
-                                            playerViewModel.sendToast("Empty playlist")
+                                            playerViewModel.sendToast(emptyPlaylistMessage)
                                         }
                                         onItemSelected()
                                     }

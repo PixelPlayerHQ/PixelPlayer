@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.core.content.FileProvider
 import androidx.core.net.toUri
+import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -185,11 +186,11 @@ object ZipShareHelper {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "application/zip"
             putExtra(Intent.EXTRA_STREAM, zipUri)
-            putExtra(Intent.EXTRA_SUBJECT, "PixelPlayer: $songCount Songs")
+            putExtra(Intent.EXTRA_SUBJECT, "PixelPlayer: ${context.resources.getQuantityString(R.plurals.song_count, songCount, songCount)}")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         
-        val chooserIntent = Intent.createChooser(shareIntent, "Share $songCount songs")
+        val chooserIntent = Intent.createChooser(shareIntent, context.getString(R.string.share_songs_chooser_title))
         chooserIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         context.startActivity(chooserIntent)
     }

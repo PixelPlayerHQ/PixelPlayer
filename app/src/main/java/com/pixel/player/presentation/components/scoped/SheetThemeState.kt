@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.util.lerp
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.ThemePreference
@@ -48,6 +49,7 @@ internal fun resolvePlayerSheetTargetScheme(
     currentSongActiveScheme: ColorScheme?,
     lastAlbumScheme: ColorScheme?,
     systemColorScheme: ColorScheme,
+    isDarkTheme: Boolean,
     isAmoledTheme: Boolean = false,
 ): ColorScheme {
     val base = when {
@@ -56,8 +58,20 @@ internal fun resolvePlayerSheetTargetScheme(
         lastAlbumScheme != null -> lastAlbumScheme
         else -> systemColorScheme
     }
-    return if (isAmoledTheme) base.withAmoledSurfaces() else base
+    val themed = if (isDarkTheme) base.withDarkPlayerBackground() else base
+    return if (isAmoledTheme) themed.withAmoledSurfaces() else themed
 }
+
+/**
+ * The player fills the screen with primaryContainer. In a grayscale Material scheme that role is
+ * light gray with black text even in the dark theme, so a neutral dark role takes its place.
+ */
+private fun ColorScheme.withDarkPlayerBackground(): ColorScheme =
+    if (primaryContainer.luminance() <= onPrimaryContainer.luminance()) {
+        this
+    } else {
+        copy(primaryContainer = surfaceVariant, onPrimaryContainer = onSurface)
+    }
 
 @Composable
 internal fun rememberSheetThemeState(
@@ -120,6 +134,7 @@ internal fun rememberSheetThemeState(
         currentSongActiveScheme,
         lastAlbumSchemeSnapshot,
         systemColorScheme,
+        isDarkTheme,
         isAmoledTheme
     ) {
         resolvePlayerSheetTargetScheme(
@@ -128,6 +143,7 @@ internal fun rememberSheetThemeState(
             currentSongActiveScheme = currentSongActiveScheme,
             lastAlbumScheme = lastAlbumSchemeSnapshot,
             systemColorScheme = systemColorScheme,
+            isDarkTheme = isDarkTheme,
             isAmoledTheme = isAmoledTheme
         )
     }

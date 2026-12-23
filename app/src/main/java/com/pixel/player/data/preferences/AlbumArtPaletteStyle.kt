@@ -1,13 +1,12 @@
 package com.pixel.player.data.preferences
 
 enum class AlbumArtPaletteStyle(
-    val storageKey: String,
-    val label: String
+    val storageKey: String
 ) {
-    TONAL_SPOT("tonal_spot", "Tonal Spot"),
-    VIBRANT("vibrant", "Vibrant"),
-    EXPRESSIVE("expressive", "Expressive"),
-    FRUIT_SALAD("fruit_salad", "Fruit Salad");
+    TONAL_SPOT("tonal_spot"),
+    VIBRANT("vibrant"),
+    EXPRESSIVE("expressive"),
+    FRUIT_SALAD("fruit_salad");
 
     companion object {
         val default: AlbumArtPaletteStyle = TONAL_SPOT

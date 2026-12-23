@@ -51,14 +51,14 @@ data class M3uSyncState(
     val isSyncing: Boolean = false,
     val lastSyncEpochMillis: Long? = null,
     val lastReport: M3uSyncReport? = null,
-    val error: String? = null,
+    val syncFailed: Boolean = false,
 )
 
 private data class RuntimeState(
     val isSyncing: Boolean = false,
     val lastSyncEpochMillis: Long? = null,
     val report: M3uSyncReport? = null,
-    val error: String? = null,
+    val syncFailed: Boolean = false,
 )
 
 private data class M3uDocument(
@@ -146,7 +146,7 @@ class M3uSyncRepository @Inject constructor(
             isSyncing = runtime.isSyncing,
             lastSyncEpochMillis = runtime.lastSyncEpochMillis,
             lastReport = runtime.report,
-            error = runtime.error,
+            syncFailed = runtime.syncFailed,
         )
     }.stateIn(appScope, SharingStarted.Eagerly, M3uSyncState())
 
@@ -191,7 +191,7 @@ class M3uSyncRepository @Inject constructor(
         val config = preferences.snapshot()
         val treeUri = config.treeUri?.let(Uri::parse)
             ?: return M3uSyncReport()
-        runtimeState.value = runtimeState.value.copy(isSyncing = true, error = null)
+        runtimeState.value = runtimeState.value.copy(isSyncing = true, syncFailed = false)
         return try {
             val report = withContext(dispatchers.io) { reconcile(treeUri, config) }
             runtimeState.value = RuntimeState(
@@ -203,7 +203,7 @@ class M3uSyncRepository @Inject constructor(
             Timber.e(error, "Automatic M3U synchronization failed")
             runtimeState.value = runtimeState.value.copy(
                 isSyncing = false,
-                error = error.message ?: error.javaClass.simpleName,
+                syncFailed = true,
             )
             throw error
         }

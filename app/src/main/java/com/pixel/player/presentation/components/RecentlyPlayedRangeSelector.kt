@@ -30,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.data.stats.StatsTimeRange
+import com.pixel.player.presentation.stats.displayNameRes
 import androidx.compose.foundation.lazy.items
 
 private val RecentlyPlayedRangeChipHeight = 44.dp
@@ -58,7 +60,7 @@ fun RecentlyPlayedRangeSelector(
     ) {
         items(StatsTimeRange.entries, key = { it.name }, contentType = { "range_chip" }) { range ->
             RecentlyPlayedRangeChip(
-                label = range.displayName,
+                label = stringResource(range.displayNameRes()),
                 selected = selected == range,
                 onClick = { onRangeSelected(range) },
                 modifier = Modifier.animateItem(

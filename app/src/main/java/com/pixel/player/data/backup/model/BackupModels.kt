@@ -1,5 +1,7 @@
 package com.pixel.player.data.backup.model
 
+import com.pixel.player.utils.UserText
+
 enum class BackupOperationType {
     EXPORT,
     IMPORT
@@ -9,8 +11,8 @@ data class BackupTransferProgressUpdate(
     val operation: BackupOperationType,
     val step: Int,
     val totalSteps: Int,
-    val title: String,
-    val detail: String,
+    val title: UserText,
+    val detail: UserText,
     val section: BackupSection? = null
 ) {
     val progress: Float
@@ -52,7 +54,7 @@ data class RestorePlan(
 
 /** Something the user should know about a backup. It never prevents restoring it. */
 data class RestoreIssue(
-    val message: String,
+    val message: UserText,
     /** The module it concerns, or null when it is about the backup as a whole. */
     val section: BackupSection? = null,
     /** How many entries share this problem; 0 when it isn't about individual entries. */
@@ -77,6 +79,7 @@ sealed class BackupValidationResult {
     fun isValid(): Boolean = this is Valid || (this is Invalid && fatalErrors.isEmpty())
 }
 
+/** A problem in a backup file. [message] is for logs; [userText] explains it to the user. */
 data class ValidationError(
     val code: String,
     val message: String,
@@ -90,8 +93,8 @@ sealed class RestoreResult {
     data object Success : RestoreResult()
     data class PartialFailure(
         val succeeded: Set<BackupSection>,
-        val failed: Map<BackupSection, String>,
+        val failed: Map<BackupSection, UserText>,
         val rolledBack: Boolean
     ) : RestoreResult()
-    data class TotalFailure(val error: String) : RestoreResult()
+    data class TotalFailure(val error: UserText) : RestoreResult()
 }

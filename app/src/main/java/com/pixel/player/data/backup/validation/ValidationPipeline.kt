@@ -36,7 +36,7 @@ class ValidationPipeline @Inject constructor(
         if (manifest != null && !manifestValidator.verifyChecksum(section.key, payload, manifest)) {
             errors.add(ValidationError(
                 "CHECKSUM_MISMATCH",
-                "Checksum mismatch for module '${section.label}'. The backup may be corrupted.",
+                "Checksum mismatch for module '${section.key}'. The backup may be corrupted.",
                 module = section.key
             ))
             return BackupValidationResult.Invalid(errors)

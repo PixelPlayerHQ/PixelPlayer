@@ -1,5 +1,6 @@
 package com.pixel.player.data.jellyfin.model
 
+import com.pixel.player.data.stream.ServerUrlError
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
@@ -19,8 +20,7 @@ class JellyfinCredentialsTest {
     @Test
     fun `http on a public host is rejected`() {
         val error = creds("http://jellyfin.example.com").connectionValidationError()
-        assertNotNull(error)
-        assertTrue(error!!.contains("https"), "error should steer the user to https: $error")
+        assertEquals(ServerUrlError.HTTPS_REQUIRED, error)
     }
 
     @Test
@@ -67,14 +67,13 @@ class JellyfinCredentialsTest {
     @Test
     fun `embedded credentials in the url are rejected`() {
         val error = creds("https://user:secret@jellyfin.example.com").connectionValidationError()
-        assertNotNull(error)
-        assertTrue(error!!.contains("credentials"))
+        assertEquals(ServerUrlError.CONTAINS_CREDENTIALS, error)
     }
 
     @Test
     fun `unparseable urls report a format error`() {
-        assertEquals("Invalid server URL format", creds("not a url").connectionValidationError())
-        assertEquals("Invalid server URL format", creds("").connectionValidationError())
+        assertEquals(ServerUrlError.INVALID, creds("not a url").connectionValidationError())
+        assertEquals(ServerUrlError.INVALID, creds("").connectionValidationError())
     }
 
     @Test

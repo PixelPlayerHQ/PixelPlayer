@@ -4,6 +4,7 @@ import com.pixel.player.ui.theme.withInterfaceFont
 
 import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.stats.displayNameRes
 
 import com.pixel.player.utils.traceSection
 import androidx.compose.foundation.background
@@ -626,7 +627,7 @@ private fun RecentlyPlayedEmptyState(
             Text(
                 text = stringResource(
                     R.string.presentation_batch_b_recent_empty_title,
-                    range.displayName.lowercase()
+                    stringResource(range.displayNameRes())
                 ),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
@@ -724,10 +725,10 @@ private fun resolveTimestampBucket(
             .withMinute(0)
             .withSecond(0)
             .withNano(0)
-        val pattern = if (android.text.format.DateFormat.is24HourFormat(context)) "HH:mm" else "h a"
+        val skeleton = if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "ha"
         return TimestampBucket(
             key = hourStart.toInstant().toEpochMilli().toString(),
-            label = hourStart.format(cachedRecentlyPlayedDateFormatter(pattern, locale)),
+            label = hourStart.format(cachedRecentlyPlayedDateFormatter(skeleton, locale)),
             isHourBucket = true
         )
     }
@@ -750,14 +751,14 @@ private fun resolveTimestampBucket(
         range == StatsTimeRange.YEAR || range == StatsTimeRange.ALL -> {
             TimestampBucket(
                 key = date.toString(),
-                label = date.format(cachedRecentlyPlayedDateFormatter("MMM d, yyyy", locale)),
+                label = date.format(cachedRecentlyPlayedDateFormatter("yMMMd", locale)),
                 isHourBucket = false
             )
         }
         else -> {
             TimestampBucket(
                 key = date.toString(),
-                label = date.format(cachedRecentlyPlayedDateFormatter("EEE, MMM d", locale)),
+                label = date.format(cachedRecentlyPlayedDateFormatter("EEEMMMd", locale)),
                 isHourBucket = false
             )
         }
@@ -767,7 +768,7 @@ private fun resolveTimestampBucket(
 private val RecentlyPlayedDateFormatters =
     java.util.concurrent.ConcurrentHashMap<Pair<String, Locale>, DateTimeFormatter>()
 
-private fun cachedRecentlyPlayedDateFormatter(pattern: String, locale: Locale): DateTimeFormatter =
-    RecentlyPlayedDateFormatters.computeIfAbsent(pattern to locale) { (p, l) ->
-        DateTimeFormatter.ofPattern(p, l)
+private fun cachedRecentlyPlayedDateFormatter(skeleton: String, locale: Locale): DateTimeFormatter =
+    RecentlyPlayedDateFormatters.computeIfAbsent(skeleton to locale) { (p, l) ->
+        DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(l, p), l)
     }

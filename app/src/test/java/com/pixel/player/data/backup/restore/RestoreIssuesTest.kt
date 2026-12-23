@@ -1,5 +1,6 @@
 package com.pixel.player.data.backup.restore
 
+import com.pixel.player.R
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupValidationResult
 import com.pixel.player.data.backup.model.RestoreIssue
@@ -7,6 +8,7 @@ import com.pixel.player.data.backup.model.Severity
 import com.pixel.player.data.backup.model.ValidationError
 import com.pixel.player.data.backup.validation.ContentSanitizer
 import com.pixel.player.data.backup.validation.ModuleSchemaValidator
+import com.pixel.player.utils.userText
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
@@ -14,20 +16,18 @@ class RestoreIssuesTest {
     private fun warning(code: String, message: String) =
         ValidationError(code, message, severity = Severity.WARNING)
 
-    @Test
-    fun `the same fault across many entries is reported once`() {
-        val errors = (0 until 500).map { warning("MISSING_SONG_ID", "AudioBookmarks[$it]: missing songId") } +
-            warning("INVALID_TIMESTAMP", "AudioBookmarks[3]: invalid timestampMs") +
-            warning("TOO_BIG", "The module is unusually large.")
+    private val invalidEntries = userText(R.string.backup_warning_invalid_entries)
 
-        val section = BackupSection.AUDIO_BOOKMARKS
+    @Test
+    fun `faults across many entries are reported once with the number of entries`() {
+        val errors = (0 until 500).map { warning("MISSING_SONG_ID", "AudioBookmarks[$it]: missing songId") } +
+            // Entry 3 has two faults and still counts once.
+            warning("INVALID_TIMESTAMP", "AudioBookmarks[3]: invalid timestampMs") +
+            warning("INVALID_PLAYLIST_SORT", "playlistsSortOption looks invalid (too long).")
+
         assertEquals(
-            listOf(
-                RestoreIssue("Missing songId", section, entryCount = 500),
-                RestoreIssue("Invalid timestampMs", section, entryCount = 1),
-                RestoreIssue("The module is unusually large.", section)
-            ),
-            errors.toRestoreIssues(section)
+            listOf(RestoreIssue(invalidEntries, BackupSection.AUDIO_BOOKMARKS, entryCount = 500)),
+            errors.toRestoreIssues(BackupSection.AUDIO_BOOKMARKS)
         )
     }
 
@@ -38,40 +38,24 @@ class RestoreIssuesTest {
         val warnings = (result as BackupValidationResult.Invalid).warnings
 
         assertEquals(
-            listOf(
-                RestoreIssue("Missing id", BackupSection.PLAYLISTS, entryCount = 2),
-                RestoreIssue("Missing name", BackupSection.PLAYLISTS, entryCount = 1)
-            ),
+            listOf(RestoreIssue(invalidEntries, BackupSection.PLAYLISTS, entryCount = 3)),
             warnings.toRestoreIssues(BackupSection.PLAYLISTS)
         )
     }
 
     @Test
-    fun `differing per-entry details under the same code are generalized when grouped`() {
-        val duplicateWarnings = listOf(
-            warning("DUPLICATE_SONG_ID", "EngagementStats[1]: duplicate songId 'song_1'"),
-            warning("DUPLICATE_SONG_ID", "EngagementStats[2]: duplicate songId 'song_2'"),
-            warning("DUPLICATE_SONG_ID", "EngagementStats[3]: duplicate songId 'song_3'")
-        )
-        assertEquals(
-            listOf(RestoreIssue("Duplicate songId", BackupSection.ENGAGEMENT_STATS, entryCount = 3)),
-            duplicateWarnings.toRestoreIssues(BackupSection.ENGAGEMENT_STATS)
+    fun `problems with different meanings stay apart`() {
+        val problems = listOf(
+            warning("MISSING_SONG_ID", "EngagementStats[1]: missing songId"),
+            warning("UNKNOWN_MODULE", "Unknown module 'x' in backup.")
         )
 
-        val prefWarnings = listOf(
-            warning("INVALID_PREF_TYPE", "Preference[0]: invalid type 'foo'"),
-            warning("INVALID_PREF_TYPE", "Preference[1]: invalid type 'bar'")
-        )
         assertEquals(
-            listOf(RestoreIssue("Invalid type", BackupSection.GLOBAL_SETTINGS, entryCount = 2)),
-            prefWarnings.toRestoreIssues(BackupSection.GLOBAL_SETTINGS)
-        )
-
-        // Single entry retains its specific detail.
-        val singleWarning = listOf(warning("DUPLICATE_SONG_ID", "EngagementStats[1]: duplicate songId 'song_1'"))
-        assertEquals(
-            listOf(RestoreIssue("Duplicate songId 'song_1'", BackupSection.ENGAGEMENT_STATS, entryCount = 1)),
-            singleWarning.toRestoreIssues(BackupSection.ENGAGEMENT_STATS)
+            listOf(
+                RestoreIssue(invalidEntries, BackupSection.ENGAGEMENT_STATS, entryCount = 1),
+                RestoreIssue(userText(R.string.backup_warning_unknown_section), BackupSection.ENGAGEMENT_STATS)
+            ),
+            problems.toRestoreIssues(BackupSection.ENGAGEMENT_STATS)
         )
     }
 }

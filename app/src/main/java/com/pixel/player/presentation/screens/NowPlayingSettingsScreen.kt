@@ -132,7 +132,7 @@ fun NowPlayingSettingsScreen(
                             title = stringResource(R.string.setcat_album_art_palette_title),
                             subtitle = stringResource(
                                 R.string.setcat_album_art_palette_subtitle,
-                                uiState.albumArtPaletteStyle.label
+                                albumArtPaletteStyleLabel(uiState.albumArtPaletteStyle)
                             ),
                             leadingIcon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
                             trailingIcon = {

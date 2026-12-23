@@ -86,7 +86,7 @@ fun NavidromeLoginError.toMessage(resources: Resources): String = when (this) {
     is NavidromeLoginError.ServerError -> resources.getString(R.string.navidrome_error_server_error, status)
     NavidromeLoginError.Unreachable -> resources.getString(R.string.navidrome_error_unreachable)
     NavidromeLoginError.SecureConnectionFailed -> resources.getString(R.string.navidrome_error_secure_connection)
-    is NavidromeLoginError.InvalidServerUrl -> message.ifBlank { resources.getString(R.string.navidrome_error_not_subsonic) }
+    is NavidromeLoginError.InvalidServerUrl -> resources.getString(error.messageRes)
     is NavidromeLoginError.ServerMessage -> resources.getString(R.string.navidrome_error_server_message, code, message)
     is NavidromeLoginError.Unknown -> message?.takeIf { it.isNotBlank() }
         ?.let { resources.getString(R.string.navidrome_error_unknown_detail, it) }

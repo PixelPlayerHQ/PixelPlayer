@@ -163,7 +163,7 @@ fun JellyfinLoginScreen(
                 onClose()
             }
             is JellyfinLoginState.Error -> {
-                snackbarHostState.showSnackbar(state.message)
+                snackbarHostState.showSnackbar(state.message.resolve(context))
                 viewModel.clearError()
             }
             else -> Unit

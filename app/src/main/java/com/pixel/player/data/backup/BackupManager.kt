@@ -21,16 +21,22 @@ import com.pixel.player.data.backup.model.DeviceInfo
 import com.pixel.player.data.backup.model.RestoreIssue
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
+import com.pixel.player.data.backup.model.ValidationError
+import com.pixel.player.data.backup.model.userText
 import com.pixel.player.data.backup.module.BackupModuleHandler
 import com.pixel.player.data.backup.restore.RestoreExecutor
 import com.pixel.player.data.backup.restore.RestorePlanner
 import com.pixel.player.data.backup.restore.toRestoreIssues
 import com.pixel.player.data.backup.validation.BackupFileValidator
 import com.pixel.player.data.backup.validation.ValidationPipeline
+import com.pixel.player.utils.UserText
+import com.pixel.player.utils.UserTextException
+import com.pixel.player.utils.userText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -38,6 +44,7 @@ import java.io.OutputStream
 import javax.crypto.AEADBadTagException
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
 
 @Singleton
 class BackupManager @Inject constructor(
@@ -76,12 +83,13 @@ class BackupManager @Inject constructor(
             var step = 0
 
             reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                "Preparing backup", "Building your selected backup sections.")
+                userText(R.string.backup_progress_preparing_backup), userText(R.string.backup_progress_collecting_all))
 
             val modulePayloads = mutableMapOf<String, String>()
             selectedSections.forEach { section ->
                 reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                    "Collecting ${section.label}", section.description, section)
+                    userText(R.string.backup_progress_collecting, userText(section.labelRes)),
+                    userText(section.descriptionRes), section)
                 val handler = handlers[section]
                     ?: throw IllegalStateException("No handler for module ${section.key}")
                 modulePayloads[section.key] = handler.export()
@@ -109,13 +117,13 @@ class BackupManager @Inject constructor(
             )
 
             reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                "Packaging backup", "Creating .pxpl archive.")
+                userText(R.string.backup_progress_writing), userText(R.string.backup_progress_wait))
 
             backupWriter.write(uri, manifest, modulePayloads, passphrase = passphrase).getOrThrow()
 
             reportProgress(onProgress, BackupOperationType.EXPORT, ++step, totalSteps,
-                "Backup complete", "Your PixelPlayer backup was created successfully.")
-        }
+                userText(R.string.backup_progress_export_done), userText(R.string.data_exported_successfully))
+        }.explainFailure { R.string.backup_error_write }
     }
 
     /** True when the file at [uri] is an encrypted .pxpl archive. */
@@ -139,10 +147,10 @@ class BackupManager @Inject constructor(
             val fileValidation = validationPipeline.validateFile(uri)
             val warnings = mutableListOf<RestoreIssue>()
             if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
-                throw IllegalArgumentException(fileValidation.fatalErrors.first().message)
+                throw fileValidation.fatalErrors.first().toException()
             }
             if (fileValidation is BackupValidationResult.Invalid) {
-                warnings.addAll(fileValidation.warnings.map { RestoreIssue(it.message) })
+                warnings.addAll(fileValidation.warnings.map { RestoreIssue(it.userText()) })
             }
 
             val plan = restorePlanner.buildRestorePlan(uri).getOrThrow()
@@ -151,9 +159,9 @@ class BackupManager @Inject constructor(
             warnings.addAll(plan.warnings)
             if (manifestValidation is BackupValidationResult.Invalid) {
                 if (manifestValidation.fatalErrors.isNotEmpty()) {
-                    throw IllegalArgumentException(manifestValidation.fatalErrors.first().message)
+                    throw manifestValidation.fatalErrors.first().toException()
                 }
-                warnings.addAll(manifestValidation.warnings.map { RestoreIssue(it.message) })
+                warnings.addAll(manifestValidation.warnings.map { RestoreIssue(it.userText()) })
             }
 
             plan.availableModules.toList().sortedBy { it.key }.forEach { section ->
@@ -161,7 +169,7 @@ class BackupManager @Inject constructor(
                 if (moduleInfo != null && moduleInfo.sizeBytes > BackupReader.MAX_MODULE_PAYLOAD_BYTES) {
                     warnings.add(
                         RestoreIssue(
-                            message = context.getString(
+                            message = userText(
                                 R.string.backup_warning_payload_too_large,
                                 moduleInfo.sizeBytes / (1024 * 1024)
                             ),
@@ -180,16 +188,16 @@ class BackupManager @Inject constructor(
                 )
                 if (moduleValidation is BackupValidationResult.Invalid) {
                     if (moduleValidation.fatalErrors.isNotEmpty()) {
-                        throw IllegalArgumentException(
-                            "${section.label}: ${moduleValidation.fatalErrors.first().message}"
-                        )
+                        throw moduleValidation.fatalErrors.first().toException(section)
                     }
                     warnings.addAll(moduleValidation.warnings.toRestoreIssues(section))
                 }
             }
 
             // Report the user's original URI, not the decrypted temp copy.
-            plan.copy(backupUri = originalUri.toString(), warnings = warnings)
+            plan.copy(backupUri = originalUri.toString(), warnings = warnings.distinct())
+        }.explainFailure { error ->
+            if (error is IOException) R.string.backup_error_unreadable else R.string.backup_error_damaged
         }
     }
 
@@ -207,16 +215,14 @@ class BackupManager @Inject constructor(
             resolveReadableUri(uri, passphrase = null)
         } catch (e: BackupEncryptedException) {
             return@withContext RestoreResult.TotalFailure(
-                "This backup is encrypted. Inspect it with its password before restoring."
+                userText(R.string.restore_error_password_needed)
             )
         }
 
         val fileValidation = validationPipeline.validateFile(readableUri)
         if (fileValidation is BackupValidationResult.Invalid && fileValidation.fatalErrors.isNotEmpty()) {
             discardDecryptedBackup(uri)
-            return@withContext RestoreResult.TotalFailure(
-                "Backup file failed validation: ${fileValidation.fatalErrors.first().message}"
-            )
+            return@withContext RestoreResult.TotalFailure(fileValidation.fatalErrors.first().userText())
         }
 
         val result = try {
@@ -288,7 +294,7 @@ class BackupManager @Inject constructor(
                         copyLimited(decrypted, out, BackupFileValidator.MAX_BACKUP_SIZE_BYTES)
                     }
                 }
-            } ?: throw IllegalStateException("Unable to open backup file")
+            } ?: throw UserTextException(userText(R.string.backup_error_unreadable), "Unable to open backup file")
         } catch (e: Exception) {
             runCatching { temp.delete() }
             if (e is AEADBadTagException || (e is IOException && e.cause is AEADBadTagException)) {
@@ -306,6 +312,23 @@ class BackupManager @Inject constructor(
         return Uri.fromFile(temp)
     }
 
+    private fun ValidationError.toException(section: BackupSection? = null): UserTextException {
+        val text = userText()
+        return UserTextException(
+            text = if (section == null) text else userText(R.string.backup_section_problem, userText(section.labelRes), text),
+            detail = "$code: $message"
+        )
+    }
+
+    /** Failures without a text of their own get the one [fallback] picks; the original is logged and kept as cause. */
+    private inline fun <T> Result<T>.explainFailure(fallback: (Throwable) -> Int): Result<T> {
+        val error = exceptionOrNull() ?: return this
+        if (error is BackupEncryptedException || error is BackupWrongPassphraseException) return this
+        Timber.w(error, "Backup operation failed")
+        if (error is UserTextException || error is CancellationException) return this
+        return Result.failure(UserTextException(userText(fallback(error)), error.message, error))
+    }
+
     private fun copyLimited(input: InputStream, output: OutputStream, maxBytes: Long) {
         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
         var total = 0L
@@ -314,7 +337,8 @@ class BackupManager @Inject constructor(
             if (read == -1) break
             total += read
             if (total > maxBytes) {
-                throw IllegalArgumentException(
+                throw UserTextException(
+                    userText(R.string.backup_error_too_large),
                     "Decrypted backup exceeds the ${maxBytes / (1024 * 1024)}MB safety limit."
                 )
             }
@@ -342,8 +366,8 @@ class BackupManager @Inject constructor(
         operation: BackupOperationType,
         step: Int,
         totalSteps: Int,
-        title: String,
-        detail: String,
+        title: UserText,
+        detail: UserText,
         section: BackupSection? = null
     ) {
         onProgress(

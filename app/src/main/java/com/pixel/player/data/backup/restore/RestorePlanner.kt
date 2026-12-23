@@ -9,6 +9,7 @@ import com.pixel.player.data.backup.model.ModuleRestoreDetail
 import com.pixel.player.data.backup.model.RestoreIssue
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.module.BackupModuleHandler
+import com.pixel.player.utils.userText
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -47,7 +48,7 @@ class RestorePlanner @Inject constructor(
             if (manifest.schemaVersion < 3) {
                 warnings.add(
                     RestoreIssue(
-                        context.getString(R.string.backup_warning_legacy_schema, manifest.schemaVersion)
+                        userText(R.string.backup_warning_legacy_schema, manifest.schemaVersion)
                     )
                 )
             }

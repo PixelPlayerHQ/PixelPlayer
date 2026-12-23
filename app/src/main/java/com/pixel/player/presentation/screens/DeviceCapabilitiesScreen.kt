@@ -442,7 +442,7 @@ private val DiagnosticsExpiryFormatters =
 
 private fun formatDiagnosticsExpiry(epochMs: Long): String {
     val formatter = DiagnosticsExpiryFormatters.computeIfAbsent(Locale.getDefault()) {
-        java.time.format.DateTimeFormatter.ofPattern("MMM d, HH:mm", it)
+        java.time.format.DateTimeFormatter.ofPattern(android.text.format.DateFormat.getBestDateTimePattern(it, "MMMdHm"), it)
     }
     return java.time.Instant.ofEpochMilli(epochMs)
         .atZone(java.time.ZoneId.systemDefault())

@@ -2,6 +2,7 @@ package com.pixel.player.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixel.player.R
 import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.listenbrainz.InvalidServerUrlException
 import com.pixel.player.data.listenbrainz.ListenBrainzProfileStats
@@ -10,6 +11,8 @@ import com.pixel.player.data.navidrome.NavidromeAccountSummary
 import com.pixel.player.data.navidrome.NavidromeAccounts
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.preferences.ListenBrainzPreferencesRepository
+import com.pixel.player.utils.UserText
+import com.pixel.player.utils.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,8 +45,9 @@ enum class ExternalServiceAccount {
 data class ExternalAccountUiModel(
     val service: ExternalServiceAccount,
     val title: String,
-    val accountLabel: String,
-    val syncedContentLabel: String,
+    /** Null while the service has not told the user's name. */
+    val accountLabel: String?,
+    val syncedContentLabel: UserText,
     val isLoggingOut: Boolean,
     /** Navidrome / Subsonic only: server type, version and extensions; null until known. */
     val serverCapabilities: ServerCapabilities? = null
@@ -191,11 +195,7 @@ class AccountsViewModel @Inject constructor(
                         service = ExternalServiceAccount.NAVIDROME,
                         title = "Navidrome / Subsonic",
                         accountLabel = navidromeSummaries.joinToString { it.displayName },
-                        syncedContentLabel = formatCount(
-                            count = navidromePlaylistCount,
-                            singular = "synced playlist",
-                            plural = "synced playlists"
-                        ),
+                        syncedContentLabel = userText(R.string.synced_playlists_count, navidromePlaylistCount),
                         isLoggingOut = ExternalServiceAccount.NAVIDROME in activeLogouts,
                         // Server details only describe a single server.
                         serverCapabilities = navidromeSummaries.singleOrNull()?.capabilities
@@ -207,14 +207,8 @@ class AccountsViewModel @Inject constructor(
                     ExternalAccountUiModel(
                         service = ExternalServiceAccount.JELLYFIN,
                         title = "Jellyfin",
-                        accountLabel = jellyfinRepository.username
-                            ?.takeIf { it.isNotBlank() }
-                            ?: "Jellyfin account connected",
-                        syncedContentLabel = formatCount(
-                            count = jellyfinPlaylistCount,
-                            singular = "synced playlist",
-                            plural = "synced playlists"
-                        ),
+                        accountLabel = jellyfinRepository.username?.takeIf { it.isNotBlank() },
+                        syncedContentLabel = userText(R.string.synced_playlists_count, jellyfinPlaylistCount),
                         isLoggingOut = ExternalServiceAccount.JELLYFIN in activeLogouts
                     )
                 )
@@ -224,17 +218,11 @@ class AccountsViewModel @Inject constructor(
                     ExternalAccountUiModel(
                         service = ExternalServiceAccount.LISTENBRAINZ,
                         title = "ListenBrainz",
-                        accountLabel = listenBrainz.userName
-                            ?.takeIf { it.isNotBlank() }
-                            ?: "ListenBrainz account connected",
+                        accountLabel = listenBrainz.userName?.takeIf { it.isNotBlank() },
                         syncedContentLabel = if (listenBrainz.pendingCount > 0) {
-                            formatCount(
-                                count = listenBrainz.pendingCount,
-                                singular = "queued listen",
-                                plural = "queued listens"
-                            )
+                            userText(R.string.accounts_queued_listens_count, listenBrainz.pendingCount)
                         } else {
-                            "Scrobbling listens as you play"
+                            userText(R.string.accounts_scrobbling)
                         },
                         isLoggingOut = ExternalServiceAccount.LISTENBRAINZ in activeLogouts
                     )
@@ -305,13 +293,5 @@ class AccountsViewModel @Inject constructor(
 
     fun setListenBrainzScrobbleJellyfin(enabled: Boolean) {
         viewModelScope.launch { listenBrainzPreferences.setScrobbleJellyfin(enabled) }
-    }
-
-    private fun formatCount(count: Int, singular: String, plural: String): String {
-        return if (count == 1) {
-            "1 $singular"
-        } else {
-            "$count $plural"
-        }
     }
 }

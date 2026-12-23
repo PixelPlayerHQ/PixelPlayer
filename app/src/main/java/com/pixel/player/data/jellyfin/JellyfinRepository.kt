@@ -33,6 +33,7 @@ import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.stream.BulkSyncResult
 import com.pixel.player.data.stream.CloudMusicUtils
+import com.pixel.player.data.stream.ServerUrlException
 import com.pixel.player.data.stream.CloudArtistParsingSettings
 import com.pixel.player.data.stream.cloudArtistCreditOf
 import com.pixel.player.data.stream.resolveCloudSongArtists
@@ -214,7 +215,7 @@ class JellyfinRepository @Inject constructor(
                 val validationError = credentials.connectionValidationError()
                 if (validationError != null) {
                     api.clearCredentials()
-                    return@withContext Result.failure(IllegalArgumentException(validationError))
+                    return@withContext Result.failure(ServerUrlException(validationError))
                 }
 
                 val authResult = api.authenticateByName(

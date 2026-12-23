@@ -189,6 +189,7 @@ import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import com.pixel.player.presentation.viewmodel.SmartMixViewModel
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.asString
 import com.pixel.player.presentation.components.rememberModalSheetState
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -336,7 +337,7 @@ fun SettingsCategoryScreen(
         LaunchedEffect(resolvedM3uSyncViewModel, lifecycleOwner) {
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 resolvedM3uSyncViewModel.messages.collectLatest { message ->
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    Toast.makeText(context, message.resolve(context), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -590,7 +591,7 @@ fun SettingsCategoryScreen(
                                         SettingsItem(
                                             title = stringResource(R.string.setcat_m3u_sync_now_title),
                                             subtitle = when {
-                                                m3uSyncState.error != null -> m3uSyncState.error.orEmpty()
+                                                m3uSyncState.syncFailed -> stringResource(R.string.m3u_sync_error)
                                                 m3uSyncState.lastReport != null -> {
                                                     val report = m3uSyncState.lastReport
                                                     stringResource(
@@ -2210,7 +2211,7 @@ private fun BackupSectionSelectableCard(
                     verticalArrangement = Arrangement.spacedBy(2.dp)
                 ) {
                     Text(
-                        text = section.label,
+                        text = stringResource(section.labelRes),
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontFamily = RoundedSans
                         ),
@@ -2218,7 +2219,7 @@ private fun BackupSectionSelectableCard(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = section.description,
+                        text = stringResource(section.descriptionRes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -2381,7 +2382,7 @@ private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate)
                 )
 
                 Text(
-                    text = progress.title,
+                    text = progress.title.asString(),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Medium,
@@ -2396,7 +2397,7 @@ private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate)
                 )
 
                 AnimatedContent(
-                    targetState = progress.detail,
+                    targetState = progress.detail.asString(),
                     transitionSpec = { fadeIn() togetherWith fadeOut() },
                     label = "BackupStepDetail"
                 ) { animatedDetail ->
@@ -2410,7 +2411,7 @@ private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate)
 
                 progress.section?.let { section ->
                     Text(
-                        text = section.label,
+                        text = stringResource(section.labelRes),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         textAlign = TextAlign.Center
@@ -2657,7 +2658,9 @@ private fun BackupHistoryCard(
     val dateText = remember(entry.createdAt) {
         val locale = java.util.Locale.getDefault()
         val formatter = BackupHistoryDateFormatters.computeIfAbsent(locale) {
-            java.time.format.DateTimeFormatter.ofPattern("MMM d, yyyy 'at' h:mm a", it)
+            java.time.format.DateTimeFormatter
+            .ofLocalizedDateTime(java.time.format.FormatStyle.MEDIUM, java.time.format.FormatStyle.SHORT)
+            .withLocale(it)
         }
         java.time.Instant.ofEpochMilli(entry.createdAt)
             .atZone(java.time.ZoneId.systemDefault())

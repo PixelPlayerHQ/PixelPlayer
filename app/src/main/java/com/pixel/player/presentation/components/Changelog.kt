@@ -47,7 +47,7 @@ data class ChangelogVersion(
 
 /**
  * The changelog entry for [versionName]: an exact match, or else the entry for its base version,
- * so alpha and PR builds ("0.8.0-alpha.3", "0.8.0-pr.12.abc1234") show their release's notes.
+ * so alpha and PR builds ("1.0.0-alpha.3", "1.0.0-pr.12.abc1234") show their release's notes.
  */
 internal fun List<ChangelogVersion>.releaseFor(versionName: String): ChangelogVersion? {
     val name = versionName.trim().removePrefix("v")

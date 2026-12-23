@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -51,6 +52,20 @@ import com.pixel.player.presentation.components.LocalMaterialTheme
 import com.pixel.player.presentation.components.TimerOptionsBottomSheet
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import kotlinx.collections.immutable.ImmutableList
+
+/**
+ * Colours of the toolbar on the player, whose background is primaryContainer. Controls that are
+ * on use the strong accent roles: the Fixed ones share the background's tone in the light theme,
+ * which made a switched-on control disappear.
+ */
+@Immutable
+internal class PlayerToolbarColors(scheme: ColorScheme) {
+    val container = scheme.onPrimary
+    val content = scheme.onSurface
+    val primary = TransportButtonColors(scheme.primary, scheme.onPrimary)
+    val secondary = TransportButtonColors(scheme.secondary, scheme.onSecondary)
+    val tertiary = TransportButtonColors(scheme.tertiary, scheme.onTertiary)
+}
 
 /** One secondary player control: a toggle when it has an on state, else an action. */
 @Immutable

@@ -1354,6 +1354,7 @@ private fun FullPlayerControlsSection(
             Spacer(modifier = Modifier.height(14.dp))
 
             val scheme = LocalMaterialTheme.current
+            val colors = remember(scheme) { PlayerToolbarColors(scheme) }
             val repeatMode = repeatModeProvider()
             val isFavorite = isFavoriteProvider()
             val toolbarAction: @Composable (PlayerToolbarButton) -> PlayerToolbarAction = { button ->
@@ -1364,8 +1365,8 @@ private fun FullPlayerControlsSection(
                         label = label,
                         checked = isShuffleEnabledProvider(),
                         enabled = !shuffleTransitionInProgress,
-                        checkedContainerColor = scheme.primaryFixed,
-                        checkedContentColor = scheme.onPrimaryFixed,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onShuffleToggle
                     )
                     PlayerToolbarButton.REPEAT -> PlayerToolbarAction(
@@ -1376,48 +1377,48 @@ private fun FullPlayerControlsSection(
                         },
                         label = label,
                         checked = repeatMode != Player.REPEAT_MODE_OFF,
-                        checkedContainerColor = scheme.secondaryFixed,
-                        checkedContentColor = scheme.onSecondaryFixed,
+                        checkedContainerColor = colors.secondary.container,
+                        checkedContentColor = colors.secondary.content,
                         onClick = onRepeatToggle
                     )
                     PlayerToolbarButton.FAVORITE -> PlayerToolbarAction(
                         icon = if (isFavorite) painterResource(R.drawable.round_favorite_24) else button.icon(),
                         label = label,
                         checked = isFavorite,
-                        checkedContainerColor = scheme.tertiaryFixed,
-                        checkedContentColor = scheme.onTertiaryFixed,
+                        checkedContainerColor = colors.tertiary.container,
+                        checkedContentColor = colors.tertiary.content,
                         onClick = onFavoriteToggle
                     )
                     PlayerToolbarButton.LYRICS -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = isLyricsActive,
-                        checkedContainerColor = scheme.primary,
-                        checkedContentColor = scheme.onPrimary,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onLyricsClick
                     )
                     PlayerToolbarButton.QUEUE -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = isQueueActive,
-                        checkedContainerColor = scheme.primary,
-                        checkedContentColor = scheme.onPrimary,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onQueueClick
                     )
                     PlayerToolbarButton.SLEEP_TIMER -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = isTimerActive,
-                        checkedContainerColor = scheme.secondaryFixed,
-                        checkedContentColor = scheme.onSecondaryFixed,
+                        checkedContainerColor = colors.secondary.container,
+                        checkedContentColor = colors.secondary.content,
                         onClick = onTimerClick
                     )
                     PlayerToolbarButton.EQUALIZER -> PlayerToolbarAction(
                         icon = button.icon(),
                         label = label,
                         checked = false,
-                        checkedContainerColor = scheme.primary,
-                        checkedContentColor = scheme.onPrimary,
+                        checkedContainerColor = colors.primary.container,
+                        checkedContentColor = colors.primary.content,
                         onClick = onEqualizerClick
                     )
                 }
@@ -1429,8 +1430,8 @@ private fun FullPlayerControlsSection(
             PlayerControlsToolbar(
                 actions = shownButtons.map { toolbarAction(it) }.toImmutableList(),
                 menuActions = menuButtons.map { toolbarAction(it) }.toImmutableList(),
-                containerColor = scheme.onSurface.copy(alpha = 0.08f),
-                contentColor = scheme.onSurface,
+                containerColor = colors.container,
+                contentColor = colors.content,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp)

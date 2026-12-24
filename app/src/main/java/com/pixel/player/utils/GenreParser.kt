@@ -30,6 +30,9 @@ object GenreParser {
     /** Placeholders tag editors and MediaStore write for a missing genre. */
     private val UNKNOWN_VALUES = setOf("unknown", "<unknown>", "unknown genre")
 
+    /** Whether [name] only says that the genre is missing. */
+    fun isUnknown(name: String): Boolean = name.trim().lowercase(Locale.ROOT) in UNKNOWN_VALUES
+
     /** Every cloud source placeholder, see [JELLYFIN_PLACEHOLDER]. */
     val SOURCE_PLACEHOLDERS: List<String> = listOf(JELLYFIN_PLACEHOLDER, NAVIDROME_PLACEHOLDER)
 
@@ -64,7 +67,7 @@ object GenreParser {
             val name = token.trim().trimStart('&').trim().replace(WHITESPACE_REGEX, " ")
             when {
                 name.isEmpty() -> null
-                name.lowercase(Locale.ROOT) in UNKNOWN_VALUES -> null
+                isUnknown(name) -> null
                 seenKeys.add(key(name)) -> name
                 else -> null
             }

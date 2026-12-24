@@ -35,6 +35,9 @@ import com.pixel.player.utils.formatDuration
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
 import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 @Composable
 fun ExpressiveSongListItem(
@@ -69,7 +72,7 @@ fun ExpressiveSongListItem(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = song.title,
+                    text = titleLabel(song.title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = if(isPlaying) FontWeight.Bold else FontWeight.Medium,
                     color = if(isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
@@ -80,8 +83,8 @@ fun ExpressiveSongListItem(
                 Text(
                     text = stringResource(
                         R.string.presentation_batch_g_list_song_artist_album,
-                        song.displayArtist,
-                        song.album
+                        artistLabel(song.displayArtist),
+                        albumLabel(song.album)
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

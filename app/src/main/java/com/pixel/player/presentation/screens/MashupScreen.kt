@@ -68,6 +68,8 @@ import androidx.compose.ui.res.stringResource
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.rememberSyncedSliderState
 import com.pixel.player.presentation.components.sliderSemantics
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -235,8 +237,8 @@ private fun DeckUi(
                         }
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(deckState.song?.title ?: stringResource(R.string.presentation_batch_d_mashup_no_song_loaded), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(deckState.song?.artist ?: stringResource(R.string.presentation_batch_d_mashup_artist_placeholder), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(deckState.song?.title?.let { titleLabel(it) } ?: stringResource(R.string.presentation_batch_d_mashup_no_song_loaded), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(deckState.song?.artist?.let { artistLabel(it) } ?: stringResource(R.string.presentation_batch_d_mashup_artist_placeholder), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(8.dp))
                         Slider(
                             state = rememberSyncedSliderState(
@@ -373,8 +375,8 @@ private fun SongPickerItem(song: Song, onClick: () -> Unit) {
             targetSize = com.pixel.player.presentation.components.SmartImageCompactListTargetSize
         )
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = song.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
-            Text(text = song.displayArtist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            Text(text = titleLabel(song.title), maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
+            Text(text = artistLabel(song.displayArtist), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

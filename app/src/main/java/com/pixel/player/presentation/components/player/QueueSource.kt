@@ -1,15 +1,27 @@
 package com.pixel.player.presentation.components.player
 
+import android.content.res.Resources
 import androidx.compose.runtime.Immutable
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.genreLabel
 
 /**
  * The "Playing from" header: [label] is null when the queue has no source worth naming;
  * [target] is the page a tap opens, null when there is none.
  */
 @Immutable
-data class QueueSource(val label: String?, val target: PlaybackQueueSource?)
+data class QueueSource(val label: String?, val target: PlaybackQueueSource?) {
+    /** This source with the placeholder of a missing tag in the app's language. */
+    fun withNameLabel(resources: Resources): QueueSource = when (target) {
+        is PlaybackQueueSource.Album -> copy(label = label?.let(resources::albumLabel))
+        is PlaybackQueueSource.Artist -> copy(label = label?.let(resources::artistLabel))
+        is PlaybackQueueSource.Genre -> copy(label = label?.let(resources::genreLabel))
+        else -> this
+    }
+}
 
 /**
  * Names that playback paths use when the caller gave the queue no name; they describe nothing

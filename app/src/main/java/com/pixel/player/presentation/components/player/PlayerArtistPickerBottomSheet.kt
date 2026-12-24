@@ -43,6 +43,7 @@ import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.artistLabel
 import kotlinx.collections.immutable.ImmutableList
 
 private data class PlayerArtistShortcutItem(
@@ -173,7 +174,7 @@ private fun PlayerArtistShortcutCard(
             ) {
                 SmartImage(
                     model = artist.effectiveImageUrl,
-                    contentDescription = artist.name,
+                    contentDescription = artistLabel(artist.name),
                     modifier = Modifier.fillMaxSize(),
                     placeholderResId = R.drawable.rounded_artist_24,
                     errorResId = R.drawable.rounded_artist_24,
@@ -189,7 +190,7 @@ private fun PlayerArtistShortcutCard(
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = artist.name,
+                    text = artistLabel(artist.name),
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = RoundedSans,
                     fontWeight = FontWeight.SemiBold,

@@ -59,7 +59,7 @@ interface JellyfinDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylists(playlists: List<JellyfinPlaylistEntity>)
 
-    @Query("SELECT * FROM jellyfin_playlists ORDER BY name ASC")
+    @Query("SELECT * FROM jellyfin_playlists")
     fun getAllPlaylists(): Flow<List<JellyfinPlaylistEntity>>
 
     @Query("SELECT * FROM jellyfin_playlists")

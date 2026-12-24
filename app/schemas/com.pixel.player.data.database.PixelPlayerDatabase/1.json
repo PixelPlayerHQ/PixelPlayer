@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "d7873edc5bfba84181cf88f0f0286577",
+    "identityHash": "6a01c0cae591ae9bf1767e7e53763e2d",
     "entities": [
       {
         "tableName": "album_art_themes",
@@ -668,7 +668,7 @@
       },
       {
         "tableName": "songs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, `artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, `album_artist` TEXT, `album_artist_id` INTEGER NOT NULL DEFAULT 0, `album_name` TEXT NOT NULL COLLATE NOCASE, `album_id` INTEGER NOT NULL, `content_uri_string` TEXT NOT NULL, `album_art_uri_string` TEXT, `duration` INTEGER NOT NULL, `genre` TEXT, `file_path` TEXT NOT NULL, `parent_directory_path` TEXT NOT NULL, `is_favorite` INTEGER NOT NULL DEFAULT 0, `lyrics` TEXT DEFAULT null, `track_number` INTEGER NOT NULL DEFAULT 0, `disc_number` INTEGER DEFAULT null, `year` INTEGER NOT NULL DEFAULT 0, `date_added` INTEGER NOT NULL DEFAULT 0, `mime_type` TEXT, `bitrate` INTEGER, `sample_rate` INTEGER, `artists_json` TEXT, `source_type` INTEGER NOT NULL DEFAULT 0, `media_store_date_added` INTEGER NOT NULL DEFAULT 0, `media_store_date_modified` INTEGER NOT NULL DEFAULT 0, `title_user_edited` INTEGER NOT NULL DEFAULT 0, `artist_user_edited` INTEGER NOT NULL DEFAULT 0, `album_user_edited` INTEGER NOT NULL DEFAULT 0, `genre_user_edited` INTEGER NOT NULL DEFAULT 0, `mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`album_id`) REFERENCES `albums`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`artist_id`) REFERENCES `artists`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, `artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, `album_artist` TEXT, `album_artist_id` INTEGER NOT NULL DEFAULT 0, `album_name` TEXT NOT NULL COLLATE NOCASE, `album_id` INTEGER NOT NULL, `content_uri_string` TEXT NOT NULL, `album_art_uri_string` TEXT, `duration` INTEGER NOT NULL, `genre` TEXT, `file_path` TEXT NOT NULL, `parent_directory_path` TEXT NOT NULL, `is_favorite` INTEGER NOT NULL DEFAULT 0, `lyrics` TEXT DEFAULT null, `track_number` INTEGER NOT NULL DEFAULT 0, `disc_number` INTEGER DEFAULT null, `year` INTEGER NOT NULL DEFAULT 0, `date_added` INTEGER NOT NULL DEFAULT 0, `mime_type` TEXT, `bitrate` INTEGER, `sample_rate` INTEGER, `artists_json` TEXT, `source_type` INTEGER NOT NULL DEFAULT 0, `media_store_date_added` INTEGER NOT NULL DEFAULT 0, `media_store_date_modified` INTEGER NOT NULL DEFAULT 0, `title_user_edited` INTEGER NOT NULL DEFAULT 0, `artist_user_edited` INTEGER NOT NULL DEFAULT 0, `album_user_edited` INTEGER NOT NULL DEFAULT 0, `genre_user_edited` INTEGER NOT NULL DEFAULT 0, `mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, `title_folded` TEXT, `artist_name_folded` TEXT, `album_name_folded` TEXT, PRIMARY KEY(`id`), FOREIGN KEY(`album_id`) REFERENCES `albums`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`artist_id`) REFERENCES `artists`(`id`) ON UPDATE NO ACTION ON DELETE SET NULL )",
         "fields": [
           {
             "fieldPath": "id",
@@ -875,6 +875,21 @@
             "fieldPath": "mbArtistId",
             "columnName": "mb_artist_id",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleFolded",
+            "columnName": "title_folded",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "artistNameFolded",
+            "columnName": "artist_name_folded",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "albumNameFolded",
+            "columnName": "album_name_folded",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -885,14 +900,14 @@
         },
         "indices": [
           {
-            "name": "index_songs_title_id",
+            "name": "index_songs_title_folded_id",
             "unique": false,
             "columnNames": [
-              "title",
+              "title_folded",
               "id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_title_id` ON `${TABLE_NAME}` (`title`, `id`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_title_folded_id` ON `${TABLE_NAME}` (`title_folded`, `id`)"
           },
           {
             "name": "index_songs_album_id_source_type_parent_directory_path",
@@ -916,27 +931,25 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_artist_id_parent_directory_path` ON `${TABLE_NAME}` (`artist_id`, `parent_directory_path`)"
           },
           {
-            "name": "index_songs_artist_name_title_id",
+            "name": "index_songs_artist_name_folded_title_folded_id",
             "unique": false,
             "columnNames": [
-              "artist_name",
-              "title",
+              "artist_name_folded",
+              "title_folded",
               "id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_artist_name_title_id` ON `${TABLE_NAME}` (`artist_name`, `title`, `id`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_artist_name_folded_title_folded_id` ON `${TABLE_NAME}` (`artist_name_folded`, `title_folded`, `id`)"
           },
           {
-            "name": "index_songs_album_name_disc_number_track_number_id",
+            "name": "index_songs_album_name_folded_id",
             "unique": false,
             "columnNames": [
-              "album_name",
-              "disc_number",
-              "track_number",
+              "album_name_folded",
               "id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_album_name_disc_number_track_number_id` ON `${TABLE_NAME}` (`album_name`, `disc_number`, `track_number`, `id`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_album_name_folded_id` ON `${TABLE_NAME}` (`album_name_folded`, `id`)"
           },
           {
             "name": "index_songs_genre_parent_directory_path",
@@ -1038,16 +1051,17 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_parent_directory_path_source_type_album_id` ON `${TABLE_NAME}` (`parent_directory_path`, `source_type`, `album_id`)"
           },
           {
-            "name": "index_songs_parent_directory_path_title_source_type_album_art_uri_string",
+            "name": "index_songs_parent_directory_path_title_folded_title_source_type_album_art_uri_string",
             "unique": false,
             "columnNames": [
               "parent_directory_path",
+              "title_folded",
               "title",
               "source_type",
               "album_art_uri_string"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_parent_directory_path_title_source_type_album_art_uri_string` ON `${TABLE_NAME}` (`parent_directory_path`, `title`, `source_type`, `album_art_uri_string`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_songs_parent_directory_path_title_folded_title_source_type_album_art_uri_string` ON `${TABLE_NAME}` (`parent_directory_path`, `title_folded`, `title`, `source_type`, `album_art_uri_string`)"
           }
         ],
         "foreignKeys": [
@@ -1113,7 +1127,7 @@
       },
       {
         "tableName": "albums",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, `artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, `album_art_uri_string` TEXT, `song_count` INTEGER NOT NULL, `date_added` INTEGER NOT NULL, `year` INTEGER NOT NULL, `album_artist` TEXT COLLATE NOCASE, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL COLLATE NOCASE, `artist_name` TEXT NOT NULL COLLATE NOCASE, `artist_id` INTEGER NOT NULL, `album_art_uri_string` TEXT, `song_count` INTEGER NOT NULL, `date_added` INTEGER NOT NULL, `year` INTEGER NOT NULL, `album_artist` TEXT COLLATE NOCASE, `title_folded` TEXT, `artist_name_folded` TEXT, `album_artist_folded` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -1166,6 +1180,21 @@
             "fieldPath": "albumArtist",
             "columnName": "album_artist",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "titleFolded",
+            "columnName": "title_folded",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "artistNameFolded",
+            "columnName": "artist_name_folded",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "albumArtistFolded",
+            "columnName": "album_artist_folded",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1176,14 +1205,44 @@
         },
         "indices": [
           {
-            "name": "index_albums_title_id",
+            "name": "index_albums_title_folded_artist_name_folded_id",
             "unique": false,
             "columnNames": [
-              "title",
+              "title_folded",
+              "artist_name_folded",
               "id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_title_id` ON `${TABLE_NAME}` (`title`, `id`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_title_folded_artist_name_folded_id` ON `${TABLE_NAME}` (`title_folded`, `artist_name_folded`, `id`)"
+          },
+          {
+            "name": "index_albums_album_artist_folded_title_folded_id",
+            "unique": false,
+            "columnNames": [
+              "album_artist_folded",
+              "title_folded",
+              "id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_album_artist_folded_title_folded_id` ON `${TABLE_NAME}` (`album_artist_folded`, `title_folded`, `id`)"
+          },
+          {
+            "name": "index_albums_year",
+            "unique": false,
+            "columnNames": [
+              "year"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_year` ON `${TABLE_NAME}` (`year`)"
+          },
+          {
+            "name": "index_albums_date_added",
+            "unique": false,
+            "columnNames": [
+              "date_added"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_date_added` ON `${TABLE_NAME}` (`date_added`)"
           },
           {
             "name": "index_albums_artist_id",
@@ -1193,32 +1252,12 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_artist_id` ON `${TABLE_NAME}` (`artist_id`)"
-          },
-          {
-            "name": "index_albums_artist_name_id",
-            "unique": false,
-            "columnNames": [
-              "artist_name",
-              "id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_artist_name_id` ON `${TABLE_NAME}` (`artist_name`, `id`)"
-          },
-          {
-            "name": "index_albums_album_artist_id",
-            "unique": false,
-            "columnNames": [
-              "album_artist",
-              "id"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_albums_album_artist_id` ON `${TABLE_NAME}` (`album_artist`, `id`)"
           }
         ]
       },
       {
         "tableName": "artists",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL COLLATE NOCASE, `track_count` INTEGER NOT NULL, `image_url` TEXT, `custom_image_uri` TEXT, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `name` TEXT NOT NULL COLLATE NOCASE, `track_count` INTEGER NOT NULL, `image_url` TEXT, `custom_image_uri` TEXT, `name_folded` TEXT, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -1247,6 +1286,11 @@
             "fieldPath": "customImageUri",
             "columnName": "custom_image_uri",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "nameFolded",
+            "columnName": "name_folded",
+            "affinity": "TEXT"
           }
         ],
         "primaryKey": {
@@ -1257,14 +1301,14 @@
         },
         "indices": [
           {
-            "name": "index_artists_name_id",
+            "name": "index_artists_name_folded_id",
             "unique": false,
             "columnNames": [
-              "name",
+              "name_folded",
               "id"
             ],
             "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_artists_name_id` ON `${TABLE_NAME}` (`name`, `id`)"
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_artists_name_folded_id` ON `${TABLE_NAME}` (`name_folded`, `id`)"
           }
         ]
       },
@@ -1527,7 +1571,7 @@
       },
       {
         "tableName": "lyrics",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`songId` INTEGER NOT NULL, `content` TEXT NOT NULL, `isSynced` INTEGER NOT NULL, `source` TEXT, PRIMARY KEY(`songId`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`songId` INTEGER NOT NULL, `content` TEXT NOT NULL, `isSynced` INTEGER NOT NULL, `source` TEXT, `fileModifiedAt` INTEGER, PRIMARY KEY(`songId`))",
         "fields": [
           {
             "fieldPath": "songId",
@@ -1551,6 +1595,11 @@
             "fieldPath": "source",
             "columnName": "source",
             "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "fileModifiedAt",
+            "columnName": "fileModifiedAt",
+            "affinity": "INTEGER"
           }
         ],
         "primaryKey": {
@@ -1703,7 +1752,7 @@
       },
       {
         "tableName": "navidrome_songs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`account_id` TEXT NOT NULL, `id` TEXT NOT NULL, `navidrome_id` TEXT NOT NULL, `playlist_id` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `artist_id` TEXT, `album_artist` TEXT, `album` TEXT NOT NULL, `album_id` TEXT, `cover_art_id` TEXT, `duration` INTEGER NOT NULL, `track_number` INTEGER NOT NULL, `disc_number` INTEGER NOT NULL, `year` INTEGER NOT NULL, `genre` TEXT, `bitRate` INTEGER, `mime_type` TEXT, `suffix` TEXT, `path` TEXT NOT NULL, `date_added` INTEGER NOT NULL, PRIMARY KEY(`account_id`, `id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`account_id` TEXT NOT NULL, `id` TEXT NOT NULL, `navidrome_id` TEXT NOT NULL, `playlist_id` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `artist_id` TEXT, `album_artist` TEXT, `album` TEXT NOT NULL, `album_id` TEXT, `cover_art_id` TEXT, `duration` INTEGER NOT NULL, `track_number` INTEGER NOT NULL, `disc_number` INTEGER NOT NULL, `year` INTEGER NOT NULL, `genre` TEXT, `bitRate` INTEGER, `mime_type` TEXT, `suffix` TEXT, `path` TEXT NOT NULL, `date_added` INTEGER NOT NULL, `replay_gain_track_db` REAL, `replay_gain_album_db` REAL, PRIMARY KEY(`account_id`, `id`))",
         "fields": [
           {
             "fieldPath": "accountId",
@@ -1822,6 +1871,16 @@
             "columnName": "date_added",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "replayGainTrackDb",
+            "columnName": "replay_gain_track_db",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "replayGainAlbumDb",
+            "columnName": "replay_gain_album_db",
+            "affinity": "REAL"
           }
         ],
         "primaryKey": {
@@ -1936,7 +1995,7 @@
       },
       {
         "tableName": "jellyfin_songs",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `jellyfin_id` TEXT NOT NULL, `playlist_id` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `artist_id` TEXT, `album_artist` TEXT, `album` TEXT NOT NULL, `album_id` TEXT, `duration` INTEGER NOT NULL, `track_number` INTEGER NOT NULL, `disc_number` INTEGER NOT NULL, `year` INTEGER NOT NULL, `genre` TEXT, `bitRate` INTEGER, `mime_type` TEXT, `path` TEXT NOT NULL, `date_added` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `jellyfin_id` TEXT NOT NULL, `playlist_id` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `artist_id` TEXT, `album_artist` TEXT, `album` TEXT NOT NULL, `album_id` TEXT, `duration` INTEGER NOT NULL, `track_number` INTEGER NOT NULL, `disc_number` INTEGER NOT NULL, `year` INTEGER NOT NULL, `genre` TEXT, `bitRate` INTEGER, `mime_type` TEXT, `path` TEXT NOT NULL, `date_added` INTEGER NOT NULL, `replay_gain_track_db` REAL, `replay_gain_album_db` REAL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -2039,6 +2098,16 @@
             "columnName": "date_added",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "replayGainTrackDb",
+            "columnName": "replay_gain_track_db",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "replayGainAlbumDb",
+            "columnName": "replay_gain_album_db",
+            "affinity": "REAL"
           }
         ],
         "primaryKey": {
@@ -2283,7 +2352,7 @@
       },
       {
         "tableName": "offline_tracks",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`download_id` TEXT NOT NULL, `attempt_id` TEXT NOT NULL, `song_id` TEXT NOT NULL, `source_uri` TEXT NOT NULL, `provider` TEXT NOT NULL, `title` TEXT NOT NULL, `mime_type` TEXT, `local_path` TEXT, `state` TEXT NOT NULL, `bytes_downloaded` INTEGER NOT NULL, `total_bytes` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `error_message` TEXT, PRIMARY KEY(`download_id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`download_id` TEXT NOT NULL, `attempt_id` TEXT NOT NULL, `song_id` TEXT NOT NULL, `source_uri` TEXT NOT NULL, `provider` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT, `mime_type` TEXT, `local_path` TEXT, `state` TEXT NOT NULL, `bytes_downloaded` INTEGER NOT NULL, `total_bytes` INTEGER, `created_at` INTEGER NOT NULL, `updated_at` INTEGER NOT NULL, `error_code` TEXT, `export_uri` TEXT, PRIMARY KEY(`download_id`))",
         "fields": [
           {
             "fieldPath": "downloadId",
@@ -2320,6 +2389,11 @@
             "columnName": "title",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "artist",
+            "columnName": "artist",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "mimeType",
@@ -2361,8 +2435,13 @@
             "notNull": true
           },
           {
-            "fieldPath": "errorMessage",
-            "columnName": "error_message",
+            "fieldPath": "errorCode",
+            "columnName": "error_code",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "exportUri",
+            "columnName": "export_uri",
             "affinity": "TEXT"
           }
         ],
@@ -2499,11 +2578,228 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_playback_events_song_id_end_timestamp` ON `${TABLE_NAME}` (`song_id`, `end_timestamp`)"
           }
         ]
+      },
+      {
+        "tableName": "removed_songs",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`song_id` INTEGER NOT NULL, `title` TEXT NOT NULL, `artist_name` TEXT NOT NULL, `album_name` TEXT NOT NULL, `track_number` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `file_path` TEXT NOT NULL, `media_store_date_added` INTEGER NOT NULL, `mb_recording_id` TEXT, `mb_release_id` TEXT, `mb_artist_id` TEXT, `deleted_at` INTEGER, PRIMARY KEY(`song_id`))",
+        "fields": [
+          {
+            "fieldPath": "songId",
+            "columnName": "song_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artistName",
+            "columnName": "artist_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "albumName",
+            "columnName": "album_name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "trackNumber",
+            "columnName": "track_number",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duration",
+            "columnName": "duration",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "filePath",
+            "columnName": "file_path",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mediaStoreDateAdded",
+            "columnName": "media_store_date_added",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mbRecordingId",
+            "columnName": "mb_recording_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mbReleaseId",
+            "columnName": "mb_release_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "mbArtistId",
+            "columnName": "mb_artist_id",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "deletedAt",
+            "columnName": "deleted_at",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "song_id"
+          ]
+        }
+      },
+      {
+        "tableName": "hidden_artists",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`owner` TEXT NOT NULL, `artist_id` INTEGER NOT NULL, PRIMARY KEY(`owner`, `artist_id`))",
+        "fields": [
+          {
+            "fieldPath": "owner",
+            "columnName": "owner",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artistId",
+            "columnName": "artist_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "owner",
+            "artist_id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_hidden_artists_artist_id",
+            "unique": false,
+            "columnNames": [
+              "artist_id"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_hidden_artists_artist_id` ON `${TABLE_NAME}` (`artist_id`)"
+          }
+        ]
+      },
+      {
+        "tableName": "song_id_moves",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `batch` TEXT NOT NULL, `old_id` INTEGER NOT NULL, `new_id` INTEGER NOT NULL, `title` TEXT NOT NULL, `duration` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "batch",
+            "columnName": "batch",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "oldId",
+            "columnName": "old_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "newId",
+            "columnName": "new_id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "title",
+            "columnName": "title",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duration",
+            "columnName": "duration",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        }
+      },
+      {
+        "tableName": "excluded_folders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`path` TEXT NOT NULL, PRIMARY KEY(`path`))",
+        "fields": [
+          {
+            "fieldPath": "path",
+            "columnName": "path",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "path"
+          ]
+        }
+      },
+      {
+        "tableName": "lyrics_lookups",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`songId` INTEGER NOT NULL, `missedQuery` TEXT, `missedAt` INTEGER NOT NULL, `rejectedContent` TEXT NOT NULL, PRIMARY KEY(`songId`))",
+        "fields": [
+          {
+            "fieldPath": "songId",
+            "columnName": "songId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "missedQuery",
+            "columnName": "missedQuery",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "missedAt",
+            "columnName": "missedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rejectedContent",
+            "columnName": "rejectedContent",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "songId"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'd7873edc5bfba84181cf88f0f0286577')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6a01c0cae591ae9bf1767e7e53763e2d')"
     ]
   }
 }

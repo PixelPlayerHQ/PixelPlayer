@@ -10,6 +10,7 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.navidrome.NavidromeSongUri
 import com.pixel.player.utils.GenreParser
 import com.pixel.player.utils.LocalArtworkUri
+import com.pixel.player.utils.foldText
 import com.pixel.player.utils.normalizeMetadataText
 import com.pixel.player.utils.normalizeMetadataTextOrEmpty
 import org.json.JSONArray
@@ -33,11 +34,11 @@ object SourceType {
 @Entity(
     tableName = "songs",
     indices = [
-        Index(value = ["title", "id"], unique = false),
+        Index(value = ["title_folded", "id"], unique = false),
         Index(value = ["album_id", "source_type", "parent_directory_path"], unique = false),
         Index(value = ["artist_id", "parent_directory_path"], unique = false),
-        Index(value = ["artist_name", "title", "id"], unique = false),
-        Index(value = ["album_name", "disc_number", "track_number", "id"], unique = false),
+        Index(value = ["artist_name_folded", "title_folded", "id"], unique = false),
+        Index(value = ["album_name_folded", "id"], unique = false),
         Index(value = ["genre", "parent_directory_path"], unique = false),
         Index(value = ["file_path"], unique = false),
         Index(value = ["content_uri_string"], unique = false),
@@ -48,7 +49,10 @@ object SourceType {
         Index(value = ["source_type", "content_uri_string"], unique = false),
         Index(value = ["album_artist_id", "source_type", "parent_directory_path"], unique = false),
         Index(value = ["parent_directory_path", "source_type", "album_id"], unique = false),
-        Index(value = ["parent_directory_path", "title", "source_type", "album_art_uri_string"], unique = false)
+        Index(
+            value = ["parent_directory_path", "title_folded", "title", "source_type", "album_art_uri_string"],
+            unique = false
+        )
     ],
     foreignKeys = [
         ForeignKey(
@@ -100,7 +104,27 @@ data class SongEntity(
     @ColumnInfo(name = "mb_recording_id") val mbRecordingId: String? = null,
     @ColumnInfo(name = "mb_release_id") val mbReleaseId: String? = null,
     @ColumnInfo(name = "mb_artist_id") val mbArtistId: String? = null
-)
+) {
+    /**
+     * [foldText] of the name in the column without the suffix. Lists are sorted and searched by
+     * these. They are not constructor parameters, so a copy with another name folds that name
+     * again, and queries may leave the columns out. An UPDATE statement that sets a name has to
+     * set its folded column too.
+     */
+    @ColumnInfo(name = "title_folded")
+    var titleFolded: String? = null
+        get() = field ?: foldText(title)
+
+    /** See [titleFolded]. */
+    @ColumnInfo(name = "artist_name_folded")
+    var artistNameFolded: String? = null
+        get() = field ?: foldText(artistName)
+
+    /** See [titleFolded]. */
+    @ColumnInfo(name = "album_name_folded")
+    var albumNameFolded: String? = null
+        get() = field ?: foldText(albumName)
+}
 
 /**
  * Embedded MusicBrainz tags win; otherwise IDs stored earlier (a previous scan or a manual

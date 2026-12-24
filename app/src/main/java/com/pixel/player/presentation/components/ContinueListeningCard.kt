@@ -30,7 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.formatDuration
+import com.pixel.player.utils.titleLabel
 import kotlinx.coroutines.flow.StateFlow
 
 private val ArtworkSize = 72.dp
@@ -93,14 +95,14 @@ fun ContinueListeningCard(
                     color = colors.primary
                 )
                 Text(
-                    text = song.title,
+                    text = titleLabel(song.title),
                     style = MaterialTheme.typography.titleMedium.copy(fontFamily = RoundedSans),
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = listOf(song.displayArtist, details).filter { it.isNotBlank() }.joinToString(" · "),
+                    text = listOf(artistLabel(song.displayArtist), details).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = colors.onSecondaryContainer.copy(alpha = 0.75f),
                     maxLines = 1,

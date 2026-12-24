@@ -3,6 +3,7 @@ package com.pixel.player.data.preferences
 import android.content.Context
 import androidx.annotation.StringRes
 import com.pixel.player.R
+import com.pixel.player.utils.foldedNameOrder
 
 enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
     SYSTEM("", R.string.setcat_language_system),
@@ -31,7 +32,7 @@ enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
             val otherOptions = entries
                 .filter { it != SYSTEM }
                 .map { it.tag to context.getString(it.labelRes) }
-                .sortedBy { it.second.lowercase() }
+                .sortedWith(compareBy(foldedNameOrder()) { it.second })
 
             val result = LinkedHashMap<String, String>()
             result[systemOption.first] = systemOption.second

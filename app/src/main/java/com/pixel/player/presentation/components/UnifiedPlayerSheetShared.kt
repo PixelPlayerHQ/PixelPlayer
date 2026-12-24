@@ -60,6 +60,8 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 internal val LocalMaterialTheme = compositionLocalOf<ColorScheme> { error("No ColorScheme provided") }
 
@@ -198,7 +200,7 @@ internal fun MiniPlayerContentInternal(
                 text = when {
                     isOutputConnecting -> stringResource(R.string.mini_player_connecting_device)
                     isPreparingPlayback -> stringResource(R.string.mini_player_preparing_playback)
-                    else -> song.title
+                    else -> titleLabel(song.title)
                 },
                 style = titleStyle,
                 gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,
@@ -208,7 +210,7 @@ internal fun MiniPlayerContentInternal(
                 text = if (isPreparingPlayback) {
                     stringResource(R.string.mini_player_loading_audio)
                 } else {
-                    song.displayArtist
+                    artistLabel(song.displayArtist)
                 },
                 style = artistStyle,
                 gradientEdgeColor = LocalMaterialTheme.current.primaryContainer,

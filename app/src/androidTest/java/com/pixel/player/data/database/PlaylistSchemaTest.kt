@@ -58,7 +58,7 @@ class PlaylistSchemaTest {
                 "index_songs_artist_id_parent_directory_path",
                 "index_songs_album_artist_id_source_type_parent_directory_path",
                 "index_songs_genre_parent_directory_path",
-                "index_songs_parent_directory_path_title_source_type_album_art_uri_string",
+                "index_songs_parent_directory_path_title_folded_title_source_type_album_art_uri_string",
                 "index_songs_source_type_content_uri_string",
                 "index_offline_tracks_state_created_at",
             )

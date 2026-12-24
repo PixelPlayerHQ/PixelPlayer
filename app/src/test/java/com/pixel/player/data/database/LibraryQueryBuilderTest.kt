@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test
 class LibraryQueryBuilderTest {
 
     @Test
-    fun `unfiltered title sort emits pure COLLATE NOCASE index-friendly SQL`() {
+    fun `title sort reads the folded titles from their index`() {
         val query = LibraryQueryBuilder.buildSongsQuery(
             sortOrder = "song_title_az",
             filterMode = 0,
@@ -14,7 +14,7 @@ class LibraryQueryBuilderTest {
         )
 
         assertThat(query.sql).doesNotContain("CASE WHEN")
-        assertThat(query.sql).endsWith("ORDER BY title COLLATE NOCASE ASC, id ASC")
+        assertThat(query.sql).endsWith("ORDER BY title_folded ASC, id ASC")
         assertThat(query.argCount).isEqualTo(0)
     }
 
@@ -40,7 +40,7 @@ class LibraryQueryBuilderTest {
         )
 
         assertThat(query.sql).contains(IN_INCLUDED_FOLDER)
-        assertThat(query.sql).contains("ORDER BY artist_name COLLATE NOCASE ASC, title COLLATE NOCASE ASC, id ASC")
+        assertThat(query.sql).contains("ORDER BY artist_name_folded ASC, title_folded ASC, id ASC")
         assertThat(query.sql).endsWith("LIMIT ? OFFSET ?")
         assertThat(query.argCount).isEqualTo(2)
     }
@@ -57,7 +57,7 @@ class LibraryQueryBuilderTest {
     }
 
     @Test
-    fun `albums and artists queries omit HAVING when minTracks is 1`() {
+    fun `albums and artists only group songs to sort by their number`() {
         val albumQuery = LibraryQueryBuilder.buildAlbumsQuery(
             filterMode = 0,
             sortOrder = "album_title_az",
@@ -70,10 +70,16 @@ class LibraryQueryBuilderTest {
             minTracks = 1
         )
 
-        assertThat(albumQuery.sql).doesNotContain("HAVING")
-        assertThat(albumQuery.sql).doesNotContain("CASE WHEN")
-        assertThat(artistQuery.sql).doesNotContain("HAVING")
-        assertThat(artistQuery.sql).doesNotContain("CASE WHEN")
+        val artistsBySongCount = LibraryQueryBuilder.buildArtistsQuery(
+            byAlbumArtist = false,
+            filterMode = 0,
+            sortOrder = "artist_num_songs_desc",
+            minTracks = 3
+        )
+
+        assertThat(albumQuery.sql).doesNotContain("GROUP BY")
+        assertThat(artistQuery.sql).doesNotContain("GROUP BY")
+        assertThat(artistsBySongCount.sql).contains("GROUP BY song_artist_cross_ref.artist_id HAVING COUNT(*) >= ?")
     }
 
     @Test
@@ -82,26 +88,26 @@ class LibraryQueryBuilderTest {
         val forward = LibraryQueryBuilder.buildSongsKeysetPageQuery(
             spec = spec,
             filterMode = 0,
-            anchorSortValue = "Midnight",
+            anchorSortValue = "midnight",
             anchorSongId = 42L,
             forward = true,
             limit = 50
         )
-        assertThat(forward.sql).contains("WHERE (title, id) > (?, ?)")
-        assertThat(forward.sql).endsWith("ORDER BY title ASC, id ASC LIMIT ?")
+        assertThat(forward.sql).contains("AND (title_folded, id) > (?, ?)")
+        assertThat(forward.sql).endsWith("ORDER BY title_folded ASC, id ASC LIMIT ?")
         assertThat(forward.sql).doesNotContain("OFFSET")
         assertThat(forward.argCount).isEqualTo(3)
 
         val backward = LibraryQueryBuilder.buildSongsKeysetPageQuery(
             spec = spec,
             filterMode = 1,
-            anchorSortValue = "Midnight",
+            anchorSortValue = "midnight",
             anchorSongId = 42L,
             forward = false,
             limit = 50
         )
-        assertThat(backward.sql).contains("WHERE source_type = 0 AND (title, id) < (?, ?)")
-        assertThat(backward.sql).endsWith("ORDER BY title DESC, id DESC LIMIT ?")
+        assertThat(backward.sql).contains("AND songs.source_type = 0 AND (title_folded, id) < (?, ?)")
+        assertThat(backward.sql).endsWith("ORDER BY title_folded DESC, id DESC LIMIT ?")
         assertThat(backward.sql).doesNotContain("OFFSET")
 
         // Secondary sort disables keyset so composite tie-breaking stays exact.

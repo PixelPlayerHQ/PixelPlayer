@@ -19,52 +19,90 @@ class LibraryQueryPlanTest {
         databaseClass = PixelPlayerDatabase::class.java,
     )
 
+    /** A temp B-tree for the last terms only sorts the few rows that share the first one. */
     @Test
-    fun librarySortsUseTheirIndexes() {
+    fun songSortsReadTheirIndexWithEveryStorageFilter() {
+        val indexes = mapOf(
+            "song_title_az" to "index_songs_title_folded_id",
+            "song_title_za" to "index_songs_title_folded_id",
+            "song_artist" to "index_songs_artist_name_folded_title_folded_id",
+            "song_artist_desc" to "index_songs_artist_name_folded_title_folded_id",
+            "song_album" to "index_songs_album_name_folded_id",
+            "song_album_desc" to "index_songs_album_name_folded_id",
+            "song_date_added" to "index_songs_date_added_id",
+            "song_date_added_asc" to "index_songs_date_added_id",
+            "song_duration" to "index_songs_duration_id",
+            "song_duration_asc" to "index_songs_duration_id",
+        )
         migrationHelper.createDatabase(DATABASE_NAME, 1).use { db ->
-            // Verify SQLite chooses the COLLATE NOCASE sort index with zero temp B-tree for title sort.
-            val titleQuery = LibraryQueryBuilder.buildSongsQuery(
-                sortOrder = "song_title_az",
-                filterMode = 0
-            )
-            val titlePlan = explainPlan(db, titleQuery.sql)
-            assertThat(titlePlan).contains("index_songs_title_id")
-            assertThat(titlePlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+            for ((sortOrder, index) in indexes) for (filterMode in FILTER_MODES) {
+                for (secondarySortOrder in listOf(null, "song_duration", "song_album")) {
+                    val query = LibraryQueryBuilder.buildSongsQuery(
+                        sortOrder = sortOrder,
+                        filterMode = filterMode,
+                        secondarySortOrder = secondarySortOrder
+                    )
+                    val plan = explainPlan(db, query.sql)
+                    assertThat(plan).contains(index)
+                    assertThat(plan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+                }
+            }
+        }
+    }
 
-            // Verify artist sort also uses its COLLATE NOCASE composite index with zero temp B-tree.
-            val artistQuery = LibraryQueryBuilder.buildSongsQuery(
-                sortOrder = "song_artist",
-                filterMode = 0
-            )
-            val artistPlan = explainPlan(db, artistQuery.sql)
-            assertThat(artistPlan).contains("index_songs_artist_name_title_id")
-            assertThat(artistPlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+    @Test
+    fun fewFilteredSongsAreFoundByTheirSource() {
+        migrationHelper.createDatabase(DATABASE_NAME_FEW, 1).use { db ->
+            for (filterMode in listOf(1, 2)) {
+                val query = LibraryQueryBuilder.buildSongsQuery(
+                    sortOrder = "song_title_az",
+                    filterMode = filterMode,
+                    hasFewSongs = true
+                )
+                assertThat(explainPlan(db, query.sql)).containsMatch("SEARCH .*index_songs_source_type_album_id")
+            }
+        }
+    }
 
-            // Verify date_added DESC and duration DESC use their composite indexes with zero temp B-tree.
-            val dateQuery = LibraryQueryBuilder.buildSongsQuery(
-                sortOrder = "song_date_added",
-                filterMode = 0
-            )
-            val datePlan = explainPlan(db, dateQuery.sql)
-            assertThat(datePlan).contains("index_songs_date_added_id")
-            assertThat(datePlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+    @Test
+    fun favoritesByDateLikedReadTheirIndex() {
+        migrationHelper.createDatabase(DATABASE_NAME_FAVORITES, 1).use { db ->
+            val query = LibraryQueryBuilder.buildFavoriteSongsQuery(sortOrder = "liked_date_liked", filterMode = 0)
+            val plan = explainPlan(db, query.sql)
+            assertThat(plan).contains("index_favorites_isFavorite_timestamp_songId")
+            assertThat(plan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+        }
+    }
 
-            val durationQuery = LibraryQueryBuilder.buildSongsQuery(
-                sortOrder = "song_duration",
-                filterMode = 0
-            )
-            val durationPlan = explainPlan(db, durationQuery.sql)
-            assertThat(durationPlan).contains("index_songs_duration_id")
-            assertThat(durationPlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
-
-            // Verify favorites date-liked sort uses the composite favorites index with zero temp B-tree.
-            val favoritesQuery = LibraryQueryBuilder.buildFavoriteSongsQuery(
-                sortOrder = "liked_date_liked",
-                filterMode = 0
-            )
-            val favoritesPlan = explainPlan(db, favoritesQuery.sql)
-            assertThat(favoritesPlan).contains("index_favorites_isFavorite_timestamp_songId")
-            assertThat(favoritesPlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+    /** The lists read their own table in order and look up the songs of each row they show. */
+    @Test
+    fun albumAndArtistSortsReadTheirIndexAndNeverScanTheSongs() {
+        val albumIndexes = mapOf(
+            "album_title_az" to "index_albums_title_folded_artist_name_folded_id",
+            "album_title_za" to "index_albums_title_folded_artist_name_folded_id",
+            "album_artist" to "index_albums_album_artist_folded_title_folded_id",
+            "album_artist_desc" to "index_albums_album_artist_folded_title_folded_id",
+            "album_release_year" to "index_albums_year",
+            "album_release_year_asc" to "index_albums_year",
+            "album_date_added" to "index_albums_date_added",
+        )
+        migrationHelper.createDatabase(DATABASE_NAME_ARTISTS, 1).use { db ->
+            fun assertReadsInOrder(sql: String, index: String) {
+                val plan = explainPlan(db, sql)
+                assertThat(plan).contains(index)
+                assertThat(plan).doesNotContain("TEMP B-TREE FOR ORDER BY")
+                assertThat(plan).doesNotContain("GROUP BY")
+                assertThat(plan).doesNotContainMatch("SCAN (TABLE )?song")
+            }
+            for (filterMode in FILTER_MODES) for (minTracks in listOf(1, 3)) {
+                for ((sortOrder, index) in albumIndexes) {
+                    assertReadsInOrder(LibraryQueryBuilder.buildAlbumsQuery(filterMode, sortOrder, minTracks).sql, index)
+                }
+                for (sortOrder in listOf("artist_name_az", "artist_name_za")) for (byAlbumArtist in listOf(true, false)) {
+                    val query = LibraryQueryBuilder.buildArtistsQuery(byAlbumArtist, filterMode, sortOrder, minTracks)
+                    assertReadsInOrder(query.sql, "index_artists_name_folded_id")
+                }
+            }
         }
     }
 
@@ -72,8 +110,8 @@ class LibraryQueryPlanTest {
     @Test
     fun keysetPagesSeekIntoTheirIndex() {
         val indexes = mapOf(
-            LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ to "index_songs_title_id",
-            LibraryQueryBuilder.KeysetSortSpec.TITLE_ZA to "index_songs_title_id",
+            LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ to "index_songs_title_folded_id",
+            LibraryQueryBuilder.KeysetSortSpec.TITLE_ZA to "index_songs_title_folded_id",
             LibraryQueryBuilder.KeysetSortSpec.DATE_ADDED_DESC to "index_songs_date_added_id",
             LibraryQueryBuilder.KeysetSortSpec.DATE_ADDED_ASC to "index_songs_date_added_id",
             LibraryQueryBuilder.KeysetSortSpec.DURATION_DESC to "index_songs_duration_id",
@@ -83,10 +121,10 @@ class LibraryQueryPlanTest {
 
         migrationHelper.createDatabase(DATABASE_NAME_KEYSET, 1).use { db ->
             for ((spec, index) in indexes) {
-                for (forward in listOf(true, false)) {
+                for (forward in listOf(true, false)) for (filterMode in FILTER_MODES) {
                     val query = LibraryQueryBuilder.buildSongsKeysetPageQuery(
                         spec = spec,
-                        filterMode = 0,
+                        filterMode = filterMode,
                         anchorSortValue = "alpha",
                         anchorSongId = 11L,
                         forward = forward,
@@ -97,13 +135,6 @@ class LibraryQueryPlanTest {
                     assertThat(plan).doesNotContain("TEMP B-TREE FOR ORDER BY")
                 }
             }
-        }
-    }
-
-    @Test
-    fun artistNamesMatchWithoutCaseThroughTheIndex() {
-        migrationHelper.createDatabase(DATABASE_NAME_ARTISTS, 1).use { db ->
-            assertThat(explainPlan(db, "SELECT id FROM artists WHERE name = 'abba'")).contains("index_artists_name_id")
         }
     }
 
@@ -118,7 +149,11 @@ class LibraryQueryPlanTest {
     }
 
     private companion object {
+        /** All songs, songs on the device and songs from servers. */
+        val FILTER_MODES = listOf(0, 1, 2)
         const val DATABASE_NAME = "library-query-plan-test"
+        const val DATABASE_NAME_FEW = "library-query-plan-few-test"
+        const val DATABASE_NAME_FAVORITES = "library-query-plan-favorites-test"
         const val DATABASE_NAME_KEYSET = "library-query-plan-keyset-test"
         const val DATABASE_NAME_ARTISTS = "library-query-plan-artists-test"
     }

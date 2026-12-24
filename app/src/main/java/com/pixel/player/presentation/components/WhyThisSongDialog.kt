@@ -40,6 +40,8 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.playlist.nlp.MoodProfile
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 /**
  * Shows "Why this song?" for a queued song Keep playing added; returns the stable handler that
@@ -69,7 +71,7 @@ fun WhyThisSongDialog(song: Song, reasons: List<MixReason>?, onDismiss: () -> Un
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Text(
-                    stringResource(R.string.why_this_song_song, song.title, song.displayArtist),
+                    stringResource(R.string.why_this_song_song, titleLabel(song.title), artistLabel(song.displayArtist)),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

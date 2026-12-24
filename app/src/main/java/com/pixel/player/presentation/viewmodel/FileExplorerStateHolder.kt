@@ -8,6 +8,7 @@ import com.pixel.player.utils.DirectoryRuleResolver
 import com.pixel.player.utils.StorageInfo
 import com.pixel.player.utils.StorageUtils
 import com.pixel.player.utils.buildLocalAudioSelection
+import com.pixel.player.utils.foldedNameOrder
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -69,7 +70,7 @@ internal fun mergeDirectoryEntryLists(
             }
     }
 
-    return merged.values.sortedWith(compareBy({ it.file.name.lowercase() }))
+    return merged.values.sortedWith(compareBy(foldedNameOrder()) { it.file.name })
 }
 
 private data class MediaStoreDirectoryIndex(
@@ -262,7 +263,7 @@ class FileExplorerStateHolder(
                                 canonicalPath = path
                             )
                         }
-                        .sortedWith(compareBy({ it.file.name.lowercase() }, { it.canonicalPath.lowercase() }))
+                        .sortedWith(compareBy<RawDirectoryEntry, String>(foldedNameOrder()) { it.file.name }.thenBy { it.canonicalPath.lowercase() })
                         .toList()
                 }
                 _rawAllAudioFolders.value = entries
@@ -468,7 +469,7 @@ class FileExplorerStateHolder(
                             canonicalPath = childKey
                         )
                     }
-                    ?.sortedBy { it.file.name.lowercase() }
+                    ?.sortedWith(compareBy(foldedNameOrder()) { it.file.name })
                     ?.toList()
                     ?: emptyList()
             }.getOrElse { emptyList() }
@@ -490,7 +491,7 @@ class FileExplorerStateHolder(
                     canonicalPath = childPath
                 )
             }
-            .sortedWith(compareBy({ it.file.name.lowercase() }))
+            .sortedWith(compareBy(foldedNameOrder()) { it.file.name })
     }
 
     private fun enrichDirectoryEntries(
@@ -515,7 +516,7 @@ class FileExplorerStateHolder(
                             canonicalPath = childPath
                         )
                     }
-                    .sortedWith(compareBy({ it.file.name.lowercase() }))
+                    .sortedWith(compareBy(foldedNameOrder()) { it.file.name })
                 val enrichedEntries = mergeDirectoryEntryLists(
                     filesystemEntries = currentEntries,
                     mediaStoreEntries = mediaStoreEntries

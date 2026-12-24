@@ -50,6 +50,8 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.model.RecentlyPlayedSongUiModel
 import com.pixel.player.presentation.viewmodel.ThemeStateHolder
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 import kotlinx.collections.immutable.ImmutableList
 
 private val HomeRecentlyPlayedPillSpacing = 8.dp
@@ -240,14 +242,14 @@ private fun RecentlyPlayedPill(
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
-                    text = item.song.title,
+                    text = titleLabel(item.song.title),
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = titleColor
                 )
                 Text(
-                    text = item.song.displayArtist,
+                    text = artistLabel(item.song.displayArtist),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

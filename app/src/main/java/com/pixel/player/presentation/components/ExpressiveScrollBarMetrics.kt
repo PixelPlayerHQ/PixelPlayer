@@ -1,5 +1,7 @@
 package com.pixel.player.presentation.components
 
+import com.pixel.player.utils.foldText
+
 internal class AxisObservationTracker {
     private var trackedTotalItemsCount = -1
     private var trackedSpacingPx = Int.MIN_VALUE
@@ -134,18 +136,14 @@ internal fun resolveDragScrollTarget(
     return DragScrollTarget((low * perLine).coerceIn(0, lastIndex), offset.toInt())
 }
 
+/**
+ * The section of an A to Z list that [value] is in. Lists are sorted by [foldText], so Ç is in the
+ * section C, and names that start with a digit or a symbol come before A, in the section #.
+ */
 internal fun extractFastScrollGlyph(value: String?): String? {
-    val leadingChar = value
-        .orEmpty()
-        .trim()
-        .firstOrNull { it.isLetterOrDigit() }
-        ?: return null
-
-    return if (leadingChar.isDigit()) {
-        "#"
-    } else {
-        leadingChar.uppercaseChar().toString()
-    }
+    val firstChar = value?.trim()?.firstOrNull() ?: return null
+    val sortedAs = foldText(firstChar.toString()).firstOrNull() ?: return null
+    return if (sortedAs.isLetter()) sortedAs.uppercaseChar().toString() else "#"
 }
 
 internal fun medianOrNull(values: Iterable<Float>): Float? {

@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.Lyrics
-import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.sanitizeLyricLineText
 
 /** Most lines one lyrics card holds; more stops reading as a quote. */
@@ -112,10 +111,10 @@ class LyricsShareSelectionState internal constructor() {
         }
 
     /** The card for the selected lines, in lyric order; null when none of them has text. */
-    fun cardContent(song: Song, lyrics: Lyrics, synced: Boolean): ShareCardContent? {
+    fun cardContent(subject: ShareCardSubject, lyrics: Lyrics, synced: Boolean): ShareCardContent? {
         val lines = ShareCardText.cardLines(selected.sorted().mapNotNull { lyrics.shareLineText(it, synced) })
         if (lines.isEmpty()) return null
-        return ShareCardContent.Lyrics(song.toShareCardSubject(), lines)
+        return ShareCardContent.Lyrics(subject, lines)
     }
 }
 

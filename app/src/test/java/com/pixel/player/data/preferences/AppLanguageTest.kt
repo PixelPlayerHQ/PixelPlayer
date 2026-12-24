@@ -67,7 +67,7 @@ class AppLanguageTest {
         assertEquals(AppLanguage.supportedLanguageTags, options.keys)
 
         val otherLabels = options.entries.drop(1).map { it.value }
-        assertEquals(otherLabels.sortedBy { it.lowercase() }, otherLabels)
+        assertEquals(listOf("Bahasa Indonesia", "Čeština", "Deutsch", "English"), otherLabels.take(4))
         assertEquals("Türkçe", options.getValue("tr"))
     }
 }

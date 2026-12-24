@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.components
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ExpressiveScrollBarMetricsTest {
@@ -35,9 +36,14 @@ class ExpressiveScrollBarMetricsTest {
     }
 
     @Test
-    fun extractFastScrollGlyph_skipsPunctuationAndBucketsNumbers() {
-        assertEquals("A", extractFastScrollGlyph("...album"))
+    fun extractFastScrollGlyph_namesTheSectionTheNameIsSortedInto() {
+        assertEquals("A", extractFastScrollGlyph("album"))
+        assertEquals("C", extractFastScrollGlyph("Çiçek"))
+        assertEquals("I", extractFastScrollGlyph("İstanbul"))
+        assertEquals("E", extractFastScrollGlyph("Étoile"))
         assertEquals("#", extractFastScrollGlyph("1999"))
+        assertEquals("#", extractFastScrollGlyph("...album"))
+        assertNull(extractFastScrollGlyph(" "))
     }
 
     @Test

@@ -308,6 +308,6 @@ private fun SongPlaybackSummary.toRecapItem() = RecapSongItem(
     playCount = playCount
 )
 
-/** Null for a blank tag or the repository's own fallback name. */
+/** Null for a missing tag. */
 private fun String.displayableArtist(): String? =
-    takeIf { it.isNotBlank() && it != PlaybackStatsRepository.UNKNOWN_ARTIST }
+    takeUnless { PlaybackStatsRepository.isMissingTag(it, PlaybackStatsRepository.UNKNOWN_ARTIST) }

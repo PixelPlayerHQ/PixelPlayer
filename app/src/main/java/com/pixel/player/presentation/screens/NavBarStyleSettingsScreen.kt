@@ -24,10 +24,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -63,7 +63,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -81,18 +80,22 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.MainNavItems
 import com.pixel.player.R
+import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MAX_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MIN_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.data.preferences.sanitizeNavBarCornerRadius
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.ButtonLabel
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.MiniPlayerBottomSpacer
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.NavBarLabelMinFontSize
 import com.pixel.player.presentation.components.rememberSyncedSliderState
 import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.presentation.components.resolveNavBarContentHeight
 import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.sanitizeNavigationBarBottomInset
+import com.pixel.player.presentation.components.scoped.collapsedCardSidePadding
 import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
@@ -136,7 +139,6 @@ fun NavBarStyleSettingsScreen(
     highlightKey: String? = null,
 ) {
     val state by settingsViewModel.uiState.collectAsStateWithLifecycle()
-    val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val view = LocalView.current
     val appHapticsConfig = LocalAppHapticsConfig.current
@@ -173,33 +175,25 @@ fun NavBarStyleSettingsScreen(
     val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
     // The preview stack (mini player + bar) is measured, so the list always clears it and the
     // Apply button rides just above it whatever style or inset is in play.
     var previewStackPx by remember { mutableIntStateOf(0) }
     val previewStackHeight = with(density) { previewStackPx.toDp() }
     val pageColor = colors.background
 
-    Box(Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
-
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.setcat_navbar_style_label),
+        onBackClick = onBackClick,
+        lazyListState = lazyListState
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = screenContentPadding(
                 start = 16.dp,
                 end = 16.dp,
-                top = currentTopBarHeight + 8.dp,
+                topBar = topBar,
+                top = 8.dp,
                 bottom = previewStackHeight + 96.dp
             )
         ) {
@@ -255,7 +249,7 @@ fun NavBarStyleSettingsScreen(
                             onRadiusChange = { pendingRadius = it },
                             onReset = {
                                 haptic(HapticFeedbackConstantsCompat.GESTURE_START)
-                                pendingRadius = DEFAULT_NAV_BAR_CORNER_RADIUS.toInt()
+                                pendingRadius = DEFAULT_NAV_BAR_CORNER_RADIUS
                             },
                             modifier = Modifier.settingHighlight("item_appearance_navbar_corner", highlightKey)
                         )
@@ -275,13 +269,6 @@ fun NavBarStyleSettingsScreen(
                 }
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.setcat_navbar_style_label),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeight,
-            onBackClick = onBackClick
-        )
 
         // The list fades out behind the preview, down to the physical screen edge.
         if (previewStackPx > 0) {
@@ -318,7 +305,7 @@ fun NavBarStyleSettingsScreen(
             style = style,
             compact = compact,
             cornerRadius = radius,
-            smoothCorners = useSmoothCorners,
+            smoothCorners = state.useSmoothCorners,
             selectedTab = previewTab,
             onSelectTab = {
                 if (it != previewTab) haptic(HapticFeedbackConstantsCompat.SEGMENT_TICK)
@@ -444,7 +431,7 @@ private fun NavBarRadiusSliderItem(
                         Surface(
                             color = colors.secondaryContainer,
                             shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.height(24.dp)
+                            modifier = Modifier.heightIn(min = 24.dp)
                         ) {
                             Text(
                                 text = stringResource(R.string.presentation_batch_b_corner_dp_format, radius),
@@ -461,7 +448,7 @@ private fun NavBarRadiusSliderItem(
                         color = colors.onSurfaceVariant
                     )
                 }
-                if (radius != DEFAULT_NAV_BAR_CORNER_RADIUS.toInt()) {
+                if (radius != DEFAULT_NAV_BAR_CORNER_RADIUS) {
                     FilledTonalIconButton(
                         onClick = onReset,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -512,7 +499,14 @@ private fun NavBarApplyButton(
         containerColor = container,
         contentColor = content,
         elevation = FloatingActionButtonDefaults.elevation(defaultElevation = if (hasChanges) 6.dp else 0.dp),
-        icon = { Icon(Icons.Rounded.Check, contentDescription = null) },
+        icon = {
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = stringResource(
+                    if (hasChanges) R.string.navbar_style_settings_apply else R.string.navbar_style_settings_applied
+                )
+            )
+        },
         text = {
             AnimatedContent(
                 targetState = hasChanges,
@@ -573,8 +567,11 @@ private fun NavBarLivePreview(
         } else {
             RoundedCornerShape(MiniPlayerHeight / 2)
         }
-        PreviewMiniPlayer(shape = miniShape, modifier = Modifier.padding(horizontal = 14.dp))
-        Spacer(Modifier.height(4.dp))
+        PreviewMiniPlayer(
+            shape = miniShape,
+            modifier = Modifier.padding(horizontal = collapsedCardSidePadding(style, sideGap))
+        )
+        Spacer(Modifier.height(MiniPlayerBottomSpacer))
 
         AnimatedContent(
             targetState = style,
@@ -709,13 +706,12 @@ private fun PreviewNavItems(
                     )
                 }
                 if (!compact) {
-                    Text(
+                    ButtonLabel(
                         text = stringResource(item.labelResId),
-                        color = tint,
-                        fontSize = 13.sp,
+                        style = MaterialTheme.typography.labelMedium.copy(color = tint, fontSize = 13.sp),
                         fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
-                        maxLines = 1,
-                        modifier = Modifier.padding(top = 8.dp)
+                        minFontSize = NavBarLabelMinFontSize,
+                        modifier = Modifier.padding(start = 2.dp, top = 8.dp, end = 2.dp)
                     )
                 }
             }

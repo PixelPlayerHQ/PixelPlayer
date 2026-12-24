@@ -56,6 +56,7 @@ internal fun HeaderRevealTopBar(
             .fillMaxWidth()
             .drawBehind { drawRect(containerColor, alpha = reveal.value) }
             .statusBarsPadding()
+            .padding(LocalScreenSideMargins.current)
             .height(64.dp)
             // The bottom padding puts the button where the collapsing top bar has it.
             .padding(start = 12.dp, end = 24.dp, bottom = 8.dp),

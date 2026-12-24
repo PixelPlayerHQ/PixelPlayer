@@ -6,6 +6,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -21,8 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -34,7 +33,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -182,37 +182,32 @@ private fun RecentlyPlayedPill(
 
     val targetContainerColor = albumColorScheme?.primaryContainer ?: MaterialTheme.colorScheme.primaryContainer
     val targetTitleColor = albumColorScheme?.onPrimaryContainer ?: MaterialTheme.colorScheme.onPrimaryContainer
-    val targetArtistColor = targetTitleColor.copy(alpha = 0.80f)
 
-    val animatedCorner by animateDpAsState(
+    // Read while drawing: up to ten pills fade at once when Home opens.
+    val corner = animateDpAsState(
         targetValue = if (isCurrentSong) 14.dp else (height / 2),
         animationSpec = tween(durationMillis = 280),
         label = "pillCorner"
     )
-    val animatedContainer by animateColorAsState(
+    val containerColor = animateColorAsState(
         targetValue = targetContainerColor,
         animationSpec = tween(durationMillis = 280),
         label = "pillContainer"
     )
-    val titleColor by animateColorAsState(
+    val titleColor = animateColorAsState(
         targetValue = targetTitleColor,
         animationSpec = tween(durationMillis = 280),
         label = "pillTitleColor"
     )
-    val artistColor by animateColorAsState(
-        targetValue = targetArtistColor,
-        animationSpec = tween(durationMillis = 280),
-        label = "pillArtistColor"
-    )
-    val shape = RoundedCornerShape(animatedCorner)
 
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = animatedContainer),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    Box(
         modifier = modifier
             .height(height)
-            .clip(shape)
+            .graphicsLayer {
+                shape = RoundedCornerShape(corner.value)
+                clip = true
+            }
+            .drawBehind { drawRect(containerColor.value) }
             // Pills have no more-options button, so a long press opens the song options.
             // combinedClickable performs the long-press haptic itself.
             .combinedClickable(
@@ -246,14 +241,14 @@ private fun RecentlyPlayedPill(
                     style = MaterialTheme.typography.titleSmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = titleColor
+                    color = { titleColor.value }
                 )
                 Text(
                     text = artistLabel(item.song.displayArtist),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    color = artistColor
+                    color = { titleColor.value.copy(alpha = 0.8f) }
                 )
             }
         }

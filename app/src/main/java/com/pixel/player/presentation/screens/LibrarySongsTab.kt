@@ -3,7 +3,6 @@ package com.pixel.player.presentation.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -54,8 +52,8 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.LoadState
 import com.pixel.player.R
 import com.pixel.player.presentation.components.ExpressiveScrollBar
-import com.pixel.player.presentation.components.animatedScrollbarInset
-import com.pixel.player.ui.theme.LocalShowScrollbar
+import com.pixel.player.presentation.components.rememberScrollbarInset
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.songFastScrollLabel
 import androidx.compose.ui.text.style.TextOverflow
 import com.pixel.player.presentation.utils.SegmentedItemShapeDefaults
@@ -67,7 +65,6 @@ import com.pixel.player.presentation.utils.getSegmentedItemShape
 @Composable
 fun LibrarySongsTab(
     songs: LazyPagingItems<Song>,
-    isLoading: Boolean,
     playerViewModel: PlayerViewModel,
     bottomBarHeight: Dp,
     onMoreOptionsClick: (Song) -> Unit,
@@ -88,19 +85,18 @@ fun LibrarySongsTab(
     hasCurrentSong: Boolean = false
 ) {
     val listState = rememberRestoredLazyListState(songs)
-    val dummyListState = rememberLazyListState()
     val pullToRefreshState = rememberPullToRefreshState()
     val coroutineScope = rememberCoroutineScope()
     val visibilityCallback by rememberUpdatedState(onLocateCurrentSongVisibilityChanged)
     val registerActionCallback by rememberUpdatedState(onRegisterLocateCurrentSongAction)
     val dragSelectState = rememberDragToSelectState<Song>()
     val dragSelectSongAt: (Int) -> Song? = remember(songs) {
-        { index -> if (index in 0 until songs.itemCount) songs.peek(index) else null }
+        { index -> songs.peekOrNull(index) }
     }
     val songFastScrollLabelProvider = remember(songs, sortOption) {
         { index: Int ->
             songFastScrollLabel(
-                song = songs.peek(index),
+                song = songs.peekOrNull(index),
                 sortOption = sortOption
             )
         }
@@ -163,9 +159,10 @@ fun LibrarySongsTab(
         items = songs,
         scrollToTop = { listState.scrollToItem(0) }
     )
+    KeepUnscrolledListAtTop(items = songs, itemKey = Song::id, listState = listState)
     
-    LaunchedEffect(currentSongListIndex, songs.itemCount, isLoading, listState, currentSongId) {
-        if (songs.itemCount == 0 || isLoading) {
+    LaunchedEffect(currentSongListIndex, songs.itemCount, listState, currentSongId) {
+        if (songs.itemCount == 0) {
             visibilityCallback(false)
             return@LaunchedEffect
         }
@@ -206,7 +203,7 @@ fun LibrarySongsTab(
 
     val refreshState = songs.loadState.refresh
     val reachedEndOfPagination = songs.loadState.append.endOfPaginationReached
-    val shouldShowInitialLoading = songs.itemCount == 0 && isLoading
+    val shouldShowInitialLoading = rememberSkeletonVisible(songs)
     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
 
     when {
@@ -232,28 +229,7 @@ fun LibrarySongsTab(
                 }
             }
         }
-        shouldShowInitialLoading -> {
-            LazyColumn(
-                modifier = Modifier
-                    .padding(start = 12.dp, end = 24.dp, bottom = 6.dp)
-                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
-                    .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
-            ) {
-                items(12, key = { "skeleton_song_$it" }, contentType = { "skeleton_song" }) { index ->
-                    EnhancedSongListItem(
-                        song = Song.emptySong(),
-                        isPlaying = false,
-                        isLoading = true,
-                        customShape = getSegmentedItemShape(index, 12),
-                        isCurrentSong = false,
-                        onMoreOptionsClick = {},
-                        onClick = {}
-                    )
-                }
-            }
-        }
+        shouldShowInitialLoading -> SongListSkeleton(bottomBarHeight)
         songs.itemCount == 0 && refreshState is LoadState.NotLoading && reachedEndOfPagination -> {
             LibraryExpressiveEmptyState(
                 tabId = LibraryTabId.SONGS,
@@ -278,28 +254,23 @@ fun LibrarySongsTab(
                     }
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        val activeListState = if (songs.itemCount > 0) listState else dummyListState
-                        val showScrollbar by remember(activeListState) {
-                            androidx.compose.runtime.derivedStateOf {
-                                activeListState.canScrollForward || activeListState.canScrollBackward
-                            }
-                        }
                         LazyColumn(
                             modifier = Modifier
-                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
+                                .padding(start = 12.dp, bottom = 6.dp)
+                                .padding(rememberScrollbarInset(listState, rowCount = songs.itemCount, shown = 22.dp, hidden = 12.dp))
                                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                                 .dragToSelect(
                                     state = dragSelectState,
-                                    listState = activeListState,
+                                    listState = listState,
                                     itemAt = dragSelectSongAt,
                                     itemKey = Song::id,
                                     selectedKeys = currentSelectedSongIds,
                                     onSelectionChange = onSongDragSelectionChange,
-                                    bottomInset = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight
+                                    bottomInset = { if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight }
                                 ),
-                            state = activeListState,
+                            state = listState,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
-                            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+                            contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
                         ) {
 
                             items(
@@ -366,7 +337,7 @@ fun LibrarySongsTab(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
-                            listState = activeListState,
+                            listState = listState,
                             dragLabelProvider = songFastScrollLabelProvider
                         )
                     }

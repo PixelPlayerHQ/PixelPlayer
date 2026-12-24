@@ -34,5 +34,4 @@ class LibraryViewModel @Inject constructor(
 
     val favoriteSongCountFlow = libraryStateHolder.favoriteSongCountFlow
 
-    val isLoadingLibrary = libraryStateHolder.isLoadingLibrary
 }

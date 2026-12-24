@@ -5,13 +5,16 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.paging.compose.LazyPagingItems
+import com.pixel.player.presentation.library.GRID
+import com.pixel.player.presentation.library.KeepScrollPosition
+import com.pixel.player.presentation.library.LIST
+import com.pixel.player.presentation.library.ScrollPosition
+import com.pixel.player.presentation.library.currentTabScrollPositions
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -40,7 +43,7 @@ internal fun <T : Any> LazyPagingItems<T>.peekOrNull(index: Int): T? =
 @Composable
 internal fun rememberRestoredLazyListState(items: LazyPagingItems<*>): LazyListState {
     val state = remember { LazyListState() }
-    RestoreScroll(items, { state.firstVisibleItemIndex }, { state.firstVisibleItemScrollOffset },
+    RestoreScroll(items, LIST, { state.firstVisibleItemIndex }, { state.firstVisibleItemScrollOffset },
         { index, offset -> state.scrollToItem(index, offset) })
     return state
 }
@@ -48,7 +51,7 @@ internal fun rememberRestoredLazyListState(items: LazyPagingItems<*>): LazyListS
 @Composable
 internal fun rememberRestoredLazyGridState(items: LazyPagingItems<*>): LazyGridState {
     val state = remember { LazyGridState() }
-    RestoreScroll(items, { state.firstVisibleItemIndex }, { state.firstVisibleItemScrollOffset },
+    RestoreScroll(items, GRID, { state.firstVisibleItemIndex }, { state.firstVisibleItemScrollOffset },
         { index, offset -> state.scrollToItem(index, offset) })
     return state
 }
@@ -68,29 +71,27 @@ internal fun scrollRestoreStep(savedIndex: Int, itemCount: Int, isScrolled: Bool
 @Composable
 private fun RestoreScroll(
     items: LazyPagingItems<*>,
+    list: String,
     index: () -> Int,
     offset: () -> Int,
     scrollTo: suspend (Int, Int) -> Unit,
 ) {
-    var savedIndex by rememberSaveable { mutableIntStateOf(0) }
-    var savedOffset by rememberSaveable { mutableIntStateOf(0) }
-    var restored by remember { mutableStateOf(savedIndex == 0 && savedOffset == 0) }
+    val positions = currentTabScrollPositions()
+    val saved = remember { positions.positionOf(list) }
+    var restored by remember { mutableStateOf(saved == ScrollPosition.Top) }
 
     LaunchedEffect(Unit) {
         if (restored) return@LaunchedEffect
         // Give up (and start saving again) if the items never reach the saved position, e.g. the
         // library shrank while away.
-        val ready = withTimeoutOrNull(RESTORE_TIMEOUT_MS) { snapshotFlow { items.itemCount }.first { it > savedIndex } }
-        // A list the user already scrolled keeps its position.
-        if (ready != null && index() == 0 && offset() == 0) scrollTo(savedIndex, savedOffset)
+        val step = withTimeoutOrNull(RESTORE_TIMEOUT_MS) {
+            snapshotFlow {
+                scrollRestoreStep(saved.index, items.itemCount, isScrolled = index() != 0 || offset() != 0)
+            }.first { it != ScrollRestoreStep.WAIT }
+        }
+        if (step == ScrollRestoreStep.SCROLL) scrollTo(saved.index, saved.offset)
         restored = true
     }
 
-    LaunchedEffect(restored) {
-        if (!restored) return@LaunchedEffect
-        snapshotFlow { index() to offset() }.collect { (i, o) ->
-            savedIndex = i
-            savedOffset = o
-        }
-    }
+    if (restored) KeepScrollPosition(positions, list) { ScrollPosition(index(), offset()) }
 }

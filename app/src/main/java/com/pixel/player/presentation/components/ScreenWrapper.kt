@@ -22,9 +22,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LocalHostDefaultProvider
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -34,6 +39,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
@@ -58,6 +64,9 @@ private const val NavigationBlurRadiusDp = 24f
 /** Settings-style lists stay readable on wide windows: centered, at most this wide. See [LocalScreenSideMargins]. */
 val SettingsContentMaxWidth: Dp = 840.dp
 
+/** The same for the library, Search and pages of songs, whose rows hold more side by side. */
+val SongListMaxWidth: Dp = 880.dp
+
 /** Corner radius of a depth surface while it waits off-screen or behind another one. */
 private const val RestingCornerRadiusDp = 32f
 
@@ -65,6 +74,18 @@ private const val RestingCornerRadiusDp = 32f
 private const val DepthEffectMaxMillis = 350
 
 private val DepthEffectEasing = CubicBezierEasing(0.5f, 0f, 0.8f, 0.2f)
+
+private val LocalPageColor = staticCompositionLocalOf<MutableState<Color>?> { null }
+
+/**
+ * Tells the wrapper around a page with a palette of its own which [color] the page is painted in,
+ * so that what the wrapper draws over the page matches it.
+ */
+@Composable
+fun ReportPageColor(color: Color) {
+    val pageColor = LocalPageColor.current ?: return
+    SideEffect { pageColor.value = color }
+}
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -326,11 +347,14 @@ internal fun ScreenSurface(
             // NavHost gets its back events through a bridge; the screen's own handlers belong to
             // the dispatcher outside it.
             val hostDefaults = LocalScreenHostDefaults.current
+            val pageColor = remember { mutableStateOf(Color.Unspecified) }
             val body: @Composable () -> Unit = {
-                if (contentMaxWidth.isSpecified) {
-                    ProvideScreenSideMargins(maxContentWidth = contentMaxWidth, content = content)
-                } else {
-                    content()
+                CompositionLocalProvider(LocalPageColor provides pageColor) {
+                    if (contentMaxWidth.isSpecified) {
+                        ProvideScreenSideMargins(maxContentWidth = contentMaxWidth, content = content)
+                    } else {
+                        content()
+                    }
                 }
             }
             if (hostDefaults != null) {
@@ -340,7 +364,7 @@ internal fun ScreenSurface(
             }
             // Main tabs draw a fade of their own that also covers the navigation bar.
             if (fadeUnderNavigationButtons && !isMainRootScreen) {
-                NavigationButtonsFade(Modifier.align(Alignment.BottomCenter))
+                NavigationButtonsFade(pageColor, Modifier.align(Alignment.BottomCenter))
             }
         }
 
@@ -362,8 +386,9 @@ internal fun ScreenSurface(
  * through them. It has no height with gesture navigation, which has nothing to tap there.
  */
 @Composable
-private fun NavigationButtonsFade(modifier: Modifier = Modifier) {
-    val pageColor = MaterialTheme.colorScheme.background
+private fun NavigationButtonsFade(reportedColor: State<Color>, modifier: Modifier = Modifier) {
+    val appBackground = MaterialTheme.colorScheme.background
+    val pageColor = reportedColor.value.takeOrElse { appBackground }
     val fade = remember(pageColor) {
         Brush.verticalGradient(0f to pageColor.copy(alpha = 0f), .5f to pageColor.copy(alpha = .85f), 1f to pageColor)
     }

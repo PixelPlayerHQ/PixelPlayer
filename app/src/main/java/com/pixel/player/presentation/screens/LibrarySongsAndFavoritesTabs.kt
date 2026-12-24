@@ -2,26 +2,14 @@
 
 package com.pixel.player.presentation.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -36,11 +24,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -50,26 +33,21 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
-import androidx.paging.compose.itemContentType
-import com.pixel.player.R
 import com.pixel.player.data.model.LibraryTabId
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.presentation.components.ExpressiveScrollBar
-import com.pixel.player.presentation.components.animatedScrollbarInset
-import com.pixel.player.ui.theme.LocalShowScrollbar
+import com.pixel.player.presentation.components.rememberScrollbarInset
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.selection.dragToSelect
 import com.pixel.player.presentation.selection.rememberDragToSelectState
 import com.pixel.player.presentation.components.songFastScrollLabel
 import com.pixel.player.presentation.components.subcomps.EnhancedSongListItem
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
-import com.pixel.player.presentation.viewmodel.StablePlayerState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
-import androidx.compose.ui.text.style.TextOverflow
 import com.pixel.player.presentation.utils.SegmentedItemShapeDefaults
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 
@@ -101,12 +79,12 @@ fun LibraryFavoritesTab(
     val registerActionCallback by rememberUpdatedState(onRegisterLocateCurrentSongAction)
     val dragSelectState = rememberDragToSelectState<Song>()
     val dragSelectSongAt: (Int) -> Song? = remember(favoriteSongs) {
-        { index -> if (index in 0 until favoriteSongs.itemCount) favoriteSongs.peek(index) else null }
+        { index -> favoriteSongs.peekOrNull(index) }
     }
     val favoriteFastScrollLabelProvider = remember(favoriteSongs, sortOption) {
         { index: Int ->
             songFastScrollLabel(
-                song = favoriteSongs.peek(index),
+                song = favoriteSongs.peekOrNull(index),
                 sortOption = sortOption
             )
         }
@@ -118,7 +96,7 @@ fun LibraryFavoritesTab(
     }.collectAsStateWithLifecycle(initialValue = null)
     val isCurrentSongFavorite by playerViewModel.isCurrentSongFavorite.collectAsStateWithLifecycle()
 
-    val currentSongListIndex = remember(favoriteSongs.itemCount, currentSongId) {
+    val currentSongListIndex = remember(favoriteSongs.itemSnapshotList, currentSongId) {
         if (currentSongId == null) -1
         else {
             val items = favoriteSongs.itemSnapshotList
@@ -164,6 +142,7 @@ fun LibraryFavoritesTab(
         items = favoriteSongs,
         scrollToTop = { listState.scrollToItem(0) }
     )
+    KeepUnscrolledListAtTop(items = favoriteSongs, itemKey = Song::id, listState = listState)
 
     LaunchedEffect(
         currentSongListIndex,
@@ -210,6 +189,8 @@ fun LibraryFavoritesTab(
             storageFilter = storageFilter,
             bottomBarHeight = bottomBarHeight
         )
+    } else if (rememberSkeletonVisible(favoriteSongs)) {
+        SongListSkeleton(bottomBarHeight)
     } else {
         Box(
             modifier = Modifier.fillMaxSize(),
@@ -231,13 +212,11 @@ fun LibraryFavoritesTab(
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
                     val playbackHighlightState = playerViewModel.playbackHighlightState.collectAsStateWithLifecycle()
-                    val showScrollbar by remember(listState) {
-                        androidx.compose.runtime.derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
-                    }
                     LazyColumn(
                         modifier = Modifier
                             .align(Alignment.TopCenter)
-                            .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
+                            .padding(start = 12.dp, bottom = 6.dp)
+                            .padding(rememberScrollbarInset(listState, rowCount = favoriteSongs.itemCount, shown = 22.dp, hidden = 12.dp))
                             .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                             .dragToSelect(
                                 state = dragSelectState,
@@ -246,11 +225,11 @@ fun LibraryFavoritesTab(
                                 itemKey = Song::id,
                                 selectedKeys = currentSelectedSongIds,
                                 onSelectionChange = onSongDragSelectionChange,
-                                bottomInset = if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight
+                                bottomInset = { if (hasCurrentSong) bottomBarHeight + MiniPlayerHeight else bottomBarHeight }
                             ),
                         state = listState,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
-                        contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+                        contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
                     ) {
                         items(
                             count = favoriteSongs.itemCount,
@@ -307,216 +286,6 @@ fun LibraryFavoritesTab(
                         dragLabelProvider = favoriteFastScrollLabelProvider
                     )
                 }
-            }
-        }
-    }
-}
-
-@androidx.annotation.OptIn(UnstableApi::class)
-@Composable
-fun LibrarySongsTabPaginated(
-    paginatedSongs: LazyPagingItems<Song>,
-    stablePlayerState: StablePlayerState,
-    playerViewModel: PlayerViewModel,
-    bottomBarHeight: Dp,
-    onMoreOptionsClick: (Song) -> Unit,
-    isRefreshing: Boolean,
-    onRefresh: () -> Unit
-) {
-    val listState = rememberLazyListState()
-    val dummyListState = rememberLazyListState()
-    val pullToRefreshState = rememberPullToRefreshState()
-
-    when {
-        paginatedSongs.loadState.refresh is LoadState.Loading && paginatedSongs.itemCount == 0 -> {
-            LazyColumn(
-                modifier = Modifier
-                    .padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
-                    .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
-                    .fillMaxSize(),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
-            ) {
-                items(12, key = { "skeleton_song_$it" }, contentType = { "skeleton_song" }) { index ->
-                    EnhancedSongListItem(
-                        song = Song.emptySong(),
-                        isPlaying = false,
-                        isLoading = true,
-                        customShape = getSegmentedItemShape(index, 12),
-                        isCurrentSong = false,
-                        onMoreOptionsClick = {},
-                        onClick = {}
-                    )
-                }
-            }
-        }
-
-        paginatedSongs.loadState.refresh is LoadState.Error && paginatedSongs.itemCount == 0 -> {
-            val error = (paginatedSongs.loadState.refresh as LoadState.Error).error
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(stringResource(R.string.library_error_loading_songs), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        error.localizedMessage ?: stringResource(R.string.error_unknown),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Button(onClick = { paginatedSongs.retry() }) {
-                        Text(stringResource(R.string.library_retry), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        }
-
-        paginatedSongs.itemCount == 0 && paginatedSongs.loadState.refresh is LoadState.NotLoading -> {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.rounded_music_off_24),
-                        contentDescription = stringResource(R.string.cd_no_songs_in_library),
-                        modifier = Modifier.size(48.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(R.string.library_no_songs_in_library_message), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(R.string.library_no_songs_rescan_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-        }
-
-        else -> {
-            Box(modifier = Modifier.fillMaxSize()) {
-                PullToRefreshBox(
-                    isRefreshing = isRefreshing,
-                    onRefresh = {
-                        onRefresh()
-                        paginatedSongs.refresh()
-                    },
-                    state = pullToRefreshState,
-                    modifier = Modifier.fillMaxSize(),
-                    indicator = {
-                        PullToRefreshDefaults.LoadingIndicator(
-                            state = pullToRefreshState,
-                            isRefreshing = isRefreshing,
-                            modifier = Modifier.align(Alignment.TopCenter)
-                        )
-                    }
-                ) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        val activeListState = if (paginatedSongs.itemCount > 0) listState else dummyListState
-                        val showScrollbar by remember(activeListState) {
-                            androidx.compose.runtime.derivedStateOf {
-                                activeListState.canScrollForward || activeListState.canScrollBackward
-                            }
-                        }
-                        LazyColumn(
-                            modifier = Modifier
-                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
-                                .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
-                            state = activeListState,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
-                        ) {
-                            item(
-                                key = "songs_top_spacer",
-                                contentType = "songs_top_spacer"
-                            ) { Spacer(Modifier.height(0.dp)) }
-
-                            items(
-                                count = paginatedSongs.itemCount,
-                                key = { index -> paginatedSongs.peek(index)?.id ?: "paged_song_$index" },
-                                contentType = paginatedSongs.itemContentType { "song" }
-                            ) { index ->
-                                val song = paginatedSongs[index]
-                                val itemShape = getSegmentedItemShape(index, paginatedSongs.itemCount)
-                                if (song != null) {
-                                    val isPlayingThisSong = song.id == stablePlayerState.currentSong?.id && stablePlayerState.isPlaying
-
-                                    val rememberedOnMoreOptionsClick: (Song) -> Unit = remember(onMoreOptionsClick) {
-                                        { songFromListItem -> onMoreOptionsClick(songFromListItem) }
-                                    }
-                                    val rememberedOnClick: () -> Unit = remember(song) {
-                                        { playerViewModel.onSongListTapFromLibrary(song) }
-                                    }
-
-                                    EnhancedSongListItem(
-                                        song = song,
-                                        isPlaying = isPlayingThisSong,
-                                        isCurrentSong = stablePlayerState.currentSong?.id == song.id,
-                                        isLoading = false,
-                                        customShape = itemShape,
-                                        onMoreOptionsClick = rememberedOnMoreOptionsClick,
-                                        onClick = rememberedOnClick
-                                    )
-                                } else {
-                                    EnhancedSongListItem(
-                                        song = Song.emptySong(),
-                                        isPlaying = false,
-                                        isLoading = true,
-                                        customShape = itemShape,
-                                        isCurrentSong = false,
-                                        onMoreOptionsClick = {},
-                                        onClick = {}
-                                    )
-                                }
-                            }
-
-                            if (paginatedSongs.loadState.append is LoadState.Loading) {
-                                item(contentType = "songs_append_loading") {
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 16.dp),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        LoadingIndicator(modifier = Modifier.size(32.dp))
-                                    }
-                                }
-                            }
-                        }
-
-                        val bottomPadding = if (stablePlayerState.currentSong != null && stablePlayerState.currentSong != Song.emptySong())
-                            bottomBarHeight + MiniPlayerHeight + 16.dp
-                        else
-                            bottomBarHeight + 16.dp
-
-                        ExpressiveScrollBar(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
-                            listState = activeListState
-                        )
-                    }
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .background(
-                            brush = Brush.verticalGradient(
-                                colors = listOf(
-                                    MaterialTheme.colorScheme.surface, Color.Transparent
-                                )
-                            )
-                        )
-                )
             }
         }
     }

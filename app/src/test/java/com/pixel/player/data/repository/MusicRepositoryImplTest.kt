@@ -3,6 +3,7 @@ package com.pixel.player.data.repository
 import android.content.Context
 import androidx.room.InvalidationTracker
 import com.pixel.player.data.database.GenreSongCountRow
+import com.pixel.player.data.database.LocalSongDao
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.PixelPlayerDatabase
 import com.pixel.player.data.database.PlaylistEntity
@@ -20,6 +21,7 @@ import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.database.FavoritesDao
 import com.pixel.player.utils.GenreParser
 import io.mockk.*
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -43,6 +45,7 @@ class MusicRepositoryImplTest {
     private lateinit var musicRepository: MusicRepositoryImpl
     private val mockMusicDao: MusicDao = mockk()
     private val mockDatabase: PixelPlayerDatabase = mockk()
+    private val mockLocalSongDao: LocalSongDao = mockk(relaxed = true)
     private val mockSearchHistoryDao: SearchHistoryDao = mockk(relaxed = true)
     private val mockContext: Context = mockk(relaxed = true)
     private val mockUserPreferencesRepository: UserPreferencesRepository = mockk()
@@ -64,46 +67,9 @@ class MusicRepositoryImplTest {
             mockArtistImageRepository.getFolderArtistImageUrl(firstArg(), secondArg())
         }
         coEvery { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(emptySet())
-        coEvery { mockUserPreferencesRepository.blockedDirectoriesFlow } returns flowOf(setOf("/dummy"))
-        coEvery { mockUserPreferencesRepository.initialSetupDoneFlow } returns flowOf(true)
-        coEvery { mockUserPreferencesRepository.isFolderFilterActiveFlow } returns flowOf(false)
-        val dummyArtists = listOf(
-            ArtistEntity(101L, "ArtistName1", 5, null),
-            ArtistEntity(102L, "ArtistName2", 3, null)
-        )
-        every { mockMusicDao.getAllArtistsRaw() } returns flowOf(dummyArtists)
-        coEvery { mockMusicDao.getDistinctParentDirectories() } returns listOf("/music/folder1", "/music/folder2")
-        every { mockMusicDao.getDistinctParentDirectoriesFlow() } returns
-            flowOf(listOf("/music/folder1", "/music/folder2"))
-        every { mockMusicDao.getAllSongArtistCrossRefs() } returns flowOf(emptyList())
-        every { mockMusicDao.getAllSongs(any(), any()) } answers {
-            println("getAllSongs called with: ${args[0]}, ${args[1]}")
-            flowOf(emptyList())
-        }
-        every { mockMusicDao.getArtistsWithSongCountsFiltered(any(), any(), any()) } returns flowOf(emptyList())
-
-        every { mockMusicDao.getSongs(any(), eq(true)) } answers {
-            val allowedParams = firstArg<List<String>>()
-            if (allowedParams.isEmpty()) flowOf(emptyList()) else flowOf(emptyList())
-        }
-        every { mockMusicDao.getSongs(any(), eq(false)) } returns flowOf(emptyList())
-        every { mockMusicDao.getAlbums(any(), eq(true), any(), any()) } answers {
-            val allowedParams = firstArg<List<String>>()
-            if (allowedParams.isEmpty()) flowOf(emptyList()) else flowOf(emptyList())
-        }
-        every { mockMusicDao.getAlbums(any(), eq(false), any(), any()) } returns flowOf(emptyList())
-        
-        every { mockMusicDao.getArtists(any(), eq(true)) } answers {
-             val allowedParams = firstArg<List<String>>()
-             if (allowedParams.isNotEmpty()) {
-                 flowOf(dummyArtists.filter { it.id == 101L })
-             } else {
-                 flowOf(emptyList())
-             }
-        }
-        every { mockMusicDao.getArtists(any(), eq(false)) } returns flowOf(dummyArtists)
-
-
+        coEvery { mockUserPreferencesRepository.blockedDirectoriesFlow } returns flowOf(emptySet())
+        every { mockDatabase.localSongDao() } returns mockLocalSongDao
+        every { mockMusicDao.getArtistsWithSongCountsFiltered(any()) } returns flowOf(emptyList())
 
         musicRepository = MusicRepositoryImpl(
             context = mockContext,
@@ -130,13 +96,13 @@ class MusicRepositoryImplTest {
     fun `artist lists prefer folder art and restore remote art after invalidation`() = runTest(testDispatcher) {
         val revision = MutableStateFlow(0L)
         every { mockArtistImageRepository.folderArtworkRevision } returns revision
-        every { mockMusicDao.getArtistsWithSongCountsFiltered(any(), any(), any()) } returns flowOf(
+        every { mockMusicDao.getArtistsForSong(5L) } returns flowOf(
             listOf(ArtistEntity(101L, "Artist", 1, imageUrl = "https://example.com/remote.jpg"))
         )
         coEvery { mockArtistImageRepository.getFolderArtistImageUrl(101L, "Artist") } returns
             "/Music/Artist/artist.jpg"
 
-        musicRepository.getArtists().test {
+        musicRepository.getArtistsForSong(5L).test {
             assertEquals("/Music/Artist/artist.jpg", awaitItem().single().effectiveImageUrl)
             coEvery { mockArtistImageRepository.getFolderArtistImageUrl(101L, "Artist") } returns null
             revision.value++
@@ -148,7 +114,8 @@ class MusicRepositoryImplTest {
 
     @Test
     fun `artist search keeps manually chosen photos ahead of folder art`() = runTest(testDispatcher) {
-        every { mockMusicDao.searchArtists("Artist", any(), any()) } returns flowOf(
+        every { mockUserPreferencesRepository.groupByAlbumArtistFlow } returns flowOf(true)
+        every { mockMusicDao.searchArtists("artist", 1, true, 0) } returns flowOf(
             listOf(ArtistEntity(101L, "Artist", 1, imageUrl = "https://example.com/remote.jpg", customImageUri = "/custom.jpg"))
         )
         assertEquals("/custom.jpg", musicRepository.searchArtists("Artist").first().single().effectiveImageUrl)
@@ -167,61 +134,17 @@ class MusicRepositoryImplTest {
     }
 
     @Test
-    fun `getAudioFiles returns songs from DAO, filtered by allowed directories`() = runTest(testDispatcher) {
-        val songEntities = listOf(
-            createSongEntity(1L, "Song A", "Artist 1", "Pop", "/allowed/path/songA.mp3", "/allowed/path"),
-            createSongEntity(2L, "Song B", "Artist 1", "Pop", "/forbidden/path/songB.mp3", "/forbidden/path"),
-            createSongEntity(3L, "Song C", "Artist 2", "Rock", "/allowed/path/songC.mp3", "/allowed/path")
-        )
-        val allowedDirs = setOf("/allowed/path")
+    fun `an artist shows at once when looking for a folder image takes long`() = runTest(testDispatcher) {
+        val folderImage = CompletableDeferred<String?>()
+        every { mockMusicDao.getArtistById(101L) } returns flowOf(ArtistEntity(101L, "Artist", 1))
+        coEvery { mockArtistImageRepository.getFolderArtistImageUrl(101L, "Artist") } coAnswers { folderImage.await() }
 
-        val filteredSongs = songEntities.filter { it.filePath.startsWith("/allowed/path") }
-        every { mockMusicDao.getAllSongs(any(), eq(true)) } returns flowOf(filteredSongs)
-        every { mockMusicDao.getAllSongs(any(), eq(false)) } returns flowOf(songEntities)
-        
-        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(allowedDirs)
-        every { mockUserPreferencesRepository.blockedDirectoriesFlow } returns flowOf(setOf("/dummy"))
-        every { mockUserPreferencesRepository.initialSetupDoneFlow } returns flowOf(true)
-        every { mockUserPreferencesRepository.isFolderFilterActiveFlow } returns flowOf(true)
-        coEvery { mockMusicDao.getDistinctParentDirectories() } returns listOf("/allowed/path", "/forbidden/path")
-
-        val result: List<Song> = musicRepository.getAudioFiles().first()
-
-        assertEquals(2, result.size)
-        assertEquals(listOf("1", "3"), result.map { it.id })
-        verify { mockMusicDao.getAllSongs(any<List<String>>(), any<Boolean>()) }
-    }
-
-    @Test
-    fun `isLibraryEmpty is true when DAO existence check finds nothing`() = runTest(testDispatcher) {
-        every { mockMusicDao.hasAnySong(any(), any()) } returns flowOf(false)
-        assertTrue(musicRepository.isLibraryEmpty().first())
-        verify(exactly = 0) { mockMusicDao.getAllSongs(any(), any()) }
-    }
-
-    @Test
-    fun `isLibraryEmpty is false when a song exists under the directory filter`() = runTest(testDispatcher) {
-        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(setOf("/allowed/path"))
-        every { mockMusicDao.hasAnySong(any(), eq(true)) } returns flowOf(true)
-        assertEquals(false, musicRepository.isLibraryEmpty().first())
-        verify { mockMusicDao.hasAnySong(any<List<String>>(), eq(true)) }
-        verify(exactly = 0) { mockMusicDao.getAllSongs(any(), any()) }
-    }
-
-    @Test
-    fun `isLibraryEmpty is true when the directory filter excludes every song`() = runTest(testDispatcher) {
-        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(setOf("/allowed/path"))
-        // DAO applies the same filter as getAllSongs (id < 0 cloud songs pass);
-        // with every local song outside the allowed dirs it reports none.
-        every { mockMusicDao.hasAnySong(any(), eq(true)) } returns flowOf(false)
-        assertTrue(musicRepository.isLibraryEmpty().first())
-    }
-
-    @Test
-    fun `isLibraryEmpty is false when only a cloud song with negative id exists`() = runTest(testDispatcher) {
-        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(setOf("/allowed/path"))
-        every { mockMusicDao.hasAnySong(any(), eq(true)) } returns flowOf(true)
-        assertEquals(false, musicRepository.isLibraryEmpty().first())
+        musicRepository.getArtistById(101L).test {
+            assertEquals(null, awaitItem()?.effectiveImageUrl)
+            folderImage.complete("/Music/Artist/band.png")
+            assertEquals("/Music/Artist/band.png", awaitItem()?.effectiveImageUrl)
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test
@@ -229,7 +152,7 @@ class MusicRepositoryImplTest {
         val songChanges = MutableSharedFlow<Set<String>>(replay = 1).apply { tryEmit(setOf("songs")) }
         val tracker = mockk<InvalidationTracker>()
         every { mockDatabase.invalidationTracker } returns tracker
-        every { tracker.createFlow("songs", emitInitialState = true) } returns songChanges
+        every { tracker.createFlow("songs", "excluded_folders", emitInitialState = true) } returns songChanges
 
         val before = musicRepository.libraryVersion.first()
         songChanges.emit(setOf("songs"))
@@ -238,93 +161,20 @@ class MusicRepositoryImplTest {
     }
 
     @Test
-    fun `getSongsByIdsOnce reads only the requested songs under the library's directory filter`() = runTest(testDispatcher) {
-        // Many allowed folders: binding them next to each batch of ids would pass SQLite's limit.
-        val allowedFolders = (1..600).map { "/music/folder$it" }
-        every { mockUserPreferencesRepository.blockedDirectoriesFlow } returns flowOf(setOf("/blocked"))
-        coEvery { mockMusicDao.getDistinctParentDirectories() } returns allowedFolders + "/blocked"
-        val boundVariables = mutableListOf<Int>()
-        every { mockMusicDao.getSongsByIds(any(), any(), any()) } answers {
+    fun `getSongsByIdsOnce reads only the requested songs, in batches SQLite can bind`() = runTest(testDispatcher) {
+        val batchSizes = mutableListOf<Int>()
+        every { mockMusicDao.getSongsByIds(any()) } answers {
             val ids = firstArg<List<Long>>()
-            boundVariables += ids.size + secondArg<List<String>>().size + 1
-            flowOf(ids.map { id ->
-                val folder = when {
-                    id < 0 -> "/Cloud/Jellyfin"
-                    id == 7L -> "/blocked"
-                    else -> allowedFolders[(id % allowedFolders.size).toInt()]
-                }
-                createSongEntity(id, "Song $id", "Artist", null, "$folder/$id.mp3", folder)
-            })
+            batchSizes += ids.size
+            flowOf(ids.map { id -> createSongEntity(id, "Song $id", "Artist", null, "/music/$id.mp3", "/music") })
         }
         val cloudId = -12_000_000_000_001L
         val requested = (1L..1_200L).map { it.toString() } + cloudId.toString() + "not-a-library-id"
 
         val result = musicRepository.getSongsByIdsOnce(requested)
 
-        // The song in the blocked folder is left out; cloud songs pass the folder filter.
-        val expected = ((1L..1_200L).filter { it != 7L } + cloudId).map { it.toString() }.toSet()
-        assertEquals(expected, result.map { it.id }.toSet())
-        assertTrue(boundVariables.size > 1 && boundVariables.all { it <= 999 })
-        verify(exactly = 0) { mockMusicDao.getAllSongs(any(), any()) }
-    }
-
-    @Test
-    fun `getAudioFiles returns empty list if no allowed directories even before initial setup`() = runTest(testDispatcher) {
-        val songEntities = listOf(
-            createSongEntity(1L, "Song A", "Artist 1", "Pop", "/any/path/songA.mp3", "/any/path"),
-            createSongEntity(2L, "Song B", "Artist 1", "Pop", "/other/path/songB.mp3", "/other/path")
-        )
-
-
-
-        val result = musicRepository.getAudioFiles().first()
-        assertTrue(result.isEmpty())
-    }
-
-    @Test
-    fun `getAudioFiles returns empty list if initial setup done and no allowed directories`() = runTest(testDispatcher) {
-        val songEntities = listOf(
-             createSongEntity(1L, "Song A", "Artist 1", "Pop", "/allowed/path/songA.mp3", "/allowed/path")
-        )
-        val result = musicRepository.getAudioFiles().first()
-        assertTrue(result.isEmpty())
-    }
-
-    @Test
-    fun `getAlbums returns albums from DAO, filtered by songs in allowed directories`() = runTest(testDispatcher) {
-        val songEntities = listOf(
-            createSongEntity(1L, "S1", "A1", "G", "/allowed/s1.mp3", "/allowed").copy(albumId = 201L),
-            createSongEntity(2L, "S2", "A1", "G", "/allowed/s2.mp3", "/allowed").copy(albumId = 201L),
-            createSongEntity(3L, "S3", "A2", "G", "/forbidden/s3.mp3", "/forbidden").copy(albumId = 202L),
-            createSongEntity(4L, "S4", "A3", "G", "/allowed/s4.mp3", "/allowed").copy(albumId = 203L)
-        )
-        val allAlbumEntities = listOf(
-            AlbumEntity(201L, "Album1", "ArtistName1", 101L, "art_uri1", 10, 0L, 2023),
-            AlbumEntity(202L, "Album2", "ArtistName2", 102L, "art_uri2", 5, 0L, 2022),
-            AlbumEntity(203L, "Album3", "ArtistName3", 103L, "art_uri3", 3, 0L, 2021)
-        )
-        val allowedDirs = setOf("/allowed")
-
-        val filteredSongs = songEntities.filter { it.filePath.startsWith("/allowed") }
-        every { mockMusicDao.getSongs(any(), eq(true)) } returns flowOf(filteredSongs)
-        val expectedAlbums = allAlbumEntities.map { album ->
-            when (album.id) {
-                201L -> album.copy(songCount = 2)
-                203L -> album.copy(songCount = 1)
-                else -> album
-            }
-        }.filter { it.id == 201L || it.id == 203L }
-        every { mockMusicDao.getAlbums(any(), eq(true), any(), any()) } returns flowOf(expectedAlbums)
-
-        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(allowedDirs)
-        every { mockUserPreferencesRepository.initialSetupDoneFlow } returns flowOf(true)
-
-        val result = musicRepository.getAlbums().first()
-
-        assertEquals(2, result.size)
-        assertEquals(listOf(201L, 203L), result.map { it.id })
-        assertEquals(2, result.find { it.id == 201L }?.songCount)
-        assertEquals(1, result.find { it.id == 203L }?.songCount)
+        assertEquals(((1L..1_200L) + cloudId).map { it.toString() }, result.map { it.id })
+        assertTrue(batchSizes.size > 1 && batchSizes.all { it <= 999 })
     }
 
     @Test
@@ -347,38 +197,6 @@ class MusicRepositoryImplTest {
             listOf("Disc 1 Track 1", "Disc 1 Track 2", "Disc 2 Track 1", "Disc 2 Track 2"),
             result.map { it.title }
         )
-    }
-
-    @Test
-    fun `getArtists returns artists from DAO, filtered by songs in allowed directories`() = runTest(testDispatcher) {
-        val songEntities = listOf(
-            createSongEntity(1L, "S1", "Artist1Name", "G", "/allowed/s1.mp3", "/allowed"),
-            createSongEntity(2L, "S2", "Artist2Name", "G", "/forbidden/s2.mp3", "/forbidden"),
-            createSongEntity(3L, "S3", "Artist1Name", "G", "/allowed/s3.mp3", "/allowed")
-        )
-        val allArtistEntities = listOf(
-            ArtistEntity(101L, "Artist1Name", 20),
-            ArtistEntity(102L, "Artist2Name", 10)
-        )
-        val allowedDirs = setOf("/allowed")
-
-        val filteredSongs = songEntities.filter { it.filePath.startsWith("/allowed") }
-        every { mockMusicDao.getSongs(any(), eq(true)) } returns flowOf(filteredSongs)
-        val expectedArtists = allArtistEntities.map { 
-            if (it.id == 101L) it.copy(trackCount = 2) else it 
-        }.filter { it.id == 101L }
-        every { mockMusicDao.getArtistsWithSongCountsFiltered(any(), eq(true), any()) } returns flowOf(expectedArtists)
-        
-        every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(allowedDirs)
-        every { mockUserPreferencesRepository.initialSetupDoneFlow } returns flowOf(true)
-        every { mockUserPreferencesRepository.isFolderFilterActiveFlow } returns flowOf(true)
-
-
-        val result = musicRepository.getArtists().first()
-
-        assertEquals(1, result.size)
-        assertEquals(101L, result.first().id)
-        assertEquals(2, result.first().songCount)
     }
 
     @Test
@@ -446,7 +264,7 @@ class MusicRepositoryImplTest {
     fun `getMusicByGenre returns songs that list the genre as a whole genre`() = runTest(testDispatcher) {
         every { mockUserPreferencesRepository.mockGenresEnabledFlow } returns flowOf(false)
         val patternSlot = slot<String>()
-        every { mockMusicDao.getSongsWithGenreLike(capture(patternSlot), any(), any()) } returns flowOf(
+        every { mockMusicDao.getSongsWithGenreLike(capture(patternSlot)) } returns flowOf(
             listOf(
                 createSongEntity(1L, "Both", "Artist", "Alternative; Indie Rock", "/m/1.mp3", "/m"),
                 createSongEntity(2L, "Only", "Artist", "alternative", "/m/2.mp3", "/m"),
@@ -464,7 +282,7 @@ class MusicRepositoryImplTest {
     fun `getMusicByGenre keeps NUL separated lists only when they name the genre`() = runTest(testDispatcher) {
         every { mockUserPreferencesRepository.mockGenresEnabledFlow } returns flowOf(false)
         // The DAO returns every value holding a NUL, since SQLite LIKE cannot read past one.
-        every { mockMusicDao.getSongsWithGenreLike(any(), any(), any()) } returns flowOf(
+        every { mockMusicDao.getSongsWithGenreLike(any()) } returns flowOf(
             listOf(
                 createSongEntity(1L, "Listed second", "Artist", "Rock\u0000Pop", "/m/1.mp3", "/m"),
                 createSongEntity(2L, "Other list", "Artist", "Rock\u0000Jazz", "/m/2.mp3", "/m"),
@@ -482,7 +300,7 @@ class MusicRepositoryImplTest {
         every { mockUserPreferencesRepository.mockGenresEnabledFlow } returns flowOf(false)
         val noGenreCharactersSlot = slot<String>()
         every {
-            mockMusicDao.getUnknownGenreSongCandidates(capture(noGenreCharactersSlot), any(), any())
+            mockMusicDao.getUnknownGenreSongCandidates(capture(noGenreCharactersSlot))
         } returns flowOf(
             listOf(
                 createSongEntity(1L, "Untagged", "Artist", null, "/m/1.mp3", "/m"),
@@ -503,7 +321,7 @@ class MusicRepositoryImplTest {
 
     private fun stubGenreCounts(vararg rows: Pair<String?, Int>) {
         every {
-            mockMusicDao.getGenreSongCounts(any<List<String>>(), any<Boolean>())
+            mockMusicDao.getGenreSongCounts()
         } returns flowOf(rows.map { (genre, count) -> GenreSongCountRow(genre, count) })
     }
 
@@ -515,18 +333,21 @@ class MusicRepositoryImplTest {
             createSongEntity(2L, "Aurora Borealis", "Neon Duo", "Electronic", "/music/n/aurora.mp3", "/music/n")
         )
 
+        private val playlistRows = MutableStateFlow(
+            listOf(PlaylistEntity(id = "p1", name = "Aurora mornings"), PlaylistEntity(id = "p2", name = "Gym"))
+        )
+
         @BeforeEach
         fun stubSearchSources() {
             every { mockUserPreferencesRepository.minTracksPerAlbumFlow } returns flowOf(1)
-            every { mockMusicDao.searchSongsLimited("aurora", any(), any(), any()) } returns flowOf(auroraSongs)
-            every { mockMusicDao.searchAlbums("aurora", any<List<String>>(), any<Boolean>(), any<Int>()) } returns
+            every { mockUserPreferencesRepository.minTracksPerArtistFlow } returns flowOf(2)
+            every { mockUserPreferencesRepository.groupByAlbumArtistFlow } returns flowOf(true)
+            every { mockMusicDao.searchSongs("aurora", 0, false, any()) } returns flowOf(auroraSongs)
+            every { mockMusicDao.searchAlbums("aurora", 1, 0) } returns
                 flowOf(listOf(AlbumEntity(201L, "Low Tide", "Aurora Fields", 101L, null, 3, 0L, 2021)))
-            every { mockMusicDao.searchArtists("aurora", any(), any()) } returns
+            every { mockMusicDao.searchArtists("aurora", 2, true, 0) } returns
                 flowOf(listOf(ArtistEntity(101L, "Aurora Fields", 8, null)))
-            coEvery { mockPlaylistPreferencesRepository.getPlaylistRowsOnce() } returns listOf(
-                PlaylistEntity(id = "p1", name = "Aurora mornings"),
-                PlaylistEntity(id = "p2", name = "Gym")
-            )
+            every { mockPlaylistPreferencesRepository.playlistRowsFlow } returns playlistRows
             coEvery { mockPlaylistPreferencesRepository.getPlaylistsOnce(listOf("p1")) } returns
                 listOf(Playlist(id = "p1", name = "Aurora mornings", songIds = listOf("1")))
         }
@@ -545,11 +366,11 @@ class MusicRepositoryImplTest {
         fun `lyrics filter finds a phrase in a later batch without running metadata search`() = runTest {
             val tracker = mockk<InvalidationTracker>()
             every { mockDatabase.invalidationTracker } returns tracker
-            every { tracker.createFlow("songs", "lyrics", emitInitialState = true) } returns
+            every { tracker.createFlow("songs", "lyrics", "excluded_folders", emitInitialState = true) } returns
                 flowOf(setOf("songs", "lyrics"))
             val earlyBatch = (1L..32L).map { SongLyricSearchRow(it, "Another verse") }
-            coEvery { mockMusicDao.getSongLyricSearchBatch(Long.MIN_VALUE, any(), any(), 32) } returns earlyBatch
-            coEvery { mockMusicDao.getSongLyricSearchBatch(32L, any(), any(), 32) } returns listOf(
+            coEvery { mockMusicDao.getSongLyricSearchBatch(Long.MIN_VALUE, 32) } returns earlyBatch
+            coEvery { mockMusicDao.getSongLyricSearchBatch(32L, 32) } returns listOf(
                 SongLyricSearchRow(33L, "[00:11.10]We'll meet—again")
             )
             coEvery { mockMusicDao.getSongsByIdsListSimple(listOf(33L)) } returns listOf(
@@ -559,7 +380,32 @@ class MusicRepositoryImplTest {
             val results = musicRepository.searchAll("well meet again", SearchFilterType.LYRICS).first()
 
             assertEquals(listOf("33"), results.filterIsInstance<SearchResultItem.SongItem>().map { it.song.id })
-            verify(exactly = 0) { mockMusicDao.searchSongsLimited(any(), any(), any(), any()) }
+            verify(exactly = 0) { mockMusicDao.searchSongs(any(), any(), any(), any()) }
+        }
+
+        @Test
+        fun `searches ignore accents, case and Turkish dotless i`() = runTest(testDispatcher) {
+            playlistRows.value = listOf(PlaylistEntity(id = "p1", name = "Işık Şarkıları"))
+
+            val songs = musicRepository.searchAll(" ÁURORA ", SearchFilterType.SONGS).first()
+            val playlists = musicRepository.searchAll("isik sarki", SearchFilterType.PLAYLISTS).first()
+
+            assertEquals(2, songs.size)
+            assertEquals(1, playlists.size)
+        }
+
+        @Test
+        fun `playlist results follow playlists created while the query stays`() = runTest(testDispatcher) {
+            coEvery { mockPlaylistPreferencesRepository.getPlaylistsOnce(any<List<String>>()) } answers {
+                firstArg<List<String>>().map { Playlist(id = it, name = it, songIds = emptyList()) }
+            }
+
+            musicRepository.searchAll("aurora", SearchFilterType.PLAYLISTS).test {
+                assertEquals(listOf("p1"), awaitItem().map { (it as SearchResultItem.PlaylistItem).playlist.id })
+                playlistRows.value += PlaylistEntity(id = "p3", name = "Aurora merged")
+                assertEquals(listOf("p1", "p3"), awaitItem().map { (it as SearchResultItem.PlaylistItem).playlist.id })
+                cancelAndIgnoreRemainingEvents()
+            }
         }
 
         @Test
@@ -576,24 +422,6 @@ class MusicRepositoryImplTest {
             assertEquals(all.filterIsInstance<SearchResultItem.ArtistItem>(), artists)
             assertEquals(listOf("p1"), playlists.map { (it as SearchResultItem.PlaylistItem).playlist.id })
             assertEquals(all.filterIsInstance<SearchResultItem.PlaylistItem>(), playlists)
-        }
-    }
-
-    @Nested
-    @DisplayName("Search History Functions")
-    inner class SearchHistoryFunctions {
-        @Test
-        fun `addSearchHistoryItem calls dao methods`() = runTest {
-            val query = "test query"
-            coEvery { mockSearchHistoryDao.deleteByQuery(query) } just runs
-            coEvery { mockSearchHistoryDao.insert(any()) } just runs
-
-            musicRepository.addSearchHistoryItem(query)
-
-            coVerifyOrder {
-                mockSearchHistoryDao.deleteByQuery(query)
-                mockSearchHistoryDao.insert(any())
-            }
         }
     }
 
@@ -616,10 +444,10 @@ class MusicRepositoryImplTest {
     }
 
     @Test
-    fun `random songs keep the sampled order across the batches they are loaded in`() = runTest {
-        val sampledIds = (1L..2_000L).shuffled(kotlin.random.Random(5))
-        val deletedMeanwhile = sampledIds[1_200]
-        coEvery { mockMusicDao.getRandomSongIds(2_000, any(), any()) } returns sampledIds
+    fun `random songs keep the library order across the batches they are loaded in`() = runTest {
+        val libraryIds = (1L..3_000L).shuffled(kotlin.random.Random(5))
+        val deletedMeanwhile = libraryIds[1_200]
+        coEvery { mockMusicDao.getSongIdsSorted("song_default_order", any(), any()) } returns libraryIds
         coEvery { mockMusicDao.getSongsByIdsListSimple(any()) } answers {
             // SQLite returns the rows of an IN query in id order, whatever order was asked for.
             firstArg<List<Long>>().sorted().filter { it != deletedMeanwhile }.map { id ->

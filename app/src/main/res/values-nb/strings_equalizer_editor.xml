@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">På: %1$s</string>
     <string name="eq_sound_effects">Lydeffekter</string>
     <string name="eq_presets_built_in">Innebygde</string>
+    <string name="eq_preset_delete_title">Slette «%1$s»?</string>
+    <string name="eq_preset_delete_body">Forhåndsinnstillingen forsvinner også fra equalizer-skjermen og fra alle spillelister som bruker den. Dette kan ikke angres.</string>
 </resources>

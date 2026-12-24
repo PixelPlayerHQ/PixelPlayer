@@ -214,6 +214,42 @@ class EqualizerDspTest {
     }
 
     @Test
+    fun nightMode_doesNotLetALoudPassageThroughAfterASeek() {
+        val settings = AudioEffectsSettings(nightModeEnabled = true, nightModePreset = NightModePreset.STRONG)
+        val dsp = dsp(settings, channels = 1)
+        val loud = sine(hz = 1_000.0, seconds = 1.0, amplitude = 0.9)
+        val playing = loud.copyOf()
+        dsp.process(playing, playing.size)
+        val steadyPeak = playing.takeLast(rate / 10).maxOf { abs(it) }
+
+        // The seek lands on music at once, or after the silence a decoder starts with.
+        for (silence in listOf(0, 1_105)) {
+            dsp.reset()
+            dsp.process(DoubleArray(silence), silence)
+            val afterSeek = loud.copyOf(2_048)
+            dsp.process(afterSeek, afterSeek.size)
+
+            assertThat(afterSeek.maxOf { abs(it) }).isAtMost(steadyPeak * 1.1)
+        }
+    }
+
+    @Test
+    fun steepCuttingShelf_getsHeadroomForTheFrequenciesItBoosts() {
+        fun shelf(type: ParametricFilterType, hz: Double, q: Double) = AudioEffectsSettings(
+            parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(type, hz, -6.0, q)))
+        )
+
+        val low = shelf(ParametricFilterType.LOW_SHELF, 100.0, q = 5.0)
+        assertThat((110..135).maxOf { steadyGainDb(low, it.toDouble()) }).isWithin(0.3).of(0.0)
+        val high = shelf(ParametricFilterType.HIGH_SHELF, 8_000.0, q = 10.0)
+        assertThat((6_600..7_200 step 25).maxOf { steadyGainDb(high, it.toDouble()) }).isWithin(0.3).of(0.0)
+
+        // Without a resonance nothing is boosted, so nothing is turned down for it.
+        val gentle = shelf(ParametricFilterType.LOW_SHELF, 100.0, q = 0.7)
+        assertThat(steadyGainDb(gentle, 5_000.0)).isWithin(0.05).of(0.0)
+    }
+
+    @Test
     fun comparingOriginal_bypassesEveryEffectWhileTheyStaySwitchedOn() {
         val settings = AudioEffectsSettings(
             equalizerEnabled = true,

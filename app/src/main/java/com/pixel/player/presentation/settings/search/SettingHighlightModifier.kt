@@ -3,6 +3,7 @@ package com.pixel.player.presentation.settings.search
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,6 +73,26 @@ fun ProvideSettingsHighlight(highlightKey: String?, content: @Composable () -> U
         }
     }
     CompositionLocalProvider(LocalSettingsHighlightTarget provides target, content = content)
+}
+
+/**
+ * Brings the lazy item with the search target into composition, for lists whose rows live in
+ * separate items: one below the viewport is never composed, so its row cannot scroll itself into
+ * view. Once it is composed, [settingHighlight] moves the row clear of the bars. Does nothing
+ * when the highlight was consumed, so returning here or rotating does not scroll again.
+ *
+ * @param itemIndexOf the item that holds a registry key's row, or null when it has none here.
+ * Asked once the enter transition is over and the list is laid out.
+ */
+@Composable
+fun ScrollToSettingsHighlight(listState: LazyListState, itemIndexOf: (itemKey: String) -> Int?) {
+    val target = LocalSettingsHighlightTarget.current ?: return
+    val currentItemIndexOf by rememberUpdatedState(itemIndexOf)
+    LaunchedEffect(target, listState) {
+        if (target.isConsumed) return@LaunchedEffect
+        delay(200)
+        currentItemIndexOf(target.itemKey)?.let { listState.animateScrollToItem(it) }
+    }
 }
 
 /** Matches the 10dp clip the shared settings rows use. */

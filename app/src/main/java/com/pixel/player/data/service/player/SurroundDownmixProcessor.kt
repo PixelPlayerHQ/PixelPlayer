@@ -53,6 +53,32 @@ class SurroundDownmixProcessor : AudioProcessor {
         private const val SR_71  = 5
         private const val SBL_71 = 6
         private const val SBR_71 = 7
+
+        /** Whether [channelCount] is a layout with a stereo downmix: 5.1 or 7.1. */
+        fun canDownmix(channelCount: Int): Boolean = channelCount == 6 || channelCount == 8
+
+        /**
+         * Applies the same matrix to [frames] interleaved frames of [samples] in place, leaving
+         * stereo frames at the start of the array. The result can exceed full scale.
+         *
+         * @param channelCount samples per input frame.
+         * @param layout position of each channel, in the order above, inside an input frame.
+         */
+        fun downmixToStereo(samples: DoubleArray, frames: Int, channelCount: Int, layout: IntArray) {
+            val hasBackChannels = layout.size == 8
+            for (frame in 0 until frames) {
+                val o = frame * channelCount
+                val shared = COEFF_SURROUND * samples[o + layout[FC_71]] + COEFF_LFE * samples[o + layout[LFE_71]]
+                var left = samples[o + layout[FL_71]] + shared + COEFF_SURROUND * samples[o + layout[SL_71]]
+                var right = samples[o + layout[FR_71]] + shared + COEFF_SURROUND * samples[o + layout[SR_71]]
+                if (hasBackChannels) {
+                    left += COEFF_SURROUND * samples[o + layout[SBL_71]]
+                    right += COEFF_SURROUND * samples[o + layout[SBR_71]]
+                }
+                samples[2 * frame] = left
+                samples[2 * frame + 1] = right
+            }
+        }
     }
 
     private var inputFormat: AudioFormat = AudioFormat.NOT_SET
@@ -65,7 +91,7 @@ class SurroundDownmixProcessor : AudioProcessor {
     private val shortScratch = ShortArray(MAX_SUPPORTED_CHANNELS)
 
     override fun configure(inputAudioFormat: AudioFormat): AudioFormat {
-        val isSupported = (inputAudioFormat.channelCount == 6 || inputAudioFormat.channelCount == 8)
+        val isSupported = canDownmix(inputAudioFormat.channelCount)
                 && (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT || inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT)
 
         return if (isSupported) {

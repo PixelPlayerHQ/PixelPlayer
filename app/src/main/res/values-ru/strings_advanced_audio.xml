@@ -28,6 +28,8 @@
     <string name="parametric_eq_preamp">Предусилитель</string>
     <string name="parametric_eq_add_filter">Добавить фильтр</string>
     <string name="parametric_eq_reset">Сбросить</string>
+    <string name="parametric_eq_reset_confirm_title">Сбросить параметрический эквалайзер?</string>
+    <string name="parametric_eq_reset_confirm_body">Все фильтры будут удалены, а предусилитель вернётся к 0 дБ. Это действие нельзя отменить.</string>
     <string name="parametric_eq_empty">Фильтров пока нет. Добавьте фильтр, чтобы настроить диапазон частот.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Фильтр %1$d · %2$s</string>
@@ -48,6 +50,7 @@
     <string name="crossfeed_level_light">Лёгкий</string>
     <string name="crossfeed_level_medium">Средний</string>
     <string name="crossfeed_level_strong">Сильный</string>
+    <string name="effect_stereo_only_note">%1$s не действует на треки 5.1 и 7.1 в текущем режиме вывода звука.</string>
     <string name="night_mode_title">Ночной режим</string>
     <string name="night_mode_subtitle">Выравнивает громкие и тихие места, чтобы слушать тихо и не крутить постоянно громкость</string>
     <string name="night_mode_light">Лёгкий</string>

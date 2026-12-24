@@ -25,6 +25,8 @@
     <string name="parametric_eq_preamp">Preamp</string>
     <string name="parametric_eq_add_filter">Tambah filter</string>
     <string name="parametric_eq_reset">Reset</string>
+    <string name="parametric_eq_reset_confirm_title">Reset EQ parametrik?</string>
+    <string name="parametric_eq_reset_confirm_body">Semua filter akan dihapus dan preamp kembali ke 0 dB. Tindakan ini tidak dapat diurungkan.</string>
     <string name="parametric_eq_empty">Belum ada filter. Tambahkan satu untuk membentuk rentang frekuensi.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filter %1$d · %2$s</string>
@@ -45,6 +47,7 @@
     <string name="crossfeed_level_light">Ringan</string>
     <string name="crossfeed_level_medium">Sedang</string>
     <string name="crossfeed_level_strong">Kuat</string>
+    <string name="effect_stereo_only_note">%1$s tidak berpengaruh pada lagu 5.1 dan 7.1 dalam mode keluaran audio saat ini.</string>
     <string name="night_mode_title">Mode malam</string>
     <string name="night_mode_subtitle">Meratakan bagian yang keras dan pelan, agar Anda dapat mendengarkan dengan volume rendah tanpa terus menekan tombol volume</string>
     <string name="night_mode_light">Ringan</string>

@@ -27,6 +27,8 @@
     <string name="parametric_eq_preamp">Preamp</string>
     <string name="parametric_eq_add_filter">Aggiungi filtro</string>
     <string name="parametric_eq_reset">Reimposta</string>
+    <string name="parametric_eq_reset_confirm_title">Reimpostare l\'EQ parametrico?</string>
+    <string name="parametric_eq_reset_confirm_body">Tutti i filtri verranno rimossi e il preamp tornerà a 0 dB. L\'operazione non può essere annullata.</string>
     <string name="parametric_eq_empty">Ancora nessun filtro. Aggiungine uno per modellare un intervallo di frequenze.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filtro %1$d · %2$s</string>
@@ -47,6 +49,7 @@
     <string name="crossfeed_level_light">Leggero</string>
     <string name="crossfeed_level_medium">Medio</string>
     <string name="crossfeed_level_strong">Forte</string>
+    <string name="effect_stereo_only_note">%1$s non ha effetto sui brani 5.1 e 7.1 nella modalità di uscita audio attuale.</string>
     <string name="night_mode_title">Modalità notte</string>
     <string name="night_mode_subtitle">Uniforma i passaggi forti e deboli, così puoi ascoltare a basso volume senza continuare a regolare il volume</string>
     <string name="night_mode_light">Leggero</string>

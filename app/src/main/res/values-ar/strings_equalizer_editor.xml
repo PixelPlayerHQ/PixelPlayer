@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">مفعّل: %1$s</string>
     <string name="eq_sound_effects">المؤثرات الصوتية</string>
     <string name="eq_presets_built_in">مضمّنة</string>
+    <string name="eq_preset_delete_title">حذف «%1$s»؟</string>
+    <string name="eq_preset_delete_body">سيُزال الإعداد المسبق أيضاً من شاشة المعادل ومن كل قائمة تشغيل تستخدمه. لا يمكن التراجع عن ذلك.</string>
 </resources>

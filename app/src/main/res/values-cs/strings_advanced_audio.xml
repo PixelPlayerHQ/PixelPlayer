@@ -28,6 +28,8 @@
     <string name="parametric_eq_preamp">Předzesílení</string>
     <string name="parametric_eq_add_filter">Přidat filtr</string>
     <string name="parametric_eq_reset">Resetovat</string>
+    <string name="parametric_eq_reset_confirm_title">Resetovat parametrický EQ?</string>
+    <string name="parametric_eq_reset_confirm_body">Odstraní se všechny filtry a předzesílení se vrátí na 0 dB. Tuto akci nelze vrátit zpět.</string>
     <string name="parametric_eq_empty">Zatím žádné filtry. Přidejte filtr a upravte frekvenční rozsah.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filtr %1$d · %2$s</string>
@@ -48,6 +50,7 @@
     <string name="crossfeed_level_light">Lehká</string>
     <string name="crossfeed_level_medium">Střední</string>
     <string name="crossfeed_level_strong">Silná</string>
+    <string name="effect_stereo_only_note">%1$s v aktuálním režimu zvukového výstupu nepůsobí na skladby 5.1 a 7.1.</string>
     <string name="night_mode_title">Noční režim</string>
     <string name="night_mode_subtitle">Vyrovnává hlasité a tiché pasáže, abyste mohli poslouchat potichu bez neustálého upravování hlasitosti</string>
     <string name="night_mode_light">Lehká</string>

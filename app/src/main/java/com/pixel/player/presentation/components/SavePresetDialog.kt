@@ -135,6 +135,40 @@ fun RenamePresetDialog(
     )
 }
 
+/** Asks before deleting a saved preset, which takes its pin and playlist assignments with it. */
+@Composable
+fun DeletePresetDialog(
+    name: String,
+    onDismiss: () -> Unit,
+    onDelete: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(text = stringResource(R.string.eq_preset_delete_title, name), fontFamily = RoundedSans)
+        },
+        text = { Text(stringResource(R.string.eq_preset_delete_body)) },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onDelete()
+                    onDismiss()
+                }
+            ) {
+                Text(
+                    text = stringResource(R.string.presentation_batch_g_presets_cd_delete),
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    )
+}
+
 @Composable
 private fun PresetNameError(isBlank: Boolean, isTaken: Boolean) {
     val message = when {

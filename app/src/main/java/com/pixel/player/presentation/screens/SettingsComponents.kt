@@ -61,6 +61,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -78,6 +79,7 @@ import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
@@ -480,10 +482,12 @@ fun SliderSettingsItem(
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = modifier.fillMaxWidth().clip(SettingsRowShape)
     ) {
+        val currentValueText = valueText(value)
         Column(modifier = Modifier.padding(16.dp)) {
+            // The slider speaks both texts.
             Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth().clearAndSetSemantics {}
             ) {
                 Text(
                         text = label,
@@ -493,7 +497,7 @@ fun SliderSettingsItem(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                        text = valueText(value),
+                        text = currentValueText,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -508,7 +512,9 @@ fun SliderSettingsItem(
                     valueRange = valueRange
                 ),
                 onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,)
+                onValueChangeFinished = onValueChangeFinished,
+                modifier = Modifier.sliderSemantics(label, currentValueText)
+            )
         }
     }
 }

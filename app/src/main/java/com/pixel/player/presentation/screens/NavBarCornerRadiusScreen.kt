@@ -60,6 +60,7 @@ import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.resolveNavBarSurfaceHeight
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import androidx.compose.ui.res.stringResource
 
 const val DEFAULT_NAV_BAR_CORNER_RADIUS = 28f
@@ -255,7 +256,11 @@ fun NavBarCornerRadiusContent(
                                         inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                                     ),
                                     modifier = Modifier
-                                        .fillMaxWidth(),
+                                        .fillMaxWidth()
+                                        .sliderSemantics(
+                                            name = stringResource(R.string.presentation_batch_b_corner_radius_label),
+                                            value = stringResource(R.string.presentation_batch_b_corner_dp_format, sliderValue.toInt())
+                                        ),
                                     track = { sliderState ->
                                         SliderDefaults.Track(
                                             sliderState = sliderState,

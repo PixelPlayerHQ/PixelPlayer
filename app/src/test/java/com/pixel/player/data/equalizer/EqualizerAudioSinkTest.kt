@@ -7,10 +7,15 @@ import androidx.media3.exoplayer.audio.AudioSink
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.jupiter.api.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 class EqualizerAudioSinkTest {
 
@@ -113,6 +118,90 @@ class EqualizerAudioSinkTest {
         }
     }
 
+    @Test
+    fun bigEndianInput_isForwardedMarkedLittleEndianLikeSinksRequire() {
+        acceptEveryBuffer()
+        settings.value = AudioEffectsSettings(virtualizerEnabled = true, virtualizerStrength = 1000)
+        val encodings = listOf(
+            C.ENCODING_PCM_16BIT_BIG_ENDIAN,
+            C.ENCODING_PCM_24BIT_BIG_ENDIAN,
+            C.ENCODING_PCM_32BIT_BIG_ENDIAN,
+        )
+        for (encoding in encodings) {
+            sink.configure(pcmFormat(encoding), 0, null)
+            val bytes = monoStereoFrames(encoding)
+
+            // The second buffer reuses the first one's storage.
+            repeat(2) {
+                forwarded.clear()
+                sink.handleBuffer(ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN), 0, 1)
+
+                assertThat(forwarded.single().order()).isEqualTo(ByteOrder.LITTLE_ENDIAN)
+                assertThat(bytesOf(forwarded.single())).isEqualTo(bytes)
+            }
+        }
+    }
+
+    @Test
+    fun nonFiniteSamples_doNotMuteTheirChannelAfterwards() {
+        acceptEveryBuffer()
+        settings.value = AudioEffectsSettings(equalizerEnabled = true, bandLevelsDb = List(10) { -3 })
+        for (encoding in listOf(C.ENCODING_PCM_FLOAT, C.ENCODING_PCM_DOUBLE)) {
+            for (broken in listOf(Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY)) {
+                sink.flush()
+                sink.configure(pcmFormat(encoding), 0, null)
+
+                sink.handleBuffer(floatingPcm(encoding, listOf(0.1, 0.1, broken, 0.1, 0.1, 0.1)), 0, 1)
+                sink.handleBuffer(floatingPcm(encoding, stereoSine(frames = 8_192)), 0, 1)
+
+                val output = readFloatingPcm(encoding, forwarded.last())
+                assertThat(output.all { it.isFinite() }).isTrue()
+                val settled = output.takeLast(256)
+                assertThat(settled.maxOf { abs(it) }).isGreaterThan(0.1)
+                // Only the left channel was broken; by now it plays the same as the right one again.
+                for (i in settled.indices step 2) assertThat(settled[i]).isWithin(1e-3).of(settled[i + 1])
+            }
+        }
+    }
+
+    @Test
+    fun surroundDownmix_happensBeforeTheStereoEffects() {
+        acceptEveryBuffer()
+        settings.value = AudioEffectsSettings(crossfeedEnabled = true, crossfeedLevel = CrossfeedLevel.STRONG)
+        val downmixing = EqualizerAudioSink(delegate, settings, downmixSurround = true)
+        downmixing.configure(pcmFormat(C.ENCODING_PCM_16BIT, channels = 6), 0, null)
+        verify { delegate.configure(match { it.channelCount == 2 }, 0, null) }
+        val frames = 4_800
+        val frontLeftOnly = ShortArray(frames * 6) { i ->
+            if (i % 6 == 0) (10_000 * sin(2 * PI * 100 * (i / 6) / 48_000)).roundToInt().toShort() else 0
+        }
+
+        downmixing.handleBuffer(pcm16(*frontLeftOnly), 0, 1)
+
+        val output = shortsOf(forwarded.single())
+        assertThat(output).hasLength(frames * 2)
+        // Only crossfeed can bring the front left channel to the right ear.
+        assertThat(output.filterIndexed { i, _ -> i % 2 == 1 }.maxOf { abs(it.toInt()) }).isGreaterThan(500)
+    }
+
+    @Test
+    fun surroundDownmix_followsTheDecodersChannelOrder() {
+        acceptEveryBuffer()
+        val downmixing = EqualizerAudioSink(delegate, settings, downmixSurround = true)
+        val androidOrder = pcm16(1_000, 2_000, 3_000, 4_000, 5_000, 6_000)
+        // Vorbis: left, centre, right, surround left, surround right, bass.
+        val vorbisOrder = pcm16(1_000, 3_000, 2_000, 5_000, 6_000, 4_000)
+
+        downmixing.configure(pcmFormat(C.ENCODING_PCM_16BIT, channels = 6), 0, null)
+        downmixing.handleBuffer(androidOrder, 0, 1)
+        val expected = shortsOf(forwarded.last())
+        downmixing.configure(pcmFormat(C.ENCODING_PCM_16BIT, channels = 6), 0, intArrayOf(0, 2, 1, 5, 3, 4))
+        downmixing.handleBuffer(vorbisOrder, 0, 1)
+
+        assertThat(expected).hasLength(2)
+        assertThat(shortsOf(forwarded.last())).isEqualTo(expected)
+    }
+
     private fun acceptEveryBuffer() {
         every { delegate.handleBuffer(any(), any(), any()) } answers {
             forwarded += firstArg<ByteBuffer>()
@@ -120,10 +209,32 @@ class EqualizerAudioSinkTest {
         }
     }
 
-    private fun pcmFormat(encoding: Int): Format = Format.Builder()
+    private fun stereoSine(frames: Int): List<Double> =
+        List(frames * 2) { i -> 0.25 * sin(2 * PI * 1_000 * (i / 2) / 48_000) }
+
+    private fun floatingPcm(encoding: Int, samples: List<Double>): ByteBuffer {
+        val isFloat = encoding == C.ENCODING_PCM_FLOAT
+        return ByteBuffer.allocateDirect(samples.size * if (isFloat) 4 else 8).order(ByteOrder.LITTLE_ENDIAN).apply {
+            for (sample in samples) if (isFloat) putFloat(sample.toFloat()) else putDouble(sample)
+            flip()
+        }
+    }
+
+    private fun readFloatingPcm(encoding: Int, buffer: ByteBuffer): List<Double> {
+        val pcm = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        val isFloat = encoding == C.ENCODING_PCM_FLOAT
+        return List(pcm.remaining() / if (isFloat) 4 else 8) { if (isFloat) pcm.getFloat().toDouble() else pcm.getDouble() }
+    }
+
+    private fun shortsOf(buffer: ByteBuffer): ShortArray {
+        val pcm = buffer.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        return ShortArray(pcm.remaining() / 2) { pcm.getShort() }
+    }
+
+    private fun pcmFormat(encoding: Int, channels: Int = 2): Format = Format.Builder()
         .setSampleMimeType(MimeTypes.AUDIO_RAW)
         .setPcmEncoding(encoding)
-        .setChannelCount(2)
+        .setChannelCount(channels)
         .setSampleRate(48_000)
         .build()
 

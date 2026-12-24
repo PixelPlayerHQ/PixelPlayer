@@ -1,5 +1,6 @@
 package com.pixel.player.data.equalizer
 
+import androidx.media3.common.Player
 import com.pixel.player.data.preferences.EqualizerPreferencesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -11,12 +12,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Live effect settings for the software DSP. Every player's [EqualizerAudioSink] reads [settings]
- * on its playback thread, so changes apply to both crossfade players in any output mode, with no
- * audio session or device effect support involved.
+ * Live effect settings for the software DSP. Every player's [EqualizerAudioSink] reads its own
+ * [PlayerEffects] on its playback thread, so changes apply to both crossfade players in any output
+ * mode, with no audio session or device effect support involved.
  *
- * [personalSettings] are the user's own settings. A playlist preset replaces only their curve in
- * [settings] while that playlist plays; the personal settings are never rewritten by it.
+ * [personalSettings] are the user's own settings. A playlist preset replaces only their curve for a
+ * player while it plays that playlist; the personal settings are never rewritten by it.
  */
 @Singleton
 class EqualizerManager @Inject constructor(
@@ -30,12 +31,16 @@ class EqualizerManager @Inject constructor(
     val personalSettings: StateFlow<AudioEffectsSettings> = _personalSettings.asStateFlow()
 
     private val _settings = MutableStateFlow(AudioEffectsSettings())
-    /** What playback hears: [personalSettings] with an active playlist preset's curve. */
+    /** What the player the session presents hears: [personalSettings] with [playlistPreset]'s curve. */
     val settings: StateFlow<AudioEffectsSettings> = _settings.asStateFlow()
 
     private val _playlistPreset = MutableStateFlow<PlaylistPresetOverride?>(null)
     /** Preset assigned to the playlist that is playing, or null outside an assigned playlist. */
     val playlistPreset: StateFlow<PlaylistPresetOverride?> = _playlistPreset.asStateFlow()
+
+    private val _anyEffectOn = MutableStateFlow(false)
+    /** An effect is on for the presented player or for another one, whose song may sound as well. */
+    val anyEffectOn: StateFlow<Boolean> = _anyEffectOn.asStateFlow()
 
     private val _isBeingEdited = MutableStateFlow(false)
     /** An effects screen is in front; playback then lets changes through sooner. */
@@ -45,6 +50,9 @@ class EqualizerManager @Inject constructor(
     private var restored = false
 
     // Guarded by [lock].
+    private val players = mutableListOf<PlayerEffects>()
+    private var presented: PlayerEffects? = null
+    private var assignments = PlaylistEqAssignments()
     private var comparingOriginal = false
     private var openEditors = 0
 
@@ -127,24 +135,65 @@ class EqualizerManager @Inject constructor(
     fun setNightMode(enabled: Boolean, preset: NightModePreset) =
         updatePersonal { it.copy(nightModeEnabled = enabled, nightModePreset = preset) }
 
-    /**
-     * Sets the preset assigned to the playlist that is playing, or clears it with a null
-     * [playlistId] or [preset]. Staying in the same playlist with the same preset keeps a
-     * suspension; entering a playlist (again) or a different preset starts unsuspended.
-     */
-    fun setPlaylistPreset(playlistId: String?, preset: EqualizerPreset?) {
+    /** Effects for a player about to be built; [PlayerEffects.follow] connects them to it. */
+    fun createPlayerEffects(): PlayerEffects = PlayerEffects(this).also { effects ->
+        synchronized(lock) { effects.mutableSettings.value = settingsWith(null) }
+    }
+
+    internal fun attach(effects: PlayerEffects, player: Player) {
         synchronized(lock) {
-            val current = _playlistPreset.value
-            val next = when {
-                playlistId == null || preset == null -> null
-                current != null && current.playlistId == playlistId && current.preset.name == preset.name ->
-                    current.copy(preset = preset)
-                else -> PlaylistPresetOverride(playlistId, preset)
-            }
-            if (next == current) return
-            _playlistPreset.value = next
+            effects.player = player
+            players += effects
             publish()
         }
+    }
+
+    internal fun detach(effects: PlayerEffects) {
+        synchronized(lock) {
+            players -= effects
+            if (presented === effects) presented = null
+            publish()
+        }
+    }
+
+    /** The playlist the current song of [effects]' player comes from, or null outside playlists. */
+    internal fun setPlaylist(effects: PlayerEffects, playlistId: String?) {
+        synchronized(lock) {
+            if (effects.playlistId == playlistId) return
+            effects.playlistId = playlistId
+            effects.playlistPreset = presetFor(effects)
+            publish()
+        }
+    }
+
+    /** Shows and edits what [player] hears, the one the session presents; null outside playback. */
+    fun present(player: Player?) {
+        synchronized(lock) {
+            presented = player?.let { shown -> players.find { it.player === shown } }
+            publish()
+        }
+    }
+
+    /** Applies the stored assignments, so assigning, renaming or deleting a preset is heard at once. */
+    fun setPlaylistAssignments(assignments: PlaylistEqAssignments) {
+        synchronized(lock) {
+            this.assignments = assignments
+            for (effects in players) effects.playlistPreset = presetFor(effects)
+            publish()
+        }
+    }
+
+    /**
+     * Staying in the same playlist with the same preset keeps a suspension, also when a crossfade
+     * moves it to another player; entering a playlist (again) or a different preset starts
+     * unsuspended.
+     */
+    private fun presetFor(effects: PlayerEffects): PlaylistPresetOverride? {
+        val playlistId = effects.playlistId ?: return null
+        val preset = assignments.presetFor(playlistId) ?: return null
+        val fresh = PlaylistPresetOverride(playlistId, preset)
+        val session = listOfNotNull(effects.playlistPreset, presented?.playlistPreset).find(fresh::isSameSessionAs)
+        return fresh.copy(suspended = session?.suspended == true)
     }
 
     /**
@@ -174,9 +223,13 @@ class EqualizerManager @Inject constructor(
     /** Switches between the playlist preset and the user's own settings without forgetting either. */
     fun setPlaylistPresetSuspended(suspended: Boolean) {
         synchronized(lock) {
-            val current = _playlistPreset.value ?: return
+            val current = presented?.playlistPreset ?: return
             if (current.suspended == suspended) return
-            _playlistPreset.value = current.copy(suspended = suspended)
+            for (effects in players) {
+                effects.playlistPreset = effects.playlistPreset?.let {
+                    if (it.isSameSessionAs(current)) it.copy(suspended = suspended) else it
+                }
+            }
             publish()
         }
     }
@@ -189,13 +242,21 @@ class EqualizerManager @Inject constructor(
     }
 
     private fun publish() {
+        for (effects in players) effects.mutableSettings.value = settingsWith(effects.playlistPreset)
+        val shown = presented?.playlistPreset
+        _playlistPreset.value = shown
+        _settings.value = settingsWith(shown)
+        _anyEffectOn.value = _settings.value.anyEnabled || players.any { it.settings.value.anyEnabled }
+    }
+
+    private fun settingsWith(playlistPreset: PlaylistPresetOverride?): AudioEffectsSettings {
         val personal = _personalSettings.value
-        val override = _playlistPreset.value?.takeUnless { it.suspended }
+        val override = playlistPreset?.takeUnless { it.suspended }
         val effective = if (override == null) {
             personal
         } else {
             personal.copy(equalizerEnabled = true, bandLevelsDb = override.preset.bandLevels.toTenBands())
         }
-        _settings.value = if (comparingOriginal) effective.copy(comparingOriginal = true) else effective
+        return if (comparingOriginal) effective.copy(comparingOriginal = true) else effective
     }
 }

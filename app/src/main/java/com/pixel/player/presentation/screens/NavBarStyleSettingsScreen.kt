@@ -89,6 +89,7 @@ import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.presentation.components.resolveNavBarContentHeight
 import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.sanitizeNavigationBarBottomInset
@@ -482,7 +483,11 @@ private fun NavBarRadiusSliderItem(
                     value = radius.toFloat(),
                     valueRange = MIN_NAV_BAR_CORNER_RADIUS.toFloat()..MAX_NAV_BAR_CORNER_RADIUS.toFloat()
                 ),
-                onValueChange = { onRadiusChange(it.roundToInt()) }
+                onValueChange = { onRadiusChange(it.roundToInt()) },
+                modifier = Modifier.sliderSemantics(
+                    name = stringResource(R.string.presentation_batch_b_corner_radius_label),
+                    value = stringResource(R.string.presentation_batch_b_corner_dp_format, radius)
+                )
             )
         }
     }

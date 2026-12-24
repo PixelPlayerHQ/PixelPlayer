@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">On: %1$s</string>
     <string name="eq_sound_effects">Sound effects</string>
     <string name="eq_presets_built_in">Built-in</string>
+    <string name="eq_preset_delete_title">Delete “%1$s”?</string>
+    <string name="eq_preset_delete_body">The preset also disappears from the equalizer screen and from every playlist that uses it. This can’t be undone.</string>
 </resources>

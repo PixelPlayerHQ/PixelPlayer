@@ -26,6 +26,8 @@
     <string name="parametric_eq_preamp">Ön yükseltici</string>
     <string name="parametric_eq_add_filter">Filtre ekle</string>
     <string name="parametric_eq_reset">Sıfırla</string>
+    <string name="parametric_eq_reset_confirm_title">Parametrik EQ sıfırlansın mı?</string>
+    <string name="parametric_eq_reset_confirm_body">Tüm filtreler silinir ve ön yükseltici 0 dB\'ye döner. Bu işlem geri alınamaz.</string>
     <string name="parametric_eq_empty">Henüz filtre yok. Bir frekans aralığını şekillendirmek için filtre ekleyin.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">Filtre %1$d · %2$s</string>
@@ -46,6 +48,7 @@
     <string name="crossfeed_level_light">Hafif</string>
     <string name="crossfeed_level_medium">Orta</string>
     <string name="crossfeed_level_strong">Güçlü</string>
+    <string name="effect_stereo_only_note">%1$s, geçerli ses çıkış modunda 5.1 ve 7.1 parçaları etkilemez.</string>
     <string name="night_mode_title">Gece modu</string>
     <string name="night_mode_subtitle">Yüksek ve alçak bölümleri dengeler; ses düğmesiyle uğraşmadan düşük seste dinleyebilirsiniz</string>
     <string name="night_mode_light">Hafif</string>

@@ -46,12 +46,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
@@ -65,15 +65,19 @@ import com.pixel.player.data.preferences.AlbumArtColorAccuracy
 import com.pixel.player.data.preferences.AlbumArtPaletteStyle
 import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.ReportPageColor
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.ui.theme.generateColorSchemeFromSeed
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -93,35 +97,8 @@ fun PaletteStyleSettingsScreen(
     }.collectAsStateWithLifecycle(initialValue = initialCurrentSong)
     val isDarkTheme = LocalPixelPlayerDarkTheme.current
     val albumSchemePair by playerViewModel.currentAlbumArtColorSchemePair.collectAsStateWithLifecycle()
-
     val baseScheme = MaterialTheme.colorScheme
-    val albumScheme = remember(albumSchemePair, isDarkTheme, baseScheme) {
-        albumSchemePair?.let { pair -> if (isDarkTheme) pair.dark else pair.light } ?: baseScheme
-    }
-
     val isMiniPlayerVisible = currentSong != null
-    val seedKey = currentSong?.albumArtUriString ?: currentSong?.id ?: "system"
-    var seedColor by remember(seedKey) { mutableStateOf<Color?>(null) }
-
-    LaunchedEffect(seedKey, albumSchemePair, baseScheme.primary) {
-        if (currentSong == null) {
-            seedColor = baseScheme.primary
-        } else if (seedColor == null && albumSchemePair != null) {
-            seedColor = albumScheme.primary
-        }
-    }
-
-    val resolvedSeed = seedColor ?: if (currentSong != null) albumScheme.primary else baseScheme.primary
-
-    val styleSchemes = remember(resolvedSeed, isDarkTheme) {
-        AlbumArtPaletteStyle.entries.associateWith { style ->
-            val pair = generateColorSchemeFromSeed(
-                seedColor = resolvedSeed,
-                paletteStyle = style
-            )
-            if (isDarkTheme) pair.dark else pair.light
-        }
-    }
 
     var pendingStyle by remember { mutableStateOf(uiState.albumArtPaletteStyle) }
     var pendingAccuracy by remember { mutableStateOf(uiState.albumArtColorAccuracy) }
@@ -132,46 +109,31 @@ fun PaletteStyleSettingsScreen(
         pendingAccuracy = uiState.albumArtColorAccuracy
     }
 
-    var previewSchemePair by remember(currentSong?.albumArtUriString) {
-        mutableStateOf<ColorSchemePair?>(albumSchemePair)
-    }
-    LaunchedEffect(
-        currentSong?.albumArtUriString,
-        pendingStyle,
+    // Every style as it colors the cover that is playing, or the app's own color without a cover.
+    val artUriString = currentSong?.albumArtUriString?.takeIf { it.isNotBlank() }
+    val fallbackSeed = baseScheme.primary
+    val stylePairs by produceState<Map<AlbumArtPaletteStyle, ColorSchemePair>>(
+        emptyMap(),
+        artUriString,
         pendingAccuracy,
-        uiState.albumArtPaletteStyle,
-        uiState.albumArtColorAccuracy,
-        albumSchemePair
+        fallbackSeed.takeIf { artUriString == null }
     ) {
-        val artUriString = currentSong?.albumArtUriString
-        if (artUriString.isNullOrBlank()) {
-            previewSchemePair = albumSchemePair
-            return@LaunchedEffect
-        }
-
-        val matchesApplied =
-            pendingStyle == uiState.albumArtPaletteStyle &&
-                pendingAccuracy == uiState.albumArtColorAccuracy
-        previewSchemePair = if (matchesApplied && albumSchemePair != null) {
-            albumSchemePair
-        } else {
-            settingsViewModel.getAlbumArtPalettePreview(
-                uriString = artUriString,
-                style = pendingStyle,
-                accuracyLevel = pendingAccuracy
-            ) ?: albumSchemePair
+        value = AlbumArtPaletteStyle.entries.associateWith { style ->
+            artUriString?.let { settingsViewModel.getAlbumArtPalettePreview(it, style, pendingAccuracy) }
+                ?: withContext(Dispatchers.Default) {
+                    generateColorSchemeFromSeed(seedColor = fallbackSeed, paletteStyle = style)
+                }
         }
     }
 
     val hasPendingChanges =
         pendingStyle != uiState.albumArtPaletteStyle ||
             pendingAccuracy != uiState.albumArtColorAccuracy
-    val previewScheme = previewSchemePair?.let { pair ->
-        if (isDarkTheme) pair.dark else pair.light
-    } ?: styleSchemes[pendingStyle] ?: albumScheme
+    val previewScheme = (stylePairs[pendingStyle] ?: albumSchemePair)?.forTheme(isDarkTheme) ?: baseScheme
     val bottomInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val contentBottomPadding = bottomInset + if (isMiniPlayerVisible) MiniPlayerHeight + 12.dp else 16.dp
 
+    ReportPageColor(previewScheme.background)
     Scaffold(
         containerColor = previewScheme.background,
         topBar = {
@@ -235,7 +197,7 @@ fun PaletteStyleSettingsScreen(
                     ) {
                         AlbumArtPaletteStyle.entries.forEach { style ->
                             PaletteSwatchSquare(
-                                scheme = styleSchemes[style] ?: previewScheme,
+                                scheme = stylePairs[style]?.forTheme(isDarkTheme) ?: previewScheme,
                                 selected = style == pendingStyle,
                                 onClick = { pendingStyle = style },
                                 modifier = Modifier.weight(1f)
@@ -282,6 +244,8 @@ fun PaletteStyleSettingsScreen(
         }
     }
 }
+
+private fun ColorSchemePair.forTheme(isDark: Boolean): ColorScheme = if (isDark) dark else light
 
 @Composable
 private fun PaletteStyleHeader(
@@ -372,7 +336,7 @@ private fun MiniFullPlayerSkeletonPreview(
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+                    horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -704,6 +668,10 @@ private fun PaletteAccuracySlider(
                 inactiveTrackColor = scheme.surfaceContainerHighest,
                 activeTickColor = scheme.primary,
                 inactiveTickColor = scheme.onSurfaceVariant.copy(alpha = 0.22f)
+            ),
+            modifier = Modifier.sliderSemantics(
+                name = stringResource(R.string.presentation_batch_f_color_accuracy_title),
+                value = accuracySummaryText(clampedValue)
             )
         )
 

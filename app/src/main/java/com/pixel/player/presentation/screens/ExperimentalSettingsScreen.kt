@@ -7,18 +7,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,31 +37,33 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
-import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.miniPlayerClearance
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
+import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
 import com.pixel.player.data.preferences.AlbumArtQuality
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.screenContentPadding
+
+private const val ALBUM_ART_RESOLUTION_KEY = "item_experimental_album_art_resolution"
 
 @OptIn(UnstableApi::class)
 @Composable
@@ -73,36 +71,25 @@ fun ExperimentalSettingsScreen(
     navController: NavController,
     playerViewModel: PlayerViewModel,
     onNavigationIconClick: () -> Unit,
+    highlightKey: String? = null,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
 
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        // The loading tweaks, a divider, then the artwork resolution.
+        if (key == ALBUM_ART_RESOLUTION_KEY) 2 else 0
+    }
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    Box(
-        modifier = Modifier
-            .nestedScroll(nestedScrollConnection)
-            .fillMaxSize()
-    ) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
-
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.presentation_batch_f_exp_screen_title),
+        onBackClick = onNavigationIconClick,
+        lazyListState = lazyListState
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
-            contentPadding = screenContentPadding(top = currentTopBarHeightDp + 8.dp),
+            contentPadding = screenContentPadding(topBar = topBar, top = 8.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             item(key = "player_ui_tweaks_section") {
@@ -128,13 +115,16 @@ fun ExperimentalSettingsScreen(
                         ) {
                             val loadingTweaks = uiState.fullPlayerLoadingTweaks
                             val delayAllEnabled = loadingTweaks.delayAll
-                            val appearThresholdPercent = loadingTweaks.contentAppearThresholdPercent
-                            val closeThresholdPercent = loadingTweaks.contentCloseThresholdPercent
+                            // Drafts while the sliders move; each stores its value once, when it is let go.
+                            var appearThresholdPercent by remember(loadingTweaks.contentAppearThresholdPercent) {
+                                mutableIntStateOf(loadingTweaks.contentAppearThresholdPercent)
+                            }
+                            var closeThresholdPercent by remember(loadingTweaks.contentCloseThresholdPercent) {
+                                mutableIntStateOf(loadingTweaks.contentCloseThresholdPercent)
+                            }
                             val switchOnDragRelease = loadingTweaks.switchOnDragRelease
                             val placeholdersEnabled = loadingTweaks.showPlaceholders
-                            val isAnyDelayEnabled = loadingTweaks.let {
-                                it.delayAll || it.delayAlbumCarousel || it.delaySongMetadata || it.delayProgressBar || it.delayControls
-                            }
+                            val isAnyDelayEnabled = loadingTweaks.isAnyDelayEnabled
                             val canUseTriggerMode = isAnyDelayEnabled && placeholdersEnabled
 
                             SwitchSettingItem(
@@ -142,6 +132,7 @@ fun ExperimentalSettingsScreen(
                                 subtitle = stringResource(R.string.presentation_batch_f_exp_animated_lyrics_subtitle),
                                 checked = uiState.useAnimatedLyrics,
                                 onCheckedChange = settingsViewModel::setUseAnimatedLyrics,
+                                modifier = Modifier.settingHighlight("item_experimental_animated_lyrics", highlightKey),
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Rounded.MusicNote,
@@ -170,6 +161,7 @@ fun ExperimentalSettingsScreen(
                                 subtitle = stringResource(R.string.presentation_batch_f_exp_delay_everything_subtitle),
                                 checked = delayAllEnabled,
                                 onCheckedChange = settingsViewModel::setDelayAllFullPlayerContent,
+                                modifier = Modifier.settingHighlight("item_experimental_delay_all", highlightKey),
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Rounded.Visibility,
@@ -190,6 +182,7 @@ fun ExperimentalSettingsScreen(
                                         subtitle = stringResource(R.string.presentation_batch_f_exp_album_carousel_subtitle),
                                         checked = loadingTweaks.delayAlbumCarousel,
                                         onCheckedChange = settingsViewModel::setDelayAlbumCarousel,
+                                        modifier = Modifier.settingHighlight("item_experimental_delay_carousel", highlightKey),
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Rounded.ViewCarousel,
@@ -204,6 +197,7 @@ fun ExperimentalSettingsScreen(
                                         subtitle = stringResource(R.string.presentation_batch_f_exp_song_metadata_subtitle),
                                         checked = loadingTweaks.delaySongMetadata,
                                         onCheckedChange = settingsViewModel::setDelaySongMetadata,
+                                        modifier = Modifier.settingHighlight("item_experimental_delay_metadata", highlightKey),
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Rounded.LinearScale,
@@ -218,6 +212,7 @@ fun ExperimentalSettingsScreen(
                                         subtitle = stringResource(R.string.presentation_batch_f_exp_progress_bar_subtitle),
                                         checked = loadingTweaks.delayProgressBar,
                                         onCheckedChange = settingsViewModel::setDelayProgressBar,
+                                        modifier = Modifier.settingHighlight("item_experimental_delay_progress", highlightKey),
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Outlined.LinearScale,
@@ -232,6 +227,7 @@ fun ExperimentalSettingsScreen(
                                         subtitle = stringResource(R.string.presentation_batch_f_exp_playback_controls_subtitle),
                                         checked = loadingTweaks.delayControls,
                                         onCheckedChange = settingsViewModel::setDelayControls,
+                                        modifier = Modifier.settingHighlight("item_experimental_delay_controls", highlightKey),
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Outlined.PlayCircle,
@@ -282,6 +278,7 @@ fun ExperimentalSettingsScreen(
                                 subtitle = stringResource(R.string.presentation_batch_f_exp_use_placeholders_subtitle),
                                 checked = placeholdersEnabled,
                                 onCheckedChange = settingsViewModel::setFullPlayerPlaceholders,
+                                modifier = Modifier.settingHighlight("item_experimental_placeholders", highlightKey),
                                 leadingIcon = {
                                     Icon(
                                         imageVector = Icons.Rounded.Rectangle,
@@ -301,6 +298,7 @@ fun ExperimentalSettingsScreen(
                                         color = MaterialTheme.colorScheme.surfaceContainer,
                                         modifier = Modifier
                                             .fillMaxWidth()
+                                            .settingHighlight("item_experimental_trigger_mode", highlightKey)
                                             .clip(RoundedCornerShape(10.dp))
                                     ) {
                                         Column(
@@ -349,7 +347,7 @@ fun ExperimentalSettingsScreen(
                                     }
 
                                     AnimatedVisibility(
-                                        visible = canUseTriggerMode && !switchOnDragRelease,
+                                        visible = loadingTweaks.usesThresholds,
                                         enter = fadeIn() + expandVertically(),
                                         exit = fadeOut() + shrinkVertically()
                                     ) {
@@ -358,6 +356,7 @@ fun ExperimentalSettingsScreen(
                                                 color = MaterialTheme.colorScheme.surfaceContainer,
                                                 modifier = Modifier
                                                     .fillMaxWidth()
+                                                    .settingHighlight("item_experimental_expand_threshold", highlightKey)
                                                     .clip(RoundedCornerShape(10.dp))
                                             ) {
                                                 Column(
@@ -396,8 +395,18 @@ fun ExperimentalSettingsScreen(
                                                             steps = 99,
                                                             valueRange = 0f..100f
                                                         ),
-                                                        onValueChange = { settingsViewModel.setFullPlayerAppearThreshold(it.roundToInt()) },
-                                                        enabled = isAnyDelayEnabled
+                                                        onValueChange = { appearThresholdPercent = it.roundToInt() },
+                                                        onValueChangeFinished = {
+                                                            settingsViewModel.setFullPlayerAppearThreshold(appearThresholdPercent)
+                                                        },
+                                                        enabled = isAnyDelayEnabled,
+                                                        modifier = Modifier.sliderSemantics(
+                                                            name = stringResource(R.string.presentation_batch_f_exp_expand_threshold_title),
+                                                            value = stringResource(
+                                                                R.string.presentation_batch_f_exp_content_appears_at,
+                                                                appearThresholdPercent
+                                                            )
+                                                        )
                                                     )
 
                                                     Text(
@@ -416,6 +425,10 @@ fun ExperimentalSettingsScreen(
                                                 subtitle = stringResource(R.string.presentation_batch_f_exp_apply_on_close_subtitle),
                                                 checked = loadingTweaks.applyPlaceholdersOnClose,
                                                 onCheckedChange = settingsViewModel::setFullPlayerPlaceholdersOnClose,
+                                                modifier = Modifier.settingHighlight(
+                                                    "item_experimental_apply_on_close",
+                                                    highlightKey
+                                                ),
                                                 enabled = isAnyDelayEnabled,
                                                 leadingIcon = {
                                                     Icon(
@@ -435,6 +448,7 @@ fun ExperimentalSettingsScreen(
                                                     color = MaterialTheme.colorScheme.surfaceContainer,
                                                     modifier = Modifier
                                                         .fillMaxWidth()
+                                                        .settingHighlight("item_experimental_close_threshold", highlightKey)
                                                         .clip(RoundedCornerShape(10.dp))
                                                 ) {
                                                     Column(
@@ -473,8 +487,18 @@ fun ExperimentalSettingsScreen(
                                                                 steps = 99,
                                                                 valueRange = 0f..100f
                                                             ),
-                                                            onValueChange = { settingsViewModel.setFullPlayerCloseThreshold(it.roundToInt()) },
-                                                            enabled = isAnyDelayEnabled
+                                                            onValueChange = { closeThresholdPercent = it.roundToInt() },
+                                                            onValueChangeFinished = {
+                                                                settingsViewModel.setFullPlayerCloseThreshold(closeThresholdPercent)
+                                                            },
+                                                            enabled = isAnyDelayEnabled,
+                                                            modifier = Modifier.sliderSemantics(
+                                                                name = stringResource(R.string.presentation_batch_f_exp_close_threshold_title),
+                                                                value = stringResource(
+                                                                    R.string.presentation_batch_f_exp_placeholders_after_collapse,
+                                                                    closeThresholdPercent
+                                                                )
+                                                            )
                                                         )
 
                                                         Text(
@@ -516,6 +540,10 @@ fun ExperimentalSettingsScreen(
                                         subtitle = stringResource(R.string.presentation_batch_f_exp_transparent_placeholders_subtitle),
                                         checked = loadingTweaks.transparentPlaceholders,
                                         onCheckedChange = settingsViewModel::setTransparentPlaceholders,
+                                        modifier = Modifier.settingHighlight(
+                                            "item_experimental_transparent_placeholders",
+                                            highlightKey
+                                        ),
                                         leadingIcon = {
                                             Icon(
                                                 imageVector = Icons.Rounded.Visibility,
@@ -540,12 +568,11 @@ fun ExperimentalSettingsScreen(
                      Text(
                         text = stringResource(R.string.presentation_batch_f_exp_visual_quality),
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.weight(1f)
+                        color = MaterialTheme.colorScheme.primary
                     )
                      androidx.compose.material3.HorizontalDivider(
                         modifier = Modifier
-                            .weight(3f)
+                            .weight(1f)
                             .padding(start = 8.dp),
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
@@ -571,7 +598,9 @@ fun ExperimentalSettingsScreen(
                         modifier = Modifier.padding(horizontal = 0.dp)
                     ) {
                         Column(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .settingHighlight(ALBUM_ART_RESOLUTION_KEY, highlightKey, RoundedCornerShape(12.dp)),
                             verticalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
                            
@@ -624,16 +653,9 @@ fun ExperimentalSettingsScreen(
             }
 
             item(key = "experimental_bottom_spacer") {
-                Spacer(modifier = Modifier.height(MiniPlayerHeight + 36.dp))
+                Spacer(modifier = Modifier.height(miniPlayerClearance()))
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.presentation_batch_f_exp_screen_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = onNavigationIconClick
-        )
     }
 }
 

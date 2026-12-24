@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Zapnuto: %1$s</string>
     <string name="eq_sound_effects">Zvukové efekty</string>
     <string name="eq_presets_built_in">Vestavěné</string>
+    <string name="eq_preset_delete_title">Smazat „%1$s“?</string>
+    <string name="eq_preset_delete_body">Předvolba zmizí i z obrazovky ekvalizéru a ze všech playlistů, které ji používají. Tuto akci nelze vrátit zpět.</string>
 </resources>

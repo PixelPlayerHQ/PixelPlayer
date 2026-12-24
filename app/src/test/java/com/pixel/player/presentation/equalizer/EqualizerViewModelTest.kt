@@ -3,12 +3,15 @@ package com.pixel.player.presentation.equalizer
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.media3.common.Player
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.MainCoroutineExtension
 import com.pixel.player.data.equalizer.EqualizerManager
 import com.pixel.player.data.equalizer.EqualizerPreset
 import com.pixel.player.data.equalizer.GraphicEqController
+import com.pixel.player.data.equalizer.PlaylistEqAssignments
 import com.pixel.player.data.preferences.EqualizerPreferencesRepository
+import io.mockk.mockk
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -43,9 +46,7 @@ class EqualizerViewModelTest {
 
     /** Collects like the screen does; the states it saw are in the returned list. */
     private fun TestScope.open(): Pair<EqualizerViewModel, List<EqualizerUiState>> {
-        val viewModel = EqualizerViewModel(
-            GraphicEqController(manager, preferences, CoroutineScope(dispatcher)), manager, preferences,
-        )
+        val viewModel = EqualizerViewModel(GraphicEqController(manager, preferences, CoroutineScope(dispatcher)), manager)
         val states = mutableListOf<EqualizerUiState>()
         backgroundScope.launch { viewModel.uiState.collect(states::add) }
         backgroundScope.launch { viewModel.levels.collect {} }
@@ -73,7 +74,12 @@ class EqualizerViewModelTest {
         preferences.storeCurve("custom", List(10) { 2 })
         val (viewModel, _) = open()
 
-        manager.setPlaylistPreset("list", EqualizerPreset.ROCK)
+        val player = mockk<Player>()
+        val effects = manager.createPlayerEffects()
+        manager.attach(effects, player)
+        manager.present(player)
+        manager.setPlaylistAssignments(PlaylistEqAssignments(mapOf("list" to EqualizerPreset.ROCK.name)))
+        manager.setPlaylist(effects, "list")
         advanceUntilIdle()
         assertThat(viewModel.levels.value).isEqualTo(EqualizerPreset.ROCK.bandLevels)
         assertThat(viewModel.uiState.value.isPlaylistPresetPlaying).isTrue()
@@ -97,6 +103,22 @@ class EqualizerViewModelTest {
         assertThat(states.first().sound.isOn).isTrue()
         assertThat(viewModel.levels.value).isEqualTo(EqualizerPreset.ROCK.bandLevels)
         assertThat(viewModel.uiState.value.activePresetId).isEqualTo("rock")
+    }
+
+    @Test
+    fun `reopening starts on the active saved preset with its name and chip`() = runTest(dispatcher) {
+        val saved = EqualizerPreset.saved("Car", List(10) { 3 })
+        preferences.saveCustomPreset(saved)
+        preferences.setPinnedPresets(listOf("rock", saved.name))
+        preferences.storeCurve(saved.name, List(10) { 0 })
+        val controller = GraphicEqController(manager, preferences, CoroutineScope(dispatcher))
+        controller.restore()
+        advanceUntilIdle()
+
+        val first = EqualizerViewModel(controller, manager).uiState.value
+
+        assertThat(first.activePreset.displayName).isEqualTo("Car")
+        assertThat(first.chipPresets.map { it.name }).containsExactly("flat", "rock", saved.name).inOrder()
     }
 
     @Test

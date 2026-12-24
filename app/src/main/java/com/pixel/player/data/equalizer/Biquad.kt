@@ -1,11 +1,13 @@
 package com.pixel.player.data.equalizer
 
 import kotlin.math.PI
+import kotlin.math.atan
 import kotlin.math.cos
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlin.math.tan
 
 /**
  * Biquad designs from Robert Bristow-Johnson's "Audio EQ Cookbook", normalised by a0 and written
@@ -60,6 +62,19 @@ internal object Biquad {
                 out[o + 4] = (1 - alpha / a) / a0
             }
         }
+    }
+
+    /**
+     * Where a shelf with a [q] above 1/√2 is loudest. Even a cutting shelf boosts there.
+     * The magnitude has two extrema, a peak and a dip, at reciprocal distances from [hz].
+     */
+    fun shelfPeakHz(type: Int, sampleRate: Int, hz: Double, gainDb: Double, q: Double): Double {
+        val a = 10.0.pow(gainDb / 40)
+        val b = 2 * a - a / (q * q)
+        val s = 1 + a * a
+        val distance = sqrt((s + sqrt(s * s - b * b)) / b)
+        val isAbove = (type == LOW_SHELF) == (gainDb < 0)
+        return sampleRate / PI * atan(tan(PI * hz / sampleRate) * if (isAbove) distance else 1 / distance)
     }
 
     /** Power gain |H(e^jw)|² of the biquad at [o] for angular frequency [w] (radians/sample). */

@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Đang bật: %1$s</string>
     <string name="eq_sound_effects">Hiệu ứng âm thanh</string>
     <string name="eq_presets_built_in">Có sẵn</string>
+    <string name="eq_preset_delete_title">Xóa “%1$s”?</string>
+    <string name="eq_preset_delete_body">Cài đặt sẵn này cũng sẽ biến mất khỏi màn hình bộ chỉnh âm và mọi danh sách phát đang dùng nó. Không thể hoàn tác thao tác này.</string>
 </resources>

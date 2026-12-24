@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Açık: %1$s</string>
     <string name="eq_sound_effects">Ses efektleri</string>
     <string name="eq_presets_built_in">Yerleşik</string>
+    <string name="eq_preset_delete_title">“%1$s” silinsin mi?</string>
+    <string name="eq_preset_delete_body">Ön ayar, ekolayzer ekranından ve onu kullanan tüm çalma listelerinden de kalkar. Bu işlem geri alınamaz.</string>
 </resources>

@@ -22,4 +22,6 @@
     <string name="eq_advanced_active">Attivo: %1$s</string>
     <string name="eq_sound_effects">Effetti sonori</string>
     <string name="eq_presets_built_in">Predefiniti</string>
+    <string name="eq_preset_delete_title">Eliminare “%1$s”?</string>
+    <string name="eq_preset_delete_body">Il preset sparirà anche dalla schermata dell\'equalizzatore e da tutte le playlist che lo usano. L\'operazione non può essere annullata.</string>
 </resources>

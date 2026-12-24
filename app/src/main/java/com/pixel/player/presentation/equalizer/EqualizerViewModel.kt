@@ -9,9 +9,9 @@ import com.pixel.player.data.equalizer.AudioEffectsSettings
 import com.pixel.player.data.equalizer.EqualizerEditor
 import com.pixel.player.data.equalizer.EqualizerManager
 import com.pixel.player.data.equalizer.EqualizerPreset
+import com.pixel.player.data.equalizer.EqualizerPresets
 import com.pixel.player.data.equalizer.GraphicEqController
 import com.pixel.player.data.equalizer.PlaylistPresetOverride
-import com.pixel.player.data.preferences.EqualizerPreferencesRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
@@ -39,7 +39,8 @@ enum class AdvancedEffect(@param:StringRes val labelRes: Int) {
 @Immutable
 data class SoundState(
     val isOn: Boolean = false,
-    val isFlat: Boolean = true,
+    /** Nothing shapes the sound: the curve is flat, and no other effect is set. */
+    val isUnchanged: Boolean = true,
     val isComparing: Boolean = false,
     val anyEffectOn: Boolean = false,
     val advanced: ImmutableList<AdvancedEffect> = persistentListOf(),
@@ -78,7 +79,6 @@ data class EqualizerUiState(
 class EqualizerViewModel @Inject constructor(
     private val controller: GraphicEqController,
     private val manager: EqualizerManager,
-    preferences: EqualizerPreferencesRepository,
 ) : ViewModel() {
 
     /** Curve that plays, in dB per band: the playlist's one while its preset is in use. */
@@ -97,23 +97,17 @@ class EqualizerViewModel @Inject constructor(
         manager.settings.map { it.toSoundState() }.distinctUntilChanged(),
         controller.editor.map { it.withoutLevels() }.distinctUntilChanged(),
         manager.playlistPreset,
-        preferences.customPresetsFlow,
-        preferences.pinnedPresetsFlow,
-    ) { sound, editor, playlistPreset, saved, pinned ->
-        editor.copy(
-            sound = sound,
-            playlistPreset = playlistPreset,
-            savedPresets = saved.toImmutableList(),
-            pinnedPresetIds = pinned.toImmutableList(),
-        )
-    }.stateIn(
+        controller.presets,
+        ::uiStateOf,
+    ).stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_MS),
         // What plays right now, so the screen does not open on "off" and jump.
-        controller.editor.value.withoutLevels().copy(
+        uiStateOf(
             sound = manager.settings.value.toSoundState(),
+            editor = controller.editor.value.withoutLevels(),
             playlistPreset = manager.playlistPreset.value,
-            pinnedPresetIds = EqualizerPreset.ALL_PRESETS.map { it.name }.toImmutableList(),
+            presets = controller.presets.value,
         ),
     )
 
@@ -179,19 +173,34 @@ class EqualizerViewModel @Inject constructor(
 
 private val AudioEffectsSettings.bassStrengthInUse: Int get() = if (bassBoostEnabled) bassBoostStrength else 0
 
-private fun AudioEffectsSettings.toSoundState() = SoundState(
-    isOn = equalizerEnabled,
-    isFlat = bandLevelsDb.all { it == 0 },
-    isComparing = comparingOriginal,
-    anyEffectOn = anyEnabled,
-    advanced = buildList {
+private fun AudioEffectsSettings.toSoundState(): SoundState {
+    val advanced = buildList {
         if (headphoneCorrection.isActive) add(AdvancedEffect.HEADPHONE_CORRECTION)
         if (parametricEq.isActive) add(AdvancedEffect.PARAMETRIC_EQ)
         if (virtualizerEnabled && virtualizerStrength > 0) add(AdvancedEffect.VIRTUALIZER)
         if (loudnessEnabled && loudnessGainMb > 0) add(AdvancedEffect.LOUDNESS)
         if (crossfeedEnabled) add(AdvancedEffect.CROSSFEED)
         if (nightModeEnabled) add(AdvancedEffect.NIGHT_MODE)
-    }.toImmutableList(),
+    }.toImmutableList()
+    return SoundState(
+        isOn = equalizerEnabled,
+        isUnchanged = bandLevelsDb.all { it == 0 } && bassStrengthInUse == 0 && advanced.isEmpty(),
+        isComparing = comparingOriginal,
+        anyEffectOn = anyEnabled,
+        advanced = advanced,
+    )
+}
+
+private fun uiStateOf(
+    sound: SoundState,
+    editor: EqualizerUiState,
+    playlistPreset: PlaylistPresetOverride?,
+    presets: EqualizerPresets,
+): EqualizerUiState = editor.copy(
+    sound = sound,
+    playlistPreset = playlistPreset,
+    savedPresets = presets.saved,
+    pinnedPresetIds = presets.pinned,
 )
 
 private fun EqualizerEditor?.withoutLevels(): EqualizerUiState = if (this == null) {

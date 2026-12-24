@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -43,6 +44,7 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -57,10 +59,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,6 +72,7 @@ import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.label
 import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.ui.theme.SegmentedRowGap
 import sh.calvin.reorderable.ReorderableItem
@@ -84,7 +85,8 @@ import kotlin.math.roundToInt
 internal fun PresetsSheet(
     state: EqualizerUiState,
     onSelect: (EqualizerPreset) -> Unit,
-    onPinnedChange: (List<String>) -> Unit,
+    onPinnedOrderChange: (presetIds: List<String>) -> Unit,
+    onPinnedChange: (presetId: String, isPinned: Boolean) -> Unit,
     onRename: (EqualizerPreset) -> Unit,
     onDelete: (EqualizerPreset) -> Unit,
     onDismiss: () -> Unit,
@@ -97,20 +99,21 @@ internal fun PresetsSheet(
     }
     val builtIn = stringResource(R.string.eq_presets_built_in)
     val saved = stringResource(R.string.presentation_batch_g_presets_saved_title)
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalSheetState(skipPartiallyExpanded = true),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(start = 24.dp, end = 16.dp, bottom = 8.dp),
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        SheetTitle(
+            text = stringResource(R.string.presentation_batch_d_eq_presets_cd),
+            contentPadding = PaddingValues(horizontal = 24.dp),
+        )
+        // Below the title rather than beside it, where long translations leave it too little room.
+        FlowRow(
+            horizontalArrangement = Arrangement.End,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp),
         ) {
-            SheetTitle(
-                text = stringResource(R.string.presentation_batch_d_eq_presets_cd),
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.weight(1f),
-            )
             val order = draftOrder
             if (order == null) {
                 TextButton(onClick = { draftOrder = state.pinnedPresetIds - EqualizerPreset.FLAT.name }, shapes = ButtonDefaults.shapes()) {
@@ -125,7 +128,7 @@ internal fun PresetsSheet(
                 }
                 TextButton(
                     onClick = {
-                        onPinnedChange(order)
+                        onPinnedOrderChange(order)
                         draftOrder = null
                     },
                     shapes = ButtonDefaults.shapes(),
@@ -163,12 +166,11 @@ internal fun PresetsSheet(
                 return@LazyColumn
             }
             fun togglePin(preset: EqualizerPreset) {
-                val pinned = state.pinnedPresetIds
-                onPinnedChange(if (preset.name in pinned) pinned - preset.name else pinned + preset.name)
+                onPinnedChange(preset.name, preset.name !in state.pinnedPresetIds)
             }
             fun pick(preset: EqualizerPreset) {
                 onSelect(preset)
-                onDismiss()
+                sheetCloser.close()
             }
             if (state.savedPresets.isNotEmpty()) {
                 presetGroup(saved, state.savedPresets, state, ::pick, ::togglePin) { preset ->
@@ -357,10 +359,7 @@ private fun BandRow(
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 8.dp)
-                .semantics {
-                    contentDescription = name
-                    stateDescription = value
-                },
+                .sliderSemantics(name, value),
         )
         Text(
             text = stringResource(R.string.audio_value_db, signedDb(level)),

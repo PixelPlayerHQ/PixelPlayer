@@ -47,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -62,9 +63,11 @@ import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.viewmodel.DeckState
 import com.pixel.player.presentation.viewmodel.MashupViewModel
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3Api::class)
@@ -242,7 +245,12 @@ private fun DeckUi(
                             ),
                             onValueChange = onSeek,
                             enabled = deckState.song != null,
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .sliderSemantics(
+                                    name = deckState.song?.title ?: stringResource(R.string.presentation_batch_d_mashup_no_song_loaded),
+                                    value = percentText(deckState.progress)
+                                )
                         )
                     }
                 }
@@ -275,9 +283,10 @@ private fun DeckUi(
                 }
 
                 Column(modifier = Modifier.padding(top = 8.dp)) {
-                    SliderControl(label = stringResource(R.string.presentation_batch_d_mashup_volume), value = deckState.volume, onValueChange = onVolumeChange, valueRange = 0f..1f, enabled = deckState.song != null)
-                    SliderControl(label = stringResource(R.string.presentation_batch_d_mashup_speed), value = deckState.speed, onValueChange = onSpeedChange, valueRange = 0.5f..2f, steps = 14, enabled = deckState.song != null) {
-                        Text(text = stringResource(R.string.presentation_batch_h_mashup_speed_multiplier, deckState.speed), style = MaterialTheme.typography.labelSmall)
+                    val speedText = stringResource(R.string.presentation_batch_h_mashup_speed_multiplier, deckState.speed)
+                    SliderControl(label = stringResource(R.string.presentation_batch_d_mashup_volume), value = deckState.volume, valueText = percentText(deckState.volume), onValueChange = onVolumeChange, valueRange = 0f..1f, enabled = deckState.song != null)
+                    SliderControl(label = stringResource(R.string.presentation_batch_d_mashup_speed), value = deckState.speed, valueText = speedText, onValueChange = onSpeedChange, valueRange = 0.5f..2f, steps = 14, enabled = deckState.song != null) {
+                        Text(text = speedText, style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -300,13 +309,17 @@ private fun DeckUi(
 }
 
 @Composable
+private fun percentText(fraction: Float): String =
+    NumberFormat.getPercentInstance(LocalConfiguration.current.locales[0]).format(fraction)
+
+@Composable
 private fun SliderControl(
-    label: String, value: Float, onValueChange: (Float) -> Unit, valueRange: ClosedFloatingPointRange<Float>,
+    label: String, value: Float, valueText: String, onValueChange: (Float) -> Unit, valueRange: ClosedFloatingPointRange<Float>,
     steps: Int = 0, enabled: Boolean, endContent: @Composable (() -> Unit)? = null
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(60.dp), color = if(enabled) LocalContentColor.current else LocalContentColor.current.copy(alpha = 0.38f))
-        Slider(state = rememberSyncedSliderState(value = value, steps = steps, valueRange = valueRange), onValueChange = onValueChange, modifier = Modifier.weight(1f), enabled = enabled)
+        Slider(state = rememberSyncedSliderState(value = value, steps = steps, valueRange = valueRange), onValueChange = onValueChange, modifier = Modifier.weight(1f).sliderSemantics(label, valueText), enabled = enabled)
         if (endContent != null) {
             Box(modifier = Modifier.width(40.dp), contentAlignment = Alignment.Center) { endContent() }
         }
@@ -321,7 +334,8 @@ private fun Crossfader(value: Float, onValueChange: (Float) -> Unit, modifier: M
             Text(stringResource(R.string.presentation_batch_d_mashup_deck_1), style = MaterialTheme.typography.bodyMedium)
             Slider(state = rememberSyncedSliderState(value = value, valueRange = -1f..1f), onValueChange = onValueChange, modifier = Modifier
                 .weight(1f)
-                .padding(horizontal = 8.dp))
+                .padding(horizontal = 8.dp)
+                .sliderSemantics(stringResource(R.string.presentation_batch_d_mashup_crossfader)))
             Text(stringResource(R.string.presentation_batch_d_mashup_deck_2), style = MaterialTheme.typography.bodyMedium)
         }
     }

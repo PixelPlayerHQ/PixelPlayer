@@ -547,7 +547,12 @@ private fun PlayCountRow(
                     modifier = Modifier.heightIn(min = 32.dp),
                 )
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .sliderSemantics(
+                    name = stringResource(R.string.sleep_timer_ui_play_count_label, timesPart),
+                    value = timesPart
+                )
         )
     }
 }

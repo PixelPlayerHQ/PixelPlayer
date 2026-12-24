@@ -1,8 +1,12 @@
 package com.pixel.player.presentation.equalizer
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.indication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +39,7 @@ import androidx.compose.material3.SplitButtonLayout
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -46,7 +51,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,14 +68,21 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import com.pixel.player.R
 import com.pixel.player.data.equalizer.EqualizerPreset
 import com.pixel.player.presentation.components.label
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val HOLD_HINT_MS = 2_000L
 private const val SHORT_PRESS_MS = 300L
+
+/** How long a press may still turn out to be the start of a scroll. */
+private const val HOLD_DELAY_MS = 100L
+
+private val HoldKeys = setOf(Key.Enter, Key.NumPadEnter, Key.Spacebar, Key.DirectionCenter)
 
 /** Name of what plays, the curve, and the tools that act on it. */
 @Composable
@@ -133,8 +152,15 @@ internal fun CurveCard(
                     isEditable = isEditable,
                     onUndo = viewModel::undo,
                     onOpenBands = onOpenBands,
-                    onCompare = viewModel::setComparing,
-                    onShortPress = { hint++ },
+                    // The header says what the button does, which a band's value would cover.
+                    onCompare = { isComparing ->
+                        if (isComparing) plot.hideReadout()
+                        viewModel.setComparing(isComparing)
+                    },
+                    onShortPress = {
+                        plot.hideReadout()
+                        hint++
+                    },
                 )
             }
         }
@@ -151,11 +177,17 @@ private fun CardHeader(
     onSaveAs: () -> Unit,
     onUpdate: () -> Unit,
 ) {
+    val typography = MaterialTheme.typography
+    // A band's value takes two lines and a preset's name often one. Room for both all the time
+    // keeps the curve from moving under the finger that touches it.
+    val twoLines = with(LocalDensity.current) {
+        typography.titleLargeEmphasized.lineHeight.toDp() + typography.bodyMedium.lineHeight.toDp()
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
+            .heightIn(min = max(72.dp, twoLines + 16.dp))
             .padding(start = 8.dp, end = 16.dp, top = 8.dp),
     ) {
         Crossfade(
@@ -217,7 +249,7 @@ private fun PresetName(state: EqualizerUiState, isHintShown: Boolean, onOpenPres
         !sound.isOn -> stringResource(R.string.label_off)
         state.editingPreset != null -> stringResource(R.string.eq_state_edited)
         state.isCustomActive -> stringResource(R.string.eq_state_not_saved)
-        sound.isFlat -> stringResource(R.string.eq_state_flat)
+        sound.isUnchanged -> stringResource(R.string.eq_state_flat)
         else -> null
     }
     Row(
@@ -341,7 +373,10 @@ private fun CurveTools(
     }
 }
 
-/** Plays the original while held. A short press explains that, and for screen readers it switches. */
+/**
+ * Plays the original while held, by a finger or a key. A short tap explains that, and for screen
+ * readers the button switches.
+ */
 @Composable
 private fun CompareButton(
     isComparing: Boolean,
@@ -356,6 +391,15 @@ private fun CompareButton(
     )
     val compare by rememberUpdatedState(onCompare)
     val explain by rememberUpdatedState(onShortPress)
+    var isKeyHeld by remember { mutableStateOf(false) }
+    fun holdKey(isHeld: Boolean) {
+        if (isKeyHeld == isHeld) return
+        isKeyHeld = isHeld
+        compare(isHeld)
+    }
+    // Without the button nothing on the screen could end the comparison.
+    DisposableEffect(Unit) { onDispose { compare(false) } }
+    val interactionSource = remember { MutableInteractionSource() }
     val colors = MaterialTheme.colorScheme
     Surface(
         color = when {
@@ -376,16 +420,30 @@ private fun CompareButton(
                 detectTapGestures(
                     onPress = {
                         val pressedAt = System.nanoTime()
-                        compare(true)
-                        val released = try {
-                            tryAwaitRelease()
-                        } finally {
-                            compare(false)
+                        val released = withTimeoutOrNull(HOLD_DELAY_MS) { tryAwaitRelease() } ?: run {
+                            compare(true)
+                            try {
+                                tryAwaitRelease()
+                            } finally {
+                                compare(false)
+                            }
                         }
                         if (released && (System.nanoTime() - pressedAt) / 1_000_000 < SHORT_PRESS_MS) explain()
                     },
                 )
             }
+            .onFocusChanged { if (!it.isFocused) holdKey(false) }
+            .onKeyEvent { event ->
+                if (event.key !in HoldKeys) return@onKeyEvent false
+                when (event.type) {
+                    KeyEventType.KeyDown -> holdKey(true)
+                    KeyEventType.KeyUp -> holdKey(false)
+                }
+                true
+            }
+            .focusable(enabled = isEnabled, interactionSource = interactionSource)
+            .clip(CircleShape)
+            .indication(interactionSource, LocalIndication.current)
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 stateDescription = description

@@ -48,6 +48,7 @@ import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SettingsSection
 import com.pixel.player.presentation.screens.ThemeSelectorItem
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.SegmentedRowGap
@@ -69,6 +70,15 @@ fun NavidromeStreamingSettingsScreen(
     val supportedFormats = viewModel.supportedFormats
 
     val lazyListState = rememberLazyListState()
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        // Item 0 is the note above the profiles.
+        when (key) {
+            NavidromeStreamingSettingKeys.UNMETERED -> 1
+            NavidromeStreamingSettingKeys.METERED -> 2
+            NavidromeStreamingSettingKeys.DOWNLOAD -> 3
+            else -> null
+        }
+    }
 
     CollapsibleTopBarScreen(
         title = stringResource(R.string.navidrome_streaming_title),

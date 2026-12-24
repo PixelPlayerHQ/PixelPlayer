@@ -34,4 +34,8 @@ data class PlaylistPresetOverride(
     val playlistId: String,
     val preset: EqualizerPreset,
     val suspended: Boolean = false,
-)
+) {
+    /** Same playlist with the same preset, whose bands may have been edited meanwhile. */
+    internal fun isSameSessionAs(other: PlaylistPresetOverride): Boolean =
+        playlistId == other.playlistId && preset.name == other.preset.name
+}

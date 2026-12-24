@@ -25,6 +25,8 @@
     <string name="parametric_eq_preamp">프리앰프</string>
     <string name="parametric_eq_add_filter">필터 추가</string>
     <string name="parametric_eq_reset">초기화</string>
+    <string name="parametric_eq_reset_confirm_title">파라메트릭 EQ를 초기화할까요?</string>
+    <string name="parametric_eq_reset_confirm_body">모든 필터가 삭제되고 프리앰프가 0 dB로 돌아갑니다. 이 작업은 되돌릴 수 없습니다.</string>
     <string name="parametric_eq_empty">아직 필터가 없습니다. 필터를 추가하여 주파수 대역을 조정하세요.</string>
     <string name="parametric_eq_filter_summary">%1$s · %2$s · Q %3$s</string>
     <string name="parametric_eq_filter_title">필터 %1$d · %2$s</string>
@@ -45,6 +47,7 @@
     <string name="crossfeed_level_light">약하게</string>
     <string name="crossfeed_level_medium">중간</string>
     <string name="crossfeed_level_strong">강하게</string>
+    <string name="effect_stereo_only_note">현재 오디오 출력 모드에서는 5.1 및 7.1 트랙에 %1$s 효과가 적용되지 않습니다.</string>
     <string name="night_mode_title">나이트 모드</string>
     <string name="night_mode_subtitle">큰 소리와 작은 소리의 차이를 고르게 하여, 볼륨을 계속 조절하지 않고도 낮은 음량으로 들을 수 있습니다</string>
     <string name="night_mode_light">약하게</string>

@@ -1,18 +1,32 @@
 package com.pixel.player.data.equalizer
 
+import androidx.compose.runtime.Immutable
 import com.pixel.player.data.preferences.EqualizerPreferencesRepository
 import com.pixel.player.di.AppScope
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
+
+/** The presets the user can pick from: [saved] ones, and the ids [pinned] to the equalizer screen. */
+@Immutable
+data class EqualizerPresets(
+    val saved: ImmutableList<EqualizerPreset> = persistentListOf(),
+    val pinned: ImmutableList<String> = EqualizerPreset.ALL_PRESETS.map { it.name }.toImmutableList(),
+)
 
 /**
  * Edits the graphic equalizer and the simple effects: applies every change to playback at once
@@ -33,6 +47,12 @@ class GraphicEqController @Inject constructor(
     private val _editor = MutableStateFlow<EqualizerEditor?>(null)
     /** Null until [restore] has run; edits before that are ignored. */
     val editor: StateFlow<EqualizerEditor?> = _editor.asStateFlow()
+
+    /** Loaded for as long as the app runs, so a screen opens on the active preset's own name. */
+    val presets: StateFlow<EqualizerPresets> =
+        combine(preferences.customPresetsFlow, preferences.pinnedPresetsFlow) { saved, pinned ->
+            EqualizerPresets(saved.toImmutableList(), pinned.toImmutableList())
+        }.stateIn(scope, SharingStarted.Eagerly, EqualizerPresets())
 
     suspend fun restore() {
         manager.restoreFromPreferences()

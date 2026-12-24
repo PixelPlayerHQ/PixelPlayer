@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -63,9 +62,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -77,17 +74,17 @@ import com.pixel.player.data.model.TransitionMode
 import com.pixel.player.data.model.TransitionSettings
 import com.pixel.player.presentation.viewmodel.TransitionSaveResult
 import com.pixel.player.presentation.viewmodel.TransitionViewModel
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerBottomSpacer
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
 import com.pixel.player.ui.theme.SegmentedGroupCorner
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
@@ -115,12 +112,6 @@ fun EditTransitionScreen(
     val isCrossfadeEnabled = displayedSettings.mode != TransitionMode.NONE
 
     val lazyListState = rememberLazyListState()
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = 64.dp + WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
-        maxHeight = 180.dp
-    )
-    val topBarHeight = with(LocalDensity.current) { topBarState.heightPx.toDp() }
 
     LaunchedEffect(viewModel) {
         // A new save replaces the message of the last one instead of waiting behind it.
@@ -134,13 +125,32 @@ fun EditTransitionScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(topBarState.nestedScrollConnection)
-    ) {
+    CollapsibleTopBarScreen(
+        title = stringResource(
+            if (isPlaylistScope) R.string.presentation_batch_d_transition_title_playlist_rules
+            else R.string.presentation_batch_d_transition_title_global
+        ),
+        onBackClick = rememberBackAction(navController),
+        lazyListState = lazyListState,
+        // Keeps the collapsed title clear of the save button.
+        collapsedTitleEndPadding = 68.dp,
+        actions = {
+            FilledTonalIconButton(
+                onClick = { viewModel.saveSettings() },
+                shapes = IconButtonDefaults.shapes(),
+                modifier = Modifier.padding(end = 12.dp),
+                enabled = !uiState.isLoading,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+            ) {
+                Icon(Icons.Rounded.Save, contentDescription = stringResource(R.string.presentation_batch_d_transition_save_cd))
+            }
+        }
+    ) { topBar ->
         if (uiState.isLoading) {
-            Box(Modifier.fillMaxSize().padding(top = topBarHeight), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().padding(topBar.padding), contentAlignment = Alignment.Center) {
                 ContainedLoadingIndicator()
             }
         } else {
@@ -148,8 +158,9 @@ fun EditTransitionScreen(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = screenContentPadding(
+                    topBar = topBar,
                     start = 16.dp,
-                    top = topBarHeight + 8.dp,
+                    top = 8.dp,
                     end = 16.dp,
                     bottom = MiniPlayerHeight +
                         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
@@ -174,6 +185,8 @@ fun EditTransitionScreen(
                         isPlaylistScope = isPlaylistScope,
                         hasCustomRule = hasCustomRule,
                         followingGlobal = uiState.useGlobalDefaults,
+                        isCrossfadeOn = uiState.isCrossfadeOn,
+                        onCrossfadeOnChange = viewModel::setCrossfadeOn,
                         onResetToGlobal = { viewModel.useGlobalDefaults() },
                         onEnableOverride = { viewModel.enablePlaylistOverride() }
                     )
@@ -215,32 +228,6 @@ fun EditTransitionScreen(
             }
         }
 
-        CollapsibleCommonTopBar(
-            title = stringResource(
-                if (isPlaylistScope) R.string.presentation_batch_d_transition_title_playlist_rules
-                else R.string.presentation_batch_d_transition_title_global
-            ),
-            collapseFraction = topBarState.collapseFraction,
-            headerHeight = topBarHeight,
-            onBackClick = { navController.navigateUp() },
-            // Keeps the collapsed title clear of the save button.
-            collapsedTitleEndPadding = 68.dp,
-            actions = {
-                FilledTonalIconButton(
-                    onClick = { viewModel.saveSettings() },
-                    shapes = IconButtonDefaults.shapes(),
-                    modifier = Modifier.padding(end = 12.dp),
-                    enabled = !uiState.isLoading,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                ) {
-                    Icon(Icons.Rounded.Save, contentDescription = stringResource(R.string.presentation_batch_d_transition_save_cd))
-                }
-            }
-        )
-
         SnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
@@ -257,6 +244,8 @@ private fun TransitionSummaryCard(
     isPlaylistScope: Boolean,
     hasCustomRule: Boolean,
     followingGlobal: Boolean,
+    isCrossfadeOn: Boolean,
+    onCrossfadeOnChange: (Boolean) -> Unit,
     onResetToGlobal: () -> Unit,
     onEnableOverride: () -> Unit
 ) {
@@ -305,6 +294,16 @@ private fun TransitionSummaryCard(
                 }
             }
         }
+
+        Spacer(Modifier.height(SegmentedRowGap))
+        SwitchSettingItem(
+            title = stringResource(R.string.setcat_crossfade_label),
+            subtitle = stringResource(
+                if (isCrossfadeOn) R.string.transition_crossfade_on_note else R.string.transition_crossfade_off_note
+            ),
+            checked = isCrossfadeOn,
+            onCheckedChange = onCrossfadeOnChange
+        )
 
         if (isPlaylistScope) {
             Spacer(Modifier.height(SegmentedRowGap))
@@ -461,6 +460,10 @@ private fun TransitionDurationSection(
                 val snappedMs = ((it / 1000f).roundToInt() * 1000).coerceIn(0, 12000)
                 onDurationChange(snappedMs)
             },
+            modifier = Modifier.sliderSemantics(
+                name = stringResource(R.string.presentation_batch_d_transition_duration_title),
+                value = stringResource(R.string.presentation_batch_d_transition_duration_subtitle_format, durationInSeconds)
+            ),
             colors = SliderDefaults.colors(
                 thumbColor = MaterialTheme.colorScheme.primary,
                 activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -537,10 +540,8 @@ private fun CrossfadeVisualizer(durationMs: Int) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.1f + (overlapFactor * 0.4f))
-                    .background(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerLow
-                    )
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
                     .height(32.dp)
             ) {
                 Row(modifier = Modifier.fillMaxSize()) {
@@ -548,37 +549,13 @@ private fun CrossfadeVisualizer(durationMs: Int) {
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
-                            .background(
-                                color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f),
-                                shape = AbsoluteSmoothCornerShape(
-                                    cornerRadiusTR = 0.dp,
-                                    smoothnessAsPercentTL = 60,
-                                    cornerRadiusTL = 50.dp,
-                                    smoothnessAsPercentTR = 60,
-                                    cornerRadiusBR = 0.dp,
-                                    smoothnessAsPercentBL = 60,
-                                    cornerRadiusBL = 50.dp,
-                                    smoothnessAsPercentBR = 60
-                                )
-                            )
+                            .background(MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f))
                     )
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxSize()
-                            .background(
-                                color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f),
-                                shape = AbsoluteSmoothCornerShape(
-                                    cornerRadiusTR = 50.dp,
-                                    smoothnessAsPercentTL = 60,
-                                    cornerRadiusTL = 0.dp,
-                                    smoothnessAsPercentTR = 60,
-                                    cornerRadiusBR = 50.dp,
-                                    smoothnessAsPercentBL = 60,
-                                    cornerRadiusBL = 0.dp,
-                                    smoothnessAsPercentBR = 60
-                                )
-                            )
+                            .background(MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f))
                     )
                 }
                 Icon(
@@ -645,6 +622,14 @@ private fun TransitionCurvesSection(
     }
 }
 
+private val Curve.labelRes: Int
+    get() = when (this) {
+        Curve.LINEAR -> R.string.transition_curve_linear
+        Curve.EXP -> R.string.transition_curve_exponential
+        Curve.LOG -> R.string.transition_curve_logarithmic
+        Curve.S_CURVE -> R.string.transition_curve_s
+    }
+
 @Composable
 private fun CurveSelectionColumn(
     modifier: Modifier,
@@ -685,7 +670,7 @@ private fun CurveSelectionColumn(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = curve.name.lowercase().replaceFirstChar { it.titlecase() },
+                                text = stringResource(curve.labelRes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (isSelected) onActiveColor else MaterialTheme.colorScheme.onSurfaceVariant

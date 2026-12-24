@@ -101,12 +101,13 @@ data class HeadphoneCorrection(
 
 /**
  * bs2b crossfeed levels (cut frequency, feed level), the three presets of libbs2b:
- * Light = bs2b default, Medium = Chu Moy, Strong = Jan Meier.
+ * Light = Jan Meier, Medium = Chu Moy, Strong = bs2b default. A higher feed level mixes less of
+ * the other channel in.
  */
 enum class CrossfeedLevel(val storageKey: String, val cutoffHz: Double, val feedDb: Double) {
-    LIGHT("light", 700.0, 4.5),
+    LIGHT("light", 650.0, 9.5),
     MEDIUM("medium", 700.0, 6.0),
-    STRONG("strong", 650.0, 9.5);
+    STRONG("strong", 700.0, 4.5);
 
     companion object {
         val DEFAULT = LIGHT

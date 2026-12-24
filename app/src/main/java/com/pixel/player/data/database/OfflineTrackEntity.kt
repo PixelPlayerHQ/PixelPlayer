@@ -30,6 +30,7 @@ data class OfflineTrackEntity(
     @ColumnInfo(name = "source_uri") val sourceUri: String,
     val provider: String,
     val title: String,
+    val artist: String? = null,
     @ColumnInfo(name = "mime_type") val mimeType: String?,
     @ColumnInfo(name = "local_path") val localPath: String?,
     val state: String,
@@ -37,5 +38,8 @@ data class OfflineTrackEntity(
     @ColumnInfo(name = "total_bytes") val totalBytes: Long? = null,
     @ColumnInfo(name = "created_at") val createdAt: Long,
     @ColumnInfo(name = "updated_at") val updatedAt: Long,
-    @ColumnInfo(name = "error_message") val errorMessage: String? = null
+    /** `OfflineDownloadError.code` of what stopped the download, also while it waits to go on. */
+    @ColumnInfo(name = "error_code") val errorCode: String? = null,
+    /** The copy the app wrote to the export folder; exporting again replaces that file. */
+    @ColumnInfo(name = "export_uri") val exportUri: String? = null
 )

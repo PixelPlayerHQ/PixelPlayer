@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">无法播放“%1$s”，已跳过</string>
+    <string name="player_error_stopped">无法播放“%1$s”</string>
+    <string name="player_server_waiting">无法连接服务器，正在等待连接…</string>
+    <string name="player_server_unreachable">仍无法连接服务器。请按播放键重试。</string>
+</resources>

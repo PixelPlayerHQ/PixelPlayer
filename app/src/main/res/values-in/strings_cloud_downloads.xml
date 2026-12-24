@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Ruang penyimpanan tidak cukup</string>
+    <string name="cloud_downloads_waiting_for_space">Kosongkan sebagian ruang agar unduhan yang menunggu dapat dilanjutkan.</string>
+    <string name="cloud_download_error_connection">Koneksi ke server terputus</string>
+    <string name="cloud_download_error_access_denied">Server menolak akses. Periksa akun Anda.</string>
+    <string name="cloud_download_error_not_found">Server tidak lagi memiliki trek ini</string>
+    <string name="cloud_download_error_server">Server melaporkan kesalahan</string>
+    <string name="cloud_download_error_not_audio">Server tidak mengirim file audio</string>
+    <string name="cloud_download_error_too_large">File terlalu besar untuk diunduh</string>
+    <string name="cloud_download_error_account">Akun trek ini tidak terhubung</string>
+    <string name="cloud_download_error_interrupted">Unduhan terlalu sering terputus. Biarkan aplikasi tetap terbuka dan coba lagi.</string>
+    <string name="cloud_download_already_queued">Trek ini sudah diunduh atau dalam antrean.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="other">%1$d unduhan gagal</item>
+    </plurals>
+</resources>

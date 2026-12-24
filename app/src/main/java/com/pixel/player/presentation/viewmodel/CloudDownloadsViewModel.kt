@@ -11,24 +11,26 @@ import com.pixel.player.data.offline.CloudDownloadExports
 import com.pixel.player.data.offline.CloudExportResult
 import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.offline.OfflineDownload
+import com.pixel.player.data.offline.OfflineDownloadError
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.di.AppScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.io.File
 import javax.inject.Inject
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -66,20 +68,28 @@ class CloudDownloadsViewModel @Inject constructor(
     @AppScope private val appScope: CoroutineScope
 ) : ViewModel() {
     val exportFolder = exports.folder
-    private val _feedback = MutableSharedFlow<CloudDownloadFeedback>()
-    val feedback = _feedback.asSharedFlow()
+    private val _feedback = Channel<CloudDownloadFeedback>(Channel.BUFFERED)
+
+    /** Each message goes to one collector only. */
+    val feedback = _feedback.receiveAsFlow()
     private val _queueingAll = MutableStateFlow(false)
     val queueingAll = _queueingAll.asStateFlow()
 
     val uiState: StateFlow<CloudDownloadsUiState> = repository.observeAll()
         .map(List<OfflineDownload>::toCloudDownloadsUiState)
+        .flowOn(Dispatchers.Default)
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.Eagerly,
+            started = SharingStarted.WhileSubscribed(5_000),
             initialValue = CloudDownloadsUiState()
         )
 
     init {
+        resumeDownloads()
+    }
+
+    /** Starts what is left in the queue, also one that waited for free storage, if it can go on. */
+    fun resumeDownloads() {
         viewModelScope.launch {
             try {
                 repository.resumePendingDownloads()
@@ -100,10 +110,40 @@ class CloudDownloadsViewModel @Inject constructor(
         viewModelScope.launch { repository.retry(download.sourceUri) }
     }
 
+    /** The user's own request to go on; says so when there still isn't enough free storage. */
+    fun retryWaiting() {
+        viewModelScope.launch {
+            try {
+                if (repository.resumePendingDownloads()) tell(R.string.cloud_downloads_waiting_for_space)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                tell(R.string.cloud_download_batch_failed)
+            }
+        }
+    }
+
     fun downloadSelected(songs: List<Song>) {
         val cloudSongs = CloudOfflineRepository.downloadCandidates(songs)
         if (cloudSongs.isEmpty()) return
-        viewModelScope.launch { repository.enqueueAll(cloudSongs) }
+        viewModelScope.launch {
+            try {
+                queue(cloudSongs, nothingNew = R.string.cloud_download_already_queued)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                tell(R.string.cloud_download_batch_failed)
+            }
+        }
+    }
+
+    private suspend fun queue(tracks: List<Song>, @StringRes nothingNew: Int) {
+        val count = repository.enqueueAll(tracks)
+        if (count == 0) tell(nothingNew) else _feedback.trySend(CloudDownloadFeedback.Queued(count))
+    }
+
+    private fun tell(@StringRes text: Int) {
+        _feedback.trySend(CloudDownloadFeedback.Message(text))
     }
 
     fun downloadAll() {
@@ -112,18 +152,15 @@ class CloudDownloadsViewModel @Inject constructor(
         appScope.launch {
             try {
                 val tracks = CloudOfflineRepository.downloadCandidates(musicRepository.getAllSongsOnce())
-                val count = if (tracks.isEmpty()) 0 else repository.enqueueAll(tracks)
-                _feedback.emit(
-                    when {
-                        tracks.isEmpty() -> CloudDownloadFeedback(R.string.cloud_download_no_synced_tracks)
-                        count == 0 -> CloudDownloadFeedback(R.string.cloud_download_nothing_to_queue)
-                        else -> CloudDownloadFeedback(R.string.cloud_download_batch_queued, count)
-                    }
-                )
+                if (tracks.isEmpty()) {
+                    tell(R.string.cloud_download_no_synced_tracks)
+                } else {
+                    queue(tracks, nothingNew = R.string.cloud_download_nothing_to_queue)
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                _feedback.emit(CloudDownloadFeedback(R.string.cloud_download_batch_failed))
+                tell(R.string.cloud_download_batch_failed)
             } finally {
                 _queueingAll.value = false
             }
@@ -135,14 +172,11 @@ class CloudDownloadsViewModel @Inject constructor(
     fun clearExportFolder() = updateExportFolder { exports.clearFolder() }
 
     fun export(download: OfflineDownload) {
-        val file = download.localPath?.let(::File) ?: return
         viewModelScope.launch {
-            val result = exports.export(file, download.title, download.downloadId)
-            _feedback.emit(
-                CloudDownloadFeedback(
-                    if (result == CloudExportResult.EXPORTED) R.string.cloud_download_export_completed
-                    else R.string.cloud_download_export_failed
-                )
+            val result = exports.export(download.downloadId)
+            tell(
+                if (result == CloudExportResult.EXPORTED) R.string.cloud_download_export_completed
+                else R.string.cloud_download_export_failed
             )
         }
     }
@@ -154,10 +188,15 @@ class CloudDownloadsViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                _feedback.emit(CloudDownloadFeedback(R.string.cloud_download_export_folder_failed))
+                tell(R.string.cloud_download_export_folder_failed)
             }
         }
     }
 }
 
-data class CloudDownloadFeedback(@StringRes val message: Int, val count: Int? = null)
+sealed interface CloudDownloadFeedback {
+    data class Message(@param:StringRes val text: Int) : CloudDownloadFeedback
+
+    /** [count] tracks were not downloaded or queued before. */
+    data class Queued(val count: Int) : CloudDownloadFeedback
+}

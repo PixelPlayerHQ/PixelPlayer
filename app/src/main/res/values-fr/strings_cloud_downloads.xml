@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">Espace de stockage insuffisant</string>
+    <string name="cloud_downloads_waiting_for_space">Libérez de l\'espace et les téléchargements en attente reprendront.</string>
+    <string name="cloud_download_error_connection">La connexion au serveur a été perdue</string>
+    <string name="cloud_download_error_access_denied">Le serveur a refusé l\'accès. Vérifiez votre compte.</string>
+    <string name="cloud_download_error_not_found">Le serveur n\'a plus cette piste</string>
+    <string name="cloud_download_error_server">Le serveur a signalé une erreur</string>
+    <string name="cloud_download_error_not_audio">Le serveur n\'a pas envoyé de fichier audio</string>
+    <string name="cloud_download_error_too_large">Le fichier est trop volumineux pour être téléchargé</string>
+    <string name="cloud_download_error_account">Le compte de cette piste n\'est pas connecté</string>
+    <string name="cloud_download_error_interrupted">Le téléchargement a été interrompu trop souvent. Gardez l\'application ouverte et réessayez.</string>
+    <string name="cloud_download_already_queued">Ces pistes sont déjà téléchargées ou en file d\'attente.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="one">Échec de %1$d téléchargement</item>
+        <item quantity="many">Échec de %1$d téléchargements</item>
+        <item quantity="other">Échec de %1$d téléchargements</item>
+    </plurals>
+</resources>

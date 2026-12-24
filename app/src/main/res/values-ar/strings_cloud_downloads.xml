@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">لا توجد مساحة تخزين كافية</string>
+    <string name="cloud_downloads_waiting_for_space">حرّر بعض المساحة لتُستأنف التنزيلات المنتظرة.</string>
+    <string name="cloud_download_error_connection">انقطع الاتصال بالخادم</string>
+    <string name="cloud_download_error_access_denied">رفض الخادم الوصول. تحقق من حسابك.</string>
+    <string name="cloud_download_error_not_found">لم يعد هذا المسار موجودًا على الخادم</string>
+    <string name="cloud_download_error_server">أبلغ الخادم عن خطأ</string>
+    <string name="cloud_download_error_not_audio">لم يرسل الخادم ملفًا صوتيًا</string>
+    <string name="cloud_download_error_too_large">الملف أكبر من أن يُنزَّل</string>
+    <string name="cloud_download_error_account">حساب هذا المسار غير متصل</string>
+    <string name="cloud_download_error_interrupted">توقف التنزيل مرات كثيرة. أبقِ التطبيق مفتوحًا وحاول مرة أخرى.</string>
+    <string name="cloud_download_already_queued">هذه المسارات منزَّلة أو في قائمة الانتظار بالفعل.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="zero">لم يفشل أي تنزيل</item>
+        <item quantity="one">فشل تنزيل واحد</item>
+        <item quantity="two">فشل تنزيلان</item>
+        <item quantity="few">فشلت %1$d تنزيلات</item>
+        <item quantity="many">فشل %1$d تنزيلًا</item>
+        <item quantity="other">فشل %1$d تنزيل</item>
+    </plurals>
+</resources>

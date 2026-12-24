@@ -37,6 +37,7 @@ class CloudOfflineRepositoryRemovalTest {
         every { observeAll() } answers { flow { emit(rows.values.toList()) } }
         coEvery { getBySourceUris(any()) } coAnswers { firstArg<List<String>>().mapNotNull(rows::get) }
         coEvery { getDownloading() } returns emptyList()
+        coEvery { getQueuedWithError(any()) } returns emptyList()
         // Nothing to start: a work request can't be built without Android.
         coEvery { getQueuedDownloads(any()) } returns emptyList()
         coEvery { upsertAll(any()) } coAnswers {
@@ -63,6 +64,7 @@ class CloudOfflineRepositoryRemovalTest {
             dao = dao,
             workManager = workManager,
             navidromeAccountStore = { error("not needed") },
+            storage = DownloadStorage { Long.MAX_VALUE },
             appScope = appScope
         )
     }

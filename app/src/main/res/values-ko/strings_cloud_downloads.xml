@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">저장 공간이 부족합니다</string>
+    <string name="cloud_downloads_waiting_for_space">공간을 확보하면 대기 중인 다운로드가 계속됩니다.</string>
+    <string name="cloud_download_error_connection">서버와의 연결이 끊어졌습니다</string>
+    <string name="cloud_download_error_access_denied">서버가 접근을 거부했습니다. 계정을 확인하세요.</string>
+    <string name="cloud_download_error_not_found">서버에 이 트랙이 더 이상 없습니다</string>
+    <string name="cloud_download_error_server">서버에서 오류가 발생했습니다</string>
+    <string name="cloud_download_error_not_audio">서버가 오디오 파일을 보내지 않았습니다</string>
+    <string name="cloud_download_error_too_large">파일이 너무 커서 다운로드할 수 없습니다</string>
+    <string name="cloud_download_error_account">이 트랙의 계정이 연결되어 있지 않습니다</string>
+    <string name="cloud_download_error_interrupted">다운로드가 너무 자주 중단되었습니다. 앱을 열어 둔 채 다시 시도하세요.</string>
+    <string name="cloud_download_already_queued">이 트랙은 이미 다운로드되었거나 대기 중입니다.</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="other">다운로드 %1$d개 실패</item>
+    </plurals>
+</resources>

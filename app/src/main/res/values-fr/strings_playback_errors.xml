@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">Impossible de lire « %1$s », passage à la suite</string>
+    <string name="player_error_stopped">Impossible de lire « %1$s »</string>
+    <string name="player_server_waiting">Impossible de joindre le serveur. En attente de connexion…</string>
+    <string name="player_server_unreachable">Le serveur reste injoignable. Appuyez sur lecture pour réessayer.</string>
+</resources>

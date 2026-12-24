@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cloud_download_error_no_space">存储空间不足</string>
+    <string name="cloud_downloads_waiting_for_space">释放一些空间后，等待中的下载会继续。</string>
+    <string name="cloud_download_error_connection">与服务器的连接已断开</string>
+    <string name="cloud_download_error_access_denied">服务器拒绝访问。请检查您的账户。</string>
+    <string name="cloud_download_error_not_found">服务器上已没有此曲目</string>
+    <string name="cloud_download_error_server">服务器返回错误</string>
+    <string name="cloud_download_error_not_audio">服务器发送的不是音频文件</string>
+    <string name="cloud_download_error_too_large">文件过大，无法下载</string>
+    <string name="cloud_download_error_account">此曲目所属的账户未连接</string>
+    <string name="cloud_download_error_interrupted">下载中断次数过多。请保持应用打开，然后重试。</string>
+    <string name="cloud_download_already_queued">这些曲目已下载或已在队列中。</string>
+    <plurals name="cloud_downloads_failed_count">
+        <item quantity="other">%1$d 个下载失败</item>
+    </plurals>
+</resources>

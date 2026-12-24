@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_error_skipped">“%1$s” çalınamadı, atlanıyor</string>
+    <string name="player_error_stopped">“%1$s” çalınamadı</string>
+    <string name="player_server_waiting">Sunucuya ulaşılamıyor. Bağlantı bekleniyor…</string>
+    <string name="player_server_unreachable">Sunucuya hâlâ ulaşılamıyor. Yeniden denemek için oynat düğmesine basın.</string>
+</resources>

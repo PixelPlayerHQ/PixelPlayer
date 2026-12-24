@@ -5,23 +5,28 @@ import org.junit.jupiter.api.Test
 
 class CloudDownloadExportsTest {
     @Test
+    fun `export names carry the artist and the title`() {
+        assertThat(exportFileName("Artist", "Track", "flac")).isEqualTo("Artist - Track.flac")
+    }
+
+    @Test
     fun `export names sanitize path characters without losing the audio extension`() {
-        assertThat(exportFileName("../Artist\\Track:\u0000", "1234567890abcdef", "flac"))
-            .isEqualTo("_Artist_Track__ - 1234567890ab.flac")
+        assertThat(exportFileName("AC/DC", "../Artist\\Track:\u0000", "flac"))
+            .isEqualTo("AC_DC - _Artist_Track__.flac")
     }
 
     @Test
-    fun `same title from different tracks has a different export name`() {
-        val first = exportFileName("Same title", "1234567890abcdef", "m4a")
-        val second = exportFileName("Same title", "fedcba0987654321", "m4a")
-        assertThat(first).isNotEqualTo(second)
+    fun `missing parts are left out`() {
+        assertThat(exportFileName(null, "Track", "mp3")).isEqualTo("Track.mp3")
+        assertThat(exportFileName(" ", " ... ", "mp3")).isEqualTo("Track.mp3")
     }
 
     @Test
-    fun `blank and long titles still produce valid export names`() {
-        assertThat(exportFileName(" ... ", "1234567890abcdef", "mp3"))
-            .isEqualTo("Track - 1234567890ab.mp3")
-        assertThat(exportFileName("歌".repeat(100), "1234567890abcdef", "mp3"))
-            .isEqualTo("${"歌".repeat(60)} - 1234567890ab.mp3")
+    fun `long names are cut between characters within the limit of a file name`() {
+        val name = exportFileName("歌".repeat(100), "🎵".repeat(100), "flac")
+
+        assertThat(name.toByteArray().size).isAtMost(210)
+        assertThat(name).isEqualTo("${"歌".repeat(66)}.flac")
+        assertThat(exportFileName(null, "🎵".repeat(100), "flac")).isEqualTo("${"🎵".repeat(50)}.flac")
     }
 }

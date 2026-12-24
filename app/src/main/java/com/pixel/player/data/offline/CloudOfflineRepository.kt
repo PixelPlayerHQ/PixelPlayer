@@ -5,7 +5,9 @@ import com.pixel.player.data.navidrome.NavidromeSongUri
 
 import android.content.Context
 import android.net.Uri
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
@@ -21,6 +23,7 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineScope
@@ -28,7 +31,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -53,7 +59,7 @@ data class OfflineDownload(
     val bytesDownloaded: Long,
     val totalBytes: Long?,
     val localPath: String?,
-    val errorMessage: String?,
+    val error: OfflineDownloadError?,
     val title: String = "",
     val provider: String = ""
 ) {
@@ -68,6 +74,7 @@ class CloudOfflineRepository @Inject constructor(
     private val dao: OfflineTrackDao,
     private val workManager: WorkManager,
     private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>,
+    private val storage: DownloadStorage,
     @AppScope private val appScope: CoroutineScope
 ) {
     private val mutationMutex = Mutex()
@@ -78,8 +85,21 @@ class CloudOfflineRepository @Inject constructor(
     fun observe(sourceUri: String): Flow<OfflineDownload?> =
         dao.observeBySourceUri(sourceUri).map { it?.toModel() }
 
-    fun observeCompleted(): Flow<List<OfflineDownload>> =
-        dao.observeCompleted().map { rows -> rows.map(OfflineTrackEntity::toModel) }
+    /** Which of [sourceUris] are downloaded. */
+    fun observeDownloaded(sourceUris: Collection<String>): Flow<Set<String>> =
+        if (sourceUris.isEmpty()) {
+            flowOf(emptySet())
+        } else {
+            combine(sourceUris.chunked(QUERY_BATCH_SIZE).map(dao::observeCompletedUris)) { batches ->
+                batches.flatMapTo(HashSet<String>()) { it }
+            }.distinctUntilChanged()
+        }
+
+    /** Those of [sourceUris] that are downloaded. */
+    suspend fun downloadedAmong(sourceUris: Collection<String>): Set<String> = withContext(Dispatchers.IO) {
+        val downloaded = dao.getCompletedUris().toHashSet()
+        sourceUris.filterTo(HashSet()) { it in downloaded || canonicalSourceUri(it) in downloaded }
+    }
 
     fun observeAll(): Flow<List<OfflineDownload>> =
         dao.observeAll().map { rows -> rows.map(OfflineTrackEntity::toModel) }
@@ -96,6 +116,8 @@ class CloudOfflineRepository @Inject constructor(
         val queued = mutationMutex.withLock {
             var queued = 0
             var scheduledFirstBatch = false
+            // Downloads start in the order of the list, so no two of them get the same time.
+            var nextCreatedAt = System.currentTimeMillis()
             for (batch in downloadCandidates(songs).chunked(QUEUE_BATCH_SIZE)) {
                 val existingByUri = dao.getBySourceUris(batch.map(Song::contentUriString))
                     .associateBy(OfflineTrackEntity::sourceUri)
@@ -109,22 +131,24 @@ class CloudOfflineRepository @Inject constructor(
                     if (!shouldStartNewAttempt(existing?.state, completedFileAvailable)) {
                         return@mapNotNull null
                     }
-                    existing?.let {
-                        it.localPath?.let(::File)?.delete()
-                        deleteAttemptFiles(context, it.downloadId, it.attemptId)
-                    }
+                    val attemptId = UUID.randomUUID().toString()
+                    val partial = existing?.let { handOverPartial(it, attemptId) }
                     OfflineTrackEntity(
                         downloadId = existing?.downloadId ?: downloadId(sourceUri),
-                        attemptId = UUID.randomUUID().toString(),
+                        attemptId = attemptId,
                         songId = song.id,
                         sourceUri = sourceUri,
                         provider = provider,
                         title = song.title,
+                        artist = song.displayArtist,
                         mimeType = song.mimeType,
                         localPath = null,
                         state = OfflineDownloadStatus.QUEUED.storageValue,
-                        createdAt = existing?.createdAt ?: now,
-                        updatedAt = now
+                        bytesDownloaded = partial?.length ?: 0L,
+                        totalBytes = partial?.origin()?.totalBytes,
+                        createdAt = existing?.createdAt ?: nextCreatedAt++,
+                        updatedAt = now,
+                        exportUri = existing?.exportUri
                     )
                 }
                 if (attempts.isEmpty()) continue
@@ -148,20 +172,26 @@ class CloudOfflineRepository @Inject constructor(
      * Queueing one WorkManager request per track let a whole library launch hundreds of
      * downloads at once, so downloads are scheduled from the queue instead. The handoff runs
      * even if the caller is cancelled so a saved queue is never left without a worker.
+     *
+     * A track that didn't fit on the device holds the queue back until it does. Returns true then.
      */
-    internal suspend fun schedulePendingDownloads(excludeWorkId: UUID? = null) {
+    internal suspend fun schedulePendingDownloads(excludeWorkId: UUID? = null): Boolean =
         withContext(NonCancellable + Dispatchers.IO) {
             schedulingMutex.withLock {
                 val activeIds = activeDownloadIds(excludeWorkId)
                 requeueOrphanedDownloads(activeIds)
-                if (activeIds.size >= MAX_ACTIVE_DOWNLOADS) return@withLock
+                if (isWaitingForSpace()) {
+                    enqueueStorageCheck()
+                    return@withLock true
+                }
+                if (activeIds.size >= MAX_ACTIVE_DOWNLOADS) return@withLock false
 
                 val pending = pendingDownloadsToSchedule(
                     queued = dao.getQueuedDownloads(MAX_ACTIVE_DOWNLOADS + activeIds.size),
                     activeDownloadIds = activeIds,
                     maxActive = MAX_ACTIVE_DOWNLOADS
                 )
-                if (pending.isEmpty()) return@withLock
+                if (pending.isEmpty()) return@withLock false
 
                 try {
                     workManager.enqueue(pending.map { attempt ->
@@ -173,17 +203,46 @@ class CloudOfflineRepository @Inject constructor(
                             downloadId = attempt.downloadId,
                             attemptId = attempt.attemptId,
                             state = OfflineDownloadStatus.FAILED.storageValue,
-                            bytesDownloaded = 0L,
-                            totalBytes = null,
+                            bytesDownloaded = attempt.bytesDownloaded,
+                            totalBytes = attempt.totalBytes,
                             localPath = null,
-                            errorMessage = null,
+                            errorCode = null,
                             updatedAt = System.currentTimeMillis()
                         )
                     }
                     throw error
                 }
+                false
             }
         }
+
+    /** Whether tracks that didn't fit still don't. Once one of them fits, all of them may start. */
+    private suspend fun isWaitingForSpace(): Boolean {
+        val waiting = dao.getQueuedWithError(OfflineDownloadError.NO_SPACE.code)
+        if (waiting.isEmpty()) return false
+        val oneFits = waiting.any { track ->
+            storage.hasRoomFor(track.totalBytes?.let { it - track.bytesDownloaded } ?: 0L)
+        }
+        if (oneFits) dao.clearQueuedError(OfflineDownloadError.NO_SPACE.code)
+        return !oneFits
+    }
+
+    /** Starts the waiting queue by itself after the user made room without coming back to the app. */
+    private suspend fun enqueueStorageCheck() {
+        workManager.get().enqueueUniqueWork(
+            STORAGE_CHECK_WORK_NAME,
+            ExistingWorkPolicy.KEEP,
+            OneTimeWorkRequestBuilder<CloudTrackDownloadWorker>()
+                .setInitialDelay(STORAGE_CHECK_DELAY_MINUTES, TimeUnit.MINUTES)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, STORAGE_CHECK_DELAY_MINUTES, TimeUnit.MINUTES)
+                .setConstraints(
+                    Constraints.Builder()
+                        .setRequiredNetworkType(NetworkType.CONNECTED)
+                        .setRequiresStorageNotLow(true)
+                        .build()
+                )
+                .build()
+        ).await()
     }
 
     /**
@@ -194,15 +253,14 @@ class CloudOfflineRepository @Inject constructor(
         dao.getDownloading()
             .filter { it.downloadId !in activeDownloadIds }
             .forEach { orphan ->
-                deleteAttemptFiles(context, orphan.downloadId, orphan.attemptId)
                 dao.updateState(
                     downloadId = orphan.downloadId,
                     attemptId = orphan.attemptId,
                     state = OfflineDownloadStatus.QUEUED.storageValue,
-                    bytesDownloaded = 0L,
-                    totalBytes = null,
+                    bytesDownloaded = orphan.bytesDownloaded,
+                    totalBytes = orphan.totalBytes,
                     localPath = null,
-                    errorMessage = null,
+                    errorCode = null,
                     updatedAt = System.currentTimeMillis()
                 )
             }
@@ -227,33 +285,40 @@ class CloudOfflineRepository @Inject constructor(
             .toSet()
     }
 
-    suspend fun retry(sourceUri: String) = withContext(NonCancellable + Dispatchers.IO) {
+    suspend fun retry(sourceUri: String): Unit = withContext(NonCancellable + Dispatchers.IO) {
         mutationMutex.withLock {
             val existing = dao.getBySourceUri(sourceUri) ?: return@withLock
             if (existing.state != OfflineDownloadStatus.FAILED.storageValue) return@withLock
 
-            existing.localPath?.let(::File)?.delete()
-            deleteAttemptFiles(context, existing.downloadId, existing.attemptId)
-
             val attemptId = UUID.randomUUID().toString()
+            val partial = handOverPartial(existing, attemptId)
             dao.upsert(
                 existing.copy(
                     attemptId = attemptId,
                     localPath = null,
                     state = OfflineDownloadStatus.QUEUED.storageValue,
-                    bytesDownloaded = 0L,
-                    totalBytes = null,
+                    bytesDownloaded = partial.length,
+                    totalBytes = partial.origin()?.totalBytes,
                     updatedAt = System.currentTimeMillis(),
-                    errorMessage = null
+                    errorCode = null
                 )
             )
         }
         schedulePendingDownloads()
     }
 
+    /** Lets [attemptId] go on from what [previous] downloaded; every other file of it is deleted. */
+    private fun handOverPartial(previous: OfflineTrackEntity, attemptId: String): PartialDownload {
+        val partial = partialDownload(context, previous.downloadId, attemptId)
+        partialDownload(context, previous.downloadId, previous.attemptId).handOverTo(partial)
+        previous.localPath?.let(::File)?.delete()
+        deleteAttemptFiles(context, previous.downloadId, previous.attemptId)
+        return partial
+    }
+
     suspend fun remove(song: Song) = remove(song.contentUriString)
 
-    suspend fun remove(sourceUri: String) = withContext(NonCancellable + Dispatchers.IO) {
+    suspend fun remove(sourceUri: String): Unit = withContext(NonCancellable + Dispatchers.IO) {
         mutationMutex.withLock {
             val entity = dao.getBySourceUri(sourceUri) ?: return@withLock
             // Remove ownership first. Any in-flight worker update after this point is a no-op.
@@ -275,7 +340,7 @@ class CloudOfflineRepository @Inject constructor(
      * Removes every download whose source URI [matches], finished, running or waiting, with its
      * files. The next waiting downloads start once at the end instead of after each removal.
      */
-    suspend fun removeAll(matches: (sourceUri: String) -> Boolean) = withContext(NonCancellable + Dispatchers.IO) {
+    suspend fun removeAll(matches: (sourceUri: String) -> Boolean): Unit = withContext(NonCancellable + Dispatchers.IO) {
         mutationMutex.withLock {
             val removed = dao.observeAll().first().filter { matches(it.sourceUri) }
             if (removed.isEmpty()) return@withLock
@@ -331,6 +396,11 @@ class CloudOfflineRepository @Inject constructor(
 
     companion object {
         private const val QUEUE_BATCH_SIZE = 100
+
+        /** Below the 999 variables that SQLite allows in a statement on Android 11. */
+        private const val QUERY_BATCH_SIZE = 900
+        private const val STORAGE_CHECK_WORK_NAME = "cloud_download_storage_check"
+        private const val STORAGE_CHECK_DELAY_MINUTES = 15L
 
         /** Matches WorkManager's default worker parallelism without flooding the server. */
         internal const val MAX_ACTIVE_DOWNLOADS = 4
@@ -391,6 +461,9 @@ class CloudOfflineRepository @Inject constructor(
         internal fun attemptFileStem(downloadId: String, attemptId: String): String =
             "$downloadId.$attemptId"
 
+        internal fun partialDownload(context: Context, downloadId: String, attemptId: String) =
+            PartialDownload(downloadDirectory(context), attemptFileStem(downloadId, attemptId))
+
         internal fun deleteAttemptFiles(context: Context, downloadId: String, attemptId: String) {
             val prefix = "${attemptFileStem(downloadId, attemptId)}."
             downloadDirectory(context).listFiles()
@@ -409,8 +482,8 @@ class CloudOfflineRepository @Inject constructor(
         sourceUri: String
     ) = OneTimeWorkRequestBuilder<CloudTrackDownloadWorker>()
         // No storage-not-low constraint: while the system reports low storage it held every
-        // download back without telling anyone, so the queue looked stuck. A full disk fails the
-        // write instead, which the worker reports.
+        // download back without telling anyone, so the queue looked stuck. The worker checks for
+        // room itself and says so when there is none.
         .setConstraints(
             Constraints.Builder()
                 .setRequiredNetworkType(NetworkType.CONNECTED)
@@ -435,7 +508,7 @@ private fun OfflineTrackEntity.toModel() = OfflineDownload(
     bytesDownloaded = bytesDownloaded,
     totalBytes = totalBytes,
     localPath = localPath,
-    errorMessage = errorMessage,
+    error = OfflineDownloadError.fromCode(errorCode),
     title = title,
     provider = provider
 )

@@ -52,7 +52,9 @@ class SubsonicRadioSourceTest {
 
         val result = source().similarTo(seed, accept = { true }, isEnough = { it.size >= 3 })
 
-        assertThat(result.map { it.id }).containsExactly("a", "b", "c").inOrder()
+        assertThat(result.map { it.song.id }).containsExactly("a", "b", "c").inOrder()
+        // "a" is also a top song, but the similar list had it first.
+        assertThat(result.filter { it.isSimilar }.map { it.song.id }).containsExactly("a")
         assertThat(server.requests.map { it.endpoint })
             .containsExactly("getSimilarSongs2", "getSimilarSongs", "getTopSongs").inOrder()
         assertThat(server.requestsTo("getSimilarSongs2").single().param("id")).isEqualTo("ar1")
@@ -72,7 +74,8 @@ class SubsonicRadioSourceTest {
             isEnough = { it.size >= 5 },
         )
 
-        assertThat(result.map { it.id }).containsExactly("r1", "r2").inOrder()
+        assertThat(result.map { it.song.id }).containsExactly("r1", "r2").inOrder()
+        assertThat(result.any { it.isSimilar }).isFalse()
         assertThat(server.requestsTo("getRandomSongs").single().param("genre")).isEqualTo("Rock")
     }
 
@@ -103,7 +106,7 @@ class SubsonicRadioSourceTest {
             isEnough = { it.size >= 10 },
         )
 
-        assertThat(result.map { it.id }).containsExactly("t")
+        assertThat(result.map { it.song.id }).containsExactly("t")
         assertThat(server.requestsTo("getSimilarSongs2")).isEmpty()
         assertThat(server.requestsTo("getRandomSongs")).isEmpty()
     }
@@ -141,7 +144,7 @@ class SubsonicRadioSourceTest {
         suspend fun similarTo(
             seed: SubsonicRadioSeed,
             accept: (com.pixel.player.data.navidrome.model.NavidromeSong) -> Boolean,
-            isEnough: (List<com.pixel.player.data.navidrome.model.NavidromeSong>) -> Boolean,
+            isEnough: (List<SubsonicRadioPick>) -> Boolean,
         ) = source.similarTo(api, seed, accept, isEnough)
     }
 }

@@ -36,6 +36,8 @@ data class KeepPlayingQueueState(
     val circularQueuePlayback: Boolean,
     /** A crossfade is running. */
     val queueInTransition: Boolean,
+    /** The user wants music: false while paused, and for a queue restored without playing. */
+    val playWhenReady: Boolean,
 )
 
 object KeepPlayingPolicy {
@@ -53,12 +55,14 @@ object KeepPlayingPolicy {
 
     /**
      * Whether to add songs now: Keep playing (or a radio) is on, the queue is about to end, and
-     * nothing loops it. Repeat one and repeat all never reach the end; circular playback starts
-     * the queue over. During a crossfade the player is about to be replaced by the incoming one,
-     * so the check waits for the transition to finish.
+     * nothing loops it. A paused queue is not about to end, and choosing songs reads the whole
+     * library. Repeat one and repeat all never reach the end; circular playback starts the queue
+     * over. During a crossfade the player is about to be replaced by the incoming one, so the
+     * check waits for the transition to finish.
      */
     fun shouldExtend(active: Boolean, state: KeepPlayingQueueState): Boolean =
         active &&
+            state.playWhenReady &&
             state.itemCount > 0 &&
             state.remainingAfterCurrent < TRIGGER_TAIL &&
             state.repeatMode == Player.REPEAT_MODE_OFF &&

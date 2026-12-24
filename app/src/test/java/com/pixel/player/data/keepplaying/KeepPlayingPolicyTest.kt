@@ -17,7 +17,8 @@ class KeepPlayingPolicyTest {
         repeatMode: Int = Player.REPEAT_MODE_OFF,
         circular: Boolean = false,
         inTransition: Boolean = false,
-    ) = KeepPlayingQueueState(itemCount, remaining, repeatMode, circular, inTransition)
+        playWhenReady: Boolean = true,
+    ) = KeepPlayingQueueState(itemCount, remaining, repeatMode, circular, inTransition, playWhenReady)
 
     private fun song(id: String) = Song.emptySong().copy(id = id, title = "Song $id")
 
@@ -34,8 +35,9 @@ class KeepPlayingPolicyTest {
     }
 
     @Test
-    fun `nothing is added when off, looping, mid-crossfade or empty`() {
+    fun `nothing is added when off, paused, looping, mid-crossfade or empty`() {
         assertThat(KeepPlayingPolicy.shouldExtend(false, state())).isFalse()
+        assertThat(KeepPlayingPolicy.shouldExtend(true, state(playWhenReady = false))).isFalse()
         assertThat(KeepPlayingPolicy.shouldExtend(true, state(repeatMode = Player.REPEAT_MODE_ONE))).isFalse()
         assertThat(KeepPlayingPolicy.shouldExtend(true, state(repeatMode = Player.REPEAT_MODE_ALL))).isFalse()
         assertThat(KeepPlayingPolicy.shouldExtend(true, state(circular = true))).isFalse()

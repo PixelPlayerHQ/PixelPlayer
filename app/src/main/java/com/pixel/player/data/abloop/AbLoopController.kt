@@ -44,9 +44,28 @@ class AbLoopController internal constructor(
     private var passedB = false
     private var seekingToLoopStart = false
     private var consecutiveNoProgressSeeks = 0
+    private var onRestartInterrupted: () -> Unit = {}
+
+    /**
+     * True from the loop's own jump back to A until the player goes on from there. The buffering
+     * and play-state events in between are part of one uninterrupted play. A seek, another song, a
+     * pause or a stall ends it early, which is passed on to the callback of [attach].
+     */
+    var isRestarting = false
+        private set
+
+    /** [isRestarting] just ended; [listener] tells the callback once all events of the change are out. */
+    private var restartEnded = false
+
+    private fun endRestart() {
+        if (!isRestarting) return
+        isRestarting = false
+        restartEnded = true
+    }
 
     private val listener = object : Player.Listener {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            endRestart()
             if (mediaItem?.mediaId != _markers.value?.mediaId) clear() else reschedule()
         }
 
@@ -60,21 +79,46 @@ class AbLoopController internal constructor(
             reason: Int,
         ) {
             if (seekingToLoopStart) return
-            if (reason == Player.DISCONTINUITY_REASON_SEEK ||
-                reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT
-            ) {
-                val end = _markers.value?.endMs
-                passedB = end != null && newPosition.positionMs > end
+            when (reason) {
+                Player.DISCONTINUITY_REASON_SEEK,
+                Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT -> {
+                    if (reason == Player.DISCONTINUITY_REASON_SEEK && !isLoopSeek(oldPosition, newPosition)) {
+                        endRestart()
+                    }
+                    val end = _markers.value?.endMs
+                    passedB = end != null && newPosition.positionMs > end
+                }
+                // The song repeats from its start, so B lies ahead again.
+                Player.DISCONTINUITY_REASON_AUTO_TRANSITION -> passedB = false
             }
             reschedule()
+        }
+
+        // Runs after every listener got the single events of a change, so all of them see the
+        // same isRestarting for it.
+        override fun onEvents(player: Player, events: Player.Events) {
+            val isRebuffering = player.playbackState == Player.STATE_BUFFERING &&
+                player.playWhenReady &&
+                player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE
+            if (!isRebuffering) endRestart()
+            if (!restartEnded) return
+            restartEnded = false
+            if (!player.isPlaying) onRestartInterrupted()
         }
     }
 
     private val presentedPlayerListener: (Player) -> Unit = { player -> observe(player) }
 
-    fun attach() {
-        engine.addPlayerSwapListener(swapListener)
-        observe(engine.masterPlayer)
+    /**
+     * Starts following the engine's presented player. [onRestartInterrupted] runs when something
+     * else (a pause, lost audio focus, an error, a seek, another song) ended [isRestarting] while
+     * the player was not playing, which [isRestarting] had hidden until then.
+     */
+    fun attach(onRestartInterrupted: () -> Unit = {}) {
+        this.onRestartInterrupted = onRestartInterrupted
+        engine.addTransitionDisplayPlayerListener(presentedPlayerListener)
+        engine.addPlayerSwapListener(presentedPlayerListener)
+        observe(engine.presentedPlayer)
     }
 
     fun detach() {
@@ -82,8 +126,17 @@ class AbLoopController internal constructor(
         engine.removePlayerSwapListener(presentedPlayerListener)
         observedPlayer?.removeListener(listener)
         observedPlayer = null
+        isRestarting = false
+        restartEnded = false
+        onRestartInterrupted = {}
         clear()
     }
+
+    /** Whether a seek event is the loop's own jump back to A. */
+    fun isLoopSeek(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo): Boolean =
+        isRestarting &&
+            oldPosition.mediaItemIndex == newPosition.mediaItemIndex &&
+            newPosition.positionMs == _markers.value?.startMs
 
     /** Marks A at the current position. False when nothing loopable is playing. */
     fun markA(): Boolean {
@@ -120,9 +173,10 @@ class AbLoopController internal constructor(
 
     private fun update(markers: AbLoopMarkers?) {
         _markers.value = markers
-        passedB = false
         consecutiveNoProgressSeeks = 0
+        // Leaving audio offload can seek to where the song is, which after marking B is just past it.
         engine.setAbLoopActive(markers?.isLooping == true)
+        passedB = false
         Timber.tag(TAG).d("A-B loop: %s", markers)
         reschedule()
     }
@@ -131,6 +185,8 @@ class AbLoopController internal constructor(
         if (observedPlayer === player) return
         observedPlayer?.removeListener(listener)
         observedPlayer = player
+        isRestarting = false
+        restartEnded = false
         player.addListener(listener)
         if (player.currentMediaItem?.mediaId != _markers.value?.mediaId) clear() else reschedule()
     }
@@ -159,6 +215,7 @@ class AbLoopController internal constructor(
                 consecutiveNoProgressSeeks = 0
             }
             is AbLoopAction.SeekTo -> {
+                isRestarting = true
                 seekingToLoopStart = true
                 try {
                     player.seekTo(action.positionMs)

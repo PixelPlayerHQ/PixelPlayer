@@ -76,10 +76,10 @@ internal const val INCREMENTAL_TIMESTAMP_OVERLAP_SECONDS = 1L
  */
 internal fun localFetchTimestampSeconds(
     plan: SyncExecutionPlan,
-    hasUnindexedSongs: Boolean,
+    hasNewOrMovedFiles: Boolean,
     metadataCharsetRepairPending: Boolean,
     lastSyncTimestampMs: Long
-): Long = if (!plan.forceProcessAll && !hasUnindexedSongs && !metadataCharsetRepairPending) {
+): Long = if (!plan.forceProcessAll && !hasNewOrMovedFiles && !metadataCharsetRepairPending) {
     incrementalFetchTimestampSeconds(lastSyncTimestampMs)
 } else {
     0L
@@ -151,6 +151,10 @@ internal fun playbackDeferredSyncWorkIds(work: Collection<WorkInfo>): List<UUID>
     }
     return if (onlyPlaybackDeferred) pending.map { it.id } else emptyList()
 }
+
+/** Whether a full rescan or a rebuild the user asked for is running or waiting to run. */
+internal fun isWholeLibraryScanPending(work: Collection<WorkInfo>): Boolean =
+    work.any { !it.state.isFinished && SyncWorker.TAG_WHOLE_LIBRARY in it.tags }
 
 /**
  * The foreground catch-up normally waits [cooldownMs] after the previous one so quick

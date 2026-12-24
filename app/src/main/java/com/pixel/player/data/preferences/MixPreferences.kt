@@ -127,6 +127,15 @@ class MixPreferences internal constructor(
     suspend fun toggleAlbumExcludedFromMix(albumId: Long): Boolean =
         toggle(Keys.EXCLUDED_ALBUM_IDS, albumId.toString())
 
+    /** Keeps songs excluded that got a new id. [newIds] maps old ids to new ones. */
+    suspend fun moveExcludedSongs(newIds: Map<String, String>) {
+        if (mixExclusions().songIds.none(newIds::containsKey)) return
+        dataStore.edit { prefs ->
+            prefs[Keys.EXCLUDED_SONG_IDS] =
+                prefs[Keys.EXCLUDED_SONG_IDS].orEmpty().mapTo(HashSet()) { newIds[it] ?: it }
+        }
+    }
+
     private suspend fun toggle(key: Preferences.Key<Set<String>>, id: String): Boolean {
         var excluded = false
         dataStore.edit { prefs ->

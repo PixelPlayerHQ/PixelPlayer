@@ -104,7 +104,7 @@ class RawSongDataTest {
 
     @Test
     fun `the charset repair revisits untouched files with damaged text only`() {
-        val intact = scanned(raw.copy(title = "Forêt", album = "Château"))
+        val intact = scanned(raw.copy(title = "Forêt", album = "Château", albumArtist = "Céline", genre = "Variété"))
         val intactRaw = raw.copy(title = "Forêt", album = "Château")
         assertTrue(isUnchanged(intactRaw, intact, repairPending = true))
 
@@ -113,12 +113,32 @@ class RawSongDataTest {
             "artist" to intact.copy(artistName = "C\uFFFDline"),
             "album" to intact.copy(albumName = "Ch\uFFFDteau"),
             "album artist" to intact.copy(albumArtist = "C\uFFFDline"),
-            "genre" to intact.copy(genre = "Vari\uFFFDt\uFFFD")
+            "genre" to intact.copy(genre = "Vari\uFFFDt\uFFFD"),
+            "misread album artist" to intact.copy(albumArtist = "CÃ©line"),
+            "misread genre" to intact.copy(genre = "VariÃ©tÃ©")
         ).forEach { (field, damaged) ->
             assertFalse(isUnchanged(intactRaw, damaged, repairPending = true), field)
             // The repair runs once; afterwards the row is only read again when its file changes.
             assertTrue(isUnchanged(intactRaw, damaged), field)
         }
+    }
+
+    @Test
+    fun `scan batches keep albums whole up to twice the batch size`() {
+        fun album(id: Long, songIds: LongRange) = songIds.map { raw.copy(id = it, albumId = id) }
+        val songs = album(1L, 1L..3L) + album(2L, 4L..6L) + album(3L, 7L..16L) + album(4L, 17L..17L)
+
+        val batches = scanBatches(songs, batchSize = 4)
+
+        assertEquals(listOf(1L..6L, 7L..14L, 15L..17L), batches.map { it.first().id..it.last().id })
+        assertEquals(songs, batches.flatten())
+        assertTrue(scanBatches(emptyList(), batchSize = 4).isEmpty())
+    }
+
+    @Test
+    fun `a date added that MediaStore has in milliseconds or microseconds is stored in milliseconds`() {
+        assertEquals(1_600_000_000_000L, scanned(raw.copy(dateAdded = 1_600_000_000_000L)).dateAdded)
+        assertEquals(1_600_000_000_000L, scanned(raw.copy(dateAdded = 1_600_000_000_000_000L)).dateAdded)
     }
 
     @Test

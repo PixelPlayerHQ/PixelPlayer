@@ -1,10 +1,9 @@
-package com.pixel.player.data.worker
+package com.pixel.player.data.database
 
-import com.pixel.player.data.database.SongEntity
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 
-class SyncWorkerMusicBrainzIdsTest {
+class SongMusicBrainzIdsTest {
 
     private fun song(recording: String?, release: String?, artist: String?) = SongEntity(
         id = 1L,

@@ -454,7 +454,7 @@ class SetupViewModel @Inject constructor(
     private suspend fun completeSetup(syncAfter: Boolean) {
         userPreferencesRepository.setInitialSetupDone(true)
         if (syncAfter) {
-            syncManager.fullSync(deepScan = false)
+            syncManager.syncAfterSetup()
         }
     }
 }

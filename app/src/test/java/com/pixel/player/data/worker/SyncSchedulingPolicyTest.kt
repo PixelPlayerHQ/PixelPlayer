@@ -153,6 +153,23 @@ class SyncSchedulingPolicyTest {
     }
 
     @Test
+    fun `a full rescan or rebuild is left to finish until it is done`() {
+        listOf(SyncWorker.fullSyncWork(), SyncWorker.rebuildDatabaseWork()).forEach { request ->
+            listOf(WorkInfo.State.ENQUEUED, WorkInfo.State.RUNNING).forEach { state ->
+                assertTrue(isWholeLibraryScanPending(listOf(workInfo(request, state, runAttemptCount = 1))))
+            }
+            listOf(WorkInfo.State.SUCCEEDED, WorkInfo.State.CANCELLED).forEach { state ->
+                assertFalse(isWholeLibraryScanPending(listOf(workInfo(request, state, runAttemptCount = 1))))
+            }
+        }
+        assertFalse(
+            isWholeLibraryScanPending(
+                listOf(workInfo(SyncWorker.incrementalSyncWork(), WorkInfo.State.RUNNING, runAttemptCount = 1))
+            )
+        )
+    }
+
+    @Test
     fun `nothing to replace when no sync work is pending`() {
         assertTrue(playbackDeferredSyncWorkIds(emptyList()).isEmpty())
         assertTrue(

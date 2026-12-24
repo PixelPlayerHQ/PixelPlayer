@@ -102,6 +102,22 @@ data class SongEntity(
     @ColumnInfo(name = "mb_artist_id") val mbArtistId: String? = null
 )
 
+/**
+ * Embedded MusicBrainz tags win; otherwise IDs stored earlier (a previous scan or a manual
+ * lookup) survive a rescan that did not read tags. The three IDs move together so a recording
+ * is never paired with another match's release or artist.
+ */
+internal fun SongEntity.withMusicBrainzIdsFallback(stored: SongEntity): SongEntity =
+    if (mbRecordingId != null) {
+        this
+    } else {
+        copy(
+            mbRecordingId = stored.mbRecordingId,
+            mbReleaseId = stored.mbReleaseId,
+            mbArtistId = stored.mbArtistId
+        )
+    }
+
 private fun SongEntity.toSongInternal(artists: List<ArtistRef>): Song {
     return Song(
         id = this.id.toString(),

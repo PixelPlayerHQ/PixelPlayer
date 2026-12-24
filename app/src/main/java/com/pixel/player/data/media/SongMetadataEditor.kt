@@ -9,7 +9,6 @@ import android.graphics.BitmapFactory
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
-import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.os.StatFs
 import android.provider.MediaStore
@@ -29,6 +28,7 @@ import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.worker.collectArtistNames
 import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.LocalArtworkUri
+import com.pixel.player.utils.isOnMountedVolume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -851,17 +851,6 @@ class SongMetadataEditor(
     } catch (e: Exception) {
         Timber.tag(TAG).w(e, "METADATA_EDIT: Could not look up the MediaStore row of $path")
         null
-    }
-
-    /** Whether the volume holding [file] is mounted; false for a removed SD card, or when unknown. */
-    private fun isOnMountedVolume(file: File): Boolean = try {
-        when (Environment.getExternalStorageState(file)) {
-            Environment.MEDIA_MOUNTED, Environment.MEDIA_MOUNTED_READ_ONLY -> true
-            else -> false
-        }
-    } catch (e: Exception) {
-        Timber.tag(TAG).w(e, "METADATA_EDIT: Could not tell whether the volume of ${file.path} is mounted")
-        false
     }
 
     private fun hasAudioReadPermission(): Boolean {

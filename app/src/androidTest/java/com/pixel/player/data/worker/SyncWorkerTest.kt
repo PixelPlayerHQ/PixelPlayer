@@ -19,10 +19,13 @@ import androidx.work.workDataOf
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.AlbumEntity
 import com.pixel.player.data.database.ArtistEntity
+import com.pixel.player.data.database.FavoritesEntity
+import com.pixel.player.data.database.LyricsEntity
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.PixelPlayerDatabase
 import com.pixel.player.data.database.SourceType
 import com.pixel.player.data.diagnostics.PerformanceMetrics
+import com.pixel.player.data.preferences.ArtistSettings
 import com.pixel.player.data.preferences.LocalAlbumGroupingSettings
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.service.PlaybackActivityTracker
@@ -60,7 +63,7 @@ class SyncWorkerTest {
 
 
     class TestSyncWorkerFactory(
-        private val dao: MusicDao,
+        private val database: PixelPlayerDatabase,
         private val preferences: UserPreferencesRepository = createTestPreferencesRepository(),
         private val tracker: LocalLibraryChangeTracker = LocalLibraryChangeTracker()
     ) : WorkerFactory() {
@@ -73,12 +76,17 @@ class SyncWorkerTest {
                 SyncWorker(
                     appContext = appContext,
                     workerParams = workerParameters,
-                    musicDao = dao,
+                    musicDao = database.musicDao(),
                     userPreferencesRepository = preferences,
                     lyricsRepository = mockk(relaxed = true),
                     cloudSyncCoordinator = mockk(relaxed = true),
                     artistImageRepository = mockk(relaxed = true),
-                    localLibraryChangeTracker = tracker
+                    localLibraryChangeTracker = tracker,
+                    localSongStore = LocalSongStore(database),
+                    mixPreferences = { mockk(relaxed = true) },
+                    playbackStatsRepository = { mockk(relaxed = true) },
+                    colorSchemeProcessor = { mockk(relaxed = true) },
+                    transferredLibrary = { mockk(relaxed = true) }
                 )
             } else {
                 null
@@ -160,7 +168,7 @@ class SyncWorkerTest {
         }
 
         val worker = TestListenableWorkerBuilder<SyncWorker>(testContext)
-            .setWorkerFactory(TestSyncWorkerFactory(musicDao))
+            .setWorkerFactory(TestSyncWorkerFactory(database))
             .build()
 
         val result = worker.doWork()
@@ -194,7 +202,7 @@ class SyncWorkerTest {
         }
 
         val worker = TestListenableWorkerBuilder<SyncWorker>(testContext)
-            .setWorkerFactory(TestSyncWorkerFactory(musicDao))
+            .setWorkerFactory(TestSyncWorkerFactory(database))
             .build()
 
         val result = worker.doWork()
@@ -252,7 +260,7 @@ class SyncWorkerTest {
         }
         suspend fun sync(): ListenableWorker.Result =
             TestListenableWorkerBuilder<SyncWorker>(testContext)
-                .setWorkerFactory(TestSyncWorkerFactory(musicDao, preferences))
+                .setWorkerFactory(TestSyncWorkerFactory(database, preferences))
                 .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
                 .build()
                 .doWork()
@@ -263,7 +271,8 @@ class SyncWorkerTest {
         assertThat(lastSyncTimestamp).isGreaterThan(100_000L)
 
         val firstTrack = requireNotNull(musicDao.getSongByIdOnce(1L))
-        musicDao.updateSongs(listOf(firstTrack.copy(title = "Edited title", titleUserEdited = true, isFavorite = true)))
+        musicDao.updateSongs(listOf(firstTrack.copy(title = "Edited title", titleUserEdited = true)))
+        database.favoritesDao().setFavorite(FavoritesEntity(1L))
 
         val remote = firstTrack.copy(
             id = -1L, artistName = "Cloud Artist", artistId = -101L, albumArtistId = -101L,
@@ -346,7 +355,7 @@ class SyncWorkerTest {
             override fun getContentResolver() = mockContentResolver
         }
         suspend fun sync() = TestListenableWorkerBuilder<SyncWorker>(testContext)
-            .setWorkerFactory(TestSyncWorkerFactory(musicDao, preferences))
+            .setWorkerFactory(TestSyncWorkerFactory(database, preferences))
             .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
             .build()
             .doWork()
@@ -426,7 +435,7 @@ class SyncWorkerTest {
         }
         suspend fun sync(): ListenableWorker.Result =
             TestListenableWorkerBuilder<SyncWorker>(testContext)
-                .setWorkerFactory(TestSyncWorkerFactory(musicDao, preferences))
+                .setWorkerFactory(TestSyncWorkerFactory(database, preferences))
                 .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
                 .build()
                 .doWork()
@@ -476,7 +485,7 @@ class SyncWorkerTest {
         }
         suspend fun sync(): ListenableWorker.Result =
             TestListenableWorkerBuilder<SyncWorker>(testContext)
-                .setWorkerFactory(TestSyncWorkerFactory(musicDao, tracker = tracker))
+                .setWorkerFactory(TestSyncWorkerFactory(database, tracker = tracker))
                 .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
                 .build()
                 .doWork()
@@ -506,7 +515,7 @@ class SyncWorkerTest {
             runAttemptCount: Int = 0
         ): ListenableWorker.Result =
             TestListenableWorkerBuilder<SyncWorker>(testContext)
-                .setWorkerFactory(TestSyncWorkerFactory(musicDao))
+                .setWorkerFactory(TestSyncWorkerFactory(database))
                 .setInputData(
                     workDataOf(
                         SyncWorker.INPUT_RUN_MAINTENANCE to false,
@@ -598,7 +607,7 @@ class SyncWorkerTest {
         }
         suspend fun sync(): ListenableWorker.Result =
             TestListenableWorkerBuilder<SyncWorker>(testContext)
-                .setWorkerFactory(TestSyncWorkerFactory(musicDao, preferences))
+                .setWorkerFactory(TestSyncWorkerFactory(database, preferences))
                 .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
                 .build()
                 .doWork()
@@ -698,15 +707,174 @@ class SyncWorkerTest {
             .isEqualTo(LocalArtworkUri.buildSongUri(9_000_002L))
     }
 
+    @Test
+    fun songsKeepLikesAndLyricsWhileTheirFileIsHidden() = runBlocking {
+        val rows = mutableListOf(
+            soundtrackRow(id = 9_000_001L, artist = "Artist A"),
+            soundtrackRow(id = 9_000_002L, artist = "Artist B")
+        )
+        val hiddenByRules = mutableSetOf<Long>()
+        val sync = syncOver(rows, hiddenByRules)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        likeWithLyrics(9_000_001L)
+        val artistId = requireNotNull(musicDao.getSongByIdOnce(9_000_001L)).artistId
+        musicDao.updateArtistCustomImage(artistId, "/files/artist.jpg")
+
+        // The folder is excluded, or the minimum duration raised: MediaStore still has the file.
+        hiddenByRules += 9_000_001L
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+        assertThat(musicDao.getSongByIdOnce(9_000_001L)).isNull()
+
+        hiddenByRules.clear()
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        assertLikedWithLyrics(9_000_001L)
+        assertThat(musicDao.getArtistCustomImage(artistId)).isEqualTo("/files/artist.jpg")
+        assertThat(database.localSongDao().getRemovedSongs()).isEmpty()
+    }
+
+    @Test
+    fun songsOnARemovedCardAreNotForgottenButDeletedOnesAre() = runBlocking {
+        val card = soundtrackRow(id = 9_000_001L, artist = "Artist A") +
+            (MediaStore.Audio.Media.DATA to "/storage/ABCD-1234/Music/1.m4a")
+        val internal = soundtrackRow(id = 9_000_002L, artist = "Artist A")
+        val rows = mutableListOf(card, internal)
+        val sync = syncOver(rows)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        likeWithLyrics(9_000_001L)
+        likeWithLyrics(9_000_002L)
+
+        // The card is taken out, which hides its rows, and the other file is deleted.
+        rows.clear()
+        assertSuccessfulSongCount(sync(), expectedCount = 0)
+        val removed = database.localSongDao().getRemovedSongs().associateBy { it.songId }
+        assertThat(removed.getValue(9_000_001L).deletedAt).isNull()
+        assertThat(removed.getValue(9_000_002L).deletedAt).isNotNull()
+
+        LocalSongStore(database).forgetLongDeletedSongs(
+            nowMs = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(365)
+        )
+        assertThat(database.favoritesDao().isFavorite(9_000_002L)).isNull()
+        assertThat(database.lyricsDao().getLyrics(9_000_002L)).isNull()
+
+        rows += card
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+        assertLikedWithLyrics(9_000_001L)
+    }
+
+    @Test
+    fun incrementalSync_readsRenamedFilesAlthoughTheirDatesAreOld() = runBlocking {
+        val preferences = createTestPreferencesRepository()
+        coEvery { preferences.getLastSyncTimestamp() } returns TimeUnit.DAYS.toMillis(365L * 1000)
+        val rows = mutableListOf(soundtrackRow(id = 9_000_001L, artist = "Artist A"))
+        val sync = syncOver(rows, preferences = preferences)
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+        likeWithLyrics(9_000_001L)
+
+        rows[0] = rows[0] + (MediaStore.Audio.Media.DATA to "/storage/emulated/0/Music/Renamed/1.m4a")
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+
+        val song = requireNotNull(musicDao.getSongByIdOnce(9_000_001L))
+        assertThat(song.filePath).isEqualTo("/storage/emulated/0/Music/Renamed/1.m4a")
+        assertThat(song.parentDirectoryPath).isEqualTo("/storage/emulated/0/Music/Renamed")
+        assertLikedWithLyrics(9_000_001L)
+    }
+
+    @Test
+    fun aFileMovedToAnotherVolumeKeepsItsLikeAndLyrics() = runBlocking {
+        val rows = mutableListOf(soundtrackRow(id = 9_000_001L, artist = "Artist A"))
+        val sync = syncOver(rows)
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+        likeWithLyrics(9_000_001L)
+
+        rows[0] = rows[0] + mapOf(
+            MediaStore.Audio.Media._ID to 9_000_050L,
+            MediaStore.Audio.Media.DATA to "/storage/ABCD-1234/Music/1.m4a",
+            MediaStore.Audio.Media.DATE_ADDED to 5_000L
+        )
+        assertSuccessfulSongCount(sync(), expectedCount = 1)
+
+        assertLikedWithLyrics(9_000_050L)
+        assertThat(database.favoritesDao().isFavorite(9_000_001L)).isNull()
+    }
+
+    @Test
+    fun idsReassignedByMediaStoreTakeTheirLikesAlong() = runBlocking {
+        val first = soundtrackRow(id = 1L, artist = "Artist A") +
+            (MediaStore.Audio.Media.DATA to "/storage/emulated/0/Music/first.m4a")
+        val second = soundtrackRow(id = 2L, artist = "Artist A") +
+            (MediaStore.Audio.Media.DATA to "/storage/emulated/0/Music/second.m4a")
+        val rows = mutableListOf(first, second)
+        val sync = syncOver(rows)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+        likeWithLyrics(1L)
+
+        // MediaStore was reset and scanned the same files in another order.
+        rows[0] = first + mapOf(MediaStore.Audio.Media._ID to 2L, MediaStore.Audio.Media.DATE_ADDED to 7_000L)
+        rows[1] = second + mapOf(MediaStore.Audio.Media._ID to 1L, MediaStore.Audio.Media.DATE_ADDED to 7_000L)
+        assertSuccessfulSongCount(sync(), expectedCount = 2)
+
+        assertThat(musicDao.getSongByIdOnce(2L)?.filePath).isEqualTo("/storage/emulated/0/Music/first.m4a")
+        assertLikedWithLyrics(2L)
+        assertThat(musicDao.getFavoriteStatus(1L)).isFalse()
+        assertThat(database.lyricsDao().getLyrics(1L)).isNull()
+    }
+
+    @Test
+    fun aLikeAndMusicBrainzMatchMadeDuringAScanSurviveIt() = runBlocking {
+        val rows = listOf(soundtrackRow(id = 9_000_001L, artist = "Artist A"))
+        assertSuccessfulSongCount(syncOver(rows)(), expectedCount = 1)
+
+        val scannedCopy = requireNotNull(musicDao.getSongByIdOnce(9_000_001L))
+        database.favoritesDao().setFavorite(FavoritesEntity(9_000_001L))
+        musicDao.applyMusicBrainzMatch(
+            songId = 9_000_001L, title = "T", artist = "A", album = "B", year = 0,
+            recordingId = "recording", releaseId = "release", artistId = "artist"
+        )
+        musicDao.insertSongs(listOf(scannedCopy))
+
+        val stored = requireNotNull(musicDao.getSongByIdOnce(9_000_001L))
+        assertThat(stored.isFavorite).isTrue()
+        assertThat(listOf(stored.mbRecordingId, stored.mbReleaseId, stored.mbArtistId))
+            .containsExactly("recording", "release", "artist").inOrder()
+    }
+
+    private suspend fun likeWithLyrics(songId: Long) {
+        database.favoritesDao().setFavorite(FavoritesEntity(songId))
+        database.lyricsDao().insert(LyricsEntity(songId = songId, content = "Typed by hand"))
+    }
+
+    private suspend fun assertLikedWithLyrics(songId: Long) {
+        assertThat(musicDao.getFavoriteStatus(songId)).isTrue()
+        assertThat(database.lyricsDao().getLyrics(songId)?.content).isEqualTo("Typed by hand")
+    }
+
     private fun songsScanned(): Long =
         PerformanceMetrics.snapshot().counters[PerformanceMetrics.Counters.SONGS_SCANNED] ?: 0L
 
-    /** An incremental sync over whatever [rows] holds when it runs. */
-    private fun syncOver(rows: List<Map<String, Any>>): suspend () -> ListenableWorker.Result {
+    /**
+     * An incremental sync over whatever [rows] holds when it runs. Queries that filter, as those
+     * for the library do, don't get [hiddenByRules].
+     */
+    private fun syncOver(
+        rows: List<Map<String, Any>>,
+        hiddenByRules: Set<Long> = emptySet(),
+        preferences: UserPreferencesRepository = createTestPreferencesRepository()
+    ): suspend () -> ListenableWorker.Result {
         every { mockContentResolver.query(any(), any(), any(), any(), any()) } answers {
             val projection = secondArg<Array<String>>()
+            val selection = thirdArg<String?>()
+            val since = selection
+                ?.takeIf { "${MediaStore.Audio.Media.DATE_MODIFIED} > ?" in it }
+                ?.let { arg<Array<String>>(3).last().toLong() }
             MatrixCursor(projection).apply {
-                rows.forEach { row -> addRow(projection.map { row[it] }) }
+                rows.forEach { row ->
+                    val hidden = selection != null && (row[MediaStore.Audio.Media._ID] as Long) in hiddenByRules
+                    val old = since != null && listOf(
+                        MediaStore.Audio.Media.DATE_MODIFIED,
+                        MediaStore.Audio.Media.DATE_ADDED
+                    ).all { (row[it] as Long) <= since }
+                    if (!hidden && !old) addRow(projection.map { row[it] })
+                }
             }
         }
         val testContext = object : ContextWrapper(context) {
@@ -714,7 +882,7 @@ class SyncWorkerTest {
         }
         return {
             TestListenableWorkerBuilder<SyncWorker>(testContext)
-                .setWorkerFactory(TestSyncWorkerFactory(musicDao))
+                .setWorkerFactory(TestSyncWorkerFactory(database, preferences))
                 .setInputData(workDataOf(SyncWorker.INPUT_RUN_MAINTENANCE to false))
                 .build()
                 .doWork()
@@ -778,17 +946,16 @@ class SyncWorkerTest {
 
 private fun createTestPreferencesRepository(): UserPreferencesRepository {
     val repository = mockk<UserPreferencesRepository>(relaxed = true)
-    every { repository.artistDelimitersFlow } returns
-        flowOf(UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS)
-    every { repository.artistWordDelimitersFlow } returns
-        flowOf(UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS)
-    every { repository.extractArtistsFromTitleFlow } returns flowOf(false)
-    every { repository.groupByAlbumArtistFlow } returns flowOf(false)
+    coEvery { repository.getArtistSettings() } returns ArtistSettings(
+        delimiters = UserPreferencesRepository.DEFAULT_ARTIST_DELIMITERS,
+        wordDelimiters = UserPreferencesRepository.DEFAULT_ARTIST_WORD_DELIMITERS,
+        extractFromTitle = false,
+        groupByAlbumArtist = false
+    )
     coEvery { repository.getLocalAlbumGroupingSettings() } returns LocalAlbumGroupingSettings()
     every { repository.artistSettingsRescanRequiredFlow } returns flowOf(false)
     every { repository.allowedDirectoriesFlow } returns flowOf(emptySet())
     every { repository.blockedDirectoriesFlow } returns flowOf(emptySet())
-    every { repository.minTracksPerAlbumFlow } returns flowOf(1)
     every { repository.autoScanLrcFilesFlow } returns flowOf(false)
     coEvery { repository.getDirectoryRulesVersion() } returns 0
     coEvery { repository.getLastAppliedDirectoryRulesVersion() } returns 0

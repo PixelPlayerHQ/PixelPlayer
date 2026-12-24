@@ -273,22 +273,58 @@ class SyncManager @Inject constructor(
         }
     }
 
+    private suspend fun cancelFirstScanBlockers() {
+        // Cancelled by id for the same reason as in enqueueBypassLocalSync.
+        firstScanBlockerIds(currentSyncWork()).forEach { workManager.cancelWorkById(it) }
+    }
+
+    /**
+     * The sync at the end of setup. The first scan often started on the folder page and may still
+     * be running: this one follows it instead of starting over, and picks up what changed since,
+     * such as a folder rule. Without an earlier scan it is the first one itself.
+     */
+    fun syncAfterSetup() {
+        sharingScope.launch {
+            if (userPreferencesRepository.getLastSyncTimestamp() <= 0L) cancelFirstScanBlockers()
+            Timber.tag(TAG).i("Setup finished - Scheduling incremental worker")
+            enqueueSyncWork(
+                request = SyncWorker.incrementalSyncWork(bypassPlaybackDeferral = true, userRequested = true),
+                policy = ExistingWorkPolicy.APPEND_OR_REPLACE
+            )
+        }
+    }
+
     /**
      * Performs an incremental sync, only processing files that have changed
      * since the last sync. Much faster for large libraries with few changes.
      * This is the recommended sync method for pull-to-refresh actions.
+     *
+     * A scan of the whole library covers this one, so while there is one it goes on and its
+     * progress is shown.
      */
     fun incrementalSync() {
-        Timber.tag(TAG).i("Incremental sync requested - Scheduling incremental worker")
-        enqueueSyncWork(
-            // Explicit user request (pull-to-refresh): run now even during playback.
-            request = SyncWorker.incrementalSyncWork(
-                runMaintenance = false,
-                bypassPlaybackDeferral = true
-            ),
-            policy = ExistingWorkPolicy.REPLACE
-        )
+        sharingScope.launch {
+            val work = currentSyncWork()
+            val firstScanRunning = userPreferencesRepository.getLastSyncTimestamp() <= 0L &&
+                work.any { it.state == WorkInfo.State.RUNNING }
+            if (firstScanRunning || isWholeLibraryScanPending(work)) {
+                Timber.tag(TAG).i("Incremental sync requested - a scan of the whole library is under way")
+                return@launch
+            }
+            Timber.tag(TAG).i("Incremental sync requested - Scheduling incremental worker")
+            enqueueSyncWork(
+                // Explicit user request (pull-to-refresh): run now even during playback.
+                request = userRefreshRequest(),
+                policy = ExistingWorkPolicy.REPLACE
+            )
+        }
     }
+
+    private fun userRefreshRequest(): OneTimeWorkRequest = SyncWorker.incrementalSyncWork(
+        runMaintenance = false,
+        bypassPlaybackDeferral = true,
+        userRequested = true
+    )
 
     /**
      * Performs a full library rescan, ignoring the last sync timestamp.
@@ -316,21 +352,27 @@ class SyncManager @Inject constructor(
     }
 
     /**
-     * Schedules a fresh local incremental sync, replacing any pending foreground sync work.
+     * Schedules a fresh local incremental sync, replacing pending foreground sync work, but behind
+     * a scan of the whole library, which would otherwise be lost.
      * The worker detects directory-rule version changes, so this still becomes a full local pass
      * when the caller just changed the selected folders.
      */
     fun forceRefresh() {
-        Timber.tag(TAG).i("Manual local refresh requested - Scheduling incremental worker")
-        enqueueSyncWork(
-            // Explicit user request (refresh button, folder changes, end of setup): run now
-            // even during playback.
-            request = SyncWorker.incrementalSyncWork(
-                runMaintenance = false,
-                bypassPlaybackDeferral = true
-            ),
-            policy = ExistingWorkPolicy.REPLACE
-        )
+        sharingScope.launch {
+            val work = currentSyncWork()
+            // One that already waits behind the scan reads the settings only once it starts.
+            if (work.any { it.state == WorkInfo.State.BLOCKED }) return@launch
+            Timber.tag(TAG).i("Manual local refresh requested - Scheduling incremental worker")
+            enqueueSyncWork(
+                // Explicit user request (refresh button, folder changes): run now even during playback.
+                request = userRefreshRequest(),
+                policy = if (isWholeLibraryScanPending(work)) {
+                    ExistingWorkPolicy.APPEND_OR_REPLACE
+                } else {
+                    ExistingWorkPolicy.REPLACE
+                }
+            )
+        }
     }
 
     private fun readCompletedSongCount(workInfo: WorkInfo): Int {

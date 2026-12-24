@@ -8,6 +8,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
@@ -57,10 +58,86 @@ class ArtistSeparationPreferencesTest {
         withRepository { repository ->
             repository.setLastSyncTimestamp(123L)
             assertTrue(repository.artistSettingsRescanRequiredFlow.first())
-            repository.clearArtistSettingsRescanRequired()
+            repository.markArtistSettingsApplied(repository.getArtistSettings())
             assertFalse(repository.artistSettingsRescanRequiredFlow.first())
             repository.setExtractArtistsFromTitle(false)
             assertTrue(repository.artistSettingsRescanRequiredFlow.first())
+        }
+    }
+
+    @Test
+    fun `a separator added while a scan runs still needs a rescan`() = runTest {
+        withRepository { repository ->
+            repository.setLastSyncTimestamp(123L)
+            repository.setArtistDelimiters(listOf("/"))
+            val usedByScan = repository.getArtistSettings()
+            repository.setArtistDelimiters(listOf("/", ";"))
+
+            repository.markArtistSettingsApplied(usedByScan)
+            assertTrue(repository.artistSettingsRescanRequiredFlow.first())
+
+            repository.markArtistSettingsApplied(repository.getArtistSettings())
+            assertFalse(repository.artistSettingsRescanRequiredFlow.first())
+        }
+    }
+
+    @Test
+    fun `restoring a backup with other scan settings asks for a rescan`() = runTest {
+        withRepository { repository ->
+            repository.setLastSyncTimestamp(123L)
+            repository.setArtistDelimiters(listOf("/"))
+            repository.updateDirectorySelections(allowedPaths = emptySet(), blockedPaths = setOf("/Music/Calls"))
+            val backup = repository.exportPreferencesForBackup()
+            assertTrue(backup.none { it.key == "last_sync_timestamp" || it.key == "artist_settings_rescan_required" })
+
+            // The library is then scanned with other settings.
+            repository.setArtistDelimiters(listOf(";"))
+            repository.updateDirectorySelections(allowedPaths = emptySet(), blockedPaths = emptySet())
+            repository.markArtistSettingsApplied(repository.getArtistSettings())
+            repository.markDirectoryRulesVersionApplied(repository.getDirectoryRulesVersion())
+            repository.setLastSyncTimestamp(456L)
+
+            val before = repository.getLibraryScanSettings()
+            repository.importPreferencesFromBackup(backup)
+            repository.requestRescanIfChanged(before)
+
+            assertEquals(456L, repository.getLastSyncTimestamp())
+            assertTrue(repository.artistSettingsRescanRequiredFlow.first())
+            assertNotEquals(
+                repository.getLastAppliedDirectoryRulesVersion(),
+                repository.getDirectoryRulesVersion()
+            )
+        }
+    }
+
+    @Test
+    fun `restoring a backup with the same scan settings asks for nothing`() = runTest {
+        withRepository { repository ->
+            repository.markArtistSettingsApplied(repository.getArtistSettings())
+            repository.setLastSyncTimestamp(123L)
+            val before = repository.getLibraryScanSettings()
+
+            repository.importPreferencesFromBackup(repository.exportPreferencesForBackup())
+            repository.requestRescanIfChanged(before)
+
+            assertFalse(repository.artistSettingsRescanRequiredFlow.first())
+            assertEquals(repository.getLastAppliedDirectoryRulesVersion(), repository.getDirectoryRulesVersion())
+        }
+    }
+
+    @Test
+    fun `lyrics offsets follow songs whose ids swap`() = runTest {
+        withRepository { repository ->
+            repository.setLyricsSyncOffset("5", 100)
+            repository.setLyricsSyncOffset("7", 200)
+            repository.setLyricsSyncOffset("8", 300)
+
+            repository.moveLyricsSyncOffsets(mapOf("5" to "7", "7" to "9"))
+
+            assertEquals(
+                listOf(0, 100, 300, 200),
+                listOf("5", "7", "8", "9").map { repository.getLyricsSyncOffset(it) }
+            )
         }
     }
 
@@ -73,7 +150,7 @@ class ArtistSeparationPreferencesTest {
         withRepository { repository ->
             assertFalse(repository.artistSettingsRescanRequiredFlow.first())
             // Fresh install completes sync and stamps parser version before recording timestamp.
-            repository.clearArtistSettingsRescanRequired()
+            repository.markArtistSettingsApplied(repository.getArtistSettings())
             repository.setLastSyncTimestamp(123L)
             assertFalse(repository.artistSettingsRescanRequiredFlow.first())
         }

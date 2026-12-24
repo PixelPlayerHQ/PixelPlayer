@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.SystemClock
 import android.util.LruCache
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.network.deezer.DeezerApiService
@@ -27,6 +28,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
 import java.io.FileOutputStream
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.roundToInt
 import javax.inject.Inject
@@ -72,6 +74,8 @@ class ArtistImageRepository @Inject constructor(
         private val deezerSizeRegex = Regex("/\\d{2,4}x\\d{2,4}([\\-.])")
         private const val NETWORK_RETRY_ATTEMPTS = 3
         private const val NETWORK_RETRY_INITIAL_DELAY_MS = 500L
+        private const val FAILED_FETCH_RETRY_MS = 10 * 60 * 1_000L
+        private const val UNUSED_IMAGE_MIN_AGE_MS = 24 * 60 * 60 * 1_000L
         private const val MAX_CUSTOM_IMAGE_SOURCE_BYTES = 24L * 1024L * 1024L
         private const val MAX_CUSTOM_IMAGE_DIMENSION_PX = 16_384
         private const val MAX_CUSTOM_IMAGE_TOTAL_PIXELS = 80_000_000L
@@ -103,7 +107,17 @@ class ArtistImageRepository @Inject constructor(
     
     private val prefetchSemaphore = Semaphore(PREFETCH_CONCURRENCY)
     
-    private val failedFetches = mutableSetOf<String>()
+    /** When a fetch found no image, by normalized name. */
+    private val failedFetches = ConcurrentHashMap<String, Long>()
+
+    private fun failedRecently(normalizedName: String): Boolean {
+        val failedAt = failedFetches[normalizedName] ?: return false
+        return SystemClock.elapsedRealtime() - failedAt < FAILED_FETCH_RETRY_MS
+    }
+
+    private fun recordFailedFetch(normalizedName: String) {
+        failedFetches[normalizedName] = SystemClock.elapsedRealtime()
+    }
 
     /**
      * Get artist image URL, fetching from Deezer if not cached.
@@ -122,7 +136,7 @@ class ArtistImageRepository @Inject constructor(
             return cachedUrl
         }
         
-        if (failedFetches.contains(normalizedName)) {
+        if (failedRecently(normalizedName)) {
             return null
         }
 
@@ -159,7 +173,7 @@ class ArtistImageRepository @Inject constructor(
                 async {
                     try {
                         val normalizedName = artistName.trim().lowercase()
-                        if (memoryCache.get(normalizedName) == null && !failedFetches.contains(normalizedName)) {
+                        if (memoryCache.get(normalizedName) == null && !failedRecently(normalizedName)) {
                             prefetchSemaphore.withPermit {
                                 resolveArtistImageUrl(
                                     artistName = artistName,
@@ -196,7 +210,7 @@ class ArtistImageRepository @Inject constructor(
 
         val normalizedName = artistName.trim().lowercase()
         memoryCache.get(normalizedName)?.let { return it }
-        if (failedFetches.contains(normalizedName)) return null
+        if (failedRecently(normalizedName)) return null
 
         val (resolvedArtistId, dbCachedUrl) = withContext(Dispatchers.IO) {
             val canonicalArtistId = musicDao.getArtistIdByNormalizedName(artistName) ?: artistId
@@ -266,7 +280,7 @@ class ArtistImageRepository @Inject constructor(
                     }
                 } else {
                     Timber.tag(TAG).d("No Deezer artist found for: $artistName")
-                    failedFetches.add(normalizedName)
+                    recordFailedFetch(normalizedName)
                     null
                 }
             }
@@ -275,7 +289,7 @@ class ArtistImageRepository @Inject constructor(
         } catch (e: Exception) {
             Timber.tag(TAG).e("Error fetching artist image for $artistName: ${e.message}")
             if(e !is java.net.SocketTimeoutException) {
-                failedFetches.add(normalizedName)
+                recordFailedFetch(normalizedName)
             }
             null
         } finally {
@@ -505,6 +519,22 @@ class ArtistImageRepository @Inject constructor(
                 Timber.tag(TAG)
                     .e("Failed to clear custom artist image for id=$artistId: ${e.message}")
             }
+        }
+    }
+
+    /**
+     * Deletes custom image files that no artist uses any more, such as those of a removed account.
+     * Leaves recent files alone: one may have been written just now and not be stored yet.
+     */
+    suspend fun deleteUnusedCustomImages() = withContext(Dispatchers.IO) {
+        val newestDeletable = System.currentTimeMillis() - UNUSED_IMAGE_MIN_AGE_MS
+        val candidates = context.filesDir.listFiles { file ->
+            file.name.startsWith("artist_art_") && file.lastModified() < newestDeletable
+        }
+        if (candidates.isNullOrEmpty()) return@withContext
+        val usedPaths = musicDao.getCustomArtistImageUris().toHashSet()
+        candidates.forEach { file ->
+            if (file.absolutePath !in usedPaths) file.delete()
         }
     }
 

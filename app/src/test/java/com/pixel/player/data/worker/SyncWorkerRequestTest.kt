@@ -231,7 +231,7 @@ class SyncWorkerRequestTest {
             incrementalFetchTimestampSeconds(lastSyncMs),
             localFetchTimestampSeconds(
                 plan = incrementalPlan(),
-                hasUnindexedSongs = false,
+                hasNewOrMovedFiles = false,
                 metadataCharsetRepairPending = false,
                 lastSyncTimestampMs = lastSyncMs
             )
@@ -246,7 +246,7 @@ class SyncWorkerRequestTest {
             0L,
             localFetchTimestampSeconds(
                 plan = plan,
-                hasUnindexedSongs = false,
+                hasNewOrMovedFiles = false,
                 metadataCharsetRepairPending = true,
                 lastSyncTimestampMs = TimeUnit.SECONDS.toMillis(120)
             )
@@ -265,7 +265,7 @@ class SyncWorkerRequestTest {
             0L,
             localFetchTimestampSeconds(
                 plan = incrementalPlan(),
-                hasUnindexedSongs = true,
+                hasNewOrMovedFiles = true,
                 metadataCharsetRepairPending = false,
                 lastSyncTimestampMs = lastSyncMs
             )
@@ -274,7 +274,7 @@ class SyncWorkerRequestTest {
             0L,
             localFetchTimestampSeconds(
                 plan = incrementalPlan(directoryRulesChanged = true),
-                hasUnindexedSongs = false,
+                hasNewOrMovedFiles = false,
                 metadataCharsetRepairPending = false,
                 lastSyncTimestampMs = lastSyncMs
             )

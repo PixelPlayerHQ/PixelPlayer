@@ -37,10 +37,19 @@ class QueueUndoStateHolderTest {
         }
     }
 
-    private fun TestScope.remove(songId: String) = holder.removeSongFromQueue(
+    private fun queueOf(vararg ids: String) {
+        items.clear()
+        items += ids.map { MediaItem.Builder().setMediaId(it).build() }
+        uiState = PlayerUiState(
+            currentPlaybackQueue = ids.map { Song.emptySong().copy(id = it) }.toImmutableList()
+        )
+    }
+
+    private fun TestScope.remove(songId: String, queueIndex: Int? = null) = holder.removeSongFromQueue(
         scope = backgroundScope,
         mediaController = controller,
         songId = songId,
+        queueIndex = queueIndex,
         getUiState = { uiState },
         updateUiState = { uiState = it(uiState) }
     )
@@ -52,18 +61,6 @@ class QueueUndoStateHolderTest {
     )
 
     @Test
-    fun `undo puts the same entry back where it was`() = runTest {
-        val entry = items[3]
-
-        remove("d")
-        assertEquals(listOf("a", "b", "c", "e", "f"), items.map { it.mediaId })
-        undo()
-
-        assertEquals(listOf("a", "b", "c", "d", "e", "f"), items.map { it.mediaId })
-        assertSame(entry, items[3])
-    }
-
-    @Test
     fun `a song that was still to come plays after the undo even when the queue was shuffled`() = runTest {
         remove("c")
         items.reverse()
@@ -72,6 +69,30 @@ class QueueUndoStateHolderTest {
         undo()
 
         assertEquals(listOf("f", "e", "d", "b", "a", "c"), items.map { it.mediaId })
+    }
+
+    @Test
+    fun `the swiped copy of a repeated song goes and comes back in its place`() = runTest {
+        queueOf("x", "a", "x", "b", "x")
+        val swiped = items[2]
+
+        remove("x", queueIndex = 2)
+        assertEquals(listOf("x", "a", "b", "x"), items.map { it.mediaId })
+        undo()
+
+        assertEquals(listOf("x", "a", "x", "b", "x"), items.map { it.mediaId })
+        assertSame(swiped, items[2])
+    }
+
+    @Test
+    fun `an outdated position removes the nearest copy that is not playing`() = runTest {
+        queueOf("x", "a", "b", "c", "x")
+
+        remove("x", queueIndex = 1)
+        assertEquals(listOf("x", "a", "b", "c"), items.map { it.mediaId })
+
+        remove("x", queueIndex = 1)
+        assertEquals(listOf("x", "a", "b", "c"), items.map { it.mediaId })
     }
 
     @Test

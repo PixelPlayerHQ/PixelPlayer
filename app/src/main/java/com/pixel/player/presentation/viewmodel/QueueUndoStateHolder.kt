@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @ViewModelScoped
 class QueueUndoStateHolder @Inject constructor() {
@@ -18,24 +19,31 @@ class QueueUndoStateHolder @Inject constructor() {
     private var removedItem: MediaItem? = null
     private var removedAfterCurrent = false
 
+    /**
+     * Removes the copy of [songId] at [queueIndex]. The queue may have changed since the row was
+     * drawn, so when another song is there now, the nearest copy goes, but not the playing one:
+     * without an index, or with an outdated one, playback must not stop for another copy.
+     */
     fun removeSongFromQueue(
         scope: CoroutineScope,
         mediaController: MediaController?,
         songId: String,
+        queueIndex: Int?,
         getUiState: () -> PlayerUiState,
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
     ) {
         val controller = mediaController ?: return
-        
-        var indexToRemove = -1
-        for (i in 0 until controller.mediaItemCount) {
-            if (controller.getMediaItemAt(i).mediaId == songId) {
-                indexToRemove = i
-                break
+        val copies = (0 until controller.mediaItemCount).filter { controller.getMediaItemAt(it).mediaId == songId }
+        val playingIndex = controller.currentMediaItemIndex
+        val indexToRemove = queueIndex?.takeIf { it in copies }
+            ?: copies.filter { it != playingIndex }.minByOrNull { copy ->
+                // Without an index the next copy to play is meant.
+                if (queueIndex != null) abs(copy - queueIndex)
+                else if (copy > playingIndex) copy - playingIndex
+                else copies.last() + playingIndex - copy + 1
             }
-        }
-        
-        if (indexToRemove == -1) return
+            ?: playingIndex.takeIf { queueIndex == null && it in copies }
+            ?: return
 
         val currentQueue = getUiState().currentPlaybackQueue
         val removedSong = currentQueue.find { it.id == songId } ?: return

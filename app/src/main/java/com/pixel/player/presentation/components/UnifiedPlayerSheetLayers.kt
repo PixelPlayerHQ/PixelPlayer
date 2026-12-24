@@ -60,6 +60,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     coverBackdrop: ImageBitmap?,
     bottomSheetOpenFractionProvider: () -> Float,
     isQueueOccludingPlayer: Boolean,
+    isQueueSheetOpen: Boolean,
     panels: PlayerPanelState,
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
@@ -79,7 +80,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     onQueueDragStart: () -> Unit,
     onQueueDrag: (Float) -> Unit,
     onQueueRelease: (Float, Float) -> Unit,
-    onSongInfoClick: (Song) -> Unit = {},
+    onSongInfoClick: (Song, Int) -> Unit = { _, _ -> },
     onEqualizerClick: () -> Unit = {},
     onQueueSourceClick: (PlaybackQueueSource) -> Unit = {}
 ) {
@@ -154,6 +155,21 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         else (currentPositionProvider().toFloat() / duration).coerceIn(0f, 1f)
                     }
                 }
+                MiniPlayerContentInternal(
+                    song = currentSongNonNull,
+                        isPlaying = infrequentPlayerState.showPauseButton,
+                    isOutputConnecting = isOutputConnecting,
+                    isPreparingPlayback = isPreparingPlayback,
+                    onPlayPause = { playerViewModel.playPause() },
+                    onPrevious = { playerViewModel.previousSong() },
+                    onNext = { playerViewModel.nextSong() },
+                    canScroll = isMiniPlayerVisible && infrequentPlayerState.isPlaying,
+                    progressStyle = nowPlayingControls.miniPlayerProgressStyle,
+                    progressFractionProvider = miniProgressFractionProvider,
+                    playPauseShapeStyle = nowPlayingControls.playPauseShapeStyle,
+                    isVisible = isMiniPlayerVisible,
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
 
@@ -200,7 +216,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         .zIndex(fullPlayerZIndex)
                         .offset { fullPlayerOffsetState.value }
                         .focusReachableWhile {
-                            currentSheetContentState == PlayerSheetState.EXPANDED && !isQueueOccludingPlayer
+                            currentSheetContentState == PlayerSheetState.EXPANDED && !isQueueSheetOpen
                         }
                 ) {
                     val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)

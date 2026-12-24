@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="one">%d sang er utilgjengelig</item>
+        <item quantity="other">%d sanger er utilgjengelige</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">Slettet, eller på et minnekort eller en server som ikke er tilkoblet.</string>
+    <string name="playlist_unavailable_remove_title">Fjerne utilgjengelige sanger?</string>
+    <string name="playlist_unavailable_remove_body">De fjernes bare fra denne spillelisten. Sanger på et minnekort eller en server som ikke er tilkoblet, kommer ikke tilbake av seg selv.</string>
+</resources>

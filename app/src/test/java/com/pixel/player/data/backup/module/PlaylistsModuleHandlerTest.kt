@@ -4,6 +4,8 @@ import android.content.Context
 import com.google.gson.GsonBuilder
 import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.database.MusicDao
+import com.pixel.player.data.database.PlaylistChange
+import com.pixel.player.data.database.PlaylistEdit
 import com.pixel.player.data.database.SongSummary
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SMART_PLAYLIST_SOURCE_LEGACY
@@ -66,21 +68,18 @@ class PlaylistsModuleHandlerTest {
         coEvery { playlists.replaceAppPlaylists(any()) } answers {
             stored = stored.filterNot { isAppPlaylistSource(it.source) } + firstArg<List<Playlist>>()
         }
-        // Like the real repository: updatePlaylist dates the playlist now, while
-        // replacePlaylistSongs only writes the songs of a playlist that still exists.
-        coEvery { playlists.updatePlaylist(any()) } answers {
-            val playlist = firstArg<Playlist>().copy(lastModified = System.currentTimeMillis())
-            stored = stored.map { if (it.id == playlist.id) playlist else it }
-        }
-        coEvery { playlists.replacePlaylistSongs(any(), any()) } answers {
-            replaceStoredSongs(firstArg(), secondArg())
+        coEvery { playlists.editPlaylist(any(), any(), any()) } answers {
+            editStoredPlaylist(firstArg(), keepDate = secondArg(), change = thirdArg())
         }
     }
 
-    private fun replaceStoredSongs(playlistId: String, songIds: List<String>): Boolean {
-        val exists = stored.any { it.id == playlistId }
-        stored = stored.map { if (it.id == playlistId) it.copy(songIds = songIds) else it }
-        return exists
+    /** Like the real repository: an edit dates the playlist now unless told not to. */
+    private fun editStoredPlaylist(playlistId: String, keepDate: Boolean, change: PlaylistChange): PlaylistEdit? {
+        val before = stored.find { it.id == playlistId } ?: return null
+        val changed = change.applyTo(before) ?: return null
+        val after = if (keepDate || changed == before) changed else changed.copy(lastModified = System.currentTimeMillis())
+        stored = stored.map { if (it.id == playlistId) after else it }
+        return PlaylistEdit(before, after)
     }
 
     private fun metadata(title: String) = BackupSongMetadata(title, "Artist", "Album", 200_000)
@@ -201,7 +200,6 @@ class PlaylistsModuleHandlerTest {
         handler.applyPending()
 
         assertEquals(listOf("41", "42"), stored.single().songIds)
-        coVerify(exactly = 0) { playlists.replacePlaylistSongs(any(), any()) }
         assertFalse(pendingFile.exists())
     }
 
@@ -260,10 +258,6 @@ class PlaylistsModuleHandlerTest {
         handler.applyPending()
 
         assertEquals(emptyList<Playlist>(), stored)
-        coVerify(exactly = 0) {
-            playlists.replacePlaylistSongs(any(), any())
-            playlists.updatePlaylist(any())
-        }
         assertFalse(pendingFile.exists())
     }
 
@@ -405,9 +399,9 @@ class PlaylistsModuleHandlerTest {
 
         // The retry fills in the first playlist, then the database fails on the second.
         var gymWritesFail = true
-        coEvery { playlists.replacePlaylistSongs("gym", any()) } answers {
+        coEvery { playlists.editPlaylist("gym", any(), any()) } answers {
             check(!gymWritesFail) { "database is locked" }
-            replaceStoredSongs(firstArg(), secondArg())
+            editStoredPlaylist(firstArg(), keepDate = secondArg(), change = thirdArg())
         }
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(summary(41, "One"), summary(42, "Two"))
         assertTrue(runCatching { handler.applyPending() }.isFailure)

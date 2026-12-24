@@ -1,26 +1,33 @@
 package com.pixel.player.data.playlist
 
 /**
- * Applies a reorder of the songs a playlist currently shows to its full stored order.
+ * Applies a reorder of the songs a playlist currently shows to its full stored order. The result
+ * always holds exactly the songs of [storedIds]: a new order neither adds nor removes any.
  *
  * The detail screen only lists songs that resolve in the library right now, so songs in
  * excluded folders, on unmounted storage or on a signed-out server are missing from
- * [newVisibleOrder]. Visible slots in [storedIds] take the new order one by one, and every
- * hidden id keeps its original position.
+ * [newVisibleOrder], and so are songs added since the screen was drawn. Visible slots in
+ * [storedIds] take the new order one by one, and every other id keeps its original position.
+ * Ids of [newVisibleOrder] that aren't stored any more are skipped.
  *
- * Playlists may contain the same id more than once, so the visible ids are compared as a
- * multiset. Returns null when [newVisibleOrder] is not a permutation of the visible stored
- * entries, for example when it holds an id that is not stored or drops one occurrence.
+ * Playlists may contain the same id more than once, so ids are matched copy by copy.
  */
 internal fun mergeVisiblePlaylistOrder(
     storedIds: List<String>,
     newVisibleOrder: List<String>
-): List<String>? {
-    val visible = newVisibleOrder.toHashSet()
-    val slots = storedIds.filter { it in visible }
-    if (slots.groupingBy { it }.eachCount() != newVisibleOrder.groupingBy { it }.eachCount()) {
-        return null
+): List<String> {
+    val storedCopies = HashMap<String, Int>()
+    storedIds.forEach { storedCopies.merge(it, 1, Int::plus) }
+    val shownCopies = HashMap<String, Int>()
+    val order = newVisibleOrder.filter { id ->
+        val copy = shownCopies[id] ?: 0
+        (copy < (storedCopies[id] ?: 0)).also { isStored -> if (isStored) shownCopies[id] = copy + 1 }
     }
-    val reordered = newVisibleOrder.iterator()
-    return storedIds.map { id -> if (id in visible) reordered.next() else id }
+    val reordered = order.iterator()
+    return storedIds.map { id ->
+        val left = shownCopies[id] ?: 0
+        if (left == 0) return@map id
+        shownCopies[id] = left - 1
+        reordered.next()
+    }
 }

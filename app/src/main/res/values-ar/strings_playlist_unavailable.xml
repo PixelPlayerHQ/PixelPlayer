@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="zero">لا توجد أغانٍ غير متاحة</item>
+        <item quantity="one">أغنية واحدة غير متاحة</item>
+        <item quantity="two">أغنيتان غير متاحتين</item>
+        <item quantity="few">%d أغانٍ غير متاحة</item>
+        <item quantity="many">%d أغنية غير متاحة</item>
+        <item quantity="other">%d أغنية غير متاحة</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">محذوفة، أو على بطاقة ذاكرة أو خادم غير متصل.</string>
+    <string name="playlist_unavailable_remove_title">هل تريد إزالة الأغاني غير المتاحة؟</string>
+    <string name="playlist_unavailable_remove_body">ستُزال من قائمة التشغيل هذه فقط. الأغاني الموجودة على بطاقة ذاكرة أو خادم غير متصل لن تعود إليها تلقائيًا.</string>
+</resources>

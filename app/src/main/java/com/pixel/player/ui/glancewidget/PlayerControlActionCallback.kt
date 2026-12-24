@@ -32,6 +32,7 @@ class PlayerControlActionCallback : ActionCallback {
                 val songId = parameters[PlayerActions.songIdKey]
                 if (songId != null) {
                     putExtra("song_id", songId)
+                    putExtra("copy", parameters[PlayerActions.songCopyKey] ?: 0)
                 } else {
                     Timber.tag(TAG).w("PLAY_FROM_QUEUE action received but no songId found.")
                     return
@@ -79,6 +80,9 @@ class PlayerControlActionCallback : ActionCallback {
 object PlayerActions {
     val key = ActionParameters.Key<String>("playerActionKey_v1")
     val songIdKey = ActionParameters.Key<Long>("songIdKey_v1")
+
+    /** Which of the listed copies of the song was tapped, counted from 0. */
+    val songCopyKey = ActionParameters.Key<Int>("songCopyKey_v1")
     const val PLAY_PAUSE = "com.pixel.player.ACTION_WIDGET_PLAY_PAUSE"
     const val NEXT = "com.pixel.player.ACTION_WIDGET_NEXT"
     const val PREVIOUS = "com.pixel.player.ACTION_WIDGET_PREVIOUS"

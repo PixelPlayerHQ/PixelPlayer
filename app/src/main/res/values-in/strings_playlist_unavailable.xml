@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="one">%d lagu tidak tersedia</item>
+        <item quantity="other">%d lagu tidak tersedia</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">Sudah dihapus, atau ada di kartu memori atau server yang tidak terhubung.</string>
+    <string name="playlist_unavailable_remove_title">Hapus lagu yang tidak tersedia?</string>
+    <string name="playlist_unavailable_remove_body">Lagu hanya dihapus dari playlist ini. Lagu di kartu memori atau server yang tidak terhubung tidak akan kembali dengan sendirinya.</string>
+</resources>

@@ -32,7 +32,12 @@ internal class SheetModalOverlayController(
     var selectedSongForInfo: Song? by mutableStateOf(null)
         private set
 
-    fun updateSelectedSongForInfo(song: Song?) {
+    /** Which copy of [selectedSongForInfo] was chosen: its position in the whole queue. */
+    var selectedSongQueueIndex: Int? = null
+        private set
+
+    fun updateSelectedSongForInfo(song: Song?, queueIndex: Int? = null) {
+        selectedSongQueueIndex = queueIndex
         selectedSongForInfo = song
     }
 

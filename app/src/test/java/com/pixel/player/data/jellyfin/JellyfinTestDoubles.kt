@@ -13,6 +13,7 @@ internal fun idleJellyfinPlaylistWriteBack(): JellyfinPlaylistWriteBack = mockk(
     every { pendingDeletes() } returns emptySet()
     coEvery { enqueueDeletes(any()) } answers { firstArg<Collection<String>>().toList() }
     coEvery { flush() } returns JellyfinPlaylistWriteBack.FlushResult.DONE
+    coEvery { saveFromServer(any(), any()) } coAnswers { secondArg<suspend () -> Unit>().invoke() }
 }
 
 /** An artist credit store that has recorded nothing. */

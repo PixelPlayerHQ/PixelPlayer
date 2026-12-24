@@ -8,9 +8,11 @@ import android.provider.DocumentsContract
 import com.pixel.player.data.offline.CloudDownloadExports
 import com.pixel.player.data.preferences.M3uSyncPreferences
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.di.AppScope
 import com.pixel.player.di.DispatcherProvider
+import com.pixel.player.utils.hasAudioReadPermission
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -64,6 +66,7 @@ class M3uSyncRepository @Inject constructor(
     private val playlistRepository: PlaylistPreferencesRepository,
     private val musicRepository: MusicRepository,
     private val preferences: M3uSyncPreferences,
+    private val userPreferences: UserPreferencesRepository,
     private val cloudDownloadExports: CloudDownloadExports,
     private val dispatchers: DispatcherProvider,
     @AppScope appScope: CoroutineScope,
@@ -131,6 +134,10 @@ class M3uSyncRepository @Inject constructor(
         val config = preferences.snapshot()
         val treeUri = config.treeUri?.let(Uri::parse)
             ?: return M3uSyncReport()
+        // Until the first scan is done, songs would look missing or be mistaken for others with
+        // their file name. M3uSyncCoordinator asks again after it. Without the permission there is
+        // no scan to wait for: the library is on servers only.
+        if (userPreferences.getLastSyncTimestamp() <= 0L && hasAudioReadPermission(context)) return M3uSyncReport()
         runtimeState.value = runtimeState.value.copy(isSyncing = true, syncFailed = false)
         return try {
             val report = withContext(dispatchers.io) {
@@ -158,11 +165,6 @@ class M3uSyncRepository @Inject constructor(
         }
     }
 
-        ): Playlist {
-                val updated = existing.copy(name = fileName, songIds = file.parsed.songIds)
-                playlistRepository.updatePlaylist(updated)
-                updated
-            return playlist
     private suspend fun releaseTreePermission(treeUri: Uri) {
         if (cloudDownloadExports.folder.first()?.uri == treeUri) return
         runCatching {

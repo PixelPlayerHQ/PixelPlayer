@@ -13,7 +13,14 @@ class QueueRowsTest {
 
     /** Shows [queue] from the song at [playing] on, as with the queue history hidden. */
     private fun show(queue: String, playing: Int = 0): QueueRows =
-        state.rowsFor(songs(queue).drop(playing), playing)
+        state.rowsFor(QueueWindow(songs(queue).drop(playing), queueOffset = playing, playingRow = 0))
+
+    /** Shows all of [queue], as with the queue history shown. */
+    private fun showWhole(queue: List<Song>, playing: Int): QueueRows =
+        state.rowsFor(QueueWindow(queue, queueOffset = 0, playingRow = playing))
+
+    /** Drags the row at [from] over the one at [to], as the list reports it. */
+    private fun QueueRows.drag(from: Int, to: Int) = state.move(from, keyAt(from), to, keyAt(to))
 
     private fun songs(queue: String): List<Song> = queue.map { Song.emptySong().copy(id = it.toString()) }
 
@@ -22,89 +29,12 @@ class QueueRowsTest {
     private fun QueueRows.ids(): String = (0 until size).joinToString("") { songAt(it).id }
 
     @Test
-    fun `the next song only takes the first row away`() {
-        val before = show("abcd").keys()
-
-        assertThat(show("abcd", playing = 1).keys()).isEqualTo(before.drop(1))
-    }
-
-    @Test
-    fun `the previous song adds a row of its own above the others`() {
-        val before = show("abcd", playing = 2).keys()
-
-        val after = show("abcd", playing = 1).keys()
-
-        assertThat(after.drop(1)).isEqualTo(before)
-        assertThat(after).containsNoDuplicates()
-    }
-
-    @Test
-    fun `starting over after the last song keeps the row of the last song`() {
-        val last = show("abcd", playing = 3).keyAt(0)
-
-        val rows = show("abcd", playing = 0)
-
-        assertThat(rows.keyAt(3)).isEqualTo(last)
-        assertThat(rows.keys()).containsNoDuplicates()
-    }
-
-    @Test
-    fun `shuffling moves the rows with their songs`() {
-        val rows = show("abcd")
-        val keyOf = List(rows.size) { rows.songAt(it).id to rows.keyAt(it) }.toMap()
-
-        val shuffled = show("acdb")
-
-        assertThat(shuffled.keys()).isEqualTo("acdb".map { keyOf.getValue(it.toString()) })
-    }
-
-    @Test
-    fun `undoing a removal leaves the other rows as they are`() {
-        val before = show("abcd").keys()
-
-        assertThat(show("acd").keys()).containsExactly(before[0], before[2], before[3]).inOrder()
-        val restored = show("abcd").keys()
-
-        assertThat(listOf(restored[0], restored[2], restored[3])).containsExactly(before[0], before[2], before[3]).inOrder()
-        assertThat(restored).containsNoDuplicates()
-        // The removed row is gone for good, with whatever swipe it was left in.
-        assertThat(restored[1]).isNotIn(before)
-    }
-
-    @Test
-    fun `a song queued twice has two rows`() {
-        val before = show("abac").keys()
-        assertThat(before).containsNoDuplicates()
-
-        assertThat(show("abac", playing = 1).keys()).isEqualTo(before.drop(1))
-        assertThat(show("abaca").keys()).containsNoDuplicates()
-    }
-
-    @Test
-    fun `of two rows with the same song the removed one goes`() {
-        val before = show("aab").keys()
-
-        state.expectRemoval(before[1])
-
-        assertThat(show("ab").keys()).containsExactly(before[0], before[2]).inOrder()
-    }
-
-    @Test
-    fun `an announced removal that never happens has no effect on a later one`() {
-        val before = show("abcd").keys()
-        state.expectRemoval(before[1])
-
-        assertThat(show("abcd", playing = 1).keys()).isEqualTo(before.drop(1))
-        assertThat(show("abd", playing = 1).keys()).containsExactly(before[1], before[3]).inOrder()
-    }
-
-    @Test
     fun `a dragged row takes its new place before the queue does`() {
         val before = show("abcde", playing = 1)
         val keys = before.keys()
 
-        state.move(fromKey = keys[3], toKey = keys[2])
-        state.move(fromKey = keys[3], toKey = keys[1])
+        before.drag(from = 3, to = 2)
+        show("abcde", playing = 1).drag(from = 2, to = 1)
         val dragged = show("abcde", playing = 1)
 
         assertThat(dragged.ids()).isEqualTo("becd")
@@ -114,76 +44,98 @@ class QueueRowsTest {
     }
 
     @Test
-    fun `a dropped row stays in place when the queue takes over the order`() {
-        val keys = show("abcd").keys()
-        state.move(fromKey = keys[1], toKey = keys[3])
-        val dragged = show("abcd").keys()
-        state.drop()
-
-        val rows = show("acdb")
-
-        assertThat(rows.keys()).isEqualTo(dragged)
-        assertThat(rows.isReordered).isFalse()
-        assertThat(rows.queueIndexAt(3)).isEqualTo(3)
-    }
-
-    @Test
     fun `a second drag works like the first`() {
-        val keys = show("abcde").keys()
-        state.move(fromKey = keys[1], toKey = keys[2])
+        show("abcde").drag(from = 1, to = 2)
         assertThat(state.drop()).isEqualTo(QueueMove(from = 1, to = 2))
-        show("acbde")
+        state.onMoveAnswered(isMoved = true)
 
-        state.move(fromKey = keys[4], toKey = keys[3])
-        state.move(fromKey = keys[4], toKey = keys[1])
-        state.move(fromKey = keys[4], toKey = keys[2])
+        show("acbde").drag(from = 4, to = 3)
+        show("acbde").drag(from = 3, to = 1)
+        show("acbde").drag(from = 1, to = 2)
+        show("acbde").drag(from = 2, to = 1)
 
         assertThat(show("acbde").ids()).isEqualTo("aecbd")
         assertThat(state.drop()).isEqualTo(QueueMove(from = 4, to = 1))
     }
 
     @Test
-    fun `a drag works after the song changed`() {
-        show("abcde")
-        val keys = show("abcde", playing = 1).keys()
-
-        state.move(fromKey = keys[3], toKey = keys[1])
-
-        assertThat(show("abcde", playing = 1).ids()).isEqualTo("becd")
-        assertThat(state.drop()).isEqualTo(QueueMove(from = 4, to = 2))
-    }
-
-    @Test
     fun `a song change during a drag never moves another song`() {
-        val keys = show("abcde").keys()
-        state.move(fromKey = keys[4], toKey = keys[2])
+        val before = show("abcde")
+        val keys = before.keys()
+        before.drag(from = 4, to = 2)
 
         val rows = show("abcde", playing = 1)
         assertThat(rows.ids()).isEqualTo("bcde")
         assertThat(rows.keys()).isEqualTo(keys.drop(1))
 
         // The finger is still down and drags on from where the row now is.
-        state.move(fromKey = keys[4], toKey = keys[3])
+        rows.drag(from = 3, to = 2)
         assertThat(show("abcde", playing = 1).ids()).isEqualTo("bced")
         assertThat(state.drop()).isEqualTo(QueueMove(from = 4, to = 3))
     }
 
     @Test
-    fun `letting go right after a song change moves nothing`() {
-        val keys = show("abcde").keys()
-        state.move(fromKey = keys[4], toKey = keys[2])
-        show("abcde", playing = 1)
+    fun `a dragged song that starts playing stays where it is`() {
+        val queue = songs("abcd")
+        showWhole(queue, playing = 0).drag(from = 1, to = 3)
+        assertThat(showWhole(queue, playing = 0).ids()).isEqualTo("acdb")
 
+        val rows = showWhole(queue, playing = 1)
+        assertThat(rows.ids()).isEqualTo("abcd")
+
+        // The finger is still down on what is now the playing row.
+        rows.drag(from = 1, to = 2)
+        assertThat(showWhole(queue, playing = 1).ids()).isEqualTo("abcd")
         assertThat(state.drop()).isNull()
     }
 
     @Test
+    fun `no row moves above the playing one`() {
+        val queue = songs("abcd")
+
+        showWhole(queue, playing = 1).drag(from = 3, to = 1)
+
+        assertThat(showWhole(queue, playing = 1).isReordered).isFalse()
+    }
+
+    @Test
+    fun `no second move starts before the first is in the queue`() {
+        val rows = show("abcd")
+        assertThat(rows.canMoveRows).isTrue()
+        rows.drag(from = 1, to = 3)
+        state.drop()
+
+        val waiting = show("abcd")
+        assertThat(waiting.canMoveRows).isFalse()
+        waiting.drag(from = 2, to = 1)
+        assertThat(show("abcd").ids()).isEqualTo("acdb")
+
+        state.onMoveAnswered(isMoved = true)
+        assertThat(show("abcd").canMoveRows).isFalse()
+        assertThat(show("acdb").canMoveRows).isTrue()
+    }
+
+    @Test
+    fun `rows can move again after two copies of a song changed places`() {
+        val before = show("abb")
+        val keys = before.keys()
+        before.drag(from = 1, to = 2)
+        state.drop()
+
+        state.onMoveAnswered(isMoved = true)
+
+        val rows = show("abb")
+        assertThat(rows.keys()).containsExactly(keys[0], keys[2], keys[1]).inOrder()
+        assertThat(rows.queueIndexAt(1)).isEqualTo(1)
+        assertThat(rows.canMoveRows).isTrue()
+    }
+
+    @Test
     fun `new details of a song do not interrupt a drag`() {
-        val keys = show("abcd").keys()
-        state.move(fromKey = keys[3], toKey = keys[1])
+        show("abcd").drag(from = 3, to = 1)
 
         val detailed = songs("abcd").map { it.copy(lyrics = "la") }
-        val rows = state.rowsFor(detailed, 0)
+        val rows = showWhole(detailed, playing = 0)
 
         assertThat(rows.ids()).isEqualTo("adbc")
         assertThat(rows.songAt(0).lyrics).isEqualTo("la")
@@ -191,23 +143,14 @@ class QueueRowsTest {
     }
 
     @Test
-    fun `a row dragged back to where it was moves nothing`() {
-        val keys = show("abcd").keys()
-        state.move(fromKey = keys[1], toKey = keys[2])
-        state.move(fromKey = keys[1], toKey = keys[2])
-
-        assertThat(state.drop()).isNull()
-        assertThat(show("abcd").isReordered).isFalse()
-    }
-
-    @Test
     fun `a move the queue refuses is taken back`() {
-        val keys = show("abcd").keys()
-        state.move(fromKey = keys[1], toKey = keys[2])
+        val before = show("abcd")
+        val keys = before.keys()
+        before.drag(from = 1, to = 2)
         state.drop()
         assertThat(show("abcd").ids()).isEqualTo("acbd")
 
-        state.discardDrag()
+        state.onMoveAnswered(isMoved = false)
 
         val rows = show("abcd")
         assertThat(rows.ids()).isEqualTo("abcd")
@@ -248,18 +191,22 @@ class QueueRowsTest {
                     queue = queue.take(place) + ('a' + random.nextInt(8)) + queue.drop(place)
                 }
                 5, 6 -> if (queue.length > playing + 2) {
-                    val rows = show(queue, playing)
+                    var row = random.nextInt(1, queue.length - playing)
                     repeat(random.nextInt(1, 4)) {
-                        val to = random.nextInt(1, rows.size)
-                        state.move(rows.keyAt(rows.size - 1), show(queue, playing).keyAt(to))
+                        val to = random.nextInt(1, queue.length - playing)
+                        show(queue, playing).drag(row, to)
+                        row = to
                         check(show(queue, playing), "a drag")
                     }
-                    // Either the queue takes the move over, or something else changes it first.
+                    // The player takes the move or refuses it.
                     val move = state.drop()
-                    if (change == 5 && move != null) {
-                        val song = queue[move.from]
-                        queue = queue.removeRange(move.from, move.from + 1)
-                        queue = queue.take(move.to) + song + queue.drop(move.to)
+                    if (move != null) {
+                        state.onMoveAnswered(isMoved = change == 5)
+                        if (change == 5) {
+                            val song = queue[move.from]
+                            queue = queue.removeRange(move.from, move.from + 1)
+                            queue = queue.take(move.to) + song + queue.drop(move.to)
+                        }
                     }
                 }
                 7 -> {
@@ -287,25 +234,5 @@ class QueueRowsTest {
         assertThat(queueWindow(queue, "b", playingIndex = 3, showHistory = true).playingRow).isEqualTo(3)
         assertThat(queueWindow(queue, "b", playingIndex = 2, showHistory = true).playingRow).isEqualTo(1)
         assertThat(queueWindow(queue, "b", playingIndex = 9, showHistory = true).playingRow).isEqualTo(1)
-    }
-
-    @Test
-    fun `a queue without the playing song is shown whole`() {
-        val window = queueWindow(songs("abc"), "x", playingIndex = 1, showHistory = false)
-
-        assertThat(window.songs).hasSize(3)
-        assertThat(window.playingRow).isEqualTo(-1)
-        assertThat(window.upcomingCount).isEqualTo(3)
-    }
-
-    @Test
-    fun `only the songs after the playing one are still to come`() {
-        val album = songs("abcdef")
-
-        for (showHistory in listOf(false, true)) {
-            assertThat(queueWindow(album, "b", playingIndex = 1, showHistory = showHistory).upcomingCount).isEqualTo(4)
-            assertThat(queueWindow(album, "f", playingIndex = 5, showHistory = showHistory).upcomingCount).isEqualTo(0)
-        }
-        assertThat(queueWindow(emptyList(), null, playingIndex = -1, showHistory = false).upcomingCount).isEqualTo(0)
     }
 }

@@ -230,17 +230,14 @@ class PlaylistsModuleHandler @Inject constructor(
         var grownCount = 0
         if (newlyResolved.isNotEmpty()) {
             waiting.forEach { backup ->
-                val current = currentById.getValue(backup.id)
-                val songIds = insertNewlyResolvedSongs(
-                    current.songIds, backup.songIds, newlyResolved, resolvedSongIds
-                )
-                // Only this playlist's songs are written: its name, cover and lastModified, and
-                // the other playlists, keep any edit made since they were read.
-                if (songIds != current.songIds &&
-                    playlistPreferencesRepository.replacePlaylistSongs(current.id, songIds)
-                ) {
-                    grownCount++
+                val edit = playlistPreferencesRepository.editPlaylist(backup.id, keepDate = true) { stored ->
+                    stored.copy(
+                        songIds = insertNewlyResolvedSongs(
+                            stored.songIds, backup.songIds, newlyResolved, resolvedSongIds
+                        )
+                    )
                 }
+                if (edit != null && edit.after.songIds != edit.before.songIds) grownCount++
             }
         }
 

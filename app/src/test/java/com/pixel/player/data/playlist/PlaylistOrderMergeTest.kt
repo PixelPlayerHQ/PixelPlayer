@@ -1,7 +1,6 @@
 package com.pixel.player.data.playlist
 
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
 
 class PlaylistOrderMergeTest {
@@ -37,23 +36,23 @@ class PlaylistOrderMergeTest {
     }
 
     @Test
-    fun `a visible song that is not stored is rejected`() {
+    fun `a visible song that is no longer stored does not come back`() {
         val merged = mergeVisiblePlaylistOrder(
             storedIds = listOf("a", "b"),
-            newVisibleOrder = listOf("b", "z"),
+            newVisibleOrder = listOf("b", "z", "a"),
         )
 
-        assertNull(merged)
+        assertEquals(listOf("b", "a"), merged)
     }
 
     @Test
-    fun `a visible order missing one copy of a duplicate is rejected`() {
+    fun `a copy stored since the order was drawn keeps its place`() {
         val merged = mergeVisiblePlaylistOrder(
             storedIds = listOf("a", "b", "a"),
             newVisibleOrder = listOf("b", "a"),
         )
 
-        assertNull(merged)
+        assertEquals(listOf("b", "a", "a"), merged)
     }
 
     @Test

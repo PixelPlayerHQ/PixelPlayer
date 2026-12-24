@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="one">%d brano non disponibile</item>
+        <item quantity="other">%d brani non disponibili</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">Eliminati, oppure su una scheda di memoria o un server non collegato.</string>
+    <string name="playlist_unavailable_remove_title">Rimuovere i brani non disponibili?</string>
+    <string name="playlist_unavailable_remove_body">Vengono rimossi solo da questa playlist. I brani su una scheda di memoria o un server non collegato non torneranno da soli.</string>
+</resources>

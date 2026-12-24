@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="playlist_unavailable_songs">
+        <item quantity="other">%d 首歌曲不可用</item>
+    </plurals>
+    <string name="playlist_unavailable_hint">已删除，或位于未连接的存储卡或服务器上。</string>
+    <string name="playlist_unavailable_remove_title">移除不可用的歌曲？</string>
+    <string name="playlist_unavailable_remove_body">仅从此播放列表中移除。未连接的存储卡或服务器上的歌曲不会自动恢复到列表中。</string>
+</resources>

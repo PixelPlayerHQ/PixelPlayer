@@ -45,6 +45,8 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+internal val NavigationRailWidth = 80.dp
+
 /**
  * Material 3 navigation rail used instead of the bottom bar on medium/expanded
  * window widths (tablets, unfolded foldables).
@@ -74,7 +76,7 @@ fun PlayerNavigationRail(
     Surface(
         modifier = modifier
             .fillMaxHeight()
-            .width(80.dp),
+            .width(NavigationRailWidth),
         shape = RectangleShape,
         color = Color.Transparent,
         shadowElevation = 0.dp,

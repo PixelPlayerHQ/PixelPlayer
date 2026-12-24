@@ -229,7 +229,6 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_list_cd_more_for_title">Tùy chọn khác cho %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Ảnh bìa album của %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Đang phát</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_stats_overview_title">Thống kê nghe nhạc</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Tổng lượt phát</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Trung bình mỗi ngày</string>

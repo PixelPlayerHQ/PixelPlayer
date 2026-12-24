@@ -1479,11 +1479,6 @@ constructor(
                         .apply { if (!bypassPlaybackDeferral) addTag(TAG_PLAYBACK_DEFERRABLE) }
                         .build()
 
-        private val heavySyncConstraints: Constraints =
-                Constraints.Builder()
-                        .setRequiresStorageNotLow(true)
-                        .build()
-
         fun fullSyncWork(
             deepScan: Boolean = false
         ) =
@@ -1495,7 +1490,6 @@ constructor(
                                         INPUT_RUN_MAINTENANCE to true
                                 )
                         )
-                        .setConstraints(heavySyncConstraints)
                         .addTag(TAG_WHOLE_LIBRARY)
                         .build()
 
@@ -1507,7 +1501,6 @@ constructor(
                                         INPUT_RUN_MAINTENANCE to true
                                 )
                         )
-                        .setConstraints(heavySyncConstraints)
                         .addTag(TAG_WHOLE_LIBRARY)
                         .build()
 

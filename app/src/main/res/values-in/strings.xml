@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">1 kali</string>
     <string name="sleep_timer_ui_set_custom_duration">Atur durasi kustom</string>
     <string name="sleep_timer_ui_title">Timer tidur</string>
-    <string name="sync_complete">Sinkronisasi selesai</string>
     <string name="sync_failed_toast">Sinkronisasi pustaka gagal. Tarik ke bawah untuk menyegarkan dan coba lagi.</string>
-    <string name="sync_files_progress">%1$d dari %2$d file</string>
     <string name="sync_in_progress">Menyinkronkan pustaka…</string>
-    <string name="sync_pending">Menunggu…</string>
     <string name="sync_preparing_library">Mempersiapkan pustaka Anda…</string>
     <string name="sync_processing">Memproses file…</string>
     <string name="sync_scanned_count">Memindai %1$d dari %2$d lagu</string>
     <string name="sync_scanning">Memindai file musik…</string>
-    <string name="syncing_library">Menyinkronkan pustaka…</string>
     <string name="tile_last_playlist">Playlist Terakhir</string>
     <string name="tile_last_playlist_unavailable">Tidak ada playlist yang tersedia untuk dibuka</string>
     <string name="tile_shuffle_all">Acak Semua</string>

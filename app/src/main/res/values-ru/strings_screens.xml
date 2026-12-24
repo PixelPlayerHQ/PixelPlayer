@@ -228,6 +228,8 @@
     <string name="setup_battery_optimization_description">Некоторые устройства Android агрессивно закрывают фоновые приложения. Отключите оптимизацию батареи для PixelPlayer, чтобы избежать неожиданных прерываний воспроизведения.</string>
     <string name="setup_disable_battery_optimization">Отключить оптимизацию</string>
     <string name="setup_permission_granted">Разрешение предоставлено</string>
+    <string name="setup_open_settings">Открыть настройки</string>
+    <string name="setup_permission_blocked_description">Android больше не покажет этот запрос. Разрешение можно выдать в настройках приложения.</string>
     <string name="setup_permission_media_title">Доступ к медиафайлам</string>
     <string name="setup_permission_notifications_description">Включите уведомления, чтобы управлять музыкой с экрана блокировки и панели уведомлений.</string>
     <string name="setup_permission_notifications_title">Уведомления</string>
@@ -254,7 +256,6 @@
     <string name="tab_songs">ТРЕКИ</string>
     <string name="toast_added_to_queue">Добавлено в очередь</string>
     <string name="toast_crash_log_copied">Журнал сбоя скопирован в буфер обмена</string>
-    <string name="toast_grant_all_permissions">Пожалуйста, предоставьте все необходимые разрешения.</string>
     <string name="toast_grant_permission_first">Сначала предоставьте необходимое разрешение.</string>
     <string name="toast_grant_storage_first">Сначала предоставьте доступ к хранилищу</string>
     <string name="toast_playing_next">Будет воспроизведено следующим</string>

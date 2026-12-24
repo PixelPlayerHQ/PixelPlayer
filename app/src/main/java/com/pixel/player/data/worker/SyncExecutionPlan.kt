@@ -157,6 +157,19 @@ internal fun isWholeLibraryScanPending(work: Collection<WorkInfo>): Boolean =
     work.any { !it.state.isFinished && SyncWorker.TAG_WHOLE_LIBRARY in it.tags }
 
 /**
+ * Ids of pending sync work that would keep the library's first scan waiting, when nothing is
+ * running yet: work the system stopped, which sits out a retry backoff, and work an older version
+ * queued to wait for free storage. A new user looks at the loading screen all that time.
+ */
+internal fun firstScanBlockerIds(work: Collection<WorkInfo>): List<UUID> {
+    if (work.any { it.state == WorkInfo.State.RUNNING }) return emptyList()
+    return work.filter {
+        it.state == WorkInfo.State.ENQUEUED &&
+            (it.runAttemptCount > 0 || it.constraints.requiresStorageNotLow())
+    }.map { it.id }
+}
+
+/**
  * The foreground catch-up normally waits [cooldownMs] after the previous one so quick
  * minimize/restore cycles don't pile up work, but a MediaStore change made while the app was
  * in the background always gets a catch-up.

@@ -9,12 +9,11 @@ import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -332,15 +331,12 @@ internal fun WhatsNewDialog(
                                 targetState = showHistory,
                                 modifier = Modifier.weight(1f),
                                 transitionSpec = {
+                                    val towards = if (targetState) SlideDirection.Start else SlideDirection.End
                                     (fadeIn(motionScheme.fastEffectsSpec()) +
-                                        slideInHorizontally(motionScheme.fastEffectsSpec()) {
-                                            if (targetState) it / 4 else -it / 4
-                                        })
+                                        slideIntoContainer(towards, motionScheme.fastEffectsSpec()) { it / 4 })
                                         .togetherWith(
                                             fadeOut(motionScheme.fastEffectsSpec()) +
-                                                slideOutHorizontally(motionScheme.fastEffectsSpec()) {
-                                                    if (targetState) -it / 4 else it / 4
-                                                }
+                                                slideOutOfContainer(towards, motionScheme.fastEffectsSpec()) { it / 4 }
                                         )
                                 },
                                 label = "whats_new_title",
@@ -361,15 +357,12 @@ internal fun WhatsNewDialog(
                             targetState = showHistory,
                             modifier = Modifier.weight(1f, fill = false),
                             transitionSpec = {
+                                val towards = if (targetState) SlideDirection.Start else SlideDirection.End
                                 (fadeIn(motionScheme.fastEffectsSpec()) +
-                                    slideInHorizontally(motionScheme.slowEffectsSpec()) {
-                                        if (targetState) it / 5 else -it / 5
-                                    })
+                                    slideIntoContainer(towards, motionScheme.slowEffectsSpec()) { it / 5 })
                                     .togetherWith(
                                         fadeOut(motionScheme.fastEffectsSpec()) +
-                                            slideOutHorizontally(motionScheme.slowEffectsSpec()) {
-                                                if (targetState) -it / 5 else it / 5
-                                            }
+                                            slideOutOfContainer(towards, motionScheme.slowEffectsSpec()) { it / 5 }
                                     )
                             },
                             label = "whats_new_body",

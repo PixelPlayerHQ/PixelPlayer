@@ -172,8 +172,11 @@ private fun AppSidebarBackHandler(
     val progressAnim = remember { Animatable(0f) }
     val fastSpatialSpec = remember { MotionScheme.expressive().fastSpatialSpec<Float>() }
 
+    // The handler registered last gets back first. Registering this one only while the drawer is
+    // open puts it in front of the screens behind it, whose handlers can be newer than the drawer.
+    if (!drawerState.isOpen) return
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-        PredictiveBackHandler(enabled = drawerState.isOpen) { progressFlow ->
+        PredictiveBackHandler { progressFlow ->
             try {
                 progressFlow.collect { backEvent ->
                     progressAnim.snapTo(backEvent.progress)
@@ -198,7 +201,7 @@ private fun AppSidebarBackHandler(
             }
         }
     } else {
-        BackHandler(enabled = drawerState.isOpen) {
+        BackHandler {
             scope.launch { drawerState.close() }
         }
     }

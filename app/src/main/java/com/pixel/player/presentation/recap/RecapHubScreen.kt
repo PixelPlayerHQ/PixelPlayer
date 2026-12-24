@@ -78,6 +78,7 @@ import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.screens.SettingsSection
 import com.pixel.player.presentation.screens.SwitchSettingItem
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -236,7 +237,7 @@ fun RecapHubScreen(
             title = stringResource(R.string.recap_hub_title),
             collapseFraction = collapseFraction,
             headerHeight = topBarHeightDp,
-            onBackClick = { navController.popBackStack() },
+            onBackClick = rememberBackAction(navController),
             expandedTitleStartPadding = 20.dp
         )
     }

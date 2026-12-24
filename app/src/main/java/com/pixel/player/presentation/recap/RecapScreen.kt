@@ -100,6 +100,7 @@ import com.pixel.player.presentation.viewmodel.RecapMixSaveResult
 import com.pixel.player.presentation.viewmodel.RecapViewModel
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.presentation.navigation.rememberBackAction
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
@@ -145,7 +146,7 @@ fun RecapScreen(
 ) {
     val uiState by recapViewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val onClose: () -> Unit = { navController.popBackStack() }
+    val onClose: () -> Unit = rememberBackAction(navController)
 
     when (val state = uiState) {
         RecapUiState.Loading -> RecapStatusPage(onClose = onClose) {

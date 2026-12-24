@@ -364,7 +364,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Как распределяется время прослушивания между вашими самыми популярными треками.</string>
     <string name="presentation_batch_g_streaming_subtitle">Слушайте музыку из своих облачных аккаунтов</string>
     <string name="presentation_batch_g_streaming_title">Облачный стриминг</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Отладочная</string>
     <string name="presentation_batch_g_topbar_build_stable">Стабильная</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Список изменений</string>

@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">1 gang</string>
     <string name="sleep_timer_ui_set_custom_duration">Angi egendefinert varighet</string>
     <string name="sleep_timer_ui_title">Søvntimer</string>
-    <string name="sync_complete">Synkronisering fullført</string>
     <string name="sync_failed_toast">Biblioteksynkronisering mislyktes. Dra ned for å oppdatere og prøv igjen.</string>
-    <string name="sync_files_progress">%1$d av %2$d filer</string>
     <string name="sync_in_progress">Synkroniserer bibliotek…</string>
-    <string name="sync_pending">Venter…</string>
     <string name="sync_preparing_library">Forbereder biblioteket ditt…</string>
     <string name="sync_processing">Behandler filer…</string>
     <string name="sync_scanned_count">Skannet %1$d av %2$d sanger</string>
     <string name="sync_scanning">Skanner musikkfiler…</string>
-    <string name="syncing_library">Synkroniserer bibliotek…</string>
     <string name="tile_last_playlist">Siste spilleliste</string>
     <string name="tile_last_playlist_unavailable">Ingen spilleliste tilgjengelig for åpning</string>
     <string name="tile_shuffle_all">Bland alle</string>

@@ -62,6 +62,7 @@ import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.player.seekbar.SeekbarStyleViewModel
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import kotlinx.collections.immutable.ImmutableList
@@ -288,7 +289,7 @@ fun NowPlayingSettingsScreen(
             title = stringResource(R.string.setcat_now_playing),
             collapseFraction = collapseFraction,
             headerHeight = currentTopBarHeight,
-            onBackClick = { navController.popBackStack() }
+            onBackClick = rememberBackAction(navController)
         )
     }
 

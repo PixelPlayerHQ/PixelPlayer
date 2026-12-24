@@ -225,6 +225,8 @@
     <string name="setup_battery_optimization_description">Certains appareils Android ferment agressivement les applications en arrière-plan. Désactivez l\'optimisation de la batterie pour PixelPlayer afin d\'éviter les interruptions de lecture inattendues.</string>
     <string name="setup_disable_battery_optimization">Désactiver l\'optimisation</string>
     <string name="setup_permission_granted">Autorisation accordée</string>
+    <string name="setup_open_settings">Ouvrir les paramètres</string>
+    <string name="setup_permission_blocked_description">Android n\'affichera plus cette demande. Vous pouvez accorder l\'autorisation dans les paramètres de l\'application.</string>
     <string name="setup_permission_media_title">Autorisation média</string>
     <string name="setup_permission_notifications_description">Activez les notifications pour contrôler votre musique depuis l\'écran de verrouillage et le volet de notification.</string>
     <string name="setup_permission_notifications_title">Notifications</string>
@@ -251,7 +253,6 @@
     <string name="tab_songs">CHANSONS</string>
     <string name="toast_added_to_queue">Ajouté à la file d\'attente</string>
     <string name="toast_crash_log_copied">Journal d\'erreur copié dans le presse-papiers</string>
-    <string name="toast_grant_all_permissions">Veuillez accorder toutes les autorisations requises.</string>
     <string name="toast_grant_permission_first">Veuillez d\'abord accorder l\'autorisation requise.</string>
     <string name="toast_grant_storage_first">Accordez d\'abord les autorisations de stockage</string>
     <string name="toast_playing_next">Passera ensuite</string>

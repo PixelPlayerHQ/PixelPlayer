@@ -360,7 +360,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Hvordan lyttetiden din er fordelt på toppsporene dine.</string>
     <string name="presentation_batch_g_streaming_subtitle">Strøm musikk fra dine skykontoer</string>
     <string name="presentation_batch_g_streaming_title">Skystrømming</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Endringslogg</string>

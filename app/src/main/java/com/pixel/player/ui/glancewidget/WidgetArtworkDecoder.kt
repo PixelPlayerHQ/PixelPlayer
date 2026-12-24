@@ -7,6 +7,7 @@ import android.net.Uri
 import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.ArtworkTransportSanitizer
 import com.pixel.player.utils.LocalArtworkUri
+import timber.log.Timber
 
 private val SUPPORTED_WIDGET_LOCAL_ARTWORK_SCHEMES = setOf(
     "content",
@@ -32,8 +33,15 @@ internal fun decodeWidgetAlbumArtBitmap(
     }
 
     val appContext = context.applicationContext
-    val encodedBytes = AlbumArtUtils.openArtworkInputStream(appContext, uri)?.use { input ->
-        readBytesCapped(input, ArtworkTransportSanitizer.WIDGET_CONFIG.sourceBytesLimit)
+    // Called while the widget is composed, where an exception replaces the whole widget with an
+    // error box. A provider reports a song without a cover by throwing.
+    val encodedBytes = try {
+        AlbumArtUtils.openArtworkInputStream(appContext, uri)?.use { input ->
+            readBytesCapped(input, ArtworkTransportSanitizer.WIDGET_CONFIG.sourceBytesLimit)
+        }
+    } catch (e: Exception) {
+        Timber.tag("WidgetArtworkDecoder").w(e, "Could not read widget artwork %s", rawUri)
+        null
     } ?: return null
 
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }

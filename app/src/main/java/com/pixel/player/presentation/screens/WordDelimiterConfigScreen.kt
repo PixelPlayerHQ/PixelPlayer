@@ -68,6 +68,7 @@ import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.viewmodel.ArtistSettingsViewModel
 import androidx.compose.ui.text.style.TextOverflow
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.navigation.rememberBackAction
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -299,7 +300,7 @@ fun WordDelimiterConfigScreen(
             title = stringResource(R.string.word_delimiters_screen_title),
             collapseFraction = collapseFraction,
             headerHeight = currentTopBarHeightDp,
-            onBackClick = { navController.popBackStack() },
+            onBackClick = rememberBackAction(navController),
             actions = {
                 Box(
                     modifier = Modifier

@@ -224,6 +224,8 @@
     <string name="setup_battery_optimization_description">Alcuni dispositivi Android chiudono aggressivamente le app in background. Disabilita l\'ottimizzazione batteria per PixelPlayer per prevenire interruzioni di riproduzione impreviste.</string>
     <string name="setup_disable_battery_optimization">Disabilita ottimizzazione</string>
     <string name="setup_permission_granted">Permesso concesso</string>
+    <string name="setup_open_settings">Apri impostazioni</string>
+    <string name="setup_permission_blocked_description">Android non mostrerà più questa richiesta. Puoi concedere il permesso nelle impostazioni dell\'app.</string>
     <string name="setup_permission_media_title">Permesso media</string>
     <string name="setup_permission_notifications_description">Abilita le notifiche per controllare la tua musica dalla schermata di blocco e dal pannello notifiche.</string>
     <string name="setup_permission_notifications_title">Notifiche</string>
@@ -250,7 +252,6 @@
     <string name="tab_songs">BRANI</string>
     <string name="toast_added_to_queue">Aggiunto alla coda</string>
     <string name="toast_crash_log_copied">Log crash copiato negli appunti</string>
-    <string name="toast_grant_all_permissions">Concedi tutti i permessi richiesti.</string>
     <string name="toast_grant_permission_first">Concedi prima il permesso richiesto.</string>
     <string name="toast_grant_storage_first">Concedi prima i permessi di archiviazione</string>
     <string name="toast_playing_next">Verrà riprodotto dopo</string>

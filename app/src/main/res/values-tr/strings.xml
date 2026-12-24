@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">1 kez</string>
     <string name="sleep_timer_ui_set_custom_duration">Özel süre ayarla</string>
     <string name="sleep_timer_ui_title">Uyku zamanlayıcısı</string>
-    <string name="sync_complete">Senkronizasyon tamamlandı</string>
     <string name="sync_failed_toast">Kitaplık senkronizasyonu başarısız oldu. Yenilemek için aşağı çekip tekrar deneyin.</string>
-    <string name="sync_files_progress">%1$d / %2$d dosya</string>
     <string name="sync_in_progress">Kitaplık senkronize ediliyor…</string>
-    <string name="sync_pending">Bekleniyor…</string>
     <string name="sync_preparing_library">Kitaplığınız hazırlanıyor…</string>
     <string name="sync_processing">Dosyalar işleniyor…</string>
     <string name="sync_scanned_count">%2$d şarkıdan %1$d tanesi tarandı</string>
     <string name="sync_scanning">Müzik dosyaları taranıyor…</string>
-    <string name="syncing_library">Kitaplık senkronize ediliyor…</string>
     <string name="tile_last_playlist">Son Çalma Listesi</string>
     <string name="tile_last_playlist_unavailable">Açılacak çalma listesi yok</string>
     <string name="tile_shuffle_all">Tümünü Karıştır</string>

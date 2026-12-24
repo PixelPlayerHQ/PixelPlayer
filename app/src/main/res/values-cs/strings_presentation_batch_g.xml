@@ -214,7 +214,6 @@
     <string name="presentation_batch_g_list_cd_more_for_title">Další možnosti pro %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Obal alba: %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Přehrává se</string>
-    <string name="presentation_batch_g_sync_percent">%1$d %%</string>
     <string name="presentation_batch_g_stats_overview_title">Statistiky poslechu</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Celkový počet přehrání</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Průměr za den</string>

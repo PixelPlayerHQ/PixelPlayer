@@ -95,7 +95,6 @@
     <string name="restore_selected">Khôi phục mục đã chọn</string>
     <string name="customize_corner_radius">Tùy chỉnh góc bo</string>
     <string name="toast_grant_permission_first">Vui lòng cấp quyền trước</string>
-    <string name="toast_grant_all_permissions">Vui lòng cấp tất cả các quyền cần thiết</string>
     <string name="toast_grant_storage_first">Vui lòng cấp quyền bộ nhớ trước</string>
     <string name="cd_expand_menu">Mở rộng menu</string>
     <string name="cd_next_step">Bước tiếp theo</string>
@@ -110,6 +109,8 @@
     <string name="setup_permission_media_title">Quyền truy cập âm thanh</string>
     <string name="setup_permission_media_description">Cần thiết để quét và phát các tệp nhạc trên thiết bị của bạn.</string>
     <string name="setup_permission_granted">Đã cấp quyền</string>
+    <string name="setup_open_settings">Mở cài đặt</string>
+    <string name="setup_permission_blocked_description">Android sẽ không hiển thị lại yêu cầu này. Bạn có thể cấp quyền trong phần cài đặt của ứng dụng.</string>
     <string name="setup_grant_media_permission">Cấp quyền âm thanh</string>
     <string name="setup_permission_notifications_title">Quyền thông báo</string>
     <string name="setup_permission_notifications_description">Hiển thị trình điều khiển phát nhạc trên thanh thông báo và màn hình khóa.</string>

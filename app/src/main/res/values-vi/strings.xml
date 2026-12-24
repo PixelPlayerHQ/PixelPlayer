@@ -65,11 +65,7 @@
     <string name="reset_imported_lyrics">Đặt lại lời bài hát đã nhập</string>
     <string name="sync_scanning">Đang quét thư viện…</string>
     <string name="sync_processing">Đang xử lý các bài hát…</string>
-    <string name="sync_files_progress">%1$d trên %2$d tệp</string>
     <string name="sync_in_progress">Đang đồng bộ thư viện…</string>
-    <string name="sync_complete">Đồng bộ thư viện hoàn tất</string>
-    <string name="sync_pending">Đang chờ đồng bộ…</string>
-    <string name="syncing_library">Đang đồng bộ thư viện…</string>
     <string name="sync_preparing_library">Đang chuẩn bị thư viện…</string>
     <string name="sync_scanned_count">Đã quét %1$d trên %2$d bài hát</string>
     <string name="library_background_sync_lyrics">Đang quét lời bài hát…</string>

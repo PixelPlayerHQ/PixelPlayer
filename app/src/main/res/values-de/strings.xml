@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">1 Mal</string>
     <string name="sleep_timer_ui_set_custom_duration">Eigene Dauer festlegen</string>
     <string name="sleep_timer_ui_title">Sleep-Timer</string>
-    <string name="sync_complete">Sync abgeschlossen</string>
     <string name="sync_failed_toast">Bibliotheks-Sync fehlgeschlagen. Zum Aktualisieren nach unten ziehen und nochmal versuchen.</string>
-    <string name="sync_files_progress">%1$d von %2$d Dateien</string>
     <string name="sync_in_progress">Bibliothek wird synchronisiert…</string>
-    <string name="sync_pending">Warten…</string>
     <string name="sync_preparing_library">Bibliothek wird vorbereitet…</string>
     <string name="sync_processing">Dateien werden verarbeitet…</string>
     <string name="sync_scanned_count">%1$d von %2$d Songs gescannt</string>
     <string name="sync_scanning">Musikdateien werden gescannt…</string>
-    <string name="syncing_library">Bibliothek wird synchronisiert…</string>
     <string name="tile_last_playlist">Letzte Playlist</string>
     <string name="tile_last_playlist_unavailable">Keine Playlist verfügbar</string>
     <string name="tile_shuffle_all">Alle mischen</string>

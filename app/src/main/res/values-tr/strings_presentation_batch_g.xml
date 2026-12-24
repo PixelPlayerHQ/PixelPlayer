@@ -360,7 +360,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Dinleme sürenizin en iyi parçalarınıza nasıl dağıldığı.</string>
     <string name="presentation_batch_g_streaming_subtitle">Bulut hesaplarınızdaki müzikleri akış olarak dinleyin</string>
     <string name="presentation_batch_g_streaming_title">Bulut Akışı</string>
-    <string name="presentation_batch_g_sync_percent">%%%1$d</string>
     <string name="presentation_batch_g_topbar_build_debug">Hata Ayıklama</string>
     <string name="presentation_batch_g_topbar_build_stable">Kararlı</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Değişiklik Günlüğü</string>

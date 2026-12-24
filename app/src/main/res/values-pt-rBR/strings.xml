@@ -70,11 +70,7 @@
 
     <string name="sync_scanning">Verificando arquivos de música…</string>
     <string name="sync_processing">Processando arquivos…</string>
-    <string name="sync_files_progress">%1$d de %2$d arquivos</string>
     <string name="sync_in_progress">Sincronizando biblioteca…</string>
-    <string name="sync_complete">Sincronização concluída</string>
-    <string name="sync_pending">Aguardando…</string>
-    <string name="syncing_library">Sincronizando biblioteca…</string>
     <string name="sync_preparing_library">Preparando sua biblioteca…</string>
     <string name="sync_scanned_count">Verificadas %1$d de %2$d músicas</string>
     <string name="library_background_sync_lyrics">Procurando letras…</string>

@@ -81,6 +81,7 @@ import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafelyReplacing
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.ui.theme.SegmentedRowGap
 
@@ -135,7 +136,7 @@ fun PlaylistImportScreen(
                 },
                 navigationIcon = {
                     ExpressiveBackButton(
-                        onClick = { navController.popBackStack() },
+                        onClick = rememberBackAction(navController),
                         modifier = Modifier.padding(start = 8.dp),
                     )
                 },

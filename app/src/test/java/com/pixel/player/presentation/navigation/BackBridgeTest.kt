@@ -48,6 +48,18 @@ class BackBridgeTest {
     }
 
     @Test
+    fun `a gesture that outlives its popup is ignored`() {
+        val popup = Recorder().also { outer.addHandler(it) }
+        system.backStarted(event(0f))
+        outer.removeInput(system)
+
+        system.backProgressed(event(.5f))
+        system.backCompleted()
+
+        assertFalse("complete" in popup.seen)
+    }
+
+    @Test
     fun `a handler inside a destination comes before NavHost`() {
         val navHost = Recorder().also { bridge.navigationEventDispatcher.addHandler(it) }
         val screen = Recorder().also { outer.addHandler(it) }

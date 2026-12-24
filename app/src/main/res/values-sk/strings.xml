@@ -62,11 +62,7 @@
     <string name="reset_imported_lyrics">Odstrániť importovaný text</string>
     <string name="sync_scanning">Prehľadávajú sa hudobné súbory…</string>
     <string name="sync_processing">Súbory sa spracúvajú…</string>
-    <string name="sync_files_progress">Súbory: %1$d z %2$d</string>
     <string name="sync_in_progress">Knižnica sa synchronizuje…</string>
-    <string name="sync_complete">Synchronizácia je hotová</string>
-    <string name="sync_pending">Čaká sa…</string>
-    <string name="syncing_library">Knižnica sa synchronizuje…</string>
     <string name="sync_preparing_library">Pripravuje sa vaša knižnica…</string>
     <string name="sync_scanned_count">Skontrolované skladby: %1$d z %2$d</string>
     <string name="library_background_sync_lyrics">Vyhľadávajú sa texty skladieb…</string>

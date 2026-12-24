@@ -362,7 +362,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Cómo se distribuye tu tiempo de escucha entre tus pistas principales.</string>
     <string name="presentation_batch_g_streaming_subtitle">Transmite música desde tus cuentas en la nube</string>
     <string name="presentation_batch_g_streaming_title">Transmisión en la nube</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Depuración</string>
     <string name="presentation_batch_g_topbar_build_stable">Estable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Registro de cambios</string>

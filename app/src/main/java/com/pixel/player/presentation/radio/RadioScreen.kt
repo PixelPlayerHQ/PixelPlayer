@@ -61,6 +61,7 @@ import com.pixel.player.data.radio.RadioTag
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
+import com.pixel.player.presentation.navigation.rememberBackAction
 import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
@@ -132,7 +133,7 @@ fun RadioScreen(
 
     CollapsibleTopBarScreen(
         title = stringResource(R.string.radio_title),
-        onBackClick = { navController.popBackStack() },
+        onBackClick = rememberBackAction(navController),
         lazyListState = lazyListState,
     ) { topBarHeight ->
         LazyColumn(

@@ -362,7 +362,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Come il tuo tempo di ascolto è distribuito tra i tuoi brani più ascoltati.</string>
     <string name="presentation_batch_g_streaming_subtitle">Riproduci in streaming la musica dai tuoi account cloud</string>
     <string name="presentation_batch_g_streaming_title">Streaming cloud</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabile</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>

@@ -222,6 +222,8 @@
     <string name="setup_battery_optimization_description">Manche Geräte beenden Apps im Hintergrund aggressiv. Akku-Optimierung für PixelPlayer deaktivieren, damit die Wiedergabe nicht unterbrochen wird.</string>
     <string name="setup_disable_battery_optimization">Optimierung deaktivieren</string>
     <string name="setup_permission_granted">Berechtigung erteilt</string>
+    <string name="setup_open_settings">Einstellungen öffnen</string>
+    <string name="setup_permission_blocked_description">Android zeigt diese Anfrage nicht noch einmal an. Du kannst die Berechtigung in den App-Einstellungen erteilen.</string>
     <string name="setup_permission_media_title">Medienberechtigung</string>
     <string name="setup_permission_notifications_description">Musik vom Sperrbildschirm und der Benachrichtigungsleiste steuern.</string>
     <string name="setup_permission_notifications_title">Benachrichtigungen</string>
@@ -248,7 +250,6 @@
     <string name="tab_songs">SONGS</string>
     <string name="toast_added_to_queue">Zur Queue hinzugefügt</string>
     <string name="toast_crash_log_copied">Absturzprotokoll in die Zwischenablage kopiert</string>
-    <string name="toast_grant_all_permissions">Bitte alle erforderlichen Berechtigungen erteilen.</string>
     <string name="toast_grant_permission_first">Bitte zuerst die erforderliche Berechtigung erteilen.</string>
     <string name="toast_grant_storage_first">Zuerst Speicherberechtigung erteilen</string>
     <string name="toast_playing_next">Wird als nächstes gespielt</string>

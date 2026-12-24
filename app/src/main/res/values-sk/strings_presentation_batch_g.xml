@@ -218,7 +218,6 @@
     <string name="presentation_batch_g_list_cd_more_for_title">Ďalšie možnosti pre %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Obal albumu %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Prehráva sa</string>
-    <string name="presentation_batch_g_sync_percent">%1$d %%</string>
     <string name="presentation_batch_g_stats_overview_title">Štatistiky počúvania</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Celkový počet prehratí</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Denný priemer</string>

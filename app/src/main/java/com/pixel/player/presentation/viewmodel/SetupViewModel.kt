@@ -23,6 +23,7 @@ import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.worker.SyncManager
+import com.pixel.player.utils.hasAudioReadPermission
 import com.pixel.player.utils.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -61,13 +62,6 @@ data class SetupUiState(
 ) {
     val isBackupInProgress: Boolean
         get() = isInspectingBackup || isRestoringBackup
-
-    val allPermissionsGranted: Boolean
-        get() {
-            val mediaOk = mediaPermissionGranted
-            val notificationsOk = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notificationsPermissionGranted else true
-            return mediaOk && notificationsOk
-        }
 }
 
 sealed interface SetupEvent {
@@ -176,12 +170,6 @@ class SetupViewModel @Inject constructor(
     )
 
     fun checkPermissions(context: Context) {
-        val mediaPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_AUDIO) == PackageManager.PERMISSION_GRANTED
-        } else {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
-        }
-
         val notificationsPermissionGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
         } else {
@@ -197,7 +185,7 @@ class SetupViewModel @Inject constructor(
 
         _uiState.update {
             it.copy(
-                mediaPermissionGranted = mediaPermissionGranted,
+                mediaPermissionGranted = hasAudioReadPermission(context),
                 notificationsPermissionGranted = notificationsPermissionGranted,
                 alarmsPermissionGranted = alarmsPermissionGranted
             )

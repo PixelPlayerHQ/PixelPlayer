@@ -84,7 +84,6 @@
     <string name="restore_selected">Obnovit vybrané</string>
     <string name="customize_corner_radius">Upravit zaoblení rohů</string>
     <string name="toast_grant_permission_first">Nejprve udělte požadované oprávnění.</string>
-    <string name="toast_grant_all_permissions">Udělte všechna požadovaná oprávnění.</string>
     <string name="toast_grant_storage_first">Nejprve povolte přístup k úložišti</string>
     <string name="cd_expand_menu">Rozbalit nabídku</string>
     <string name="cd_next_step">Další</string>
@@ -99,6 +98,8 @@
     <string name="setup_permission_media_title">Přístup k médiím</string>
     <string name="setup_permission_media_description">PixelPlayer potřebuje přístup ke zvukovým souborům, aby mohl sestavit hudební knihovnu.</string>
     <string name="setup_permission_granted">Oprávnění uděleno</string>
+    <string name="setup_open_settings">Otevřít nastavení</string>
+    <string name="setup_permission_blocked_description">Android už tuto žádost znovu nezobrazí. Oprávnění můžete povolit v nastavení aplikace.</string>
     <string name="setup_grant_media_permission">Povolit přístup k médiím</string>
     <string name="setup_permission_notifications_title">Oznámení</string>
     <string name="setup_permission_notifications_description">Povolte oznámení, abyste mohli ovládat hudbu ze zamčené obrazovky a z panelu oznámení.</string>

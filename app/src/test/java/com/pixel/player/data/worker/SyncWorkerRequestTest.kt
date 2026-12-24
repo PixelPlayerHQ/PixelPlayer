@@ -81,6 +81,18 @@ class SyncWorkerRequestTest {
     }
 
     @Test
+    fun `scans the user waits for also run when storage is low`() {
+        listOf(
+            SyncWorker.fullSyncWork(),
+            SyncWorker.rebuildDatabaseWork(),
+            SyncWorker.incrementalSyncWork()
+        ).forEach { request ->
+            assertFalse(request.workSpec.constraints.requiresStorageNotLow())
+        }
+        assertTrue(SyncWorker.periodicMaintenanceWork().workSpec.constraints.requiresStorageNotLow())
+    }
+
+    @Test
     fun `full sync and rebuild requests run maintenance`() {
         val fullRequest = SyncWorker.fullSyncWork()
         val rebuildRequest = SyncWorker.rebuildDatabaseWork()

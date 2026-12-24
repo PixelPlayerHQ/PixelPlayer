@@ -15,13 +15,15 @@ class ReleaseTree : Timber.Tree() {
     }
     
     override fun log(priority: Int, tag: String?, message: String, t: Throwable?) {
-        if (priority < Log.WARN) return
-        
+        val logTag = tag ?: DEFAULT_TAG
         when (priority) {
-            Log.WARN -> Log.w(tag, message, t)
-            Log.ERROR -> Log.e(tag, message, t)
-            Log.ASSERT -> Log.wtf(tag, message, t)
+            Log.WARN -> Log.w(logTag, message, t)
+            Log.ERROR -> Log.e(logTag, message, t)
+            Log.ASSERT -> Log.wtf(logTag, message, t)
         }
-        
+    }
+
+    private companion object {
+        const val DEFAULT_TAG = "PixelPlayer"
     }
 }

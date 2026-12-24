@@ -1,7 +1,12 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixel.player.data.preferences.AppThemeMode
+import com.pixel.player.data.preferences.InterfaceAppearance
+import com.pixel.player.data.preferences.ThemePreferencesRepository
+import com.pixel.player.data.preferences.ThemePreset
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.worker.SyncManager
@@ -11,17 +16,45 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+/** The settings that decide how the whole app looks. */
+@Immutable
+data class AppTheme(
+    val mode: String = AppThemeMode.FOLLOW_SYSTEM,
+    val preset: String = ThemePreset.DEFAULT,
+    val interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
+    val nowPlayingThemeEnabled: Boolean = false
+)
+
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val syncManager: SyncManager,
     musicRepository: MusicRepository,
-    userPreferencesRepository: UserPreferencesRepository
+    userPreferencesRepository: UserPreferencesRepository,
+    themePreferencesRepository: ThemePreferencesRepository
 ) : ViewModel() {
+
+    /**
+     * Null until the settings have been read. Kept here so that an activity recreated for a new
+     * language or font size starts with the right theme.
+     */
+    val appTheme: StateFlow<AppTheme?> = combine(
+        themePreferencesRepository.appThemeModeFlow,
+        themePreferencesRepository.themePresetFlow,
+        themePreferencesRepository.interfaceAppearanceFlow,
+        themePreferencesRepository.globalNowPlayingThemeEnabledFlow
+    ) { mode, preset, interfaceAppearance, nowPlayingThemeEnabled ->
+        AppTheme(mode, preset, interfaceAppearance, nowPlayingThemeEnabled)
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.Eagerly,
+        initialValue = null
+    )
 
     val isSetupComplete: StateFlow<Boolean?> = userPreferencesRepository.initialSetupDoneFlow
         .map { it as Boolean? }

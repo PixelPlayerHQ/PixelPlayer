@@ -357,7 +357,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">감상 시간이 상위 트랙들에 어떻게 분포되어 있는지 보여줍니다.</string>
     <string name="presentation_batch_g_streaming_subtitle">클라우드 계정에서 음악 스트리밍</string>
     <string name="presentation_batch_g_streaming_title">클라우드 스트리밍</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">디버그</string>
     <string name="presentation_batch_g_topbar_build_stable">정식</string>
     <string name="presentation_batch_g_topbar_cd_changelog">변경 로그</string>

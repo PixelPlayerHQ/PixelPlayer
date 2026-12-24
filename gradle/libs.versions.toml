@@ -28,8 +28,8 @@ material = "1.14.0"
 media = "1.8.0"
 media3Session = "1.10.1"
 navigationCompose = "2.10.2"
-# The version Navigation brings in at runtime; the code uses its API directly.
-navigationEvent = "1.1.2"
+# Newer than the one Navigation brings in: 1.1.x crashes when a popup closes during a back gesture.
+navigationEvent = "1.2.0"
 reorderables = "3.1.0"
 paging = "3.5.3"
 roomCompiler = "2.8.5"

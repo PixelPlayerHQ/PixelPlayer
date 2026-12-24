@@ -100,7 +100,6 @@
     <string name="restore_selected">Restaurar selecionadas</string>
     <string name="customize_corner_radius">Personalizar raio dos cantos</string>
     <string name="toast_grant_permission_first">Conceda a permissão necessária primeiro.</string>
-    <string name="toast_grant_all_permissions">Conceda todas as permissões necessárias.</string>
     <string name="toast_grant_storage_first">Conceda as permissões de armazenamento primeiro</string>
     <string name="cd_expand_menu">Expandir menu</string>
     <string name="cd_next_step">Próximo</string>
@@ -115,6 +114,8 @@
     <string name="setup_permission_media_title">Permissão de mídia</string>
     <string name="setup_permission_media_description">O PixelPlayer precisa de acesso aos seus arquivos de áudio para montar sua biblioteca de músicas.</string>
     <string name="setup_permission_granted">Permissão concedida</string>
+    <string name="setup_open_settings">Abrir configurações</string>
+    <string name="setup_permission_blocked_description">O Android não mostrará esta solicitação novamente. Você pode conceder a permissão nas configurações do app.</string>
     <string name="setup_grant_media_permission">Conceder permissão de mídia</string>
     <string name="setup_permission_notifications_title">Notificações</string>
     <string name="setup_permission_notifications_description">Ative as notificações para controlar sua música na tela de bloqueio e no painel de notificações.</string>

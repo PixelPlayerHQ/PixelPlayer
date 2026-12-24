@@ -4,6 +4,7 @@ package com.pixel.player.presentation.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.*
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -122,11 +123,8 @@ fun QuickFillContent(
             AnimatedContent(
                 targetState = step,
                 transitionSpec = {
-                    if (targetState > initialState) {
-                        slideInHorizontally { it } + fadeIn() togetherWith slideOutHorizontally { -it } + fadeOut()
-                    } else {
-                        slideInHorizontally { -it } + fadeIn() togetherWith slideOutHorizontally { it } + fadeOut()
-                    }
+                    val towards = if (targetState > initialState) SlideDirection.Start else SlideDirection.End
+                    slideIntoContainer(towards) + fadeIn() togetherWith slideOutOfContainer(towards) + fadeOut()
                 },
                 modifier = Modifier.weight(1f)
             ) { s ->

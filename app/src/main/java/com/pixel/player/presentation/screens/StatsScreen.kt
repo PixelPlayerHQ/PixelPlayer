@@ -155,6 +155,7 @@ import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.SmartImageCompactListTargetSize
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.recap.RecapStatsCard
 import com.pixel.player.presentation.stats.displayNameRes
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -413,7 +414,7 @@ fun StatsScreen(
                         title = stringResource(R.string.presentation_batch_g_stats_title),
                         collapseFraction = collapseFraction,
                         headerHeight = currentTopBarHeightDp,
-                        onBackClick = { navController.popBackStack() },
+                        onBackClick = rememberBackAction(navController),
                         containerColor = Color.Transparent,
                         actions = {
                             StatsShareCardButton(

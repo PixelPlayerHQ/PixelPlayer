@@ -15,6 +15,7 @@ import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.utils.mediaStoreGenerationsChanged
 import com.pixel.player.utils.readExternalMediaStoreGenerations
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -28,6 +29,8 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import com.pixel.player.data.observer.MediaStoreObserver
 import javax.inject.Inject
@@ -36,7 +39,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import timber.log.Timber
 import java.util.UUID
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.ExecutionException
 
 /**
  * Data class representing the progress of the sync operation.
@@ -74,7 +77,19 @@ class SyncManager @Inject constructor(
     private val localLibraryChangeTracker: LocalLibraryChangeTracker
 ) {
     private val workManager: WorkManager by lazy { WorkManager.getInstance(context) }
+
+    /**
+     * Completed by [start]. Home and MainActivity observe the sync from their first composition on;
+     * waiting for this keeps WorkManager and its database out of the way of the first frame.
+     */
+    private val started = CompletableDeferred<Unit>()
     private val sharingScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * Held from reading which sync work is pending until the request that depends on it is stored.
+     * A refresh could otherwise replace a scan of the whole library requested in between.
+     */
+    private val schedulingMutex = Mutex()
     private var mediaStoreAutoSyncJob: Job? = null
     private val autoSyncLock = Any()
     // Delayed follow-up once the consecutive follow-up cap is hit; see scheduleBackoffFollowUpSync.
@@ -90,6 +105,7 @@ class SyncManager @Inject constructor(
     private var currentSyncWorkId: UUID? = null
 
     private fun uniqueSyncWorkInfosFlow(): Flow<List<WorkInfo>> = flow {
+        started.await()
         val upstream = withContext(Dispatchers.IO) {
             workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME)
         }
@@ -131,16 +147,26 @@ class SyncManager @Inject constructor(
                 replay = 0
             )
 
-    private val started = AtomicBoolean(false)
+    /** Whether the last library sync finished and succeeded, instead of failing or being put off. */
+    suspend fun hasLastSyncSucceeded(): Boolean {
+        // The unique work only ever holds the last sync; enqueueing one drops the finished ones.
+        val syncs = currentSyncWork()
+        return syncs.isNotEmpty() && syncs.all { it.state == WorkInfo.State.SUCCEEDED }
+    }
+
+    /** Read behind WorkManager's own startup, which first resets work that died with the process. */
+    private suspend fun currentSyncWork(): List<WorkInfo> = withContext(Dispatchers.IO) {
+        workManager.getWorkInfosForUniqueWork(SyncWorker.WORK_NAME).get()
+    }
 
     /**
      * Starts background observation (storage-change auto-sync, app-foreground catch-up)
-     * and schedules periodic maintenance. Called once from PixelPlayerApplication.onCreate
-     * so the launch site is explicit and greppable instead of hidden in DI construction.
+     * and schedules periodic maintenance. PixelPlayerApplication calls it after the first frame,
+     * or 1.5 s after a start without an activity.
      * Idempotent — extra calls are no-ops.
      */
     fun start() {
-        if (!started.compareAndSet(false, true)) return
+        if (!started.complete(Unit)) return
         observeStorageChanges()
         observeSyncCompletion()
         observeAppForeground()
@@ -253,6 +279,7 @@ class SyncManager @Inject constructor(
 
     fun sync() {
         sharingScope.launch {
+            started.await()
             val now = System.currentTimeMillis()
             val lastSyncTimestamp = userPreferencesRepository.getLastSyncTimestamp()
             val shouldRunSync =
@@ -264,17 +291,21 @@ class SyncManager @Inject constructor(
                 return@launch
             }
 
-            Timber.tag(TAG).i("Startup sync requested - Scheduling Incremental Sync")
-            enqueueSyncWork(
-                request = SyncWorker.incrementalSyncWork(),
-                policy = ExistingWorkPolicy.KEEP,
-                notifyObserver = false
-            )
+            val isFirstScan = lastSyncTimestamp <= 0L
+            schedulingMutex.withLock {
+                if (isFirstScan) cancelFirstScanBlockers()
+
+                Timber.tag(TAG).i("Startup sync requested - Scheduling Incremental Sync")
+                enqueueSyncWork(
+                    request = SyncWorker.incrementalSyncWork(bypassPlaybackDeferral = isFirstScan),
+                    policy = ExistingWorkPolicy.KEEP,
+                    notifyObserver = false
+                )
+            }
         }
     }
 
     private suspend fun cancelFirstScanBlockers() {
-        // Cancelled by id for the same reason as in enqueueBypassLocalSync.
         firstScanBlockerIds(currentSyncWork()).forEach { workManager.cancelWorkById(it) }
     }
 
@@ -285,12 +316,15 @@ class SyncManager @Inject constructor(
      */
     fun syncAfterSetup() {
         sharingScope.launch {
-            if (userPreferencesRepository.getLastSyncTimestamp() <= 0L) cancelFirstScanBlockers()
-            Timber.tag(TAG).i("Setup finished - Scheduling incremental worker")
-            enqueueSyncWork(
-                request = SyncWorker.incrementalSyncWork(bypassPlaybackDeferral = true, userRequested = true),
-                policy = ExistingWorkPolicy.APPEND_OR_REPLACE
-            )
+            val isFirstScan = userPreferencesRepository.getLastSyncTimestamp() <= 0L
+            schedulingMutex.withLock {
+                if (isFirstScan) cancelFirstScanBlockers()
+                Timber.tag(TAG).i("Setup finished - Scheduling incremental worker")
+                enqueueSyncWork(
+                    request = SyncWorker.incrementalSyncWork(bypassPlaybackDeferral = true, userRequested = true),
+                    policy = ExistingWorkPolicy.APPEND_OR_REPLACE
+                )
+            }
         }
     }
 
@@ -304,19 +338,21 @@ class SyncManager @Inject constructor(
      */
     fun incrementalSync() {
         sharingScope.launch {
-            val work = currentSyncWork()
-            val firstScanRunning = userPreferencesRepository.getLastSyncTimestamp() <= 0L &&
-                work.any { it.state == WorkInfo.State.RUNNING }
-            if (firstScanRunning || isWholeLibraryScanPending(work)) {
-                Timber.tag(TAG).i("Incremental sync requested - a scan of the whole library is under way")
-                return@launch
+            schedulingMutex.withLock {
+                val work = currentSyncWork()
+                val firstScanRunning = userPreferencesRepository.getLastSyncTimestamp() <= 0L &&
+                    work.any { it.state == WorkInfo.State.RUNNING }
+                if (firstScanRunning || isWholeLibraryScanPending(work)) {
+                    Timber.tag(TAG).i("Incremental sync requested - a scan of the whole library is under way")
+                    return@launch
+                }
+                Timber.tag(TAG).i("Incremental sync requested - Scheduling incremental worker")
+                enqueueSyncWork(
+                    // Explicit user request (pull-to-refresh): run now even during playback.
+                    request = userRefreshRequest(),
+                    policy = ExistingWorkPolicy.REPLACE
+                )
             }
-            Timber.tag(TAG).i("Incremental sync requested - Scheduling incremental worker")
-            enqueueSyncWork(
-                // Explicit user request (pull-to-refresh): run now even during playback.
-                request = userRefreshRequest(),
-                policy = ExistingWorkPolicy.REPLACE
-            )
         }
     }
 
@@ -332,10 +368,13 @@ class SyncManager @Inject constructor(
      */
     fun fullSync(deepScan: Boolean = true) {
         Timber.tag(TAG).i("Full sync requested - Scheduling full sync worker")
-        enqueueSyncWork(
-            request = SyncWorker.fullSyncWork(deepScan = deepScan),
-            policy = ExistingWorkPolicy.REPLACE
-        )
+        scheduleWholeLibraryScan(SyncWorker.fullSyncWork(deepScan = deepScan))
+    }
+
+    private fun scheduleWholeLibraryScan(request: OneTimeWorkRequest) {
+        sharingScope.launch {
+            schedulingMutex.withLock { enqueueSyncWork(request, ExistingWorkPolicy.REPLACE) }
+        }
     }
 
     /**
@@ -345,33 +384,32 @@ class SyncManager @Inject constructor(
      */
     fun rebuildDatabase() {
         Timber.tag(TAG).i("Rebuild database requested - Scheduling rebuild worker")
-        enqueueSyncWork(
-            request = SyncWorker.rebuildDatabaseWork(),
-            policy = ExistingWorkPolicy.REPLACE
-        )
+        scheduleWholeLibraryScan(SyncWorker.rebuildDatabaseWork())
     }
 
     /**
      * Schedules a fresh local incremental sync, replacing pending foreground sync work, but behind
      * a scan of the whole library, which would otherwise be lost.
-     * The worker detects directory-rule version changes, so this still becomes a full local pass
-     * when the caller just changed the selected folders.
+     * Every sync applies the folder rules, so this is enough after a change of the selected folders:
+     * only the songs that came back have to be read.
      */
     fun forceRefresh() {
         sharingScope.launch {
-            val work = currentSyncWork()
-            // One that already waits behind the scan reads the settings only once it starts.
-            if (work.any { it.state == WorkInfo.State.BLOCKED }) return@launch
-            Timber.tag(TAG).i("Manual local refresh requested - Scheduling incremental worker")
-            enqueueSyncWork(
-                // Explicit user request (refresh button, folder changes): run now even during playback.
-                request = userRefreshRequest(),
-                policy = if (isWholeLibraryScanPending(work)) {
-                    ExistingWorkPolicy.APPEND_OR_REPLACE
-                } else {
-                    ExistingWorkPolicy.REPLACE
-                }
-            )
+            schedulingMutex.withLock {
+                val work = currentSyncWork()
+                // One that already waits behind the scan reads the settings only once it starts.
+                if (work.any { it.state == WorkInfo.State.BLOCKED }) return@launch
+                Timber.tag(TAG).i("Manual local refresh requested - Scheduling incremental worker")
+                enqueueSyncWork(
+                    // Explicit user request (refresh button, folder changes): run now even during playback.
+                    request = userRefreshRequest(),
+                    policy = if (isWholeLibraryScanPending(work)) {
+                        ExistingWorkPolicy.APPEND_OR_REPLACE
+                    } else {
+                        ExistingWorkPolicy.REPLACE
+                    }
+                )
+            }
         }
     }
 
@@ -570,17 +608,14 @@ class SyncManager @Inject constructor(
      * into sync work that is already pending, except for a sync that is only waiting out its
      * playback deferral (see [playbackDeferredSyncWorkIds]): KEEP would leave the scan stuck
      * behind it for up to about 15 minutes, so that work is cancelled first. Its maintenance pass,
-     * if it had one, is left to the daily periodic maintenance. Cancelling by id rather than
-     * enqueueing with REPLACE never cancels sync work another caller enqueued in the meantime.
+     * if it had one, is left to the daily periodic maintenance.
      */
-    private suspend fun enqueueBypassLocalSync() {
+    private suspend fun enqueueBypassLocalSync() = schedulingMutex.withLock {
         val request = SyncWorker.incrementalSyncWork(
             runMaintenance = false,
             bypassPlaybackDeferral = true
         )
-        val deferredWorkIds = playbackDeferredSyncWorkIds(
-            workManager.getWorkInfosForUniqueWorkFlow(SyncWorker.WORK_NAME).first()
-        )
+        val deferredWorkIds = playbackDeferredSyncWorkIds(currentSyncWork())
         if (deferredWorkIds.isNotEmpty()) {
             Timber.tag(TAG).i("Replacing a sync that is waiting for playback to stop")
             deferredWorkIds.forEach { workManager.cancelWorkById(it) }
@@ -592,17 +627,20 @@ class SyncManager @Inject constructor(
         )
     }
 
-    private fun enqueueSyncWork(
+    /** Returns once WorkManager has stored [request]. Called with [schedulingMutex] held. */
+    private suspend fun enqueueSyncWork(
         request: OneTimeWorkRequest,
         policy: ExistingWorkPolicy,
         notifyObserver: Boolean = true
     ) {
         currentSyncWorkId = request.id
-        workManager.enqueueUniqueWork(
-            SyncWorker.WORK_NAME,
-            policy,
-            request
-        )
+        withContext(Dispatchers.IO) {
+            try {
+                workManager.enqueueUniqueWork(SyncWorker.WORK_NAME, policy, request).result.get()
+            } catch (e: ExecutionException) {
+                Timber.tag(TAG).e(e, "Could not schedule a library sync")
+            }
+        }
         if (notifyObserver) {
             mediaStoreObserver.forceRescan()
         }

@@ -1,7 +1,9 @@
 package com.pixel.player.data.worker
 
+import androidx.work.Constraints
 import androidx.work.WorkInfo
 import androidx.work.WorkRequest
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -180,6 +182,34 @@ class SyncSchedulingPolicyTest {
     }
 
     @Test
+    fun `a first scan waits neither for its retry backoff nor for free storage`() {
+        val interrupted = workInfo(SyncWorker.fullSyncWork(), WorkInfo.State.ENQUEUED, runAttemptCount = 1)
+        // As older versions queued it.
+        val waitingForStorage = WorkInfo(
+            id = UUID.randomUUID(),
+            state = WorkInfo.State.ENQUEUED,
+            tags = emptySet(),
+            constraints = Constraints.Builder().setRequiresStorageNotLow(true).build()
+        )
+
+        for (blocker in listOf(interrupted, waitingForStorage)) {
+            assertEquals(listOf(blocker.id), firstScanBlockerIds(listOf(blocker)))
+        }
+    }
+
+    @Test
+    fun `a first scan that is running or about to start is left alone`() {
+        val running = workInfo(SyncWorker.fullSyncWork(), WorkInfo.State.RUNNING, runAttemptCount = 1)
+        val queued = workInfo(SyncWorker.fullSyncWork(), WorkInfo.State.ENQUEUED, runAttemptCount = 0)
+        val retried = workInfo(SyncWorker.incrementalSyncWork(), WorkInfo.State.ENQUEUED, runAttemptCount = 1)
+
+        assertTrue(firstScanBlockerIds(listOf(running)).isEmpty())
+        assertTrue(firstScanBlockerIds(listOf(queued)).isEmpty())
+        assertTrue(firstScanBlockerIds(listOf(running, retried)).isEmpty())
+        assertTrue(firstScanBlockerIds(emptyList()).isEmpty())
+    }
+
+    @Test
     fun `background incremental sync defers during playback until the deferral budget runs out`() {
         (0 until SyncWorker.MAX_PLAYBACK_DEFERRALS).forEach { attempt ->
             assertTrue(
@@ -290,6 +320,7 @@ class SyncSchedulingPolicyTest {
         id = request.id,
         state = state,
         tags = request.tags,
-        runAttemptCount = runAttemptCount
+        runAttemptCount = runAttemptCount,
+        constraints = request.workSpec.constraints
     )
 }

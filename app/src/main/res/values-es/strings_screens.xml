@@ -224,6 +224,8 @@
     <string name="setup_battery_optimization_description">Algunos dispositivos Android cierran apps en segundo plano de forma agresiva. Desactiva la optimización de batería para PixelPlayer y evita cortes inesperados.</string>
     <string name="setup_disable_battery_optimization">Desactivar optimización</string>
     <string name="setup_permission_granted">Permiso concedido</string>
+    <string name="setup_open_settings">Abrir ajustes</string>
+    <string name="setup_permission_blocked_description">Android no volverá a mostrar esta solicitud. Puedes conceder el permiso en los ajustes de la aplicación.</string>
     <string name="setup_permission_media_title">Permiso de medios</string>
     <string name="setup_permission_notifications_description">Activa las notificaciones para controlar la música desde la pantalla de bloqueo y el panel de notificaciones.</string>
     <string name="setup_permission_notifications_title">Notificaciones</string>
@@ -250,7 +252,6 @@
     <string name="tab_songs">CANCIONES</string>
     <string name="toast_added_to_queue">Añadida a la cola</string>
     <string name="toast_crash_log_copied">Registro copiado al portapapeles</string>
-    <string name="toast_grant_all_permissions">Concede todos los permisos necesarios.</string>
     <string name="toast_grant_permission_first">Concede primero el permiso necesario.</string>
     <string name="toast_grant_storage_first">Concede primero los permisos de almacenamiento</string>
     <string name="toast_playing_next">Se reproducirá a continuación</string>

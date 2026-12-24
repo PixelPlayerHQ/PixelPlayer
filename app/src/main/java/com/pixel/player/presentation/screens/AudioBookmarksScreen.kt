@@ -156,6 +156,7 @@ import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.viewmodel.AudioBookmarksViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.ui.theme.GenreThemeUtils
@@ -354,11 +355,7 @@ fun AudioBookmarksScreen(
                     query = query,
                     onQueryChange = { query = it },
                     surfaceFraction = topBarSurfaceFraction,
-                    onNavigationClick = {
-                        if (!navController.popBackStack()) {
-                            onOpenSidebar()
-                        }
-                    },
+                    onNavigationClick = rememberBackAction(navController, onRoot = onOpenSidebar),
                     onClearQuery = { query = "" },
                     modifier = Modifier
                         .align(Alignment.TopCenter)
@@ -582,7 +579,7 @@ fun AudioBookmarkFolderScreen(
                     collapseFraction = topBarState.collapseFraction,
                     headerHeight = topBarState.headerHeight,
                     headerImageRequestSize = headerImageRequestSize,
-                    onBackClick = { navController.popBackStack() }
+                    onBackClick = rememberBackAction(navController)
                 )
 
                 if (isSelecting) {

@@ -99,7 +99,6 @@
     <string name="restore_selected">恢复选中项</string>
     <string name="customize_corner_radius">自定义圆角大小</string>
     <string name="toast_grant_permission_first">请先授予所需权限。</string>
-    <string name="toast_grant_all_permissions">请授予全部必要权限。</string>
     <string name="toast_grant_storage_first">请先授予存储权限</string>
 
     <string name="cd_expand_menu">展开菜单</string>
@@ -116,6 +115,8 @@
     <string name="setup_permission_media_title">媒体权限</string>
     <string name="setup_permission_media_description">PixelPlayer 需要访问音频文件来构建音乐库。</string>
     <string name="setup_permission_granted">权限已授予</string>
+    <string name="setup_open_settings">打开设置</string>
+    <string name="setup_permission_blocked_description">Android 不会再次显示此请求。您可以在应用设置中授予该权限。</string>
     <string name="setup_grant_media_permission">授予媒体权限</string>
     <string name="setup_permission_notifications_title">通知权限</string>
     <string name="setup_permission_notifications_description">开启通知，可在锁屏与通知栏控制播放。</string>

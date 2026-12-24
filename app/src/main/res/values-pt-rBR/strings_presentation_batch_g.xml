@@ -228,7 +228,6 @@
     <string name="presentation_batch_g_list_cd_more_for_title">Mais opções para %1$s</string>
     <string name="presentation_batch_g_list_cd_album_art_for">Capa do álbum de %1$s</string>
     <string name="presentation_batch_g_list_cd_playing">Reproduzindo</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_stats_overview_title">Estatísticas de audição</string>
     <string name="presentation_batch_g_stats_overview_total_plays">Total de reproduções</string>
     <string name="presentation_batch_g_stats_overview_avg_per_day">Média por dia</string>

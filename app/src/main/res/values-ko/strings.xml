@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">1회</string>
     <string name="sleep_timer_ui_set_custom_duration">사용자 지정 기간 설정</string>
     <string name="sleep_timer_ui_title">취침 타이머</string>
-    <string name="sync_complete">동기화 완료</string>
     <string name="sync_failed_toast">라이브러리 동기화에 실패했습니다. 아래로 당겨 새로고침한 후 다시 시도해 주세요.</string>
-    <string name="sync_files_progress">파일 %2$d개 중 %1$d개</string>
     <string name="sync_in_progress">라이브러리 동기화 중…</string>
-    <string name="sync_pending">대기 중…</string>
     <string name="sync_preparing_library">라이브러리 준비 중…</string>
     <string name="sync_processing">파일 처리 중…</string>
     <string name="sync_scanned_count">곡 %2$d개 중 %1$d개 스캔됨</string>
     <string name="sync_scanning">음악 파일 스캔 중…</string>
-    <string name="syncing_library">라이브러리 동기화 중…</string>
     <string name="tile_last_playlist">마지막 플레이리스트</string>
     <string name="tile_last_playlist_unavailable">열 수 있는 플레이리스트가 없습니다</string>
     <string name="tile_shuffle_all">모두 셔플</string>

@@ -222,6 +222,8 @@
     <string name="setup_battery_optimization_description">Beberapa perangkat Android secara agresif mematikan aplikasi latar belakang. Nonaktifkan optimalisasi baterai untuk PixelPlayer untuk mencegah gangguan pemutaran yang tidak terduga.</string>
     <string name="setup_disable_battery_optimization">Nonaktifkan Optimalisasi</string>
     <string name="setup_permission_granted">Izin Diberikan</string>
+    <string name="setup_open_settings">Buka setelan</string>
+    <string name="setup_permission_blocked_description">Android tidak akan menampilkan permintaan ini lagi. Anda dapat mengizinkannya di setelan aplikasi.</string>
     <string name="setup_permission_media_title">Izin Media</string>
     <string name="setup_permission_notifications_description">Aktifkan notifikasi untuk mengontrol musik Anda dari layar kunci dan panel notifikasi.</string>
     <string name="setup_permission_notifications_title">Notifikasi</string>
@@ -248,7 +250,6 @@
     <string name="tab_songs">LAGU</string>
     <string name="toast_added_to_queue">Ditambahkan ke antrean</string>
     <string name="toast_crash_log_copied">Log crash disalin ke papan klip</string>
-    <string name="toast_grant_all_permissions">Mohon berikan semua izin yang diperlukan.</string>
     <string name="toast_grant_permission_first">Mohon berikan izin yang diperlukan terlebih dahulu.</string>
     <string name="toast_grant_storage_first">Berikan izin penyimpanan terlebih dahulu</string>
     <string name="toast_playing_next">Diputar berikutnya</string>

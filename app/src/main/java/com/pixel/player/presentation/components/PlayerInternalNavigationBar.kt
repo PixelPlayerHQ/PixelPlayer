@@ -4,6 +4,7 @@ import com.pixel.player.presentation.navigation.navigateToTopLevelSafely
 
 import android.os.SystemClock
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.pixel.player.BottomNavItem
@@ -60,6 +62,14 @@ internal fun calculatePlayerSheetCollapsedTargetY(
 
     return (safeContainerHeightPx - safeCollapsedContentHeightPx - safeBottomMarginPx - safeBottomSpacerPx)
         .coerceIn(0f, maxTargetY)
+}
+
+/** Bottom padding that is read while measuring, so animating [bottom] does not recompose. */
+internal class BottomPaddingValues(private val bottom: () -> Dp) : PaddingValues {
+    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+    override fun calculateTopPadding(): Dp = 0.dp
+    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
+    override fun calculateBottomPadding(): Dp = bottom()
 }
 
 internal fun resolveNavBarContentHeight(compactMode: Boolean): Dp =
@@ -102,13 +112,17 @@ private fun PlayerInternalNavigationItemsRow(
     modifier: Modifier = Modifier,
     navBarStyle: String,
     compactMode: Boolean,
-    bottomBarPadding: Dp,
+    bottomBarPadding: PaddingValues,
     onSearchIconDoubleTap: () -> Unit
 ) {
     val navBarInsetPadding = sanitizeNavigationBarBottomInset(
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     )
-    val innerRowPadding = (navBarInsetPadding - bottomBarPadding).coerceAtLeast(0.dp)
+    val innerRowPadding = remember(navBarInsetPadding, bottomBarPadding) {
+        BottomPaddingValues {
+            (navBarInsetPadding - bottomBarPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
+        }
+    }
     val latestCurrentRoute by rememberUpdatedState(currentRoute)
     val latestOnSearchIconDoubleTap by rememberUpdatedState(onSearchIconDoubleTap)
     val latestNavigationEnabled by rememberUpdatedState(currentRoute != null)
@@ -116,10 +130,12 @@ private fun PlayerInternalNavigationItemsRow(
     val rowModifier = if (navBarStyle == NavBarStyle.FULL_WIDTH) {
         modifier
             .fillMaxWidth()
-            .padding(top = 0.dp, bottom = innerRowPadding, start = 12.dp, end = 12.dp)
+            .padding(horizontal = 12.dp)
+            .padding(innerRowPadding)
     } else {
         modifier
-            .padding(start = 10.dp, end = 10.dp, bottom = innerRowPadding)
+            .padding(horizontal = 10.dp)
+            .padding(innerRowPadding)
             .fillMaxWidth()
     }
     Row(
@@ -236,7 +252,7 @@ fun PlayerInternalNavigationBar(
     modifier: Modifier = Modifier,
     navBarStyle: String,
     compactMode: Boolean,
-    bottomBarPadding: Dp = 0.dp,
+    bottomBarPadding: PaddingValues,
     onSearchIconDoubleTap: () -> Unit = {}
 ) {
     PlayerInternalNavigationItemsRow(

@@ -62,11 +62,7 @@
     <string name="reset_imported_lyrics">Odstranit importované texty skladeb</string>
     <string name="sync_scanning">Prohledávání hudebních souborů…</string>
     <string name="sync_processing">Zpracování souborů…</string>
-    <string name="sync_files_progress">Soubory: %1$d z %2$d</string>
     <string name="sync_in_progress">Synchronizace knihovny…</string>
-    <string name="sync_complete">Synchronizace dokončena</string>
-    <string name="sync_pending">Čekání…</string>
-    <string name="syncing_library">Synchronizace knihovny…</string>
     <string name="sync_preparing_library">Příprava knihovny…</string>
     <string name="sync_scanned_count">Prohledané skladby: %1$d z %2$d</string>
     <string name="library_background_sync_lyrics">Hledání textů skladeb…</string>

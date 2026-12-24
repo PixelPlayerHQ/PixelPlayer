@@ -25,7 +25,7 @@ class ScreenMotionTest {
         assertEquals(1, motion.swipeDirection)
         assertEquals(ScreenMotionRole.Recede, motion.role("library"))
         assertEquals(ScreenMotionRole.Reveal, motion.role("settings"))
-        assertNull(motion.role("detail"))
+        assertNull(motion.role("unrelated"))
     }
 
     @Test

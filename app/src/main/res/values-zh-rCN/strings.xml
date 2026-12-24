@@ -66,11 +66,7 @@
 
 <string name="sync_scanning">正在扫描音乐文件…</string>
 <string name="sync_processing">正在处理文件…</string>
-<string name="sync_files_progress">已处理 %1$d / %2$d 个文件</string>
 <string name="sync_in_progress">正在同步曲库…</string>
-<string name="sync_complete">同步完成</string>
-<string name="sync_pending">等待中…</string>
-<string name="syncing_library">正在同步曲库…</string>
 <string name="sync_preparing_library">正在准备曲库…</string>
 <string name="sync_scanned_count">已扫描 %1$d / %2$d 首歌曲</string>
 <string name="library_background_sync_lyrics">正在扫描歌词…</string>

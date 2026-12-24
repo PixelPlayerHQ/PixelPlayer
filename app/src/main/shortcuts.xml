@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Template of res/xml/shortcuts.xml, see GenerateShortcutsTask in app/build.gradle.kts. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:shortcutId="shuffle_all"
@@ -8,7 +9,7 @@
         android:shortcutLongLabel="@string/shortcut_shuffle_long">
         <intent
             android:action="com.pixel.player.ACTION_SHUFFLE_ALL"
-            android:targetPackage="com.pixel.player.debug"
+            android:targetPackage="${applicationId}"
             android:targetClass="com.pixel.player.MainActivity" />
         <categories android:name="android.shortcut.conversation" />
     </shortcut>

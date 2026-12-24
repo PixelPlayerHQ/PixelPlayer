@@ -222,6 +222,8 @@
     <string name="setup_battery_optimization_description">Bazı Android cihazlar arka plan uygulamalarını agresif bir şekilde kapatır. Beklenmedik oynatma kesintilerini önlemek için PixelPlayer için pil optimizasyonunu devre dışı bırakın.</string>
     <string name="setup_disable_battery_optimization">Optimizasyonu Devre Dışı Bırak</string>
     <string name="setup_permission_granted">İzin Verildi</string>
+    <string name="setup_open_settings">Ayarları aç</string>
+    <string name="setup_permission_blocked_description">Android bu isteği bir daha göstermeyecek. İzni uygulama ayarlarından verebilirsiniz.</string>
     <string name="setup_permission_media_title">Medya İzni</string>
     <string name="setup_permission_notifications_description">Müziğinizi kilit ekranından ve bildirim panelinden kontrol edebilmek için bildirimleri etkinleştirin.</string>
     <string name="setup_permission_notifications_title">Bildirimler</string>
@@ -248,7 +250,6 @@
     <string name="tab_songs">ŞARKILAR</string>
     <string name="toast_added_to_queue">Kuyruğa eklendi</string>
     <string name="toast_crash_log_copied">Çökme günlüğü panoya kopyalandı</string>
-    <string name="toast_grant_all_permissions">Lütfen gerekli tüm izinleri verin.</string>
     <string name="toast_grant_permission_first">Lütfen önce gerekli izni verin.</string>
     <string name="toast_grant_storage_first">Önce depolama izinlerini verin</string>
     <string name="toast_playing_next">Sırada oynatılacak</string>

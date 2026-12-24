@@ -222,6 +222,8 @@
     <string name="setup_battery_optimization_description">Noen Android-enheter avslutter bakgrunnsapper aggressivt. Deaktiver batterioptimalisering for PixelPlayer for å unngå uventede avbrudd i avspillingen.</string>
     <string name="setup_disable_battery_optimization">Deaktiver optimalisering</string>
     <string name="setup_permission_granted">Tillatelse gitt</string>
+    <string name="setup_open_settings">Åpne innstillinger</string>
+    <string name="setup_permission_blocked_description">Android viser ikke denne forespørselen igjen. Du kan gi tillatelsen i appens innstillinger.</string>
     <string name="setup_permission_media_title">Medietilgang</string>
     <string name="setup_permission_notifications_description">Aktiver varslinger for å styre musikken fra låst skjerm og varselruten.</string>
     <string name="setup_permission_notifications_title">Varslinger</string>
@@ -248,7 +250,6 @@
     <string name="tab_songs">SANGER</string>
     <string name="toast_added_to_queue">Lagt til i kø</string>
     <string name="toast_crash_log_copied">Krasjlogg kopiert til utklippstavlen</string>
-    <string name="toast_grant_all_permissions">Vennligst gi alle nødvendige tillatelser.</string>
     <string name="toast_grant_permission_first">Vennligst gi nødvendig tillatelse først.</string>
     <string name="toast_grant_storage_first">Gi lagringstilgang først</string>
     <string name="toast_playing_next">Spilles neste</string>

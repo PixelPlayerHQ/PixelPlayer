@@ -80,6 +80,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.MusicFolder
@@ -336,13 +338,15 @@ private fun LibraryActionRowContent(
                 targetValue = if (showStorageFilterButton) 4.dp else 0.dp,
                 label = "GapFilter"
             )
+            // The buttons sit at the end of the row and come in from there.
+            val endSide = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
 
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AnimatedVisibility(
                     visible = showLocateButton,
-                    enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
-                    exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
+                    enter = slideInHorizontally(initialOffsetX = { endSide * it / 2 }) + fadeIn(),
+                    exit = slideOutHorizontally(targetOffsetX = { endSide * it / 2 }) + fadeOut()
                 ) {
                     FilledTonalIconButton(
                         onClick = onLocateClick,
@@ -365,8 +369,8 @@ private fun LibraryActionRowContent(
 
                 AnimatedVisibility(
                     visible = showStorageFilterButton,
-                    enter = slideInHorizontally(initialOffsetX = { it / 2 }) + fadeIn(),
-                    exit = slideOutHorizontally(targetOffsetX = { it / 2 }) + fadeOut()
+                    enter = slideInHorizontally(initialOffsetX = { endSide * it / 2 }) + fadeIn(),
+                    exit = slideOutHorizontally(targetOffsetX = { endSide * it / 2 }) + fadeOut()
                 ) {
                      val finalIcon = when(currentStorageFilter) {
                          StorageFilter.ALL -> Icons.Rounded.Dataset

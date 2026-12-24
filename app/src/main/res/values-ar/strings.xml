@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">مرة واحدة</string>
     <string name="sleep_timer_ui_set_custom_duration">ضبط مدة مخصصة</string>
     <string name="sleep_timer_ui_title">مؤقت النوم</string>
-    <string name="sync_complete">اكتملت المزامنة</string>
     <string name="sync_failed_toast">فشلت مزامنة المكتبة. اسحب للأسفل للتحديث ثم أعد المحاولة.</string>
-    <string name="sync_files_progress">%1$d من أصل %2$d ملفاً</string>
     <string name="sync_in_progress">جاري مزامنة المكتبة…</string>
-    <string name="sync_pending">انتظار…</string>
     <string name="sync_preparing_library">جاري تحضير مكتبتك…</string>
     <string name="sync_processing">جاري معالجة الملفات…</string>
     <string name="sync_scanned_count">تم فحص %1$d من أصل %2$d أغنية</string>
     <string name="sync_scanning">جاري فحص ملفات الموسيقى…</string>
-    <string name="syncing_library">جاري مزامنة المكتبة…</string>
     <string name="tile_last_playlist">آخر قائمة تشغيل</string>
     <string name="tile_last_playlist_unavailable">لا توجد قائمة تشغيل متاحة لفتحها</string>
     <string name="tile_shuffle_all">تشغيل عشوائي للكل</string>

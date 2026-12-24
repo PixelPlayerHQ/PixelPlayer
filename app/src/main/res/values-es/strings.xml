@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">1 vez</string>
     <string name="sleep_timer_ui_set_custom_duration">Establecer duración personalizada</string>
     <string name="sleep_timer_ui_title">Temporizador de apagado</string>
-    <string name="sync_complete">Sincronización completada</string>
     <string name="sync_failed_toast">Error al sincronizar la biblioteca. Desliza hacia abajo para actualizar e inténtalo de nuevo.</string>
-    <string name="sync_files_progress">%1$d de %2$d archivos</string>
     <string name="sync_in_progress">Sincronizando biblioteca…</string>
-    <string name="sync_pending">Esperando…</string>
     <string name="sync_preparing_library">Preparando tu biblioteca…</string>
     <string name="sync_processing">Procesando archivos…</string>
     <string name="sync_scanned_count">%1$d de %2$d canciones escaneadas</string>
     <string name="sync_scanning">Escaneando archivos de música…</string>
-    <string name="syncing_library">Sincronizando biblioteca…</string>
     <string name="tile_last_playlist">Última lista</string>
     <string name="tile_last_playlist_unavailable">No hay ninguna lista disponible para abrir</string>
     <string name="tile_shuffle_all">Todo aleatorio</string>

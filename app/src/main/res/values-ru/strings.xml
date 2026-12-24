@@ -207,16 +207,12 @@
     <string name="sleep_timer_ui_play_count_one_time">1 раз</string>
     <string name="sleep_timer_ui_set_custom_duration">Задать своё время</string>
     <string name="sleep_timer_ui_title">Таймер сна</string>
-    <string name="sync_complete">Синхронизация завершена</string>
     <string name="sync_failed_toast">Не удалось синхронизировать медиатеку. Потяните вниз, чтобы обновить и повторить попытку.</string>
-    <string name="sync_files_progress">%1$d из %2$d файлов</string>
     <string name="sync_in_progress">Синхронизация библиотеки…</string>
-    <string name="sync_pending">Ожидание…</string>
     <string name="sync_preparing_library">Подготовка медиатеки…</string>
     <string name="sync_processing">Обработка файлов…</string>
     <string name="sync_scanned_count">Просканировано %1$d из %2$d треков</string>
     <string name="sync_scanning">Сканирование музыкальных файлов…</string>
-    <string name="syncing_library">Синхронизация библиотеки…</string>
     <string name="tile_last_playlist">Последний плейлист</string>
     <string name="tile_last_playlist_unavailable">Нет доступного плейлиста</string>
     <string name="tile_shuffle_all">Перемешать всё</string>

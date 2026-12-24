@@ -103,7 +103,6 @@
     <string name="restore_selected">Restore selected</string>
     <string name="customize_corner_radius">Customize Corner Radius</string>
     <string name="toast_grant_permission_first">Please grant the required permission first.</string>
-    <string name="toast_grant_all_permissions">Please grant all required permissions.</string>
     <string name="toast_grant_storage_first">Grant storage permissions first</string>
 
     <string name="cd_expand_menu">Expand menu</string>
@@ -120,6 +119,8 @@
     <string name="setup_permission_media_title">Media Permission</string>
     <string name="setup_permission_media_description">PixelPlayer needs access to your audio files to build your music library.</string>
     <string name="setup_permission_granted">Permission Granted</string>
+    <string name="setup_open_settings">Open settings</string>
+    <string name="setup_permission_blocked_description">Android will not show this request again. You can allow it in the app\'s settings.</string>
     <string name="setup_grant_media_permission">Grant Media Permission</string>
     <string name="setup_permission_notifications_title">Notifications</string>
     <string name="setup_permission_notifications_description">Enable notifications to control your music from the lock screen and notification shade.</string>

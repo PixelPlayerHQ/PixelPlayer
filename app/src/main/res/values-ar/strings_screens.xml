@@ -234,6 +234,8 @@
     <string name="setup_battery_optimization_description">تقوم بعض أجهزة Android بإغلاق تطبيقات الخلفية بشكل حاد. قم بتعطيل تحسين البطارية لتطبيق PixelPlayer لمنع انقطاع التشغيل غير المتوقع.</string>
     <string name="setup_disable_battery_optimization">تعطيل التحسين</string>
     <string name="setup_permission_granted">تم منح الإذن</string>
+    <string name="setup_open_settings">فتح الإعدادات</string>
+    <string name="setup_permission_blocked_description">لن يعرض Android هذا الطلب مرة أخرى. يمكنك السماح به من إعدادات التطبيق.</string>
     <string name="setup_permission_media_title">إذن الوصول إلى الوسائط</string>
     <string name="setup_permission_notifications_description">قم بتمكين الإشعارات للتحكم في موسيقاك من شاشة القفل ولوحة الإشعارات.</string>
     <string name="setup_permission_notifications_title">الإشعارات</string>
@@ -260,7 +262,6 @@
     <string name="tab_songs">الأغاني</string>
     <string name="toast_added_to_queue">تمت الإضافة إلى قائمة الانتظار</string>
     <string name="toast_crash_log_copied">تم نسخ سجل التعطل إلى الحافظة</string>
-    <string name="toast_grant_all_permissions">يرجى منح جميع الأذونات المطلوبة.</string>
     <string name="toast_grant_permission_first">يرجى منح الإذن المطلوب أولاً.</string>
     <string name="toast_grant_storage_first">يرجى منح أذونات التخزين أولاً</string>
     <string name="toast_playing_next">سيتم التشغيل تالياً</string>

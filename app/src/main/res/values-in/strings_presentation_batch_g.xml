@@ -358,7 +358,6 @@
     <string name="presentation_batch_g_stats_track_concentration_subtitle">Bagaimana waktu mendengarkan Anda tersebar di antara trek teratas Anda.</string>
     <string name="presentation_batch_g_streaming_subtitle">Streaming musik dari akun cloud Anda</string>
     <string name="presentation_batch_g_streaming_title">Cloud Streaming</string>
-    <string name="presentation_batch_g_sync_percent">%1$d%%</string>
     <string name="presentation_batch_g_topbar_build_debug">Debug</string>
     <string name="presentation_batch_g_topbar_build_stable">Stabil</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Log Perubahan</string>

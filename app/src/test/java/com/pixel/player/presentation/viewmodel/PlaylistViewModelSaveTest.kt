@@ -116,6 +116,19 @@ class PlaylistViewModelSaveTest {
     }
 
     @Test
+    fun `a playlist saved with an empty name keeps the name it had`() = runTest {
+        storedPlaylists.value = listOf(Playlist(id = "p", name = "Old", songIds = listOf("1")))
+        editMayStart.complete(Unit)
+        val viewModel = viewModel()
+
+        viewModel.saveDetails("p", name = "  ")
+        advanceUntilIdle()
+
+        assertThat(storedPlaylists.value.single().name).isEqualTo("Old")
+        assertThat(storedPlaylists.value.single().coverColorArgb).isEqualTo(7)
+    }
+
+    @Test
     fun `saving the details of a playlist deleted meanwhile does not bring it back`() = runTest {
         storedPlaylists.value = listOf(Playlist(id = "p", name = "Old", songIds = listOf("1")))
         val viewModel = viewModel()

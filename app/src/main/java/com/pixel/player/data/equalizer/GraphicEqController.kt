@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import timber.log.Timber
+import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -181,6 +182,9 @@ class GraphicEqController @Inject constructor(
         write()
         true
     } catch (e: IllegalArgumentException) {
+        Timber.w(e, failure)
+        false
+    } catch (e: IOException) {
         Timber.w(e, failure)
         false
     }

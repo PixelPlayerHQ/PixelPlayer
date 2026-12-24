@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import com.pixel.player.data.database.OfflineTrackDao
 import com.pixel.player.data.database.OfflineTrackEntity
 import com.pixel.player.data.preferences.M3uSyncPreferences
+import com.pixel.player.data.preferences.orThrow
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.io.IOException
@@ -73,7 +74,7 @@ class CloudDownloadExports @Inject constructor(
                         (cursor.getInt(1) and DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) == 0
                     ) null else cursor.getString(0)
                 } ?: throw IOException()
-                preferences.edit {
+                preferences.orThrow.edit {
                     it[FOLDER_URI] = uri.toString()
                     it[FOLDER_NAME] = name
                 }
@@ -88,7 +89,7 @@ class CloudDownloadExports @Inject constructor(
     suspend fun clearFolder() = withContext(Dispatchers.IO) {
         configurationMutex.withLock {
             val previous = folder.first()?.uri
-            preferences.edit {
+            preferences.orThrow.edit {
                 it.remove(FOLDER_URI)
                 it.remove(FOLDER_NAME)
             }

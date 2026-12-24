@@ -152,6 +152,21 @@ class ThemeStateHolderPaletteTest {
     }
 
     @Test
+    fun `regenerating the colors of a cover that cannot be read keeps the old ones`() = runTest {
+        val old = pair(0xFFFF0000.toInt())
+        stub("art://a", old)
+        holder.showColorsOf("art://a")
+        holder.loadAlbumColorScheme("art://a")
+        stub("art://a", null)
+
+        assertNull(holder.regenerateColorScheme("art://a"))
+
+        assertSame(old, holder.currentAlbumArtColorSchemePair.value)
+        assertSame(old, holder.getAlbumColorSchemeFlow("art://a", eager = false).value)
+        coVerify(exactly = 0) { processor.invalidateScheme(any()) }
+    }
+
+    @Test
     fun `editing the cover of another song leaves the player alone`() = runTest {
         val playing = pair(0xFFFF0000.toInt())
         stub("art://playing", playing)

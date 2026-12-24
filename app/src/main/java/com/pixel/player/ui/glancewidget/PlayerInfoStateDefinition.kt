@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
+import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.datastore.dataStore
 import androidx.glance.state.GlanceStateDefinition
 import java.io.InputStream
@@ -25,6 +26,7 @@ object PlayerInfoStateDefinition : GlanceStateDefinition<PlayerInfo> {
 
     private val Context.playerInfoDataStore: DataStore<PlayerInfo> by dataStore(
         fileName = DATASTORE_FILE_NAME,
+        corruptionHandler = ReplaceFileCorruptionHandler { PlayerInfo() },
         serializer = PlayerInfoJsonSerializer(json)
     )
 

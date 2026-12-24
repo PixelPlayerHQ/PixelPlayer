@@ -42,7 +42,8 @@ internal fun M3uSyncConfig.withLinksIfSelectionMatches(
  * Owns the complete persisted state for app-external M3U synchronization.
  *
  * Keeping the tree grant and reconciliation checkpoints in one serialized value means an update
- * cannot expose a link without its matching checkpoint (or vice versa).
+ * cannot expose a link without its matching checkpoint (or vice versa). Every change throws when
+ * it cannot be saved: a sync that worked from an outdated checkpoint would overwrite newer files.
  */
 @Singleton
 class M3uSyncPreferences @Inject constructor(
@@ -73,7 +74,7 @@ class M3uSyncPreferences @Inject constructor(
         links: Map<String, M3uSyncLink>,
     ): Boolean {
         var committed = false
-        dataStore.edit { preferences ->
+        dataStore.orThrow.edit { preferences ->
             val current = preferences[CONFIG_KEY]
                 ?.let { encoded ->
                     runCatching { json.decodeFromString<M3uSyncConfig>(encoded) }.getOrNull()
@@ -96,7 +97,7 @@ class M3uSyncPreferences @Inject constructor(
     }
 
     private suspend fun update(transform: (M3uSyncConfig) -> M3uSyncConfig) {
-        dataStore.edit { preferences ->
+        dataStore.orThrow.edit { preferences ->
             val current = preferences[CONFIG_KEY]
                 ?.let { encoded ->
                     runCatching { json.decodeFromString<M3uSyncConfig>(encoded) }.getOrNull()

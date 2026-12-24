@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -68,6 +70,38 @@ class LibrarySongListReadTest {
 
         assertEquals(5_000, ids.size)
         assertEquals((1L..5_000L).toSet(), ids.toSet())
+    }
+
+    /** Every window of a long read has to see the same songs, or it ends with a missing row. */
+    @Test
+    fun longReadsSurviveSongsDeletedMeanwhile() = runBlocking<Unit> {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "long_reads_test.db"
+        context.deleteDatabase(name)
+        // On disk, so that reads and deletes use connections of their own.
+        val onDisk = Room.databaseBuilder(context, PixelPlayerDatabase::class.java, name)
+            .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
+            .build()
+        try {
+            val songs = onDisk.musicDao()
+            songs.insertArtists(listOf(ArtistEntity(101, "Artist", 3)))
+            songs.insertAlbums(listOf(AlbumEntity(201, "Album", "Artist", 101, null, 3, 0, 2026)))
+            songs.insertSongs((1L..20_000L).map(::song))
+
+            val deletes = launch(Dispatchers.IO) {
+                for (id in 1L..2_000L) songs.deleteSongsByIds(listOf(id))
+            }
+            while (deletes.isActive) {
+                songs.getFolderSongs(filterMode = 0).first()
+                songs.getAllLocalSongSummaries()
+                songs.getDeviceCapabilitySongRows()
+            }
+
+            assertEquals(18_000, songs.getAllLocalSongSummaries().size)
+        } finally {
+            onDisk.close()
+            context.deleteDatabase(name)
+        }
     }
 
     private fun song(id: Long) = SongEntity(

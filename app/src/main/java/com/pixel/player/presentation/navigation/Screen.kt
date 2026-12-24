@@ -1,10 +1,16 @@
 package com.pixel.player.presentation.navigation
 
-import android.net.Uri
 import androidx.compose.runtime.Immutable
 import com.pixel.player.data.stats.RecapPeriod
 import com.pixel.player.data.stats.StatsTimeRange
+import java.net.URLEncoder
 
+/**
+ * Encodes a free-text route argument. Only `createRoute` does this and Navigation decodes it again,
+ * so callers pass the plain value and screens read it as it is.
+ */
+private fun encodeRouteArgument(value: String): String =
+    URLEncoder.encode(value, "UTF-8").replace("+", "%20")
 
 @Immutable
 sealed class Screen(val route: String) {
@@ -51,7 +57,7 @@ sealed class Screen(val route: String) {
             if (highlightKey != null) "blur_settings?highlightKey=$highlightKey" else "blur_settings"
     }
     object PlaylistDetail : Screen("playlist_detail/{playlistId}") {
-        fun createRoute(playlistId: String) = "playlist_detail/$playlistId"
+        fun createRoute(playlistId: String) = "playlist_detail/${encodeRouteArgument(playlistId)}"
     }
 
     object  DailyMixScreen : Screen("daily_mix")
@@ -70,7 +76,7 @@ sealed class Screen(val route: String) {
             if (highlightKey != null) "duplicates?highlightKey=$highlightKey" else "duplicates"
     }
     object GenreDetail : Screen("genre_detail/{genreId}") {
-        fun createRoute(genreId: String) = "genre_detail/$genreId"
+        fun createRoute(genreId: String) = "genre_detail/${encodeRouteArgument(genreId)}"
     }
     object DJSpace : Screen("dj_space")
     object AlbumDetail : Screen("album_detail/{albumId}") {
@@ -83,7 +89,7 @@ sealed class Screen(val route: String) {
 
     object EditTransition : Screen("edit_transition?playlistId={playlistId}") {
         fun createRoute(playlistId: String?) =
-            if (playlistId != null) "edit_transition?playlistId=$playlistId" else "edit_transition"
+            if (playlistId != null) "edit_transition?playlistId=${encodeRouteArgument(playlistId)}" else "edit_transition"
     }
 
     object About : Screen("about")
@@ -124,7 +130,7 @@ sealed class Screen(val route: String) {
 
     object AudioBookmarks : Screen("audio_bookmarks")
     object AudioBookmarkFolder : Screen("audio_bookmarks/{songId}") {
-        fun createRoute(songId: String) = "audio_bookmarks/${Uri.encode(songId)}"
+        fun createRoute(songId: String) = "audio_bookmarks/${encodeRouteArgument(songId)}"
     }
 
 }

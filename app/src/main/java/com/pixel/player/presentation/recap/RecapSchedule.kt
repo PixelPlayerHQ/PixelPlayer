@@ -62,9 +62,9 @@ internal object RecapSchedule {
 
     /**
      * Recaps the Stats screen offers on [today], most relevant first: the running and the
-     * previous period only (yearly history is kept for two years, so older years are partial).
-     * The period that just ended leads until the running one has most of its story: from
-     * December for a year, from the second half for a month.
+     * previous period only; [hubEntries] has the older ones. The period that just ended leads
+     * until the running one has most of its story: from December for a year, from the second half
+     * for a month.
      */
     fun statsEntries(cadence: RecapCadence, today: LocalDate, totals: List<RecapPeriodTotal>): List<RecapEntry> {
         val current = RecapPeriod.containing(today, cadence)

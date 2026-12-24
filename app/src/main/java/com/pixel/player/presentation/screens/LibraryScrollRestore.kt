@@ -18,6 +18,13 @@ import kotlinx.coroutines.withTimeoutOrNull
 private const val RESTORE_TIMEOUT_MS = 5_000L
 
 /**
+ * [LazyPagingItems.peek] for an index that was measured earlier, such as the one a held scrollbar
+ * points at: a sync may have shortened the list since, and `peek` throws past its end.
+ */
+internal fun <T : Any> LazyPagingItems<T>.peekOrNull(index: Int): T? =
+    if (index in 0 until itemCount) peek(index) else null
+
+/**
  * A list state for a paged library tab that keeps its scroll position when the screen is left
  * (an album opened, then back) and comes back.
  *

@@ -19,7 +19,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Thư viện đã cập nhật</string>
     <string name="library_m3e_scan_library">Quét thư viện</string>
-    <string name="library_m3e_search_empty_title">Không có kết quả phù hợp</string>
     <string name="library_m3e_queue_empty_title">Hàng đợi trống</string>
     <string name="library_m3e_queue_empty_body">Phát một bài hát, album hoặc danh sách phát và nó sẽ hiện ở đây.</string>
     <string name="library_m3e_now_playing">Đang phát</string>

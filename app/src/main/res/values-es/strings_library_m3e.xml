@@ -21,7 +21,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Biblioteca actualizada</string>
     <string name="library_m3e_scan_library">Escanear biblioteca</string>
-    <string name="library_m3e_search_empty_title">No hay coincidencias</string>
     <string name="library_m3e_queue_empty_title">La cola está vacía</string>
     <string name="library_m3e_queue_empty_body">Reproduce una canción, un álbum o una lista y aparecerá aquí.</string>
     <string name="library_m3e_now_playing">Sonando ahora</string>

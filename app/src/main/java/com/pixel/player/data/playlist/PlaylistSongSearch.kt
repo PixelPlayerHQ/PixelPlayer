@@ -1,7 +1,7 @@
 package com.pixel.player.data.playlist
 
 import com.pixel.player.data.model.Song
-import com.pixel.player.data.playlist.nlp.NlpText
+import com.pixel.player.utils.foldText
 
 /**
  * Filters the songs of one playlist by a free-text query. A song matches when every word of
@@ -14,11 +14,11 @@ internal object PlaylistSongSearch {
 
     /** The normalized text a song is matched against; cache it per song while the list is stable. */
     fun haystackOf(song: Song): String =
-        NlpText.normalize("${song.title} ${song.displayArtist} ${song.album}")
+        foldText("${song.title} ${song.displayArtist} ${song.album}")
 
     /** The normalized words of [query]; empty when it holds no words. */
     fun tokensOf(query: String): List<String> =
-        NlpText.normalize(query).split(Whitespace).filter { it.isNotEmpty() }
+        foldText(query).split(Whitespace).filter { it.isNotEmpty() }
 
     /**
      * The [items] whose haystack contains every word of [query], in their original order.

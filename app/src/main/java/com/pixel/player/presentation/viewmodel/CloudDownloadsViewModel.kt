@@ -39,7 +39,11 @@ data class CloudDownloadsUiState(
     val completed: ImmutableList<OfflineDownload> = persistentListOf(),
     val active: ImmutableList<OfflineDownload> = persistentListOf(),
     val failed: ImmutableList<OfflineDownload> = persistentListOf(),
-    val usedBytes: Long = 0L
+    val usedBytes: Long = 0L,
+    /** The queue stands still because the next track doesn't fit on the device. */
+    val waitsForSpace: Boolean = false,
+    /** True until the downloads are read, so the screen doesn't claim there are none. */
+    val isLoading: Boolean = true
 ) {
     val totalCount: Int get() = completed.size + active.size + failed.size
 }
@@ -52,12 +56,12 @@ internal fun List<OfflineDownload>.toCloudDownloadsUiState(): CloudDownloadsUiSt
                 it.status == OfflineDownloadStatus.DOWNLOADING
         }.toImmutableList(),
         failed = filter { it.status == OfflineDownloadStatus.FAILED }.toImmutableList(),
-        usedBytes = asSequence()
-            .filter {
-                it.status == OfflineDownloadStatus.COMPLETE ||
-                    it.status == OfflineDownloadStatus.DOWNLOADING
-            }
-            .sumOf { it.bytesDownloaded.coerceAtLeast(0L) }
+        // Waiting and failed downloads keep the part they have.
+        usedBytes = sumOf { it.bytesDownloaded.coerceAtLeast(0L) },
+        waitsForSpace = any {
+            it.status == OfflineDownloadStatus.QUEUED && it.error == OfflineDownloadError.NO_SPACE
+        },
+        isLoading = false
     )
 
 @HiltViewModel

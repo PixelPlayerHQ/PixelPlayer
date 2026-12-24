@@ -64,6 +64,10 @@ data class PlaylistImportState(
     val songCount: Int get() = rows.count { it.song != null && it.status != ImportRowStatus.SKIPPED }
 }
 
+/** The library [songs] that match the trimmed [query]. */
+@Immutable
+data class ImportSearchResults(val query: String, val songs: List<Song>)
+
 /**
  * Imports a playlist from a CSV export, an M3U file or a pasted text list: parses it, matches
  * every song to the library ([PlaylistMatcher]), lets the user check and fix matches, then
@@ -84,14 +88,23 @@ class PlaylistImportViewModel @Inject constructor(
     /** The id of a created playlist, once. */
     val created: Flow<String> = _created.receiveAsFlow()
 
-    private val searchQuery = MutableStateFlow("")
-    /** Library songs for the fix-up search. */
-    val searchResults: StateFlow<List<Song>> = searchQuery
-        .debounce(SEARCH_DEBOUNCE_MS)
-        .flatMapLatest { query ->
-            if (query.isBlank()) flowOf(emptyList()) else musicRepository.searchSongs(query.trim()).map { it.take(MAX_RESULTS) }
+    /** A search in the fix-up sheet. The first one after it opens runs at once, without typing to wait for. */
+    private class SongSearch(val query: String, val isFirst: Boolean)
+
+    private val songSearch = MutableStateFlow<SongSearch?>(null)
+
+    /** Library songs for the fix-up search; null until the open sheet's first search is done. */
+    val searchResults: StateFlow<ImportSearchResults?> = songSearch
+        .debounce { search -> if (search == null || search.isFirst) 0L else SEARCH_DEBOUNCE_MS }
+        .flatMapLatest { search ->
+            when {
+                search == null -> flowOf<ImportSearchResults?>(null)
+                search.query.isEmpty() -> flowOf(ImportSearchResults("", emptyList()))
+                else -> musicRepository.searchSongs(search.query)
+                    .map { songs -> ImportSearchResults(search.query, songs.take(MAX_RESULTS)) }
+            }
         }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private var matchJob: Job? = null
 
@@ -164,8 +177,11 @@ class PlaylistImportViewModel @Inject constructor(
 
     fun setName(name: String) = _state.update { it.copy(name = name.take(MAX_NAME_LENGTH)) }
 
-    fun search(query: String) {
-        searchQuery.value = query
+    fun search(query: String) = songSearch.update { SongSearch(query.trim(), isFirst = it == null) }
+
+    /** Forgets the results, so the sheet doesn't open on those of another song. */
+    fun endSearch() {
+        songSearch.value = null
     }
 
     /** The user checked a likely match and it is right. */

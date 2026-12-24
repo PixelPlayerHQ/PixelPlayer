@@ -17,8 +17,22 @@ interface SearchHistoryDao {
     @Query("SELECT * FROM search_history ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecentSearches(limit: Int): List<SearchHistoryEntity>
 
-    @Query("DELETE FROM search_history WHERE query = :query")
+    @Query("DELETE FROM search_history WHERE query = :query COLLATE NOCASE")
     suspend fun deleteByQuery(query: String)
+
+    @Query("""
+        DELETE FROM search_history
+        WHERE id NOT IN (SELECT id FROM search_history ORDER BY timestamp DESC, id DESC LIMIT :count)
+    """)
+    suspend fun keepNewest(count: Int)
+
+    /** Makes [item] the newest search, in place of an earlier one for the same text, and keeps [count] of them. */
+    @Transaction
+    suspend fun add(item: SearchHistoryEntity, count: Int) {
+        deleteByQuery(item.query)
+        insert(item)
+        keepNewest(count)
+    }
 
     @Query("DELETE FROM search_history")
     suspend fun clearAll()

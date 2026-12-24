@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_songs_limited">Показаны первые %1$d. Введите ещё несколько букв, чтобы сузить поиск.</string>
+</resources>

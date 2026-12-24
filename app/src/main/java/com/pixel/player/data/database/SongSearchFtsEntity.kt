@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.Fts4
 import androidx.room.PrimaryKey
 
+/** The folded titles and artists of `songs` for word search, kept up to date by triggers on it. */
 @Fts4(tokenizer = "unicode61")
 @Entity(tableName = "songs_fts")
 data class SongSearchFtsEntity(

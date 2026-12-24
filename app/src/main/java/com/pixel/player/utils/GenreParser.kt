@@ -133,7 +133,8 @@ object GenreParser {
      * A SQL LIKE pattern that matches every stored value [matches] would accept for [genre], plus
      * some it would not; callers filter the rows with [matches] afterwards. Only characters that
      * every spelling under the same [key] stores as the same bytes are kept: ASCII letters, digits
-     * and plain punctuation, as LIKE folds ASCII case only. Everything else becomes '%': spacing
+     * and plain punctuation. LIKE ignores the case of ASCII letters in every build of SQLite, but
+     * of other letters only in Android's, and never an accent. Everything else becomes '%': spacing
      * and '/', non-ASCII letters, an ASCII character a combining mark follows (decomposed "É" is
      * 'E' plus U+0301, while another spelling stores it precomposed with no 'E' at all), and 'K'
      * and '`', which [key] also makes from the Kelvin sign and the Greek varia. That also leaves

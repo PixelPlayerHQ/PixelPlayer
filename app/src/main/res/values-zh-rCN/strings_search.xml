@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_songs_limited">仅显示最匹配的 %1$d 首。继续输入可缩小范围。</string>
+</resources>

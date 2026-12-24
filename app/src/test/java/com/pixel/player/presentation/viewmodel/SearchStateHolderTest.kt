@@ -13,13 +13,16 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
@@ -58,7 +61,7 @@ class SearchStateHolderTest {
         runCurrent()
 
         assertEquals(SearchFilterType.ARTISTS, holder.selectedSearchFilter.value)
-        assertEquals(nightArtists, holder.searchResults.value)
+        assertEquals(nightArtists, holder.searchResults.value.items)
         verify(exactly = 1) { musicRepository.searchAll("night", SearchFilterType.ARTISTS) }
         owner.cancel()
     }
@@ -81,7 +84,7 @@ class SearchStateHolderTest {
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
 
-        assertEquals(nightSongs, holder.searchResults.value)
+        assertEquals(nightSongs, holder.searchResults.value.items)
         owner.cancel()
     }
 
@@ -97,7 +100,7 @@ class SearchStateHolderTest {
         holder.updateSearchFilter(SearchFilterType.ALBUMS)
         runCurrent()
 
-        assertEquals(nightAlbums, holder.searchResults.value)
+        assertEquals(nightAlbums, holder.searchResults.value.items)
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
         verify(exactly = 1) { musicRepository.searchAll("night", SearchFilterType.ALBUMS) }
@@ -133,7 +136,7 @@ class SearchStateHolderTest {
         runCurrent()
 
         verify(exactly = 0) { musicRepository.searchAll(any(), any()) }
-        assertTrue(holder.searchResults.value.isEmpty())
+        assertTrue(holder.searchResults.value.items.isEmpty())
         owner.cancel()
     }
 
@@ -148,7 +151,7 @@ class SearchStateHolderTest {
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
 
-        assertEquals(nightAlbums, holder.searchResults.value)
+        assertEquals(nightAlbums, holder.searchResults.value.items)
         verify(exactly = 0) { musicRepository.searchAll(any(), SearchFilterType.ALL) }
         owner.cancel()
     }
@@ -172,7 +175,7 @@ class SearchStateHolderTest {
         advanceTimeBy(SEARCH_SETTLE_MS)
         runCurrent()
 
-        assertEquals(nightArtists, holder.searchResults.value)
+        assertEquals(nightArtists, holder.searchResults.value.items)
         // Once for the first owner, once replayed for the surviving one.
         verify(exactly = 2) { musicRepository.searchAll("night", SearchFilterType.ARTISTS) }
         mainActivityOwner.cancel()

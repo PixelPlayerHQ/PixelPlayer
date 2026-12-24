@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search_songs_limited">Zobrazuje sa prvých %1$d. Píšte ďalej a výsledky zúžite.</string>
+</resources>

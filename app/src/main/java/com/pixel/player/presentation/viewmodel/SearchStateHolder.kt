@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.compose.runtime.Immutable
 import com.pixel.player.data.model.SearchFilterType
 import com.pixel.player.data.model.SearchHistoryItem
 import com.pixel.player.data.model.SearchResultItem
@@ -24,6 +25,17 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.FlowPreview
+
+/**
+ * What a search found. The [query] and [filter] it ran with tell an empty result apart from one
+ * that is still on its way.
+ */
+@Immutable
+data class SearchResults(
+    val query: String = "",
+    val filter: SearchFilterType = SearchFilterType.ALL,
+    val items: ImmutableList<SearchResultItem> = persistentListOf()
+)
 
 /**
  * Manages search state and operations.
@@ -51,7 +63,7 @@ class SearchStateHolder @Inject constructor(
         val immediate: Boolean = false,
     )
 
-    private val _searchResults = MutableStateFlow<ImmutableList<SearchResultItem>>(persistentListOf())
+    private val _searchResults = MutableStateFlow(SearchResults())
     val searchResults = _searchResults.asStateFlow()
 
     private val _selectedSearchFilter = MutableStateFlow(SearchFilterType.ALL)
@@ -139,8 +151,10 @@ class SearchStateHolder @Inject constructor(
     fun updateSearchFilter(filterType: SearchFilterType) {
         val previousFilter = _selectedSearchFilter.value
         if (previousFilter == filterType) return
+        // Lyrics take a while to go through, and until then the songs found by name would pass for
+        // the result.
         if (filterType == SearchFilterType.LYRICS || previousFilter == SearchFilterType.LYRICS) {
-            _searchResults.value = persistentListOf()
+            _searchResults.value = SearchResults()
         }
         _selectedSearchFilter.value = filterType
 
@@ -185,11 +199,7 @@ class SearchStateHolder @Inject constructor(
     private fun requestSearch(normalizedQuery: String, immediate: Boolean) {
         val requestId = latestSearchRequestId.incrementAndGet()
 
-        if (normalizedQuery.isBlank()) {
-            if (_searchResults.value.isNotEmpty()) {
-                _searchResults.value = persistentListOf()
-            }
-        }
+        if (normalizedQuery.isBlank()) _searchResults.value = SearchResults()
 
         // The request carries its filter, so a request replayed for another PlayerViewModel
         // searches with the filter it was made for.

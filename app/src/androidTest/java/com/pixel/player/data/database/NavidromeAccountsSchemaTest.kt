@@ -111,7 +111,8 @@ class NavidromeAccountsSchemaTest {
         assertThat(dao.hasSongsOutsideLibrary(account, listOf("inside"))).isFalse()
         assertThat(dao.hasSongsOutsideLibrary(account, listOf("inside", "mixed"))).isTrue()
         assertThat(dao.countLibrarySongs(account, listOf("s1", "s2"))).isEqualTo(1)
-        assertThat(dao.getSongIdsByPlaylist(account, "mixed")).containsExactly("s1", "s2")
+        assertThat(dao.getCachedDatesAdded(account, listOf("s1", "gone")))
+            .containsExactly(NavidromeSongDateAdded("s1", 1L))
     }
 
     @Test
@@ -160,7 +161,7 @@ class NavidromeAccountsSchemaTest {
         )
 
         // Verify FTS4 sync trigger indexed the inserted song.
-        val searchHits = musicDao.searchSongsMatch("aero*", emptyList(), applyDirectoryFilter = false).first()
+        val searchHits = musicDao.searchSongs("aerodynamic daft", filterMode = 0, favoritesOnly = false, limit = 10).first()
         assertThat(searchHits.map { it.id }).containsExactly(100L)
 
         // Verify favorites sync trigger propagates isFavorite to songs.is_favorite.

@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens.search.components
 
+import androidx.compose.foundation.text.TextAutoSize
 import com.pixel.player.ui.theme.withInterfaceFont
 
 import androidx.annotation.OptIn
@@ -20,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -27,6 +30,7 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ViewList
@@ -53,8 +57,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.media3.common.util.UnstableApi
 import com.pixel.player.data.model.Genre
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.getNavigationBarHeight
@@ -65,8 +71,13 @@ import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.utils.formatSongCount
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.pixel.player.utils.genreLabel
 import kotlinx.collections.immutable.ImmutableList
+
+private val GenreGridShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+private val GenreCardShape = RoundedCornerShape(20.dp)
+private val SongCountAutoSize =
+    TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 14.sp, stepSize = 0.5.sp)
 
 /**
  * The genre tiles shown by Search and by the Library's Genres tab.
@@ -128,20 +139,11 @@ fun GenreCategoriesGrid(
         modifier = modifier
             .fillMaxSize()
             .padding(horizontal = horizontalPadding)
-            .clip(AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 24.dp,
-                smoothnessAsPercentTR = 70,
-                cornerRadiusTL = 24.dp,
-                smoothnessAsPercentTL = 70,
-                cornerRadiusBR = 0.dp,
-                smoothnessAsPercentBR = 70,
-                cornerRadiusBL = 0.dp,
-                smoothnessAsPercentBL = 70
-            )),
-        contentPadding = contentPadding ?: PaddingValues(
+            .clip(GenreGridShape),
+        contentPadding = LocalScreenSideMargins.current + (contentPadding ?: PaddingValues(
             top = 8.dp,
             bottom = 28.dp + resolveNavBarOccupiedHeight(systemNavBarHeight, navBarCompactMode, isMediumWidth) + MiniPlayerHeight
-        ),
+        )),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -219,7 +221,7 @@ private fun GenreCard(
     val backgroundColor = themeColor.container
     val onBackgroundColor = themeColor.onContainer
 
-    val shape = RoundedCornerShape(20.dp)
+    val shape = GenreCardShape
     val selectionScaleState = animateFloatAsState(
         targetValue = if (isSelected) 0.98f else 1f,
         animationSpec = tween(durationMillis = 200),
@@ -264,25 +266,22 @@ private fun GenreCard(
         colors = CardDefaults.cardColors(containerColor = backgroundColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clip(RoundedCornerShape(20.dp))
-                .background(backgroundColor)
-        ) {
+        Box(modifier = Modifier.fillMaxSize()) {
             val titleStartPadding = 14.dp
             val titleEndPadding = if (isGridView) 14.dp else 96.dp
+            val genreTitle = genreLabel(genre.name)
             val titlePresentation = remember(
                 genre.id,
-                genre.name,
+                genreTitle,
                 isGridView,
             ) {
                 GenreTypography.resolveTitlePresentationFast(
                     genreId = genre.id,
-                    genreName = genre.name,
+                    genreName = genreTitle,
                     isGridView = isGridView,
                 )
             }
+            val titleStyle = titlePresentation.style.withInterfaceFont()
 
             Box(
                 modifier = Modifier
@@ -312,9 +311,11 @@ private fun GenreCard(
                 // only when the name still does not fit at the smallest size.
                 Text(
                     text = titlePresentation.text,
-                    style = titlePresentation.style.withInterfaceFont(),
+                    style = titleStyle,
                     color = onBackgroundColor,
-                    autoSize = titlePresentation.autoSize,
+                    autoSize = remember(titlePresentation, titleStyle) {
+                        RememberedTitleSize(titlePresentation.autoSize, titleStyle, titlePresentation.maxLines)
+                    },
                     maxLines = titlePresentation.maxLines,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
@@ -325,9 +326,11 @@ private fun GenreCard(
                         text = formatSongCount(genre.songCount),
                         style = MaterialTheme.typography.labelLarge,
                         color = onBackgroundColor.copy(alpha = 0.8f),
+                        autoSize = SongCountAutoSize,
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
+                        // Ends before the illustration in the corner of a tile.
+                        modifier = Modifier.padding(top = 4.dp, end = if (isGridView) 46.dp else 0.dp)
                     )
                 }
             }
@@ -340,12 +343,20 @@ private fun GenreCard(
                     contentAlignment = Alignment.Center
                 ) {
                     if (selectionIndex != null && selectionIndex >= 0) {
-                        Text(
-                            text = selectionIndex.toString(),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = 32.dp, minHeight = 32.dp)
+                                .background(MaterialTheme.colorScheme.primary, CircleShape)
+                                .padding(horizontal = 8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = selectionIndex.toString(),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.CheckCircle,

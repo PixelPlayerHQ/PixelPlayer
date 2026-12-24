@@ -19,7 +19,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">라이브러리가 최신 상태입니다</string>
     <string name="library_m3e_scan_library">라이브러리 스캔</string>
-    <string name="library_m3e_search_empty_title">일치하는 항목 없음</string>
     <string name="library_m3e_queue_empty_title">대기열이 비어 있음</string>
     <string name="library_m3e_queue_empty_body">곡, 앨범 또는 플레이리스트를 재생하면 여기에 표시됩니다.</string>
     <string name="library_m3e_now_playing">지금 재생 중</string>

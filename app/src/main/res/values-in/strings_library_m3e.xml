@@ -19,7 +19,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Pustaka sudah terbaru</string>
     <string name="library_m3e_scan_library">Pindai pustaka</string>
-    <string name="library_m3e_search_empty_title">Tidak ada yang cocok</string>
     <string name="library_m3e_queue_empty_title">Antrean kosong</string>
     <string name="library_m3e_queue_empty_body">Putar lagu, album, atau playlist dan itu akan muncul di sini.</string>
     <string name="library_m3e_now_playing">Sedang diputar</string>

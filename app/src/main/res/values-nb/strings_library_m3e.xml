@@ -20,7 +20,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">Biblioteket er oppdatert</string>
     <string name="library_m3e_scan_library">Skann bibliotek</string>
-    <string name="library_m3e_search_empty_title">Ingen treff</string>
     <string name="library_m3e_queue_empty_title">Køen er tom</string>
     <string name="library_m3e_queue_empty_body">Spill av en sang, et album eller en spilleliste, så dukker det opp her.</string>
     <string name="library_m3e_now_playing">Spilles nå</string>

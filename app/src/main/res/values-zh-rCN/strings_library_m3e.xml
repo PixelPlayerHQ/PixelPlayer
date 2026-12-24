@@ -19,7 +19,6 @@
     </plurals>
     <string name="library_m3e_library_up_to_date">曲库已是最新</string>
     <string name="library_m3e_scan_library">扫描曲库</string>
-    <string name="library_m3e_search_empty_title">没有匹配结果</string>
     <string name="library_m3e_queue_empty_title">播放队列为空</string>
     <string name="library_m3e_queue_empty_body">播放一首歌、一张专辑或一个播放列表后，就会显示在这里。</string>
     <string name="library_m3e_now_playing">正在播放</string>

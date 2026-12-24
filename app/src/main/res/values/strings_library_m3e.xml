@@ -29,7 +29,6 @@
 
     <!-- Expressive empty states -->
     <string name="library_m3e_scan_library">Scan library</string>
-    <string name="library_m3e_search_empty_title">Nothing matches</string>
     <string name="library_m3e_queue_empty_title">Queue is empty</string>
     <string name="library_m3e_queue_empty_body">Play a song, an album or a playlist and it shows up here.</string>
 

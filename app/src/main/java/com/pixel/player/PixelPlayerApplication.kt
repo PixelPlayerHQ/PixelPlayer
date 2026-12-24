@@ -1,5 +1,6 @@
 package com.pixel.player
 
+import android.app.ActivityManager
 import android.app.Application
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -16,11 +17,18 @@ import androidx.work.Configuration
 import coil.ImageLoader
 import coil.ImageLoaderFactory
 import com.pixel.player.R
+import com.pixel.player.data.backup.restore.PendingRestoreStore
+import com.pixel.player.data.backup.restore.PendingRestores
+import com.pixel.player.data.backup.restore.RestoreExecutor
+import com.pixel.player.data.backup.restore.RestoreJournal
+import com.pixel.player.data.backup.restore.TransferredLibrary
 import com.pixel.player.data.diagnostics.AdvancedPerformanceDiagnosticsController
 import com.pixel.player.data.media.SongMetadataEditor
+import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.playlist.M3uSyncCoordinator
 import com.pixel.player.data.repository.ArtistImageRepository
+import com.pixel.player.data.service.BluetoothAutoPlayReceiver
 import com.pixel.player.presentation.viewmodel.LibraryStateHolder
 import com.pixel.player.presentation.viewmodel.ThemeStateHolder
 import com.pixel.player.utils.AlbumArtCacheManager
@@ -30,11 +38,12 @@ import com.pixel.player.utils.CrashHandler
 import com.pixel.player.utils.MediaMetadataRetrieverPool
 import com.pixel.player.utils.OnDemandIpadicTokenizer
 import com.pixel.player.utils.PhoneOrientationPolicy
+import com.pixel.player.utils.StaleCacheFiles
+import com.pixel.player.utils.shareAppThemeWithSystem
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
@@ -58,7 +67,13 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     lateinit var libraryStateHolder: dagger.Lazy<LibraryStateHolder>
 
     @Inject
+    lateinit var nlpPlaylistGenerator: dagger.Lazy<com.pixel.player.data.playlist.NlpPlaylistGenerator>
+
+    @Inject
     lateinit var userPreferencesRepository: dagger.Lazy<UserPreferencesRepository>
+
+    @Inject
+    lateinit var themePreferencesRepository: dagger.Lazy<ThemePreferencesRepository>
 
     @Inject
     lateinit var folderArtworkSettingsCoordinator: dagger.Lazy<FolderArtworkSettingsCoordinator>
@@ -81,6 +96,15 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     @Inject
     lateinit var loudnessScanScheduler: dagger.Lazy<com.pixel.player.data.loudness.LoudnessScanScheduler>
 
+    @Inject
+    lateinit var restoreExecutor: dagger.Lazy<RestoreExecutor>
+
+    @Inject
+    lateinit var pendingRestores: dagger.Lazy<PendingRestores>
+
+    @Inject
+    lateinit var transferredLibrary: dagger.Lazy<TransferredLibrary>
+
     private val startupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     @Volatile
@@ -92,12 +116,38 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
     @Volatile
     private var processStartedBeforeDeferredInit = false
 
+    /** False in a process that only ran a widget, a worker or a broadcast; it has no UI caches to trim. */
+    @Volatile
+    private var hasBeenInForeground = false
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
     companion object {
         const val NOTIFICATION_CHANNEL_ID = "pixelplayer_music_channel"
+
+        /** Long enough that switching apps for a moment keeps the decoded covers. */
+        private const val BACKGROUND_ARTWORK_TRIM_DELAY_MS = 45_000L
+    }
+
+    /**
+     * Android does not report a hidden UI while the playback service runs in the foreground, so
+     * decoded covers would stay in memory for as long as music plays.
+     */
+    @Suppress("DEPRECATION")
+    private val trimArtworkInBackground = Runnable {
+        if (!imageLoaderCreated) return@Runnable
+        val memoryCache = imageLoader.get().memoryCache ?: return@Runnable
+        if (getSystemService(ActivityManager::class.java)?.isLowRamDevice == true) {
+            memoryCache.clear()
+        } else {
+            memoryCache.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW)
+        }
     }
 
     private val appLifecycleObserver = object : DefaultLifecycleObserver {
         override fun onStart(owner: LifecycleOwner) {
+            hasBeenInForeground = true
+            mainHandler.removeCallbacks(trimArtworkInBackground)
             if (deferredCoordinatorsStarted) {
                 libraryStateHolder.get().restoreAfterTrimIfNeeded()
                 m3uSyncCoordinator.get().onAppForeground()
@@ -120,6 +170,7 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
         override fun onStop(owner: LifecycleOwner) {
             processStartedBeforeDeferredInit = false
+            mainHandler.postDelayed(trimArtworkInBackground, BACKGROUND_ARTWORK_TRIM_DELAY_MS)
             if (deferredCoordinatorsStarted) {
                 advancedPerformanceDiagnosticsController.get().onAppBackground()
             }
@@ -134,9 +185,7 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         super.onCreate()
         OnDemandIpadicTokenizer.initialize(this)
 
-        if (BuildConfig.BUILD_TYPE != "benchmark") {
-            CrashHandler.install(this)
-        }
+        CrashHandler.install(this)
 
         if (BuildConfig.DEBUG) {
             Timber.plant(Timber.DebugTree())
@@ -158,49 +207,76 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
 
         registerActivityLifecycleCallbacks(PhoneOrientationPolicy)
 
-        // Defer non-critical background coordinators until the main thread is idle after first
-        // frame draw so cold launch reaches MainActivity rendering without constructing their
-        // Hilt graphs on the critical path.
-        val startDeferredCoordinators = {
-            if (!deferredCoordinatorsStarted) {
-                deferredCoordinatorsStarted = true
-                syncManager.get().start()
-                m3uSyncCoordinator.get().start()
-                updateCheckScheduler.get().start()
-                loudnessScanScheduler.get().start()
-                advancedPerformanceDiagnosticsController.get().start(startupScope)
-                if (processStartedBeforeDeferredInit) {
-                    libraryStateHolder.get().restoreAfterTrimIfNeeded()
-                    m3uSyncCoordinator.get().onAppForeground()
-                    advancedPerformanceDiagnosticsController.get().onAppForeground()
-                    startupScope.launch {
-                        songMetadataEditor.get().resumeInterruptedWriteBacks()
-                        folderArtworkSettingsCoordinator.get().reconcile()
-                    }
-                }
+        // MainActivity starts these after its first frame, see onFirstFrame. This covers processes
+        // without an activity and a main thread that never goes idle.
+        mainHandler.postDelayed(::startDeferredCoordinators, 1_500L)
+
+        startupScope.launch { AppLocaleManager.moveStoredLanguageToSystem(this@PixelPlayerApplication) }
+        startupScope.launch {
+            if (RestoreJournal.isInterrupted(this@PixelPlayerApplication)) {
+                restoreExecutor.get().undoInterrupted()
+            }
+            if (TransferredLibrary.isUnchecked(this@PixelPlayerApplication)) {
+                transferredLibrary.get().takeOver()
             }
         }
+
+        // These are collected rather than read once: the preferences can also change underneath us,
+        // most notably when a backup restore writes them straight into DataStore. A stale mirror
+        // would leave the settings reporting one thing while artwork resolution did another.
+        startupScope.launch {
+            userPreferencesRepository.get().albumArtCacheLimitMbFlow.collect { limitMb ->
+                AlbumArtCacheManager.configuredCacheLimitMb = limitMb.toLong()
+            }
+        }
+        startupScope.launch {
+            userPreferencesRepository.get().useFolderAlbumArtFlow.collect {
+                folderArtworkSettingsCoordinator.get().reconcile()
+            }
+        }
+    }
+
+    /**
+     * Called once MainActivity has drawn its first frame. The non-critical background coordinators
+     * start once the main thread is idle after it, so that building their Hilt graphs does not
+     * delay a cold launch.
+     */
+    fun onFirstFrame() {
         Looper.myQueue().addIdleHandler {
             startDeferredCoordinators()
             false
         }
-        // Fallback in case the main thread stays continuously busy (e.g. heavy animation loop).
-        Handler(Looper.getMainLooper()).postDelayed(startDeferredCoordinators, 1_500L)
+    }
 
+    private fun startDeferredCoordinators() {
+        if (deferredCoordinatorsStarted) return
+        deferredCoordinatorsStarted = true
+        syncManager.get().start()
+        m3uSyncCoordinator.get().start()
+        updateCheckScheduler.get().start()
+        loudnessScanScheduler.get().start()
         startupScope.launch {
-            val savedLimit = runCatching {
-                userPreferencesRepository.get().albumArtCacheLimitMbFlow.first()
-            }.getOrNull()
-            if (savedLimit != null) {
-                AlbumArtCacheManager.configuredCacheLimitMb = savedLimit.toLong()
+            if (PendingRestoreStore.hasPending(this@PixelPlayerApplication)) pendingRestores.get().start()
+        }
+        startupScope.launch { StaleCacheFiles.delete(cacheDir) }
+        startupScope.launch {
+            BluetoothAutoPlayReceiver.followSetting(
+                this@PixelPlayerApplication,
+                userPreferencesRepository.get().bluetoothAutoPlayFlow
+            )
+        }
+        advancedPerformanceDiagnosticsController.get().start(startupScope)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            startupScope.launch {
+                shareAppThemeWithSystem(this@PixelPlayerApplication, themePreferencesRepository.get())
             }
         }
-
-        // Collected rather than read once: the preference can also change underneath us, most
-        // notably when a backup restore writes it straight into DataStore. A stale mirror would
-        // leave the toggle reporting one thing while artwork resolution did another.
-        startupScope.launch {
-            userPreferencesRepository.get().useFolderAlbumArtFlow.collect {
+        if (processStartedBeforeDeferredInit) {
+            libraryStateHolder.get().restoreAfterTrimIfNeeded()
+            m3uSyncCoordinator.get().onAppForeground()
+            advancedPerformanceDiagnosticsController.get().onAppForeground()
+            startupScope.launch {
+                songMetadataEditor.get().resumeInterruptedWriteBacks()
                 folderArtworkSettingsCoordinator.get().reconcile()
             }
         }
@@ -228,17 +304,18 @@ class PixelPlayerApplication : Application(), ImageLoaderFactory, Configuration.
         val isBackgroundPressure = level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND
 
         if (deferredCoordinatorsStarted) {
-            if (isRunningModerateOrHigher || isBackgroundPressure) {
+            if (hasBeenInForeground && (isRunningModerateOrHigher || isBackgroundPressure)) {
                 themeStateHolder.get().trimMemory(level)
             }
 
             if (isRunningLowOrCritical || isBackgroundPressure) {
                 artistImageRepository.get().trimMemory()
+                nlpPlaylistGenerator.get().trimMemory()
                 MediaMetadataRetrieverPool.clear()
                 com.pixel.player.ui.glancewidget.AlbumArtBitmapCache.clear()
             }
 
-            libraryStateHolder.get().trimMemory(level)
+            if (hasBeenInForeground) libraryStateHolder.get().trimMemory(level)
         } else if (isRunningLowOrCritical || isBackgroundPressure) {
             MediaMetadataRetrieverPool.clear()
             com.pixel.player.ui.glancewidget.AlbumArtBitmapCache.clear()

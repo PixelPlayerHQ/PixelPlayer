@@ -13,13 +13,13 @@ import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
-import java.net.URLEncoder
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GenreDetailViewModelTest {
@@ -115,6 +115,26 @@ class GenreDetailViewModelTest {
     }
 
     @Test
+    fun `a song edited while the page is open shows its new tags and keeps the sort order`() = runTest {
+        val songs = MutableStateFlow(
+            listOf(Song.emptySong().copy(id = "1", title = "B"), Song.emptySong().copy(id = "2", title = "C"))
+        )
+        every { musicRepository.getMusicByGenre(any()) } returns songs
+        val viewModel = createViewModel("indie_rock")
+        viewModel.updateSortOption(SortOption.TITLE)
+
+        songs.value = listOf(songs.value[0], songs.value[1].copy(title = "A"))
+
+        val state = viewModel.uiState.value
+        assertEquals(SortOption.TITLE, state.sortOption)
+        assertEquals(listOf("A", "B"), state.sortedSongs.map { it.title })
+        assertEquals(
+            listOf("A", "B"),
+            state.flattenedItems.filterIsInstance<GenreDetailListItem.SongItem>().map { it.song.title }
+        )
+    }
+
+    @Test
     fun `a genre tile id opens that genre`() = runTest {
         val viewModel = createViewModel("indie_rock")
 
@@ -135,6 +155,18 @@ class GenreDetailViewModelTest {
         val viewModel = createViewModel("INDIE ROCK")
 
         assertEquals("indie_rock", viewModel.uiState.value.genre?.id)
+    }
+
+    @Test
+    fun `percent and plus signs in a genre name are part of the name`() = runTest {
+        listOf("100% Hits", "Jazz+Funk").forEach { name ->
+            every { musicRepository.getGenres() } returns flowOf(listOf(Genre(id = name.lowercase(), name = name, songCount = 1)))
+
+            val viewModel = createViewModel(name)
+
+            assertEquals(name, viewModel.uiState.value.genre?.name)
+            verify { musicRepository.getMusicByGenre(name) }
+        }
     }
 
     @Test
@@ -167,9 +199,7 @@ class GenreDetailViewModelTest {
 
     private fun createViewModel(genreArgument: String) = GenreDetailViewModel(
         musicRepository = musicRepository,
-        savedStateHandle = SavedStateHandle(
-            mapOf("genreId" to URLEncoder.encode(genreArgument, "UTF-8"))
-        ),
+        savedStateHandle = SavedStateHandle(mapOf("genreId" to genreArgument)),
         dispatchers = dispatchers
     )
 }

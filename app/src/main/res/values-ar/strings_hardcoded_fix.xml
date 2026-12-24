@@ -52,8 +52,9 @@
     <string name="metadata_error_invalid_input">الإدخال غير صالح.</string>
     <string name="metadata_error_unsupported_format">لا يمكن تعديل الملفات بهذا التنسيق.</string>
     <string name="metadata_error_write_failed">تعذرت كتابة البيانات الوصفية في الملف. قد يكون الملف تالفاً.</string>
-    <string name="metadata_error_timeout">استغرقت العملية وقتاً طويلاً وتم إلغاؤها.</string>
-    <string name="metadata_error_file_corrupted">يبدو أن الملف تالف أو بتنسيق غير مدعوم.</string>
+    <string name="metadata_error_no_space">لا توجد مساحة كافية لتعديل هذه الأغنية. أفرغ بعض مساحة التخزين ثم أعد المحاولة.</string>
+    <string name="metadata_error_out_of_memory">لا توجد ذاكرة كافية لتعديل هذه الأغنية. أغلق التطبيقات الأخرى ثم أعد المحاولة.</string>
+    <string name="metadata_error_library_outdated">معلومات المكتبة عن هذه الأغنية قديمة ويجري تحديثها الآن. أعد المحاولة بعد انتهاء الفحص.</string>
     <string name="metadata_error_io">حدث خطأ أثناء الوصول إلى الملف. يرجى المحاولة مرة أخرى.</string>
     <string name="metadata_error_unknown">حدث خطأ غير معروف أثناء تعديل البيانات الوصفية.</string>
     <string name="metadata_error_unsupported_source">مصدر هذه الأغنية لا يدعم تعديل البيانات الوصفية.</string>

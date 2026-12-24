@@ -48,8 +48,9 @@
     <string name="metadata_error_invalid_input">Invalid input provided.</string>
     <string name="metadata_error_unsupported_format">This file format is not supported for editing.</string>
     <string name="metadata_error_write_failed">Failed to write metadata to the file. The file may be corrupted.</string>
-    <string name="metadata_error_timeout">The operation took too long and was cancelled.</string>
-    <string name="metadata_error_file_corrupted">The file appears to be corrupted or in an unsupported format.</string>
+    <string name="metadata_error_no_space">Not enough free space to edit this song. Free up some storage, then try again.</string>
+    <string name="metadata_error_out_of_memory">Not enough memory to edit this song. Close other apps, then try again.</string>
+    <string name="metadata_error_library_outdated">The library is out of date for this song and is being refreshed. Try again once the scan is done.</string>
     <string name="metadata_error_io">An error occurred while accessing the file. Please try again.</string>
     <string name="metadata_error_unknown">An unknown error occurred while editing metadata.</string>
     <string name="metadata_error_unsupported_source">This song source does not support metadata editing.</string>

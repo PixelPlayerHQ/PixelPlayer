@@ -107,23 +107,8 @@ fun RecentlyPlayedSongOptionsSheet(
             onNavigateToGenre(sheetSong)
             onDismiss()
         },
-        onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate, customMetadataChanges ->
-            playerViewModel.editSongMetadata(
-                sheetSong,
-                newTitle,
-                newArtist,
-                newAlbum,
-                newAlbumArtist,
-                newComposer,
-                newGenre,
-                newLyrics,
-                newTrackNumber,
-                newDiscNumber,
-                replayGainTrackGainDb,
-                replayGainAlbumGainDb,
-                coverArtUpdate,
-                customMetadataChanges
-            )
+        onEditSong = { changes ->
+            playerViewModel.editSongMetadata(sheetSong, changes)
         },
         removeFromListTrigger = {}
     )

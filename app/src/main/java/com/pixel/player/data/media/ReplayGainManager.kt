@@ -38,18 +38,6 @@ class ReplayGainManager @Inject constructor(
     companion object {
         private const val TAG = "ReplayGainManager"
 
-        private val TRACK_GAIN_KEYS = listOf(
-            "REPLAYGAIN_TRACK_GAIN",
-            "REPLAYGAIN_TRACK_GAIN_DB",
-            "R128_TRACK_GAIN"
-        )
-
-        private val ALBUM_GAIN_KEYS = listOf(
-            "REPLAYGAIN_ALBUM_GAIN",
-            "REPLAYGAIN_ALBUM_GAIN_DB",
-            "R128_ALBUM_GAIN"
-        )
-
         const val DEFAULT_PRE_AMP_DB = 0.0f
     }
 
@@ -58,10 +46,6 @@ class ReplayGainManager @Inject constructor(
         val albumGainDb: Float? = null
     )
 
-    /**
-     * Reads ReplayGain tags from the audio file at the given path.
-     * Returns null if the file can't be read or no RG tags are found.
-     */
     /**
      * Returns the cached ReplayGain values for the given path without triggering an IO read.
      * Returns null if the file has not been read yet.
@@ -116,8 +100,8 @@ class ReplayGainManager @Inject constructor(
         ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { fd ->
             val propertyMap = TagLib.getMetadata(fd.detachFd(), readPictures = false)?.propertyMap
                 ?: return null
-            val trackGain = extractGainValue(propertyMap, TRACK_GAIN_KEYS)
-            val albumGain = extractGainValue(propertyMap, ALBUM_GAIN_KEYS)
+            val trackGain = ReplayGainTags.gainDb(propertyMap, ReplayGainTags.TRACK)
+            val albumGain = ReplayGainTags.gainDb(propertyMap, ReplayGainTags.ALBUM)
             if (trackGain == null && albumGain == null) null
             else ReplayGainValues(trackGainDb = trackGain, albumGainDb = albumGain)
         }
@@ -164,24 +148,5 @@ class ReplayGainManager @Inject constructor(
         } else {
             1f
         }
-    }
-
-    private fun extractGainValue(propertyMap: Map<String, Array<String>>, keys: List<String>): Float? {
-        for (key in keys) {
-            val rawValue = propertyMap[key]?.firstOrNull() ?: continue
-            return parseGainString(rawValue)
-        }
-        return null
-    }
-
-    /**
-     * Parses a ReplayGain string like "-6.54 dB" or "+3.21 dB" into a Float.
-     * Handles variants with or without "dB" suffix and various whitespace.
-     */
-    private fun parseGainString(raw: String): Float? {
-        val cleaned = raw.trim()
-            .replace(Regex("[dD][bB]"), "")
-            .trim()
-        return cleaned.toFloatOrNull()
     }
 }

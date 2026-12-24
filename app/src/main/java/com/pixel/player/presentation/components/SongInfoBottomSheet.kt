@@ -18,9 +18,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudDone
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -70,6 +73,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -80,22 +84,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
-import com.pixel.player.data.offline.CloudOfflineRepository
+import com.pixel.player.data.model.SongAction
+import com.pixel.player.data.model.SongSource
+import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.utils.formatDuration
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
-import androidx.core.net.toUri
+import com.pixel.player.presentation.utils.openLink
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.pixel.player.data.media.CoverArtUpdate
-import com.pixel.player.data.media.CustomMetadataChanges
 import com.pixel.player.data.media.MetadataCleanupSuggestion
+import com.pixel.player.data.media.ShareableSong
+import com.pixel.player.data.media.SongTagChanges
 import com.pixel.player.presentation.viewmodel.SongInfoBottomSheetViewModel
 import com.pixel.player.presentation.viewmodel.SongInfoBottomSheetViewModel.ToneTarget
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 
 import com.pixel.player.ui.theme.SegmentedRowCorner
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.utils.AudioMetaUtils
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.genreLabel
+import com.pixel.player.utils.titleLabel
 import androidx.compose.ui.res.stringResource
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -113,29 +123,19 @@ fun SongInfoBottomSheet(
     onDeleteFromDevice: (activity: Activity, song: Song, onResult: (Boolean) -> Unit) -> Unit,
     onNavigateToAlbum: () -> Unit,
     onNavigateToArtist: () -> Unit,
-    onNavigateToArtistById: (Long) -> Unit = { onNavigateToArtist() },
+    onNavigateToArtistById: (Long) -> Unit,
     onNavigateToGenre: () -> Unit,
-    onEditSong: (
-        title: String,
-        artist: String,
-        album: String,
-        albumArtist: String,
-        composer: String,
-        genre: String,
-        lyrics: String,
-        trackNumber: Int,
-        discNumber: Int?,
-        replayGainTrackGainDb: String,
-        replayGainAlbumGainDb: String,
-        coverArtUpdate: CoverArtUpdate?,
-        customMetadataChanges: CustomMetadataChanges
-    ) -> Unit,
+    onEditSong: (SongTagChanges) -> Unit,
     removeFromListTrigger: () -> Unit,
+    /** Set by the queue: takes the place of Delete for songs without a file to delete. */
+    onRemoveFromQueue: (() -> Unit)? = null,
     songInfoViewModel: SongInfoBottomSheetViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel = sharedPlayerViewModel(),
     keepPlayingViewModel: KeepPlayingViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val actions = remember(song.id, song.contentUriString, song.path) { song.actionsIn(context.dataDir) }
+    val isStation = SongSource.of(song) == SongSource.RADIO
     var showEditSheet by remember { mutableStateOf(false) }
     // Set when the editor opens from the cleanup suggestion; the plain edit button clears it.
     var editSuggestion by remember(song.id) { mutableStateOf<MetadataCleanupSuggestion?>(null) }
@@ -157,7 +157,7 @@ fun SongInfoBottomSheet(
     val musicBrainzState by songInfoViewModel.musicBrainzState.collectAsStateWithLifecycle()
     val excludedSongIds by songInfoViewModel.excludedSongIds.collectAsStateWithLifecycle()
     val isExcludedFromMix = song.id in excludedSongIds
-    val isCloudSong = remember(song.contentUriString) { CloudOfflineRepository.isCloudSong(song) }
+    val isFavoriteStation by songInfoViewModel.isFavoriteStation.collectAsStateWithLifecycle()
     val offlineFilePath = offlineDownload?.takeIf {
         it.sourceUri == song.contentUriString && it.status == OfflineDownloadStatus.COMPLETE
     }?.localPath
@@ -243,18 +243,13 @@ fun SongInfoBottomSheet(
         }
     }
 
-    val albumArtShape = remember {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTR = 26.dp, smoothnessAsPercentBR = 60, cornerRadiusBR = 26.dp,
-            smoothnessAsPercentTL = 60, cornerRadiusTL = 26.dp, smoothnessAsPercentBL = 60,
-            cornerRadiusBL = 26.dp, smoothnessAsPercentTR = 60
-        )
-    }
+    val albumArtShape = appCornerShape(26.dp)
 
     val sheetState = rememberModalSheetState(
         skipPartiallyExpanded = true,
         confirmValueChange = { true }
     )
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     val audioMetaLabel = remember(audioMeta) {
         val meta = audioMeta ?: return@remember null
@@ -276,7 +271,11 @@ fun SongInfoBottomSheet(
 
     LaunchedEffect(song.id) {
         songInfoViewModel.bindSong(song)
-        songInfoViewModel.loadAudioMeta(song)
+    }
+    LaunchedEffect(song.id, song.path, offlineFilePath) {
+        songInfoViewModel.loadAudioMeta(song, offlineFilePath)
+    }
+    LaunchedEffect(song.id, song.artists) {
         songInfoViewModel.loadArtistsForSong(song)
     }
 
@@ -293,12 +292,11 @@ fun SongInfoBottomSheet(
 
     val pagerState = androidx.compose.foundation.pager.rememberPagerState(pageCount = { 2 })
 
-    val configuration = androidx.compose.ui.platform.LocalConfiguration.current
     val safeInsets = WindowInsets.safeDrawing.asPaddingValues()
     // Keep the sheet from covering the whole screen: the grab handle, the header and the page
     // switch take ~220dp, and a strip of the screen behind stays visible above the sheet.
     val maxPagerHeight = (
-        configuration.screenHeightDp.dp -
+        LocalWindowInfo.current.containerDpSize.height -
             safeInsets.calculateTopPadding() -
             safeInsets.calculateBottomPadding() -
             252.dp
@@ -346,14 +344,14 @@ fun SongInfoBottomSheet(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         Text(
-                            text = song.title,
+                            text = titleLabel(song.title),
                             style = MaterialTheme.typography.titleLargeEmphasized,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.semantics { heading() }
                         )
                         Text(
-                            text = song.displayArtist,
+                            text = artistLabel(song.displayArtist),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -409,80 +407,112 @@ fun SongInfoBottomSheet(
                                     verticalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     item(key = "hero", contentType = "hero") {
+                                        val isLiked = if (isStation) isFavoriteStation else isFavorite
                                         SongSheetHeroRow(
-                                            onPlay = onPlaySong,
+                                            onPlay = { sheetCloser.close(onPlaySong) },
                                             playDescription = stringResource(R.string.cd_play_song_action),
-                                            isFavorite = isFavorite,
-                                            favoriteIcon = if (isFavorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                            isFavorite = isLiked,
+                                            favoriteIcon = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                                             favoriteDescription = stringResource(
-                                                if (isFavorite) R.string.cd_remove_from_favorites else R.string.cd_add_to_favorites
+                                                when {
+                                                    isStation && isLiked -> R.string.radio_action_unfavorite
+                                                    isStation -> R.string.radio_action_favorite
+                                                    isLiked -> R.string.cd_remove_from_favorites
+                                                    else -> R.string.cd_add_to_favorites
+                                                }
                                             ),
-                                            onToggleFavorite = onToggleFavorite,
-                                            onShare = { shareSongFile(context, song) },
-                                            shareDescription = stringResource(R.string.cd_share_song_file)
+                                            onToggleFavorite = when {
+                                                SongAction.LIKE !in actions -> null
+                                                isStation -> {
+                                                    { songInfoViewModel.toggleFavoriteStation(song) }
+                                                }
+                                                else -> onToggleFavorite
+                                            },
+                                            onShare = {
+                                                songInfoViewModel.prepareShare(song) { shareSong(context, it) }
+                                            },
+                                            shareDescription = stringResource(
+                                                if (SongAction.SHARE_LINK in actions) {
+                                                    R.string.song_share_station
+                                                } else {
+                                                    R.string.cd_share_song_file
+                                                }
+                                            )
                                         )
                                     }
 
                                     item(key = "queue", contentType = "queue") {
                                         QueueActionPair(
-                                            onPlayNext = onAddNextToQueue,
-                                            onAddToQueue = onAddToQueue,
+                                            onPlayNext = { sheetCloser.close(onAddNextToQueue) },
+                                            onAddToQueue = { sheetCloser.close(onAddToQueue) },
                                             playNextDescription = stringResource(R.string.cd_play_next_in_queue),
                                             addToQueueDescription = stringResource(R.string.cd_add_to_queue)
                                         )
                                     }
 
-                                    item(key = "listen", contentType = "actions") {
-                                        val radioQueueName = stringResource(R.string.keep_playing_radio_queue_name, song.title)
-                                        SegmentedActionGroup {
-                                            SegmentedActionItem(
-                                                label = stringResource(R.string.cd_add_to_playlist),
-                                                icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
-                                                onClick = onAddToPlayList
-                                            )
-                                            SegmentedActionItem(
-                                                label = stringResource(R.string.keep_playing_start_radio),
-                                                icon = rememberVectorPainter(Icons.Rounded.Radio),
-                                                onClick = {
-                                                    keepPlayingViewModel.beginRadio(song)
-                                                    playerViewModel.playSongs(listOf(song), song, queueName = radioQueueName)
-                                                    onDismiss()
+                                    if (ListenActions.any(actions::contains)) {
+                                        item(key = "listen", contentType = "actions") {
+                                            val radioQueueName = stringResource(R.string.keep_playing_radio_queue_name, song.title)
+                                            SegmentedActionGroup {
+                                                if (SongAction.ADD_TO_PLAYLIST in actions) {
+                                                    SegmentedActionItem(
+                                                        label = stringResource(R.string.cd_add_to_playlist),
+                                                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
+                                                        onClick = onAddToPlayList
+                                                    )
                                                 }
-                                            )
-                                            SegmentedActionItem(
-                                                label = stringResource(
-                                                    if (isExcludedFromMix) R.string.mix_include_song else R.string.mix_exclude_song
-                                                ),
-                                                icon = rememberVectorPainter(Icons.Rounded.Block),
-                                                onClick = { songInfoViewModel.toggleSongMixExclusion(song) },
-                                                containerColor = if (isExcludedFromMix) {
-                                                    MaterialTheme.colorScheme.secondaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.surfaceContainerHigh
-                                                },
-                                                contentColor = if (isExcludedFromMix) {
-                                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface
-                                                },
-                                                iconTint = if (isExcludedFromMix) {
-                                                    MaterialTheme.colorScheme.onSecondaryContainer
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                                }
-                                            )
-                                            if (isCloudSong) {
-                                                CloudDownloadActionItem(
-                                                    status = offlineDownload?.status,
-                                                    progress = offlineDownload?.progress,
-                                                    onClick = {
-                                                        when (offlineDownload?.status) {
-                                                            OfflineDownloadStatus.FAILED ->
-                                                                songInfoViewModel.retryOfflineDownload(song)
-                                                            else -> songInfoViewModel.toggleOfflineDownload(song)
+                                                if (SongAction.MIX in actions) {
+                                                    SegmentedActionItem(
+                                                        label = stringResource(R.string.keep_playing_start_radio),
+                                                        icon = rememberVectorPainter(Icons.Rounded.Radio),
+                                                        onClick = {
+                                                            sheetCloser.close {
+                                                                keepPlayingViewModel.beginRadio(song)
+                                                                playerViewModel.playSongs(
+                                                                    listOf(song),
+                                                                    song,
+                                                                    queueName = radioQueueName,
+                                                                    mixWithLibrary = false
+                                                                )
+                                                            }
                                                         }
-                                                    }
-                                                )
+                                                    )
+                                                    SegmentedActionItem(
+                                                        label = stringResource(
+                                                            if (isExcludedFromMix) R.string.mix_include_song else R.string.mix_exclude_song
+                                                        ),
+                                                        icon = rememberVectorPainter(Icons.Rounded.Block),
+                                                        onClick = { songInfoViewModel.toggleSongMixExclusion(song) },
+                                                        containerColor = if (isExcludedFromMix) {
+                                                            MaterialTheme.colorScheme.secondaryContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                                        },
+                                                        contentColor = if (isExcludedFromMix) {
+                                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurface
+                                                        },
+                                                        iconTint = if (isExcludedFromMix) {
+                                                            MaterialTheme.colorScheme.onSecondaryContainer
+                                                        } else {
+                                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                                        }
+                                                    )
+                                                }
+                                                if (SongAction.DOWNLOAD in actions) {
+                                                    CloudDownloadActionItem(
+                                                        status = offlineDownload?.status,
+                                                        progress = offlineDownload?.progress,
+                                                        onClick = {
+                                                            when (offlineDownload?.status) {
+                                                                OfflineDownloadStatus.FAILED ->
+                                                                    songInfoViewModel.retryOfflineDownload(song)
+                                                                else -> songInfoViewModel.toggleOfflineDownload(song)
+                                                            }
+                                                        }
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -499,10 +529,10 @@ fun SongInfoBottomSheet(
                                                 SegmentedActionItem(
                                                     label = stringResource(R.string.song_info_open_source),
                                                     icon = rememberVectorPainter(Icons.Rounded.Link),
-                                                    onClick = { openSongSourceUrl(context, url) }
+                                                    onClick = { context.openLink(url) }
                                                 )
                                             }
-                                            if (!isCloudSong) {
+                                            if (SongAction.SET_AS_TONE in actions) {
                                                 val toneDescription = stringResource(R.string.cd_choose_song_tone)
                                                 SegmentedActionItem(
                                                     label = stringResource(R.string.song_info_choose_tone),
@@ -511,11 +541,13 @@ fun SongInfoBottomSheet(
                                                     modifier = Modifier.semantics { contentDescription = toneDescription }
                                                 )
                                             }
-                                            SegmentedActionItem(
-                                                label = stringResource(R.string.musicbrainz_lookup),
-                                                icon = rememberVectorPainter(Icons.Rounded.TravelExplore),
-                                                onClick = { songInfoViewModel.searchMusicBrainz(song) }
-                                            )
+                                            if (SongAction.FIND_ON_MUSICBRAINZ in actions) {
+                                                SegmentedActionItem(
+                                                    label = stringResource(R.string.musicbrainz_lookup),
+                                                    icon = rememberVectorPainter(Icons.Rounded.TravelExplore),
+                                                    onClick = { songInfoViewModel.searchMusicBrainz(song) }
+                                                )
+                                            }
                                             if (isEditable) {
                                                 SegmentedActionItem(
                                                     label = stringResource(R.string.metadata_cleanup_action),
@@ -541,7 +573,7 @@ fun SongInfoBottomSheet(
                                         }
                                     }
 
-                                    if (!isCloudSong) {
+                                    if (SongAction.DELETE_FILE in actions) {
                                         item(key = "delete", contentType = "actions") {
                                             SegmentedActionGroup {
                                                 SegmentedActionItem(
@@ -550,15 +582,22 @@ fun SongInfoBottomSheet(
                                                     onClick = {
                                                         (context as? Activity)?.let { activity ->
                                                             onDeleteFromDevice(activity, song) { result ->
-                                                                if (result) {
-                                                                    removeFromListTrigger()
-                                                                    onDismiss()
-                                                                }
+                                                                if (result) sheetCloser.close(removeFromListTrigger)
                                                             }
                                                         }
                                                     },
                                                     contentColor = MaterialTheme.colorScheme.error,
                                                     iconTint = MaterialTheme.colorScheme.error
+                                                )
+                                            }
+                                        }
+                                    } else if (onRemoveFromQueue != null) {
+                                        item(key = "remove_from_queue", contentType = "actions") {
+                                            SegmentedActionGroup {
+                                                SegmentedActionItem(
+                                                    label = stringResource(R.string.song_remove_from_queue),
+                                                    icon = rememberVectorPainter(Icons.Rounded.Close),
+                                                    onClick = { sheetCloser.close(onRemoveFromQueue) }
                                                 )
                                             }
                                         }
@@ -571,43 +610,50 @@ fun SongInfoBottomSheet(
                                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 8.dp)
                                 ) {
                                     item(key = "details", contentType = "details") {
+                                        val opensLibraryPages = SongAction.OPEN_LIBRARY_PAGES in actions
                                         SegmentedActionGroup {
-                                            SongInfoSegmentedListItem(
-                                                headline = stringResource(R.string.song_info_label_duration),
-                                                supporting = formatDuration(song.duration),
-                                                icon = Icons.Rounded.Schedule,
-                                                iconDescription = stringResource(R.string.cd_duration_icon),
-                                            )
+                                            if (!isStation) {
+                                                SongInfoSegmentedListItem(
+                                                    headline = stringResource(R.string.song_info_label_duration),
+                                                    supporting = formatDuration(song.duration),
+                                                    icon = Icons.Rounded.Schedule,
+                                                    iconDescription = stringResource(R.string.cd_duration_icon),
+                                                )
+                                            }
 
                                             if (!song.genre.isNullOrEmpty()) {
                                                 SongInfoSegmentedListItem(
                                                     headline = stringResource(R.string.song_field_genre),
-                                                    supporting = song.genre,
+                                                    supporting = genreLabel(song.genre),
                                                     icon = Icons.Rounded.MusicNote,
                                                     iconDescription = stringResource(R.string.cd_genre_icon),
-                                                    onClick = onNavigateToGenre,
+                                                    onClick = { sheetCloser.close(onNavigateToGenre) }.takeIf { opensLibraryPages },
                                                 )
                                             }
 
                                             SongInfoSegmentedListItem(
                                                 headline = stringResource(R.string.song_field_album),
-                                                supporting = song.album,
+                                                supporting = albumLabel(song.album),
                                                 icon = Icons.Rounded.Album,
                                                 iconDescription = stringResource(R.string.cd_album_icon),
-                                                onClick = onNavigateToAlbum,
+                                                onClick = { sheetCloser.close(onNavigateToAlbum) }.takeIf { opensLibraryPages },
                                             )
 
                                             SongInfoSegmentedListItem(
                                                 headline = stringResource(R.string.song_field_artist),
-                                                supporting = song.displayArtist,
+                                                supporting = artistLabel(song.displayArtist),
                                                 icon = Icons.Rounded.Person,
                                                 iconDescription = stringResource(R.string.cd_artist_icon),
-                                                onClick = {
-                                                    if (song.artists.size > 1) {
-                                                        showArtistPicker = true
-                                                    } else {
-                                                        onNavigateToArtist()
+                                                onClick = if (opensLibraryPages) {
+                                                    {
+                                                        if (song.artists.size > 1) {
+                                                            showArtistPicker = true
+                                                        } else {
+                                                            sheetCloser.close(onNavigateToArtist)
+                                                        }
                                                     }
+                                                } else {
+                                                    null
                                                 },
                                             )
 
@@ -620,18 +666,20 @@ fun SongInfoBottomSheet(
                                                 )
                                             }
 
-                                            SongInfoSegmentedListItem(
-                                                headline = stringResource(songLocationInfo.labelRes),
-                                                supporting = songLocationInfo.value,
-                                                icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
-                                                iconDescription = stringResource(
-                                                    if (songLocationInfo.isCloud) {
-                                                        R.string.cd_provider_icon
-                                                    } else {
-                                                        R.string.cd_file_icon
-                                                    }
-                                                ),
-                                            )
+                                            if (songLocationInfo.value.isNotBlank()) {
+                                                SongInfoSegmentedListItem(
+                                                    headline = stringResource(songLocationInfo.labelRes),
+                                                    supporting = songLocationInfo.value,
+                                                    icon = if (songLocationInfo.isCloud) Icons.Rounded.Cloud else Icons.Rounded.AudioFile,
+                                                    iconDescription = stringResource(
+                                                        if (songLocationInfo.isCloud) {
+                                                            R.string.cd_provider_icon
+                                                        } else {
+                                                            R.string.cd_file_icon
+                                                        }
+                                                    ),
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -654,34 +702,17 @@ fun SongInfoBottomSheet(
     EditSongSheet(
         visible = showEditSheet,
         song = song,
-        onDismiss = {
+        // Keeps the suggestion: without it the closing editor would show the old tags again.
+        onDismiss = { showEditSheet = false },
+        onSave = { changes ->
+            onEditSong(changes)
             showEditSheet = false
-            editSuggestion = null
-        },
-        onSave = { title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArt, customMetadataChanges ->
-            onEditSong(
-                title,
-                artist,
-                album,
-                albumArtist,
-                composer,
-                genre,
-                lyrics,
-                trackNumber,
-                discNumber,
-                replayGainTrackGainDb,
-                replayGainAlbumGainDb,
-                coverArt,
-                customMetadataChanges
-            )
-            showEditSheet = false
-            editSuggestion = null
         },
         suggestion = editSuggestion,
     )
 
     pendingCleanup?.let { cleanup ->
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { pendingCleanup = null },
             icon = { Icon(Icons.Rounded.AutoFixHigh, contentDescription = null) },
             title = { Text(stringResource(R.string.metadata_cleanup_title)) },
@@ -721,9 +752,13 @@ fun SongInfoBottomSheet(
         SongInfoBottomSheetViewModel.MusicBrainzUiState.Applied -> Unit
 
         SongInfoBottomSheetViewModel.MusicBrainzUiState.Loading -> {
-            AlertDialog(
-                onDismissRequest = {},
-                confirmButton = {},
+            AppAlertDialog(
+                onDismissRequest = songInfoViewModel::dismissMusicBrainz,
+                confirmButton = {
+                    TextButton(onClick = songInfoViewModel::dismissMusicBrainz) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                },
                 title = { Text(stringResource(R.string.musicbrainz_lookup)) },
                 text = {
                     Row(
@@ -738,7 +773,7 @@ fun SongInfoBottomSheet(
         }
 
         is SongInfoBottomSheetViewModel.MusicBrainzUiState.Error -> {
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = songInfoViewModel::dismissMusicBrainz,
                 confirmButton = {
                     TextButton(onClick = { songInfoViewModel.searchMusicBrainz(song) }) {
@@ -756,7 +791,7 @@ fun SongInfoBottomSheet(
         }
 
         is SongInfoBottomSheetViewModel.MusicBrainzUiState.Results -> {
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = songInfoViewModel::dismissMusicBrainz,
                 confirmButton = {
                     TextButton(onClick = songInfoViewModel::dismissMusicBrainz) {
@@ -788,7 +823,8 @@ fun SongInfoBottomSheet(
                                             listOfNotNull(
                                                 match.artist.takeIf { it.isNotBlank() },
                                                 match.album.takeIf { it.isNotBlank() },
-                                                match.year.takeIf { it > 0 }?.toString()
+                                                match.year.takeIf { it > 0 }?.toString(),
+                                                match.durationMs?.takeIf { it > 0 }?.let(::formatDuration)
                                             ).joinToString(" · "),
                                             style = MaterialTheme.typography.bodyMedium
                                         )
@@ -807,17 +843,12 @@ fun SongInfoBottomSheet(
         }
     }
 
-    val artistPickerSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
     if (showArtistPicker && resolvedArtists.isNotEmpty()) {
         com.pixel.player.presentation.components.player.PlayerArtistPickerBottomSheet(
             song = song,
             artists = resolvedArtists,
-            sheetState = artistPickerSheetState,
             onDismiss = { showArtistPicker = false },
-            onArtistClick = { artist ->
-                showArtistPicker = false
-                onNavigateToArtistById(artist.id)
-            }
+            onArtistClick = { artist -> sheetCloser.close { onNavigateToArtistById(artist.id) } }
         )
     }
 
@@ -858,16 +889,23 @@ private fun SongInfoPageSwitch(pagerState: PagerState, modifier: Modifier = Modi
     )
 }
 
+private val ListenActions = listOf(SongAction.ADD_TO_PLAYLIST, SongAction.MIX, SongAction.DOWNLOAD)
+
 @Composable
 private fun CloudDownloadActionItem(
     status: OfflineDownloadStatus?,
     progress: Float?,
     onClick: () -> Unit,
 ) {
-    val isDownloaded = status == OfflineDownloadStatus.COMPLETE
+    val (label, icon) = when (status) {
+        OfflineDownloadStatus.COMPLETE -> R.string.cloud_remove_download to Icons.Rounded.CloudDone
+        OfflineDownloadStatus.QUEUED,
+        OfflineDownloadStatus.DOWNLOADING -> R.string.song_cancel_download to Icons.Rounded.Close
+        OfflineDownloadStatus.FAILED, null -> R.string.cloud_download_action to Icons.Rounded.CloudDownload
+    }
     SegmentedActionItem(
-        label = stringResource(if (isDownloaded) R.string.cloud_remove_download else R.string.cloud_download_action),
-        icon = rememberVectorPainter(if (isDownloaded) Icons.Rounded.CloudDone else Icons.Rounded.CloudDownload),
+        label = stringResource(label),
+        icon = rememberVectorPainter(icon),
         onClick = onClick,
         supportingText = when (status) {
             OfflineDownloadStatus.QUEUED -> stringResource(R.string.cloud_download_queued)
@@ -934,7 +972,10 @@ internal fun SheetPlayButton(
     }
 }
 
-/** First row of the song sheets: a wide play button, the favorite toggle and share. */
+/**
+ * First row of the song sheets: a wide play button, the favorite toggle and share. Without
+ * [onToggleFavorite] there is no toggle.
+ */
 @Composable
 internal fun SongSheetHeroRow(
     onPlay: () -> Unit,
@@ -942,7 +983,7 @@ internal fun SongSheetHeroRow(
     isFavorite: Boolean,
     favoriteIcon: ImageVector,
     favoriteDescription: String,
-    onToggleFavorite: () -> Unit,
+    onToggleFavorite: (() -> Unit)?,
     onShare: () -> Unit,
     shareDescription: String,
     modifier: Modifier = Modifier,
@@ -962,19 +1003,21 @@ internal fun SongSheetHeroRow(
                 .weight(2f)
                 .fillMaxHeight()
         )
-        FilledTonalIconToggleButton(
-            checked = isFavorite,
-            onCheckedChange = { onToggleFavorite() },
-            shapes = SongSheetFavoriteShapes,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxHeight()
-        ) {
-            Icon(
-                imageVector = favoriteIcon,
-                contentDescription = favoriteDescription,
-                modifier = Modifier.size(28.dp)
-            )
+        if (onToggleFavorite != null) {
+            FilledTonalIconToggleButton(
+                checked = isFavorite,
+                onCheckedChange = { onToggleFavorite() },
+                shapes = SongSheetFavoriteShapes,
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+            ) {
+                Icon(
+                    imageVector = favoriteIcon,
+                    contentDescription = favoriteDescription,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
         }
         FilledTonalIconButton(
             onClick = onShare,
@@ -1056,16 +1099,35 @@ private fun QueueActionButton(
     }
 }
 
-private fun shareSongFile(context: Context, song: Song) {
-    try {
-        val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "audio/*"
-            putExtra(Intent.EXTRA_STREAM, song.contentUriString.toUri())
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+private fun shareSong(context: Context, shareable: ShareableSong) {
+    val shareIntent = Intent(Intent.ACTION_SEND)
+    val chooserTitle = when (shareable) {
+        is ShareableSong.AudioFile -> {
+            shareIntent.type = "audio/*"
+            shareIntent.putExtra(Intent.EXTRA_STREAM, shareable.uri)
+            shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            R.string.song_info_share_chooser_title
         }
-        context.startActivity(
-            Intent.createChooser(shareIntent, context.getString(R.string.song_info_share_chooser_title))
-        )
+
+        is ShareableSong.Station -> {
+            shareIntent.type = "text/plain"
+            shareIntent.putExtra(Intent.EXTRA_SUBJECT, shareable.name)
+            shareIntent.putExtra(Intent.EXTRA_TEXT, "${shareable.name}\n${shareable.url}")
+            R.string.song_share_station
+        }
+
+        ShareableSong.NeedsDownload -> {
+            Toast.makeText(context, R.string.song_share_needs_download, Toast.LENGTH_LONG).show()
+            return
+        }
+
+        ShareableSong.Missing -> {
+            Toast.makeText(context, R.string.audio_bookmarks_file_not_found, Toast.LENGTH_LONG).show()
+            return
+        }
+    }
+    try {
+        context.startActivity(Intent.createChooser(shareIntent, context.getString(chooserTitle)))
     } catch (e: Exception) {
         Toast.makeText(
             context,
@@ -1075,16 +1137,6 @@ private fun shareSongFile(context: Context, song: Song) {
     }
 }
 
-private fun openSongSourceUrl(context: Context, url: String) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
-        return
-    } catch (_: ActivityNotFoundException) {
-    } catch (_: SecurityException) {
-    }
-    Toast.makeText(context, R.string.song_info_open_source_failed, Toast.LENGTH_SHORT).show()
-}
-
 @Composable
 private fun ToneTargetPickerDialog(
     onDismiss: () -> Unit,
@@ -1092,21 +1144,14 @@ private fun ToneTargetPickerDialog(
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 32.dp,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusBR = 32.dp,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusTL = 32.dp,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusBL = 32.dp,
-                smoothnessAsPercentTR = 60,
-            ),
+            shape = appCornerShape(32.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Row(
@@ -1193,21 +1238,14 @@ private fun ToneConfirmationDialog(
 ) {
     BasicAlertDialog(onDismissRequest = onDismiss) {
         Surface(
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 32.dp,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusBR = 32.dp,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusTL = 32.dp,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusBL = 32.dp,
-                smoothnessAsPercentTR = 60,
-            ),
+            shape = appCornerShape(32.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Row(

@@ -48,8 +48,9 @@
     <string name="metadata_error_invalid_input">Girilen değer geçersiz.</string>
     <string name="metadata_error_unsupported_format">Bu dosya biçiminin düzenlenmesi desteklenmiyor.</string>
     <string name="metadata_error_write_failed">Meta veriler dosyaya yazılamadı. Dosya bozuk olabilir.</string>
-    <string name="metadata_error_timeout">İşlem çok uzun sürdü ve iptal edildi.</string>
-    <string name="metadata_error_file_corrupted">Dosya bozuk veya desteklenmeyen bir biçimde görünüyor.</string>
+    <string name="metadata_error_no_space">Bu şarkıyı düzenlemek için yeterli boş alan yok. Biraz yer açıp yeniden deneyin.</string>
+    <string name="metadata_error_out_of_memory">Bu şarkıyı düzenlemek için yeterli bellek yok. Diğer uygulamaları kapatıp yeniden deneyin.</string>
+    <string name="metadata_error_library_outdated">Kitaplıktaki bilgi bu şarkı için güncel değil ve şu anda yenileniyor. Tarama bitince yeniden deneyin.</string>
     <string name="metadata_error_io">Dosyaya erişilirken bir hata oluştu. Lütfen tekrar deneyin.</string>
     <string name="metadata_error_unknown">Meta veriler düzenlenirken bilinmeyen bir hata oluştu.</string>
     <string name="metadata_error_unsupported_source">Bu şarkı kaynağı meta veri düzenlemeyi desteklemiyor.</string>

@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
@@ -19,8 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
@@ -30,11 +29,11 @@ import com.pixel.player.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.SongSource
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.StablePlayerState
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.coroutines.flow.map
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 
@@ -52,11 +51,8 @@ internal fun UnifiedPlayerQueueLayer(
     queueScrimAlphaProvider: () -> Float,
     showQueueScrim: Boolean,
     showQueueSheet: Boolean,
-    queueHiddenOffsetPx: Float,
     queueSheetOffset: Animatable<Float, AnimationVector1D>,
     queuePredictiveBackProgress: Animatable<Float, AnimationVector1D>,
-    queueSheetHeightPx: Float,
-    onQueueSheetHeightPxChange: (Float) -> Unit,
     currentPlaybackQueue: ImmutableList<Song>,
     currentQueueSourceName: String,
     currentMediaItemIndex: Int,
@@ -65,10 +61,10 @@ internal fun UnifiedPlayerQueueLayer(
     playCount: State<Float>,
     isEndOfTrackTimerActive: State<Boolean>,
     onDismissQueue: () -> Unit,
-    onSongInfoClick: (Song) -> Unit,
+    onSongInfoClick: (Song, Int) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
-    onRemoveSong: (String) -> Unit,
-    onReorder: (Int, Int) -> Unit,
+    onRemoveSong: (String, Int) -> Unit,
+    onReorder: suspend (Int, Int) -> Boolean,
     onToggleRepeat: () -> Unit,
     onToggleShuffle: () -> Unit,
     onClearQueue: () -> Unit,
@@ -86,20 +82,16 @@ internal fun UnifiedPlayerQueueLayer(
 
     Box(modifier = Modifier.fillMaxSize()) {
         if (showQueueScrim) {
+            val scrimColor = MaterialTheme.colorScheme.scrim
             Box(
                 modifier = Modifier
                     .matchParentSize()
                     .zIndex(0f)
-                    .graphicsLayer { alpha = queueScrimAlphaProvider() }
-                    .background(MaterialTheme.colorScheme.scrim)
+                    .drawBehind { drawRect(scrimColor, alpha = queueScrimAlphaProvider()) }
             )
         }
 
-        val shouldRenderQueueSheet = remember(showQueueSheet, keepQueueSheetWarm, queueSheetHeightPx) {
-            showQueueSheet || keepQueueSheetWarm || queueSheetHeightPx == 0f
-        }
-
-        if (shouldRenderQueueSheet) {
+        if (showQueueSheet || keepQueueSheetWarm) {
             MaterialTheme(
                 colorScheme = albumColorScheme,
                 typography = MaterialTheme.typography,
@@ -111,12 +103,6 @@ internal fun UnifiedPlayerQueueLayer(
                         .offset { IntOffset(0, queueSheetOffset.value.roundToInt()) }
                         .graphicsLayer {
                             alpha = if (showQueueSheet) 1f else 0f
-                        }
-                        .onSizeChanged { size ->
-                            val measuredHeight = size.height.toFloat()
-                            if (queueSheetHeightPx != measuredHeight) {
-                                onQueueSheetHeightPxChange(measuredHeight)
-                            }
                         },
                     queue = currentPlaybackQueue,
                     currentQueueSourceName = currentQueueSourceName,
@@ -158,6 +144,7 @@ internal fun UnifiedPlayerQueueLayer(
 @Composable
 internal fun UnifiedPlayerSongInfoLayer(
     selectedSongForInfo: Song?,
+    queueIndex: Int?,
     albumColorScheme: ColorScheme,
     playerViewModel: PlayerViewModel,
     currentPlaybackQueueProvider: () -> ImmutableList<Song>,
@@ -165,6 +152,7 @@ internal fun UnifiedPlayerSongInfoLayer(
     onDismissSongInfo: () -> Unit,
     onNavigateToAlbum: (Song) -> Unit,
     onNavigateToArtist: (Song) -> Unit,
+    onNavigateToArtistById: (Long) -> Unit,
     onNavigateToGenre: (Song) -> Unit
 ) {
     selectedSongForInfo?.let { staticSong ->
@@ -172,11 +160,16 @@ internal fun UnifiedPlayerSongInfoLayer(
         var showPlaylistBottomSheet by remember(staticSong.id) { mutableStateOf(false) }
         val playlistViewModel: PlaylistViewModel = hiltViewModel()
         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
+        // Whether the library has a file opened from another app decides what the sheet offers, so
+        // for one it opens with that answer.
         val liveSongState by remember(playerViewModel, staticSong.id) {
-            playerViewModel.observeSong(staticSong.id).map { it ?: staticSong }
-        }.collectAsStateWithLifecycle(initialValue = staticSong)
-
-        val liveSong = liveSongState
+            playerViewModel.observeLibrarySong(staticSong)
+        }.collectAsStateWithLifecycle(
+            initialValue = staticSong.takeUnless { SongSource.of(it) == SongSource.EXTERNAL }
+        )
+        val liveSong = liveSongState ?: return@let
+        // The queue knows a song by the id it was queued with.
+        val queuedSong = if (liveSong.id == staticSong.id) liveSong else staticSong
 
         MaterialTheme(
             colorScheme = albumColorScheme,
@@ -193,9 +186,10 @@ internal fun UnifiedPlayerSongInfoLayer(
                 },
                 onPlaySong = {
                     playerViewModel.showAndPlaySong(
-                        song = liveSong,
+                        song = queuedSong,
                         contextSongs = currentPlaybackQueueProvider(),
-                        queueName = currentQueueSourceNameProvider()
+                        queueName = currentQueueSourceNameProvider(),
+                        indexInQueue = queueIndex
                     )
                     onDismissSongInfo()
                 },
@@ -212,34 +206,20 @@ internal fun UnifiedPlayerSongInfoLayer(
                 onAddToPlayList = {
                     showPlaylistBottomSheet = true
                 },
-                onDeleteFromDevice = { activity, songToDelete, onResult ->
-                    playerViewModel.deleteFromDevice(activity, songToDelete, onResult)
-                    onDismissSongInfo()
-                },
+                onDeleteFromDevice = playerViewModel::deleteFromDevice,
                 onNavigateToAlbum = { onNavigateToAlbum(liveSong) },
                 onNavigateToArtist = { onNavigateToArtist(liveSong) },
+                onNavigateToArtistById = onNavigateToArtistById,
                 onNavigateToGenre = { onNavigateToGenre(liveSong) },
-                onEditSong = { title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate, customMetadataChanges ->
-                    playerViewModel.editSongMetadata(
-                        liveSong,
-                        title,
-                        artist,
-                        album,
-                        albumArtist,
-                        composer,
-                        genre,
-                        lyrics,
-                        trackNumber,
-                        discNumber,
-                        replayGainTrackGainDb,
-                        replayGainAlbumGainDb,
-                        coverArtUpdate,
-                        customMetadataChanges
-                    )
-                    onDismissSongInfo()
+                onEditSong = { changes ->
+                    playerViewModel.editSongMetadata(liveSong, changes)
                 },
                 removeFromListTrigger = {
-                    playerViewModel.removeSongFromQueue(liveSong.id)
+                    playerViewModel.removeSongFromQueue(queuedSong.id, queueIndex)
+                    onDismissSongInfo()
+                },
+                onRemoveFromQueue = {
+                    playerViewModel.removeSongFromQueue(queuedSong.id, queueIndex)
                     onDismissSongInfo()
                 }
             )
@@ -267,16 +247,14 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     queueScrimAlphaProvider: () -> Float,
     showQueueScrim: Boolean,
     showQueueSheet: Boolean,
-    queueHiddenOffsetPx: Float,
     queueSheetOffset: Animatable<Float, AnimationVector1D>,
     queuePredictiveBackProgress: Animatable<Float, AnimationVector1D>,
-    queueSheetHeightPx: Float,
-    onQueueSheetHeightPxChange: (Float) -> Unit,
     currentQueueSourceName: String,
     infrequentPlayerState: StablePlayerState,
     playerViewModel: PlayerViewModel,
     selectedSongForInfo: Song?,
-    onSelectedSongForInfoChange: (Song?) -> Unit,
+    selectedSongQueueIndex: Int?,
+    onSelectedSongForInfoChange: (song: Song?, queueIndex: Int?) -> Unit,
     onAnimateQueueSheet: (Boolean) -> Unit,
     onBeginQueueDrag: () -> Unit,
     onDragQueueBy: (Float) -> Unit,
@@ -284,6 +262,7 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
     onLaunchSaveQueueOverlay: (List<Song>, String, (String, List<String>) -> Unit) -> Unit,
     onNavigateToAlbum: (Song) -> Unit,
     onNavigateToArtist: (Song) -> Unit,
+    onNavigateToArtistById: (Long) -> Unit,
     onNavigateToGenre: (Song) -> Unit
 ) {
     if (!shouldRenderHost) return
@@ -319,7 +298,7 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
         Box(modifier = Modifier.fillMaxSize()) {
             val onDismissQueueRequest = remember(onAnimateQueueSheet) { { onAnimateQueueSheet(false) } }
             val onQueueSongInfoClick = remember(onSelectedSongForInfoChange) {
-                { song: Song -> onSelectedSongForInfoChange(song) }
+                { song: Song, index: Int -> onSelectedSongForInfoChange(song, index) }
             }
             val onPlayQueueSong = remember(playerViewModel) {
                 { song: Song, index: Int ->
@@ -332,10 +311,10 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 }
             }
             val onRemoveQueueSong = remember(playerViewModel) {
-                { id: String -> playerViewModel.removeSongFromQueue(id) }
+                { id: String, index: Int -> playerViewModel.removeSongFromQueue(id, index) }
             }
-            val onReorderQueue = remember(playerViewModel) {
-                { from: Int, to: Int -> playerViewModel.reorderQueueItem(from, to) }
+            val onReorderQueue: suspend (Int, Int) -> Boolean = remember(playerViewModel) {
+                { from, to -> playerViewModel.reorderQueueItem(from, to).await() }
             }
             val onToggleRepeat = remember(playerViewModel) { { playerViewModel.cycleRepeatMode() } }
             val onToggleShuffle = remember(playerViewModel) { { playerViewModel.toggleShuffle() } }
@@ -373,11 +352,8 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
                 queueScrimAlphaProvider = queueScrimAlphaProvider,
                 showQueueScrim = showQueueScrim,
                 showQueueSheet = showQueueSheet,
-                queueHiddenOffsetPx = queueHiddenOffsetPx,
                 queueSheetOffset = queueSheetOffset,
                 queuePredictiveBackProgress = queuePredictiveBackProgress,
-                queueSheetHeightPx = queueSheetHeightPx,
-                onQueueSheetHeightPxChange = onQueueSheetHeightPxChange,
                 currentPlaybackQueue = currentPlaybackQueue,
                 currentQueueSourceName = currentQueueSourceName,
                 currentMediaItemIndex = infrequentPlayerState.currentMediaItemIndex,
@@ -406,13 +382,15 @@ internal fun UnifiedPlayerQueueAndSongInfoHost(
 
             UnifiedPlayerSongInfoLayer(
                 selectedSongForInfo = selectedSongForInfo,
+                queueIndex = selectedSongQueueIndex,
                 albumColorScheme = albumColorScheme,
                 playerViewModel = playerViewModel,
                 currentPlaybackQueueProvider = playbackQueueProvider,
                 currentQueueSourceNameProvider = queueSourceNameProvider,
-                onDismissSongInfo = { onSelectedSongForInfoChange(null) },
+                onDismissSongInfo = { onSelectedSongForInfoChange(null, null) },
                 onNavigateToAlbum = onNavigateToAlbum,
                 onNavigateToArtist = onNavigateToArtist,
+                onNavigateToArtistById = onNavigateToArtistById,
                 onNavigateToGenre = onNavigateToGenre
             )
         }

@@ -2,10 +2,10 @@ package com.pixel.player.presentation.screens
 
 import com.pixel.player.ui.theme.withInterfaceFont
 
+import com.pixel.player.presentation.components.PlayShuffleButtons
 import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.navigation.navigateSafely
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,28 +18,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LargeExtendedFloatingActionButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,16 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import com.pixel.player.presentation.components.ExpressiveBackButton
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.platform.LocalDensity
+import com.pixel.player.presentation.components.HeaderRevealTopBar
 import androidx.compose.ui.text.font.FontWeight
 import com.pixel.player.utils.traceSection
 import androidx.compose.foundation.layout.WindowInsets
@@ -69,22 +56,29 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.SongInfoBottomSheet
+import com.pixel.player.presentation.components.WholeWordAutoSize
+import com.pixel.player.presentation.components.expressive.ExpressiveEmptyState
 import com.pixel.player.presentation.components.threeShapeSwitch
+import com.pixel.player.presentation.components.rememberArtworkTargetSize
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.navigation.rememberBackAction
 import com.pixel.player.presentation.viewmodel.MainViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
@@ -113,20 +107,18 @@ fun DailyMixScreen(
     mixReasonsViewModel: com.pixel.player.presentation.viewmodel.MixReasonsViewModel = hiltViewModel(),
 ) = traceSection("DailyMixScreen.Composition") {
     val explainedSong by mixReasonsViewModel.explained.collectAsStateWithLifecycle()
-    explainedSong?.let { (song, reasons) ->
+    explainedSong?.let { explained ->
         com.pixel.player.presentation.components.WhyThisSongDialog(
-            song = song,
-            reasons = reasons,
+            song = explained.song,
+            reasons = explained.reasons,
             onDismiss = mixReasonsViewModel::dismiss,
         )
     }
     val dailyMixTitle = stringResource(R.string.presentation_batch_b_daily_mix_title)
-    val playItLabel = stringResource(R.string.presentation_batch_b_play_it)
-    val shuffleLabel = stringResource(R.string.shortcut_shuffle_short)
     val dailyMixSongs: ImmutableList<Song> by playerViewModel.dailyMixSongs.collectAsStateWithLifecycle()
+    val isDailyMixLoading by playerViewModel.isDailyMixLoading.collectAsStateWithLifecycle()
     val currentSongId by remember { playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = null)
     val isPlaying by remember { playerViewModel.stablePlayerState.map { it.isPlaying }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = false)
-    val isShuffleEnabled by remember { playerViewModel.stablePlayerState.map { it.isShuffleEnabled }.distinctUntilChanged() }.collectAsStateWithLifecycle(initialValue = false)
     val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
     val swipeToQueue = rememberSwipeToQueue(playerViewModel)
     val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -196,27 +188,12 @@ fun DailyMixScreen(
             },
             onNavigateToGenre = {
                 song.genre?.let {
-                    navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
+                    navController.navigateSafely(Screen.GenreDetail.createRoute(it))
                 }
                 showSongInfoSheet = false
             },
-            onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate, customMetadataChanges ->
-                playerViewModel.editSongMetadata(
-                    song,
-                    newTitle,
-                    newArtist,
-                    newAlbum,
-                    newAlbumArtist,
-                    newComposer,
-                    newGenre,
-                    newLyrics,
-                    newTrackNumber,
-                    newDiscNumber,
-                    replayGainTrackGainDb,
-                    replayGainAlbumGainDb,
-                    coverArtUpdate,
-                    customMetadataChanges
-                )
+            onEditSong = { changes ->
+                playerViewModel.editSongMetadata(song, changes)
             },
             removeFromListTrigger = removeFromListTrigger
         )
@@ -245,9 +222,22 @@ fun DailyMixScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                ContainedLoadingIndicator()
+                if (isDailyMixLoading) {
+                    ContainedLoadingIndicator()
+                } else {
+                    ExpressiveEmptyState(
+                        icon = painterResource(R.drawable.rounded_instant_mix_24),
+                        title = stringResource(R.string.daily_mix_empty_title),
+                        body = stringResource(R.string.daily_mix_empty_body),
+                        actionLabel = stringResource(R.string.dialog_regenerate),
+                        onAction = playerViewModel::forceUpdateDailyMix,
+                        modifier = Modifier.padding(horizontal = 32.dp)
+                    )
+                }
             }
         } else {
+            // Per item, because the header keeps its background from edge to edge.
+            val sideMargins = LocalScreenSideMargins.current
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
@@ -263,53 +253,30 @@ fun DailyMixScreen(
                 }
 
                 item(key = "play_shuffle_buttons") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(76.dp)
-                            .padding(horizontal = 20.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Button(
-                            onClick = {
-                                if (dailyMixSongs.isNotEmpty()) {
-                                    playerViewModel.playSongs(dailyMixSongs, dailyMixSongs.first(), dailyMixTitle)
-                                    if (isShuffleEnabled) playerViewModel.toggleShuffle()
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(76.dp),
-                            enabled = dailyMixSongs.isNotEmpty(),
-                            shapes = PlayButtonShapes
-                        ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.cd_play), modifier = Modifier.size(
-                                ButtonDefaults.IconSize))
-                            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                            Text(playItLabel)
-                        }
-                        FilledTonalButton(
-                            onClick = {
-                                if (dailyMixSongs.isNotEmpty()) {
-                                    playerViewModel.playSongsShuffled(
-                                        songsToPlay = dailyMixSongs,
-                                        queueName = dailyMixTitle,
-                                        startAtZero = true,
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(76.dp),
-                            enabled = dailyMixSongs.isNotEmpty(),
-                            shapes = ShuffleButtonShapes
-                        ) {
-                            Icon(Icons.Rounded.Shuffle, contentDescription = shuffleLabel, modifier = Modifier.size(
-                                ButtonDefaults.IconSize))
-                            Spacer(Modifier.size(ButtonDefaults.IconSpacing))
-                            Text(shuffleLabel)
-                        }
-                    }
+                    PlayShuffleButtons(
+                        playLabel = stringResource(R.string.presentation_batch_b_play_it),
+                        onPlay = {
+                            if (dailyMixSongs.isNotEmpty()) {
+                                playerViewModel.playSongs(
+                                    dailyMixSongs,
+                                    dailyMixSongs.first(),
+                                    dailyMixTitle,
+                                    startUnshuffled = true
+                                )
+                            }
+                        },
+                        onShuffle = {
+                            if (dailyMixSongs.isNotEmpty()) {
+                                playerViewModel.playSongsShuffled(
+                                    songsToPlay = dailyMixSongs,
+                                    queueName = dailyMixTitle,
+                                    startAtZero = true,
+                                )
+                            }
+                        },
+                        enabled = dailyMixSongs.isNotEmpty(),
+                        modifier = Modifier.padding(sideMargins).padding(horizontal = 20.dp, vertical = 8.dp)
+                    )
                 }
 
                 item(key = "why_this_song_hint") {
@@ -317,7 +284,7 @@ fun DailyMixScreen(
                         text = stringResource(R.string.why_this_song_daily_mix_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)
+                        modifier = Modifier.padding(sideMargins).padding(horizontal = 24.dp, vertical = 4.dp)
                     )
                 }
 
@@ -328,6 +295,7 @@ fun DailyMixScreen(
                 ) { index, song ->
                     EnhancedSongListItem(
                         modifier = Modifier
+                            .padding(sideMargins)
                             .padding(horizontal = 16.dp),
                         song = song,
                         customShape = getSegmentedItemShape(index, dailyMixSongs.size),
@@ -380,72 +348,19 @@ fun DailyMixScreen(
 
         }
 
-        DailyMixTopBar(
+        HeaderRevealTopBar(
             title = dailyMixTitle,
             lazyListState = lazyListState,
-            onBackClick = { navController.popBackStack() }
+            handoverOffset = HeaderHandoverOffset,
+            onBackClick = rememberBackAction(navController)
         )
     }
 }
 
-private val PlayButtonShapes = ButtonShapes(
-    shape = RoundedCornerShape(topStart = 60.dp, topEnd = 14.dp, bottomStart = 60.dp, bottomEnd = 14.dp),
-    pressedShape = RoundedCornerShape(14.dp)
-)
-private val ShuffleButtonShapes = ButtonShapes(
-    shape = RoundedCornerShape(topStart = 14.dp, topEnd = 60.dp, bottomStart = 14.dp, bottomEnd = 60.dp),
-    pressedShape = RoundedCornerShape(14.dp)
-)
+private val DailyMixTitleAutoSize = WholeWordAutoSize(maxFontSizeSp = 44f, minFontSizeSp = 16f, stepSp = 1f)
 
 /** Scroll distance after which the large header has faded and the bar takes over its title. */
 private val HeaderHandoverOffset = 150.dp
-
-/** Only the back button over the header; gains a background and the title once that is gone. */
-@Composable
-private fun DailyMixTopBar(
-    title: String,
-    lazyListState: LazyListState,
-    onBackClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val handoverPx = with(LocalDensity.current) { HeaderHandoverOffset.roundToPx() }
-    val headerGone by remember(lazyListState, handoverPx) {
-        derivedStateOf {
-            lazyListState.firstVisibleItemIndex > 0 || lazyListState.firstVisibleItemScrollOffset > handoverPx
-        }
-    }
-    val reveal = animateFloatAsState(
-        targetValue = if (headerGone) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "dailyMixTopBarReveal"
-    )
-    val containerColor = MaterialTheme.colorScheme.surfaceContainer
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .drawBehind { drawRect(containerColor, alpha = reveal.value) }
-            .statusBarsPadding()
-            .height(64.dp)
-            // The bottom padding puts the button where the collapsing top bar has it.
-            .padding(start = 12.dp, end = 24.dp, bottom = 8.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ExpressiveBackButton(onClick = onBackClick)
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLargeEmphasized,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            // The header already announces the title while it is on screen.
-            modifier = Modifier
-                .graphicsLayer { alpha = reveal.value }
-                .then(if (headerGone) Modifier else Modifier.clearAndSetSemantics { })
-        )
-    }
-}
-
 
 @Composable
 private fun ExpressiveDailyMixHeader(
@@ -471,6 +386,8 @@ private fun ExpressiveDailyMixHeader(
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Row(
+                // The width of the three covers. The last one takes all that the first two leave.
+                modifier = Modifier.widthIn(max = 420.dp),
                 horizontalArrangement = Arrangement.spacedBy((-80).dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -488,6 +405,7 @@ private fun ExpressiveDailyMixHeader(
                         else -> 0f
                     }
                     val shape = threeShapeSwitch(index, thirdShapeCornerRadius = 30.dp)
+                    val targetSize = rememberArtworkTargetSize(size, maxPx = 768)
 
                     if (index == 2) {
                         Box(
@@ -510,7 +428,7 @@ private fun ExpressiveDailyMixHeader(
                                     model = artUrl ?: R.drawable.rounded_album_24,
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
-                                    targetSize = coil.size.Size(256, 256),
+                                    targetSize = targetSize,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -526,7 +444,7 @@ private fun ExpressiveDailyMixHeader(
                                 model = artUrl ?: R.drawable.rounded_album_24,
                                 contentDescription = null,
                                 contentScale = ContentScale.Crop,
-                                targetSize = coil.size.Size(256, 256),
+                                targetSize = targetSize,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -555,8 +473,9 @@ private fun ExpressiveDailyMixHeader(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .padding(LocalScreenSideMargins.current)
                 .padding(horizontal = 22.dp),
-            horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(
@@ -570,7 +489,10 @@ private fun ExpressiveDailyMixHeader(
                     text = dailyMixHeaderTitle,
                     style = titleStyle,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    autoSize = DailyMixTitleAutoSize,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -623,6 +545,8 @@ private fun rememberDailyMixTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(760),
             fontSize = 44.sp,
+            // Relative so it follows the auto-sized font size.
+            lineHeight = 1.15.em
         )
     }.withInterfaceFont()
 }

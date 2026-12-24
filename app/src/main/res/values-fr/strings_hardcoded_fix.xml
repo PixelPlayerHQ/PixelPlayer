@@ -49,8 +49,9 @@
     <string name="metadata_error_invalid_input">Saisie non valide.</string>
     <string name="metadata_error_unsupported_format">La modification de ce format de fichier n\'est pas prise en charge.</string>
     <string name="metadata_error_write_failed">Échec de l\'écriture des métadonnées dans le fichier. Il est peut-être corrompu.</string>
-    <string name="metadata_error_timeout">L\'opération a pris trop de temps et a été annulée.</string>
-    <string name="metadata_error_file_corrupted">Le fichier semble corrompu ou dans un format non pris en charge.</string>
+    <string name="metadata_error_no_space">Espace insuffisant pour modifier ce titre. Libérez du stockage, puis réessayez.</string>
+    <string name="metadata_error_out_of_memory">Mémoire insuffisante pour modifier ce titre. Fermez d\'autres applications, puis réessayez.</string>
+    <string name="metadata_error_library_outdated">La bibliothèque n\'est plus à jour pour ce titre et est en cours d\'actualisation. Réessayez une fois l\'analyse terminée.</string>
     <string name="metadata_error_io">Une erreur s\'est produite lors de l\'accès au fichier. Veuillez réessayer.</string>
     <string name="metadata_error_unknown">Une erreur inconnue s\'est produite lors de la modification des métadonnées.</string>
     <string name="metadata_error_unsupported_source">La source de cette chanson ne permet pas de modifier les métadonnées.</string>

@@ -58,6 +58,29 @@ class MusicBrainzApiServiceTest {
     }
 
     @Test
+    fun `a live version of the wrong length ranks below the studio version and is no perfect match`() {
+        fun recording(id: String, lengthMs: Int) = """
+            {"id": "$id", "score": 100, "title": "Comfortably Numb", "length": $lengthMs,
+             "artist-credit": [{"name": "Pink Floyd", "artist": {"id": "artist-id"}}]}
+        """
+        val response = JSONObject(
+            """{"recordings": [${recording("live", 550_000)}, ${recording("close", 387_000)}, ${recording("studio", 382_500)}]}"""
+        )
+
+        val matches = MusicBrainzApiService.parseSearchResponse(
+            json = response,
+            expectedTitle = "Comfortably Numb",
+            expectedArtist = "Pink Floyd",
+            expectedAlbum = null,
+            expectedDurationMs = 382_000
+        )
+
+        assertThat(matches.map { it.recordingId to it.score })
+            .containsExactly("studio" to 100, "close" to 100, "live" to 88)
+            .inOrder()
+    }
+
+    @Test
     fun `duration mismatch lowers otherwise similar result`() {
         val response = JSONObject(
             """

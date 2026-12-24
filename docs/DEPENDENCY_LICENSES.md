@@ -35,7 +35,7 @@ These are the dependencies most likely to trigger manual review because they shi
 | Kotlin/KSP/serialization | Kotlin stdlib/test, coroutines, serialization, immutable collections, KSP | Apache-2.0 |
 | Networking | Retrofit, Gson converter, OkHttp, logging interceptor, Gson | Apache-2.0 |
 | Ktor/server transitive stack | Ktor CIO/core, Netty constraints | Apache-2.0 |
-| Media metadata/audio parsing | TagLib, JAudioTagger, Vorbis Java | TagLib Apache-2.0; verify JAudioTagger/Vorbis Java POMs when versions change |
+| Media metadata/audio parsing | TagLib, JAudioTagger | TagLib Apache-2.0; verify the JAudioTagger POM when its version changes |
 | UI utilities | Coil, Accompanist, CodeView, Reorderables, Wavy Slider, smooth-corner JitPack | Apache-2.0/MIT-compatible; smooth-corner is MIT |
 | Text/search utilities | Kuromoji IPADIC, pinyin4j | Apache-2.0/BSD-style; verify POMs when versions change |
 | Security and compatibility constraints | Bouncy Castle, Commons Lang, JDOM2, jose4j, Apache HttpClient | Permissive library licenses; verify POMs when versions change |

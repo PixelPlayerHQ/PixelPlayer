@@ -11,12 +11,16 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.pixel.player.di.DispatcherProvider
+import com.pixel.player.utils.foldedNameOrder
 import javax.inject.Inject
 
 enum class SortOption { ARTIST, ALBUM, TITLE }
@@ -113,24 +117,25 @@ class GenreDetailViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(GenreDetailUiState())
     val uiState: StateFlow<GenreDetailUiState> = _uiState.asStateFlow()
 
+    private val sortOption = MutableStateFlow(SortOption.ARTIST)
+
     /** Artist images by [artistKey]; artists without an image are left out. */
     private var artistImages: Map<String, String> = emptyMap()
 
     init {
         savedStateHandle.get<String>("genreId")?.let { genreId ->
-            val decodedGenreId = java.net.URLDecoder.decode(genreId, "UTF-8")
-            loadGenreDetails(decodedGenreId)
+            loadGenreDetails(genreId)
         } ?: run {
             _uiState.update { it.copy(error = "Genre ID not found", isLoadingGenreName = false, isLoadingSongs = false) }
         }
     }
 
-    private data class ProcessingResult(
-        val genre: Genre,
+    private data class ArrangedSongs(
         val songs: List<Song>,
         val sortedSongs: List<Song>,
         val sections: List<SectionData>,
-        val flattened: List<GenreDetailListItem>
+        val flattened: List<GenreDetailListItem>,
+        val sortOption: SortOption
     )
 
     private fun loadGenreDetails(genreId: String) {
@@ -146,33 +151,32 @@ class GenreDetailViewModel @Inject constructor(
                     _uiState.update { it.copy(genre = initialGenre, isLoadingGenreName = false) }
                 }
 
-                val result = withContext(dispatchers.default) {
-                    val genre = initialGenre ?: findGenre(musicRepository.getGenres().first(), genreId)
-                        ?: fallbackGenre(genreId)
-
-                    val songs = musicRepository.getMusicByGenre(genre.name).first()
+                val genre = withContext(dispatchers.default) {
                     val artists = musicRepository.getArtists().first()
                     artistImages = buildMap {
                         artists.forEach { artist -> artist.effectiveImageUrl?.let { put(artistKey(artist.name), it) } }
                     }
-
-                    val sections = buildDisplaySections(songs, SortOption.ARTIST)
-                    val flattened = flattenSections(sections)
-                    val sorted = songs.sortedBy { it.artist }
-                    
-                    ProcessingResult(genre, songs, sorted, sections, flattened)
+                    initialGenre ?: findGenre(musicRepository.getGenres().first(), genreId) ?: fallbackGenre(genreId)
                 }
 
-                _uiState.update {
-                    it.copy(
-                        genre = result.genre,
-                        songs = result.songs,
-                        sortedSongs = result.sortedSongs,
-                        displaySections = result.sections,
-                        flattenedItems = result.flattened,
-                        isLoadingGenreName = false,
-                        isLoadingSongs = false
-                    )
+                // Kept up to date, so a song edited from this page shows its new tags right away.
+                combine(
+                    musicRepository.getMusicByGenre(genre.name).distinctUntilChanged(),
+                    sortOption,
+                    ::arrange
+                ).flowOn(dispatchers.default).collect { arranged ->
+                    _uiState.update {
+                        it.copy(
+                            genre = genre,
+                            songs = arranged.songs,
+                            sortedSongs = arranged.sortedSongs,
+                            displaySections = arranged.sections,
+                            flattenedItems = arranged.flattened,
+                            sortOption = arranged.sortOption,
+                            isLoadingGenreName = false,
+                            isLoadingSongs = false
+                        )
+                    }
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -223,32 +227,28 @@ class GenreDetailViewModel @Inject constructor(
      * Updates the sort option and re-groups the songs.
      */
     fun updateSortOption(newSort: SortOption) {
-        val currentState = _uiState.value
-        if (currentState.sortOption == newSort) return
-
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingSongs = true) }
-            val (updatedSections, updatedFlattened, updatedSorted) = withContext(dispatchers.default) {
-                val sections = buildDisplaySections(currentState.songs, newSort)
-                val flattened = flattenSections(sections)
-                val sorted = when (newSort) {
-                    SortOption.ARTIST -> currentState.songs.sortedBy { it.artist }
-                    SortOption.ALBUM -> currentState.songs.sortedBy { it.album }
-                    SortOption.TITLE -> currentState.songs.sortedBy { it.title }
-                }
-                Triple(sections, flattened, sorted)
-            }
-            _uiState.update {
-                it.copy(
-                    sortOption = newSort,
-                    displaySections = updatedSections,
-                    flattenedItems = updatedFlattened,
-                    sortedSongs = updatedSorted,
-                    isLoadingSongs = false
-                )
-            }
-        }
+        if (sortOption.value == newSort) return
+        _uiState.update { it.copy(isLoadingSongs = true) }
+        sortOption.value = newSort
     }
+
+    private fun arrange(songs: List<Song>, sort: SortOption): ArrangedSongs {
+        val sections = buildDisplaySections(songs, sort)
+        return ArrangedSongs(
+            songs = songs,
+            sortedSongs = when (sort) {
+                SortOption.ARTIST -> songs.sortedByName { it.artist }
+                SortOption.ALBUM -> songs.sortedByName { it.album }
+                SortOption.TITLE -> songs.sortedByName { it.title }
+            },
+            sections = sections,
+            flattened = flattenSections(sections),
+            sortOption = sort
+        )
+    }
+
+    private fun List<Song>.sortedByName(name: (Song) -> String): List<Song> =
+        sortedWith(compareBy(foldedNameOrder(), name))
 
     private fun artistKey(name: String): String = name.trim().lowercase()
 
@@ -326,19 +326,19 @@ class GenreDetailViewModel @Inject constructor(
     private fun buildDisplaySections(songs: List<Song>, sort: SortOption): List<SectionData> {
         return when (sort) {
             SortOption.ARTIST -> {
-                val sorted = songs.sortedBy { it.artist }
+                val sorted = songs.sortedByName { it.artist }
                 val grouped = sorted.groupBy { it.artist }
                 grouped.map { (artist, artistSongs) ->
                     SectionData.ArtistSection("artist_$artist", artist, groupByAlbum(artistSongs))
                 }
             }
             SortOption.ALBUM -> {
-                groupByAlbum(songs.sortedBy { it.album }).map { album ->
+                groupByAlbum(songs.sortedByName { it.album }).map { album ->
                     SectionData.AlbumSection("album_${album.id}", album)
                 }
             }
             SortOption.TITLE -> {
-                listOf(SectionData.FlatList(songs.sortedBy { it.title }))
+                listOf(SectionData.FlatList(songs.sortedByName { it.title }))
             }
         }
     }

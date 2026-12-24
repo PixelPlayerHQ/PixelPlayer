@@ -59,6 +59,7 @@ android {
     sourceSets {
         getByName("androidTest") {
             assets.directories.add(file("$projectDir/schemas").path)
+            assets.directories.add(file("$projectDir/src/test/resources/tagged-audio").path)
         }
     }
 
@@ -204,6 +205,31 @@ abstract class EmbedArtProfileTask : DefaultTask() {
     }
 }
 
+/**
+ * Writes `res/xml/shortcuts.xml` for the variant's application ID. The target package of a static
+ * shortcut has to be spelled out: Android does not resolve string resources in its intent.
+ */
+@CacheableTask
+abstract class GenerateShortcutsTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val template: RegularFileProperty
+
+    @get:Input
+    abstract val applicationId: Property<String>
+
+    @get:OutputDirectory
+    abstract val resDirectory: DirectoryProperty
+
+    @TaskAction
+    fun generate() {
+        resDirectory.file("xml/shortcuts.xml").get().asFile.apply {
+            parentFile.mkdirs()
+            writeText(template.get().asFile.readText().replace("\${applicationId}", applicationId.get()))
+        }
+    }
+}
+
 androidComponents {
     // The Baseline Profile plugin creates both build types from release, copying its settings over
     // anything set in buildTypes. Measure with benchmarkRelease: it has release's profiles.
@@ -213,6 +239,15 @@ androidComponents {
         ) {
             variant.applicationId.set("${android.defaultConfig.applicationId}$benchmarkAppIdSuffix")
         }
+    }
+
+    onVariants { variant ->
+        val variantName = variant.name.replaceFirstChar(Char::uppercase)
+        val generateShortcuts = tasks.register<GenerateShortcutsTask>("generate${variantName}Shortcuts") {
+            template.set(layout.projectDirectory.file("src/main/shortcuts.xml"))
+            applicationId.set(variant.applicationId)
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(generateShortcuts, GenerateShortcutsTask::resDirectory)
     }
 
     onVariants { variant ->
@@ -318,7 +353,6 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.taglib)
     implementation(libs.jaudiotagger)
-    implementation(libs.vorbisjava.core)
     implementation(libs.androidx.graphics.shapes)
 
     implementation(libs.retrofit)
@@ -355,6 +389,7 @@ dependencies {
     testImplementation(libs.turbine)
     testImplementation(libs.truth)
     testImplementation(libs.org.json)
+    testImplementation(libs.vorbisjava.core)
     testImplementation(libs.androidx.test.core)
     testImplementation(libs.androidx.junit)
     testImplementation(kotlin("test"))
@@ -393,4 +428,6 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+    // The view model tests keep hundreds of recorded mocks alive; the default 512 MB ends in GC thrashing.
+    maxHeapSize = "2g"
 }

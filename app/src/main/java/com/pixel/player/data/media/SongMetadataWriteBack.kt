@@ -34,6 +34,17 @@ private const val COMPARE_BUFFER_BYTES = 64 * 1024
 /** The song a write-back overwrites: its MediaStore id and the file path it had at edit time. */
 internal data class WriteBackTarget(val songId: Long, val path: String)
 
+/**
+ * What the library has to take over once the song holds the edited copy. The library's own values
+ * win over the file's in a sync when the user edited them, so a sync cannot do this.
+ */
+internal data class LibraryEdit(
+    /** After a restart this names only what the library stores, and a new cover without its image. */
+    val changes: SongTagChanges,
+    /** Hash of the lyrics the library had saved at edit time, to notice newer ones. */
+    val savedLyricsHash: Int
+)
+
 /** Length and modification time of a song file; writing to the file changes the latter. */
 internal data class SongFileStat(val length: Long, val lastModifiedMillis: Long)
 
@@ -47,6 +58,7 @@ internal data class PendingWriteBack(
     val copy: File,
     val record: File,
     val createdAtMillis: Long,
+    val edit: LibraryEdit? = null,
     /**
      * The song's stat when it was last found to be a cut-off prefix of [copy] that could not be
      * written. While the song keeps this stat it is not read and compared again.
@@ -63,12 +75,14 @@ internal sealed interface WriteBackResult {
     /** The destination was never opened for writing, so the original is unchanged. */
     data object NotStarted : WriteBackResult
 
+    /** The volume of the destination cannot hold the edited bytes; the original is unchanged. */
+    data object NoSpace : WriteBackResult
+
     /**
      * The destination was truncated but did not receive every edited byte, so the original may
-     * be damaged. [pending] keeps the edited audio for [resumePendingWriteBack], or is null when
-     * the write-back had no song [WriteBackTarget] to record.
+     * be damaged. [pending] keeps the edited audio for [resumePendingWriteBack].
      */
-    data class FailedAfterTruncate(val pending: PendingWriteBack?) : WriteBackResult
+    data class FailedAfterTruncate(val pending: PendingWriteBack) : WriteBackResult
 }
 
 internal enum class ResumeOutcome(val keepsCopy: Boolean) {
@@ -117,7 +131,7 @@ internal class PendingWriteBackStore(
      * entry with both files always names its song. Returns null, with [source] left in place,
      * if the copy could not be kept durably.
      */
-    fun stage(source: File, target: WriteBackTarget): PendingWriteBack? {
+    fun stage(source: File, target: WriteBackTarget, edit: LibraryEdit? = null): PendingWriteBack? {
         if (!source.isFile) return null
         if (!directory.isDirectory && !directory.mkdirs()) {
             Timber.tag(TAG).e("Could not create ${directory.path} for a pending write-back")
@@ -128,7 +142,8 @@ internal class PendingWriteBackStore(
             target = target,
             copy = File(directory, "$baseName.$COPY_EXTENSION"),
             record = File(directory, "$baseName.$RECORD_EXTENSION"),
-            createdAtMillis = now()
+            createdAtMillis = now(),
+            edit = edit
         )
         return try {
             writeRecord(pending.record, pending, copyLength = source.length())
@@ -209,6 +224,7 @@ internal class PendingWriteBackStore(
             setProperty(KEY_PATH, pending.target.path)
             setProperty(KEY_COPY_LENGTH, copyLength.toString())
             setProperty(KEY_CREATED_AT, pending.createdAtMillis.toString())
+            pending.edit?.let { putEdit(it) }
             pending.cutOffStat?.let { stat ->
                 setProperty(KEY_CUT_OFF_LENGTH, stat.length.toString())
                 setProperty(KEY_CUT_OFF_MODIFIED, stat.lastModifiedMillis.toString())
@@ -241,12 +257,48 @@ internal class PendingWriteBackStore(
             copy = copy,
             record = record,
             createdAtMillis = createdAt,
+            edit = properties.readEdit(),
             cutOffStat = if (cutOffLength != null && cutOffModified != null) {
                 SongFileStat(cutOffLength, cutOffModified)
             } else {
                 null
             },
             missingSinceMillis = properties.getProperty(KEY_MISSING_SINCE)?.toLongOrNull()
+        )
+    }
+
+    private fun Properties.putEdit(edit: LibraryEdit) {
+        fun put(key: String, value: Any?) {
+            if (value != null) setProperty(key, value.toString())
+        }
+        val changes = edit.changes
+        put(KEY_SAVED_LYRICS, edit.savedLyricsHash)
+        put(KEY_TITLE, changes.title)
+        put(KEY_ARTIST, changes.artist)
+        put(KEY_ALBUM, changes.album)
+        put(KEY_ALBUM_ARTIST, changes.albumArtist)
+        put(KEY_GENRE, changes.genre)
+        put(KEY_LYRICS, changes.lyrics)
+        put(KEY_TRACK_NUMBER, changes.trackNumber)
+        put(KEY_DISC_NUMBER, changes.discNumber)
+        put(KEY_COVER_DELETED, changes.coverArt?.isDeletion)
+    }
+
+    private fun Properties.readEdit(): LibraryEdit? {
+        val savedLyricsHash = getProperty(KEY_SAVED_LYRICS)?.toIntOrNull() ?: return null
+        return LibraryEdit(
+            changes = SongTagChanges(
+                title = getProperty(KEY_TITLE),
+                artist = getProperty(KEY_ARTIST),
+                album = getProperty(KEY_ALBUM),
+                albumArtist = getProperty(KEY_ALBUM_ARTIST),
+                genre = getProperty(KEY_GENRE),
+                lyrics = getProperty(KEY_LYRICS),
+                trackNumber = getProperty(KEY_TRACK_NUMBER)?.toIntOrNull(),
+                discNumber = getProperty(KEY_DISC_NUMBER)?.toIntOrNull(),
+                coverArt = getProperty(KEY_COVER_DELETED)?.let { CoverArtUpdate(isDeletion = it.toBoolean()) }
+            ),
+            savedLyricsHash = savedLyricsHash
         )
     }
 
@@ -261,6 +313,16 @@ internal class PendingWriteBackStore(
         const val KEY_CUT_OFF_LENGTH = "cutOffLength"
         const val KEY_CUT_OFF_MODIFIED = "cutOffModified"
         const val KEY_MISSING_SINCE = "missingSince"
+        const val KEY_SAVED_LYRICS = "savedLyrics"
+        const val KEY_TITLE = "title"
+        const val KEY_ARTIST = "artist"
+        const val KEY_ALBUM = "album"
+        const val KEY_ALBUM_ARTIST = "albumArtist"
+        const val KEY_GENRE = "genre"
+        const val KEY_LYRICS = "lyrics"
+        const val KEY_TRACK_NUMBER = "trackNumber"
+        const val KEY_DISC_NUMBER = "discNumber"
+        const val KEY_COVER_DELETED = "coverDeleted"
     }
 }
 
@@ -344,46 +406,43 @@ internal class PathResolvedSong<R : Any>(
  * unknown) plus the [originalLength] freed by truncation cannot hold [source], and retries a
  * failed copy.
  *
- * With a [target], [source] is first staged in [store] and the destination is opened only
- * once that succeeded, so a complete copy of the edit survives a failed copy or the process
- * dying mid-write; the entry is removed once the destination is written or was never opened,
- * and is kept (see [resumePendingWriteBack]) if the destination was truncated but not written.
- * Staging moves [source] into [store]. Without a [target] nothing is staged.
+ * [source] is first staged for [target] in [store] and the destination is opened only once that
+ * succeeded, so a complete copy of the edit survives a failed copy or the process dying
+ * mid-write; the entry is removed once the destination is written or was never opened, and is
+ * kept (see [resumePendingWriteBack]) if the destination was truncated but not written. Staging
+ * moves [source] into [store], together with the [edit] that is still to reach the library.
  */
 internal fun writeBackEditedCopy(
     source: File,
-    target: WriteBackTarget?,
+    target: WriteBackTarget,
     store: PendingWriteBackStore,
     originalLength: Long,
     availableBytes: Long?,
+    edit: LibraryEdit? = null,
     openDestination: () -> OutputStream?
 ): WriteBackResult {
     if (!hasRoomToRewrite(source.length(), availableBytes, originalLength)) {
         Timber.tag(TAG).e(
             "Not overwriting the original: $availableBytes free + $originalLength freed cannot hold ${source.length()}"
         )
+        return WriteBackResult.NoSpace
+    }
+    val pending = store.stage(source, target, edit) ?: run {
+        Timber.tag(TAG).e("Edited copy ${source.path} could not be kept; original left untouched")
         return WriteBackResult.NotStarted
     }
-    val pending = if (target != null) {
-        store.stage(source, target) ?: run {
-            Timber.tag(TAG).e("Edited copy ${source.path} could not be kept; original left untouched")
-            return WriteBackResult.NotStarted
-        }
-    } else {
-        null
-    }
-    return when (copyIntoDestination(pending?.copy ?: source, openDestination)) {
+    return when (copyIntoDestination(pending.copy, openDestination)) {
         CopyOutcome.WRITTEN -> {
-            pending?.let(store::remove)
+            store.remove(pending)
             WriteBackResult.Written
         }
         CopyOutcome.NOT_OPENED -> {
-            pending?.let(store::remove)
+            store.remove(pending)
             WriteBackResult.NotStarted
         }
         CopyOutcome.FAILED_AFTER_TRUNCATE -> {
             Timber.tag(TAG).e(
-                "Write-back failed after truncating the original; edited copy kept at ${pending?.copy?.path}"
+                "Write-back failed after truncating the original; edited copy kept at ${pending.copy.path}"
             )
             WriteBackResult.FailedAfterTruncate(pending)
         }
@@ -392,8 +451,8 @@ internal fun writeBackEditedCopy(
 
 /**
  * Finishes a write-back that [writeBackEditedCopy] left pending. The song is overwritten with the
- * edited copy only when it is a cut-off prefix of it, which is what a truncating write that
- * stopped partway leaves behind; a song that is anything else was never truncated or was
+ * edited copy only when it is a cut-off prefix of it, possibly followed by zeros, which is what a
+ * truncating write that stopped partway leaves behind; a song that is anything else was never truncated or was
  * replaced since, and is left alone. Once the song has been found cut off, its stat is recorded,
  * and later attempts skip reading it while it keeps that stat, so a song that stays unwritable
  * (no write access, too little space) costs one failed open per attempt instead of a full read.
@@ -466,12 +525,12 @@ internal data class ResumedWriteBack(val pending: PendingWriteBack, val outcome:
  * that resumes all of them: a second edit can never start on a song that the first one left
  * cut off, and no resume mistakes a write in progress for an interrupted one. [songFor] gives
  * the way to reach a pending write-back's song; [onResumed] hears about every resume attempt,
- * with whether it covered every pending song.
+ * with whether it covered every pending song, before the song can be edited again.
  */
 internal class PendingWriteBackGate(
     private val store: PendingWriteBackStore,
     private val songFor: (WriteBackTarget) -> PendingWriteBackSong,
-    private val onResumed: (resumed: List<ResumedWriteBack>, everySong: Boolean) -> Unit = { _, _ -> }
+    private val onResumed: suspend (resumed: List<ResumedWriteBack>, everySong: Boolean) -> Unit = { _, _ -> }
 ) {
     private val lock = Mutex()
 
@@ -494,7 +553,10 @@ internal class PendingWriteBackGate(
             if (resumed.any { it.outcome.keepsCopy }) refused() else write()
         }
 
-    private fun resumeLocked(everySong: Boolean, matches: (PendingWriteBack) -> Boolean): List<ResumedWriteBack> {
+    private suspend fun resumeLocked(
+        everySong: Boolean,
+        matches: (PendingWriteBack) -> Boolean
+    ): List<ResumedWriteBack> {
         val pending = try {
             store.entries().filter(matches)
         } catch (e: Exception) {
@@ -567,20 +629,29 @@ private fun copyIntoDestination(editedCopy: File, openDestination: () -> OutputS
 
 private enum class SongState { SAME, CUT_OFF, DIFFERENT }
 
+/**
+ * A song that matches [editedCopy] up to a point and is over there was cut off. So is one that
+ * holds only zeros from there on: a power loss can leave a file at its new length without the
+ * data that had not reached the disk.
+ */
 private fun compareWithCopy(current: InputStream, editedCopy: File): SongState {
     val currentBuffer = ByteArray(COMPARE_BUFFER_BYTES)
     val editedBuffer = ByteArray(COMPARE_BUFFER_BYTES)
+    var onlyZerosLeft = false
     editedCopy.inputStream().use { edited ->
         while (true) {
             val currentRead = current.readChunk(currentBuffer)
             val editedRead = edited.readChunk(editedBuffer)
-            for (i in 0 until minOf(currentRead, editedRead)) {
-                if (currentBuffer[i] != editedBuffer[i]) return SongState.DIFFERENT
+            if (currentRead > editedRead) return SongState.DIFFERENT
+            for (i in 0 until currentRead) {
+                if (!onlyZerosLeft && currentBuffer[i] == editedBuffer[i]) continue
+                if (currentBuffer[i] != 0.toByte()) return SongState.DIFFERENT
+                onlyZerosLeft = true
             }
             when {
-                currentRead > editedRead -> return SongState.DIFFERENT
                 currentRead < editedRead -> return SongState.CUT_OFF
-                currentRead < COMPARE_BUFFER_BYTES -> return SongState.SAME
+                currentRead < COMPARE_BUFFER_BYTES ->
+                    return if (onlyZerosLeft) SongState.CUT_OFF else SongState.SAME
             }
         }
     }

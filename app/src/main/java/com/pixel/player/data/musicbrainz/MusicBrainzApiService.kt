@@ -23,6 +23,7 @@ data class MusicBrainzMatch(
     val album: String,
     val year: Int,
     val durationMs: Long?,
+    /** How well the match fits, from 0 to 100. */
     val score: Int,
     val disambiguation: String?
 )
@@ -136,7 +137,7 @@ class MusicBrainzApiService @Inject constructor(
                 val year = date.take(4).toIntOrNull() ?: 0
                 val duration = recording.optLong("length", -1L).takeIf { it >= 0L }
                 val baseScore = recording.optInt("score", 0)
-                val adjustedScore = adjustedScore(
+                val fit = fit(
                     baseScore = baseScore,
                     resultTitle = title,
                     resultArtist = artist,
@@ -156,7 +157,7 @@ class MusicBrainzApiService @Inject constructor(
                     album = album,
                     year = year,
                     durationMs = duration,
-                    score = adjustedScore,
+                    score = fit.score,
                     disambiguation = recording.optString("disambiguation")
                         .takeIf { it.isNotBlank() }
                 )
@@ -207,11 +208,10 @@ class MusicBrainzApiService @Inject constructor(
             if (!expectedAlbum.isNullOrBlank() && normalize(resultAlbum) == normalize(expectedAlbum)) score += 6
             if (resultDurationMs != null && expectedDurationMs != null) {
                 val delta = kotlin.math.abs(resultDurationMs - expectedDurationMs)
-                score += when {
-                    delta <= 2_000L -> 8
-                    delta <= 5_000L -> 4
-                    delta >= 30_000L -> -12
-                    else -> 0
+                when {
+                    delta <= 2_000L -> points += 8
+                    delta <= 5_000L -> points += 4
+                    delta >= 30_000L -> penalty = 12
                 }
             }
             return score.coerceIn(0, 100)

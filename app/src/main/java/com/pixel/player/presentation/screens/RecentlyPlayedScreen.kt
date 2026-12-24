@@ -1,7 +1,9 @@
 package com.pixel.player.presentation.screens
 
 import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.appCornerShape
 
+import com.pixel.player.presentation.components.PlayShuffleButtons
 import com.pixel.player.presentation.components.rememberSwipeToQueue
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.stats.displayNameRes
@@ -22,7 +24,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -30,17 +31,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,7 +44,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,44 +51,43 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.pixel.player.R
-import com.pixel.player.data.model.Song
 import com.pixel.player.data.stats.StatsTimeRange
-import com.pixel.player.presentation.components.ExpressiveBackButton
+import com.pixel.player.presentation.components.HeaderRevealTopBar
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistBottomSheet
 import com.pixel.player.presentation.components.RecentlyPlayedRangeSelector
 import com.pixel.player.presentation.components.SongInfoBottomSheet
-import com.pixel.player.presentation.components.SmartImage
+import com.pixel.player.presentation.components.WholeWordAutoSize
 import com.pixel.player.presentation.components.subcomps.EnhancedSongListItem
 import com.pixel.player.presentation.navigation.Screen
-import com.pixel.player.presentation.model.RecentlyPlayedSongUiModel
-import com.pixel.player.presentation.model.collectRecentlyPlayedSongIds
-import com.pixel.player.presentation.model.mapRecentlyPlayedSongs
+import com.pixel.player.presentation.navigation.rememberBackAction
+import com.pixel.player.presentation.model.RecentlyPlayedGroup
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
-import kotlinx.collections.immutable.toImmutableList
+import com.pixel.player.presentation.viewmodel.RecentlyPlayedViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import java.time.Instant
-import java.time.ZoneId
+import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.compose.ui.res.stringResource
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -104,12 +96,13 @@ import kotlinx.collections.immutable.persistentListOf
 fun RecentlyPlayedScreen(
     playerViewModel: PlayerViewModel,
     playlistViewModel: PlaylistViewModel = hiltViewModel(),
+    recentlyPlayedViewModel: RecentlyPlayedViewModel = hiltViewModel(),
     navController: NavController
 ) = traceSection("RecentlyPlayedScreen.Composition") {
     val context = LocalContext.current
     val queueRecentlyPlayed = stringResource(R.string.presentation_batch_b_queue_recently_played)
-    val shuffleLabel = stringResource(R.string.shortcut_shuffle_short)
-    val playbackHistory by playerViewModel.playbackHistory.collectAsStateWithLifecycle()
+    val selectedRange by recentlyPlayedViewModel.selectedRange.collectAsStateWithLifecycle()
+    val recentlyPlayed by recentlyPlayedViewModel.uiState.collectAsStateWithLifecycle()
     val currentSongId by remember(playerViewModel.stablePlayerState) {
         playerViewModel.stablePlayerState.map { it.currentSong?.id }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = null)
@@ -121,46 +114,12 @@ fun RecentlyPlayedScreen(
     val selectedSongForInfo by playerViewModel.selectedSongForInfo.collectAsStateWithLifecycle()
     val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
 
-    var selectedRange by rememberSaveable { mutableStateOf(StatsTimeRange.WEEK) }
     val lazyListState = rememberLazyListState()
     var showSongInfoBottomSheet by remember { mutableStateOf(false) }
     var showPlaylistBottomSheet by remember { mutableStateOf(false) }
     val bottomBarHeightDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-    val recentSongIds = remember(playbackHistory, selectedRange) {
-        collectRecentlyPlayedSongIds(
-            playbackHistory = playbackHistory,
-            range = selectedRange,
-            maxItems = Int.MAX_VALUE
-        )
-    }
-    val recentSongsInitialValue: List<Song>? = remember(recentSongIds) {
-        if (recentSongIds.isEmpty()) emptyList<Song>() else null
-    }
-    val recentlyPlayedSourceSongs by remember(recentSongIds, playerViewModel) {
-        playerViewModel.observeSongs(recentSongIds)
-            .map<List<Song>, List<Song>?> { it }
-    }.collectAsStateWithLifecycle(initialValue = recentSongsInitialValue)
-
-    val recentlyPlayedSongs = remember(playbackHistory, recentlyPlayedSourceSongs, selectedRange) {
-        val sourceSongs = recentlyPlayedSourceSongs ?: return@remember persistentListOf()
-        mapRecentlyPlayedSongs(
-            playbackHistory = playbackHistory,
-            songs = sourceSongs,
-            range = selectedRange,
-            maxItems = Int.MAX_VALUE
-        ).toImmutableList()
-    }
-    val groupedSongs = remember(recentlyPlayedSongs, selectedRange, context) {
-        groupRecentlyPlayedSongs(
-            context = context,
-            songs = recentlyPlayedSongs,
-            range = selectedRange
-        )
-    }
-    val queueSongs = remember(recentlyPlayedSongs) {
-        recentlyPlayedSongs.map { it.song }.toImmutableList()
-    }
+    val queueSongs = recentlyPlayed?.songs ?: persistentListOf()
 
     val bgColors = listOf(
         MaterialTheme.colorScheme.secondary.copy(alpha = 0.24f),
@@ -168,7 +127,7 @@ fun RecentlyPlayedScreen(
         MaterialTheme.colorScheme.surface
     )
 
-    val backgroundBrush = remember {
+    val backgroundBrush = remember(bgColors) {
         Brush.verticalGradient(
             colors = bgColors,
             endY = 1200f
@@ -180,7 +139,8 @@ fun RecentlyPlayedScreen(
             .fillMaxSize()
             .background(backgroundBrush)
     ) {
-        if (recentlyPlayedSourceSongs == null) {
+        val shown = recentlyPlayed
+        if (shown == null) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
@@ -188,6 +148,8 @@ fun RecentlyPlayedScreen(
                 ContainedLoadingIndicator()
             }
         } else {
+            // Per item, because the header keeps its background from edge to edge.
+            val sideMargins = LocalScreenSideMargins.current
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
@@ -199,8 +161,6 @@ fun RecentlyPlayedScreen(
                 item(key = "recently_played_header") {
                     ExpressiveRecentlyPlayedHeader(
                         title = stringResource(R.string.presentation_batch_b_recently_played_title),
-                        songs = recentlyPlayedSongs,
-                        selectedRange = selectedRange,
                         scrollState = lazyListState
                     )
                 }
@@ -208,17 +168,23 @@ fun RecentlyPlayedScreen(
                 item(key = "recently_played_range_selector") {
                     RecentlyPlayedRangeSelector(
                         selected = selectedRange,
-                        onRangeSelected = { selectedRange = it },
-                        modifier = Modifier.padding(horizontal = 0.dp)
+                        onRangeSelected = recentlyPlayedViewModel::selectRange,
+                        modifier = Modifier.padding(sideMargins)
                     )
                 }
 
-                if (recentlyPlayedSongs.isNotEmpty()) {
+                if (queueSongs.isNotEmpty()) {
                     item(key = "recently_played_actions") {
-                        RecentlyPlayedActions(
+                        PlayShuffleButtons(
+                            playLabel = stringResource(R.string.presentation_batch_b_play_latest),
                             onPlay = {
-                                val firstSong = queueSongs.firstOrNull() ?: return@RecentlyPlayedActions
-                                playerViewModel.playSongs(queueSongs, firstSong, queueRecentlyPlayed)
+                                val firstSong = queueSongs.firstOrNull() ?: return@PlayShuffleButtons
+                                playerViewModel.playSongs(
+                                    queueSongs,
+                                    firstSong,
+                                    queueRecentlyPlayed,
+                                    startUnshuffled = true
+                                )
                             },
                             onShuffle = {
                                 playerViewModel.playSongsShuffled(
@@ -227,31 +193,32 @@ fun RecentlyPlayedScreen(
                                     startAtZero = true,
                                 )
                             },
-                            shuffleLabel = shuffleLabel,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            modifier = Modifier.padding(sideMargins).padding(horizontal = 16.dp)
                         )
                     }
                 }
 
-                if (recentlyPlayedSongs.isEmpty()) {
+                if (queueSongs.isEmpty()) {
                     item(key = "recently_played_empty") {
                         RecentlyPlayedEmptyState(
-                            range = selectedRange,
-                            modifier = Modifier.padding(horizontal = 16.dp)
+                            range = shown.range,
+                            modifier = Modifier.padding(sideMargins).padding(horizontal = 16.dp)
                         )
                     }
                 } else {
-                    groupedSongs.forEachIndexed { groupIndex, group ->
-                        item(key = "recently_played_time_${groupIndex}_${group.key}") {
+                    shown.groups.forEach { group ->
+                        item(key = "recently_played_time_${group.start}", contentType = "recently_played_time") {
                             RecentlyPlayedTimestampDivider(
-                                label = group.label,
-                                isHourBucket = group.isHourBucket,
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                label = remember(group.start, shown.range, shown.today, context) {
+                                    recentlyPlayedGroupLabel(context, group, shown.range, shown.today)
+                                },
+                                isHourBucket = shown.range == StatsTimeRange.DAY,
+                                modifier = Modifier.padding(sideMargins).padding(horizontal = 16.dp)
                             )
                         }
                         items(group.songs, key = { songUi -> songUi.song.id }, contentType = { "recently_played_song" }) { item ->
                             EnhancedSongListItem(
-                                modifier = Modifier.padding(horizontal = 16.dp),
+                                modifier = Modifier.padding(sideMargins).padding(horizontal = 16.dp),
                                 song = item.song,
                                 isCurrentSong = currentSongId == item.song.id,
                                 isPlaying = currentSongId == item.song.id && isPlaying,
@@ -318,27 +285,12 @@ fun RecentlyPlayedScreen(
                 },
                 onNavigateToGenre = {
                     song.genre?.let {
-                        navController.navigateSafely(Screen.GenreDetail.createRoute(java.net.URLEncoder.encode(it, "UTF-8")))
+                        navController.navigateSafely(Screen.GenreDetail.createRoute(it))
                     }
                     showSongInfoBottomSheet = false
                 },
-                onEditSong = { newTitle, newArtist, newAlbum, newAlbumArtist, newComposer, newGenre, newLyrics, newTrackNumber, newDiscNumber, replayGainTrackGainDb, replayGainAlbumGainDb, coverArtUpdate, customMetadataChanges ->
-                    playerViewModel.editSongMetadata(
-                        song,
-                        newTitle,
-                        newArtist,
-                        newAlbum,
-                        newAlbumArtist,
-                        newComposer,
-                        newGenre,
-                        newLyrics,
-                        newTrackNumber,
-                        newDiscNumber,
-                        replayGainTrackGainDb,
-                        replayGainAlbumGainDb,
-                        coverArtUpdate,
-                        customMetadataChanges
-                    )
+                onEditSong = { changes ->
+                    playerViewModel.editSongMetadata(song, changes)
                 },
                 removeFromListTrigger = {}
             )
@@ -354,24 +306,23 @@ fun RecentlyPlayedScreen(
             }
         }
 
-        ExpressiveBackButton(
-            onClick = { navController.popBackStack() },
-            modifier = Modifier
-                .statusBarsPadding()
-                .padding(start = 12.dp, top = 4.dp),
-            containerColor = MaterialTheme.colorScheme.surface
+        HeaderRevealTopBar(
+            title = stringResource(R.string.presentation_batch_b_recently_played_title),
+            lazyListState = lazyListState,
+            handoverOffset = HeaderHandoverOffset,
+            onBackClick = rememberBackAction(navController)
         )
     }
 }
 
+/** Scroll distance after which the header's title slides under the top bar, which takes it over. */
+private val HeaderHandoverOffset = 80.dp
+
 @Composable
 private fun ExpressiveRecentlyPlayedHeader(
     title: String,
-    songs: ImmutableList<RecentlyPlayedSongUiModel>,
-    selectedRange: StatsTimeRange,
     scrollState: LazyListState
 ) {
-    val highlightedArt = remember(songs) { songs.take(4).map { it.song.albumArtUriString } }
     val parallaxOffset by remember {
         derivedStateOf {
             if (scrollState.firstVisibleItemIndex == 0) scrollState.firstVisibleItemScrollOffset * 0.36f else 0f
@@ -416,6 +367,7 @@ private fun ExpressiveRecentlyPlayedHeader(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(LocalScreenSideMargins.current)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.Bottom
         ) {
@@ -424,11 +376,17 @@ private fun ExpressiveRecentlyPlayedHeader(
             Text(
                 text = title,
                 style = titleStyle,
-                color = MaterialTheme.colorScheme.onSurface
+                color = MaterialTheme.colorScheme.onSurface,
+                autoSize = RecentlyPlayedTitleAutoSize,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
     }
 }
+
+private val RecentlyPlayedTitleAutoSize =
+    WholeWordAutoSize(maxFontSizeSp = 34f, minFontSizeSp = 16f, stepSp = 1f)
 
 @OptIn(ExperimentalTextApi::class)
 @Composable
@@ -451,67 +409,11 @@ private fun rememberRecentlyPlayedTitleStyle(): TextStyle {
             ),
             fontWeight = FontWeight(560),
             fontSize = 34.sp,
-            lineHeight = 38.sp,
-            letterSpacing = (-0.4).sp
+            // Relative so they follow the auto-sized font size.
+            lineHeight = 1.12.em,
+            letterSpacing = (-0.012).em
         )
     }.withInterfaceFont()
-}
-
-@Composable
-private fun RecentlyPlayedActions(
-    onPlay: () -> Unit,
-    onShuffle: () -> Unit,
-    shuffleLabel: String,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(52.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Button(
-            onClick = onPlay,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxSize(),
-            shape = RoundedCornerShape(
-                topStart = 52.dp,
-                topEnd = 14.dp,
-                bottomStart = 52.dp,
-                bottomEnd = 14.dp
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.PlayArrow,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize)
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(stringResource(R.string.presentation_batch_b_play_latest))
-        }
-
-        FilledTonalButton(
-            onClick = onShuffle,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxSize(),
-            shape = RoundedCornerShape(
-                topStart = 14.dp,
-                topEnd = 52.dp,
-                bottomStart = 14.dp,
-                bottomEnd = 52.dp
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Shuffle,
-                contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize)
-            )
-            Spacer(Modifier.width(ButtonDefaults.IconSpacing))
-            Text(shuffleLabel)
-        }
-    }
 }
 
 @Composable
@@ -528,6 +430,9 @@ private fun RecentlyPlayedTimestampDivider(
         colors.secondaryContainer.copy(alpha = 0.78f)
     }
     val chipContent = if (isHourBucket) colors.onPrimaryContainer else colors.onSecondaryContainer
+    // The lines on both sides fade away from the label.
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val fadedRail = railColor.copy(alpha = 0f)
 
     Row(
         modifier = modifier
@@ -543,25 +448,14 @@ private fun RecentlyPlayedTimestampDivider(
                 .clip(RoundedCornerShape(50))
                 .background(
                     Brush.horizontalGradient(
-                        colors = listOf(
-                            railColor.copy(alpha = 0f),
-                            railColor.copy(alpha = 0.50f)
-                        )
+                        colors = if (isRtl) listOf(railColor.copy(alpha = 0.50f), fadedRail)
+                        else listOf(fadedRail, railColor.copy(alpha = 0.50f))
                     )
                 )
         )
         Surface(
             color = chipContainer,
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusTL = 22.dp,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusTR = 22.dp,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusBL = 22.dp,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusBR = 22.dp,
-                smoothnessAsPercentTL = 60
-            )
+            shape = appCornerShape(22.dp)
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
@@ -589,10 +483,8 @@ private fun RecentlyPlayedTimestampDivider(
                 .clip(RoundedCornerShape(50))
                 .background(
                     Brush.horizontalGradient(
-                        colors = listOf(
-                            railColor.copy(alpha = 0.50f),
-                            railColor.copy(alpha = 0f)
-                        )
+                        colors = if (isRtl) listOf(fadedRail, railColor.copy(alpha = 0.50f))
+                        else listOf(railColor.copy(alpha = 0.50f), fadedRail)
                     )
                 )
         )
@@ -606,16 +498,7 @@ private fun RecentlyPlayedEmptyState(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 26.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = 26.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 26.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = 26.dp,
-            smoothnessAsPercentTL = 60
-        ),
+        shape = appCornerShape(26.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         )
@@ -641,128 +524,21 @@ private fun RecentlyPlayedEmptyState(
     }
 }
 
-private data class TimestampGroup(
-    val key: String,
-    val label: String,
-    val isHourBucket: Boolean,
-    val songs: List<RecentlyPlayedSongUiModel>
-)
-
-private fun groupRecentlyPlayedSongs(
+private fun recentlyPlayedGroupLabel(
     context: android.content.Context,
-    songs: List<RecentlyPlayedSongUiModel>,
-    range: StatsTimeRange
-): List<TimestampGroup> {
-    if (songs.isEmpty()) return emptyList()
-    val zoneId = ZoneId.systemDefault()
-    val sorted = songs.sortedByDescending { it.lastPlayedTimestamp }
-
-    val groups = mutableListOf<TimestampGroup>()
-    var currentBucketKey: String? = null
-    var currentLabel: String? = null
-    var currentIsHourBucket = false
-    var bucket = mutableListOf<RecentlyPlayedSongUiModel>()
-
-    sorted.forEach { item ->
-        val timeBucket = resolveTimestampBucket(
-            context = context,
-            timestamp = item.lastPlayedTimestamp,
-            range = range,
-            zoneId = zoneId
-        )
-        if (currentBucketKey == null || currentBucketKey == timeBucket.key) {
-            currentBucketKey = timeBucket.key
-            currentLabel = timeBucket.label
-            currentIsHourBucket = timeBucket.isHourBucket
-            bucket += item
-        } else {
-            groups += TimestampGroup(
-                key = currentBucketKey,
-                label = currentLabel!!,
-                isHourBucket = currentIsHourBucket,
-                songs = bucket
-            )
-            currentBucketKey = timeBucket.key
-            currentLabel = timeBucket.label
-            currentIsHourBucket = timeBucket.isHourBucket
-            bucket = mutableListOf(item)
-        }
-    }
-
-    if (bucket.isNotEmpty() && currentLabel != null && currentBucketKey != null) {
-        groups += TimestampGroup(
-            key = currentBucketKey,
-            label = currentLabel,
-            isHourBucket = currentIsHourBucket,
-            songs = bucket
-        )
-    }
-
-    return groups
-}
-
-private data class TimestampBucket(
-    val key: String,
-    val label: String,
-    val isHourBucket: Boolean
-)
-
-private fun resolveTimestampBucket(
-    context: android.content.Context,
-    timestamp: Long,
+    group: RecentlyPlayedGroup,
     range: StatsTimeRange,
-    zoneId: ZoneId
-): TimestampBucket {
-    val safeTimestamp = timestamp.coerceAtLeast(0L)
-    val safeNow = System.currentTimeMillis().coerceAtLeast(0L)
-    val zonedDateTime = Instant.ofEpochMilli(safeTimestamp).atZone(zoneId)
-    val date = zonedDateTime.toLocalDate()
-    val nowDate = Instant.ofEpochMilli(safeNow).atZone(zoneId).toLocalDate()
-    val locale = Locale.getDefault()
-
-    if (range == StatsTimeRange.DAY) {
-        val hourStart = zonedDateTime
-            .withMinute(0)
-            .withSecond(0)
-            .withNano(0)
-        val skeleton = if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "ha"
-        return TimestampBucket(
-            key = hourStart.toInstant().toEpochMilli().toString(),
-            label = hourStart.format(cachedRecentlyPlayedDateFormatter(skeleton, locale)),
-            isHourBucket = true
-        )
+    today: LocalDate
+): String {
+    val date = group.start.toLocalDate()
+    val skeleton = when {
+        range == StatsTimeRange.DAY -> if (android.text.format.DateFormat.is24HourFormat(context)) "Hm" else "ha"
+        date == today -> return context.getString(R.string.presentation_batch_b_date_today)
+        date == today.minusDays(1) -> return context.getString(R.string.presentation_batch_b_date_yesterday)
+        range == StatsTimeRange.YEAR || range == StatsTimeRange.ALL -> "yMMMd"
+        else -> "EEEMMMd"
     }
-
-    return when {
-        date == nowDate -> {
-            TimestampBucket(
-                key = date.toString(),
-                label = context.getString(R.string.presentation_batch_b_date_today),
-                isHourBucket = false
-            )
-        }
-        date == nowDate.minusDays(1) -> {
-            TimestampBucket(
-                key = date.toString(),
-                label = context.getString(R.string.presentation_batch_b_date_yesterday),
-                isHourBucket = false
-            )
-        }
-        range == StatsTimeRange.YEAR || range == StatsTimeRange.ALL -> {
-            TimestampBucket(
-                key = date.toString(),
-                label = date.format(cachedRecentlyPlayedDateFormatter("yMMMd", locale)),
-                isHourBucket = false
-            )
-        }
-        else -> {
-            TimestampBucket(
-                key = date.toString(),
-                label = date.format(cachedRecentlyPlayedDateFormatter("EEEMMMd", locale)),
-                isHourBucket = false
-            )
-        }
-    }
+    return group.start.format(cachedRecentlyPlayedDateFormatter(skeleton, Locale.getDefault()))
 }
 
 private val RecentlyPlayedDateFormatters =

@@ -19,24 +19,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.pixel.player.R
 import com.pixel.player.data.model.Song
-import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.presentation.components.subcomps.SelectionActionRow
-import com.pixel.player.presentation.components.subcomps.SelectionCountPill
 import com.pixel.player.presentation.selection.DetailSongSelection
+import com.pixel.player.presentation.utils.rememberAcrossRecreation
 import com.pixel.player.presentation.viewmodel.CloudDownloadsViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
-internal val DetailSongSelectionControlsHeight = 112.dp
+internal val DetailSongSelectionControlsHeight = 68.dp
 
 @Composable
 internal fun <K> DetailSongSelectionControls(
@@ -47,18 +45,19 @@ internal fun <K> DetailSongSelectionControls(
     playlistViewModel: PlaylistViewModel,
     bottomBarHeight: Dp,
     modifier: Modifier = Modifier,
-    currentPlaylistId: String? = null,
     cloudDownloadsViewModel: CloudDownloadsViewModel = hiltViewModel()
 ) {
     var showOptions by remember(selection) { mutableStateOf(false) }
-    var showBatchEdit by remember(selection) { mutableStateOf(false) }
+    // Null while the bulk tag editor is closed.
+    var songsToEdit by rememberAcrossRecreation("bulk_edit_songs") { mutableStateOf<ImmutableList<Song>?>(null) }
     var playlistSheetSongs by remember(selection) { mutableStateOf<ImmutableList<Song>?>(null) }
     val isActive = selection.isActive
+    CloudDownloadToasts(cloudDownloadsViewModel)
 
     LaunchedEffect(isActive) {
         if (!isActive) {
             showOptions = false
-            showBatchEdit = false
+            songsToEdit = null
         }
     }
 
@@ -72,7 +71,6 @@ internal fun <K> DetailSongSelectionControls(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            SelectionCountPill(selectedCount = selection.keys.size)
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
@@ -80,7 +78,8 @@ internal fun <K> DetailSongSelectionControls(
             ) {
                 SelectionActionRow(
                     selectedCount = selection.keys.size,
-                    onSelectAll = { selection.selectAll(visibleSongs().keys) },
+                    // The bar can still be tapped while it slides out.
+                    onSelectAll = { if (selection.isActive) selection.selectAll(visibleSongs().keys) },
                     onDeselect = selection::clear,
                     onOptionsClick = { if (selection.isActive) showOptions = true },
                     modifier = Modifier.padding(8.dp)
@@ -95,12 +94,11 @@ internal fun <K> DetailSongSelectionControls(
             selection.keepVisible(rows.keys)
         }
 
-        if (showOptions || showBatchEdit) {
+        if (showOptions) {
             val keys = selection.keys
             val songs = remember(keys, rows) { selection.songsIn(rows) }
             val uniqueSongs = remember(songs) { songs.distinctBy(Song::id).toImmutableList() }
-            val context = LocalContext.current
-            if (showOptions && songs.isNotEmpty()) {
+            if (songs.isNotEmpty()) {
                 val range = remember(keys, rows) { selection.rangeIn(rows.keys.toList()) }
                 MultiSelectionBottomSheet(
                     selectedSongs = songs,
@@ -123,42 +121,27 @@ internal fun <K> DetailSongSelectionControls(
                     },
                     onShareAll = { playerViewModel.shareSelectedAsZip(uniqueSongs, selection.completionCallback()) },
                     onDownloadAll = {
-                        val count = CloudOfflineRepository.downloadCandidates(uniqueSongs).size
                         cloudDownloadsViewModel.downloadSelected(uniqueSongs)
                         selection.clear()
-                        playerViewModel.sendToast(
-                            context.resources.getQuantityString(R.plurals.cloud_download_selected_started, count, count)
-                        )
                     },
-                    onDeleteAll = { activity, onComplete ->
-                        playerViewModel.deleteSelectedFromDevice(activity, uniqueSongs, selection.completionCallback()) {
-                            showOptions = false
-                            onComplete(true)
-                        }
+                    onDeleteAll = { activity ->
+                        playerViewModel.deleteSelectedFromDevice(activity, uniqueSongs, selection.completionCallback())
                     },
-                    onBatchEdit = {
-                        showOptions = false
-                        showBatchEdit = true
-                    },
+                    onBatchEdit = { songsToEdit = uniqueSongs },
                     onSelectBetween = range?.let { { selection.selectAll(it) } }
-                )
-            }
-
-            if (showBatchEdit && uniqueSongs.isNotEmpty()) {
-                EditMultipleSongsSheet(
-                    visible = true,
-                    songs = uniqueSongs,
-                    onDismiss = { showBatchEdit = false },
-                    onSave = { selectedSongs, title, artist, album, albumArtist, composer, genre, lyrics, trackNumber, discNumber, trackGain, albumGain, coverArtUpdate ->
-                        playerViewModel.saveBatchMetadata(
-                            selectedSongs, title, artist, album, albumArtist, composer, genre, lyrics,
-                            trackNumber, discNumber, trackGain, albumGain, coverArtUpdate, selection.completionCallback()
-                        )
-                    }
                 )
             }
         }
     }
+
+    EditMultipleSongsSheet(
+        visible = songsToEdit != null,
+        songs = songsToEdit ?: persistentListOf(),
+        onDismiss = { songsToEdit = null },
+        onSave = { selectedSongs, changes ->
+            playerViewModel.saveBatchMetadata(selectedSongs, changes, selection.completionCallback())
+        }
+    )
 
     playlistSheetSongs?.let { songs ->
         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
@@ -166,7 +149,6 @@ internal fun <K> DetailSongSelectionControls(
             playlistUiState = playlistUiState,
             songs = songs,
             onDismiss = { playlistSheetSongs = null },
-            currentPlaylistId = currentPlaylistId,
             bottomBarHeight = bottomBarHeight,
             playerViewModel = playerViewModel
         )

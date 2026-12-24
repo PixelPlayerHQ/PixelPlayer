@@ -1,6 +1,5 @@
 package com.pixel.player.presentation.components
 
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -10,7 +9,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.pixel.player.presentation.components.CoverArtCropperDialog
 import com.pixel.player.presentation.components.CoverArtCropResult
-import androidx.compose.foundation.text.KeyboardOptions
+import com.pixel.player.presentation.utils.rememberAcrossRecreation
+import com.pixel.player.presentation.utils.rememberPickerLauncher
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -18,16 +18,19 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.media.CoverArtUpdate
+import com.pixel.player.data.media.SongTagChanges
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.withEditableTags
 import com.pixel.player.ui.theme.RoundedSans
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.pixel.player.ui.theme.appCornerShape
 import androidx.compose.ui.graphics.ImageBitmap
 import android.net.Uri
 import androidx.compose.ui.graphics.Brush
@@ -38,6 +41,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextAlign
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Data class representing a field that can have mixed values across multiple songs
@@ -57,30 +61,41 @@ private fun <T> List<T?>.toMixedValueField(): MixedValueField<T> {
     }
 }
 
+/** Everything typed or chosen in the bulk tag editor. A field left alone is null. */
+@Stable
+private class BulkEditDraft {
+    var artist by mutableStateOf<String?>(null)
+    var album by mutableStateOf<String?>(null)
+    var albumArtist by mutableStateOf<String?>(null)
+    var composer by mutableStateOf<String?>(null)
+    var genre by mutableStateOf<String?>(null)
+    var replayGainTrackGainDb by mutableStateOf<String?>(null)
+    var replayGainAlbumGainDb by mutableStateOf<String?>(null)
+    var coverArtUpdate by mutableStateOf<CoverArtUpdate?>(null)
+    var coverArtPreview by mutableStateOf<ImageBitmap?>(null)
+    var isCoverArtDeleted by mutableStateOf(false)
+
+    /** The picked image, while it is being cropped. */
+    var pendingCoverArtUri by mutableStateOf<Uri?>(null)
+}
+
+/** Compose it whether or not it is [visible], so that closing it can play its animation. */
 @Composable
 fun EditMultipleSongsSheet(
     visible: Boolean,
     songs: ImmutableList<Song>,
     onDismiss: () -> Unit,
-    onSave: (
-        selectedSongs: ImmutableList<Song>,
-        title: String?,
-        artist: String?,
-        album: String?,
-        albumArtist: String?,
-        composer: String?,
-        genre: String?,
-        lyrics: String?,
-        trackNumber: Int?,
-        discNumber: Int?,
-        replayGainTrackGainDb: String?,
-        replayGainAlbumGainDb: String?,
-        coverArtUpdate: CoverArtUpdate?
-    ) -> Unit
+    onSave: (selectedSongs: ImmutableList<Song>, changes: SongTagChanges) -> Unit
 ) {
+    // Saving clears the selection, and with it [songs], before the editor has left the screen.
+    val editedSongs = rememberLastShown(songs.takeIf { visible }) ?: return
+
     MetadataEditorDialog(visible, onDismiss) {
+        val appStorage = LocalContext.current.dataDir
+        val editableSongs = remember(editedSongs) { editedSongs.withEditableTags(appStorage).toImmutableList() }
         EditMultipleSongsContent(
-            songs = songs,
+            songs = editableSongs,
+            skippedCount = editedSongs.size - editableSongs.size,
             onDismiss = onDismiss,
             onSave = onSave
         )
@@ -90,58 +105,49 @@ fun EditMultipleSongsSheet(
 @Composable
 private fun EditMultipleSongsContent(
     songs: ImmutableList<Song>,
+    skippedCount: Int,
     onDismiss: () -> Unit,
-    onSave: (
-        selectedSongs: ImmutableList<Song>,
-        title: String?,
-        artist: String?,
-        album: String?,
-        albumArtist: String?,
-        composer: String?,
-        genre: String?,
-        lyrics: String?,
-        trackNumber: Int?,
-        discNumber: Int?,
-        replayGainTrackGainDb: String?,
-        replayGainAlbumGainDb: String?,
-        coverArtUpdate: CoverArtUpdate?
-    ) -> Unit,
+    onSave: (selectedSongs: ImmutableList<Song>, changes: SongTagChanges) -> Unit,
 ) {
-    val titleField = remember(songs) { songs.map { it.title }.toMixedValueField() }
     val artistField = remember(songs) { songs.map { it.displayArtist }.toMixedValueField() }
     val albumField = remember(songs) { songs.map { it.album }.toMixedValueField() }
     val albumArtistField = remember(songs) { songs.map { it.albumArtist }.toMixedValueField() }
     val genreField = remember(songs) { songs.map { it.genre }.toMixedValueField() }
-    val lyricsField = remember(songs) { songs.map { it.lyrics }.toMixedValueField() }
-    val trackNumberField = remember(songs) { songs.map { it.trackNumber }.toMixedValueField() }
-    val discNumberField = remember(songs) { songs.map { it.discNumber }.toMixedValueField() }
+    // Every song has an address of its own for the cover it shares with the rest of its album.
+    val albumCovers = remember(songs) {
+        songs.filterNot { it.albumArtUriString.isNullOrBlank() }.distinctBy { it.albumId }
+            .mapNotNull { it.albumArtUriString }.toImmutableList()
+    }
 
-    var title by remember { mutableStateOf<String?>(null) }
-    var artist by remember { mutableStateOf<String?>(null) }
-    var album by remember { mutableStateOf<String?>(null) }
-    var albumArtist by remember { mutableStateOf<String?>(null) }
-    var composer by remember { mutableStateOf<String?>(null) }
-    var genre by remember { mutableStateOf<String?>(null) }
-    var lyrics by remember { mutableStateOf<String?>(null) }
-    var trackNumber by remember { mutableStateOf<String?>(null) }
-    var discNumber by remember { mutableStateOf<String?>(null) }
-    var replayGainTrackGainDb by remember { mutableStateOf<String?>(null) }
-    var replayGainAlbumGainDb by remember { mutableStateOf<String?>(null) }
-    var coverArtUpdate by remember { mutableStateOf<CoverArtUpdate?>(null) }
+    val draft = rememberAcrossRecreation("bulk_edit_draft") { BulkEditDraft() }
+    var artist by draft::artist
+    var album by draft::album
+    var albumArtist by draft::albumArtist
+    var composer by draft::composer
+    var genre by draft::genre
+    var replayGainTrackGainDb by draft::replayGainTrackGainDb
+    var replayGainAlbumGainDb by draft::replayGainAlbumGainDb
+    var coverArtUpdate by draft::coverArtUpdate
+    var coverArtPreview by draft::coverArtPreview
+    var isCoverArtDeleted by draft::isCoverArtDeleted
+    var pendingCoverArtUri by draft::pendingCoverArtUri
 
-    var coverArtPreview by remember { mutableStateOf<ImageBitmap?>(null) }
-    var isCoverArtDeleted by remember { mutableStateOf(false) }
-    var showCoverArtCropper by remember { mutableStateOf(false) }
-    var pendingCoverArtUri by remember { mutableStateOf<Uri?>(null) }
-
-    val pickCoverArtLauncher = rememberLauncherForActivityResult(
+    val pickCoverArtLauncher = rememberPickerLauncher(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
-        if (uri != null) {
-            pendingCoverArtUri = uri
-            showCoverArtCropper = true
-        }
+        if (uri != null) pendingCoverArtUri = uri
     }
+
+    val changes = SongTagChanges(
+        artist = artist,
+        album = album,
+        albumArtist = albumArtist,
+        composer = composer,
+        genre = genre,
+        replayGainTrackGainDb = replayGainTrackGainDb,
+        replayGainAlbumGainDb = replayGainAlbumGainDb,
+        coverArt = coverArtUpdate
+    )
 
     val textFieldColors = TextFieldDefaults.colors(
         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -152,25 +158,16 @@ private fun EditMultipleSongsContent(
         disabledIndicatorColor = Color.Transparent,
     )
 
-    val textFieldShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 10.dp, smoothnessAsPercentBL = 60,
-        cornerRadiusTR = 10.dp, smoothnessAsPercentBR = 60,
-        cornerRadiusBL = 10.dp, smoothnessAsPercentTL = 60,
-        cornerRadiusBR = 10.dp, smoothnessAsPercentTR = 60
-    )
+    val textFieldShape = appCornerShape(10.dp)
 
-    if (showCoverArtCropper && pendingCoverArtUri != null) {
+    pendingCoverArtUri?.let { uri ->
         CoverArtCropperDialog(
-            sourceUri = pendingCoverArtUri!!,
-            onDismiss = {
-                showCoverArtCropper = false
-                pendingCoverArtUri = null
-            },
+            sourceUri = uri,
+            onDismiss = { pendingCoverArtUri = null },
             onConfirm = { result ->
                 coverArtPreview = result.preview
                 coverArtUpdate = result.update
                 isCoverArtDeleted = false
-                showCoverArtCropper = false
                 pendingCoverArtUri = null
             }
         )
@@ -182,9 +179,12 @@ private fun EditMultipleSongsContent(
                 title = {
                     Text(
                         modifier = Modifier.padding(start = 10.dp),
-                        text = stringResource(R.string.batch_edit_toolbar_title, songs.size),
+                        text = pluralStringResource(R.plurals.bulk_tag_edit_title, songs.size, songs.size),
                         fontFamily = RoundedSans,
-                        style = MaterialTheme.typography.displaySmall
+                        style = MaterialTheme.typography.displaySmall,
+                        autoSize = EditorTitleAutoSize,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             )
@@ -230,11 +230,24 @@ private fun EditMultipleSongsContent(
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Spacer(Modifier.width(12.dp))
-                            Text(
-                                text = stringResource(R.string.batch_edit_info_message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    text = stringResource(R.string.batch_edit_info_message),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                if (skippedCount > 0) {
+                                    Text(
+                                        text = pluralStringResource(
+                                            R.plurals.songs_left_out_of_edit,
+                                            skippedCount,
+                                            skippedCount
+                                        ),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -243,6 +256,7 @@ private fun EditMultipleSongsContent(
                     BatchCoverArtEditorCard(
                         modifier = Modifier.fillMaxWidth(),
                         songsCount = songs.size,
+                        albumCovers = albumCovers,
                         preview = coverArtPreview,
                         isDeleted = isCoverArtDeleted,
                         onPickNewArt = {
@@ -345,12 +359,11 @@ private fun EditMultipleSongsContent(
                         value = replayGainTrackGainDb ?: "",
                         onValueChange = { replayGainTrackGainDb = it.ifBlank { null } },
                         label = stringResource(R.string.song_field_replaygain_track_db),
-                        placeholder = stringResource(R.string.placeholder_replaygain_track_example),
+                        placeholder = stringResource(R.string.batch_edit_optional),
                         icon = Icons.Rounded.RepeatOne,
                         tint = MaterialTheme.colorScheme.primary,
                         textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape,
-                        keyboardType = KeyboardType.Decimal
+                        textFieldShape = textFieldShape
                     )
                 }
 
@@ -359,12 +372,11 @@ private fun EditMultipleSongsContent(
                         value = replayGainAlbumGainDb ?: "",
                         onValueChange = { replayGainAlbumGainDb = it.ifBlank { null } },
                         label = stringResource(R.string.song_field_replaygain_album_db),
-                        placeholder = stringResource(R.string.placeholder_replaygain_album_example),
+                        placeholder = stringResource(R.string.batch_edit_optional),
                         icon = Icons.Rounded.Repeat,
                         tint = MaterialTheme.colorScheme.tertiary,
                         textFieldColors = textFieldColors,
-                        textFieldShape = textFieldShape,
-                        keyboardType = KeyboardType.Decimal
+                        textFieldShape = textFieldShape
                     )
                 }
             }
@@ -394,23 +406,8 @@ private fun EditMultipleSongsContent(
                     }
                     Spacer(Modifier.width(8.dp))
                     Button(
-                        onClick = {
-                            onSave(
-                                songs,
-                                title,
-                                artist,
-                                album,
-                                albumArtist,
-                                composer,
-                                genre,
-                                lyrics,
-                                trackNumber?.toIntOrNull(),
-                                discNumber?.toIntOrNull(),
-                                replayGainTrackGainDb,
-                                replayGainAlbumGainDb,
-                                coverArtUpdate
-                            )
-                        },
+                        onClick = { onSave(songs, changes) },
+                        enabled = !changes.isEmpty,
                         modifier = Modifier.height(48.dp)
                     ) {
                         Text(stringResource(R.string.action_save))
@@ -430,8 +427,7 @@ private fun BatchEditField(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     tint: Color,
     textFieldColors: TextFieldColors,
-    textFieldShape: androidx.compose.ui.graphics.Shape,
-    keyboardType: KeyboardType = KeyboardType.Text
+    textFieldShape: androidx.compose.ui.graphics.Shape
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
@@ -448,8 +444,7 @@ private fun BatchEditField(
             placeholder = { Text(placeholder) },
             leadingIcon = { Icon(icon, tint = tint, contentDescription = label) },
             modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = keyboardType)
+            singleLine = true
         )
     }
 }
@@ -458,6 +453,7 @@ private fun BatchEditField(
 private fun BatchCoverArtEditorCard(
     modifier: Modifier = Modifier,
     songsCount: Int,
+    albumCovers: ImmutableList<String>,
     preview: ImageBitmap?,
     isDeleted: Boolean,
     onPickNewArt: () -> Unit,
@@ -466,12 +462,7 @@ private fun BatchCoverArtEditorCard(
 ) {
     Surface(
         modifier = modifier,
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 12.dp, smoothnessAsPercentBL = 60,
-            cornerRadiusTR = 12.dp, smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 12.dp, smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 12.dp, smoothnessAsPercentTR = 60,
-        ),
+        shape = appCornerShape(12.dp),
         tonalElevation = 6.dp,
         color = MaterialTheme.colorScheme.surfaceContainerHigh
     ) {
@@ -519,6 +510,18 @@ private fun BatchCoverArtEditorCard(
                             )
                         }
 
+                        albumCovers.size <= 1 -> {
+                            SmartImage(
+                                model = albumCovers.firstOrNull(),
+                                contentDescription = null,
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop,
+                                targetSize = coil.size.Size(512, 512),
+                                placeholderResId = R.drawable.rounded_music_note_24,
+                                errorResId = R.drawable.rounded_music_note_24
+                            )
+                        }
+
                         else -> {
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -555,7 +558,7 @@ private fun BatchCoverArtEditorCard(
             }
 
             Text(
-                text = stringResource(R.string.batch_edit_cover_art_hint, songsCount),
+                text = pluralStringResource(R.plurals.bulk_tag_edit_cover_hint, songsCount, songsCount),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

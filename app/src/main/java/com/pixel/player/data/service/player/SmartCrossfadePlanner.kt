@@ -26,14 +26,11 @@ enum class BpmCompatibility {
 
 /**
  * A tempo-informed transition, produced by [SmartCrossfadePlanner.plan]. All fields are final
- * values (already clamped against track duration and guard windows); the scheduler applies
- * them as-is.
+ * values (already clamped to what the two tracks allow); the scheduler applies them as-is.
  */
 data class SmartCrossfadePlan(
     /** Settings to feed the engine — bar-quantized duration, smooth curves. */
     val settings: TransitionSettings,
-    /** Absolute outgoing-track position (ms) at which to fire the crossfade. */
-    val transitionPointMs: Long,
     val compatibility: BpmCompatibility,
     val outgoingBpm: Float,
     val incomingBpm: Float,
@@ -94,31 +91,27 @@ object SmartCrossfadePlanner {
      * support one (caller then uses its standard crossfade math unchanged).
      *
      * @param base resolved settings the plan refines (its duration is the user's intent).
-     * @param trackDurationMs outgoing track duration as reported by the player.
-     * @param minFadeMs / [guardWindowMs] the scheduler's existing floor and end-guard,
+     * @param minFadeMs / [maxFadeMs] the limits the scheduler sets for this pair of tracks,
      *   passed in so plan output always respects the same invariants.
      */
     fun plan(
         base: TransitionSettings,
-        trackDurationMs: Long,
         outgoingBpm: Float?,
         incomingBpm: Float?,
         minFadeMs: Long,
-        guardWindowMs: Long,
+        maxFadeMs: Long,
     ): SmartCrossfadePlan? {
         val compat = compatibility(outgoingBpm, incomingBpm)
         if (compat != BpmCompatibility.ALIGNED && compat != BpmCompatibility.COMPATIBLE) return null
-        if (trackDurationMs < minFadeMs + guardWindowMs) return null
 
         val fromBpm = outgoingBpm ?: return null
         val toBpm = incomingBpm ?: return null
 
         // Quantize the user's fade length UP to whole bars of the outgoing tempo, so the blend
         // spans a musical phrase instead of cutting mid-bar. Clamps keep it within the user's
-        // intent (≤2× their setting), the preference ceiling, and the track's real end.
+        // intent (≤2× their setting), the preference ceiling, and what the tracks allow.
         val barMs = BEATS_PER_BAR * 60_000.0 / fromBpm
         val wholeBars = ceil(base.durationMs / barMs).toLong().coerceAtLeast(1L)
-        val maxFadeMs = (trackDurationMs - guardWindowMs).coerceAtLeast(minFadeMs)
         val fadeMs = (wholeBars * barMs).roundToLong()
             .coerceAtMost((base.durationMs * MAX_BASE_DURATION_MULTIPLIER).roundToLong())
             .coerceAtMost(MAX_SMART_FADE_MS)
@@ -131,7 +124,6 @@ object SmartCrossfadePlanner {
                 curveIn = Curve.S_CURVE,
                 curveOut = Curve.S_CURVE,
             ),
-            transitionPointMs = trackDurationMs - fadeMs,
             compatibility = compat,
             outgoingBpm = fromBpm,
             incomingBpm = toBpm,

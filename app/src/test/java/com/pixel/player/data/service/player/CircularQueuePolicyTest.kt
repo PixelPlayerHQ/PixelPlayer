@@ -2,6 +2,7 @@ package com.pixel.player.data.service.player
 
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
+import androidx.media3.exoplayer.source.ShuffleOrder
 import com.google.common.truth.Truth.assertThat
 import io.mockk.every
 import io.mockk.mockk
@@ -12,23 +13,33 @@ class CircularQueuePolicyTest {
 
     @Test
     fun `crossfade past the last song goes back to the first with circular queue on`() {
-        assertThat(nextTransitionIndex(2, 3, Player.REPEAT_MODE_OFF, circularQueuePlayback = true)).isEqualTo(0)
+        assertThat(nextIndex(2, circular = true)).isEqualTo(0)
     }
 
     @Test
     fun `crossfade past the last song has no target with circular queue off`() {
-        assertThat(nextTransitionIndex(2, 3, Player.REPEAT_MODE_OFF, circularQueuePlayback = false)).isNull()
+        assertThat(nextIndex(2)).isNull()
     }
 
     @Test
     fun `crossfade past the last song goes back to the first under repeat all`() {
-        assertThat(nextTransitionIndex(2, 3, Player.REPEAT_MODE_ALL, circularQueuePlayback = false)).isEqualTo(0)
+        assertThat(nextIndex(2, repeatMode = Player.REPEAT_MODE_ALL)).isEqualTo(0)
     }
 
     @Test
     fun `crossfade inside the queue and under repeat one is unchanged`() {
-        assertThat(nextTransitionIndex(0, 3, Player.REPEAT_MODE_OFF, circularQueuePlayback = true)).isEqualTo(1)
-        assertThat(nextTransitionIndex(2, 3, Player.REPEAT_MODE_ONE, circularQueuePlayback = true)).isEqualTo(2)
+        assertThat(nextIndex(0, circular = true)).isEqualTo(1)
+        assertThat(nextIndex(2, repeatMode = Player.REPEAT_MODE_ONE, circular = true)).isEqualTo(2)
+    }
+
+    @Test
+    fun `crossfade follows the shuffled order, also past its last song`() {
+        // Plays 1, 2, 0.
+        assertThat(nextIndex(1, shuffled = true)).isEqualTo(2)
+        assertThat(nextIndex(2, shuffled = true)).isEqualTo(0)
+        assertThat(nextIndex(0, shuffled = true)).isNull()
+        assertThat(nextIndex(0, shuffled = true, circular = true)).isEqualTo(1)
+        assertThat(nextIndex(0, shuffled = true, repeatMode = Player.REPEAT_MODE_ALL)).isEqualTo(1)
     }
 
     @Test
@@ -88,6 +99,20 @@ class CircularQueuePolicyTest {
         wrapper.seekToNext()
         verify(exactly = 1) { inner.seekToNext() }
     }
+
+    /** Next crossfade target in a queue of three, whose shuffled order is 1, 2, 0. */
+    private fun nextIndex(
+        currentIndex: Int,
+        repeatMode: Int = Player.REPEAT_MODE_OFF,
+        shuffled: Boolean = false,
+        circular: Boolean = false,
+    ) = nextTransitionIndex(
+        timeline = QueueTimeline(songs(3), ShuffleOrder.DefaultShuffleOrder(intArrayOf(1, 2, 0), 0L)),
+        currentIndex = currentIndex,
+        repeatMode = repeatMode,
+        shuffleModeEnabled = shuffled,
+        circularQueuePlayback = circular,
+    )
 
     private fun restarts(
         circular: Boolean = true,

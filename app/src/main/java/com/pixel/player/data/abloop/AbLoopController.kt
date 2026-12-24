@@ -15,7 +15,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Runs the A-B repeat on the engine's master player. Instead of polling, it schedules one
+ * Runs the A-B repeat on the player the session presents. Instead of polling, it schedules one
  * main-thread check for the moment playback should reach B (scaled by speed) and reschedules
  * on every play/pause, seek, speed change and player swap. The loop ends when the song changes.
  *
@@ -70,7 +70,7 @@ class AbLoopController internal constructor(
         }
     }
 
-    private val swapListener: (Player) -> Unit = { player -> observe(player) }
+    private val presentedPlayerListener: (Player) -> Unit = { player -> observe(player) }
 
     fun attach() {
         engine.addPlayerSwapListener(swapListener)
@@ -78,7 +78,8 @@ class AbLoopController internal constructor(
     }
 
     fun detach() {
-        engine.removePlayerSwapListener(swapListener)
+        engine.removeTransitionDisplayPlayerListener(presentedPlayerListener)
+        engine.removePlayerSwapListener(presentedPlayerListener)
         observedPlayer?.removeListener(listener)
         observedPlayer = null
         clear()

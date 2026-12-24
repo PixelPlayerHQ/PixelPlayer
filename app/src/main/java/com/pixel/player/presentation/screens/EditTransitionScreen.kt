@@ -76,8 +76,10 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Curve
 import com.pixel.player.data.model.TransitionMode
 import com.pixel.player.data.model.TransitionSettings
+import com.pixel.player.presentation.viewmodel.TransitionSaveResult
 import com.pixel.player.presentation.viewmodel.TransitionViewModel
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.MiniPlayerBottomSpacer
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.rememberSyncedSliderState
@@ -89,11 +91,13 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.flow.collectLatest
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EditTransitionScreen(
     navController: NavController,
+    isMiniPlayerVisible: Boolean,
     viewModel: TransitionViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -117,12 +121,13 @@ fun EditTransitionScreen(
     )
     val topBarHeight = with(LocalDensity.current) { topBarState.heightPx.toDp() }
 
-    LaunchedEffect(uiState.isSaved, isPlaylistScope, uiState.useGlobalDefaults) {
-        if (uiState.isSaved) {
-            val messageRes = if (isPlaylistScope && uiState.useGlobalDefaults) {
-                R.string.presentation_batch_d_transition_snackbar_using_global
-            } else {
-                R.string.presentation_batch_d_transition_snackbar_saved
+    LaunchedEffect(viewModel) {
+        // A new save replaces the message of the last one instead of waiting behind it.
+        viewModel.saveResults.collectLatest { result ->
+            val messageRes = when (result) {
+                TransitionSaveResult.PLAYLIST_FOLLOWS_GLOBAL ->
+                    R.string.presentation_batch_d_transition_snackbar_using_global
+                TransitionSaveResult.SETTINGS_SAVED -> R.string.presentation_batch_d_transition_snackbar_saved
             }
             snackbarHostState.showSnackbar(message = context.getString(messageRes))
         }
@@ -240,6 +245,7 @@ fun EditTransitionScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
+                .padding(bottom = if (isMiniPlayerVisible) MiniPlayerHeight + MiniPlayerBottomSpacer else 0.dp)
         )
     }
 }

@@ -23,7 +23,11 @@ object MusicNotificationProvider {
     const val EXTRA_SLEEP_TIMER_COMMAND = "com.pixel.player.extra.SLEEP_TIMER_COMMAND"
     /** Gives the song [EXTRA_SONG_ID] its own speed [EXTRA_SONG_PLAYBACK_SPEED], or drops it when absent. */
     const val CUSTOM_COMMAND_SET_SONG_PLAYBACK_SPEED = "com.pixel.player.SET_SONG_PLAYBACK_SPEED"
-    /** Pushes the service's active per-song speed override back to the app's own controller. */
+    /**
+     * Pushes the service's active per-song speed override back to the app's own controller:
+     * [EXTRA_SONG_ID] with [EXTRA_SONG_PLAYBACK_SPEED]. The id alone means the user turned that
+     * song's speed off, and nothing at all that no song with its own speed plays now.
+     */
     const val CUSTOM_COMMAND_SYNC_SONG_PLAYBACK_SPEED = "com.pixel.player.SYNC_SONG_PLAYBACK_SPEED"
     const val EXTRA_SONG_ID = "com.pixel.player.extra.SONG_ID"
     const val EXTRA_SONG_PLAYBACK_SPEED = "com.pixel.player.extra.SONG_PLAYBACK_SPEED"

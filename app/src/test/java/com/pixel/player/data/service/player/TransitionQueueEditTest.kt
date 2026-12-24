@@ -90,7 +90,7 @@ class TransitionQueueEditTest {
         runCurrent()
 
         assertThat(pauseFlags).doesNotContain(false)
-        coVerify { engine.prepareNext(any<DualPlayerEngine.TransitionTarget>(), any()) }
+        coVerify { engine.prepareNext(any()) }
         controller.release()
     }
 
@@ -125,9 +125,9 @@ class TransitionQueueEditTest {
 
     @Test
     fun `an unknown duration and fast playback are taken into account`() {
-        assertThat(hasTimeToRescheduleTransition(C.TIME_UNSET, 0L, 1f)).isTrue()
-        assertThat(hasTimeToRescheduleTransition(100_000L, 97_000L, 1f)).isTrue()
-        assertThat(hasTimeToRescheduleTransition(100_000L, 97_000L, 2f)).isFalse()
+        assertThat(hasTimeToScheduleTransition(C.TIME_UNSET, 0L, 1f)).isTrue()
+        assertThat(hasTimeToScheduleTransition(100_000L, 97_000L, 1f)).isTrue()
+        assertThat(hasTimeToScheduleTransition(100_000L, 97_000L, 2f)).isFalse()
     }
 
     private companion object {

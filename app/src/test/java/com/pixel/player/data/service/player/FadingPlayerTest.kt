@@ -408,6 +408,65 @@ class FadingPlayerTest {
     }
 
     @Test
+    fun `a ramp is announced before its first volume step and until after its last one`() =
+        runTest(dispatcher) {
+            val state = InnerState(volume = 0.8f, isPlaying = true)
+            val inner = innerPlayer(state)
+            var fade: PlayPauseFade? = null
+            // Volumes that would be taken for the user's choice.
+            val chosenVolumes = mutableListOf<Float>()
+            every { inner.setVolume(any()) } answers {
+                state.volume = firstArg()
+                if (fade == null) chosenVolumes += state.volume
+            }
+            val player = FadingPlayer(inner, TestScope(dispatcher), onFadeChanged = { fade = it })
+
+            player.pause()
+            assertEquals(PlayPauseFade(toPause = true, settledVolume = 0.8f), fade)
+            advanceUntilIdle()
+            assertEquals(null, fade)
+
+            player.play()
+            assertEquals(PlayPauseFade(toPause = false, settledVolume = 0.8f), fade)
+            assertEquals(0.8f, player.volume)
+            advanceUntilIdle()
+
+            assertEquals(null, fade)
+            assertEquals(0.8f, state.volume)
+            assertTrue(chosenVolumes.isEmpty())
+        }
+
+    @Test
+    fun `play while playback is already requested leaves the volume alone`() = runTest(dispatcher) {
+        // Buffering after a skip during a crossfade, whose fade owns the volume right now.
+        val state = InnerState(volume = 0.3f, isPlaying = false, playWhenReady = true)
+        val player = FadingPlayer(innerPlayer(state), TestScope(dispatcher))
+
+        player.play()
+        assertEquals(0.3f, state.volume)
+        state.volume = 1f
+        advanceUntilIdle()
+
+        assertEquals(1f, state.volume)
+    }
+
+    @Test
+    fun `an abandoned fade no longer touches the player`() = runTest(dispatcher) {
+        val state = InnerState(volume = 1f, isPlaying = true)
+        val inner = innerPlayer(state)
+        val player = FadingPlayer(inner, TestScope(dispatcher))
+
+        player.pause()
+        advanceTimeBy(250)
+        val volume = state.volume
+        player.abandonFade()
+        advanceUntilIdle()
+
+        assertEquals(volume, state.volume)
+        verify(exactly = 0) { inner.pause() }
+    }
+
+    @Test
     fun `stop without a fade keeps the volume ReplayGain set on the inner player`() =
         runTest(dispatcher) {
             val state = InnerState(volume = 1f, isPlaying = true)

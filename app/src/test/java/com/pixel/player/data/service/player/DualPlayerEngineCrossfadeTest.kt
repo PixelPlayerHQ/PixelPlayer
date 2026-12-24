@@ -1,34 +1,17 @@
 package com.pixel.player.data.service.player
 
-import android.media.AudioFocusRequest
-import android.os.Build
-import android.os.Looper
-import android.os.SystemClock
 import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
-import androidx.media3.common.Timeline
-import androidx.media3.common.Tracks
-import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.MainCoroutineExtension
-import com.pixel.player.data.equalizer.AudioEffectsSettings
-import com.pixel.player.data.equalizer.EqualizerManager
 import com.pixel.player.data.model.TransitionSettings
-import io.mockk.every
-import io.mockk.mockk
-import io.mockk.mockkStatic
-import io.mockk.unmockkStatic
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.advanceTimeBy
-import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import sun.misc.Unsafe
 
 /**
  * Runs the engine's crossfade over two scripted players. The MediaSession, and so every queue
@@ -38,360 +21,291 @@ import sun.misc.Unsafe
 @ExtendWith(MainCoroutineExtension::class)
 class DualPlayerEngineCrossfadeTest {
 
-    private fun items(count: Int) = List(count) { MediaItem.Builder().setMediaId("song-$it").build() }
-
-    /** A player holding [items] that announces edits and pauses the way ExoPlayer does. */
-    private class ScriptedPlayer(items: List<MediaItem>, var index: Int, var playing: Boolean) {
-        val items = items.toMutableList()
-        var state = if (items.isEmpty()) Player.STATE_IDLE else Player.STATE_READY
-        /** State the player reaches when it is prepared. */
-        var preparedState = Player.STATE_READY
-        var volume = 1f
-        var repeatMode = Player.REPEAT_MODE_OFF
-        var pauseAtEnd = false
-        private val listeners = LinkedHashSet<Player.Listener>()
-
-        val ids get() = items.map { it.mediaId }
-        val currentId get() = items[index].mediaId
-
-        val player: ExoPlayer = mockk(relaxed = true) {
-            every { applicationLooper } returns mockk<Looper> { every { thread } returns Thread.currentThread() }
-            every { addListener(any()) } answers { listeners.add(firstArg()) }
-            every { removeListener(any()) } answers { listeners.remove(firstArg()) }
-            every { mediaItemCount } answers { this@ScriptedPlayer.items.size }
-            every { getMediaItemAt(any()) } answers { this@ScriptedPlayer.items[firstArg()] }
-            every { currentMediaItemIndex } answers { index }
-            every { currentMediaItem } answers { this@ScriptedPlayer.items.getOrNull(index) }
-            every { playbackState } answers { state }
-            every { currentTracks } returns Tracks.EMPTY
-            every { playbackParameters } returns PlaybackParameters.DEFAULT
-            every { playWhenReady } answers { playing }
-            every { playWhenReady = any() } answers { setPlaying(firstArg()) }
-            every { isPlaying } answers { playing && state == Player.STATE_READY }
-            every { play() } answers { setPlaying(true) }
-            every { pause() } answers { setPlaying(false) }
-            every { prepare() } answers { state = preparedState }
-            every { stop() } answers { state = Player.STATE_IDLE }
-            every { getVolume() } answers { this@ScriptedPlayer.volume }
-            every { setVolume(any()) } answers { this@ScriptedPlayer.volume = firstArg() }
-            every { getRepeatMode() } answers { this@ScriptedPlayer.repeatMode }
-            every { setRepeatMode(any()) } answers { this@ScriptedPlayer.repeatMode = firstArg() }
-            every { pauseAtEndOfMediaItems } answers { pauseAtEnd }
-            every { pauseAtEndOfMediaItems = any() } answers { pauseAtEnd = firstArg() }
-            every { setMediaItems(any(), any(), any()) } answers {
-                edit {
-                    clear()
-                    addAll(firstArg<List<MediaItem>>())
-                }
-                index = secondArg()
-            }
-            every { clearMediaItems() } answers { edit { clear() } }
-            every { addMediaItems(any<Int>(), any()) } answers {
-                val at = firstArg<Int>()
-                val added = secondArg<List<MediaItem>>().toList()
-                if (at <= index) index += added.size
-                edit { addAll(at, added) }
-            }
-        }
-
-        fun edit(change: MutableList<MediaItem>.() -> Unit) {
-            items.change()
-            listeners.toList().forEach {
-                it.onTimelineChanged(Timeline.EMPTY, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
-            }
-        }
-
-        fun setPlaying(value: Boolean, reason: Int = Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
-            if (playing == value) return
-            playing = value
-            listeners.toList().forEach { it.onPlayWhenReadyChanged(value, reason) }
-        }
-
-        /** The current song ends with pauseAtEndOfMediaItems set. */
-        fun pauseAtEndOfItem() = setPlaying(false, Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM)
-    }
-
-    private lateinit var outgoing: ScriptedPlayer
-    private val incoming = ScriptedPlayer(emptyList(), index = 0, playing = false)
-
-    /** What the session was told to present, with the queue it then held. */
-    private val presented = mutableListOf<Pair<Player, List<String>>>()
-    private val published = mutableListOf<Player>()
-    private var finished = 0
-
-    private fun TestScope.engine(queue: List<MediaItem>, currentIndex: Int): DualPlayerEngine {
-        mockkStatic(SystemClock::class)
-        every { SystemClock.elapsedRealtime() } answers { 10_000L + testScheduler.currentTime }
-        setBuildFields("test")
-
-        outgoing = ScriptedPlayer(queue, currentIndex, playing = true)
-        val equalizer = mockk<EqualizerManager>(relaxed = true) {
-            // An active effect keeps the offload watchdog out of these tests.
-            every { settings } returns MutableStateFlow(
-                mockk<AudioEffectsSettings>(relaxed = true) { every { anyEnabled } returns true }
-            )
-        }
-        val engine = DualPlayerEngine(
-            context = mockk(relaxed = true),
-            navidromeStreamProxyProvider = mockk(),
-            jellyfinStreamProxyProvider = mockk(),
-            cloudOfflineRepositoryProvider = mockk(),
-            equalizerManager = equalizer,
-            okHttpClientProvider = mockk(),
-        )
-        engine.setField("playerA", outgoing.player)
-        engine.setField("playerB", incoming.player)
-        engine.setField("audioFocusRequest", mockk<AudioFocusRequest>())
-        DualPlayerEngine::class.java.getDeclaredMethod("addMasterPlayerListeners", ExoPlayer::class.java)
-            .apply { isAccessible = true }
-            .invoke(engine, outgoing.player)
-
-        engine.addTransitionDisplayPlayerListener { player ->
-            presented += player to List(player.mediaItemCount) { player.getMediaItemAt(it).mediaId }
-        }
-        engine.addPlayerSwapListener { published += it }
-        engine.addTransitionFinishedListener { finished++ }
-        engine.setPauseAtEndOfMediaItems(true)
-        return engine
-    }
-
-    private fun DualPlayerEngine.setField(name: String, value: Any) {
-        DualPlayerEngine::class.java.getDeclaredField(name).apply { isAccessible = true }.set(this, value)
-    }
-
-    /** Prepares the song after the current one, as TransitionController does, and starts the fade. */
-    private suspend fun TestScope.startCrossfade(engine: DualPlayerEngine) {
-        val target = engine.getNextTransitionTarget(outgoing.player.currentMediaItem!!, outgoing.repeatMode)!!
-        engine.prepareNext(target)
-        engine.performTransition(TransitionSettings(durationMs = FADE_MS))
-        runCurrent()
-    }
-
-    private fun TestScope.finishFade() {
-        advanceTimeBy(FADE_MS + 100L)
-        runCurrent()
-    }
-
     @AfterEach
-    fun tearDown() {
-        unmockkStatic(SystemClock::class)
-        setBuildFields(null)
-    }
+    fun tearDown() = CrossfadeTestRig.tearDown()
 
-    /** The android.jar stubs leave Build's constants null, which the engine reads when created. */
-    private fun setBuildFields(value: String?) {
-        val unsafe = Unsafe::class.java.getDeclaredField("theUnsafe")
-            .apply { isAccessible = true }
-            .get(null) as Unsafe
-        for (name in listOf("MANUFACTURER", "BRAND", "MODEL", "HARDWARE")) {
-            val field = Build::class.java.getField(name)
-            @Suppress("DEPRECATION")
-            unsafe.putObject(unsafe.staticFieldBase(field), unsafe.staticFieldOffset(field), value)
-        }
-    }
+    private fun TestScope.rig(
+        queue: List<MediaItem> = songs(10),
+        currentIndex: Int = 3,
+        durationOf: (String) -> Long = { SONG_MS },
+    ) = CrossfadeTestRig(this, queue, currentIndex, durationOf)
 
     @Test
     fun `the incoming player holds the whole queue before the session presents it`() = runTest {
-        val queue = items(548)
-        val engine = engine(queue, currentIndex = 347)
+        val queue = songs(1_748)
+        val rig = rig(queue, currentIndex = 1_047)
 
-        startCrossfade(engine)
+        rig.prepareNext()
+        // Already ahead of the fade, not in the frame that starts it.
+        assertThat(rig.incoming.ids).isEqualTo(queue.map { it.mediaId })
+        assertThat(rig.incoming.currentId).isEqualTo("song-1048")
 
-        assertThat(presented).containsExactly(incoming.player to queue.map { it.mediaId })
-        assertThat(incoming.currentId).isEqualTo("song-348")
-        finishFade()
-        assertThat(engine.masterPlayer).isSameInstanceAs(incoming.player)
-        assertThat(incoming.ids).isEqualTo(queue.map { it.mediaId })
+        rig.startCrossfade(FADE_MS)
+        assertThat(rig.presented).containsExactly(rig.incoming.player to queue.map { it.mediaId })
+        rig.advance(FADE_MS + 100L)
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.incoming.player)
+        assertThat(rig.incoming.ids).isEqualTo(queue.map { it.mediaId })
     }
 
     @Test
-    fun `a shuffle during the crossfade keeps every song and decides the next crossfade`() = runTest {
-        val queue = items(548)
-        val engine = engine(queue, currentIndex = 347)
-        startCrossfade(engine)
+    fun `preparing the same song again keeps what was loaded`() = runTest {
+        val rig = rig()
+        rig.prepareNext()
+        rig.advance(100)
+        assertThat(rig.incoming.state).isEqualTo(Player.STATE_READY)
+
+        rig.prepareNext()
+
+        assertThat(rig.incoming.state).isEqualTo(Player.STATE_READY)
+        assertThat(rig.incoming.currentId).isEqualTo("song-4")
+    }
+
+    @Test
+    fun `a reordered queue during the crossfade is kept and decides the next one`() = runTest {
+        val queue = songs(548)
+        val rig = rig(queue, currentIndex = 347)
+        rig.startCrossfade(FADE_MS)
 
         // Same songs in another order, so only the snapshot's content tells the edit.
         val reordered = listOf(queue[348]) + (queue - queue[348]).reversed()
-        incoming.index = 0
-        incoming.edit { clear(); addAll(reordered) }
-        finishFade()
+        rig.incoming.edit { clear(); addAll(reordered) }
+        rig.advance(FADE_MS + 100L)
 
-        assertThat(incoming.ids).isEqualTo(reordered.map { it.mediaId })
-        assertThat(engine.getNextTransitionTarget(incoming.items[0], Player.REPEAT_MODE_OFF)?.mediaItem?.mediaId)
-            .isEqualTo("song-547")
+        assertThat(rig.incoming.ids).isEqualTo(reordered.map { it.mediaId })
+        val next = rig.engine.getNextTransitionTarget(rig.incoming.currentItem!!, Player.REPEAT_MODE_OFF)
+        assertThat(next?.mediaItem?.mediaId).isEqualTo("song-547")
     }
 
     @Test
-    fun `pausing after an edit keeps the edited incoming player instead of the outgoing one`() = runTest {
-        val engine = engine(items(548), currentIndex = 347)
-        startCrossfade(engine)
-        advanceTimeBy(500)
-        incoming.edit { removeAt(400) }
+    fun `pausing during the fade stops both players and keeps the incoming song`() = runTest {
+        val rig = rig()
+        rig.startCrossfade(FADE_MS)
+        rig.advance(500)
 
-        engine.cancelTransitionOnPauseOrStop()
+        rig.engine.cancelTransitionOnPauseOrStop()
 
-        assertThat(engine.isTransitionRunning()).isFalse()
-        assertThat(engine.masterPlayer).isSameInstanceAs(incoming.player)
-        assertThat(published).containsExactly(incoming.player)
-        assertThat(incoming.items).hasSize(547)
-        assertThat(incoming.volume).isEqualTo(1f)
-        assertThat(incoming.playing).isFalse()
-        assertThat(outgoing.playing).isFalse()
-        assertThat(finished).isEqualTo(1)
+        assertThat(rig.engine.isTransitionRunning()).isFalse()
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.incoming.player)
+        assertThat(rig.incoming.playing).isFalse()
+        assertThat(rig.incoming.volume).isEqualTo(1f)
+        assertThat(rig.outgoing.playing).isFalse()
+        assertThat(rig.finished).isEqualTo(1)
         // The fade loop is gone, so nothing swaps the players back or finishes twice.
-        finishFade()
-        assertThat(engine.masterPlayer).isSameInstanceAs(incoming.player)
-        assertThat(finished).isEqualTo(1)
+        rig.advance(FADE_MS + 100L)
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.incoming.player)
+        assertThat(rig.published).containsExactly(rig.incoming.player)
+        assertThat(rig.finished).isEqualTo(1)
     }
 
     @Test
-    fun `pausing without an edit still goes back to the outgoing song`() = runTest {
-        val engine = engine(items(548), currentIndex = 347)
-        startCrossfade(engine)
-        advanceTimeBy(500)
+    fun `cancelling during the fade ends it with the incoming song playing`() = runTest {
+        val rig = rig()
+        rig.startCrossfade(FADE_MS)
+        rig.incoming.edit { removeAt(0) }
 
-        engine.cancelTransitionOnPauseOrStop()
+        rig.engine.cancelNext()
 
-        assertThat(engine.masterPlayer).isSameInstanceAs(outgoing.player)
-        assertThat(published).containsExactly(outgoing.player)
-        assertThat(outgoing.playing).isFalse()
-        assertThat(outgoing.volume).isEqualTo(1f)
-        assertThat(incoming.items).isEmpty()
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.incoming.player)
+        assertThat(rig.engine.presentedPlayer).isSameInstanceAs(rig.incoming.player)
+        assertThat(rig.incoming.playing).isTrue()
+        assertThat(rig.incoming.items).hasSize(9)
+        assertThat(rig.outgoing.playing).isFalse()
     }
 
     @Test
-    fun `cancelling a crossfade whose queue was edited keeps playing the incoming song`() = runTest {
-        val engine = engine(items(548), currentIndex = 347)
-        startCrossfade(engine)
-        incoming.edit { removeAt(0) }
+    fun `the session's player is the incoming one from the start of the fade`() = runTest {
+        val rig = rig()
+        assertThat(rig.engine.presentedPlayer).isSameInstanceAs(rig.outgoing.player)
 
-        engine.cancelNext()
+        rig.startCrossfade(FADE_MS)
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.outgoing.player)
+        assertThat(rig.engine.presentedPlayer).isSameInstanceAs(rig.incoming.player)
 
-        assertThat(engine.masterPlayer).isSameInstanceAs(incoming.player)
-        assertThat(incoming.playing).isTrue()
-        assertThat(incoming.items).hasSize(547)
+        rig.advance(FADE_MS + 100L)
+        assertThat(rig.engine.presentedPlayer).isSameInstanceAs(rig.incoming.player)
     }
 
     @Test
-    fun `short queues, repeat one and a queue starting over crossfade into the right entry`() = runTest {
-        val short = engine(items(3), currentIndex = 2)
-        short.circularQueuePlayback = true
-        startCrossfade(short)
-        assertThat(presented.single().second).hasSize(3)
-        assertThat(incoming.currentId).isEqualTo("song-0")
-        finishFade()
+    fun `a queue starting over crossfades into its first song`() = runTest {
+        val rig = rig(songs(3), currentIndex = 2)
+        rig.engine.circularQueuePlayback = true
 
-        presented.clear()
-        incoming.edit { clear() }
-        val repeating = engine(items(548), currentIndex = 347)
-        outgoing.repeatMode = Player.REPEAT_MODE_ONE
-        startCrossfade(repeating)
-        assertThat(presented.single().second).hasSize(548)
-        assertThat(incoming.currentId).isEqualTo("song-347")
-        assertThat(incoming.repeatMode).isEqualTo(Player.REPEAT_MODE_ONE)
-        finishFade()
+        rig.startCrossfade(FADE_MS)
+
+        assertThat(rig.presented.single().second).hasSize(3)
+        assertThat(rig.incoming.currentId).isEqualTo("song-0")
+    }
+
+    @Test
+    fun `repeat one crossfades into the same song`() = runTest {
+        val rig = rig(songs(548), currentIndex = 347)
+        rig.outgoing.repeatMode = Player.REPEAT_MODE_ONE
+
+        rig.startCrossfade(FADE_MS)
+
+        assertThat(rig.presented.single().second).hasSize(548)
+        assertThat(rig.incoming.currentId).isEqualTo("song-347")
+        assertThat(rig.incoming.repeatMode).isEqualTo(Player.REPEAT_MODE_ONE)
+    }
+
+    @Test
+    fun `a shuffled player crossfades in its own order and hands that order on`() = runTest {
+        val rig = rig(songs(4), currentIndex = 1)
+        rig.outgoing.shuffle = true
+        rig.outgoing.order = ShuffleOrder.DefaultShuffleOrder(intArrayOf(2, 1, 0, 3), 0L)
+
+        rig.startCrossfade(FADE_MS)
+        assertThat(rig.incoming.currentId).isEqualTo("song-0")
+        assertThat(rig.incoming.shuffle).isTrue()
+        rig.advance(FADE_MS + 100L)
+
+        val next = rig.engine.getNextTransitionTarget(rig.incoming.currentItem!!, Player.REPEAT_MODE_OFF)
+        assertThat(next?.mediaItem?.mediaId).isEqualTo("song-3")
     }
 
     @Test
     fun `an incoming player that is not a slice of the queue is never presented`() = runTest {
-        val engine = engine(items(548), currentIndex = 347)
-        val target = engine.getNextTransitionTarget(outgoing.items[347], Player.REPEAT_MODE_OFF)!!
-        engine.prepareNext(target)
-        incoming.items.removeAt(0)
+        val rig = rig(songs(548), currentIndex = 347)
+        rig.prepareNext()
+        rig.incoming.items.removeAt(0)
 
-        engine.performTransition(TransitionSettings(durationMs = FADE_MS))
-        finishFade()
+        rig.engine.performTransition(TransitionSettings(durationMs = FADE_MS))
+        rig.advance(FADE_MS + 100L)
 
-        assertThat(presented).isEmpty()
-        assertThat(engine.masterPlayer).isSameInstanceAs(outgoing.player)
-        assertThat(outgoing.playing).isTrue()
-        assertThat(outgoing.pauseAtEnd).isFalse()
+        assertThat(rig.presented).isEmpty()
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.outgoing.player)
+        assertThat(rig.outgoing.playing).isTrue()
+        assertThat(rig.outgoing.pauseAtEnd).isFalse()
     }
 
     @Test
-    fun `a song held at its end plays on when the crossfade fails`() = runTest {
-        incoming.preparedState = Player.STATE_BUFFERING
-        val engine = engine(items(10), currentIndex = 3)
-        startCrossfade(engine)
+    fun `a song held at its end plays on when the crossfade fails, and the other player stops loading`() = runTest {
+        val rig = rig()
+        rig.incoming.loads = false
+        rig.startCrossfade(FADE_MS)
 
-        outgoing.pauseAtEndOfItem()
-        assertThat(outgoing.playing).isFalse()
-        advanceTimeBy(3_100)
-        runCurrent()
+        rig.outgoing.pauseAtEndOfItem()
+        assertThat(rig.outgoing.playing).isFalse()
+        rig.advance(3_100)
 
-        assertThat(presented).isEmpty()
-        assertThat(outgoing.playing).isTrue()
-        assertThat(outgoing.pauseAtEnd).isFalse()
+        assertThat(rig.presented).isEmpty()
+        assertThat(rig.outgoing.playing).isTrue()
+        assertThat(rig.outgoing.pauseAtEnd).isFalse()
+        assertThat(rig.incoming.items).isEmpty()
+        assertThat(rig.incoming.state).isEqualTo(Player.STATE_IDLE)
     }
 
     @Test
     fun `a song held at its end plays on when a queue edit cancels the crossfade`() = runTest {
-        incoming.preparedState = Player.STATE_BUFFERING
-        val engine = engine(items(10), currentIndex = 3)
-        startCrossfade(engine)
-        outgoing.pauseAtEndOfItem()
+        val rig = rig()
+        rig.incoming.loads = false
+        rig.startCrossfade(FADE_MS)
+        rig.outgoing.pauseAtEndOfItem()
 
-        engine.cancelNext()
+        rig.engine.cancelNext()
 
-        assertThat(outgoing.playing).isTrue()
+        assertThat(rig.outgoing.playing).isTrue()
     }
 
     @Test
     fun `a pause reported only after the crossfade was called off does not stick`() = runTest {
-        val engine = engine(items(10), currentIndex = 3)
-        engine.cancelNext()
+        val rig = rig()
+        rig.engine.cancelNext()
 
-        outgoing.pauseAtEndOfItem()
+        rig.outgoing.pauseAtEndOfItem()
 
-        assertThat(outgoing.playing).isTrue()
+        assertThat(rig.outgoing.playing).isTrue()
     }
 
     @Test
     fun `a user pause while the song is held at its end is kept`() = runTest {
-        incoming.preparedState = Player.STATE_BUFFERING
-        val engine = engine(items(10), currentIndex = 3)
-        startCrossfade(engine)
-        outgoing.pauseAtEndOfItem()
+        val rig = rig()
+        rig.incoming.loads = false
+        rig.startCrossfade(FADE_MS)
+        rig.outgoing.pauseAtEndOfItem()
 
-        engine.cancelTransitionOnPauseOrStop()
-        engine.setPauseAtEndOfMediaItems(false)
+        rig.engine.cancelTransitionOnPauseOrStop()
+        rig.engine.setPauseAtEndOfMediaItems(false)
 
-        assertThat(outgoing.playing).isFalse()
+        assertThat(rig.outgoing.playing).isFalse()
+    }
+
+    @Test
+    fun `a song reaching its end while a pause fades out stays paused`() = runTest {
+        val rig = rig()
+        rig.engine.setPauseAtEndOfMediaItems(true)
+        rig.engine.onSessionFadeChanged(PlayPauseFade(toPause = true, settledVolume = 1f))
+
+        rig.outgoing.pauseAtEndOfItem()
+        rig.engine.setPauseAtEndOfMediaItems(false)
+
+        assertThat(rig.outgoing.playing).isFalse()
     }
 
     @Test
     fun `the end-of-track sleep timer still stops playback`() = runTest {
-        val engine = engine(items(10), currentIndex = 3)
-        engine.setSleepTimerHold(DualPlayerEngine.SleepTimerHold(pauseAtEndOfCurrentItem = true))
+        val rig = rig()
+        rig.engine.setPauseAtEndOfMediaItems(true)
+        rig.engine.setSleepTimerHold(DualPlayerEngine.SleepTimerHold(pauseAtEndOfCurrentItem = true))
         var stoppedByTimer = 0
-        engine.addPausedAtEndOfItemListener { stoppedByTimer++ }
+        rig.engine.addPausedAtEndOfItemListener { stoppedByTimer++ }
 
-        outgoing.pauseAtEndOfItem()
-        engine.cancelNext()
+        rig.outgoing.pauseAtEndOfItem()
+        rig.engine.cancelNext()
 
         assertThat(stoppedByTimer).isEqualTo(1)
-        assertThat(outgoing.playing).isFalse()
+        assertThat(rig.outgoing.playing).isFalse()
     }
 
     @Test
-    fun `a crossfade after the song ended starts only the incoming song`() = runTest {
-        incoming.preparedState = Player.STATE_BUFFERING
-        val engine = engine(items(10), currentIndex = 3)
-        val target = engine.getNextTransitionTarget(outgoing.items[3], Player.REPEAT_MODE_OFF)!!
-        engine.prepareNext(target)
-        outgoing.pauseAtEndOfItem()
-        incoming.state = Player.STATE_READY
+    fun `an incoming song that loads only after the outgoing one ended starts at full volume`() = runTest {
+        val rig = rig()
+        rig.incoming.loads = false
+        rig.startCrossfade(FADE_MS)
+        rig.outgoing.pauseAtEndOfItem()
+        rig.advance(500)
 
-        engine.performTransition(TransitionSettings(durationMs = FADE_MS))
-        runCurrent()
+        rig.incoming.loads = true
+        rig.advance(60)
 
-        assertThat(presented).hasSize(1)
-        assertThat(incoming.playing).isTrue()
-        assertThat(outgoing.playing).isFalse()
-        finishFade()
+        assertThat(rig.presented).hasSize(1)
+        assertThat(rig.incoming.playing).isTrue()
+        assertThat(rig.incoming.volume).isEqualTo(1f)
+        assertThat(rig.outgoing.playing).isFalse()
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.incoming.player)
+    }
+
+    @Test
+    fun `the fade takes no longer than what is left of the outgoing song at its speed`() = runTest {
+        val rig = rig()
+        rig.outgoing.speed = 2f
+        rig.outgoing.seek(3, SONG_MS - 6_000)
+        rig.advance(CrossfadeTestRig.TICK_MS)
+
+        rig.startCrossfade(fadeMs = 8_000)
+        rig.advance(2_500)
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.outgoing.player)
+        rig.advance(600)
+
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.incoming.player)
+        assertThat(rig.incoming.volume).isEqualTo(1f)
+    }
+
+    @Test
+    fun `a circular queue starts over when its last song ends before the fade does`() = runTest {
+        val rig = rig(songs(3), currentIndex = 1) { if (it == "song-2") 1_000L else SONG_MS }
+        rig.engine.circularQueuePlayback = true
+
+        rig.startCrossfade(FADE_MS)
+        rig.advance(FADE_MS + 200L)
+
+        assertThat(rig.engine.masterPlayer).isSameInstanceAs(rig.incoming.player)
+        assertThat(rig.incoming.currentId).isEqualTo("song-0")
+        assertThat(rig.incoming.isPlaying).isTrue()
     }
 
     private companion object {
         const val FADE_MS = 2_000
+        const val SONG_MS = 60_000L
     }
 }

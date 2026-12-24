@@ -17,7 +17,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -107,6 +106,7 @@ import java.text.NumberFormat
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.screenContentPadding
 
 @Composable
 fun AccountsScreen(
@@ -163,7 +163,7 @@ fun AccountsScreen(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+            contentPadding = screenContentPadding(
                 top = currentTopBarHeightDp + 8.dp,
                 start = 16.dp,
                 end = 16.dp,

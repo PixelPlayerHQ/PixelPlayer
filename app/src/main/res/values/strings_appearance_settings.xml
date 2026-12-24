@@ -25,7 +25,7 @@
     <string name="navbar_style_settings_default_description">A floating bar with rounded corners, sitting above the system navigation</string>
     <string name="navbar_style_settings_full_width_description">An edge-to-edge bar attached to the bottom of the screen</string>
     <string name="navbar_style_settings_corner_subtitle">Match the navbar shape\'s corners with your device\'s physical corners for a seamless look.</string>
-    <string name="navbar_style_settings_note">The preview is drawn at the real size of the bar, in your colors. Tap its tabs to see the selected indicator, and use Apply to keep what you see.</string>
+    <string name="navbar_style_settings_note">The preview is drawn at the real size of the bar, in your colors. Tap its tabs to see the selected indicator, and use Apply to keep what you see. In wide windows, such as on a tablet, a side rail replaces the bar, so the style and compact mode have no effect there.</string>
     <string name="navbar_style_settings_apply">Apply</string>
     <string name="navbar_style_settings_applied">Applied</string>
 </resources>

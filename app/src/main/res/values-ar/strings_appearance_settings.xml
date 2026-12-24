@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">شريط عائم بزوايا مستديرة، يقع فوق شريط تنقل النظام</string>
     <string name="navbar_style_settings_full_width_description">شريط يمتد من حافة الشاشة إلى الأخرى وملتصق بأسفلها</string>
     <string name="navbar_style_settings_corner_subtitle">طابق زوايا شريط التنقل مع الزوايا الفعلية لجهازك للحصول على مظهر متناسق.</string>
-    <string name="navbar_style_settings_note">تُعرض المعاينة بالحجم الفعلي للشريط وبألوانك. انقر على علامات تبويبه لرؤية مؤشر التحديد، ثم استخدم زر تطبيق للاحتفاظ بما تراه.</string>
+    <string name="navbar_style_settings_note">تُعرض المعاينة بالحجم الفعلي للشريط وبألوانك. انقر على علامات تبويبه لرؤية مؤشر التحديد، ثم استخدم زر تطبيق للاحتفاظ بما تراه. في النوافذ العريضة، كما في الأجهزة اللوحية، يحل شريط جانبي محل هذا الشريط، فلا يكون للنمط والوضع المدمج أي تأثير.</string>
     <string name="navbar_style_settings_apply">تطبيق</string>
     <string name="navbar_style_settings_applied">تم التطبيق</string>
 </resources>

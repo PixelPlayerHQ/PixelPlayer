@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.appCornerShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -16,7 +17,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -52,7 +51,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,7 +63,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.pluralStringResource
@@ -83,9 +80,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.preferences.ShuffleMode
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import com.pixel.player.utils.QueueUtils
 import kotlin.math.sign
@@ -93,7 +90,6 @@ import kotlin.random.Random
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @Composable
 internal fun shuffleModeName(mode: ShuffleMode): String = stringResource(
@@ -133,28 +129,19 @@ private fun ShuffleModeSettingsContent(
 ) {
     val colors = MaterialTheme.colorScheme
     val motion = remember { MotionScheme.expressive() }
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = listState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-
-    Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.shuffle_mode_title),
+        onBackClick = onBackClick,
+        lazyListState = listState
+    ) { topBar ->
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = currentTopBarHeight + 8.dp,
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 start = 16.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight +
@@ -186,13 +173,6 @@ private fun ShuffleModeSettingsContent(
                 )
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.shuffle_mode_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeight,
-            onBackClick = onBackClick
-        )
     }
 }
 
@@ -211,14 +191,9 @@ private fun ShuffleModeChoice(
         motion.defaultEffectsSpec(),
         label = "shuffleChoiceColor"
     )
-    val shape = remember(first, last) {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = if (first) 24.dp else 8.dp, smoothnessAsPercentTL = 60,
-            cornerRadiusTR = if (first) 24.dp else 8.dp, smoothnessAsPercentTR = 60,
-            cornerRadiusBL = if (last) 24.dp else 8.dp, smoothnessAsPercentBL = 60,
-            cornerRadiusBR = if (last) 24.dp else 8.dp, smoothnessAsPercentBR = 60,
-        )
-    }
+    val top = if (first) 24.dp else 8.dp
+    val bottom = if (last) 24.dp else 8.dp
+    val shape = appCornerShape(topStart = top, topEnd = top, bottomEnd = bottom, bottomStart = bottom)
     Surface(
         color = container,
         contentColor = if (picked) colors.onPrimaryContainer else colors.onSurface,
@@ -429,7 +404,7 @@ private fun ShuffleModePreview(mode: ShuffleMode, motion: MotionScheme) {
         if (plan.joinsLibrary) R.string.shuffle_mode_library_preview_description
         else R.string.shuffle_mode_current_queue_preview_description
     )
-    Surface(color = colors.surfaceContainerHigh, shape = AbsoluteSmoothCornerShape(28.dp, 60)) {
+    Surface(color = colors.surfaceContainerHigh, shape = appCornerShape(28.dp)) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.shuffle_mode_preview), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)

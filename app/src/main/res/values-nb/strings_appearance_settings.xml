@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">En flytende linje med avrundede hjørner, plassert over systemnavigasjonen</string>
     <string name="navbar_style_settings_full_width_description">En linje fra kant til kant som sitter nederst på skjermen</string>
     <string name="navbar_style_settings_corner_subtitle">Tilpass hjørnene på navigasjonslinjen til enhetens fysiske hjørner for et helhetlig utseende.</string>
-    <string name="navbar_style_settings_note">Forhåndsvisningen vises i linjens virkelige størrelse, i dine farger. Trykk på fanene for å se valgindikatoren, og på Bruk for å beholde det du ser.</string>
+    <string name="navbar_style_settings_note">Forhåndsvisningen vises i linjens virkelige størrelse, i dine farger. Trykk på fanene for å se valgindikatoren, og på Bruk for å beholde det du ser. I brede vinduer, for eksempel på et nettbrett, erstattes linjen av en sidemeny, og da har stilen og kompakt modus ingen effekt.</string>
     <string name="navbar_style_settings_apply">Bruk</string>
     <string name="navbar_style_settings_applied">Brukt</string>
 </resources>

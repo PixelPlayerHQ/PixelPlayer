@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Плавающая панель со скруглёнными углами над системной навигацией</string>
     <string name="navbar_style_settings_full_width_description">Панель во всю ширину, прикреплённая к нижнему краю экрана</string>
     <string name="navbar_style_settings_corner_subtitle">Совместите скругления панели навигации с физическими углами экрана для бесшовного вида.</string>
-    <string name="navbar_style_settings_note">Предпросмотр отображается в реальном размере панели и в ваших цветах. Нажимайте на вкладки, чтобы увидеть индикатор выбора, а затем нажмите «Применить», чтобы сохранить выбранное.</string>
+    <string name="navbar_style_settings_note">Предпросмотр отображается в реальном размере панели и в ваших цветах. Нажимайте на вкладки, чтобы увидеть индикатор выбора, а затем нажмите «Применить», чтобы сохранить выбранное. В широких окнах, например на планшете, вместо этой панели отображается боковая, поэтому стиль и компактный режим там не действуют.</string>
     <string name="navbar_style_settings_apply">Применить</string>
     <string name="navbar_style_settings_applied">Применено</string>
 </resources>

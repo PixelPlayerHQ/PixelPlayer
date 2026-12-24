@@ -63,6 +63,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.media3.common.util.UnstableApi
 import com.pixel.player.data.preferences.AlbumArtColorAccuracy
 import com.pixel.player.data.preferences.AlbumArtPaletteStyle
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.rememberSyncedSliderState
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
@@ -191,8 +192,9 @@ fun PaletteStyleSettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .padding(horizontal = 16.dp)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(LocalScreenSideMargins.current)
+                .padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             MiniFullPlayerSkeletonPreview(
@@ -292,6 +294,7 @@ private fun PaletteStyleHeader(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .padding(LocalScreenSideMargins.current)
                 .statusBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically

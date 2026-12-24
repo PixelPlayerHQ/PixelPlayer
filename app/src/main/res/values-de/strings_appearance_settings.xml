@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Eine schwebende Leiste mit abgerundeten Ecken oberhalb der Systemnavigation</string>
     <string name="navbar_style_settings_full_width_description">Eine randlose Leiste am unteren Bildschirmrand</string>
     <string name="navbar_style_settings_corner_subtitle">Passe die Ecken der Navigationsleiste an die physischen Ecken deines Geräts an – für ein nahtloses Erscheinungsbild.</string>
-    <string name="navbar_style_settings_note">Die Vorschau wird in der tatsächlichen Größe der Leiste und in deinen Farben angezeigt. Tippe auf die Tabs, um den Auswahlindikator zu sehen, und übernimm mit „Anwenden“, was du siehst.</string>
+    <string name="navbar_style_settings_note">Die Vorschau wird in der tatsächlichen Größe der Leiste und in deinen Farben angezeigt. Tippe auf die Tabs, um den Auswahlindikator zu sehen, und übernimm mit „Anwenden“, was du siehst. In breiten Fenstern, etwa auf einem Tablet, steht statt der Leiste eine Navigationsleiste an der Seite. Stil und Kompaktmodus wirken sich dort nicht aus.</string>
     <string name="navbar_style_settings_apply">Anwenden</string>
     <string name="navbar_style_settings_applied">Angewendet</string>
 </resources>

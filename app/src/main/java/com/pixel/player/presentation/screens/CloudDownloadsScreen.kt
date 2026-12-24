@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -66,6 +65,7 @@ import com.pixel.player.data.offline.OfflineDownload
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.viewmodel.CloudDownloadsViewModel
 
 @Composable
@@ -117,7 +117,7 @@ fun CloudDownloadsScreen(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+            contentPadding = screenContentPadding(
                 start = 16.dp,
                 top = topBarHeight + 8.dp,
                 end = 16.dp,

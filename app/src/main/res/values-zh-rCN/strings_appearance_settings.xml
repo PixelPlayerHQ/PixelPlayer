@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">圆角悬浮导航栏，位于系统导航栏上方</string>
     <string name="navbar_style_settings_full_width_description">贴合屏幕底部的全宽导航栏</string>
     <string name="navbar_style_settings_corner_subtitle">将导航栏圆角与设备屏幕的物理圆角匹配，实现无缝外观。</string>
-    <string name="navbar_style_settings_note">预览按导航栏的实际尺寸并使用你的配色绘制。点按各标签可预览选中指示器，点击“应用”即可保留当前效果。</string>
+    <string name="navbar_style_settings_note">预览按导航栏的实际尺寸并使用你的配色绘制。点按各标签可预览选中指示器，点击“应用”即可保留当前效果。在较宽的窗口中（例如平板电脑），底部导航栏会由侧边导航栏代替，样式和紧凑模式不会生效。</string>
     <string name="navbar_style_settings_apply">应用</string>
     <string name="navbar_style_settings_applied">已应用</string>
 </resources>

@@ -49,6 +49,14 @@ sealed interface UpdateStatus {
     data class Failed(val error: UpdateError, val release: AppRelease?) : UpdateStatus
 }
 
+/** Whether this is only the answer of an earlier check, which a new check may simply replace. */
+internal val UpdateStatus.isPastCheckResult: Boolean
+    get() = when (this) {
+        UpdateStatus.Idle, is UpdateStatus.UpToDate -> true
+        is UpdateStatus.Failed -> error == UpdateError.CHECK_FAILED || error == UpdateError.NOTHING_PUBLISHED
+        else -> false
+    }
+
 enum class UpdateError {
     CHECK_FAILED,
     NOTHING_PUBLISHED,
@@ -135,8 +143,23 @@ class AppUpdateManager @Inject constructor(
         }
     }
 
-    /** One lookup of the selected channel, without touching [status]; used by the background worker. */
-    suspend fun findUpdate(): UpdateStatus {
+    /**
+     * The background worker's check. An update it finds shows up in [status], so the screen its
+     * notification opens agrees with it, unless the user started something in the meantime.
+     */
+    suspend fun checkInBackground(): UpdateStatus {
+        val before = _status.value
+        val found = findUpdate()
+        if (found is UpdateStatus.Available) {
+            val isOutdated = before.isPastCheckResult ||
+                before is UpdateStatus.Available && before.release.versionName != found.release.versionName
+            if (isOutdated) _status.compareAndSet(before, found)
+        }
+        return found
+    }
+
+    /** One lookup of the selected channel, without touching [status]. */
+    private suspend fun findUpdate(): UpdateStatus {
         val channel = selectedChannel.first()
         val release = releaseSource.latest(channel)
             ?: return UpdateStatus.Failed(UpdateError.NOTHING_PUBLISHED, release = null)

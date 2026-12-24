@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">Lettore adattivo</string>
+    <string name="widget_bar_label">Barra di riproduzione</string>
+    <string name="widget_control_label">Controlli di riproduzione</string>
+    <string name="widget_grid_label">Lettore quadrato</string>
     <string name="widget_lyrics_label">Testi</string>
     <string name="widget_lyrics_desc">La riga corrente del testo e la successiva, con riproduci/pausa</string>
     <string name="widget_lyrics_idle">Riproduci un brano per vedere qui il testo</string>

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -82,7 +81,9 @@ import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.MiniPlayerBottomSpacer
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.rememberSyncedSliderState
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
 import com.pixel.player.ui.theme.SegmentedGroupCorner
@@ -146,7 +147,7 @@ fun EditTransitionScreen(
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(
+                contentPadding = screenContentPadding(
                     start = 16.dp,
                     top = topBarHeight + 8.dp,
                     end = 16.dp,
@@ -244,6 +245,7 @@ fun EditTransitionScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .padding(LocalScreenSideMargins.current)
                 .navigationBarsPadding()
                 .padding(bottom = if (isMiniPlayerVisible) MiniPlayerHeight + MiniPlayerBottomSpacer else 0.dp)
         )

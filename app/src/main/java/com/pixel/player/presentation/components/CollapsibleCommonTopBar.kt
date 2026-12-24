@@ -72,6 +72,7 @@ fun CollapsibleCommonTopBar(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(LocalScreenSideMargins.current)
                 .statusBarsPadding()
         ) {
             ExpressiveBackButton(

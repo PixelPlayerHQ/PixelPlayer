@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Plávajúci panel so zaoblenými rohmi nad systémovou navigáciou</string>
     <string name="navbar_style_settings_full_width_description">Panel od okraja po okraj pripevnený k spodnej časti obrazovky</string>
     <string name="navbar_style_settings_corner_subtitle">Zlaďte zaoblenie navigačného panela s fyzickými rohmi zariadenia, aby všetko pôsobilo celistvo.</string>
-    <string name="navbar_style_settings_note">Ukážka je vykreslená v skutočnej veľkosti panela a vo vašich farbách. Ťuknutím na karty uvidíte indikátor výberu; ak chcete zobrazené nastavenie ponechať, použite tlačidlo Použiť.</string>
+    <string name="navbar_style_settings_note">Ukážka je vykreslená v skutočnej veľkosti panela a vo vašich farbách. Ťuknutím na karty uvidíte indikátor výberu; ak chcete zobrazené nastavenie ponechať, použite tlačidlo Použiť. V širokých oknách, napríklad na tablete, nahrádza tento panel bočná lišta, takže štýl a kompaktný režim sa tam neprejavia.</string>
     <string name="navbar_style_settings_apply">Použiť</string>
     <string name="navbar_style_settings_applied">Použité</string>
 </resources>

@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Thanh nổi với các góc bo tròn, nằm phía trên thanh điều hướng hệ thống</string>
     <string name="navbar_style_settings_full_width_description">Thanh tràn viền gắn với mép dưới màn hình</string>
     <string name="navbar_style_settings_corner_subtitle">Khớp góc bo của thanh điều hướng với các góc vật lý của thiết bị để trông liền mạch.</string>
-    <string name="navbar_style_settings_note">Bản xem trước hiển thị đúng kích thước thật của thanh, theo màu của bạn. Nhấn vào các tab để xem chỉ báo mục được chọn và dùng Áp dụng để giữ lại cấu hình này.</string>
+    <string name="navbar_style_settings_note">Bản xem trước hiển thị đúng kích thước thật của thanh, theo màu của bạn. Nhấn vào các tab để xem chỉ báo mục được chọn và dùng Áp dụng để giữ lại cấu hình này. Trong cửa sổ rộng, chẳng hạn trên máy tính bảng, thanh này được thay bằng thanh điều hướng bên nên kiểu thanh và chế độ thu gọn không có tác dụng.</string>
     <string name="navbar_style_settings_apply">Áp dụng</string>
     <string name="navbar_style_settings_applied">Đã áp dụng</string>
 </resources>

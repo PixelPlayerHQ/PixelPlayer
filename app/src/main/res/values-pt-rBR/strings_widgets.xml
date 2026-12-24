@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">Reprodutor adaptável</string>
+    <string name="widget_bar_label">Barra do reprodutor</string>
+    <string name="widget_control_label">Controles do reprodutor</string>
+    <string name="widget_grid_label">Reprodutor quadrado</string>
     <string name="widget_lyrics_label">Letras</string>
     <string name="widget_lyrics_desc">A linha atual da letra e a próxima, com botão de reproduzir/pausar</string>
     <string name="widget_lyrics_idle">Reproduza uma música para ver a letra aqui</string>

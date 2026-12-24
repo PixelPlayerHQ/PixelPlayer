@@ -269,7 +269,8 @@
 
         <receiver
             android:name=".ui.glancewidget.PixelPlayerGlanceWidgetReceiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_adaptive_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -280,7 +281,8 @@
 
         <receiver
             android:name=".ui.glancewidget.BarWidget4x1Receiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_bar_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -291,7 +293,8 @@
 
         <receiver
             android:name=".ui.glancewidget.ControlWidget4x2Receiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_control_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -302,7 +305,8 @@
 
         <receiver
             android:name=".ui.glancewidget.GridWidget2x2Receiver"
-            android:exported="false">
+            android:exported="false"
+            android:label="@string/widget_grid_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

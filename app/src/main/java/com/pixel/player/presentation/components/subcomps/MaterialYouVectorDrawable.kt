@@ -3,6 +3,7 @@ package com.pixel.player.presentation.components.subcomps
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.view.ContextThemeWrapper
 import androidx.annotation.DrawableRes
 import androidx.appcompat.content.res.AppCompatResources
@@ -88,5 +89,10 @@ private fun Context.createVectorThemedContext(isDarkTheme: Boolean): Context {
             if (isDarkTheme) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
     }
     val modeContext = createConfigurationContext(themedConfiguration)
-    return ContextThemeWrapper(modeContext, R.style.Theme_PixelPlayer)
+    return ContextThemeWrapper(modeContext, R.style.Theme_PixelPlayer).apply {
+        // Without dynamic color, PixelPlayerTheme uses the app's own palette instead of Material's.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            theme.applyStyle(R.style.ThemeOverlay_PixelPlayer_StaticBackground, true)
+        }
+    }
 }

@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Una barra flotante con esquinas redondeadas, situada sobre la navegación del sistema</string>
     <string name="navbar_style_settings_full_width_description">Una barra que va de borde a borde, pegada a la parte inferior de la pantalla</string>
     <string name="navbar_style_settings_corner_subtitle">Iguala las esquinas de la barra de navegación con las esquinas físicas de tu dispositivo para lograr un aspecto continuo.</string>
-    <string name="navbar_style_settings_note">La vista previa se dibuja al tamaño real de la barra, con tus colores. Toca sus pestañas para ver el indicador de selección y usa Aplicar para conservar lo que ves.</string>
+    <string name="navbar_style_settings_note">La vista previa se dibuja al tamaño real de la barra, con tus colores. Toca sus pestañas para ver el indicador de selección y usa Aplicar para conservar lo que ves. En ventanas anchas, como en una tableta, un panel lateral sustituye a la barra, y el estilo y el modo compacto no tienen efecto.</string>
     <string name="navbar_style_settings_apply">Aplicar</string>
     <string name="navbar_style_settings_applied">Aplicado</string>
 </resources>

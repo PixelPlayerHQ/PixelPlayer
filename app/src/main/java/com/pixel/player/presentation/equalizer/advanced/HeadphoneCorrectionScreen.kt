@@ -4,7 +4,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -62,6 +61,7 @@ import com.pixel.player.data.equalizer.HeadphoneCorrection
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.pressMorphClip
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.ui.theme.RoundedSans
@@ -95,7 +95,7 @@ fun HeadphoneCorrectionScreen(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+            contentPadding = screenContentPadding(
                 top = topBarHeight + 8.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),

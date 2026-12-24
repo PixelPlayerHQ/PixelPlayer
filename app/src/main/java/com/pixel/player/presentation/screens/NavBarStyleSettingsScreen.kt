@@ -16,7 +16,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -91,7 +90,9 @@ import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.rememberSyncedSliderState
 import com.pixel.player.presentation.components.resolveNavBarContentHeight
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.sanitizeNavigationBarBottomInset
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
@@ -194,7 +195,7 @@ fun NavBarStyleSettingsScreen(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+            contentPadding = screenContentPadding(
                 start = 16.dp,
                 end = 16.dp,
                 top = currentTopBarHeight + 8.dp,
@@ -308,6 +309,7 @@ fun NavBarStyleSettingsScreen(
             onApply = onApply,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
+                .padding(LocalScreenSideMargins.current)
                 .padding(end = 16.dp, bottom = previewStackHeight + 12.dp)
         )
 
@@ -323,6 +325,7 @@ fun NavBarStyleSettingsScreen(
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
+                .padding(LocalScreenSideMargins.current)
                 .onSizeChanged { previewStackPx = it.height }
         )
     }

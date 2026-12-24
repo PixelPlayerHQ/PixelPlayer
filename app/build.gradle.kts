@@ -132,26 +132,6 @@ android {
                 "proguard-rules.pro"
             )
         }
-
-        create("benchmark") {
-            initWith(getByName("release"))
-            matchingFallbacks += listOf("release")
-            isDebuggable = false
-            if (!hasReleaseSigningConfig) {
-                signingConfig = signingConfigs.getByName("debug")
-            }
-        }
-
-        configureEach {
-            if (name == "benchmark" || name == "nonMinifiedRelease" || name == "benchmarkRelease") {
-                if (!hasReleaseSigningConfig && signingConfig == null) {
-                    signingConfig = signingConfigs.getByName("debug")
-                }
-                if (benchmarkAppIdSuffix.isNotBlank()) {
-                    applicationIdSuffix = benchmarkAppIdSuffix
-                }
-            }
-        }
     }
 
     compileOptions {
@@ -225,6 +205,16 @@ abstract class EmbedArtProfileTask : DefaultTask() {
 }
 
 androidComponents {
+    // The Baseline Profile plugin creates both build types from release, copying its settings over
+    // anything set in buildTypes. Measure with benchmarkRelease: it has release's profiles.
+    onVariants { variant ->
+        if (benchmarkAppIdSuffix.isNotBlank() &&
+            (variant.buildType == "benchmarkRelease" || variant.buildType == "nonMinifiedRelease")
+        ) {
+            variant.applicationId.set("${android.defaultConfig.applicationId}$benchmarkAppIdSuffix")
+        }
+    }
+
     onVariants { variant ->
         // ART does not compile debuggable apps, and a profile recorded from a build that already
         // embeds one would keep all of its old rules.

@@ -5,6 +5,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -58,6 +59,7 @@ import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.RenamePresetDialog
 import com.pixel.player.presentation.components.SavePresetDialog
 import com.pixel.player.presentation.components.label
+import com.pixel.player.presentation.components.LocalScreenSideMargins
 import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SliderSettingsItem
@@ -111,6 +113,7 @@ fun EqualizerScreen(
                     scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
                 ),
                 scrollBehavior = scrollBehavior,
+                contentPadding = LocalScreenSideMargins.current + TopAppBarDefaults.ContentPadding,
             )
         },
         contentWindowInsets = WindowInsets(0),
@@ -120,6 +123,7 @@ fun EqualizerScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
+                .padding(LocalScreenSideMargins.current)
                 .padding(
                     top = 8.dp,
                     bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,

@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_adaptive_label">Uyarlanabilir oynatıcı</string>
+    <string name="widget_bar_label">Oynatıcı çubuğu</string>
+    <string name="widget_control_label">Oynatıcı kontrolleri</string>
+    <string name="widget_grid_label">Kare oynatıcı</string>
     <string name="widget_lyrics_label">Şarkı sözleri</string>
     <string name="widget_lyrics_desc">Oynat/duraklat düğmesiyle birlikte şu anki şarkı sözü satırı ve bir sonraki satır</string>
     <string name="widget_lyrics_idle">Şarkı sözlerini burada görmek için bir şarkı oynatın</string>

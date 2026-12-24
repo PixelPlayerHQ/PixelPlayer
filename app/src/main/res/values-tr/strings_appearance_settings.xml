@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Sistem gezinme çubuğunun üzerinde duran, yuvarlatılmış köşeli yüzer bir çubuk</string>
     <string name="navbar_style_settings_full_width_description">Ekranın altına yapışık, kenardan kenara uzanan bir çubuk</string>
     <string name="navbar_style_settings_corner_subtitle">Kusursuz bir görünüm için gezinme çubuğunun köşelerini cihazınızın fiziksel köşeleriyle eşleştirin.</string>
-    <string name="navbar_style_settings_note">Önizleme, çubuğun gerçek boyutunda ve sizin renklerinizle çizilir. Seçili göstergenin görünmesi için sekmelerine dokunun ve gördüğünüzü korumak için Uygula\'ya basın.</string>
+    <string name="navbar_style_settings_note">Önizleme, çubuğun gerçek boyutunda ve sizin renklerinizle çizilir. Seçili göstergenin görünmesi için sekmelerine dokunun ve gördüğünüzü korumak için Uygula\'ya basın. Tablet gibi geniş pencerelerde çubuğun yerini yan ray alır; stil ve kompakt mod orada etkili olmaz.</string>
     <string name="navbar_style_settings_apply">Uygula</string>
     <string name="navbar_style_settings_applied">Uygulandı</string>
 </resources>

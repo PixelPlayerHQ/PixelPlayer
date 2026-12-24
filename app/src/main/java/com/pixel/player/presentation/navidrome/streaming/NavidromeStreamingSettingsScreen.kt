@@ -2,7 +2,6 @@ package com.pixel.player.presentation.navidrome.streaming
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +44,7 @@ import com.pixel.player.data.navidrome.playback.NavidromeTranscodeProfile
 import com.pixel.player.data.preferences.NavidromeStreamingPreferencesRepository.Target
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SettingsSection
 import com.pixel.player.presentation.screens.ThemeSelectorItem
@@ -78,7 +78,7 @@ fun NavidromeStreamingSettingsScreen(
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
+            contentPadding = screenContentPadding(
                 top = topBarHeight + 8.dp,
                 bottom = MiniPlayerHeight +
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp

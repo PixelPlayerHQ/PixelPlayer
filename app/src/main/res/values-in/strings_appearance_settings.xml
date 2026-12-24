@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Bilah mengambang dengan sudut membulat, berada di atas navigasi sistem</string>
     <string name="navbar_style_settings_full_width_description">Bilah penuh selebar layar yang menempel di bagian bawah</string>
     <string name="navbar_style_settings_corner_subtitle">Sesuaikan sudut bentuk navbar dengan sudut fisik perangkat Anda agar tampilan menyatu.</string>
-    <string name="navbar_style_settings_note">Pratinjau ditampilkan pada ukuran bilah sebenarnya, dengan warna Anda. Ketuk tabnya untuk melihat indikator terpilih, dan gunakan Terapkan untuk menyimpan yang Anda lihat.</string>
+    <string name="navbar_style_settings_note">Pratinjau ditampilkan pada ukuran bilah sebenarnya, dengan warna Anda. Ketuk tabnya untuk melihat indikator terpilih, dan gunakan Terapkan untuk menyimpan yang Anda lihat. Di jendela lebar, misalnya di tablet, bilah ini diganti dengan rel samping sehingga gaya dan mode ringkas tidak berpengaruh.</string>
     <string name="navbar_style_settings_apply">Terapkan</string>
     <string name="navbar_style_settings_applied">Diterapkan</string>
 </resources>

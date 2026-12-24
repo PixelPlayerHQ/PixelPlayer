@@ -7,12 +7,6 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.widget.Toast
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateDp
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,7 +71,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +89,7 @@ import com.pixel.player.R
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.subcomps.SineWaveLine
 import com.pixel.player.ui.theme.ExpTitleTypography
 import kotlinx.coroutines.Dispatchers
@@ -182,22 +176,6 @@ fun LicensesScreen(
         }
     }
 
-    val transitionState = remember { MutableTransitionState(false) }
-    LaunchedEffect(Unit) {
-        transitionState.targetState = true
-    }
-    val transition = rememberTransition(transitionState, label = "LicensesAppearTransition")
-
-    val contentAlphaState = transition.animateFloat(
-        label = "ContentAlpha",
-        transitionSpec = { tween(durationMillis = 500) },
-    ) { if (it) 1f else 0f }
-
-    val contentOffsetState = transition.animateDp(
-        label = "ContentOffset",
-        transitionSpec = { tween(durationMillis = 400, easing = FastOutSlowInEasing) },
-    ) { if (it) 0.dp else 40.dp }
-
     val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
 
@@ -218,11 +196,7 @@ fun LicensesScreen(
     Box(
         modifier = Modifier
             .nestedScroll(nestedScrollConnection)
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = contentAlphaState.value
-                translationY = contentOffsetState.value.toPx()
-            },
+            .fillMaxSize(),
     ) {
         val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
 
@@ -239,7 +213,7 @@ fun LicensesScreen(
         } else {
             LazyColumn(
                 state = lazyListState,
-                contentPadding = PaddingValues(
+                contentPadding = screenContentPadding(
                     top = currentTopBarHeightDp + 8.dp,
                     bottom = MiniPlayerHeight +
                         WindowInsets.navigationBars

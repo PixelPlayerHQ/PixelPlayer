@@ -20,7 +20,7 @@
     <string name="navbar_style_settings_default_description">Una barra flottante con angoli arrotondati, sopra la navigazione di sistema</string>
     <string name="navbar_style_settings_full_width_description">Una barra a tutta larghezza attaccata al bordo inferiore dello schermo</string>
     <string name="navbar_style_settings_corner_subtitle">Allinea gli angoli della forma della barra di navigazione a quelli fisici del dispositivo per un aspetto senza interruzioni.</string>
-    <string name="navbar_style_settings_note">L\'anteprima viene mostrata alla dimensione reale della barra, nei tuoi colori. Tocca le schede per vedere l\'indicatore di selezione e usa Applica per mantenere ciò che vedi.</string>
+    <string name="navbar_style_settings_note">L\'anteprima viene mostrata alla dimensione reale della barra, nei tuoi colori. Tocca le schede per vedere l\'indicatore di selezione e usa Applica per mantenere ciò che vedi. Nelle finestre larghe, ad esempio su un tablet, la barra è sostituita da una barra laterale, quindi lo stile e la modalità compatta non hanno effetto.</string>
     <string name="navbar_style_settings_apply">Applica</string>
     <string name="navbar_style_settings_applied">Applicato</string>
 </resources>

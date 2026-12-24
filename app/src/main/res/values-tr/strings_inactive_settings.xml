@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Çapraz geçiş kapalı olduğundan bu sayfadaki ayarların etkisi yok. Bu anahtar onu tüm çalma için açar.</string>
+    <string name="transition_crossfade_on_note">Yalnızca bu sayfa için değil, tüm çalma için geçerlidir.</string>
+    <string name="collage_auto_rotate_note">Otomatik döndürme açık olduğundan Ana Sayfa her ziyarette sıradaki stili gösterir. Burada seçtiğiniz stil, otomatik döndürmeyi kapattığınızda kullanılır.</string>
+    <string name="keep_playing_circular_queue_note">“%1$s” açıkken etkisi yoktur, çünkü kuyruk o zaman başa döner.</string>
+    <string name="lyrics_option_needs_online">Önce “%1$s” seçeneğini açın.</string>
+</resources>

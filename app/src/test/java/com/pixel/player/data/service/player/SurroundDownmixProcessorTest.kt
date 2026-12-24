@@ -15,14 +15,14 @@ class SurroundDownmixProcessorTest {
         processor.configure(AudioFormat(48_000, 6, C.ENCODING_PCM_16BIT))
         processor.queueInput(shortBufferOf(100, 200, 0, 0, 0, 0))
         val first = processor.getOutput()
-        assertThat(readShorts(first)).containsExactly(100, 200).inOrder()
+        assertThat(readShorts(first)).containsExactly(41, 83).inOrder()
         first.position(first.limit())
         assertThat(processor.getOutput().hasRemaining()).isFalse()
 
         processor.queueInput(shortBufferOf(300, 400, 0, 0, 0, 0))
         val second = processor.getOutput()
         assertThat(second).isSameInstanceAs(first)
-        assertThat(readShorts(second)).containsExactly(300, 400).inOrder()
+        assertThat(readShorts(second)).containsExactly(124, 166).inOrder()
     }
 
     @Test
@@ -39,13 +39,13 @@ class SurroundDownmixProcessorTest {
         ))
         val grown = processor.getOutput()
         assertThat(grown).isNotSameInstanceAs(first)
-        assertThat(readFloats(grown)).containsExactly(0.3f, 0.4f, 0.5f, 0.6f).inOrder()
+        assertScaled71(readFloats(grown), 0.3f, 0.4f, 0.5f, 0.6f)
         grown.position(grown.limit())
 
         processor.queueInput(floatBufferOf(0.7f, 0.8f, 0f, 0f, 0f, 0f, 0f, 0f))
         val smaller = processor.getOutput()
         assertThat(smaller).isSameInstanceAs(grown)
-        assertThat(readFloats(smaller)).containsExactly(0.7f, 0.8f).inOrder()
+        assertScaled71(readFloats(smaller), 0.7f, 0.8f)
     }
 
     @Test
@@ -66,7 +66,7 @@ class SurroundDownmixProcessorTest {
         processor.queueInput(shortBufferOf(500, 600, 0, 0, 0, 0))
         val afterFlush = processor.getOutput()
         assertThat(afterFlush).isSameInstanceAs(first)
-        assertThat(readShorts(afterFlush)).containsExactly(500, 600).inOrder()
+        assertThat(readShorts(afterFlush)).containsExactly(207, 249).inOrder()
         afterFlush.position(afterFlush.limit())
 
         processor.reset()
@@ -75,7 +75,7 @@ class SurroundDownmixProcessorTest {
         processor.queueInput(shortBufferOf(700, 800, 0, 0, 0, 0))
         val afterReset = processor.getOutput()
         assertThat(afterReset).isNotSameInstanceAs(first)
-        assertThat(readShorts(afterReset)).containsExactly(700, 800).inOrder()
+        assertThat(readShorts(afterReset)).containsExactly(290, 331).inOrder()
     }
 
     @Test
@@ -92,7 +92,7 @@ class SurroundDownmixProcessorTest {
         assertThat(processor.isActive()).isTrue()
         assertThat(outputFormat.channelCount).isEqualTo(2)
         assertThat(readShorts(processor.getOutput()))
-            .containsExactly(9_484, 11_191)
+            .containsExactly(2_757, 3_464)
             .inOrder()
     }
 
@@ -112,8 +112,26 @@ class SurroundDownmixProcessorTest {
 
         val output = readFloats(processor.getOutput())
         assertThat(output).hasSize(2)
-        assertThat(output[0]).isWithin(1e-6f).of(1f.coerceAtMost(0.1f + 0.707f * 0.3f + 0.707f * 0.5f + 0.707f * 0.7f + 0.707f * 0.4f))
-        assertThat(output[1]).isWithin(1e-6f).of(1f.coerceAtMost(0.2f + 0.707f * 0.3f + 0.707f * 0.6f + 0.707f * 0.8f + 0.707f * 0.4f))
+        assertThat(output[0]).isWithin(1e-6f).of((0.1f + 0.707f * (0.3f + 0.5f + 0.7f)) / 3.121f)
+        assertThat(output[1]).isWithin(1e-6f).of((0.2f + 0.707f * (0.3f + 0.6f + 0.8f)) / 3.121f)
+    }
+
+    @Test
+    fun queueInput_keepsChannelsAtFullScaleWithinFullScale() {
+        for (channels in listOf(6, 8)) {
+            val processor = SurroundDownmixProcessor()
+            processor.configure(AudioFormat(48_000, channels, C.ENCODING_PCM_16BIT))
+            for (level in listOf(32_767, 20_000, -32_768)) {
+                processor.queueInput(shortBufferOf(*IntArray(channels) { level }))
+                // Clipping would flatten the louder levels to the same value.
+                assertThat(readShorts(processor.getOutput())).containsExactly(level, level).inOrder()
+            }
+        }
+    }
+
+    private fun assertScaled71(actual: List<Float>, vararg fronts: Float) {
+        assertThat(actual).hasSize(fronts.size)
+        fronts.forEachIndexed { i, front -> assertThat(actual[i]).isWithin(1e-6f).of(front / 3.121f) }
     }
 
     private fun shortBufferOf(vararg samples: Int): ByteBuffer {

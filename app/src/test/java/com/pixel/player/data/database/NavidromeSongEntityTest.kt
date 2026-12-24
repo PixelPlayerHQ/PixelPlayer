@@ -1,6 +1,7 @@
 package com.pixel.player.data.database
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.navidrome.model.NavidromeReplayGain
 import com.pixel.player.data.navidrome.model.NavidromeSong
 import org.junit.jupiter.api.Test
 
@@ -75,6 +76,18 @@ class NavidromeSongEntityTest {
             .toEntity(accountId = ACCOUNT, playlistId = "__library__", nowMs = 1_800_000_000_000L)
 
         assertThat(entity.dateAdded).isEqualTo(1_800_000_000_000L)
+    }
+
+    @Test
+    fun `toEntity keeps the server's gains, and its fallback only for a song without any`() {
+        fun entity(gain: NavidromeReplayGain?) = navidromeSong(created = 1L).copy(replayGain = gain)
+            .toEntity(accountId = ACCOUNT, playlistId = "__library__")
+            .let { it.replayGainTrackDb to it.replayGainAlbumDb }
+
+        assertThat(entity(NavidromeReplayGain(trackGain = -6f, albumGain = -5f, fallbackGain = -9f))).isEqualTo(-6f to -5f)
+        assertThat(entity(NavidromeReplayGain(albumGain = -5f, fallbackGain = -9f))).isEqualTo(null to -5f)
+        assertThat(entity(NavidromeReplayGain(fallbackGain = -9f))).isEqualTo(-9f to null)
+        assertThat(entity(null)).isEqualTo(null to null)
     }
 
     private companion object {

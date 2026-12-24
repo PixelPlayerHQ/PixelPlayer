@@ -33,6 +33,8 @@ import com.pixel.player.data.stream.CloudMusicUtils
  * @property path The file path on the server
  * @property dateAdded When the song was added to the server library (epoch millis), falling back
  * to the time it was cached when the server does not report it
+ * @property replayGainTrackDb The track gain the server read from the file, null when it has none
+ * @property replayGainAlbumDb The album gain the server read from the file, null when it has none
  */
 @Entity(
     tableName = "navidrome_songs",
@@ -64,7 +66,9 @@ data class NavidromeSongEntity(
     @ColumnInfo(name = "mime_type") val mimeType: String?,
     val suffix: String?,
     val path: String,
-    @ColumnInfo(name = "date_added") val dateAdded: Long
+    @ColumnInfo(name = "date_added") val dateAdded: Long,
+    @ColumnInfo(name = "replay_gain_track_db") val replayGainTrackDb: Float? = null,
+    @ColumnInfo(name = "replay_gain_album_db") val replayGainAlbumDb: Float? = null
 )
 
 /**
@@ -124,6 +128,9 @@ fun NavidromeSong.toEntity(
         mimeType = resolvedMimeType,
         suffix = suffix,
         path = path,
-        dateAdded = dateAddedOr(nowMs)
+        dateAdded = dateAddedOr(nowMs),
+        // The fallback gain stands in for a missing track gain only while there is no album gain either.
+        replayGainTrackDb = replayGain?.run { trackGain ?: fallbackGain.takeIf { albumGain == null } },
+        replayGainAlbumDb = replayGain?.albumGain
     )
 }

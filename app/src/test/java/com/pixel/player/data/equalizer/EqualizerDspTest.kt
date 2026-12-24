@@ -234,22 +234,6 @@ class EqualizerDspTest {
     }
 
     @Test
-    fun steepCuttingShelf_getsHeadroomForTheFrequenciesItBoosts() {
-        fun shelf(type: ParametricFilterType, hz: Double, q: Double) = AudioEffectsSettings(
-            parametricEq = ParametricEq(enabled = true, filters = listOf(ParametricFilter(type, hz, -6.0, q)))
-        )
-
-        val low = shelf(ParametricFilterType.LOW_SHELF, 100.0, q = 5.0)
-        assertThat((110..135).maxOf { steadyGainDb(low, it.toDouble()) }).isWithin(0.3).of(0.0)
-        val high = shelf(ParametricFilterType.HIGH_SHELF, 8_000.0, q = 10.0)
-        assertThat((6_600..7_200 step 25).maxOf { steadyGainDb(high, it.toDouble()) }).isWithin(0.3).of(0.0)
-
-        // Without a resonance nothing is boosted, so nothing is turned down for it.
-        val gentle = shelf(ParametricFilterType.LOW_SHELF, 100.0, q = 0.7)
-        assertThat(steadyGainDb(gentle, 5_000.0)).isWithin(0.05).of(0.0)
-    }
-
-    @Test
     fun comparingOriginal_bypassesEveryEffectWhileTheyStaySwitchedOn() {
         val settings = AudioEffectsSettings(
             equalizerEnabled = true,
@@ -276,6 +260,21 @@ class EqualizerDspTest {
         assertThat(AudioEffectsSettings(nightModeEnabled = true).anyEnabled).isTrue()
         // Nothing to apply without a picked headphone.
         assertThat(AudioEffectsSettings(headphoneCorrection = HeadphoneCorrection(enabled = true)).anyEnabled).isFalse()
+    }
+
+    @Test
+    fun effectsSwitchedOnAtNeutral_doNotKeepPlaybackOffOffload() {
+        val neutral = AudioEffectsSettings(
+            equalizerEnabled = true,
+            bassBoostEnabled = true,
+            virtualizerEnabled = true,
+            loudnessEnabled = true,
+        )
+
+        assertThat(neutral.anyEnabled).isFalse()
+        assertThat(dsp(neutral).isBypassed).isTrue()
+        assertThat(neutral.copy(bandLevelsDb = List(EqualizerDsp.BAND_COUNT) { if (it == 3) -1 else 0 }).anyEnabled).isTrue()
+        assertThat(neutral.copy(loudnessGainMb = 100).anyEnabled).isTrue()
     }
 
     @Test

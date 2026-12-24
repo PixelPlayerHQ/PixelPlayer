@@ -45,6 +45,28 @@ class LoudnessStoreTest {
     }
 
     @Test
+    fun `the first cache version keeps its measurements and forgets what it skipped`() {
+        // Version 1 could not measure 16-bit FLAC and WAV files, and did not write its version.
+        val file = File(dir, "cache.json").apply {
+            writeText(
+                """{"tracks":[{"songId":"1","path":"/music/1.mp3","sizeBytes":5,"lastModified":6,"albumId":7,""" +
+                    """"integratedLufs":-12.0,"gatedBlocks":9}],"skipped":[{"songId":"2","sizeBytes":5,"lastModified":6}]}"""
+            )
+        }
+        val store = LoudnessStore(file)
+        store.load()
+
+        assertThat(store.entryForSong("1")).isNotNull()
+        assertThat(store.skippedSong("2")).isNull()
+
+        store.markSkipped(SkippedSong("2", sizeBytes = 5, lastModified = 6))
+        store.save()
+        val reloaded = LoudnessStore(file)
+        reloaded.load()
+        assertThat(reloaded.skippedSong("2")).isNotNull()
+    }
+
+    @Test
     fun `an unreadable cache starts empty instead of failing`() {
         val file = File(dir, "cache.json").apply { writeText("{not json") }
         val store = LoudnessStore(file)

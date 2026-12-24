@@ -31,27 +31,38 @@ data class LoudnessEntry(
 
 /**
  * A song the scan does not need to decode again while the file stays the same: it carries its
- * own ReplayGain tags, or no decoder could read it.
+ * own ReplayGain tags, has nothing to measure, or failed too often.
  */
 @Serializable
 data class SkippedSong(
     val songId: String,
     val sizeBytes: Long,
     val lastModified: Long,
+    /** How many scans failed to decode it; 0 when there is no point in trying. */
+    val failedAttempts: Int = 0,
 ) {
     fun matches(file: File): Boolean = file.length() == sizeBytes && file.lastModified() == lastModified
+
+    /** The failure may have been a passing one, such as a codec the system had no room for. */
+    val isWorthRetrying: Boolean get() = failedAttempts in 1 until MAX_FAILED_ATTEMPTS
+
+    private companion object {
+        const val MAX_FAILED_ATTEMPTS = 3
+    }
 }
 
 @Serializable
 internal data class LoudnessCacheFile(
-    val version: Int = CURRENT_VERSION,
+    /** Files of the first version do not name it. */
+    val version: Int = 1,
     val tracks: List<LoudnessEntry> = emptyList(),
     val skipped: List<SkippedSong> = emptyList(),
     /** Album id to integrated loudness, present only once every song of the album is measured. */
     val albums: Map<Long, Double> = emptyMap(),
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        /** 2: 16-bit FLAC and WAV files can be measured, which version 1 skipped as unreadable. */
+        const val CURRENT_VERSION = 2
     }
 }
 
@@ -96,7 +107,9 @@ class LoudnessStore internal constructor(private val file: File) {
                             byPath[entry.path] = entry
                         }
                         albumLufs.putAll(cache.albums)
-                        cache.skipped.forEach { skipped[it.songId] = it }
+                        if (cache.version == LoudnessCacheFile.CURRENT_VERSION) {
+                            cache.skipped.forEach { skipped[it.songId] = it }
+                        }
                     }
                     .onFailure { Timber.tag(TAG).w(it, "Discarding unreadable loudness cache") }
             }
@@ -174,6 +187,7 @@ class LoudnessStore internal constructor(private val file: File) {
         synchronized(writeLock) {
             val snapshot = synchronized(lock) {
                 LoudnessCacheFile(
+                    version = LoudnessCacheFile.CURRENT_VERSION,
                     tracks = byId.values.toList(),
                     skipped = skipped.values.toList(),
                     albums = HashMap(albumLufs),

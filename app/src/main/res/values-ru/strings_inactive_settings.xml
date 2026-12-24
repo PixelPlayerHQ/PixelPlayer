@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Кроссфейд выключен, поэтому настройки на этой странице не действуют. Этот переключатель включает его для всего воспроизведения.</string>
+    <string name="transition_crossfade_on_note">Действует для всего воспроизведения, а не только для этой страницы.</string>
+    <string name="collage_auto_rotate_note">Автосмена включена, поэтому при каждом открытии главной страницы показывается следующий стиль. Выбранный здесь стиль будет использоваться, когда вы её выключите.</string>
+    <string name="keep_playing_circular_queue_note">Не действует, пока включено «%1$s»: очередь тогда начинается сначала.</string>
+    <string name="lyrics_option_needs_online">Сначала включите «%1$s».</string>
+</resources>

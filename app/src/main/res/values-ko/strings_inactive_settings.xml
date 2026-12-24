@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">크로스페이드가 꺼져 있어 이 페이지의 설정이 적용되지 않습니다. 이 스위치를 켜면 모든 재생에 적용됩니다.</string>
+    <string name="transition_crossfade_on_note">이 페이지뿐 아니라 모든 재생에 적용됩니다.</string>
+    <string name="collage_auto_rotate_note">자동 회전이 켜져 있어 홈을 방문할 때마다 다음 스타일이 표시됩니다. 여기서 선택한 스타일은 자동 회전을 끄면 사용됩니다.</string>
+    <string name="keep_playing_circular_queue_note">‘%1$s’이(가) 켜져 있으면 대기열이 처음부터 다시 시작되므로 적용되지 않습니다.</string>
+    <string name="lyrics_option_needs_online">먼저 ‘%1$s’을(를) 켜세요.</string>
+</resources>

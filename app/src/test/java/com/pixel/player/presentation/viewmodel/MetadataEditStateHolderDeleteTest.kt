@@ -15,6 +15,8 @@ class MetadataEditStateHolderDeleteTest {
         musicRepository = mockk(relaxed = true),
         imageCacheManager = mockk(relaxed = true),
         themeStateHolder = mockk(relaxed = true),
+        replayGainManager = mockk(relaxed = true),
+        trackBpmRepository = mockk(relaxed = true),
         context = mockk(relaxed = true),
     )
 

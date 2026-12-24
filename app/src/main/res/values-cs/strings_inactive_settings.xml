@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Plynulé přechody jsou vypnuté, takže nastavení na této stránce nemají žádný účinek. Tento přepínač je zapne pro veškeré přehrávání.</string>
+    <string name="transition_crossfade_on_note">Platí pro veškeré přehrávání, nejen pro tuto stránku.</string>
+    <string name="collage_auto_rotate_note">Automatické střídání je zapnuté, takže domovská stránka při každé návštěvě ukáže další styl. Zde vybraný styl se použije, až střídání vypnete.</string>
+    <string name="keep_playing_circular_queue_note">Nemá žádný účinek, když je zapnuto „%1$s“, protože fronta pak začíná znovu od začátku.</string>
+    <string name="lyrics_option_needs_online">Nejprve zapněte „%1$s“.</string>
+</resources>

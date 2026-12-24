@@ -1,6 +1,7 @@
 package com.pixel.player.data.loudness
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -22,7 +23,8 @@ import java.io.File
 
 /**
  * Measures the loudness of local songs that have no ReplayGain track gain tag. Progress is saved
- * every few songs, so a run stopped by the system picks up where it left off next time.
+ * about every minute and when the run ends, so one stopped by the system picks up where it left
+ * off next time. Every save writes the whole cache, which holds an entry per song.
  */
 @HiltWorker
 class LoudnessScanWorker @AssistedInject constructor(
@@ -48,20 +50,23 @@ class LoudnessScanWorker @AssistedInject constructor(
                 if (!file.isFile) return@filter false
                 val measured = store.entryForSong(song.id)
                 if (measured != null && measured.path == song.path && measured.matches(file)) return@filter false
-                store.skippedSong(song.id)?.matches(file) != true
+                val skipped = store.skippedSong(song.id)?.takeIf { it.matches(file) }
+                skipped == null || skipped.isWorthRetrying
             }
             Timber.tag(TAG).d("Loudness scan: %d of %d local songs to check", pending.size, songs.size)
 
             var done = 0
+            var savedAtMs = SystemClock.elapsedRealtime()
             setProgress(progressData(done, pending.size))
             try {
                 for (song in pending) {
                     ensureActive()
                     measure(song)
                     done++
-                    if (done % SAVE_EVERY == 0) {
+                    if (done % REPORT_EVERY == 0) setProgress(progressData(done, pending.size))
+                    if (SystemClock.elapsedRealtime() - savedAtMs >= SAVE_INTERVAL_MS) {
                         store.save()
-                        setProgress(progressData(done, pending.size))
+                        savedAtMs = SystemClock.elapsedRealtime()
                     }
                 }
             } finally {
@@ -81,10 +86,17 @@ class LoudnessScanWorker @AssistedInject constructor(
             store.markSkipped(skip)
             return
         }
-        val measurement = analyzer.analyze(song.path)
-        if (measurement == null) {
-            store.markSkipped(skip)
-            return
+        val measurement = when (val analysis = analyzer.analyze(song.path)) {
+            is LoudnessAnalysis.Measured -> analysis.loudness
+            LoudnessAnalysis.Unmeasurable -> {
+                store.markSkipped(skip)
+                return
+            }
+            LoudnessAnalysis.Failed -> {
+                val earlierFailures = store.skippedSong(song.id)?.takeIf { it.matches(file) }?.failedAttempts ?: 0
+                store.markSkipped(skip.copy(failedAttempts = earlierFailures + 1))
+                return
+            }
         }
         store.put(
             LoudnessEntry(
@@ -104,7 +116,8 @@ class LoudnessScanWorker @AssistedInject constructor(
 
     companion object {
         private const val TAG = "LoudnessScanWorker"
-        private const val SAVE_EVERY = 10
+        private const val REPORT_EVERY = 10
+        private const val SAVE_INTERVAL_MS = 60_000L
         private val scanMutex = Mutex()
         const val KEY_DONE = "done"
         const val KEY_TOTAL = "total"

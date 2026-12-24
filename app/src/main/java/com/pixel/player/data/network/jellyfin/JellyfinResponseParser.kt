@@ -82,9 +82,14 @@ object JellyfinResponseParser {
             isFavorite = userData?.optBoolean("IsFavorite", false) ?: false,
             dateAdded = parseTimestamp(json.optString("DateCreated")),
             artists = artistNames,
-            albumArtists = albumArtistNames
+            albumArtists = albumArtistNames,
+            replayGainTrackDb = json.optGainOrNull("NormalizationGain"),
+            replayGainAlbumDb = json.optGainOrNull("AlbumNormalizationGain")
         )
     }
+
+    private fun JSONObject.optGainOrNull(key: String): Float? =
+        optDouble(key).toFloat().takeIf { it.isFinite() }
 
     fun parseSongs(jsonArray: List<JSONObject>): List<JellyfinSong> {
         return jsonArray.mapNotNull { json ->

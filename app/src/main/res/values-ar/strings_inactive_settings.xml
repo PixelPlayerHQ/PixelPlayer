@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">التداخل (Crossfade) متوقف، لذا لا تأثير للإعدادات في هذه الصفحة. يفعّله هذا المفتاح لكل عمليات التشغيل.</string>
+    <string name="transition_crossfade_on_note">ينطبق على كل عمليات التشغيل، وليس على هذه الصفحة فقط.</string>
+    <string name="collage_auto_rotate_note">التدوير التلقائي مفعّل، لذا تعرض الصفحة الرئيسية النمط التالي في كل زيارة. يُستخدم النمط الذي تختاره هنا بعد إيقاف التدوير التلقائي.</string>
+    <string name="keep_playing_circular_queue_note">لا تأثير له أثناء تفعيل «%1$s»، لأن قائمة الانتظار تبدأ حينها من جديد.</string>
+    <string name="lyrics_option_needs_online">فعّل «%1$s» أولاً.</string>
+</resources>

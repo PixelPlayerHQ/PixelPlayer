@@ -36,9 +36,15 @@ data class AudioEffectsSettings(
      */
     val comparingOriginal: Boolean = false,
 ) {
-    /** Any effect switched on; playback then has to stay on the PCM path (no offload). */
+    /**
+     * Any effect switched on and set to something; playback then has to stay on the PCM path (no
+     * offload). An effect at neutral, such as a flat curve, counts as off.
+     */
     val anyEnabled: Boolean
-        get() = equalizerEnabled || bassBoostEnabled || virtualizerEnabled || loudnessEnabled ||
+        get() = (equalizerEnabled && bandLevelsDb.any { it != 0 }) ||
+            (bassBoostEnabled && bassBoostStrength > 0) ||
+            (virtualizerEnabled && virtualizerStrength > 0) ||
+            (loudnessEnabled && loudnessGainMb > 0) ||
             parametricEq.isActive || headphoneCorrection.isActive || crossfeedEnabled || nightModeEnabled
 }
 
@@ -253,6 +259,7 @@ class EqualizerDsp {
         val isSteady = !filtersGliding && !paramsGliding
         if (isSteady) {
             runFilters(samples, 0, frameCount)
+            runStereoEffects(samples, 0, frameCount)
             if (current[NIGHT] == 0.0) {
                 runOutputStage(samples, 0, frameCount)
                 return
@@ -269,6 +276,7 @@ class EqualizerDsp {
                 if (filtersGliding) glideFilters()
                 if (paramsGliding) glideParameters()
                 runFilters(samples, start, frames)
+                runStereoEffects(samples, start, frames)
                 if (!isNightLevelKnown && current[NIGHT] != 0.0) startNightLevel(samples, start, frames)
             }
             runOutputStage(samples, start, frames)
@@ -277,9 +285,8 @@ class EqualizerDsp {
     }
 
     /**
-     * Starts the compressor on the level of the filtered audio it is about to hear. Attacking from
-     * silence instead would let a loud passage through at full makeup gain after every seek.
-     * Widening and crossfeed are left out: they move the peak by little, which the attack absorbs.
+     * Starts the compressor on the level of the audio it is about to hear. Attacking from silence
+     * instead would let a loud passage through at full makeup gain after every seek.
      */
     private fun startNightLevel(samples: DoubleArray, start: Int, frames: Int) {
         var peak = 0.0
@@ -412,7 +419,8 @@ class EqualizerDsp {
     /** Highest boost of the target filter cascade between 20 Hz and 20 kHz, in dB (>= 0). */
     private fun peakResponseDb(): Double {
         if ((0 until SLOT_COUNT).none { targetGain[it] > 0.0 || isResonantShelf(it) }) return 0.0
-        val maxHz = min(20_000.0, NYQUIST_LIMIT * sampleRate)
+        // Up to Nyquist, not just to [NYQUIST_LIMIT]: a filter below that limit can boost above it.
+        val maxHz = min(20_000.0, sampleRate / 2.0)
         var points = 0
         for (i in 0 until RESPONSE_POINTS) {
             responseHz[points++] = 20.0 * (maxHz / 20.0).pow(i / (RESPONSE_POINTS - 1.0))
@@ -423,7 +431,7 @@ class EqualizerDsp {
             Biquad.design(targetType[s], sampleRate, hz, targetGain[s], targetQ[s], responseCoefficients, s * 5)
             // A narrow boost can peak between grid points, so its own peak is checked as well.
             val peakHz = when {
-                isResonantShelf(s) -> Biquad.shelfResonanceHz(targetType[s], sampleRate, hz, targetGain[s])
+                isResonantShelf(s) -> Biquad.shelfPeakHz(targetType[s], sampleRate, hz, targetGain[s], targetQ[s])
                 targetGain[s] > 0.0 && targetType[s] == Biquad.PEAKING -> hz
                 else -> continue
             }
@@ -631,13 +639,30 @@ class EqualizerDsp {
         }
     }
 
+    /** Mid/side widener, then crossfeed; both exist for stereo only. */
+    private fun runStereoEffects(samples: DoubleArray, start: Int, frames: Int) {
+        val sideGain = 1 + current[SIDE]
+        val crossfeedMix = current[CROSSFEED]
+        val widen = sideGain != 1.0
+        val crossfeedOn = crossfeedMix != 0.0
+        if (channelCount != 2 || (!widen && !crossfeedOn)) return
+        val end = (start + frames) shl 1
+        for (i in (start shl 1) until end step 2) {
+            if (widen) {
+                val l = samples[i]
+                val r = samples[i + 1]
+                val mid = (l + r) * 0.5
+                val side = (l - r) * 0.5 * sideGain
+                samples[i] = mid + side
+                samples[i + 1] = mid - side
+            }
+            if (crossfeedOn) crossfeed.process(samples, i, crossfeedMix)
+        }
+    }
+
     private fun runOutputStage(samples: DoubleArray, start: Int, frames: Int) {
         val channels = channelCount
         val gain = linearGain
-        val sideGain = 1 + current[SIDE]
-        val widen = channels == 2 && sideGain != 1.0
-        val crossfeedMix = current[CROSSFEED]
-        val crossfeedOn = channels == 2 && crossfeedMix != 0.0
         val nightMix = current[NIGHT]
         // Evaluate log10/pow once per block (<= 32 frames, ~0.67 ms at 48 kHz) and ramp smoothly
         // across the block while still advancing the peak envelope on every frame.
@@ -652,15 +677,6 @@ class EqualizerDsp {
             var i = start shl 1
             val end = i + (frames shl 1)
             while (i < end) {
-                if (widen) {
-                    val l0 = samples[i]
-                    val r0 = samples[i + 1]
-                    val mid = (l0 + r0) * 0.5
-                    val side = (l0 - r0) * 0.5 * sideGain
-                    samples[i] = mid + side
-                    samples[i + 1] = mid - side
-                }
-                if (crossfeedOn) crossfeed.process(samples, i, crossfeedMix)
                 var vL = samples[i] * gain
                 var vR = samples[i + 1] * gain
                 var peak = max(abs(vL), abs(vR))

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Crossfade is off, so the settings on this page have no effect. This switch turns it on for all playback.</string>
+    <string name="transition_crossfade_on_note">Applies to all playback, not only to this page.</string>
+    <string name="collage_auto_rotate_note">Auto-rotate is on, so Home shows the next style on every visit. The style you choose here is used once you turn auto-rotate off.</string>
+    <string name="keep_playing_circular_queue_note">Has no effect while “%1$s” is on, because the queue then starts over.</string>
+    <string name="lyrics_option_needs_online">Turn on “%1$s” first.</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Hòa âm chuyển tiếp đang tắt nên các cài đặt trên trang này không có tác dụng. Công tắc này sẽ bật tính năng đó cho toàn bộ quá trình phát.</string>
+    <string name="transition_crossfade_on_note">Áp dụng cho toàn bộ quá trình phát, không chỉ trang này.</string>
+    <string name="collage_auto_rotate_note">Tự động đổi mẫu đang bật nên Trang chủ hiển thị kiểu tiếp theo mỗi lần bạn ghé vào. Kiểu bạn chọn ở đây sẽ được dùng khi bạn tắt tính năng này.</string>
+    <string name="keep_playing_circular_queue_note">Không có tác dụng khi “%1$s” đang bật, vì hàng đợi sẽ phát lại từ đầu.</string>
+    <string name="lyrics_option_needs_online">Hãy bật “%1$s” trước.</string>
+</resources>

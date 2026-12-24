@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Crossfade ist aus, daher haben die Einstellungen auf dieser Seite keine Wirkung. Dieser Schalter aktiviert es für die gesamte Wiedergabe.</string>
+    <string name="transition_crossfade_on_note">Gilt für die gesamte Wiedergabe, nicht nur für diese Seite.</string>
+    <string name="collage_auto_rotate_note">Der automatische Wechsel ist an, daher zeigt Home bei jedem Besuch den nächsten Stil. Der hier gewählte Stil wird verwendet, sobald du den Wechsel ausschaltest.</string>
+    <string name="keep_playing_circular_queue_note">Hat keine Wirkung, solange „%1$s“ an ist, weil die Warteschlange dann von vorn beginnt.</string>
+    <string name="lyrics_option_needs_online">Schalte zuerst „%1$s“ ein.</string>
+</resources>

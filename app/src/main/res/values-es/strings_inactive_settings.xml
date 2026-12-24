@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">El fundido cruzado está desactivado, así que los ajustes de esta página no tienen efecto. Este interruptor lo activa para toda la reproducción.</string>
+    <string name="transition_crossfade_on_note">Se aplica a toda la reproducción, no solo a esta página.</string>
+    <string name="collage_auto_rotate_note">La rotación automática está activada, así que Inicio muestra el siguiente estilo en cada visita. El estilo que elijas aquí se usará cuando la desactives.</string>
+    <string name="keep_playing_circular_queue_note">No tiene efecto mientras «%1$s» está activado, porque la cola vuelve a empezar.</string>
+    <string name="lyrics_option_needs_online">Activa primero «%1$s».</string>
+</resources>

@@ -1,8 +1,18 @@
 package com.pixel.player.data.media
 
 import android.os.ParcelFileDescriptor
+import androidx.media3.common.MediaItem
 import com.kyant.taglib.TagLib
+import com.pixel.player.data.database.JellyfinDao
+import com.pixel.player.data.database.NavidromeDao
 import com.pixel.player.data.loudness.LoudnessStore
+import com.pixel.player.data.navidrome.NavidromeSongUri
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.io.File
 import javax.inject.Inject
@@ -10,11 +20,11 @@ import javax.inject.Singleton
 import kotlin.math.pow
 
 /**
- * Reads ReplayGain metadata from audio files and computes volume multipliers.
+ * Finds the ReplayGain of a queue item and computes volume multipliers.
  *
- * Supports standard tags:
- * - REPLAYGAIN_TRACK_GAIN (e.g. "-6.54 dB")
- * - REPLAYGAIN_ALBUM_GAIN (e.g. "-8.20 dB")
+ * The gain comes from the tags of the file the item plays from, a downloaded server song included.
+ * [ReplayGainTags] lists the tags it understands, including the R128 ones of Opus files. A server
+ * song that is streamed, or whose download has no gain tags, uses what its server reported.
  *
  * The gain is converted to a linear volume multiplier: 10^(gainDb / 20)
  * and clamped to [0.0, 1.0] to avoid clipping.
@@ -25,18 +35,28 @@ import kotlin.math.pow
 @Singleton
 class ReplayGainManager @Inject constructor(
     private val loudnessStore: LoudnessStore,
+    private val playbackFiles: PlaybackFileResolver,
+    private val navidromeDao: dagger.Lazy<NavidromeDao>,
+    private val jellyfinDao: dagger.Lazy<JellyfinDao>,
 ) {
 
     /** Mirrors "Analyze loudness of untagged songs". */
     @Volatile
     var useMeasuredLoudness: Boolean = false
 
-    private val cache = object : LinkedHashMap<String, ReplayGainValues?>(64, 0.75f, true) {
-        override fun removeEldestEntry(eldest: Map.Entry<String, ReplayGainValues?>) = size > 200
+    /** What was read, [NO_GAIN] included, by file path or by the URI of a server song. */
+    private val cache = object : LinkedHashMap<String, ReplayGainValues>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: Map.Entry<String, ReplayGainValues>) = size > 200
     }
+
+    private val _changes = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Emits when a gain that may be in use was changed and has to be read again. */
+    val changes: SharedFlow<Unit> = _changes.asSharedFlow()
 
     companion object {
         private const val TAG = "ReplayGainManager"
+        private val NO_GAIN = ReplayGainValues()
 
         const val DEFAULT_PRE_AMP_DB = 0.0f
     }
@@ -47,42 +67,68 @@ class ReplayGainManager @Inject constructor(
     )
 
     /**
-     * Returns the cached ReplayGain values for the given path without triggering an IO read.
-     * Returns null if the file has not been read yet.
+     * The gain of [mediaItem] as far as it is known without any IO: null until
+     * [readReplayGain] ran for it, empty values when the song has no gain.
      */
-    fun getCachedReplayGain(filePath: String): ReplayGainValues? {
-        if (filePath.isBlank()) return null
-        return withMeasuredFallback(filePath, synchronized(cache) { cache[filePath] })
+    fun cachedReplayGain(mediaItem: MediaItem): ReplayGainValues? {
+        mediaItem.cloudUri()?.let { return cached(it) }
+        val path = mediaItem.filePath() ?: return NO_GAIN
+        return cached(path)?.let { withMeasuredFallback(path, it) }
     }
 
-    fun readReplayGain(filePath: String): ReplayGainValues? {
-        if (filePath.isBlank()) return null
-        if (useMeasuredLoudness) loudnessStore.load()
-        return withMeasuredFallback(filePath, readTagReplayGain(filePath))
-    }
-
-    private fun readTagReplayGain(filePath: String): ReplayGainValues? {
-        synchronized(cache) {
-            if (cache.containsKey(filePath)) {
-                Timber.tag(TAG).d("Cache hit for ${File(filePath).name}")
-                return cache[filePath]
+    /** The gain of [mediaItem]; empty values when it has none. */
+    suspend fun readReplayGain(mediaItem: MediaItem): ReplayGainValues = withContext(Dispatchers.IO) {
+        val cloudUri = mediaItem.cloudUri()
+        val path = playbackFiles.pathOf(mediaItem)
+        val tagged = path?.let(::readFile) ?: NO_GAIN
+        when {
+            cloudUri != null -> (tagged.takeIf { it != NO_GAIN } ?: serverGain(cloudUri))
+                .also { remember(cloudUri, it) }
+            path != null -> {
+                if (useMeasuredLoudness) loudnessStore.load()
+                withMeasuredFallback(path, tagged)
             }
+            else -> NO_GAIN
         }
+    }
 
+    /** Forgets the gain of the file at [filePath], whose tags were just rewritten. */
+    fun invalidate(filePath: String) {
+        synchronized(cache) { cache.remove(filePath) }
+        _changes.tryEmit(Unit)
+    }
+
+    private fun cached(key: String): ReplayGainValues? = synchronized(cache) { cache[key] }
+
+    private fun remember(key: String, values: ReplayGainValues) {
+        synchronized(cache) { cache[key] = values }
+    }
+
+    private fun readFile(filePath: String): ReplayGainValues {
+        cached(filePath)?.let { return it }
         val file = File(filePath)
-        if (!file.exists() || !file.canRead()) return null
+        if (!file.exists() || !file.canRead()) return NO_GAIN
 
         return try {
-            readTags(file).also { values ->
-                values?.let {
-                    Timber.tag(TAG).d("ReplayGain for ${file.name}: track=${it.trackGainDb}dB, album=${it.albumGainDb}dB")
-                }
-                synchronized(cache) { cache[filePath] = values }
-            }
+            val values = readTags(file) ?: NO_GAIN
+            Timber.tag(TAG).d("ReplayGain for ${file.name}: track=${values.trackGainDb}dB, album=${values.albumGainDb}dB")
+            values.also { remember(filePath, it) }
         } catch (e: Exception) {
             Timber.tag(TAG).w(e, "Failed to read ReplayGain from: $filePath")
-            null
+            NO_GAIN
         }
+    }
+
+    /** What the server reported for the song when it was last synced. */
+    private suspend fun serverGain(cloudUri: String): ReplayGainValues {
+        val navidromeSong = NavidromeSongUri.parse(cloudUri)
+        if (navidromeSong != null) {
+            val accountId = navidromeSong.accountId ?: return NO_GAIN
+            val song = navidromeDao.get().getSongByNavidromeId(accountId, navidromeSong.songId) ?: return NO_GAIN
+            return ReplayGainValues(song.replayGainTrackDb, song.replayGainAlbumDb)
+        }
+        val song = jellyfinDao.get().getSongByJellyfinId(cloudUri.substringAfter("://")) ?: return NO_GAIN
+        return ReplayGainValues(song.replayGainTrackDb, song.replayGainAlbumDb)
     }
 
     /**
@@ -106,12 +152,12 @@ class ReplayGainManager @Inject constructor(
             else ReplayGainValues(trackGainDb = trackGain, albumGainDb = albumGain)
         }
 
-    private fun withMeasuredFallback(filePath: String, tagged: ReplayGainValues?): ReplayGainValues? {
-        if (!useMeasuredLoudness || tagged?.trackGainDb != null) return tagged
+    private fun withMeasuredFallback(filePath: String, tagged: ReplayGainValues): ReplayGainValues {
+        if (!useMeasuredLoudness || tagged.trackGainDb != null) return tagged
         val measured = loudnessStore.gainFor(filePath) ?: return tagged
         return ReplayGainValues(
             trackGainDb = measured.trackGainDb,
-            albumGainDb = tagged?.albumGainDb ?: measured.albumGainDb,
+            albumGainDb = tagged.albumGainDb ?: measured.albumGainDb,
         )
     }
 
@@ -131,12 +177,10 @@ class ReplayGainManager @Inject constructor(
      * Falls back to: track -> album -> 1.0 (no adjustment)
      */
     fun getVolumeMultiplier(
-        values: ReplayGainValues?,
+        values: ReplayGainValues,
         useAlbumGain: Boolean = false,
         preAmpDb: Float = DEFAULT_PRE_AMP_DB
     ): Float {
-        if (values == null) return 1f
-
         val gainDb = if (useAlbumGain) {
             values.albumGainDb ?: values.trackGainDb
         } else {

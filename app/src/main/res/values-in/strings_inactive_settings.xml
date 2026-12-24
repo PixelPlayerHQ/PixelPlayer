@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Crossfade nonaktif, jadi pengaturan di halaman ini tidak berpengaruh. Tombol ini mengaktifkannya untuk semua pemutaran.</string>
+    <string name="transition_crossfade_on_note">Berlaku untuk semua pemutaran, bukan hanya halaman ini.</string>
+    <string name="collage_auto_rotate_note">Putar otomatis aktif, jadi Beranda menampilkan gaya berikutnya setiap kali dikunjungi. Gaya yang Anda pilih di sini dipakai setelah putar otomatis dinonaktifkan.</string>
+    <string name="keep_playing_circular_queue_note">Tidak berpengaruh selama “%1$s” aktif, karena antrean akan dimulai lagi dari awal.</string>
+    <string name="lyrics_option_needs_online">Aktifkan “%1$s” terlebih dahulu.</string>
+</resources>

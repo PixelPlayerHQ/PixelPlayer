@@ -19,6 +19,8 @@ data class PlaybackQueueItemSnapshot(
      * removed since leave gaps. Null for songs added since and in a queue that is not shuffled.
      */
     val originalPosition: Int? = null,
+    /** The song's file, whose tags ReplayGain and smart crossfade read. */
+    val filePath: String? = null,
 )
 
 @Immutable

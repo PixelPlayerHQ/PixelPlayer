@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="transition_crossfade_off_note">Le fondu enchaîné est désactivé : les réglages de cette page n’ont donc aucun effet. Cet interrupteur l’active pour toute la lecture.</string>
+    <string name="transition_crossfade_on_note">S’applique à toute la lecture, pas seulement à cette page.</string>
+    <string name="collage_auto_rotate_note">La rotation automatique est activée : l’Accueil affiche le style suivant à chaque visite. Le style choisi ici sera utilisé une fois la rotation désactivée.</string>
+    <string name="keep_playing_circular_queue_note">Sans effet tant que « %1$s » est activé, car la file d’attente recommence alors du début.</string>
+    <string name="lyrics_option_needs_online">Activez d’abord « %1$s ».</string>
+</resources>

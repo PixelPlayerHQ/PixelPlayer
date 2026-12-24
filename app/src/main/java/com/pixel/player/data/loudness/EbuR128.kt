@@ -91,6 +91,10 @@ class LoudnessMeter(
     private var blockPowers = DoubleArray(1024)
     private var blockCount = 0
 
+    /** A sample was not a number, which spoils everything measured after it. */
+    var hasInvalidSamples = false
+        private set
+
     fun addInterleaved(samples: FloatArray, frameCount: Int) {
         var index = 0
         for (frame in 0 until frameCount) {
@@ -115,6 +119,7 @@ class LoudnessMeter(
     }
 
     private fun closeSubBlock() {
+        if (!subBlockEnergy.isFinite()) hasInvalidSamples = true
         recentSubBlocks[subBlocksSeen % SUB_BLOCKS_PER_BLOCK] = subBlockEnergy
         subBlocksSeen++
         subBlockEnergy = 0.0

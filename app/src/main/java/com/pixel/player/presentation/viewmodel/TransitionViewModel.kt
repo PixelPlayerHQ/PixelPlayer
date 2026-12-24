@@ -7,11 +7,16 @@ import com.pixel.player.data.model.Curve
 import com.pixel.player.data.model.TransitionMode
 import com.pixel.player.data.model.TransitionRule
 import com.pixel.player.data.model.TransitionSettings
+import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.TransitionRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -20,42 +25,61 @@ data class TransitionUiState(
     val rule: TransitionRule? = null,
     val globalSettings: TransitionSettings = TransitionSettings(),
     val isLoading: Boolean = true,
-    val isSaved: Boolean = false,
     val useGlobalDefaults: Boolean = false,
-    val playlistId: String? = null
+    val playlistId: String? = null,
+    /** The switch for all playback. While it is off, neither the global nor a playlist's transition plays. */
+    val isCrossfadeOn: Boolean = false
 )
+
+/** What saving the form stored. */
+enum class TransitionSaveResult { SETTINGS_SAVED, PLAYLIST_FOLLOWS_GLOBAL }
 
 @HiltViewModel
 class TransitionViewModel @Inject constructor(
     private val transitionRepository: TransitionRepository,
-    private val savedStateHandle: SavedStateHandle
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
     private val playlistId: String? = savedStateHandle["playlistId"]
 
-    private val _uiState = MutableStateFlow(TransitionUiState())
+    /** A new server playlist gets another id once its server has it, also while this form is open. */
+    private suspend fun storedPlaylistId(): String? =
+        playlistId?.let { playlistPreferencesRepository.currentPlaylistId(it) }
+
+    private val _uiState = MutableStateFlow(TransitionUiState(playlistId = playlistId))
     val uiState = _uiState.asStateFlow()
 
+    private val _saveResults = Channel<TransitionSaveResult>(Channel.BUFFERED)
+
+    /** One event for every save that finished, for a single collector. */
+    val saveResults: Flow<TransitionSaveResult> = _saveResults.receiveAsFlow()
+
     init {
-        loadSettings()
+        viewModelScope.launch {
+            loadSettings()
+            userPreferencesRepository.isCrossfadeEnabledFlow.collect { isOn ->
+                _uiState.update { it.copy(isCrossfadeOn = isOn, isLoading = false) }
+            }
+        }
     }
 
-    private fun loadSettings() {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
-            val playlistRule = playlistId?.let { transitionRepository.getPlaylistDefaultRule(it).first() }
-            val globalSettings = transitionRepository.getGlobalSettings().first()
+    /** Applies at once and to all playback, unlike the rest of the form. */
+    fun setCrossfadeOn(isOn: Boolean) {
+        viewModelScope.launch { userPreferencesRepository.setCrossfadeEnabled(isOn) }
+    }
 
-            _uiState.update {
-                it.copy(
-                    rule = playlistRule,
-                    globalSettings = globalSettings,
-                    isLoading = false,
-                    useGlobalDefaults = playlistRule == null,
-                    isSaved = false,
-                    playlistId = playlistId
-                )
-            }
+    private suspend fun loadSettings() {
+        val playlistRule = storedPlaylistId()?.let { transitionRepository.getPlaylistDefaultRule(it).first() }
+        val globalSettings = transitionRepository.getGlobalSettings().first()
+
+        _uiState.update {
+            it.copy(
+                rule = playlistRule,
+                globalSettings = globalSettings,
+                useGlobalDefaults = playlistRule == null
+            )
         }
     }
 
@@ -100,7 +124,6 @@ class TransitionViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 rule = ruleToUpdate.copy(settings = newSettings),
-                isSaved = false,
                 useGlobalDefaults = false
             )
         }
@@ -111,8 +134,7 @@ class TransitionViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 rule = null,
-                useGlobalDefaults = true,
-                isSaved = false
+                useGlobalDefaults = true
             )
         }
     }
@@ -127,28 +149,26 @@ class TransitionViewModel @Inject constructor(
         _uiState.update {
             it.copy(
                 rule = rule.copy(settings = baseSettings),
-                useGlobalDefaults = false,
-                isSaved = false
+                useGlobalDefaults = false
             )
         }
     }
 
     fun saveSettings() {
         viewModelScope.launch {
-            val ruleToSave = _uiState.value.rule
-
-            if (playlistId != null) {
-                when {
-                    _uiState.value.useGlobalDefaults -> transitionRepository.deletePlaylistDefaultRule(playlistId)
-                    ruleToSave != null && ruleToSave.settings.mode == TransitionMode.NONE ->
-                        transitionRepository.deletePlaylistDefaultRule(playlistId)
-                    ruleToSave != null -> transitionRepository.saveRule(ruleToSave)
-                }
-            } else {
-                transitionRepository.saveGlobalSettings(getCurrentSettings())
+            val state = _uiState.value
+            val rule = state.rule
+            val playlistId = storedPlaylistId()
+            val followsGlobal = playlistId != null && (state.useGlobalDefaults || rule == null)
+            when {
+                playlistId == null -> transitionRepository.saveGlobalSettings(getCurrentSettings())
+                followsGlobal || rule == null -> transitionRepository.deletePlaylistDefaultRule(playlistId)
+                // A rule without a transition is a choice too: it keeps the global one out of this playlist.
+                else -> transitionRepository.saveRule(rule.copy(playlistId = playlistId))
             }
-            loadSettings()
-            _uiState.update { it.copy(isSaved = true) }
+            _saveResults.send(
+                if (followsGlobal) TransitionSaveResult.PLAYLIST_FOLLOWS_GLOBAL else TransitionSaveResult.SETTINGS_SAVED
+            )
         }
     }
 }

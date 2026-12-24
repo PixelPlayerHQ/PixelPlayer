@@ -1,5 +1,6 @@
 package com.pixel.player.data.service.player
 
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
@@ -467,12 +468,30 @@ class FadingPlayerTest {
     }
 
     @Test
-    fun `stop without a fade keeps the volume ReplayGain set on the inner player`() =
+    fun `a speed is announced before the inner player gets it`() = runTest(dispatcher) {
+        val events = mutableListOf<String>()
+        val inner = innerPlayer(InnerState(volume = 1f, isPlaying = true))
+        every { inner.playbackParameters } returns PlaybackParameters.DEFAULT
+        every { inner.setPlaybackParameters(any()) } answers { events += "set ${firstArg<PlaybackParameters>().speed}" }
+        val player = FadingPlayer(
+            inner,
+            TestScope(dispatcher),
+            onPlaybackParametersRequested = { events += "announce ${it.speed}" }
+        )
+
+        player.setPlaybackSpeed(1.5f)
+        player.playbackParameters = PlaybackParameters(2f)
+
+        assertEquals(listOf("announce 1.5", "set 1.5", "announce 2.0", "set 2.0"), events)
+    }
+
+    @Test
+    fun `stop without a fade keeps the volume the engine set on the inner player`() =
         runTest(dispatcher) {
             val state = InnerState(volume = 1f, isPlaying = true)
             val player = FadingPlayer(innerPlayer(state), TestScope(dispatcher))
 
-            // ReplayGain writes directly to the inner player, bypassing the wrapper.
+            // A crossfade writes directly to the inner player, bypassing the wrapper.
             state.volume = 0.4f
             player.stop()
             advanceUntilIdle()

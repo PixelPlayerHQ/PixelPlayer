@@ -39,6 +39,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,7 +64,6 @@ import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.navigation.rememberBackAction
-import java.util.Locale
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -127,7 +128,20 @@ fun RadioScreen(
         )
     }
 
+    val locale = LocalConfiguration.current.locales[0]
     val lazyListState = rememberLazyListState()
+    // A genre tapped in a station's sheet: its section is near the top, above most of the stations.
+    var tagToReveal by remember { mutableStateOf<String?>(null) }
+    val tagSectionIndex = tagSectionIndex(favorites, recents, tags)
+    LaunchedEffect(tagToReveal, selectedTag, query) {
+        if (tagToReveal != null && tagToReveal == selectedTag && query.isBlank()) {
+            try {
+                lazyListState.animateScrollToItem(tagSectionIndex)
+            } finally {
+                tagToReveal = null
+            }
+        }
+    }
     val bottomPadding = MiniPlayerHeight +
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
 
@@ -179,32 +193,34 @@ fun RadioScreen(
                         onRetry = viewModel::retry,
                     )
                 }
-                stationListSection(
-                    key = "country",
-                    title = {
-                        Text(stringResource(R.string.radio_section_country, countryDisplayName(countryCode)))
-                    },
-                    headerAction = {
-                        AssistChip(
-                            onClick = { showCountryPicker = true },
-                            label = { Text(countryCode) },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.Public,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(AssistChipDefaults.IconSize),
-                                )
-                            },
-                        )
-                    },
-                    load = countryStations,
-                    expanded = "country" in expandedSections,
-                    onToggleExpanded = toggleSection,
-                    currentStationUuid = currentStationUuid,
-                    favoriteIds = favoriteIds,
-                    actions = actions,
-                    onRetry = viewModel::retry,
-                )
+                countryCode?.let { code ->
+                    stationListSection(
+                        key = "country",
+                        title = {
+                            Text(stringResource(R.string.radio_section_country, countryDisplayName(code, locale)))
+                        },
+                        headerAction = {
+                            AssistChip(
+                                onClick = { showCountryPicker = true },
+                                label = { Text(code) },
+                                leadingIcon = {
+                                    Icon(
+                                        Icons.Rounded.Public,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(AssistChipDefaults.IconSize),
+                                    )
+                                },
+                            )
+                        },
+                        load = countryStations,
+                        expanded = "country" in expandedSections,
+                        onToggleExpanded = toggleSection,
+                        currentStationUuid = currentStationUuid,
+                        favoriteIds = favoriteIds,
+                        actions = actions,
+                        onRetry = viewModel::retry,
+                    )
+                }
                 stationListSection(
                     key = "trending",
                     title = { Text(stringResource(R.string.radio_section_trending)) },
@@ -255,6 +271,7 @@ fun RadioScreen(
                 detailStation = null
                 viewModel.onQueryChange("")
                 if (tag != selectedTag) viewModel.selectTag(tag)
+                tagToReveal = tag
             },
             onDismiss = { detailStation = null },
         )
@@ -539,11 +556,18 @@ private fun LazyListScope.searchSection(
     }
 }
 
-private fun countryDisplayName(code: String): String =
-    runCatching { Locale.Builder().setRegion(code).build().displayCountry }
-        .getOrNull()
-        ?.takeIf { it.isNotBlank() }
-        ?: code
+/**
+ * Position of the selected genre's section in the list: after the subtitle, the search field and
+ * the sections above it that have something to show, each a header and a row.
+ */
+private fun tagSectionIndex(
+    favorites: List<RadioStation>,
+    recents: List<RadioStation>,
+    tags: RadioLoad<ImmutableList<RadioTag>>,
+): Int {
+    val hasGenres = tags is RadioLoad.Ready && tags.value.isNotEmpty()
+    return 2 + 2 * listOf(favorites.isNotEmpty(), recents.isNotEmpty(), hasGenres).count { it }
+}
 
 private const val COLLAPSED_SECTION_SIZE = 8
 

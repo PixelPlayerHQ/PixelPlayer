@@ -19,19 +19,20 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.launch
 import timber.log.Timber
-import java.util.Locale
 import javax.inject.Inject
 
 /** A list loaded from the Radio Browser directory. */
@@ -42,6 +43,17 @@ sealed interface RadioLoad<out T> {
     data class Ready<T>(val value: T) : RadioLoad<T>
     data object Failed : RadioLoad<Nothing>
 }
+
+/**
+ * A [load] with the key it was made for. [found] is the last list with something in it; a
+ * failure or an empty answer ends it, a new load does not.
+ */
+private data class KeyedLoad<K : Any, T>(
+    val key: K?,
+    val load: RadioLoad<ImmutableList<T>>,
+    val found: RadioLoad.Ready<ImmutableList<T>>? =
+        (load as? RadioLoad.Ready)?.takeIf { it.value.isNotEmpty() },
+)
 
 @HiltViewModel
 @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -64,39 +76,51 @@ class RadioViewModel @Inject constructor(
         .map { it.toImmutableList() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), persistentListOf())
 
-    /** ISO country code of the "popular in" section; the device's region until the user picks one. */
-    val countryCode: StateFlow<String> = savedStateHandle.getStateFlow(KEY_COUNTRY, defaultCountryCode())
+    /** ISO country code of the "popular in" section; null until the saved one is read. */
+    val countryCode: StateFlow<String?> = repository.countryCode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
     val selectedTag: StateFlow<String?> = savedStateHandle.getStateFlow<String?>(KEY_TAG, null)
 
     val query: StateFlow<String> = savedStateHandle.getStateFlow(KEY_QUERY, "")
 
     val topStations: StateFlow<RadioLoad<ImmutableList<RadioStation>>> =
-        load(refreshToken) { repository.topStations() }
+        section(flowOf(Unit)) { repository.topStations() }
 
     val trendingStations: StateFlow<RadioLoad<ImmutableList<RadioStation>>> =
-        load(refreshToken) { repository.trendingStations() }
+        section(flowOf(Unit)) { repository.trendingStations() }
 
     val countryStations: StateFlow<RadioLoad<ImmutableList<RadioStation>>> =
-        load(combine(refreshToken, countryCode) { _, code -> code }) { code -> repository.stationsInCountry(code) }
+        section(countryCode.filterNotNull()) { code -> repository.stationsInCountry(code) }
 
     val tags: StateFlow<RadioLoad<ImmutableList<RadioTag>>> =
-        load(refreshToken) { repository.popularTags() }
+        section(flowOf(Unit)) { repository.popularTags() }
 
     val tagStations: StateFlow<RadioLoad<ImmutableList<RadioStation>>> =
-        combine(refreshToken, selectedTag) { _, tag -> tag }
-            .transformLatest { tag ->
-                if (tag == null) emit(RadioLoad.Idle) else emitLoad { repository.stationsWithTag(tag) }
-            }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RadioLoad.Idle)
+        section(selectedTag) { tag -> repository.stationsWithTag(tag) }
 
+    private val latestSearch: StateFlow<KeyedLoad<String, RadioStation>> =
+        loads(
+            query.debounce(SEARCH_DEBOUNCE_MS)
+                .map { text -> text.trim().takeIf { it.length >= MIN_QUERY_LENGTH } }
+                .distinctUntilChanged()
+        ) { text -> repository.search(text) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), KeyedLoad(null, RadioLoad.Idle))
+
+    /**
+     * What to show for the text in the search field right now; idle while it is too short. Until
+     * its own search has an answer, the stations found last stay, but not a failure or an empty
+     * result, which would read as the answer for the new text.
+     */
     val searchResults: StateFlow<RadioLoad<ImmutableList<RadioStation>>> =
-        combine(refreshToken, query.debounce(SEARCH_DEBOUNCE_MS)) { _, text -> text.trim() }
-            .distinctUntilChanged()
-            .transformLatest { text ->
-                if (text.length < MIN_QUERY_LENGTH) emit(RadioLoad.Idle) else emitLoad { repository.search(text) }
+        combine(query, latestSearch) { rawText, latest ->
+            val text = rawText.trim()
+            when {
+                text.length < MIN_QUERY_LENGTH -> RadioLoad.Idle
+                latest.key == text && latest.load != RadioLoad.Loading -> latest.load
+                else -> latest.found ?: RadioLoad.Loading
             }
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RadioLoad.Idle)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RadioLoad.Idle)
 
     private val _countries = MutableStateFlow<RadioLoad<ImmutableList<RadioCountry>>>(RadioLoad.Idle)
     val countries: StateFlow<RadioLoad<ImmutableList<RadioCountry>>> = _countries
@@ -110,23 +134,14 @@ class RadioViewModel @Inject constructor(
     }
 
     fun selectCountry(code: String) {
-        savedStateHandle[KEY_COUNTRY] = code
+        viewModelScope.launch { repository.setCountryCode(code) }
     }
 
     /** Loads the countries for the picker once; a failed load is tried again. */
     fun loadCountries() {
         if (_countries.value is RadioLoad.Ready || _countries.value is RadioLoad.Loading) return
         _countries.value = RadioLoad.Loading
-        viewModelScope.launch {
-            _countries.value = try {
-                RadioLoad.Ready(repository.countries().toImmutableList())
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag(TAG).w(e, "Could not load radio countries")
-                RadioLoad.Failed
-            }
-        }
+        viewModelScope.launch { _countries.value = request { repository.countries() } }
     }
 
     fun retry() {
@@ -146,36 +161,53 @@ class RadioViewModel @Inject constructor(
         repository.onStationStarted(station)
     }
 
-    private fun <K, T> load(
-        keys: Flow<K>,
+    private fun <K : Any, T> section(
+        keys: Flow<K?>,
         block: suspend (K) -> List<T>,
     ): StateFlow<RadioLoad<ImmutableList<T>>> =
-        keys.transformLatest { key -> emitLoad { block(key) } }
+        loads(keys, block)
+            .map { it.load }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), RadioLoad.Loading)
 
-    private suspend fun <T> FlowCollector<RadioLoad<ImmutableList<T>>>.emitLoad(block: suspend () -> List<T>) {
-        emit(RadioLoad.Loading)
-        val result = try {
-            RadioLoad.Ready(block().toImmutableList())
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            Timber.tag(TAG).w(e, "Radio directory request failed")
-            RadioLoad.Failed
-        }
-        emit(result)
+    /**
+     * Loads a list for every key; a null key has nothing to load.
+     *
+     * The flow starts over when the user comes back to the screen, and every [retry] runs through
+     * all sections. A list that is already there stays both times: loading it again would lose the
+     * scroll position, and the list itself when offline. One that failed gets another try.
+     */
+    private fun <K : Any, T> loads(keys: Flow<K?>, block: suspend (K) -> List<T>): Flow<KeyedLoad<K, T>> {
+        var latest: KeyedLoad<K, T>? = null
+        return combine(refreshToken, keys) { _, key -> key }
+            .transformLatest<K?, KeyedLoad<K, T>> { key ->
+                val previous = latest
+                when {
+                    key == null -> emit(KeyedLoad(null, RadioLoad.Idle))
+                    previous != null && previous.key == key && previous.load is RadioLoad.Ready -> emit(previous)
+                    else -> {
+                        emit(KeyedLoad(key, RadioLoad.Loading, found = previous?.found))
+                        emit(KeyedLoad(key, request { block(key) }))
+                    }
+                }
+            }
+            .onEach { latest = it }
+    }
+
+    private suspend fun <T> request(block: suspend () -> List<T>): RadioLoad<ImmutableList<T>> = try {
+        RadioLoad.Ready(block().toImmutableList())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Timber.tag(TAG).w(e, "Radio directory request failed")
+        RadioLoad.Failed
     }
 
     private companion object {
         const val TAG = "RadioViewModel"
-        const val KEY_COUNTRY = "radio_country"
         const val KEY_TAG = "radio_tag"
         const val KEY_QUERY = "radio_query"
         const val STOP_TIMEOUT_MS = 5_000L
         const val SEARCH_DEBOUNCE_MS = 350L
         const val MIN_QUERY_LENGTH = 2
-
-        fun defaultCountryCode(): String =
-            Locale.getDefault().country.uppercase(Locale.ROOT).takeIf { it.length == 2 } ?: "US"
     }
 }

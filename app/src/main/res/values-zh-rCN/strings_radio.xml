@@ -26,6 +26,7 @@
     <string name="radio_retry">重试</string>
     <string name="radio_choose_country">选择国家/地区</string>
     <string name="radio_search_countries">搜索国家/地区</string>
+    <string name="radio_no_country_results">没有符合搜索条件的国家/地区。</string>
     <plurals name="radio_station_count">
         <item quantity="other">%1$d 个电台</item>
     </plurals>

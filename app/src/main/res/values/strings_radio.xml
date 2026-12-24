@@ -30,6 +30,7 @@
 
     <string name="radio_choose_country">Choose a country</string>
     <string name="radio_search_countries">Search countries</string>
+    <string name="radio_no_country_results">No countries match your search.</string>
     <plurals name="radio_station_count">
         <item quantity="one">%1$d station</item>
         <item quantity="other">%1$d stations</item>

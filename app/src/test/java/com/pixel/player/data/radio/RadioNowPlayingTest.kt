@@ -4,6 +4,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Metadata
 import androidx.media3.extractor.metadata.icy.IcyInfo
+import androidx.media3.extractor.metadata.id3.PrivFrame
 import androidx.media3.extractor.metadata.id3.TextInformationFrame
 import com.google.common.truth.Truth.assertThat
 import org.junit.jupiter.params.ParameterizedTest
@@ -42,11 +43,33 @@ class RadioNowPlayingTest {
             TextInformationFrame("TIT2", null, listOf("Teardrop")),
             TextInformationFrame("TPE1", null, listOf("Massive Attack")),
         )
-        val untitled = Metadata(IcyInfo(ByteArray(0), null, "https://station.example"))
 
-        assertThat(RadioNowPlaying.trackFrom(icy, "Station")).isEqualTo(RadioTrack("Sinnerman", "Nina Simone"))
-        assertThat(RadioNowPlaying.trackFrom(id3, "Station")).isEqualTo(RadioTrack("Teardrop", "Massive Attack"))
-        assertThat(RadioNowPlaying.trackFrom(untitled, "Station")).isNull()
+        assertThat(RadioNowPlaying.announcementFrom(icy, "Station"))
+            .isEqualTo(RadioAnnouncement(RadioTrack("Sinnerman", "Nina Simone")))
+        assertThat(RadioNowPlaying.announcementFrom(id3, "Station"))
+            .isEqualTo(RadioAnnouncement(RadioTrack("Teardrop", "Massive Attack")))
+    }
+
+    @Test
+    fun `metadata without a title field says nothing about the song`() {
+        // What HLS streams with packed AAC audio carry at the start of every segment.
+        val segmentTimestamp = Metadata(PrivFrame("com.apple.streaming.transportStreamTimestamp", ByteArray(8)))
+        val icyUrl = Metadata(IcyInfo(ByteArray(0), null, "https://station.example"))
+
+        assertThat(RadioNowPlaying.announcementFrom(segmentTimestamp, "Station")).isNull()
+        assertThat(RadioNowPlaying.announcementFrom(icyUrl, "Station")).isNull()
+    }
+
+    @Test
+    fun `a blank title announces that no song is named`() {
+        val icy = Metadata(IcyInfo(ByteArray(0), "", null))
+        val id3 = Metadata(
+            TextInformationFrame("TIT2", null, listOf("")),
+            TextInformationFrame("TPE1", null, listOf("Massive Attack")),
+        )
+
+        assertThat(RadioNowPlaying.announcementFrom(icy, "Station")).isEqualTo(RadioAnnouncement(null))
+        assertThat(RadioNowPlaying.announcementFrom(id3, "Station")).isEqualTo(RadioAnnouncement(null))
     }
 
     @Test

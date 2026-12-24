@@ -106,17 +106,20 @@ fun ContinueListeningCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                LinearProgressIndicator(
-                    progress = { if (duration > 0L) (position.toFloat() / duration).coerceIn(0f, 1f) else 0f },
-                    modifier = Modifier
-                        .padding(top = 6.dp)
-                        .fillMaxWidth()
-                        .height(4.dp),
-                    color = colors.primary,
-                    trackColor = colors.onSecondaryContainer.copy(alpha = 0.15f),
-                    strokeCap = StrokeCap.Round,
-                    drawStopIndicator = {}
-                )
+                // A live station has no length.
+                if (duration > 0L) {
+                    LinearProgressIndicator(
+                        progress = { (position.toFloat() / duration).coerceIn(0f, 1f) },
+                        modifier = Modifier
+                            .padding(top = 6.dp)
+                            .fillMaxWidth()
+                            .height(4.dp),
+                        color = colors.primary,
+                        trackColor = colors.onSecondaryContainer.copy(alpha = 0.15f),
+                        strokeCap = StrokeCap.Round,
+                        drawStopIndicator = {}
+                    )
+                }
             }
             FilledIconButton(
                 onClick = onResume,

@@ -114,6 +114,20 @@ class AppLocaleManagerTest {
     }
 
     @Test
+    fun `the device region comes from the system languages and not from the app language`() {
+        AppLocaleManager.applyLanguage(applicationContext, "de")
+        val languages = listOf(Locale.forLanguageTag("eo"), Locale.forLanguageTag("tr-TR"), Locale.US)
+        val deviceLocales = mockk<LocaleList> {
+            every { size() } returns languages.size
+            every { get(any<Int>()) } answers { languages[firstArg()] }
+        }
+        val deviceConfiguration = mockk<Configuration> { every { locales } returns deviceLocales }
+        every { Resources.getSystem() } returns mockk { every { configuration } returns deviceConfiguration }
+
+        assertEquals("TR", AppLocaleManager.deviceRegion(applicationContext))
+    }
+
+    @Test
     fun `changing the language again does not register another configuration listener`() {
         AppLocaleManager.applyLanguage(applicationContext, "de")
         AppLocaleManager.applyLanguage(applicationContext, "fr")

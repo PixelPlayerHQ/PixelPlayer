@@ -47,10 +47,13 @@ object RadioStationMedia {
         sampleRate = null,
     )
 
-    /** Short description of a station: country and the first genres, e.g. `Germany · jazz, swing`. */
-    fun describe(station: RadioStation): String {
+    /**
+     * Short description of a station: country and the first genres, e.g. `Germany · jazz, swing`.
+     * [country] replaces the directory's English name of it.
+     */
+    fun describe(station: RadioStation, country: String? = station.country): String {
         val genres = station.tags.take(2).joinToString(", ")
-        return listOfNotNull(station.country, genres.takeIf { it.isNotEmpty() })
+        return listOfNotNull(country, genres.takeIf { it.isNotEmpty() })
             .joinToString(" · ")
             .ifEmpty { station.name }
     }

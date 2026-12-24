@@ -26,6 +26,7 @@
     <string name="radio_retry">다시 시도</string>
     <string name="radio_choose_country">국가 선택</string>
     <string name="radio_search_countries">국가 검색</string>
+    <string name="radio_no_country_results">검색어와 일치하는 국가가 없습니다.</string>
     <plurals name="radio_station_count">
         <item quantity="other">%1$d개 방송국</item>
     </plurals>

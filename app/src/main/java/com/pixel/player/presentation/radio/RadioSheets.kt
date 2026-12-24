@@ -19,8 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
@@ -55,6 +57,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -67,10 +70,13 @@ import androidx.core.net.toUri
 import com.pixel.player.R
 import com.pixel.player.data.radio.RadioCountry
 import com.pixel.player.data.radio.RadioStation
+import com.pixel.player.data.radio.countryName
+import com.pixel.player.presentation.components.ButtonLabel
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
 import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.presentation.utils.getSegmentedItemShape
 import com.pixel.player.ui.theme.SegmentedRowCorner
 import com.pixel.player.ui.theme.SegmentedRowGap
@@ -98,10 +104,12 @@ fun RadioStationSheet(
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
                 .navigationBarsPadding(),
@@ -135,13 +143,13 @@ fun RadioStationSheet(
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
                 Button(
-                    onClick = { onPlay(station) },
-                    modifier = Modifier.weight(1.6f).height(56.dp),
+                    onClick = { sheetCloser.close { onPlay(station) } },
+                    modifier = Modifier.weight(1.6f).heightIn(min = 56.dp),
                     shapes = ButtonDefaults.shapes(shape = LeadingActionShape, pressedShape = PressedActionShape),
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(Modifier.size(8.dp))
-                    Text(
+                    ButtonLabel(
                         text = stringResource(R.string.radio_action_play),
                         style = MaterialTheme.typography.titleMediumEmphasized,
                     )
@@ -193,15 +201,19 @@ fun RadioStationSheet(
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 ) {
                     station.tags.forEach { tag ->
-                        SuggestionChip(onClick = { onTagClick(tag) }, label = { Text(radioTagLabel(tag)) })
+                        SuggestionChip(
+                            onClick = { sheetCloser.close { onTagClick(tag) } },
+                            label = { Text(radioTagLabel(tag)) },
+                        )
                     }
                 }
             }
 
             Spacer(Modifier.height(20.dp))
             val numbers = remember { NumberFormat.getIntegerInstance() }
+            val locale = LocalConfiguration.current.locales[0]
             val details = listOfNotNull(
-                station.country?.let { R.string.radio_detail_country to it },
+                station.countryName(locale)?.let { R.string.radio_detail_country to it },
                 station.language?.let { R.string.radio_detail_language to it.replaceFirstChar(Char::titlecase) },
                 listOfNotNull(station.codec, station.bitrateKbps.takeIf { it > 0 }?.let { "$it kbps" })
                     .takeIf { it.isNotEmpty() }
@@ -231,14 +243,17 @@ fun RadioStationSheet(
 @Composable
 fun RadioCountrySheet(
     countries: RadioLoad<ImmutableList<RadioCountry>>,
-    selectedCode: String,
+    selectedCode: String?,
     onLoad: () -> Unit,
     onSelect: (RadioCountry) -> Unit,
     onDismiss: () -> Unit,
 ) {
     LaunchedEffect(Unit) { onLoad() }
     var filter by rememberSaveable { mutableStateOf("") }
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    val locale = LocalConfiguration.current.locales[0]
+    val sheetState = rememberModalSheetState()
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(Modifier.fillMaxWidth().heightIn(min = 320.dp)) {
             SheetTitle(
                 text = stringResource(R.string.radio_choose_country),
@@ -270,12 +285,16 @@ fun RadioCountrySheet(
                     }
                 }
                 is RadioLoad.Ready -> {
-                    val visible = remember(countries.value, filter) {
-                        val needle = filter.trim()
-                        if (needle.isEmpty()) countries.value
-                        else countries.value.filter {
-                            it.name.contains(needle, ignoreCase = true) || it.code.equals(needle, ignoreCase = true)
-                        }
+                    val choices = remember(countries.value, locale) { countryChoices(countries.value, locale) }
+                    val visible = remember(choices, filter) { choices.matching(filter) }
+                    if (visible.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.radio_no_country_results),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                        )
                     }
                     LazyColumn(
                         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
@@ -284,12 +303,13 @@ fun RadioCountrySheet(
                     ) {
                         itemsIndexed(
                             visible,
-                            key = { _, country -> country.code },
+                            key = { _, choice -> choice.country.code },
                             contentType = { _, _ -> "radio_country" },
-                        ) { index, country ->
+                        ) { index, choice ->
+                            val country = choice.country
                             val interactionSource = remember { MutableInteractionSource() }
                             ListItem(
-                                onClick = { onSelect(country) },
+                                onClick = { sheetCloser.close { onSelect(country) } },
                                 interactionSource = interactionSource,
                                 modifier = Modifier
                                     // Adds the outer corners of the list to the ones the row draws itself.
@@ -317,7 +337,7 @@ fun RadioCountrySheet(
                                     null
                                 },
                             ) {
-                                Text(country.name)
+                                Text(choice.name)
                             }
                         }
                     }

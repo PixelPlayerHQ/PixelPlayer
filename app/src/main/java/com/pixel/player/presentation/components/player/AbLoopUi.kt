@@ -3,9 +3,11 @@ package com.pixel.player.presentation.components.player
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.abloop.AbLoopController
 import com.pixel.player.data.abloop.AbLoopMarkers
+import com.pixel.player.presentation.components.ButtonLabel
 import com.pixel.player.utils.formatDuration
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
@@ -150,15 +153,17 @@ fun AbLoopSheetSection(modifier: Modifier = Modifier) {
                     controller.markA()
                 },
                 shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) { Text(stringResource(R.string.engine_ab_loop_set_a)) }
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) { ButtonLabel(stringResource(R.string.engine_ab_loop_set_a)) }
             ToggleButton(
                 checked = current?.isLooping == true,
                 onCheckedChange = { bTooClose = !controller.markB() },
                 enabled = current != null,
                 shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) { Text(stringResource(R.string.engine_ab_loop_set_b)) }
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) { ButtonLabel(stringResource(R.string.engine_ab_loop_set_b)) }
             ToggleButton(
                 checked = false,
                 onCheckedChange = {
@@ -167,8 +172,9 @@ fun AbLoopSheetSection(modifier: Modifier = Modifier) {
                 },
                 enabled = current != null,
                 shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                modifier = Modifier.weight(1f).height(48.dp),
-            ) { Text(stringResource(R.string.engine_ab_loop_clear)) }
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp),
+            ) { ButtonLabel(stringResource(R.string.engine_ab_loop_clear)) }
         }
     }
 }

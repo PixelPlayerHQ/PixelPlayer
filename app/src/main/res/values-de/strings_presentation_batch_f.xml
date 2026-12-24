@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Smart</string>
     <string name="presentation_batch_f_curve">Kurve</string>
     <string name="presentation_batch_f_done">Fertig</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Cover bearbeiten</string>
     <string name="presentation_batch_f_edit_playlist">Playlist bearbeiten</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Cover-Auflösung</string>

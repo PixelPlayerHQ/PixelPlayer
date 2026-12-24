@@ -23,7 +23,6 @@ import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LoadingIndicator
@@ -56,8 +55,9 @@ import com.pixel.player.data.update.AppRelease
 import com.pixel.player.data.update.UpdateChannel
 import com.pixel.player.data.update.UpdateError
 import com.pixel.player.data.update.UpdateStatus
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
-import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.miniPlayerClearance
 import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.viewmodel.UpdatesUiState
 import com.pixel.player.presentation.viewmodel.UpdatesViewModel
@@ -82,15 +82,16 @@ fun UpdatesScreen(
         title = stringResource(R.string.updates_title),
         onBackClick = onBack,
         lazyListState = lazyListState
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = screenContentPadding(
+                topBar = topBar,
                 start = 16.dp,
-                top = topBarHeight + 8.dp,
+                top = 8.dp,
                 end = 16.dp,
-                bottom = MiniPlayerHeight + 24.dp
+                bottom = miniPlayerClearance()
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -228,7 +229,11 @@ private fun UpdateStatusCard(
                 }
                 is UpdateStatus.Downloading -> {
                     if (status.progress != null) {
-                        LinearWavyProgressIndicator(progress = { status.progress }, modifier = Modifier.fillMaxWidth())
+                        LinearWavyProgressIndicator(
+                            progress = { status.progress },
+                            modifier = Modifier.fillMaxWidth(),
+                            waveSpeed = 0.dp
+                        )
                     } else {
                         LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
                     }
@@ -298,7 +303,7 @@ private fun ChannelSwitchDialog(
     onDownload: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.updates_switch_dialog_title)) },
         text = {

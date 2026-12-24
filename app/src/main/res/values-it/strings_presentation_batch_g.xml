@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Brano (ft. B)\" di A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (con escape)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (con escape)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Esempi</string>
     <string name="presentation_batch_g_artist_extract_from_title">Estrai artisti dal titolo</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Rileva feat., ft., with nei titoli dei brani</string>
@@ -368,11 +368,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Stabile</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Changelog</string>
     <string name="presentation_batch_g_yes">Sì</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide i tag degli artisti usando delimitatori di carattere (;, ,, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.
-
-"Estrai artisti dal titolo" rileva schemi come (feat. Artista) nei titoli dei brani.
-
-La barra rovesciata (\) può essere usata per l\'escape dei delimitatori di carattere.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide i tag degli artisti usando delimitatori di carattere (;, ,, &amp;) e delimitatori di parola (feat., ft., vs., x). I delimitatori di parola vengono riconosciuti senza distinzione tra maiuscole e minuscole.\n\n\"Estrai artisti dal titolo\" rileva schemi come (feat. Artista) nei titoli dei brani.\n\nLa barra rovesciata (\\) può essere usata per l\'escape dei delimitatori di carattere.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Benvenuto in PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Aggiorna all\'ultima versione di PixelPlayer e verifica che il problema si presenti ancora.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Versione di PixelPlayer:</string>

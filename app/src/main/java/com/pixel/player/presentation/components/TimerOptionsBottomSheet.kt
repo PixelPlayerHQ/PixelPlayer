@@ -306,15 +306,17 @@ private fun SleepTimerCountdown(
 
         Spacer(modifier = Modifier.height(20.dp))
 
-        Row(
+        FlowRow(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             FilledTonalButton(
                 onClick = onExtend,
                 shapes = ButtonDefaults.shapes(),
-                modifier = Modifier.heightIn(min = 56.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
             ) {
                 Text(stringResource(R.string.sleep_timer_action_extend, SleepTimerCommands.EXTEND_STEP_MINUTES))
             }
@@ -338,7 +340,9 @@ private fun SleepTimerCountdown(
                     containerColor = MaterialTheme.colorScheme.errorContainer,
                     contentColor = MaterialTheme.colorScheme.onErrorContainer
                 ),
-                modifier = Modifier.heightIn(min = 56.dp)
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 56.dp)
             ) {
                 Text(stringResource(R.string.sleep_timer_action_cancel))
             }

@@ -169,12 +169,8 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Group by Album Artist</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Group the Artists tab and albums by album artist, so featured and compilation artists don\'t clutter the list</string>
     <string name="presentation_batch_g_artist_info_title">About Multi-Artist Parsing</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer splits artist tags using character delimiters (;, ,, &amp;) and word delimiters (feat., ft., vs., x). Word delimiters are matched case-insensitively.
-
-"Extract Artists from Title" detects patterns like (feat. Artist) in song titles.
-
-Backslash (\) can be used to escape character delimiters.</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer splits artist tags using character delimiters (;, ,, &amp;) and word delimiters (feat., ft., vs., x). Word delimiters are matched case-insensitively.\n\n\"Extract Artists from Title\" detects patterns like (feat. Artist) in song titles.\n\nBackslash (\\) can be used to escape character delimiters.</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Examples</string>
     <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
@@ -184,8 +180,8 @@ Backslash (\) can be used to escape character delimiters.</string>
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escaped)</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (escaped)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Rescan Required</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Artist settings have changed. Rescan your library to apply.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Scanning…</string>

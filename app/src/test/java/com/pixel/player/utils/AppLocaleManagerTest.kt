@@ -1,18 +1,18 @@
 package com.pixel.player.utils
 
+import android.app.LocaleManager
 import android.content.ComponentCallbacks
 import android.content.Context
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.LocaleList
-import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.os.LocaleListCompat
 import com.pixel.player.data.preferences.AppLanguage
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
+import io.mockk.mockkObject
 import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkAll
@@ -20,6 +20,7 @@ import io.mockk.verify
 import java.util.Locale
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
@@ -33,6 +34,10 @@ class AppLocaleManagerTest {
     private val editor = mockk<SharedPreferences.Editor> {
         every { putString(any(), any()) } answers {
             storedTag = secondArg()
+            self as SharedPreferences.Editor
+        }
+        every { remove(any()) } answers {
+            storedTag = null
             self as SharedPreferences.Editor
         }
         every { apply() } just Runs
@@ -55,10 +60,6 @@ class AppLocaleManagerTest {
     @BeforeEach
     fun setUp() {
         every { applicationContext.applicationContext } returns applicationContext
-        mockkStatic(AppCompatDelegate::class)
-        every { AppCompatDelegate.getApplicationLocales() } returns LocaleListCompat.getEmptyLocaleList()
-        every { AppCompatDelegate.setApplicationLocales(any()) } just Runs
-
         val systemLocales = mockk<LocaleList> {
             every { get(0) } returns Locale.US
         }
@@ -86,7 +87,6 @@ class AppLocaleManagerTest {
         assertEquals("tr", storedTag)
         assertEquals(Locale.forLanguageTag("tr"), Locale.getDefault())
         verify(exactly = 1) { applicationResources.updateConfiguration(any(), any()) }
-        verify { AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("tr")) }
     }
 
     @Test
@@ -135,5 +135,68 @@ class AppLocaleManagerTest {
         verify(exactly = 1) { applicationContext.registerComponentCallbacks(any()) }
         callbacks.captured.onConfigurationChanged(Configuration())
         assertEquals(Locale.FRENCH, Locale.getDefault())
+    }
+
+    /** Android 13 and later: the system keeps the app's locales, here in [systemTags]. */
+    private var systemTags = ""
+
+    private fun keepLanguageInSystem(): LocaleManager {
+        fun localesOf(tags: String) = mockk<LocaleList> {
+            every { isEmpty } returns tags.isEmpty()
+            every { get(0) } returns tags.takeIf { it.isNotEmpty() }?.let(Locale::forLanguageTag)
+            every { toLanguageTags() } returns tags
+        }
+        mockkStatic(LocaleList::class)
+        every { LocaleList.forLanguageTags(any()) } answers { localesOf(firstArg()) }
+        val localeManager = mockk<LocaleManager> {
+            every { applicationLocales } answers { localesOf(systemTags) }
+            every { applicationLocales = any() } answers { systemTags = firstArg<LocaleList>().toLanguageTags() }
+        }
+        every { applicationContext.getSystemService(LocaleManager::class.java) } returns localeManager
+        mockkObject(AppLocaleManager)
+        every { AppLocaleManager.isKeptBySystem } returns true
+        return localeManager
+    }
+
+    @Test
+    fun `on Android 13 a language is handed to the system and read back from it`() {
+        keepLanguageInSystem()
+
+        AppLocaleManager.applyLanguage(applicationContext, "tr")
+
+        assertEquals("tr", systemTags)
+        assertEquals("tr", AppLocaleManager.currentLanguageTag(applicationContext))
+        assertNull(storedTag)
+        verify(exactly = 0) { applicationResources.updateConfiguration(any(), any()) }
+
+        // Changed on the app's language page of the system settings.
+        systemTags = "id-ID"
+        assertEquals("in", AppLocaleManager.currentLanguageTag(applicationContext))
+    }
+
+    @Test
+    fun `a language stored by an older Android version moves to the system once`() {
+        keepLanguageInSystem()
+        storedTag = "tr"
+
+        AppLocaleManager.moveStoredLanguageToSystem(applicationContext)
+        assertEquals("tr", systemTags)
+        assertNull(storedTag)
+
+        systemTags = ""
+        AppLocaleManager.moveStoredLanguageToSystem(applicationContext)
+        assertEquals("", systemTags)
+    }
+
+    @Test
+    fun `a stored language does not replace one chosen in the system settings`() {
+        keepLanguageInSystem()
+        storedTag = "tr"
+        systemTags = "de"
+
+        AppLocaleManager.moveStoredLanguageToSystem(applicationContext)
+
+        assertEquals("de", systemTags)
+        assertNull(storedTag)
     }
 }

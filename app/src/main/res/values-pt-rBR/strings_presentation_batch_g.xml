@@ -170,8 +170,8 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Agrupar por artista do álbum</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Agrupa a aba Artistas e os álbuns por artista do álbum, para que artistas convidados e de coletâneas não sobrecarreguem a lista</string>
     <string name="presentation_batch_g_artist_info_title">Sobre a separação de vários artistas</string>
-    <string name="presentation_batch_g_artist_info_body">O PixelPlayer separa as tags de artista usando delimitadores de caractere (;, ,, &amp;) e delimitadores de palavra (feat., ft., vs., x). Os delimitadores de palavra não diferenciam maiúsculas de minúsculas. \"Extrair artistas do título\" detecta padrões como (feat. Artista) nos títulos das músicas. A barra invertida (\\) pode ser usada para escapar de delimitadores de caractere.</string>
-    <string name="presentation_batch_g_artist_example_arrow">→</string>
+    <string name="presentation_batch_g_artist_info_body">O PixelPlayer separa as tags de artista usando delimitadores de caractere (;, ,, &amp;) e delimitadores de palavra (feat., ft., vs., x). Os delimitadores de palavra não diferenciam maiúsculas de minúsculas.\n\n\"Extrair artistas do título\" detecta padrões como (feat. Artista) nos títulos das músicas.\n\nA barra invertida (\\) pode ser usada para escapar de delimitadores de caractere.</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Exemplos</string>
     <string name="presentation_batch_g_artist_ex_1_in">\"Artist1; Artist2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1, Artist2</string>
@@ -181,8 +181,8 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escapado)</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (escapado)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Nova verificação necessária</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">As configurações de artistas mudaram. Verifique sua biblioteca novamente para aplicar.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Verificando…</string>

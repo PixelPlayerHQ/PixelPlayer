@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
@@ -46,6 +48,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 internal val NavigationRailWidth = 80.dp
+
+/** "Bibliothèque" and "Библиотека" are wider than the rail at the usual size. */
+private val RailLabelAutoSize =
+    TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 12.sp, stepSize = 0.5.sp)
 
 /**
  * Material 3 navigation rail used instead of the bottom bar on medium/expanded
@@ -165,7 +171,10 @@ fun PlayerNavigationRail(
                                 style = MaterialTheme.typography.labelMedium.copy(
                                     fontSize = 12.sp,
                                     fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium
-                                )
+                                ),
+                                autoSize = RailLabelAutoSize,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         },
                         alwaysShowLabel = true,

@@ -37,7 +37,7 @@ fun SongTapAskSheet(playerViewModel: PlayerViewModel) {
         sheetState = sheetState
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
-            SheetTitle(text = tap.song.title)
+            SheetTitle(text = tap.song.title, maxLines = 2)
             SegmentedActionGroup(modifier = Modifier.padding(horizontal = 16.dp)) {
                 SegmentedActionItem(
                     label = stringResource(R.string.setcat_song_tap_action_play_now),

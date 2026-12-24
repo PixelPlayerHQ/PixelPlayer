@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello، Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" بواسطة A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A، B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (تم تخطي المحدد)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> ← </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (تم تخطي المحدد)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" ← "</string>
     <string name="presentation_batch_g_artist_examples_title">أمثلة</string>
     <string name="presentation_batch_g_artist_extract_from_title">استخراج الفنانين من العنوان</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">اكتشاف عبارات .feat و .ft و with في عناوين الأغاني</string>
@@ -374,11 +374,7 @@
     <string name="presentation_batch_g_topbar_build_stable">مستقر</string>
     <string name="presentation_batch_g_topbar_cd_changelog">سجل التغييرات</string>
     <string name="presentation_batch_g_yes">نعم</string>
-    <string name="presentation_batch_g_artist_info_body">يقسّم PixelPlayer وسوم الفنانين باستخدام محددات الأحرف (;، ,، &amp;) ومحددات الكلمات (feat.، ft.، vs.، x). تتم مطابقة محددات الكلمات دون مراعاة حالة الأحرف.
-
-"استخراج الفنانين من العنوان" يكتشف أنماطاً مثل (feat. Artist) في عناوين الأغاني.
-
-يمكن استخدام الشرطة المائلة العكسية (\) لتعطيل مفعول محددات الأحرف.</string>
+    <string name="presentation_batch_g_artist_info_body">يقسّم PixelPlayer وسوم الفنانين باستخدام محددات الأحرف (;، ,، &amp;) ومحددات الكلمات (feat.، ft.، vs.، x). تتم مطابقة محددات الكلمات دون مراعاة حالة الأحرف.\n\n\"استخراج الفنانين من العنوان\" يكتشف أنماطاً مثل (feat. Artist) في عناوين الأغاني.\n\nيمكن استخدام الشرطة المائلة العكسية (\\) لتعطيل مفعول محددات الأحرف.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">مرحباً بك في PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">حدّث إلى أحدث إصدار من PixelPlayer وتأكد من أن المشكلة لا تزال قائمة.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">إصدار PixelPlayer:</string>

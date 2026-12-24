@@ -1,9 +1,8 @@
 package com.pixel.player.presentation.screens
 
 import android.text.format.Formatter
-import android.widget.Toast
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +29,6 @@ import androidx.compose.material.icons.rounded.HourglassTop
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Storage
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
@@ -44,7 +42,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -59,14 +56,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.offline.OfflineDownload
+import com.pixel.player.data.offline.OfflineDownloadError
 import com.pixel.player.data.offline.OfflineDownloadStatus
+import com.pixel.player.presentation.components.AppAlertDialog
+import com.pixel.player.presentation.components.CloudDownloadToasts
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
-import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.miniPlayerClearance
+import com.pixel.player.presentation.components.player.SecondaryOnPrimaryContainerAlpha
 import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.viewmodel.CloudDownloadsUiState
 import com.pixel.player.presentation.viewmodel.CloudDownloadsViewModel
+import com.pixel.player.presentation.utils.rememberPickerLauncher
 
 @Composable
 fun CloudDownloadsScreen(
@@ -76,21 +80,19 @@ fun CloudDownloadsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val exportFolder by viewModel.exportFolder.collectAsStateWithLifecycle(initialValue = null)
     val queueingAll by viewModel.queueingAll.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     var confirmDownloadAll by rememberSaveable { mutableStateOf(false) }
-    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+    val folderPicker = rememberPickerLauncher(ActivityResultContracts.OpenDocumentTree()) { uri ->
         uri?.let(viewModel::selectExportFolder)
     }
-    LaunchedEffect(viewModel, context) {
-        viewModel.feedback.collect { feedback ->
-            val text = feedback.count?.let { context.getString(feedback.message, it) }
-                ?: context.getString(feedback.message)
-            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
-        }
+    CloudDownloadToasts(viewModel)
+    // The user may come back from the system settings after making room.
+    LifecycleResumeEffect(viewModel, state.waitsForSpace) {
+        if (state.waitsForSpace) viewModel.resumeDownloads()
+        onPauseOrDispose { }
     }
 
     if (confirmDownloadAll) {
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { confirmDownloadAll = false },
             title = { Text(stringResource(R.string.cloud_download_all_title)) },
             text = { Text(stringResource(R.string.cloud_download_all_description)) },
@@ -113,24 +115,21 @@ fun CloudDownloadsScreen(
         title = stringResource(R.string.cloud_downloads_title),
         onBackClick = onBack,
         lazyListState = lazyListState
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = screenContentPadding(
+                topBar = topBar,
                 start = 16.dp,
-                top = topBarHeight + 8.dp,
+                top = 8.dp,
                 end = 16.dp,
-                bottom = MiniPlayerHeight + 24.dp
+                bottom = miniPlayerClearance()
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                StorageSummaryCard(
-                    usedBytes = state.usedBytes,
-                    completedCount = state.completed.size,
-                    totalCount = state.totalCount
-                )
+                StorageSummaryCard(state)
             }
 
             item {
@@ -159,8 +158,12 @@ fun CloudDownloadsScreen(
                 )
             }
 
-            if (state.totalCount == 0) {
+            if (!state.isLoading && state.totalCount == 0) {
                 item { DownloadsEmptyState() }
+            }
+
+            if (state.waitsForSpace) {
+                item(key = "waits_for_space") { WaitsForSpaceCard(onRetry = viewModel::retryWaiting) }
             }
 
             if (state.active.isNotEmpty()) {
@@ -171,7 +174,11 @@ fun CloudDownloadsScreen(
                     )
                 }
                 items(state.active, key = OfflineDownload::downloadId, contentType = { "download_active" }) { download ->
-                    DownloadItemCard(download = download, onRemove = { viewModel.remove(download) })
+                    DownloadItemCard(
+                        download = download,
+                        onRemove = { viewModel.remove(download) },
+                        modifier = Modifier.animateItem()
+                    )
                 }
             }
 
@@ -186,6 +193,7 @@ fun CloudDownloadsScreen(
                     DownloadItemCard(
                         download = download,
                         onRemove = { viewModel.remove(download) },
+                        modifier = Modifier.animateItem(),
                         onRetry = { viewModel.retry(download) }
                     )
                 }
@@ -202,6 +210,7 @@ fun CloudDownloadsScreen(
                     DownloadItemCard(
                         download = download,
                         onRemove = { viewModel.remove(download) },
+                        modifier = Modifier.animateItem(),
                         onExport = if (exportFolder != null && download.localPath != null) {
                             { viewModel.export(download) }
                         } else null
@@ -258,7 +267,7 @@ private fun ExportFolderCard(
 }
 
 @Composable
-private fun StorageSummaryCard(usedBytes: Long, completedCount: Int, totalCount: Int) {
+private fun StorageSummaryCard(state: CloudDownloadsUiState) {
     val context = LocalContext.current
     ElevatedCard(
         modifier = Modifier.fillMaxWidth(),
@@ -290,21 +299,52 @@ private fun StorageSummaryCard(usedBytes: Long, completedCount: Int, totalCount:
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
+                // Empty until the downloads are read; each text still takes up its line.
                 Text(
-                    text = Formatter.formatShortFileSize(context, usedBytes),
+                    text = if (state.isLoading) "" else Formatter.formatShortFileSize(context, state.usedBytes),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
-                    text = stringResource(
-                        R.string.cloud_downloads_storage_summary,
-                        completedCount,
-                        totalCount
-                    ),
+                    text = if (state.isLoading) {
+                        ""
+                    } else {
+                        stringResource(
+                            R.string.cloud_downloads_storage_summary,
+                            state.completed.size,
+                            state.totalCount
+                        )
+                    },
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f)
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = SecondaryOnPrimaryContainerAlpha)
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun WaitsForSpaceCard(onRetry: () -> Unit) {
+    ElevatedCard(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.elevatedCardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                stringResource(R.string.cloud_download_error_no_space),
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                stringResource(R.string.cloud_downloads_waiting_for_space),
+                style = MaterialTheme.typography.bodyMedium
+            )
+            Button(onClick = onRetry, shapes = ButtonDefaults.shapes()) {
+                Text(stringResource(R.string.cloud_download_retry))
             }
         }
     }
@@ -325,13 +365,14 @@ private fun SectionHeader(title: String, count: Int) {
 private fun DownloadItemCard(
     download: OfflineDownload,
     onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
     onRetry: (() -> Unit)? = null,
     onExport: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val visual = download.status.visual()
     ElevatedCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -489,11 +530,24 @@ private fun statusText(download: OfflineDownload, context: android.content.Conte
             R.string.cloud_downloads_downloaded_size,
             Formatter.formatShortFileSize(context, download.bytesDownloaded)
         )
-        OfflineDownloadStatus.QUEUED -> context.getString(R.string.cloud_download_queued)
+        OfflineDownloadStatus.QUEUED -> context.getString(download.error?.text ?: R.string.cloud_download_queued)
         OfflineDownloadStatus.DOWNLOADING -> download.progress?.let {
             context.getString(R.string.cloud_download_progress, (it * 100).toInt())
         } ?: context.getString(R.string.cloud_downloading)
-        OfflineDownloadStatus.FAILED -> download.errorMessage
-            ?.takeIf(String::isNotBlank)
-            ?: context.getString(R.string.cloud_downloads_failed_fallback)
+        OfflineDownloadStatus.FAILED ->
+            context.getString(download.error?.text ?: R.string.cloud_downloads_failed_fallback)
+    }
+
+@get:StringRes
+private val OfflineDownloadError.text: Int
+    get() = when (this) {
+        OfflineDownloadError.NO_SPACE -> R.string.cloud_download_error_no_space
+        OfflineDownloadError.CONNECTION -> R.string.cloud_download_error_connection
+        OfflineDownloadError.ACCESS_DENIED -> R.string.cloud_download_error_access_denied
+        OfflineDownloadError.NOT_FOUND -> R.string.cloud_download_error_not_found
+        OfflineDownloadError.SERVER -> R.string.cloud_download_error_server
+        OfflineDownloadError.NOT_AUDIO -> R.string.cloud_download_error_not_audio
+        OfflineDownloadError.TOO_LARGE -> R.string.cloud_download_error_too_large
+        OfflineDownloadError.ACCOUNT_UNAVAILABLE -> R.string.cloud_download_error_account
+        OfflineDownloadError.INTERRUPTED -> R.string.cloud_download_error_interrupted
     }

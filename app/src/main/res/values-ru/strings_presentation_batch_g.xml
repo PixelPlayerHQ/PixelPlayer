@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">"Song (ft. B)" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">"AC\\DC"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (экранировано)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (экранировано)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Примеры</string>
     <string name="presentation_batch_g_artist_extract_from_title">Извлекать исполнителей из названия</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Определять feat., ft., with в названиях песен</string>
@@ -370,11 +370,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Стабильная</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Список изменений</string>
     <string name="presentation_batch_g_yes">Да</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer разделяет теги исполнителей по символам-разделителям (;, ,, &amp;) и по словам-разделителям (feat., ft., vs., x). Слова-разделители сопоставляются без учёта регистра.
-
-«Извлекать исполнителей из названия» находит шаблоны вида (feat. Artist) в названиях треков.
-
-Обратную косую черту (\) можно использовать для экранирования символов-разделителей.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer разделяет теги исполнителей по символам-разделителям (;, ,, &amp;) и по словам-разделителям (feat., ft., vs., x). Слова-разделители сопоставляются без учёта регистра.\n\n«Извлекать исполнителей из названия» находит шаблоны вида (feat. Artist) в названиях треков.\n\nОбратную косую черту (\\) можно использовать для экранирования символов-разделителей.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Добро пожаловать в PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Обновитесь до последней версии PixelPlayer и убедитесь, что проблема сохраняется.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Версия PixelPlayer:</string>

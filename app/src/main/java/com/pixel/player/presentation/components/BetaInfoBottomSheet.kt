@@ -63,7 +63,6 @@ import com.pixel.player.BuildConfig
 import com.pixel.player.R
 import com.pixel.player.data.update.UpdateChannel
 import com.pixel.player.presentation.components.subcomps.SineWaveLine
-import com.pixel.player.ui.theme.ExpTitleTypography
 import com.pixel.player.ui.theme.RoundedSans
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
@@ -93,7 +92,7 @@ fun BetaInfoBottomSheet(modifier: Modifier = Modifier) {
                     Text(
                         text = BuildConfig.VERSION_NAME,
                         fontFamily = RoundedSans,
-                        style = ExpTitleTypography.displaySmall,
+                        style = MaterialTheme.typography.displaySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(8.dp))

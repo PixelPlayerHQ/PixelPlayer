@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">ذكي</string>
     <string name="presentation_batch_f_curve">الانحناء</string>
     <string name="presentation_batch_f_done">تم</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">تعديل الغلاف</string>
     <string name="presentation_batch_f_edit_playlist">تعديل قائمة التشغيل</string>
     <string name="presentation_batch_f_exp_album_art_resolution">دقة غلاف الألبوم</string>

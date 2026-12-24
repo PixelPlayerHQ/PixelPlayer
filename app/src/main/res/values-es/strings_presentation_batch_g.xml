@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Song (ft. B)\" de A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (escapado)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (escapado)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Ejemplos</string>
     <string name="presentation_batch_g_artist_extract_from_title">Extraer artistas del título</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Detectar feat., ft., with en los títulos de las canciones</string>
@@ -368,11 +368,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Estable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Registro de cambios</string>
     <string name="presentation_batch_g_yes">Sí</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide las etiquetas de artista usando delimitadores de caracteres (;, ,, &amp;) y delimitadores de palabras (feat., ft., vs., x). Los delimitadores de palabras no distinguen entre mayúsculas y minúsculas.
-
-"Extraer artistas del título" detecta patrones como (feat. Artista) en los títulos de las canciones.
-
-La barra invertida (\) se puede usar para escapar los delimitadores de caracteres.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer divide las etiquetas de artista usando delimitadores de caracteres (;, ,, &amp;) y delimitadores de palabras (feat., ft., vs., x). Los delimitadores de palabras no distinguen entre mayúsculas y minúsculas.\n\n\"Extraer artistas del título\" detecta patrones como (feat. Artista) en los títulos de las canciones.\n\nLa barra invertida (\\) se puede usar para escapar los delimitadores de caracteres.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Bienvenido a PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Actualiza a la última versión de PixelPlayer y confirma que el problema sigue ocurriendo.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Versión de PixelPlayer:</string>

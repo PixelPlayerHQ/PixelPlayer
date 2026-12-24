@@ -4,7 +4,6 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -70,10 +69,9 @@ fun AlbumMultiSelectionOptionSheet(
 
                 Spacer(modifier = Modifier.width(10.dp))
 
-                SheetTitle(
+                SelectionSheetTitle(
                     text = stringResource(R.string.audio_bookmarks_selected_count, selectedAlbums.size),
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues()
+                    modifier = Modifier.weight(1f)
                 )
             }
 

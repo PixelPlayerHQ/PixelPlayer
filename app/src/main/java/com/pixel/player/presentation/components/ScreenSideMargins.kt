@@ -2,7 +2,10 @@ package com.pixel.player.presentation.components
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.plus
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -39,6 +42,11 @@ fun screenContentPadding(
         margins + PaddingValues(start = start, top = top, end = end, bottom = bottom)
     }
 }
+
+/** Space under the last item of a screen's list, so it can scroll clear of the mini player. */
+@Composable
+fun miniPlayerClearance(): Dp =
+    MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
 
 /** Fills the window and provides the [LocalScreenSideMargins] that center [content] in it. */
 @Composable

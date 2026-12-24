@@ -168,12 +168,8 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">Nhóm theo nghệ sĩ album</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Nhóm thẻ Nghệ sĩ và album theo nghệ sĩ của album để tránh làm rối danh sách với các nghệ sĩ góp giọng hoặc hợp tuyển</string>
     <string name="presentation_batch_g_artist_info_title">Về phân tích nhiều nghệ sĩ</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer tách thẻ nghệ sĩ bằng ký tự phân tách (;, ,, &amp;) và từ phân tách (feat., ft., vs., x). Các từ phân tách không phân biệt hoa thường.
-
-"Trích xuất nghệ sĩ từ tiêu đề" nhận diện các mẫu như (feat. Nghệ sĩ) trong tiêu đề bài hát.
-
-Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tách.</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer tách thẻ nghệ sĩ bằng ký tự phân tách (;, ,, &amp;) và từ phân tách (feat., ft., vs., x). Các từ phân tách không phân biệt hoa thường.\n\n\"Trích xuất nghệ sĩ từ tiêu đề\" nhận diện các mẫu như (feat. Nghệ sĩ) trong tiêu đề bài hát.\n\nDấu gạch chéo ngược (\\) có thể dùng để thoát ký tự phân tách.</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Ví dụ</string>
     <string name="presentation_batch_g_artist_ex_1_in">\"NghệSĩ1; NghệSĩ2\"</string>
     <string name="presentation_batch_g_artist_ex_1_out">NghệSĩ1, NghệSĩ2</string>
@@ -183,8 +179,8 @@ Dấu gạch chéo ngược (\) có thể dùng để thoát ký tự phân tác
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Bài hát (ft. B)\" của A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (đã thoát ký tự)</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (đã thoát ký tự)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Cần quét lại thư viện</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Cài đặt nghệ sĩ đã thay đổi. Quét lại thư viện để áp dụng.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Đang quét…</string>

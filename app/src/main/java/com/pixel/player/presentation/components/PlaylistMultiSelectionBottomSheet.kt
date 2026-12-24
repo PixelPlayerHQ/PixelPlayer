@@ -117,10 +117,9 @@ fun PlaylistMultiSelectionBottomSheet(
 
                     Spacer(modifier = Modifier.width(10.dp))
 
-                    SheetTitle(
+                    SelectionSheetTitle(
                         text = stringResource(R.string.audio_bookmarks_selected_count, selectedPlaylists.size),
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues()
+                        modifier = Modifier.weight(1f)
                     )
                 }
 

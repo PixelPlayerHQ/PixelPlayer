@@ -80,9 +80,9 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">\"Chanson (ft. B)\" par A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (échappé)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (échappé)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Exemples</string>
     <string name="presentation_batch_g_artist_extract_from_title">Extraire les artistes du titre</string>
     <string name="presentation_batch_g_artist_extract_from_title_sub">Détecter feat., ft., with dans les titres de chansons</string>
@@ -368,11 +368,7 @@
     <string name="presentation_batch_g_topbar_build_stable">Stable</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Journal des modifications</string>
     <string name="presentation_batch_g_yes">Oui</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.
-
-« Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.
-
-La barre oblique inverse (\) permet d\'échapper les délimiteurs de caractères.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer sépare les balises d\'artistes à l\'aide de délimiteurs de caractères (;, ,, &amp;) et de délimiteurs de mots (feat., ft., vs., x). Les délimiteurs de mots ne sont pas sensibles à la casse.\n\n« Extraire les artistes du titre » détecte les motifs comme (feat. Artiste) dans les titres des chansons.\n\nLa barre oblique inverse (\\) permet d\'échapper les délimiteurs de caractères.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">Bienvenue dans PixelPlayer %1$s</string>
     <string name="presentation_batch_g_beta_sheet_before_2">Passez à la dernière version de PixelPlayer et vérifiez que le problème persiste.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">Version de PixelPlayer :</string>

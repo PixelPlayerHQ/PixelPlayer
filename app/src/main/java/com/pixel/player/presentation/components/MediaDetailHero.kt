@@ -78,9 +78,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.IntOffset
@@ -246,14 +246,17 @@ fun rememberDetailHeroDock(
     val dock = remember { DetailHeroDock { currentHeroTopPx() } }
     val density = LocalDensity.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val screenWidth = LocalWindowInfo.current.containerDpSize.width
     val subtitleLineHeight = MaterialTheme.typography.labelLarge.lineHeight
     val heroFontSize = titleStyle.fontSize
     with(density) {
         // ExpressiveTopBarContent: title line is 1.1× its font size, stacked over the
         // subtitle and centred as a column in the collapsed bar's height.
         val titleLine = collapsedTitleFontSize.toPx() * 1.1f
-        val column = titleLine + if (hasBarSubtitle) subtitleLineHeight.toPx() else 0f
+        // At large font sizes the bar leaves out a subtitle it has no room for.
+        val subtitleLine = subtitleLineHeight.toPx()
+        val showsBarSubtitle = hasBarSubtitle && titleLine + subtitleLine <= collapsedBarHeight.toPx()
+        val column = titleLine + if (showsBarSubtitle) subtitleLine else 0f
         dock.dockStartHeroTopPx = dockStartHeroTopPx
         dock.heroStartPx = heroStartPadding.toPx()
         dock.dockStartPx = collapsedTitleStartPadding.toPx()
@@ -396,11 +399,14 @@ private fun HeroSubtitleBlock(
     }
 }
 
+/** Slightly narrower than the title above it, unless that would leave the Play label no room. */
 private fun Modifier.heroActionGroupSize(): Modifier =
-    // The cap goes first: fillMaxWidth fixes the width, and a widthIn after it does nothing.
-    widthIn(max = 440.dp)
-        .fillMaxWidth(0.86f)
-        .height(HeroSegmentHeight)
+    layout { measurable, constraints ->
+        val available = minOf(constraints.maxWidth, 440.dp.roundToPx())
+        val width = maxOf((available * 0.86f).roundToInt(), minOf(available, 330.dp.roundToPx()))
+        val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }.height(HeroSegmentHeight)
 
 /**
  * Draws the docking title and the sticky button group of a [MediaDetailHero] that was given

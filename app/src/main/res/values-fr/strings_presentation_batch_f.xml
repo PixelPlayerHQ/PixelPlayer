@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Intelligent</string>
     <string name="presentation_batch_f_curve">Courbe</string>
     <string name="presentation_batch_f_done">Terminé</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Modifier la pochette</string>
     <string name="presentation_batch_f_edit_playlist">Modifier la liste de lecture</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Résolution des pochettes d\'albums</string>

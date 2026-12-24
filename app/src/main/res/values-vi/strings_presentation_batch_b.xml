@@ -48,7 +48,7 @@
     <string name="presentation_batch_b_select_icon">Chọn biểu tượng</string>
 
     <string name="presentation_batch_b_recently_played_title">Đã phát gần đây</string>
-    <string name="presentation_batch_b_play_latest">Phát gần đây nhất</string>
+    <string name="presentation_batch_b_play_latest">Phát mới nhất</string>
     <string name="presentation_batch_b_recent_empty_title">Không có lượt phát gần đây nào trong %1$s</string>
     <string name="presentation_batch_b_recent_empty_subtitle">Thay đổi khoảng thời gian hoặc nghe thêm bài hát để làm đầy dòng thời gian này.</string>
     <string name="presentation_batch_b_queue_recently_played">Đã phát gần đây</string>

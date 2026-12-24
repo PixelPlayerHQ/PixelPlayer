@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Inteligente</string>
     <string name="presentation_batch_f_curve">Curvatura</string>
     <string name="presentation_batch_f_done">Hecho</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Editar portada</string>
     <string name="presentation_batch_f_edit_playlist">Editar lista</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Resolución de la carátula del álbum</string>

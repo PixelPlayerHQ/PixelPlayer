@@ -129,11 +129,13 @@ fun String?.normalizeMetadataTextOrEmpty(): String {
 }
 
 /**
- * Escape sequence for delimiters in artist names.
- * Use double backslash (\\) before a delimiter to prevent splitting at that position.
- * Example: "AC\\\\DC" with delimiter "/" won't split, but "Artist1/Artist2" will.
+ * Written before a delimiter that belongs to a name: `Hall\, Oates`. Taggers that escape the
+ * backslash itself write it twice, which means the same.
  */
-private const val ESCAPE_SEQUENCE = "\\\\"
+private const val ESCAPE_CHARACTER = "\\"
+
+/** The escapes in a whole credit, whichever delimiters are set. */
+private val EscapeBeforePunctuation = Regex("""\\{1,2}(?=[^\p{L}\p{N}\s\\])""")
 
 /**
  * Placeholder used internally during parsing to preserve escaped delimiters.
@@ -176,7 +178,7 @@ private val SPACED_ONLY_DELIMITERS = setOf("/", "&", "+")
  *
  * Examples:
  * - "Artist1 / Artist2".splitArtistsByDelimiters(listOf("/")) -> ["Artist1", "Artist2"]
- * - "AC\\DC".splitArtistsByDelimiters(listOf("/")) -> ["AC/DC"] (escaped)
+ * - "Hall\, Oates".splitArtistsByDelimiters(listOf(",")) -> ["Hall, Oates"] (escaped)
  * - "Drake feat. Rihanna".splitArtistsByDelimiters(listOf(), listOf("feat.")) -> ["Drake", "Rihanna"]
  * - "Marshmello x Bastille".splitArtistsByDelimiters(listOf(), listOf("x")) -> ["Marshmello", "Bastille"]
  */
@@ -198,11 +200,13 @@ fun String.splitArtistsByDelimiters(
         escapedMappings[placeholder] = match.value
         placeholder
     }
+    // A backslash that is a delimiter itself can only be escaped by the double form.
+    val takesSingleBackslash = ESCAPE_CHARACTER !in sortedDelimiters
     sortedDelimiters.forEachIndexed { index, delimiter ->
-        val escapedDelimiter = ESCAPE_SEQUENCE + delimiter
         val placeholder = "${ESCAPE_PLACEHOLDER}${index}${ESCAPE_PLACEHOLDER}"
         escapedMappings[placeholder] = delimiter
-        working = working.replace(escapedDelimiter, placeholder)
+        working = working.replace(ESCAPE_CHARACTER + ESCAPE_CHARACTER + delimiter, placeholder)
+        if (takesSingleBackslash) working = working.replace(ESCAPE_CHARACTER + delimiter, placeholder)
     }
 
     val patternParts = mutableListOf<String>()
@@ -252,7 +256,7 @@ fun String.splitArtistsByDelimiters(
  */
 fun formatArtistCredit(rawCredit: String, artistNames: List<String>): String {
     val names = artistNames.filter { it.isNotBlank() }.distinctBy { it.lowercase(Locale.ROOT) }
-    val raw = rawCredit.trim().replace(ESCAPE_SEQUENCE, "")
+    val raw = rawCredit.trim().replace(EscapeBeforePunctuation, "")
     if (names.isEmpty()) return raw
     if (raw.isBlank() || raw.equals("Unknown Artist", ignoreCase = true) || raw == "<unknown>") {
         return names.joinToString(", ")

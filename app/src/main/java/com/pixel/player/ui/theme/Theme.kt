@@ -21,13 +21,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.core.view.WindowCompat
-import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.data.preferences.ThemePreset
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import androidx.core.graphics.ColorUtils
@@ -144,7 +139,7 @@ fun PixelPlayerTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     colorSchemePairOverride: ColorSchemePair? = null,
     themePreset: String = ThemePreset.DEFAULT,
-    interfaceAppearance: InterfaceAppearance = InterfaceAppearance(),
+    useSystemFont: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -172,31 +167,15 @@ fun PixelPlayerTheme(
         navigationColor = finalColorScheme.background
     )
 
-    val systemDensity = LocalDensity.current
-    val scalePercent = interfaceAppearance.scalePercent
-    val interfaceDensity = remember(systemDensity, scalePercent) {
-        if (scalePercent == InterfaceAppearance.DEFAULT_SCALE) {
-            systemDensity
-        } else {
-            object : Density {
-                override val density = systemDensity.density * scalePercent / 100f
-                override val fontScale = systemDensity.fontScale
-                override fun Dp.toSp(): TextUnit = with(systemDensity) { this@toSp.toSp() }
-                override fun TextUnit.toDp(): Dp = with(systemDensity) { this@toDp.toDp() }
-            }
-        }
-    }
-
     CompositionLocalProvider(
-        LocalDensity provides interfaceDensity,
-        LocalUseSystemFont provides interfaceAppearance.useSystemFont,
+        LocalUseSystemFont provides useSystemFont,
         LocalPixelPlayerDarkTheme provides (darkTheme || isAmoled),
         LocalPixelPlayerAmoledTheme provides isAmoled
     ) {
         MaterialTheme(
             colorScheme = finalColorScheme,
             motionScheme = MotionScheme.expressive(),
-            typography = if (interfaceAppearance.useSystemFont) SystemTypography else Typography,
+            typography = if (useSystemFont) SystemTypography else Typography,
             shapes = Shapes,
             content = content
         )

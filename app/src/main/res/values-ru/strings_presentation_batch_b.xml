@@ -31,7 +31,7 @@
     <string name="presentation_batch_b_new_genre">Новый жанр</string>
     <string name="presentation_batch_b_new_name">Новое название</string>
     <string name="presentation_batch_b_play_it">Воспроизвести</string>
-    <string name="presentation_batch_b_play_latest">Воспроизвести последнее</string>
+    <string name="presentation_batch_b_play_latest">Играть последние</string>
     <string name="presentation_batch_b_playlist_empty_add_hint">Нажмите «Добавить треки», чтобы начать.</string>
     <string name="presentation_batch_b_playlist_empty_folder_body">В этой папке нет треков.</string>
     <string name="presentation_batch_b_playlist_empty_smart_body">Пока ни один трек не подходит под это умное правило.</string>

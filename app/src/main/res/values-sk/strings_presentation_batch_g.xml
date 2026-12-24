@@ -173,8 +173,8 @@
     <string name="presentation_batch_g_artist_ex_2_in">„Drake feat. Rihanna“</string>
     <string name="presentation_batch_g_artist_ex_3_in">„Marshmello x Bastille“</string>
     <string name="presentation_batch_g_artist_ex_4_in">„Skladba (ft. B)“ od A</string>
-    <string name="presentation_batch_g_artist_ex_5_in">„AC\\DC“</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (lomka sa zachovala)</string>
+    <string name="presentation_batch_g_artist_ex_5_in">„Hall\\, Oates“</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (čiarka sa zachovala)</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">Vyžaduje sa nové prehľadanie</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">Nastavenia interpretov sa zmenili. Znova prehľadajte knižnicu, aby sa zmeny prejavili.</string>
     <string name="presentation_batch_g_artist_rescan_scanning">Prehľadáva sa…</string>
@@ -497,7 +497,7 @@
     <string name="presentation_batch_g_device_value_hz">%1$d Hz</string>
     <string name="presentation_batch_g_device_key_model">Model</string>
     <string name="device_capabilities_unknown_short">--</string>
-    <string name="presentation_batch_g_artist_example_arrow">→</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_ex_2_out">Drake, Rihanna</string>
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>

@@ -131,6 +131,8 @@ internal fun WhatsNewDialog(
             historyBackProgress.snapTo(0f)
             swipeEdge = null
         } else if (isPresented) {
+            // After a back gesture the panel closes from where the finger left it.
+            launch { backProgress.animateTo(0f, animationSpec = motionScheme.slowEffectsSpec()) }
             openProgress.animateTo(0f, animationSpec = motionScheme.slowEffectsSpec())
             backProgress.snapTo(0f)
             historyBackProgress.snapTo(0f)
@@ -182,9 +184,6 @@ internal fun WhatsNewDialog(
                         swipeEdge = backEvent.swipeEdge
                         backProgress.snapTo(backEvent.progress)
                     }
-                    val currentFraction = (openProgress.value - backProgress.value * 0.24f).coerceIn(0f, 1f)
-                    openProgress.snapTo(currentFraction)
-                    backProgress.snapTo(0f)
                     onDismiss()
                 } catch (_: CancellationException) {
                     scope.launch {

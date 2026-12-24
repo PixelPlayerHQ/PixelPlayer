@@ -38,6 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.presentation.components.LocalMaterialTheme
 
+private val SegmentLabelAutoSize =
+    WholeWordAutoSize(maxFontSizeSp = 14f, minFontSizeSp = 10f, singleLineMinFontSizeSp = 12f)
+
 @Composable
 fun ToggleSegmentButton(
     modifier: Modifier,
@@ -134,6 +137,7 @@ fun ToggleSegmentButton(
             fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
             maxLines = maxLines,
             overflow = overflow,
+            autoSize = SegmentLabelAutoSize,
             textAlign = textAlign
         )
     }
@@ -184,6 +188,7 @@ fun ToggleSegmentButton(
                 fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
                 maxLines = maxLines,
                 overflow = overflow,
+                autoSize = SegmentLabelAutoSize,
                 textAlign = textAlign
             )
         }

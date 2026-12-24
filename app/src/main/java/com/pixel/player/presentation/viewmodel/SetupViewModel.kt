@@ -19,6 +19,7 @@ import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
 import com.pixel.player.data.preferences.AppThemeMode
+import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
@@ -49,7 +50,7 @@ data class SetupUiState(
     val blockedDirectories: Set<String> = emptySet(),
     val libraryNavigationMode: String = "tab_row",
     val navBarStyle: String = "default",
-    val navBarCornerRadius: Int = 28,
+    val navBarCornerRadius: Int = DEFAULT_NAV_BAR_CORNER_RADIUS,
     val externalLyricsEnabled: Boolean = false,
     val externalArtistImagesEnabled: Boolean = false,
     val alarmsPermissionGranted: Boolean = false,

@@ -31,7 +31,7 @@
     <string name="presentation_batch_f_creation_mode_smart">Smart</string>
     <string name="presentation_batch_f_curve">Kurve</string>
     <string name="presentation_batch_f_done">Ferdig</string>
-    <string name="presentation_batch_f_dot_space_suffix"> · %1$s</string>
+    <string name="presentation_batch_f_dot_space_suffix">" · %1$s"</string>
     <string name="presentation_batch_f_edit_cover_title">Rediger cover</string>
     <string name="presentation_batch_f_edit_playlist">Rediger spilleliste</string>
     <string name="presentation_batch_f_exp_album_art_resolution">Albumkunst-oppløsning</string>

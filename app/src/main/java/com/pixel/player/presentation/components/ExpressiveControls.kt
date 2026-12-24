@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material3.FilledIconButton
@@ -180,19 +181,39 @@ fun SheetTitle(
     color: Color = MaterialTheme.colorScheme.onSurface,
     textAlign: TextAlign = TextAlign.Start,
     contentPadding: PaddingValues = PaddingValues(start = 24.dp, end = 24.dp, bottom = 16.dp),
-    maxLines: Int = Int.MAX_VALUE
+    maxLines: Int = Int.MAX_VALUE,
+    autoSize: TextAutoSize? = null
 ) {
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmallEmphasized,
         color = color,
         textAlign = textAlign,
+        autoSize = autoSize,
         maxLines = maxLines,
         overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .fillMaxWidth()
             .padding(contentPadding)
             .semantics { heading() }
+    )
+}
+
+private val SelectionTitleAutoSize =
+    WholeWordAutoSize(maxFontSizeSp = 24f, minFontSizeSp = 14f, singleLineMinFontSizeSp = 20f)
+
+/**
+ * The title of a multi-selection sheet, next to the covers of what is selected. It shrinks and
+ * takes a second line there, because "seleccionadas" is wider than the room the covers leave.
+ */
+@Composable
+fun SelectionSheetTitle(text: String, modifier: Modifier = Modifier) {
+    SheetTitle(
+        text = text,
+        modifier = modifier,
+        contentPadding = PaddingValues(),
+        maxLines = 2,
+        autoSize = SelectionTitleAutoSize
     )
 }
 

@@ -1,9 +1,12 @@
 package com.pixel.player.presentation.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,14 +18,19 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.collections.immutable.ImmutableList
 
+private val ToggleLabelAutoSize =
+    WholeWordAutoSize(maxFontSizeSp = 14f, minFontSizeSp = 11f, singleLineMinFontSizeSp = 12f)
+
 /**
  * Single-choice row of Material 3 connected toggle buttons: the ends are fully rounded, the inner
  * corners stay tight, and the selected option becomes a full pill. There is no check: next to it,
- * longer labels were cut off when three options shared the row.
+ * longer labels were cut off when three options shared the row. A label shrinks a little to stay on
+ * one line, else it takes two, and all buttons grow with it.
  */
 @Composable
 fun ConnectedToggleButtonRow(
@@ -32,7 +40,7 @@ fun ConnectedToggleButtonRow(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        modifier = modifier,
+        modifier = modifier.height(IntrinsicSize.Min),
         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
     ) {
         labels.forEachIndexed { index, label ->
@@ -42,7 +50,8 @@ fun ConnectedToggleButtonRow(
                 onCheckedChange = { onSelect(index) },
                 modifier = Modifier
                     .weight(1f)
-                    .height(48.dp)
+                    .fillMaxHeight()
+                    .heightIn(min = 48.dp)
                     .semantics { role = Role.RadioButton },
                 contentPadding = PaddingValues(horizontal = 12.dp),
                 shapes = when (index) {
@@ -62,7 +71,9 @@ fun ConnectedToggleButtonRow(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    autoSize = ToggleLabelAutoSize,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }

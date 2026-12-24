@@ -168,8 +168,8 @@
     <string name="presentation_batch_g_artist_group_by_album_artist">按专辑艺术家分组</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">艺术家列表与专辑将按照专辑艺术家分组，避免合作、合辑艺术家扰乱列表。</string>
     <string name="presentation_batch_g_artist_info_title">关于多艺术家解析</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer 使用字符分隔符（;、,、&amp;）以及词语分隔符（feat.、ft.、vs.、x）拆分艺术家标签，词语分隔符匹配不区分大小写。“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。反斜杠 () 可用来转义字符分隔符。</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer 使用字符分隔符（;、,、&amp;）以及词语分隔符（feat.、ft.、vs.、x）拆分艺术家标签，词语分隔符匹配不区分大小写。\n\n“从歌曲标题提取艺术家”可以识别歌名内类似 (feat. 艺人) 的格式。\n\n反斜杠 (\\) 可用来转义字符分隔符。</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">示例</string>
     <string name="presentation_batch_g_artist_ex_1_in">"Artist1; Artist2"</string>
     <string name="presentation_batch_g_artist_ex_1_out">Artist1，Artist2</string>
@@ -179,8 +179,8 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello，Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">"Song (ft. B)" by A</string>
     <string name="presentation_batch_g_artist_ex_4_out">A，B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">"AC\\DC"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC（已转义）</string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates（已转义）</string>
     <string name="presentation_batch_g_artist_rescan_banner_title">需要重新扫描</string>
     <string name="presentation_batch_g_artist_rescan_banner_body">艺术家解析设置已变更，请重新扫描曲库以生效。</string>
     <string name="presentation_batch_g_artist_rescan_scanning">扫描中…</string>

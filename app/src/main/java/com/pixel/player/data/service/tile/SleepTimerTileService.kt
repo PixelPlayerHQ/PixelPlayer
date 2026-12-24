@@ -1,5 +1,6 @@
 package com.pixel.player.data.service.tile
 
+import android.content.Context
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 import com.pixel.player.R
@@ -9,6 +10,7 @@ import com.pixel.player.data.service.SleepTimerFormat
 import com.pixel.player.data.service.SleepTimerReceiver
 import com.pixel.player.data.service.SleepTimerSession
 import com.pixel.player.data.service.SleepTimerSession.Timer
+import com.pixel.player.utils.AppLocaleManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +30,10 @@ import javax.inject.Inject
  */
 @AndroidEntryPoint
 class SleepTimerTileService : TileService() {
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+    }
 
     @Inject
     lateinit var session: SleepTimerSession

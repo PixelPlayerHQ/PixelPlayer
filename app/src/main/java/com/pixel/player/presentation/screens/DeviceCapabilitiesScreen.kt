@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -93,6 +92,8 @@ import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
+import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.AudioCapabilities
 import com.pixel.player.presentation.viewmodel.AudioOutputCategory
 import com.pixel.player.presentation.viewmodel.DeviceCapabilitiesState
@@ -111,12 +112,18 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.WholeWordAutoSize
+import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.navigation.rememberBackAction
+
+private const val DIAGNOSTICS_SETTING_KEY = "item_device_capabilities_performance_diagnostics"
 
 @OptIn(UnstableApi::class)
 @kotlin.OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DeviceCapabilitiesScreen(
     navController: NavController,
+    highlightKey: String? = null,
     viewModel: DeviceCapabilitiesViewModel = hiltViewModel(),
     playerViewModel: PlayerViewModel
 ) {
@@ -157,6 +164,7 @@ fun DeviceCapabilitiesScreen(
             DeviceCapabilitiesContent(
                 state = state,
                 lazyListState = lazyListState,
+                highlightKey = highlightKey,
                 topPadding = currentTopBarHeightDp,
                 onGenerateReport = viewModel::generatePerformanceReport,
                 onAdvancedDiagnosticsChange = viewModel::setAdvancedPerformanceDiagnosticsEnabled,
@@ -169,7 +177,7 @@ fun DeviceCapabilitiesScreen(
             title = stringResource(R.string.settings_category_device_capabilities_title),
             collapseFraction = collapseFraction,
             headerHeight = currentTopBarHeightDp,
-            onBackClick = { navController.popBackStack() },
+            onBackClick = rememberBackAction(navController),
             expandedTitleStartPadding = 20.dp,
             collapsedTitleStartPadding = 68.dp,
             maxLines = 2
@@ -181,15 +189,20 @@ fun DeviceCapabilitiesScreen(
 private fun DeviceCapabilitiesContent(
     state: DeviceCapabilitiesState,
     lazyListState: LazyListState,
+    highlightKey: String?,
     topPadding: Dp,
     onGenerateReport: () -> Unit,
     onAdvancedDiagnosticsChange: (Boolean) -> Unit,
     onMarkLagNow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        // The performance report, with the diagnostics switch, is always the last item.
+        if (key == DIAGNOSTICS_SETTING_KEY) lazyListState.layoutInfo.totalItemsCount - 1 else null
+    }
     LazyColumn(
         state = lazyListState,
-        contentPadding = PaddingValues(
+        contentPadding = screenContentPadding(
             top = topPadding + 8.dp,
             start = 16.dp,
             end = 16.dp,
@@ -248,6 +261,7 @@ private fun DeviceCapabilitiesContent(
                 isGenerating = state.isGeneratingReport,
                 advancedDiagnosticsEnabled = state.advancedDiagnosticsEnabled,
                 advancedDiagnosticsExpiresAtEpochMs = state.advancedDiagnosticsExpiresAtEpochMs,
+                highlightKey = highlightKey,
                 onGenerate = onGenerateReport,
                 onAdvancedDiagnosticsChange = onAdvancedDiagnosticsChange,
                 onMarkLagNow = onMarkLagNow
@@ -262,6 +276,7 @@ private fun PerformanceReportCard(
     isGenerating: Boolean,
     advancedDiagnosticsEnabled: Boolean,
     advancedDiagnosticsExpiresAtEpochMs: Long?,
+    highlightKey: String?,
     onGenerate: () -> Unit,
     onAdvancedDiagnosticsChange: (Boolean) -> Unit,
     onMarkLagNow: () -> Unit,
@@ -287,7 +302,12 @@ private fun PerformanceReportCard(
         AdvancedDiagnosticsToggleRow(
             enabled = advancedDiagnosticsEnabled,
             expiresAtEpochMs = advancedDiagnosticsExpiresAtEpochMs,
-            onEnabledChange = onAdvancedDiagnosticsChange
+            onEnabledChange = onAdvancedDiagnosticsChange,
+            modifier = Modifier.settingHighlight(
+                itemKey = DIAGNOSTICS_SETTING_KEY,
+                highlightKey = highlightKey,
+                shape = AbsoluteSmoothCornerShape(18.dp, 60)
+            )
         )
 
         if (advancedDiagnosticsEnabled) {
@@ -975,6 +995,10 @@ private fun StatusIcon(
     }
 }
 
+/** Narrow tiles: at large font sizes a word would not fit otherwise. */
+private val MetricLabelAutoSize = WholeWordAutoSize(maxFontSizeSp = 11f, minFontSizeSp = 7f)
+private val InfoLabelAutoSize = WholeWordAutoSize(maxFontSizeSp = 12f, minFontSizeSp = 7f)
+
 @Composable
 private fun HeroMetricTile(
     label: String,
@@ -1006,6 +1030,7 @@ private fun HeroMetricTile(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
+                autoSize = MetricLabelAutoSize,
                 color = contentColor.copy(alpha = 0.76f),
                 maxLines = 2,
                 textAlign = TextAlign.Center,
@@ -1049,6 +1074,7 @@ private fun InfoTile(
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
+                    autoSize = InfoLabelAutoSize,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis

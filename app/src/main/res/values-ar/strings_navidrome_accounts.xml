@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">خيارات إضافية لـ %1$s</string>
     <string name="navidrome_accounts_rename">إعادة تسمية</string>
     <string name="navidrome_accounts_remove">إزالة</string>
-    <string name="navidrome_accounts_off">متوقف. أغانيه مخفية حتى تعيد تفعيله.</string>
+    <string name="navidrome_accounts_off">متوقف. أغانيه وقوائم تشغيله مخفية حتى تعيد تفعيله.</string>
     <string name="navidrome_accounts_syncing">جاري المزامنة…</string>
     <string name="navidrome_accounts_syncing_percent">جاري المزامنة… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">لم تتم المزامنة بعد</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">اتركه فارغاً لعرض %1$s</string>
     <string name="navidrome_accounts_save">حفظ</string>
     <string name="navidrome_accounts_remove_title">إزالة %1$s؟</string>
-    <string name="navidrome_accounts_remove_body">ستُحذف أغانيه وقوائم التشغيل والإعجابات والكلمات من التطبيق. لن يتغير شيء على الخادم، وستبقى خوادمك الأخرى كما هي.</string>
+    <string name="navidrome_accounts_remove_body">ستُحذف أغانيه وقوائم التشغيل والإعجابات والكلمات من التطبيق، وستُحذف الأغاني التي نزّلتها منه من هذا الجهاز. لن يتغير شيء على الخادم، وستبقى خوادمك الأخرى كما هي.</string>
+    <string name="navidrome_accounts_playlist_server_off">خادم قائمة التشغيل هذه متوقف، لذا لا يمكن تعديل القائمة.</string>
     <string name="navidrome_accounts_source_badge">%1$s على %2$s</string>
 </resources>

@@ -13,6 +13,7 @@ import com.pixel.player.data.offline.CloudOfflineRepository
 import com.pixel.player.data.offline.OfflineDownload
 import com.pixel.player.data.offline.OfflineDownloadStatus
 import com.pixel.player.data.repository.MusicRepository
+import com.pixel.player.di.AppScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.io.File
 import javax.inject.Inject
@@ -20,6 +21,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -60,7 +62,8 @@ internal fun List<OfflineDownload>.toCloudDownloadsUiState(): CloudDownloadsUiSt
 class CloudDownloadsViewModel @Inject constructor(
     private val repository: CloudOfflineRepository,
     private val musicRepository: MusicRepository,
-    private val exports: CloudDownloadExports
+    private val exports: CloudDownloadExports,
+    @AppScope private val appScope: CoroutineScope
 ) : ViewModel() {
     val exportFolder = exports.folder
     private val _feedback = MutableSharedFlow<CloudDownloadFeedback>()
@@ -105,7 +108,8 @@ class CloudDownloadsViewModel @Inject constructor(
 
     fun downloadAll() {
         if (!_queueingAll.compareAndSet(expect = false, update = true)) return
-        viewModelScope.launch {
+        // Reading a large library takes a while; leaving the screen must not drop the request.
+        appScope.launch {
             try {
                 val tracks = CloudOfflineRepository.downloadCandidates(musicRepository.getAllSongsOnce())
                 val count = if (tracks.isEmpty()) 0 else repository.enqueueAll(tracks)

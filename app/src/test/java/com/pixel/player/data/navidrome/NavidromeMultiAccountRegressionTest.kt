@@ -116,7 +116,8 @@ class NavidromeMultiAccountRegressionTest {
                 context = mockk(relaxed = true),
                 dao = dao,
                 workManager = mockk(relaxed = true),
-                navidromeAccountStore = { store }
+                navidromeAccountStore = { store },
+                appScope = backgroundScope
             )
 
             val resolved = repo.resolveLocalUri(legacyUri)

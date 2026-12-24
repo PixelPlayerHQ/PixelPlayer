@@ -153,9 +153,7 @@ class AlbumDetailViewModel @Inject constructor(
     }
 
     fun removeAlbumDownloads(songs: List<Song>) {
-        viewModelScope.launch {
-            songs.filter(CloudOfflineRepository::isCloudSong)
-                .forEach { cloudOfflineRepository.remove(it) }
-        }
+        val sourceUris = songs.filter(CloudOfflineRepository::isCloudSong).mapTo(HashSet()) { it.contentUriString }
+        viewModelScope.launch { cloudOfflineRepository.removeAll(sourceUris::contains) }
     }
 }

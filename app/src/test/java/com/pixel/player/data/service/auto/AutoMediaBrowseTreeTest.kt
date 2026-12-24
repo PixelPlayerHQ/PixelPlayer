@@ -12,6 +12,7 @@ import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.data.navidrome.NavidromeAccountsLoader
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.radio.RadioLibraryStore
 import com.pixel.player.data.radio.RadioStation
@@ -46,7 +47,13 @@ class AutoMediaBrowseTreeTest {
     private val radioLibrary = mockk<RadioLibraryStore> {
         coEvery { favoritesOnce() } returns emptyList()
     }
-    private val tree = AutoMediaBrowseTree(context, musicRepository, playlistRepository, engagementDao, radioLibrary)
+    private val switchedOffPlaylistIds = mutableSetOf<String>()
+    private val accountsLoader = mockk<NavidromeAccountsLoader> {
+        every { observeSwitchedOffPlaylists() } returns flowOf({ id: String -> id in switchedOffPlaylistIds })
+    }
+    private val tree = AutoMediaBrowseTree(
+        context, musicRepository, playlistRepository, engagementDao, radioLibrary, accountsLoader
+    )
 
     @Test
     fun `root lists the six folders with localized titles`() = runTest {

@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">%1$s 的更多选项</string>
     <string name="navidrome_accounts_rename">重命名</string>
     <string name="navidrome_accounts_remove">移除</string>
-    <string name="navidrome_accounts_off">已关闭。重新开启前，其歌曲将被隐藏。</string>
+    <string name="navidrome_accounts_off">已关闭。重新开启前，其歌曲和播放列表将被隐藏。</string>
     <string name="navidrome_accounts_syncing">正在同步…</string>
     <string name="navidrome_accounts_syncing_percent">正在同步… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">尚未同步</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">留空则显示 %1$s</string>
     <string name="navidrome_accounts_save">保存</string>
     <string name="navidrome_accounts_remove_title">移除 %1$s？</string>
-    <string name="navidrome_accounts_remove_body">其歌曲、播放列表、喜欢和歌词将从应用中移除。服务器上的内容不会改变，你的其他服务器也保持不变。</string>
+    <string name="navidrome_accounts_remove_body">其歌曲、播放列表、喜欢和歌词将从应用中移除，从该服务器下载的歌曲也会从此设备上删除。服务器上的内容不会改变，你的其他服务器也保持不变。</string>
+    <string name="navidrome_accounts_playlist_server_off">此播放列表的服务器已关闭，因此无法更改该列表。</string>
     <string name="navidrome_accounts_source_badge">%2$s 上的 %1$s</string>
 </resources>

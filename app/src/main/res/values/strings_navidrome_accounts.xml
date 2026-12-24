@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">More options for %1$s</string>
     <string name="navidrome_accounts_rename">Rename</string>
     <string name="navidrome_accounts_remove">Remove</string>
-    <string name="navidrome_accounts_off">Off. Its songs are hidden until you turn it back on.</string>
+    <string name="navidrome_accounts_off">Off. Its songs and playlists are hidden until you turn it back on.</string>
     <string name="navidrome_accounts_syncing">Syncing…</string>
     <string name="navidrome_accounts_syncing_percent">Syncing… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">Not synced yet</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">Leave empty to show %1$s</string>
     <string name="navidrome_accounts_save">Save</string>
     <string name="navidrome_accounts_remove_title">Remove %1$s?</string>
-    <string name="navidrome_accounts_remove_body">Its songs, playlists, likes and lyrics leave the app. Nothing changes on the server, and your other servers stay as they are.</string>
+    <string name="navidrome_accounts_remove_body">Its songs, playlists, likes and lyrics leave the app, and the songs you downloaded from it are deleted from this device. Nothing changes on the server, and your other servers stay as they are.</string>
+    <string name="navidrome_accounts_playlist_server_off">The server of this playlist is turned off, so the playlist can\'t be changed.</string>
     <string name="navidrome_accounts_source_badge">%1$s on %2$s</string>
 </resources>

@@ -43,9 +43,6 @@ interface NavidromeDao {
     @Query("SELECT * FROM navidrome_songs WHERE account_id = :accountId AND playlist_id = '__library__' ORDER BY date_added DESC")
     fun getLibrarySongs(accountId: String): Flow<List<NavidromeSongEntity>>
 
-    @Query("SELECT navidrome_id FROM navidrome_songs WHERE account_id = :accountId AND playlist_id = :playlistId")
-    suspend fun getSongIdsByPlaylist(accountId: String, playlistId: String): List<String>
-
     /** Whether one of [playlistIds] has a cached song that isn't in the cached library. */
     @Query("""
         SELECT EXISTS (
@@ -65,8 +62,12 @@ interface NavidromeDao {
     """)
     suspend fun countLibrarySongs(accountId: String, navidromeIds: List<String>): Int
 
-    @Query("SELECT navidrome_id AS navidromeId, MIN(date_added) AS dateAdded FROM navidrome_songs WHERE account_id = :accountId GROUP BY navidrome_id")
-    suspend fun getCachedDatesAdded(accountId: String): List<NavidromeSongDateAdded>
+    /** When the cached ones of [navidromeIds] were first added. */
+    @Query("""
+        SELECT navidrome_id AS navidromeId, MIN(date_added) AS dateAdded FROM navidrome_songs
+        WHERE account_id = :accountId AND navidrome_id IN (:navidromeIds) GROUP BY navidrome_id
+    """)
+    suspend fun getCachedDatesAdded(accountId: String, navidromeIds: List<String>): List<NavidromeSongDateAdded>
 
     @Query("SELECT COUNT(*) FROM navidrome_songs WHERE account_id = :accountId AND playlist_id = '__library__'")
     fun getLibrarySongCount(accountId: String): Flow<Int>
@@ -89,7 +90,7 @@ interface NavidromeDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylists(playlists: List<NavidromePlaylistEntity>)
 
-    @Query("SELECT * FROM navidrome_playlists WHERE account_id = :accountId ORDER BY name ASC")
+    @Query("SELECT * FROM navidrome_playlists WHERE account_id = :accountId")
     fun getAllPlaylists(accountId: String): Flow<List<NavidromePlaylistEntity>>
 
     @Query("SELECT * FROM navidrome_playlists WHERE account_id = :accountId")
@@ -136,6 +137,10 @@ interface NavidromeDao {
             insertSongs(songs)
         }
     }
+
+    /** The server ids of every cached song of [accountId], in the library or in a playlist. */
+    @Query("SELECT DISTINCT navidrome_id FROM navidrome_songs WHERE account_id = :accountId")
+    suspend fun getCachedSongIds(accountId: String): List<String>
 
     @Query("DELETE FROM navidrome_songs WHERE account_id = :accountId")
     suspend fun clearAccountSongs(accountId: String)

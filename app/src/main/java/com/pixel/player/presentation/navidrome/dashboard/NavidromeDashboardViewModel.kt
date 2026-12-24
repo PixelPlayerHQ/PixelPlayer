@@ -377,17 +377,11 @@ class NavidromeDashboardViewModel @Inject constructor(
     }
 
     fun setAccountEnabled(accountId: String, enabled: Boolean) {
-        viewModelScope.launch {
-            accounts.setEnabled(accountId, enabled)
-            if (enabled) NavidromeSyncWorker.enqueueAllSync(workManager, accountId)
-        }
+        viewModelScope.launch { accounts.setEnabled(accountId, enabled) }
     }
 
     /** Removes [accountId] with only its data; the other accounts keep theirs. */
     fun removeAccount(accountId: String) {
-        NavidromeSyncWorker.cancelAllSync(workManager, accountId)
-        viewModelScope.launch {
-            accounts.remove(accountId)
-        }
+        viewModelScope.launch { accounts.remove(accountId) }
     }
 }

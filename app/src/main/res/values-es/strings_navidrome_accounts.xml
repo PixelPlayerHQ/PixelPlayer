@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">Más opciones para %1$s</string>
     <string name="navidrome_accounts_rename">Cambiar nombre</string>
     <string name="navidrome_accounts_remove">Quitar</string>
-    <string name="navidrome_accounts_off">Desactivado. Sus canciones se ocultan hasta que lo vuelvas a activar.</string>
+    <string name="navidrome_accounts_off">Desactivado. Sus canciones y listas se ocultan hasta que lo vuelvas a activar.</string>
     <string name="navidrome_accounts_syncing">Sincronizando…</string>
     <string name="navidrome_accounts_syncing_percent">Sincronizando… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">Aún no sincronizado</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">Déjalo vacío para mostrar %1$s</string>
     <string name="navidrome_accounts_save">Guardar</string>
     <string name="navidrome_accounts_remove_title">¿Quitar %1$s?</string>
-    <string name="navidrome_accounts_remove_body">Sus canciones, listas, favoritas y letras salen de la app. No se cambia nada en el servidor y tus otros servidores se quedan como están.</string>
+    <string name="navidrome_accounts_remove_body">Sus canciones, listas, favoritas y letras salen de la app, y las canciones que descargaste de él se borran de este dispositivo. No se cambia nada en el servidor y tus otros servidores se quedan como están.</string>
+    <string name="navidrome_accounts_playlist_server_off">El servidor de esta lista está desactivado, así que la lista no se puede cambiar.</string>
     <string name="navidrome_accounts_source_badge">%1$s en %2$s</string>
 </resources>

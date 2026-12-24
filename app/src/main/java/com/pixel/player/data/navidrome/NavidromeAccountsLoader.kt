@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -56,6 +57,12 @@ class NavidromeAccountsLoader @Inject constructor(
         presence.mayHaveAccounts
             .flatMapLatest { mayHaveAccounts -> if (mayHaveAccounts) select(await()) else flowOf(none) }
             .flowOn(dispatchers.io)
+
+    /** Tells which app playlists screens leave out; see [NavidromeAccounts.isSwitchedOffPlaylist]. */
+    fun observeSwitchedOffPlaylists(): Flow<(appPlaylistId: String) -> Boolean> =
+        observe<(String) -> Boolean>({ false }) { accounts ->
+            accounts.enabledSummaries.map { accounts::isSwitchedOffPlaylist }
+        }
 
     /** Begins to open the accounts in the background; the playback service calls this when it starts. */
     fun start() {

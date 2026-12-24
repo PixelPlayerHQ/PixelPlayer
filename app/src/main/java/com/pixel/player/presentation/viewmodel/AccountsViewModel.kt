@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import com.pixel.player.R
 import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.listenbrainz.InvalidServerUrlException
+import com.pixel.player.data.listenbrainz.ListenBrainzEndpoint
 import com.pixel.player.data.listenbrainz.ListenBrainzProfileStats
 import com.pixel.player.data.listenbrainz.ListenBrainzRepository
 import com.pixel.player.data.navidrome.NavidromeAccountSummary
 import com.pixel.player.data.navidrome.NavidromeAccounts
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.preferences.ListenBrainzPreferencesRepository
+import com.pixel.player.data.stream.LocalNetworkAccess
 import com.pixel.player.utils.UserText
 import com.pixel.player.utils.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -80,10 +82,18 @@ sealed interface ListenBrainzConnectState {
     data object Idle : ListenBrainzConnectState
     data object Connecting : ListenBrainzConnectState
     data object Success : ListenBrainzConnectState
-    data class Failed(val invalidUrl: Boolean = false) : ListenBrainzConnectState
+
+    /** The server is on the local network, which needs a permission first. */
+    data class NeedsLocalNetwork(val token: String, val serverUrl: String) : ListenBrainzConnectState
+    data class Failed(
+        val invalidUrl: Boolean = false,
+        val localNetworkDenied: Boolean = false
+    ) : ListenBrainzConnectState
 }
 
 data class AccountsUiState(
+    /** True until the accounts are read, so the screen doesn't claim there are none. */
+    val isLoading: Boolean = true,
     val connectedAccounts: List<ExternalAccountUiModel> = emptyList(),
     val disconnectedServices: ImmutableList<ExternalServiceAccount> = persistentListOf(),
     val listenBrainz: ListenBrainzUiModel? = null
@@ -94,7 +104,8 @@ class AccountsViewModel @Inject constructor(
     private val navidromeAccounts: NavidromeAccounts,
     private val jellyfinRepository: JellyfinRepository,
     private val listenBrainzRepository: ListenBrainzRepository,
-    private val listenBrainzPreferences: ListenBrainzPreferencesRepository
+    private val listenBrainzPreferences: ListenBrainzPreferencesRepository,
+    private val localNetworkAccess: LocalNetworkAccess
 ) : ViewModel() {
 
     private val loggingOutServices = MutableStateFlow<Set<ExternalServiceAccount>>(emptySet())
@@ -240,6 +251,7 @@ class AccountsViewModel @Inject constructor(
         }
 
         AccountsUiState(
+            isLoading = false,
             connectedAccounts = connectedAccounts,
             disconnectedServices = disconnectedServices.toImmutableList(),
             listenBrainz = listenBrainz
@@ -259,9 +271,8 @@ class AccountsViewModel @Inject constructor(
             try {
                 runCatching {
                     when (service) {
-                        // Disconnecting the service removes every server, each with only its own data.
-                        ExternalServiceAccount.NAVIDROME -> navidromeAccounts.repositories.value
-                            .forEach { navidromeAccounts.remove(it.accountId) }
+                        // Disconnecting the service removes every server.
+                        ExternalServiceAccount.NAVIDROME -> navidromeAccounts.removeAll()
                         ExternalServiceAccount.JELLYFIN -> jellyfinRepository.logout()
                         ExternalServiceAccount.LISTENBRAINZ -> listenBrainzRepository.disconnect()
                     }
@@ -276,14 +287,27 @@ class AccountsViewModel @Inject constructor(
         if (_listenBrainzConnectState.value == ListenBrainzConnectState.Connecting) return
         viewModelScope.launch {
             _listenBrainzConnectState.value = ListenBrainzConnectState.Connecting
-            val result = listenBrainzRepository.connect(token, serverUrl)
-            _listenBrainzConnectState.value = if (result.isSuccess) {
-                ListenBrainzConnectState.Success
-            } else {
-                ListenBrainzConnectState.Failed(
-                    invalidUrl = result.exceptionOrNull() is InvalidServerUrlException
-                )
-            }
+            _listenBrainzConnectState.value = listenBrainzRepository.connect(token, serverUrl).fold(
+                onSuccess = { ListenBrainzConnectState.Success },
+                onFailure = { error ->
+                    val baseUrl = ListenBrainzEndpoint.parseBaseUrl(serverUrl)?.toString()
+                    if (baseUrl != null && localNetworkAccess.explains(error, baseUrl)) {
+                        ListenBrainzConnectState.NeedsLocalNetwork(token, serverUrl)
+                    } else {
+                        ListenBrainzConnectState.Failed(invalidUrl = error is InvalidServerUrlException)
+                    }
+                }
+            )
+        }
+    }
+
+    /** The user's answer to the request that [ListenBrainzConnectState.NeedsLocalNetwork] leads to. */
+    fun onLocalNetworkAnswer(granted: Boolean) {
+        val waiting = _listenBrainzConnectState.value as? ListenBrainzConnectState.NeedsLocalNetwork ?: return
+        if (granted) {
+            connectListenBrainz(waiting.token, waiting.serverUrl)
+        } else {
+            _listenBrainzConnectState.value = ListenBrainzConnectState.Failed(localNetworkDenied = true)
         }
     }
 

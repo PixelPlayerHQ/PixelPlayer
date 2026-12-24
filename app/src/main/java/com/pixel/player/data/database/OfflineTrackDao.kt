@@ -76,6 +76,9 @@ interface OfflineTrackDao {
     @Query("DELETE FROM offline_tracks WHERE source_uri = :sourceUri")
     suspend fun deleteBySourceUri(sourceUri: String)
 
+    @Query("DELETE FROM offline_tracks WHERE source_uri IN (:sourceUris)")
+    suspend fun deleteBySourceUris(sourceUris: List<String>)
+
     @Query("DELETE FROM offline_tracks WHERE source_uri = :sourceUri AND attempt_id = :attemptId")
     suspend fun deleteBySourceUriForAttempt(sourceUri: String, attemptId: String): Int
 

@@ -15,6 +15,7 @@ import com.pixel.player.data.database.OfflineTrackDao
 import com.pixel.player.data.database.OfflineTrackEntity
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.worker.CloudTrackDownloadWorker
+import com.pixel.player.di.AppScope
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
 import java.security.MessageDigest
@@ -22,8 +23,10 @@ import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -64,7 +67,8 @@ class CloudOfflineRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: OfflineTrackDao,
     private val workManager: WorkManager,
-    private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>
+    private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>,
+    @AppScope private val appScope: CoroutineScope
 ) {
     private val mutationMutex = Mutex()
     private val schedulingMutex = Mutex()
@@ -84,7 +88,11 @@ class CloudOfflineRepository @Inject constructor(
         enqueueAll(listOf(song))
     }
 
-    suspend fun enqueueAll(songs: Collection<Song>): Int = withContext(Dispatchers.IO) {
+    /**
+     * Queues every cloud track of [songs] and returns how many were new. Runs in the app's scope:
+     * a caller that goes away stops waiting, but the whole list still gets queued.
+     */
+    suspend fun enqueueAll(songs: Collection<Song>): Int = appScope.async(Dispatchers.IO) {
         val queued = mutationMutex.withLock {
             var queued = 0
             var scheduledFirstBatch = false
@@ -120,11 +128,11 @@ class CloudOfflineRepository @Inject constructor(
                     )
                 }
                 if (attempts.isEmpty()) continue
-                withContext(NonCancellable) { dao.upsertAll(attempts) }
+                dao.upsertAll(attempts)
                 queued += attempts.size
                 if (!scheduledFirstBatch) {
-                    // Hand the first saved batch over before another cancellable batch starts;
-                    // running workers then keep draining the queue if the caller is cancelled.
+                    // The first downloads start while the rest of a long list is still being
+                    // saved, and their workers keep draining the queue if the process ends here.
                     schedulePendingDownloads()
                     scheduledFirstBatch = true
                 }
@@ -133,7 +141,7 @@ class CloudOfflineRepository @Inject constructor(
         }
         schedulePendingDownloads()
         queued
-    }
+    }.await()
 
     /**
      * Starts queued tracks until [MAX_ACTIVE_DOWNLOADS] are in flight or the queue is empty.
@@ -219,7 +227,7 @@ class CloudOfflineRepository @Inject constructor(
             .toSet()
     }
 
-    suspend fun retry(sourceUri: String) = withContext(Dispatchers.IO) {
+    suspend fun retry(sourceUri: String) = withContext(NonCancellable + Dispatchers.IO) {
         mutationMutex.withLock {
             val existing = dao.getBySourceUri(sourceUri) ?: return@withLock
             if (existing.state != OfflineDownloadStatus.FAILED.storageValue) return@withLock
@@ -258,6 +266,34 @@ class CloudOfflineRepository @Inject constructor(
             } finally {
                 entity.localPath?.let(::File)?.takeIf { it.exists() }?.delete()
                 deleteAttemptFiles(context, entity.downloadId, entity.attemptId)
+            }
+        }
+        schedulePendingDownloads()
+    }
+
+    /**
+     * Removes every download whose source URI [matches], finished, running or waiting, with its
+     * files. The next waiting downloads start once at the end instead of after each removal.
+     */
+    suspend fun removeAll(matches: (sourceUri: String) -> Boolean) = withContext(NonCancellable + Dispatchers.IO) {
+        mutationMutex.withLock {
+            val removed = dao.observeAll().first().filter { matches(it.sourceUri) }
+            if (removed.isEmpty()) return@withLock
+            // Remove ownership first. Any in-flight worker update after this point is a no-op.
+            removed.chunked(QUEUE_BATCH_SIZE).forEach { batch ->
+                dao.deleteBySourceUris(batch.map(OfflineTrackEntity::sourceUri))
+            }
+
+            val removedIds = removed.mapTo(HashSet(removed.size)) { it.downloadId }
+            try {
+                activeDownloadIds(excludeWorkId = null).filter { it in removedIds }.forEach { downloadId ->
+                    workManager.cancelAllWorkByTag(workName(downloadId)).await()
+                }
+            } finally {
+                removed.forEach { entity -> entity.localPath?.let(::File)?.delete() }
+                downloadDirectory(context).listFiles()
+                    ?.filter { it.name.substringBefore('.') in removedIds }
+                    ?.forEach(File::delete)
             }
         }
         schedulePendingDownloads()

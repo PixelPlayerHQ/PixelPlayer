@@ -5,6 +5,7 @@ import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertSame
@@ -153,6 +154,65 @@ class ShuffleQueuePlayerOpsTest {
             if (targetIndex < size - 1) assertTrue(nextChanges <= 1, "round $round: $nextChanges changes")
         }
     }
+
+    @Test
+    fun `removing songs from a long mixed queue takes one edit on each side of the playing song`() {
+        val current = item("local-current")
+        val queue = MutableList(10_000) { item(if (it % 2 == 0) "server-$it" else "local-$it") }
+        queue.add(5_000, current)
+        val expected = queue.filterNot { it.mediaId.startsWith("server-") }
+        val player = player(queue, current)
+
+        ShuffleQueuePlayerOps.removeItems(player) { it.mediaId.startsWith("server-") }
+
+        assertEquals(expected, queue)
+        verify(exactly = 2) { player.replaceMediaItems(any(), any(), any()) }
+        verify(exactly = 0) {
+            player.removeMediaItems(any(), any())
+            player.setMediaItems(any<List<MediaItem>>(), any(), any())
+            player.pause()
+        }
+    }
+
+    @Test
+    fun `the next song kept plays when the playing one is removed`() {
+        val current = item("server-current")
+        val queue = mutableListOf(item("a"), item("server-1"), current, item("server-2"), item("b"), item("c"))
+        val player = player(queue, current)
+
+        ShuffleQueuePlayerOps.removeItems(player) { it.mediaId.startsWith("server-") }
+
+        verify(exactly = 1) { player.setMediaItems(match<List<MediaItem>> { it.ids() == listOf("a", "b", "c") }, 1, 0L) }
+        verify(exactly = 0) { player.pause() }
+    }
+
+    @Test
+    fun `playback pauses on the first song when nothing follows the removed one`() {
+        val current = item("server-current")
+        val player = player(mutableListOf(item("a"), item("b"), current), current)
+
+        ShuffleQueuePlayerOps.removeItems(player) { it.mediaId.startsWith("server-") }
+
+        verifyOrder {
+            player.pause()
+            player.setMediaItems(match<List<MediaItem>> { it.ids() == listOf("a", "b") }, 0, 0L)
+        }
+    }
+
+    @Test
+    fun `a queue that held only removed songs is stopped and cleared`() {
+        val current = item("server-current")
+        val player = player(mutableListOf(current, item("server-1")), current)
+
+        ShuffleQueuePlayerOps.removeItems(player) { it.mediaId.startsWith("server-") }
+
+        verifyOrder {
+            player.stop()
+            player.clearMediaItems()
+        }
+    }
+
+    private fun List<MediaItem>.ids(): List<String> = map { it.mediaId }
 
     @Test
     fun `puts each copy of a song back at the place of its own tag`() {

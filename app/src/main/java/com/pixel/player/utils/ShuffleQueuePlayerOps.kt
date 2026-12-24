@@ -15,8 +15,48 @@ internal fun shouldUseNativeShuffle(
     appControllerConnected: Boolean
 ): Boolean = shuffleEnabled && !appliedByApp && !appControllerConnected
 
-/** Queue edits that never move, remove or replace the playing MediaItem. */
+/** Queue edits that never move or replace the playing MediaItem. */
 internal object ShuffleQueuePlayerOps {
+    /**
+     * Removes every entry [matches] accepts, with at most one edit on each side of the playing
+     * one: removing a long mixed queue run by run would publish a new timeline for every run.
+     * When the playing entry goes too, the next one kept plays from its start; without one,
+     * playback pauses on the first entry left. A queue with nothing left is stopped and cleared.
+     */
+    fun removeItems(player: Player, matches: (MediaItem) -> Boolean) {
+        val count = player.mediaItemCount
+        val currentIndex = player.currentMediaItemIndex
+        val before = ArrayList<MediaItem>()
+        val after = ArrayList<MediaItem>()
+        var keepsCurrent = false
+        for (index in 0 until count) {
+            val item = player.getMediaItemAt(index)
+            when {
+                matches(item) -> Unit
+                index < currentIndex -> before.add(item)
+                index == currentIndex -> keepsCurrent = true
+                else -> after.add(item)
+            }
+        }
+
+        if (keepsCurrent) {
+            if (after.size < count - currentIndex - 1) replaceRange(player, currentIndex + 1, count, after)
+            if (before.size < currentIndex) replaceRange(player, 0, currentIndex, before)
+            return
+        }
+        when {
+            count == 0 -> Unit
+            before.isEmpty() && after.isEmpty() -> {
+                player.stop()
+                player.clearMediaItems()
+            }
+            else -> {
+                if (after.isEmpty()) player.pause()
+                player.setMediaItems(before + after, if (after.isEmpty()) 0 else before.size, 0L)
+            }
+        }
+    }
+
     /**
      * Rebuilds the queue as [before] + playing item + [after], with the playing item ending up at
      * [targetIndex]. Both sides are edited around the playing item, the later one first, so the

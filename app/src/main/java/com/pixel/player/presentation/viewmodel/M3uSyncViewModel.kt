@@ -3,24 +3,30 @@ package com.pixel.player.presentation.viewmodel
 import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.viewModelScope
 import com.pixel.player.R
 import com.pixel.player.data.playlist.M3uSyncRepository
 import com.pixel.player.data.playlist.M3uSyncState
+import com.pixel.player.di.AppScope
 import com.pixel.player.utils.UserText
 import com.pixel.player.utils.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
 
+/**
+ * Everything here runs in the app's scope: a sync that stopped halfway when the user left Settings
+ * would import the same files again next time, and turning it off waits for a running sync.
+ */
 @HiltViewModel
 class M3uSyncViewModel @Inject constructor(
     private val repository: M3uSyncRepository,
+    @AppScope private val appScope: CoroutineScope,
 ) : ViewModel() {
     val state: StateFlow<M3uSyncState> = repository.state
 
@@ -28,7 +34,7 @@ class M3uSyncViewModel @Inject constructor(
     val messages: SharedFlow<UserText> = _messages
 
     fun selectFolder(uri: Uri) {
-        viewModelScope.launch {
+        appScope.launch {
             runCatching { repository.configure(uri) }
                 .onFailure { error ->
                     report(error, R.string.m3u_folder_error)
@@ -37,7 +43,7 @@ class M3uSyncViewModel @Inject constructor(
     }
 
     fun syncNow() {
-        viewModelScope.launch {
+        appScope.launch {
             runCatching { repository.syncNow() }
                 .onFailure { error ->
                     report(error, R.string.m3u_sync_error)
@@ -46,7 +52,7 @@ class M3uSyncViewModel @Inject constructor(
     }
 
     fun disable() {
-        viewModelScope.launch {
+        appScope.launch {
             runCatching { repository.disable() }
                 .onFailure { error ->
                     report(error, R.string.m3u_disable_error)

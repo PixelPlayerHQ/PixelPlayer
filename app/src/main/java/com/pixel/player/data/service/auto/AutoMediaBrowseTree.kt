@@ -17,6 +17,7 @@ import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
+import com.pixel.player.data.navidrome.NavidromeAccountsLoader
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.radio.RadioLibraryStore
 import com.pixel.player.data.radio.RadioStationMedia
@@ -121,6 +122,7 @@ class AutoMediaBrowseTree @Inject constructor(
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
     private val engagementDao: EngagementDao,
     private val radioLibraryStore: RadioLibraryStore,
+    private val navidromeAccountsLoader: NavidromeAccountsLoader,
 ) {
 
     internal fun rootItem(childLimit: Int?): MediaItem = folderItem(

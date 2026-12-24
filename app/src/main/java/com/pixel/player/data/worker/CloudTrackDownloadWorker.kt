@@ -282,7 +282,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
                 }
                 // The account the song belongs to; switched off or removed means no download.
                 val repository = navidromeAccounts.forSong(ref)
-                    ?: throw IOException("The Navidrome / Subsonic account of this track is not available")
+                    ?: throw AccountUnavailableException("The Navidrome / Subsonic account of this track is not available")
                 DownloadSource(
                     url = repository.getStreamUrl(
                         ref.songId,
@@ -308,7 +308,7 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
             val host = source.allowedHost
                 ?.toHttpUrlOrNull()
                 ?.host
-                ?: throw IOException("Cloud account is not connected")
+                ?: throw AccountUnavailableException("Cloud account is not connected")
             if (!CloudStreamSecurity.isSafeRemoteStreamUrl(
                     url = source.url,
                     allowedHostSuffixes = setOf(host),
@@ -326,6 +326,8 @@ class CloudTrackDownloadWorker @AssistedInject constructor(
         val allowedHost: String?
     )
 
+    /** Not an [IOException], so it isn't retried: without the account every attempt ends the same way. */
+    private class AccountUnavailableException(message: String) : Exception(message)
     private class DownloadHttpException(val code: Int) : IOException("Server returned HTTP $code")
     private class StaleDownloadAttemptException : Exception()
 

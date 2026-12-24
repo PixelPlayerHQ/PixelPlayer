@@ -6,7 +6,7 @@
     <string name="navidrome_accounts_more_cd">Mais opções para %1$s</string>
     <string name="navidrome_accounts_rename">Renomear</string>
     <string name="navidrome_accounts_remove">Remover</string>
-    <string name="navidrome_accounts_off">Desativado. As músicas dele ficam ocultas até você ativá-lo novamente.</string>
+    <string name="navidrome_accounts_off">Desativado. As músicas e playlists dele ficam ocultas até você ativá-lo novamente.</string>
     <string name="navidrome_accounts_syncing">Sincronizando…</string>
     <string name="navidrome_accounts_syncing_percent">Sincronizando… %1$d%%</string>
     <string name="navidrome_accounts_never_synced">Ainda não sincronizado</string>
@@ -15,6 +15,7 @@
     <string name="navidrome_accounts_rename_hint">Deixe vazio para exibir %1$s</string>
     <string name="navidrome_accounts_save">Salvar</string>
     <string name="navidrome_accounts_remove_title">Remover %1$s?</string>
-    <string name="navidrome_accounts_remove_body">As músicas, playlists, curtidas e letras dele saem do aplicativo. Nada muda no servidor, e seus outros servidores permanecem como estão.</string>
+    <string name="navidrome_accounts_remove_body">As músicas, playlists, curtidas e letras dele saem do aplicativo, e as músicas que você baixou dele são excluídas deste dispositivo. Nada muda no servidor, e seus outros servidores permanecem como estão.</string>
+    <string name="navidrome_accounts_playlist_server_off">O servidor desta playlist está desativado, então ela não pode ser alterada.</string>
     <string name="navidrome_accounts_source_badge">%1$s em %2$s</string>
 </resources>

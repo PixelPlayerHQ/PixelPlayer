@@ -18,9 +18,6 @@ interface SongRepository {
         sortOption: com.pixel.player.data.model.SortOption,
         storageFilter: com.pixel.player.data.model.StorageFilter
     ): Flow<PagingData<Song>>
-    suspend fun getFavoriteSongsOnce(
-        storageFilter: com.pixel.player.data.model.StorageFilter
-    ): List<Song>
     fun getFavoriteSongCountFlow(
         storageFilter: com.pixel.player.data.model.StorageFilter
     ): Flow<Int>

@@ -538,21 +538,6 @@ class MediaStoreSongRepository @Inject constructor(
         }
     }
 
-    override suspend fun getFavoriteSongsOnce(
-        storageFilter: com.pixel.player.data.model.StorageFilter
-    ): List<Song> = withContext(Dispatchers.IO) {
-        val allowedDirs = userPreferencesRepository.allowedDirectoriesFlow.first()
-        val blockedDirs = userPreferencesRepository.blockedDirectoriesFlow.first()
-        val (allowedParentDirs, applyDirectoryFilter) =
-            computeAllowedDirs(allowedDirs, blockedDirs)
-        musicDao.getFavoriteSongsList(
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
-            filterMode = storageFilter.value
-        )
-            .map { entity -> entity.toSong().copy(isFavorite = true) }
-    }
-
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getFavoriteSongCountFlow(
         storageFilter: com.pixel.player.data.model.StorageFilter

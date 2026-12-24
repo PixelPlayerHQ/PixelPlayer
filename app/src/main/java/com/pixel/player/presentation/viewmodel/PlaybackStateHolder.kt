@@ -31,6 +31,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.StorageFilter
 import timber.log.Timber
 import com.pixel.player.utils.QueueUtils
 import com.pixel.player.utils.MediaItemBuilder
@@ -896,7 +897,8 @@ class PlaybackStateHolder @Inject constructor(
      * [ShuffleMode], the whole library after the playing song; [updateQueueNameCallback] then
      * receives the library queue's name.
      *
-     * [resolveSong] looks up the song of a queue entry the original order does not know.
+     * [libraryFilter] is the one the Library shows its songs with; the whole-library mode mixes
+     * only those. [resolveSong] looks up the song of a queue entry the original order does not know.
      * [onShuffleUnchanged] is called when the toggle had no effect, for a caller that already
      * reported the new state elsewhere.
      */
@@ -906,6 +908,7 @@ class PlaybackStateHolder @Inject constructor(
         updateQueueNameCallback: (String) -> Unit = {},
         resolveSong: (MediaItem) -> Song? = { null },
         onShuffleUnchanged: () -> Unit = {},
+        libraryFilter: StorageFilter = StorageFilter.ALL,
         updateQueueCallback: (List<Song>) -> Unit
     ) {
         val nowMs = SystemClock.elapsedRealtime()
@@ -927,7 +930,14 @@ class PlaybackStateHolder @Inject constructor(
                         wasShuffled ->
                             restoreOriginalQueue(player, currentSongs, currentSong, resolveSong, updateQueueCallback)
                         userPreferencesRepository.shuffleModeFlow.first() == ShuffleMode.WHOLE_LIBRARY ->
-                            shuffleLibrary(player, currentSongs, currentSong, updateQueueNameCallback, updateQueueCallback)
+                            shuffleLibrary(
+                                player,
+                                currentSongs,
+                                currentSong,
+                                libraryFilter,
+                                updateQueueNameCallback,
+                                updateQueueCallback
+                            )
                         else -> shuffleQueue(player, currentSongs, currentSong, updateQueueCallback)
                     }
                 }
@@ -1091,6 +1101,7 @@ class PlaybackStateHolder @Inject constructor(
         player: Player,
         currentSongs: List<Song>,
         currentSong: Song?,
+        libraryFilter: StorageFilter,
         updateQueueNameCallback: (String) -> Unit,
         updateQueueCallback: (List<Song>) -> Unit
     ) {
@@ -1101,7 +1112,7 @@ class PlaybackStateHolder @Inject constructor(
             ?: currentSongs.firstOrNull { it.id == currentMediaItem.mediaId }
             ?: return
         val source = try {
-            queueStateHolder.libraryShuffleSource(anchor)
+            queueStateHolder.libraryShuffleSource(anchor, libraryFilter)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {

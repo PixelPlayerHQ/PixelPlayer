@@ -135,8 +135,9 @@ fun AlbumCarouselSection(
     // Player -> Carousel. Each new target cancels the in-flight animation (the pager's
     // MutatorMutex) and animates on from the current position, so a burst of skips keeps moving.
     // Only an active user drag is waited for; waiting for our own just-cancelled scroll to go
-    // idle stalled the carousel until the taps stopped.
-    LaunchedEffect(effectiveTargetIndex, requestedTargetIndex, queue) {
+    // idle stalled the carousel until the taps stopped. The request is not a key: it is dropped as
+    // soon as the player reaches its song, which must not start the scroll there over again.
+    LaunchedEffect(effectiveTargetIndex, queue) {
         if (isUserDragging) {
             snapshotFlow { isUserDragging }.first { !it }
         }
@@ -162,7 +163,7 @@ fun AlbumCarouselSection(
                 ownScrollsInFlight--
             }
         }
-        lastSettledSongId = currentSong?.id
+        lastSettledSongId = queue.getOrNull(effectiveTargetIndex)?.id
     }
 
     val hapticFeedback = LocalHapticFeedback.current

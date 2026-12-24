@@ -157,14 +157,15 @@ class QueueStateHolder @Inject constructor(
 
     /**
      * The songs a whole-library shuffle mixes, in library order, always holding [currentSong].
-     * Samples song ids first so large libraries never materialize all [Song] rows in memory.
-     * Bounded by [SHUFFLE_ALL_SONG_LIMIT].
+     * [storageFilter] is the one the Library shows its songs with, so a shuffle never plays songs
+     * the user has filtered out. Samples song ids first so large libraries never materialize all
+     * [Song] rows in memory. Bounded by [SHUFFLE_ALL_SONG_LIMIT].
      */
-    suspend fun libraryShuffleSource(currentSong: Song): List<Song> {
-        val sortedIds = musicRepository.getSongIdsSorted(
-            SortOption.SongDefaultOrder,
-            StorageFilter.ALL
-        )
+    suspend fun libraryShuffleSource(
+        currentSong: Song,
+        storageFilter: StorageFilter = StorageFilter.ALL
+    ): List<Song> {
+        val sortedIds = musicRepository.getSongIdsSorted(SortOption.SongDefaultOrder, storageFilter)
         val selectedIds = withContext(Dispatchers.Default) {
             QueueUtils.sampleLibraryIds(
                 sortedIds = sortedIds.map(Long::toString),

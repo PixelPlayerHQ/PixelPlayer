@@ -59,6 +59,17 @@ class LibrarySongListReadTest {
         assertNull(dao.getSongByIdOnce(2)?.lyrics)
     }
 
+    /** Whole rows of this many songs outgrow a CursorWindow, which draws a new order per window. */
+    @Test
+    fun randomSongIdsHoldEverySongOnce() = runBlocking {
+        dao.insertSongs((1L..5_000L).map(::song))
+
+        val ids = dao.getRandomSongIds(10_000)
+
+        assertEquals(5_000, ids.size)
+        assertEquals((1L..5_000L).toSet(), ids.toSet())
+    }
+
     private fun song(id: Long) = SongEntity(
         id = id,
         title = "Song $id",

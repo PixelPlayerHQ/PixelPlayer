@@ -201,6 +201,17 @@ class QueueUtilsTest {
         }
 
         @Test
+        fun `a sample without a song to keep holds distinct items in their order`() {
+            val items = (1..1_000).toList()
+
+            val sampled = QueueUtils.sampleInOrder(items, limit = 100, random = Random(3))
+
+            assertEquals(100, sampled.size)
+            assertEquals(sampled.distinct().sorted(), sampled)
+            assertEquals(items, QueueUtils.sampleInOrder(items, limit = 1_000))
+        }
+
+        @Test
         fun `sampleLibraryIds bounds large id lists while preserving order and currentSongId`() {
             val ids = (1..1_000).map(Int::toString)
 

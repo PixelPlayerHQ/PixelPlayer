@@ -105,6 +105,11 @@ class LibraryStateHolder @Inject constructor(
         }
     }
 
+    /** Forgets the cached songs once a sync may have changed their tags, artwork or file name. */
+    fun clearCachedSongs() {
+        synchronized(recentSongsCacheLock) { recentSongsCache.clear() }
+    }
+
     fun snapshotCachedSongsById(): Map<String, Song> {
         val fullMap = _allSongsById.value
         if (fullMap.isNotEmpty()) return fullMap

@@ -1,8 +1,8 @@
 package com.pixel.player.presentation.viewmodel
 
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaController
-import com.pixel.player.data.model.Song
-import com.pixel.player.utils.MediaItemBuilder
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +13,10 @@ import kotlinx.coroutines.launch
 @ViewModelScoped
 class QueueUndoStateHolder @Inject constructor() {
     private var queueItemUndoTimerJob: Job? = null
+
+    /** The removed queue entry itself, which knows the playlist it was queued from. */
+    private var removedItem: MediaItem? = null
+    private var removedAfterCurrent = false
 
     fun removeSongFromQueue(
         scope: CoroutineScope,
@@ -36,6 +40,8 @@ class QueueUndoStateHolder @Inject constructor() {
         val currentQueue = getUiState().currentPlaybackQueue
         val removedSong = currentQueue.find { it.id == songId } ?: return
 
+        removedItem = controller.getMediaItemAt(indexToRemove)
+        removedAfterCurrent = indexToRemove > controller.currentMediaItemIndex
         controller.removeMediaItem(indexToRemove)
 
         updateUiState {
@@ -49,15 +55,7 @@ class QueueUndoStateHolder @Inject constructor() {
         queueItemUndoTimerJob?.cancel()
         queueItemUndoTimerJob = scope.launch {
             delay(4000L)
-            if (getUiState().showQueueItemUndoBar) {
-                updateUiState {
-                    it.copy(
-                        showQueueItemUndoBar = false,
-                        lastRemovedQueueSong = null,
-                        lastRemovedQueueIndex = -1
-                    )
-                }
-            }
+            hideQueueItemUndoBar(updateUiState)
         }
     }
 
@@ -66,15 +64,19 @@ class QueueUndoStateHolder @Inject constructor() {
         getUiState: () -> PlayerUiState,
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
     ) {
-        val uiState = getUiState()
-        val song = uiState.lastRemovedQueueSong ?: return
-        val index = uiState.lastRemovedQueueIndex
+        val item = removedItem ?: return
+        val index = getUiState().lastRemovedQueueIndex
         if (index < 0) return
 
         mediaController?.let { controller ->
-            val mediaItem = MediaItemBuilder.build(song)
-            val insertAt = index.coerceAtMost(controller.mediaItemCount)
-            controller.addMediaItem(insertAt, mediaItem)
+            // Shuffle can have moved the playing song past the old place meanwhile. A song that
+            // was still to come must not end up behind it, where it would not play any more.
+            val earliest = if (removedAfterCurrent && controller.currentMediaItemIndex != C.INDEX_UNSET) {
+                controller.currentMediaItemIndex + 1
+            } else {
+                0
+            }
+            controller.addMediaItem(index.coerceAtLeast(earliest).coerceAtMost(controller.mediaItemCount), item)
         }
 
         hideQueueItemUndoBar(updateUiState)
@@ -84,6 +86,7 @@ class QueueUndoStateHolder @Inject constructor() {
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
     ) {
         queueItemUndoTimerJob?.cancel()
+        removedItem = null
         updateUiState {
             it.copy(
                 showQueueItemUndoBar = false,

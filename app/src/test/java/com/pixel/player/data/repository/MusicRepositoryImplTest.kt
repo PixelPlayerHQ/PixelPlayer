@@ -5,6 +5,7 @@ import androidx.room.InvalidationTracker
 import com.pixel.player.data.database.GenreSongCountRow
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.PixelPlayerDatabase
+import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.database.SearchHistoryDao
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.database.SongLyricSearchRow
@@ -23,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import app.cash.turbine.test
 import kotlinx.coroutines.test.*
@@ -220,6 +222,19 @@ class MusicRepositoryImplTest {
         every { mockUserPreferencesRepository.allowedDirectoriesFlow } returns flowOf(setOf("/allowed/path"))
         every { mockMusicDao.hasAnySong(any(), eq(true)) } returns flowOf(true)
         assertEquals(false, musicRepository.isLibraryEmpty().first())
+    }
+
+    @Test
+    fun `library version also counts song changes made while nobody collects it`() = runTest(testDispatcher) {
+        val songChanges = MutableSharedFlow<Set<String>>(replay = 1).apply { tryEmit(setOf("songs")) }
+        val tracker = mockk<InvalidationTracker>()
+        every { mockDatabase.invalidationTracker } returns tracker
+        every { tracker.createFlow("songs", emitInitialState = true) } returns songChanges
+
+        val before = musicRepository.libraryVersion.first()
+        songChanges.emit(setOf("songs"))
+
+        assertTrue(musicRepository.libraryVersion.first { it != before } > before)
     }
 
     @Test
@@ -508,12 +523,12 @@ class MusicRepositoryImplTest {
                 flowOf(listOf(AlbumEntity(201L, "Low Tide", "Aurora Fields", 101L, null, 3, 0L, 2021)))
             every { mockMusicDao.searchArtists("aurora", any(), any()) } returns
                 flowOf(listOf(ArtistEntity(101L, "Aurora Fields", 8, null)))
-            every { mockPlaylistPreferencesRepository.userPlaylistsFlow } returns flowOf(
-                listOf(
-                    Playlist(id = "p1", name = "Aurora mornings", songIds = listOf("1")),
-                    Playlist(id = "p2", name = "Gym", songIds = listOf("2"))
-                )
+            coEvery { mockPlaylistPreferencesRepository.getPlaylistRowsOnce() } returns listOf(
+                PlaylistEntity(id = "p1", name = "Aurora mornings"),
+                PlaylistEntity(id = "p2", name = "Gym")
             )
+            coEvery { mockPlaylistPreferencesRepository.getPlaylistsOnce(listOf("p1")) } returns
+                listOf(Playlist(id = "p1", name = "Aurora mornings", songIds = listOf("1")))
         }
 
         @Test
@@ -598,6 +613,26 @@ class MusicRepositoryImplTest {
 
         assertEquals(listOf("1", "2"), songs.map { it.id })
         verify(exactly = 1) { mockMusicDao.getSongsForArtist(101L) }
+    }
+
+    @Test
+    fun `random songs keep the sampled order across the batches they are loaded in`() = runTest {
+        val sampledIds = (1L..2_000L).shuffled(kotlin.random.Random(5))
+        val deletedMeanwhile = sampledIds[1_200]
+        coEvery { mockMusicDao.getRandomSongIds(2_000, any(), any()) } returns sampledIds
+        coEvery { mockMusicDao.getSongsByIdsListSimple(any()) } answers {
+            // SQLite returns the rows of an IN query in id order, whatever order was asked for.
+            firstArg<List<Long>>().sorted().filter { it != deletedMeanwhile }.map { id ->
+                createSongEntity(id, "Song $id", "Artist 1", "Pop", "/music/$id.mp3", "/music")
+            }
+        }
+
+        val everySong = musicRepository.getRandomSongs(3_000).map { it.id }
+        assertEquals((libraryIds - deletedMeanwhile).map(Long::toString), everySong)
+
+        val sample = musicRepository.getRandomSongs(2_000).map { it.id }
+        assertTrue(sample.size in 1_999..2_000)
+        assertEquals(everySong.filter(sample.toSet()::contains), sample)
     }
 
     private fun createSongEntity(

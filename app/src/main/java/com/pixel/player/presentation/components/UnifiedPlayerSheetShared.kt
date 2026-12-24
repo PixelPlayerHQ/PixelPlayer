@@ -265,7 +265,8 @@ internal fun MiniPlayerContentInternal(
                     contentColor = LocalMaterialTheme.current.onPrimary,
                     iconSize = 22.dp,
                     shapeStyle = playPauseShapeStyle,
-                    enabled = controlsEnabled,
+                    // A song that is still loading can be paused already.
+                    enabled = !isOutputConnecting,
                     spinAllowed = isVisible,
                     modifier = Modifier.size(MiniPlayerButtonSize)
                 )

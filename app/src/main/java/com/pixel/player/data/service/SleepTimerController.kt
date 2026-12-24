@@ -270,7 +270,9 @@ internal class SleepTimerController(
     }
 
     fun onPlaybackEnded() {
-        // The end of the queue pauses playback anyway.
+        // The pause at the end of the last song is reported next. Ending the timer before it would
+        // lift the hold that tells the engine to stay paused; onPausedAtEndOfItem ends it.
+        if (!sessionPlayer().playWhenReady) return
         (session.timer.value as? Timer.EndOfTrack)?.let { finishEndOfTrack(it) }
     }
 

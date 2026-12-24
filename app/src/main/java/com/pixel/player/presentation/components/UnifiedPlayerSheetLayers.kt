@@ -214,6 +214,9 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                     val playWhenReadyProvider = remember {
                         { latestInfrequentPlayerState.value.playWhenReady }
                     }
+                    val showPauseButtonProvider = remember {
+                        { latestInfrequentPlayerState.value.showPauseButton }
+                    }
                     val repeatModeProvider = remember {
                         { latestInfrequentPlayerState.value.repeatMode }
                     }
@@ -261,6 +264,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         currentPositionProvider = currentPositionProvider,
                         isPlayingProvider = isPlayingProvider,
                         playWhenReadyProvider = playWhenReadyProvider,
+                        showPauseButtonProvider = showPauseButtonProvider,
                         repeatModeProvider = repeatModeProvider,
                         isShuffleEnabledProvider = isShuffleEnabledProvider,
                         totalDurationProvider = totalDurationProvider,
@@ -328,6 +332,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                 val latestIsFavorite = rememberUpdatedState(isFavorite)
                 val isPlayingProvider = remember { { latestInfrequentPlayerState.value.isPlaying } }
                 val playWhenReadyProvider = remember { { latestInfrequentPlayerState.value.playWhenReady } }
+                val showPauseButtonProvider = remember { { latestInfrequentPlayerState.value.showPauseButton } }
                 val repeatModeProvider = remember { { latestInfrequentPlayerState.value.repeatMode } }
                 val isShuffleEnabledProvider = remember { { latestInfrequentPlayerState.value.isShuffleEnabled } }
                 val totalDurationProvider = remember { { latestInfrequentPlayerState.value.totalDuration } }
@@ -358,6 +363,7 @@ internal fun UnifiedPlayerPrewarmLayer(
                     currentPositionProvider = currentPositionProvider,
                     isPlayingProvider = isPlayingProvider,
                     playWhenReadyProvider = playWhenReadyProvider,
+                    showPauseButtonProvider = showPauseButtonProvider,
                     repeatModeProvider = repeatModeProvider,
                     isShuffleEnabledProvider = isShuffleEnabledProvider,
                     totalDurationProvider = totalDurationProvider,

@@ -223,7 +223,8 @@ fun rememberCollectionRadioStarter(
                 playerViewModel.playSongs(
                     songsToPlay = seeds,
                     startSong = seed,
-                    queueName = resources.getString(R.string.keep_playing_radio_queue_name, collectionName)
+                    queueName = resources.getString(R.string.keep_playing_radio_queue_name, collectionName),
+                    mixWithLibrary = false
                 )
             }
         }

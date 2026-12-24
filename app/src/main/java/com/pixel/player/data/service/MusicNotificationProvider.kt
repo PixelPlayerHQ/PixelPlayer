@@ -12,6 +12,11 @@ object MusicNotificationProvider {
      */
     const val CUSTOM_COMMAND_GET_SHUFFLE_STATE = "com.pixel.player.GET_SHUFFLE_STATE"
     const val EXTRA_SHUFFLE_ENABLED = "com.pixel.player.extra.SHUFFLE_ENABLED"
+    /**
+     * With [CUSTOM_COMMAND_SET_SHUFFLE_STATE] to the app: the queue is already in the order this
+     * state stands for, so only the state shown changes.
+     */
+    const val EXTRA_SHUFFLE_APPLIED = "com.pixel.player.extra.SHUFFLE_APPLIED"
     const val CUSTOM_COMMAND_CYCLE_REPEAT_MODE = "com.pixel.player.CYCLE_REPEAT"
     const val CUSTOM_COMMAND_LIKE = "com.pixel.player.LIKE"
     const val CUSTOM_COMMAND_SET_FAVORITE_STATE = "com.pixel.player.SET_FAVORITE_STATE"

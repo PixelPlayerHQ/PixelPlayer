@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bluetooth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material3.Icon
@@ -123,12 +122,11 @@ internal fun PlayingFromHeader(
  * Tonal chip naming where playback is heard, as on the Android 16 media card; opens the output
  * picker. The clickable [Surface] keeps a 48 dp touch target around the 36 dp pill.
  * Follows device changes only while [watching] (the full player is on screen); until the
- * device list arrives it falls back to the known Bluetooth device or this phone.
+ * device list arrives it falls back to this phone.
  */
 @Composable
 internal fun OutputDeviceChip(
     watching: Boolean,
-    bluetoothName: String?,
     containerColor: Color,
     contentColor: Color,
     onClick: () -> Unit,
@@ -142,11 +140,8 @@ internal fun OutputDeviceChip(
     }
     val outputs by viewModel.outputs.collectAsStateWithLifecycle()
     val active = outputs.firstOrNull { it.isActive }
-    val name = active?.name
-        ?: bluetoothName
-        ?: stringResource(rememberBuiltInOutputLabel())
-    val icon = active?.kind?.icon()
-        ?: if (bluetoothName != null) Icons.Rounded.Bluetooth else Icons.Rounded.PhoneAndroid
+    val name = active?.name ?: stringResource(rememberBuiltInOutputLabel())
+    val icon = active?.kind?.icon() ?: Icons.Rounded.PhoneAndroid
     val description = stringResource(R.string.player_output_chip_cd, name)
 
     Surface(

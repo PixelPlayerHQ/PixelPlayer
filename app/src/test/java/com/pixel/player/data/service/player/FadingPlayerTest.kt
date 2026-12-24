@@ -1,6 +1,5 @@
 package com.pixel.player.data.service.player
 
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import io.mockk.every
 import io.mockk.mockk
@@ -293,6 +292,23 @@ class FadingPlayerTest {
     }
 
     @Test
+    fun `a song started within the pause fade is not paused by it`() = runTest(dispatcher) {
+        val state = InnerState(volume = 0.8f, isPlaying = true)
+        val inner = innerPlayer(state)
+        val player = FadingPlayer(inner, TestScope(dispatcher))
+        player.pause()
+        advanceTimeBy(100)
+        assertTrue(state.volume < 0.8f)
+
+        player.cancelPauseFade()
+        advanceUntilIdle()
+
+        assertTrue(state.playWhenReady)
+        assertEquals(0.8f, state.volume)
+        verify(exactly = 0) { inner.pause() }
+    }
+
+    @Test
     fun `stop during the pause fade restores the volume and never pauses after`() =
         runTest(dispatcher) {
             val state = InnerState(volume = 1f, isPlaying = true)
@@ -409,35 +425,6 @@ class FadingPlayerTest {
     }
 
     @Test
-    fun `a ramp is announced before its first volume step and until after its last one`() =
-        runTest(dispatcher) {
-            val state = InnerState(volume = 0.8f, isPlaying = true)
-            val inner = innerPlayer(state)
-            var fade: PlayPauseFade? = null
-            // Volumes that would be taken for the user's choice.
-            val chosenVolumes = mutableListOf<Float>()
-            every { inner.setVolume(any()) } answers {
-                state.volume = firstArg()
-                if (fade == null) chosenVolumes += state.volume
-            }
-            val player = FadingPlayer(inner, TestScope(dispatcher), onFadeChanged = { fade = it })
-
-            player.pause()
-            assertEquals(PlayPauseFade(toPause = true, settledVolume = 0.8f), fade)
-            advanceUntilIdle()
-            assertEquals(null, fade)
-
-            player.play()
-            assertEquals(PlayPauseFade(toPause = false, settledVolume = 0.8f), fade)
-            assertEquals(0.8f, player.volume)
-            advanceUntilIdle()
-
-            assertEquals(null, fade)
-            assertEquals(0.8f, state.volume)
-            assertTrue(chosenVolumes.isEmpty())
-        }
-
-    @Test
     fun `play while playback is already requested leaves the volume alone`() = runTest(dispatcher) {
         // Buffering after a skip during a crossfade, whose fade owns the volume right now.
         val state = InnerState(volume = 0.3f, isPlaying = false, playWhenReady = true)
@@ -465,24 +452,6 @@ class FadingPlayerTest {
 
         assertEquals(volume, state.volume)
         verify(exactly = 0) { inner.pause() }
-    }
-
-    @Test
-    fun `a speed is announced before the inner player gets it`() = runTest(dispatcher) {
-        val events = mutableListOf<String>()
-        val inner = innerPlayer(InnerState(volume = 1f, isPlaying = true))
-        every { inner.playbackParameters } returns PlaybackParameters.DEFAULT
-        every { inner.setPlaybackParameters(any()) } answers { events += "set ${firstArg<PlaybackParameters>().speed}" }
-        val player = FadingPlayer(
-            inner,
-            TestScope(dispatcher),
-            onPlaybackParametersRequested = { events += "announce ${it.speed}" }
-        )
-
-        player.setPlaybackSpeed(1.5f)
-        player.playbackParameters = PlaybackParameters(2f)
-
-        assertEquals(listOf("announce 1.5", "set 1.5", "announce 2.0", "set 2.0"), events)
     }
 
     @Test

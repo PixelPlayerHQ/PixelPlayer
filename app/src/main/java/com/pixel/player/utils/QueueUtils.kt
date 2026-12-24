@@ -201,18 +201,20 @@ object QueueUtils {
         startAtZero: Boolean = false,
         random: Random = Random.Default,
         rules: ShuffleRules = ShuffleRules.NONE
-    ): List<Song> {
-        if (currentQueue.size <= 1) return currentQueue.toList()
-        if (rules.isActive) {
-            return RuleBasedShuffle.anchoredSongs(currentQueue, anchorIndex, startAtZero, rules, random)
-        }
+    ): List<Song> = anchoredShuffleOrder(currentQueue, anchorIndex, startAtZero, random, rules).map(currentQueue::get)
 
-        val order = if (startAtZero) {
-             generateShuffleOrderStartAtZero(currentQueue.size, anchorIndex, random)
-        } else {
-             generateShuffleOrderSuspending(currentQueue.size, anchorIndex, random)
-        }
-        return List(order.size) { idx -> currentQueue[order[idx]] }
+    /** The order of [buildAnchoredShuffleQueueSuspending] as indices of [currentQueue]. */
+    suspend fun anchoredShuffleOrder(
+        currentQueue: List<Song>,
+        anchorIndex: Int,
+        startAtZero: Boolean = false,
+        random: Random = Random.Default,
+        rules: ShuffleRules = ShuffleRules.NONE
+    ): List<Int> = when {
+        currentQueue.size <= 1 -> currentQueue.indices.toList()
+        rules.isActive -> RuleBasedShuffle.anchoredOrder(currentQueue, anchorIndex, startAtZero, rules, random)
+        startAtZero -> generateShuffleOrderStartAtZero(currentQueue.size, anchorIndex, random).asList()
+        else -> generateShuffleOrderSuspending(currentQueue.size, anchorIndex, random).asList()
     }
 
     private suspend fun generateShuffleOrderStartAtZero(

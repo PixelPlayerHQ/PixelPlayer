@@ -36,6 +36,7 @@ import com.pixel.player.data.preferences.FullPlayerLoadingTweaks
 import com.pixel.player.data.preferences.NowPlayingControlsPreferences
 import com.pixel.player.presentation.components.player.FullPlayerContent
 import com.pixel.player.presentation.components.player.PlayerCoverBackdrop
+import com.pixel.player.presentation.components.player.PlayerPanelState
 import com.pixel.player.presentation.components.player.QueueSource
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource
 import com.pixel.player.presentation.components.scoped.FullPlayerVisualState
@@ -59,6 +60,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     coverBackdrop: ImageBitmap?,
     bottomSheetOpenFractionProvider: () -> Float,
     isQueueOccludingPlayer: Boolean,
+    panels: PlayerPanelState,
     fullPlayerVisualState: FullPlayerVisualState,
     containerHeight: Dp,
     queueSource: QueueSource,
@@ -138,6 +140,7 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         }
                     }
                     .zIndex(miniPlayerZIndex)
+                    .focusReachableWhile { currentSheetContentState == PlayerSheetState.COLLAPSED }
             ) {
                 val isMiniPlayerVisible by remember {
                     derivedStateOf { playerContentExpansionFraction.value < 0.01f }
@@ -196,6 +199,9 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         }
                         .zIndex(fullPlayerZIndex)
                         .offset { fullPlayerOffsetState.value }
+                        .focusReachableWhile {
+                            currentSheetContentState == PlayerSheetState.EXPANDED && !isQueueOccludingPlayer
+                        }
                 ) {
                     val latestInfrequentPlayerState = rememberUpdatedState(infrequentPlayerState)
                     val latestIsFavorite = rememberUpdatedState(isFavorite)
@@ -275,7 +281,8 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                         onFavoriteToggle = onFavoriteToggle,
                         onSongInfoClick = onSongInfoClick,
                         onEqualizerClick = onEqualizerClick,
-                        onQueueSourceClick = onQueueSourceClick
+                        onQueueSourceClick = onQueueSourceClick,
+                        panels = panels
                     )
                 }
             }

@@ -1,12 +1,9 @@
 package com.pixel.player.presentation.components.scoped
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -26,33 +23,24 @@ private const val COLLAPSED_DISMISS_COMMIT_FRACTION = 0.38f
 /** Downward fling speed (px/s) that commits a dismiss on its own. */
 private const val COLLAPSED_DISMISS_FLING_VELOCITY = 900f
 
+/** Share of the mini player's height the card can be pulled past either end of its track. */
+private const val OVERDRAG_FRACTION = 0.2f
+
 /**
- * Encapsulates vertical drag gesture state and target resolution for the player sheet.
+ * Moves the player sheet with a vertical drag and decides where it goes when the finger lifts.
  *
- * The expand/collapse behavior is unchanged from the original inline implementation. When
- * [collapsedDismissEnabledProvider] reports true — the "swipe to change song" mode, where the
+ * When [collapsedDismissEnabledProvider] reports true — the "swipe to change song" mode, where the
  * horizontal swipe is taken over by track skipping — a downward drag on the *collapsed* mini
  * player is rerouted to a dismiss instead of rubber-banding against the collapsed stop.
  */
 internal class SheetVerticalDragGestureHandler(
     private val scope: CoroutineScope,
-    private val velocityTracker: VelocityTracker,
     private val densityProvider: () -> Density,
     private val sheetMotionController: SheetMotionController,
-    private val playerContentExpansionFraction: Animatable<Float, AnimationVector1D>,
-    private val currentSheetTranslationY: Animatable<Float, AnimationVector1D>,
-    private val expandedYProvider: () -> Float,
-    private val collapsedYProvider: () -> Float,
     private val miniHeightPxProvider: () -> Float,
     private val currentSheetStateProvider: () -> PlayerSheetState,
-    private val visualOvershootScaleY: Animatable<Float, AnimationVector1D>,
     private val onDraggingChange: (Boolean) -> Unit,
     private val onDraggingPlayerAreaChange: (Boolean) -> Unit,
-    private val onAnimateSheet: suspend (
-        targetExpanded: Boolean,
-        animationSpec: AnimationSpec<Float>?,
-        initialVelocity: Float
-    ) -> Unit,
     private val onExpandSheetState: () -> Unit,
     private val onCollapseSheetState: () -> Unit,
     private val dismissOffsetY: Animatable<Float, AnimationVector1D>,
@@ -61,9 +49,15 @@ internal class SheetVerticalDragGestureHandler(
     private val onCollapsedDismissStarted: () -> Unit,
     private val onCollapsedDismissCommitted: () -> Unit
 ) {
-    private var initialFractionOnDragStart = 0f
+    private val velocityTracker = VelocityTracker()
+
+    /** False while no finger is down, and for a drag that began on a card already on its way out. */
+    private var isDragging = false
     private var initialYOnDragStart = 0f
     private var accumulatedDragYSinceStart = 0f
+
+    /** Where the finger wants the card. Kept here because a snap can be replaced before it ran. */
+    private var dragY = 0f
     private var dragSnapJob: Job? = null
 
     /** Resolved once per gesture: whether a downward drag may turn into a dismiss. */
@@ -73,7 +67,12 @@ internal class SheetVerticalDragGestureHandler(
     private var collapsedDismissActive = false
     private var dismissJob: Job? = null
 
+    /** A committed dismiss owns the card until the queue is gone. */
+    private var dismissInFlight = false
+
     fun onDragStart() {
+        if (dismissInFlight) return
+        isDragging = true
         dragSnapJob?.cancel()
         dragSnapJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             sheetMotionController.stop()
@@ -81,12 +80,12 @@ internal class SheetVerticalDragGestureHandler(
         onDraggingChange(true)
         onDraggingPlayerAreaChange(true)
         velocityTracker.resetTracking()
-        initialFractionOnDragStart = playerContentExpansionFraction.value
-        initialYOnDragStart = currentSheetTranslationY.value
+        initialYOnDragStart = sheetMotionController.translationY
+        dragY = initialYOnDragStart
         accumulatedDragYSinceStart = 0f
         collapsedDismissCandidate = collapsedDismissEnabledProvider() &&
             currentSheetStateProvider() == PlayerSheetState.COLLAPSED &&
-            playerContentExpansionFraction.value < 0.01f
+            sheetMotionController.fraction < 0.01f
         collapsedDismissActive = false
         if (collapsedDismissCandidate) {
             dismissJob?.cancel()
@@ -100,6 +99,7 @@ internal class SheetVerticalDragGestureHandler(
         uptimeMillis: Long,
         dragAmount: Float
     ) {
+        if (!isDragging) return
         accumulatedDragYSinceStart += dragAmount
         // The card follows the finger, so the pointer's position on it barely changes. The
         // accumulated drag is what the finger really did.
@@ -107,24 +107,17 @@ internal class SheetVerticalDragGestureHandler(
 
         if (collapsedDismissCandidate) {
             onCollapsedCandidateDrag()
-            return
+        } else {
+            moveCardTo(dragY + dragAmount)
         }
+    }
 
-        val dragFrame = computeSheetVerticalDragFrame(
-            currentTranslationY = currentSheetTranslationY.value,
-            dragAmount = dragAmount,
-            expandedY = expandedYProvider(),
-            collapsedY = collapsedYProvider(),
-            miniHeightPx = miniHeightPxProvider(),
-            initialFractionOnDragStart = initialFractionOnDragStart,
-            initialYOnDragStart = initialYOnDragStart
-        )
+    private fun moveCardTo(y: Float) {
+        val overdrag = miniHeightPxProvider() * OVERDRAG_FRACTION
+        dragY = y.coerceIn(-overdrag, sheetMotionController.collapsedY + overdrag)
         dragSnapJob?.cancel()
         dragSnapJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            sheetMotionController.snapTo(
-                translationYValue = dragFrame.translationY,
-                expansionFractionValue = dragFrame.expansionFraction
-            )
+            sheetMotionController.snapToY(dragY)
         }
     }
 
@@ -142,13 +135,7 @@ internal class SheetVerticalDragGestureHandler(
         if (accumulated > 0f) {
             if (!collapsedDismissActive) {
                 collapsedDismissActive = true
-                dragSnapJob?.cancel()
-                dragSnapJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    sheetMotionController.snapTo(
-                        translationYValue = collapsedYProvider(),
-                        expansionFractionValue = 0f
-                    )
-                }
+                moveCardTo(sheetMotionController.collapsedY)
             }
             val travel = collapsedDismissTravelPxProvider()
             dismissJob?.cancel()
@@ -163,22 +150,7 @@ internal class SheetVerticalDragGestureHandler(
                     dismissOffsetY.snapTo(0f)
                 }
             }
-            val dragFrame = computeSheetVerticalDragFrame(
-                currentTranslationY = initialYOnDragStart,
-                dragAmount = accumulated,
-                expandedY = expandedYProvider(),
-                collapsedY = collapsedYProvider(),
-                miniHeightPx = miniHeightPxProvider(),
-                initialFractionOnDragStart = initialFractionOnDragStart,
-                initialYOnDragStart = initialYOnDragStart
-            )
-            dragSnapJob?.cancel()
-            dragSnapJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                sheetMotionController.snapTo(
-                    translationYValue = dragFrame.translationY,
-                    expansionFractionValue = dragFrame.expansionFraction
-                )
-            }
+            moveCardTo(initialYOnDragStart + accumulated)
         }
     }
 
@@ -187,6 +159,8 @@ internal class SheetVerticalDragGestureHandler(
     fun onDragCancel() = settleDrag(cancelled = true)
 
     private fun settleDrag(cancelled: Boolean) {
+        if (!isDragging) return
+        isDragging = false
         val accumulatedDragY = accumulatedDragYSinceStart
         accumulatedDragYSinceStart = 0f
         val dismissWasActive = collapsedDismissActive
@@ -198,58 +172,38 @@ internal class SheetVerticalDragGestureHandler(
         onDraggingChange(false)
         onDraggingPlayerAreaChange(false)
 
-        val verticalVelocity = velocityTracker.calculateVelocity().y
+        // A pointer stream that was taken away, by an edge swipe for example, is not intent.
+        val verticalVelocity = if (cancelled) 0f else velocityTracker.calculateVelocity().y
 
         if (dismissWasActive) {
             finishCollapsedDismiss(accumulatedDragY, verticalVelocity, cancelled)
             return
         }
 
-        val currentFraction = playerContentExpansionFraction.value
-        val minDragThresholdPx = with(densityProvider()) { 5.dp.toPx() }
-        val velocityThreshold = 150f
-
-        val targetState = resolveVerticalSheetTargetState(
-            currentSheetContentState = currentSheetStateProvider(),
-            accumulatedDragY = accumulatedDragY,
-            minDragThresholdPx = minDragThresholdPx,
-            verticalVelocity = verticalVelocity,
-            velocityThreshold = velocityThreshold,
-            currentFraction = currentFraction
-        )
-
-        scope.launch {
-            if (targetState == PlayerSheetState.EXPANDED) {
-                launch {
-                    onAnimateSheet(true, null, 0f)
-                }
-                onExpandSheetState()
-            } else {
-                val dynamicDamping = collapseSpringDampingForFraction(currentFraction)
-                launch {
-                    val initialSquash = collapseInitialSquashForFraction(currentFraction)
-                    visualOvershootScaleY.snapTo(initialSquash)
-                    visualOvershootScaleY.animateTo(
-                        targetValue = 1f,
-                        animationSpec = spring(
-                            dampingRatio = Spring.DampingRatioMediumBouncy,
-                            stiffness = Spring.StiffnessVeryLow
-                        )
-                    )
-                }
-                launch {
-                    onAnimateSheet(
-                        false,
-                        spring(
-                            dampingRatio = dynamicDamping,
-                            stiffness = Spring.StiffnessLow
-                        ),
-                        verticalVelocity
-                    )
-                }
-                onCollapseSheetState()
-            }
+        val currentSheetState = currentSheetStateProvider()
+        val targetState = if (cancelled) {
+            currentSheetState
+        } else {
+            resolveVerticalSheetTargetState(
+                currentSheetState = currentSheetState,
+                dragY = accumulatedDragY,
+                velocityY = verticalVelocity,
+                flingVelocity = SHEET_FLING_VELOCITY_DP * densityProvider().density,
+                expansionFraction = sheetMotionController.fraction
+            )
         }
+        val expanded = targetState == PlayerSheetState.EXPANDED
+
+        // Under way before the state changes: the sheet's own reaction to the new state then joins
+        // this animation, and the card keeps the finger's speed.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            sheetMotionController.animateTo(
+                expanded = expanded,
+                animationSpec = SheetReleaseSpec,
+                velocityY = verticalVelocity
+            )
+        }
+        if (expanded) onExpandSheetState() else onCollapseSheetState()
     }
 
     /**
@@ -271,19 +225,8 @@ internal class SheetVerticalDragGestureHandler(
                     accumulatedDragY > minFlingDistancePx))
 
         dismissJob?.cancel()
-        dismissJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            if (shouldDismiss) {
-                onCollapsedDismissStarted()
-                dismissOffsetY.animateTo(
-                    targetValue = travel,
-                    animationSpec = tween(
-                        durationMillis = 200,
-                        easing = FastOutSlowInEasing
-                    )
-                )
-                onCollapsedDismissCommitted()
-                dismissOffsetY.snapTo(0f)
-            } else {
+        if (!shouldDismiss) {
+            dismissJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
                 dismissOffsetY.animateTo(
                     targetValue = 0f,
                     animationSpec = spring(
@@ -291,6 +234,23 @@ internal class SheetVerticalDragGestureHandler(
                         stiffness = Spring.StiffnessMedium
                     )
                 )
+            }
+            return
+        }
+
+        dismissInFlight = true
+        onCollapsedDismissStarted()
+        dismissJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                dismissOffsetY.animateTo(
+                    targetValue = travel,
+                    animationSpec = SwipeExitSpec,
+                    initialVelocity = verticalVelocity.coerceAtLeast(0f)
+                )
+                onCollapsedDismissCommitted()
+                dismissOffsetY.snapTo(0f)
+            } finally {
+                dismissInFlight = false
             }
         }
     }

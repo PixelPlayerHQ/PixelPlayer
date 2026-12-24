@@ -63,11 +63,18 @@ internal class MiniPlayerSkipGestureHandler(
     private val onSkipToPrevious: () -> Unit
 ) {
     private val velocityTracker = VelocityTracker()
+    private var isDragging = false
+
+    /** Where the card was when the drag took it over, which can be on its way in. */
+    private var dragStartOffsetX = 0f
     private var accumulatedDragX = 0f
     private var pastCommitThreshold = false
     private var animationJob: Job? = null
 
-    /** A committed swap owns the card until it settles; drags in that window are ignored. */
+    /**
+     * The outgoing card owns the gesture until the track has changed. A drag may take over the
+     * incoming one, also a drag that began too early and is still going on by then.
+     */
     private var swapInFlight = false
 
     private val dragTravelPx: Float
@@ -77,18 +84,29 @@ internal class MiniPlayerSkipGestureHandler(
         get() = cardWidthPxProvider() * SKIP_COMMIT_DISTANCE_FRACTION
 
     fun onDragStart() {
-        if (swapInFlight) return
+        isDragging = false
+        if (!swapInFlight) beginDrag()
+    }
+
+    private fun beginDrag() {
+        isDragging = true
         accumulatedDragX = 0f
         pastCommitThreshold = false
         velocityTracker.resetTracking()
+        dragStartOffsetX = translationXAnimatable.value
         animationJob?.cancel()
         animationJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             translationXAnimatable.stop()
+        }
+        if (contentAlphaAnimatable.value != 1f) {
+            // The incoming card's fade ended with its slide. Finish it on its own.
+            scope.launch(start = CoroutineStart.UNDISPATCHED) { fadeIn() }
         }
     }
 
     fun onHorizontalDrag(uptimeMillis: Long, dragAmount: Float) {
         if (swapInFlight) return
+        if (!isDragging) beginDrag()
         accumulatedDragX += dragAmount
 
         // The card is translated by an ancestor graphicsLayer, so `change.position` follows the
@@ -99,7 +117,7 @@ internal class MiniPlayerSkipGestureHandler(
         // Asymptotic resistance: 1:1 for the first few dp, progressively heavier after that, so
         // the card can never be dragged past the distance the swap animation starts from.
         val travel = dragTravelPx
-        val visualOffset = travel * tanh(accumulatedDragX / travel)
+        val visualOffset = dragStartOffsetX + travel * tanh(accumulatedDragX / travel)
         animationJob?.cancel()
         animationJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             translationXAnimatable.snapTo(visualOffset)
@@ -115,7 +133,8 @@ internal class MiniPlayerSkipGestureHandler(
     }
 
     fun onDragEnd() {
-        if (swapInFlight) return
+        if (!isDragging) return
+        isDragging = false
         val dragX = accumulatedDragX
         accumulatedDragX = 0f
         pastCommitThreshold = false
@@ -151,7 +170,8 @@ internal class MiniPlayerSkipGestureHandler(
      * it settles the card back home without committing a track change.
      */
     fun onDragCancel() {
-        if (swapInFlight) return
+        if (!isDragging) return
+        isDragging = false
         accumulatedDragX = 0f
         pastCommitThreshold = false
         animationJob?.cancel()
@@ -198,34 +218,36 @@ internal class MiniPlayerSkipGestureHandler(
                 }
 
                 if (direction < 0f) onSkipToNext() else onSkipToPrevious()
-
-                translationXAnimatable.snapTo(
-                    -direction * screenWidthPx * SKIP_ENTER_DISTANCE_FRACTION
-                )
-                coroutineScope {
-                    launch {
-                        translationXAnimatable.animateTo(
-                            targetValue = 0f,
-                            animationSpec = spring(
-                                dampingRatio = 0.85f,
-                                stiffness = Spring.StiffnessMediumLow
-                            )
-                        )
-                    }
-                    launch {
-                        contentAlphaAnimatable.animateTo(
-                            targetValue = 1f,
-                            animationSpec = tween(
-                                durationMillis = SKIP_ENTER_FADE_DURATION_MS,
-                                easing = LinearOutSlowInEasing
-                            )
-                        )
-                    }
-                }
             } finally {
                 swapInFlight = false
             }
+
+            translationXAnimatable.snapTo(
+                -direction * cardWidthPxProvider() * SKIP_ENTER_DISTANCE_FRACTION
+            )
+            coroutineScope {
+                launch {
+                    translationXAnimatable.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.85f,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                }
+                launch { fadeIn() }
+            }
         }
+    }
+
+    private suspend fun fadeIn() {
+        contentAlphaAnimatable.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(
+                durationMillis = SKIP_ENTER_FADE_DURATION_MS,
+                easing = LinearOutSlowInEasing
+            )
+        )
     }
 }
 

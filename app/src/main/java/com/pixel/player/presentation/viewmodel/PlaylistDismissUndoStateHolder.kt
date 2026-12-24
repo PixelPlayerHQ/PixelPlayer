@@ -3,11 +3,9 @@ package com.pixel.player.presentation.viewmodel
 import android.content.Context
 import androidx.compose.runtime.Immutable
 import com.pixel.player.R
-import com.pixel.player.data.model.Song
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.android.scopes.ViewModelScoped
 import javax.inject.Inject
-import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -16,26 +14,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-/**
- * What the player held when it was dismissed, so that Undo can bring it back unchanged.
- * [playlistIds] and [originalPlaylistIds] are the playlist of each entry of [queue] and of
- * [originalQueue], the order shuffle off goes back to.
- */
+/** The playback that was dismissed at the song [songId]; [restore] brings it back unchanged. */
 @Immutable
-data class DismissedPlayback(
-    val queue: ImmutableList<Song>,
-    val index: Int,
-    val positionMs: Long,
-    val playWhenReady: Boolean,
-    val queueName: String,
-    val source: PlaybackQueueSource?,
-    val playlistIds: List<String?>,
-    val isShuffleEnabled: Boolean,
-    val originalQueue: List<Song>,
-    val originalPlaylistIds: List<String?>?
-) {
-    val song: Song get() = queue[index]
-}
+class DismissedPlayback(val songId: String, val restore: () -> Unit)
 
 @ViewModelScoped
 class PlaylistDismissUndoStateHolder @Inject constructor(
@@ -52,22 +33,18 @@ class PlaylistDismissUndoStateHolder @Inject constructor(
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
         clearPlayback: () -> Unit,
         clearStablePlaybackState: () -> Unit,
-        setCurrentPosition: (Long) -> Unit,
-        setSheetVisible: (Boolean) -> Unit
+        setCurrentPosition: (Long) -> Unit
     ) {
         clearPlayback()
         clearStablePlaybackState()
         updateUiState {
             it.copy(
                 currentPlaybackQueue = persistentListOf(),
-                currentQueueSourceName = "",
-                currentQueueSource = null,
                 dismissedPlayback = dismissed,
                 showDismissUndoBar = dismissed != null
             )
         }
         setCurrentPosition(0L)
-        setSheetVisible(false)
 
         dismissUndoTimerJob?.cancel()
         dismissUndoTimerJob = scope.launch {
@@ -99,7 +76,7 @@ class PlaylistDismissUndoStateHolder @Inject constructor(
                     val uiState = getUiState()
                     if (uiState.showDismissUndoBar &&
                         newSongId != null &&
-                        newSongId != uiState.dismissedPlayback?.song?.id
+                        newSongId != uiState.dismissedPlayback?.songId
                     ) {
                         onHideDismissUndoBar()
                     }
@@ -111,8 +88,6 @@ class PlaylistDismissUndoStateHolder @Inject constructor(
         scope: CoroutineScope,
         getUiState: () -> PlayerUiState,
         updateUiState: (((PlayerUiState) -> PlayerUiState) -> Unit),
-        restorePlayback: (DismissedPlayback) -> Unit,
-        setSheetVisible: (Boolean) -> Unit,
         setSheetCollapsed: () -> Unit,
         emitToast: suspend (String) -> Unit
     ) {
@@ -120,8 +95,7 @@ class PlaylistDismissUndoStateHolder @Inject constructor(
         hideDismissUndoBar(updateUiState)
         if (dismissed == null) return
 
-        restorePlayback(dismissed)
-        setSheetVisible(true)
+        dismissed.restore()
         setSheetCollapsed()
         scope.launch { emitToast(context.getString(R.string.playlist_restored_toast)) }
     }

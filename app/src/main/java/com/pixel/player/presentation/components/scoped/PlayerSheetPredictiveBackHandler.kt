@@ -1,79 +1,72 @@
 package com.pixel.player.presentation.components.scoped
 
+import android.annotation.SuppressLint
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.PredictiveBackHandler
-import androidx.annotation.OptIn
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.util.lerp
-import androidx.media3.common.util.UnstableApi
-import com.pixel.player.presentation.viewmodel.PlayerSheetState
-import com.pixel.player.presentation.viewmodel.PlayerViewModel
-import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlin.coroutines.cancellation.CancellationException
 
-@OptIn(UnstableApi::class)
+/**
+ * Lets back close the full player. From Android 14 on the card follows the gesture.
+ *
+ * Back goes to the handler registered last. This one is composed only while [enabled] and again for
+ * every [registrationKey], the screen behind the player, so it comes before that screen's own
+ * handlers. For the same reason it would come before those of a panel inside the player, so the
+ * caller has to turn it off while one is open.
+ *
+ * @param scope the sheet's scope. The card settles in it because this handler, and any scope of its
+ * own, is gone as soon as the player closes.
+ */
+@SuppressLint("NoCollectCallFound") // followBackGesture collects the events.
 @Composable
 internal fun PlayerSheetPredictiveBackHandler(
     enabled: Boolean,
-    playerViewModel: PlayerViewModel,
-    sheetCollapsedTargetY: Float,
-    sheetExpandedTargetY: Float,
+    registrationKey: Any?,
+    scope: CoroutineScope,
     sheetMotionController: SheetMotionController,
-    animationDurationMs: Int,
-    onSwipeEdgeChanged: (Int?) -> Unit,
-    registrationKey: Any?
+    isExpanded: () -> Boolean,
+    onCollapse: () -> Unit
 ) {
-    val scope = rememberCoroutineScope()
+    if (!enabled) return
     key(registrationKey) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            PredictiveBackHandler(enabled = enabled) { progressFlow ->
-                try {
-                    progressFlow.collect { backEvent ->
-                        onSwipeEdgeChanged(backEvent.swipeEdge)
-                        playerViewModel.updatePredictiveBackCollapseFraction(backEvent.progress)
-                    }
-                    scope.launch {
-                        val progressAtRelease = playerViewModel.predictiveBackCollapseFraction.value
-                        val currentVisualY = lerp(sheetExpandedTargetY, sheetCollapsedTargetY, progressAtRelease)
-                        val currentVisualExpansionFraction = (1f - progressAtRelease).coerceIn(0f, 1f)
-                        sheetMotionController.snapTo(
-                            translationYValue = currentVisualY,
-                            expansionFractionValue = currentVisualExpansionFraction
-                        )
-                        playerViewModel.updatePredictiveBackCollapseFraction(1f)
-                        playerViewModel.collapsePlayerSheet()
-                        playerViewModel.updatePredictiveBackCollapseFraction(0f)
-                        onSwipeEdgeChanged(null)
-                    }
-                } catch (_: CancellationException) {
-                    scope.launch {
-                        Animatable(playerViewModel.predictiveBackCollapseFraction.value).animateTo(
-                            targetValue = 0f,
-                            animationSpec = tween(animationDurationMs)
-                        ) {
-                            playerViewModel.updatePredictiveBackCollapseFraction(this.value)
-                        }
-
-                        if (playerViewModel.sheetState.value == PlayerSheetState.EXPANDED) {
-                            playerViewModel.expandPlayerSheet()
-                        } else {
-                            playerViewModel.collapsePlayerSheet()
-                        }
-
-                        onSwipeEdgeChanged(null)
-                    }
-                }
+            PredictiveBackHandler { events ->
+                followBackGesture(
+                    progress = events.map { it.progress },
+                    sheetMotionController = sheetMotionController,
+                    settleScope = scope,
+                    isExpanded = isExpanded,
+                    onCommit = onCollapse
+                )
             }
         } else {
-            BackHandler(enabled = enabled) {
-                playerViewModel.collapsePlayerSheet()
-            }
+            BackHandler(onBack = onCollapse)
         }
+    }
+}
+
+/**
+ * Moves the card with a back gesture, from wherever it is when the gesture starts, and settles it
+ * where [isExpanded] says once the gesture is over. Only a finished gesture calls [onCommit].
+ */
+internal suspend fun followBackGesture(
+    progress: Flow<Float>,
+    sheetMotionController: SheetMotionController,
+    settleScope: CoroutineScope,
+    isExpanded: () -> Boolean,
+    onCommit: () -> Unit
+) {
+    try {
+        sheetMotionController.stop()
+        val startFraction = sheetMotionController.fraction
+        progress.collect { sheetMotionController.snapToFraction(startFraction * (1f - it)) }
+        onCommit()
+    } finally {
+        settleScope.launch { sheetMotionController.animateTo(isExpanded()) }
     }
 }

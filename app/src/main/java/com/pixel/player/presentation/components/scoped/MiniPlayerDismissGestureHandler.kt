@@ -2,10 +2,8 @@ package com.pixel.player.presentation.components.scoped
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -69,17 +67,15 @@ internal fun resolveMiniPlayerGestureOutcome(
         }
     }
 
+    // A slow drag that stops between the skip and dismiss distances means neither. A fling is a
+    // skip however far it went, as long as it still moves the way the card was swiped.
     val safeDensity = density.coerceAtLeast(0.1f)
-    if (absoluteDistance > MINI_PLAYER_SKIP_MAX_DISTANCE_DP * safeDensity) {
-        return MiniPlayerGestureOutcome.None
-    }
-    val crossedDistanceThreshold = absoluteDistance >= MINI_PLAYER_SKIP_DISTANCE_DP * safeDensity
-    val crossedFlingThreshold =
-        absoluteDistance >= MINI_PLAYER_FLING_MIN_DISTANCE_DP * safeDensity &&
-            abs(velocityX) >= MINI_PLAYER_FLING_VELOCITY_DP_PER_SECOND * safeDensity
-    if (!crossedDistanceThreshold && !crossedFlingThreshold) {
-        return MiniPlayerGestureOutcome.None
-    }
+    val isSlowSkip = absoluteDistance >= MINI_PLAYER_SKIP_DISTANCE_DP * safeDensity &&
+        absoluteDistance <= MINI_PLAYER_SKIP_MAX_DISTANCE_DP * safeDensity
+    val isFlung = absoluteDistance >= MINI_PLAYER_FLING_MIN_DISTANCE_DP * safeDensity &&
+        abs(velocityX) >= MINI_PLAYER_FLING_VELOCITY_DP_PER_SECOND * safeDensity &&
+        velocityX.sign == displacementX.sign
+    if (!isSlowSkip && !isFlung) return MiniPlayerGestureOutcome.None
 
     // Intentionally enumerate both directions so RTL behavior is explicit and testable.
     return when (layoutDirection) {
@@ -113,7 +109,11 @@ internal class MiniPlayerDismissGestureHandler(
     private var offsetJob: Job? = null
     private var hasPerformedGestureHaptic = false
 
+    /** A committed dismiss owns the card until the queue is gone; drags in that window do nothing. */
+    private var dismissInFlight = false
+
     fun onDragStart() {
+        if (dismissInFlight) return
         dragPhase = MiniDismissDragPhase.TENSION
         accumulatedDragX = 0f
         hasPerformedGestureHaptic = false
@@ -124,6 +124,7 @@ internal class MiniPlayerDismissGestureHandler(
     }
 
     fun onHorizontalDrag(dragAmount: Float) {
+        if (dragPhase == MiniDismissDragPhase.IDLE) return
         accumulatedDragX += dragAmount
 
         when (dragPhase) {
@@ -176,6 +177,7 @@ internal class MiniPlayerDismissGestureHandler(
     }
 
     fun onDragEnd(velocityX: Float) {
+        if (dragPhase == MiniDismissDragPhase.IDLE) return
         val completedDragX = accumulatedDragX
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = completedDragX,
@@ -192,21 +194,23 @@ internal class MiniPlayerDismissGestureHandler(
             MiniPlayerGestureOutcome.DismissLeft,
             MiniPlayerGestureOutcome.DismissRight -> {
                 performGestureHapticOnce()
+                dismissInFlight = true
                 onDismissStarted()
-                val targetDismissOffset = when (outcome) {
-                    MiniPlayerGestureOutcome.DismissLeft -> -screenWidthPx
-                    else -> screenWidthPx
-                }
+                val isLeft = outcome == MiniPlayerGestureOutcome.DismissLeft
+                val targetDismissOffset = if (isLeft) -screenWidthPx else screenWidthPx
+                val exitVelocity = if (isLeft) velocityX.coerceAtMost(0f) else velocityX.coerceAtLeast(0f)
                 offsetJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
-                    offsetAnimatable.animateTo(
-                        targetValue = targetDismissOffset,
-                        animationSpec = tween(
-                            durationMillis = 200,
-                            easing = FastOutSlowInEasing
+                    try {
+                        offsetAnimatable.animateTo(
+                            targetValue = targetDismissOffset,
+                            animationSpec = SwipeExitSpec,
+                            initialVelocity = exitVelocity
                         )
-                    )
-                    onDismissPlaylistAndShowUndo()
-                    offsetAnimatable.snapTo(0f)
+                        onDismissPlaylistAndShowUndo()
+                        offsetAnimatable.snapTo(0f)
+                    } finally {
+                        dismissInFlight = false
+                    }
                 }
             }
 
@@ -227,6 +231,7 @@ internal class MiniPlayerDismissGestureHandler(
     }
 
     fun onDragCancel() {
+        if (dragPhase == MiniDismissDragPhase.IDLE) return
         dragPhase = MiniDismissDragPhase.IDLE
         accumulatedDragX = 0f
         offsetJob?.cancel()

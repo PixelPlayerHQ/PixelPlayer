@@ -147,11 +147,17 @@ fun RadioScreen(
                     text = stringResource(R.string.radio_subtitle),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 28.dp),
+                    modifier = Modifier
+                        .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                        .padding(horizontal = 28.dp),
                 )
             }
             item(key = "search", contentType = "search") {
-                RadioSearchField(query = query, onQueryChange = viewModel::onQueryChange)
+                RadioSearchField(
+                    query = query,
+                    onQueryChange = viewModel::onQueryChange,
+                    modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                )
             }
 
             if (query.isNotBlank()) {
@@ -228,7 +234,9 @@ fun RadioScreen(
                     text = stringResource(R.string.radio_attribution),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp),
+                    modifier = Modifier
+                        .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
                 )
             }
         }
@@ -268,7 +276,7 @@ fun RadioScreen(
 }
 
 @Composable
-private fun RadioSearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun RadioSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     TextField(
         value = query,
         onValueChange = onQueryChange,
@@ -291,7 +299,7 @@ private fun RadioSearchField(query: String, onQueryChange: (String) -> Unit) {
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp),
     )
@@ -319,9 +327,9 @@ private fun SectionHeader(
 }
 
 @Composable
-private fun SectionMessage(text: String, onRetry: (() -> Unit)? = null) {
+private fun SectionMessage(text: String, modifier: Modifier = Modifier, onRetry: (() -> Unit)? = null) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 24.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.Start,
@@ -335,9 +343,9 @@ private fun SectionMessage(text: String, onRetry: (() -> Unit)? = null) {
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SectionLoading() {
+private fun SectionLoading(modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 16.dp),
         contentAlignment = Alignment.Center,
@@ -355,10 +363,14 @@ private fun LazyListScope.stationTilesSection(
 ) {
     if (stations.isEmpty()) return
     item(key = "$key:header", contentType = "header") {
-        SectionHeader(title = { Text(stringResource(titleRes)) })
+        SectionHeader(
+            title = { Text(stringResource(titleRes)) },
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+        )
     }
     item(key = "$key:row", contentType = "tiles") {
         LazyRow(
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -382,10 +394,14 @@ private fun LazyListScope.tagSection(
     val ready = tags as? RadioLoad.Ready ?: return
     if (ready.value.isEmpty()) return
     item(key = "tags:header", contentType = "header") {
-        SectionHeader(title = { Text(stringResource(R.string.radio_section_genres)) })
+        SectionHeader(
+            title = { Text(stringResource(R.string.radio_section_genres)) },
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+        )
     }
     item(key = "tags:row", contentType = "chips") {
         LazyRow(
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
             contentPadding = PaddingValues(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -413,18 +429,31 @@ private fun LazyListScope.stationListSection(
     headerAction: (@Composable () -> Unit)? = null,
 ) {
     item(key = "$key:header", contentType = "header") {
-        SectionHeader(title = title, action = headerAction)
+        SectionHeader(
+            title = title,
+            modifier = Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+            action = headerAction,
+        )
     }
     when (load) {
         RadioLoad.Idle -> Unit
-        RadioLoad.Loading -> item(key = "$key:loading", contentType = "loading") { SectionLoading() }
+        RadioLoad.Loading -> item(key = "$key:loading", contentType = "loading") {
+            SectionLoading(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+        }
         RadioLoad.Failed -> item(key = "$key:error", contentType = "message") {
-            SectionMessage(stringResource(R.string.radio_error_loading), onRetry)
+            SectionMessage(
+                stringResource(R.string.radio_error_loading),
+                Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                onRetry,
+            )
         }
         is RadioLoad.Ready -> {
             if (load.value.isEmpty()) {
                 item(key = "$key:empty", contentType = "message") {
-                    SectionMessage(stringResource(R.string.radio_no_stations))
+                    SectionMessage(
+                        stringResource(R.string.radio_no_stations),
+                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                    )
                 }
                 return
             }
@@ -447,7 +476,9 @@ private fun LazyListScope.stationListSection(
                     TextButton(
                         onClick = { onToggleExpanded(key) },
                         shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                            .padding(horizontal = 16.dp),
                     ) {
                         Text(stringResource(if (expanded) R.string.radio_show_less else R.string.radio_show_more))
                     }
@@ -466,16 +497,28 @@ private fun LazyListScope.searchSection(
 ) {
     when (results) {
         RadioLoad.Idle -> item(key = "search:hint", contentType = "message") {
-            SectionMessage(stringResource(R.string.radio_search_min_length))
+            SectionMessage(
+                stringResource(R.string.radio_search_min_length),
+                Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+            )
         }
-        RadioLoad.Loading -> item(key = "search:loading", contentType = "loading") { SectionLoading() }
+        RadioLoad.Loading -> item(key = "search:loading", contentType = "loading") {
+            SectionLoading(Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null))
+        }
         RadioLoad.Failed -> item(key = "search:error", contentType = "message") {
-            SectionMessage(stringResource(R.string.radio_error_loading), onRetry)
+            SectionMessage(
+                stringResource(R.string.radio_error_loading),
+                Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                onRetry,
+            )
         }
         is RadioLoad.Ready -> {
             if (results.value.isEmpty()) {
                 item(key = "search:empty", contentType = "message") {
-                    SectionMessage(stringResource(R.string.radio_no_results))
+                    SectionMessage(
+                        stringResource(R.string.radio_no_results),
+                        Modifier.animateItem(fadeInSpec = null, fadeOutSpec = null),
+                    )
                 }
             } else {
                 items(results.value, key = { "search:${it.uuid}" }, contentType = { "station" }) { station ->
@@ -486,7 +529,9 @@ private fun LazyListScope.searchSection(
                         onPlay = actions.play,
                         onShowDetails = actions.showDetails,
                         onToggleFavorite = actions.toggleFavorite,
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp)
+                            .animateItem(fadeInSpec = null, fadeOutSpec = null),
                     )
                 }
             }

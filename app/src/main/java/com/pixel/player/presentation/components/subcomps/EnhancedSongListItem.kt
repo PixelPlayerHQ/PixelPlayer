@@ -6,7 +6,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,16 +32,25 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp as lerpColor
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -60,7 +68,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp as lerpDp
 import coil.size.Size
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.AutoScrollingText
@@ -69,11 +76,12 @@ import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.SwipeToQueueBox
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 
 private val DefaultSongSurfaceShape = RoundedCornerShape(24.dp)
-private val HighlightedSongSurfaceShape = RoundedCornerShape(50.dp)
 private val DefaultSongAlbumShape = RoundedCornerShape(10.dp)
-private val HighlightedSongAlbumShape = RoundedCornerShape(50.dp)
+private val SelectionBorderWidth = 2.5.dp
 private val SongLoadingShimmerShape = RoundedCornerShape(4.dp)
 
 @Immutable
@@ -87,27 +95,49 @@ private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float {
 }
 
 /**
- * Morphs the corners of a segmented [base] shape into a fully rounded container as
- * [progress] goes from 0 to 1. Corner sizes are resolved per-measure, so percent-based
- * corners and any item height morph correctly.
+ * How far a row is into its two color changes. They run for every row they touch, so they are only
+ * read while drawing: a row that changes does not recompose with every frame of it.
+ */
+@Stable
+private class SongRowProgress(val highlight: State<Float>, val selection: State<Float>) {
+    fun blend(resting: Color, highlighted: Color, selected: Color): Color {
+        val highlightProgress = highlight.value
+        val selectionProgress = selection.value
+        val playing = if (highlightProgress <= IDLE) resting else lerpColor(resting, highlighted, highlightProgress)
+        return if (selectionProgress <= IDLE) playing else lerpColor(playing, selected, selectionProgress)
+    }
+
+    companion object {
+        const val IDLE = 0.001f
+    }
+}
+
+/**
+ * Morphs the corners of [base] into a fully rounded container as [progress] goes from 0 to 1, and
+ * back to its own corners afterwards. Corner sizes are resolved for the size that is drawn, so
+ * percent-based corners and any item height morph correctly. The clip and the backgrounds that use
+ * this follow [progress] by themselves, because it is read when they ask for the outline.
  */
 private class HighlightMorphShape(
-    private val base: CornerBasedShape,
-    private val progress: Float,
+    private val base: Shape,
+    private val progress: State<Float>,
 ) : Shape {
     override fun createOutline(
         size: androidx.compose.ui.geometry.Size,
         layoutDirection: LayoutDirection,
         density: Density
     ): Outline {
+        val fraction = progress.value
+        if (fraction <= SongRowProgress.IDLE) return base.createOutline(size, layoutDirection, density)
+        val corners = base as? CornerBasedShape ?: DefaultSongSurfaceShape
         val full = size.minDimension / 2f
         fun corner(cornerSize: CornerSize): CornerSize =
-            CornerSize(lerpFloat(cornerSize.toPx(size, density), full, progress))
-        return base.copy(
-            topStart = corner(base.topStart),
-            topEnd = corner(base.topEnd),
-            bottomEnd = corner(base.bottomEnd),
-            bottomStart = corner(base.bottomStart),
+            CornerSize(lerpFloat(cornerSize.toPx(size, density), full, fraction))
+        return corners.copy(
+            topStart = corner(corners.topStart),
+            topEnd = corner(corners.topEnd),
+            bottomEnd = corner(corners.bottomEnd),
+            bottomStart = corner(corners.bottomStart),
         ).createOutline(size, layoutDirection, density)
     }
 }
@@ -149,6 +179,10 @@ fun EnhancedSongListItem(
     onMoreOptionsClick: (Song) -> Unit,
     onClick: () -> Unit
 ) {
+    // The tap detector below outlives recompositions: without these a row that shows another
+    // song, or whose list changed, would keep calling the callbacks of its first touch.
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
     val albumArtTargetSizePx = with(LocalDensity.current) { albumArtSize.roundToPx() }
     val albumArtTargetSize = remember(albumArtTargetSizePx) { Size(albumArtTargetSizePx, albumArtTargetSizePx) }
     val isHighlighted = isCurrentSong && !isLoading
@@ -160,15 +194,15 @@ fun EnhancedSongListItem(
         label = "EnhancedSongListItemTransition"
     )
 
-    val highlightProgress by transition.animateFloat(
+    val highlightProgress = transition.animateFloat(
         transitionSpec = { tween(durationMillis = 400) },
         label = "highlightProgress"
     ) { state ->
         if (state.isHighlighted) 1f else 0f
     }
-    val selectionVisualProgress by transition.animateFloat(
+    val selectionProgress = transition.animateFloat(
         transitionSpec = { tween(durationMillis = 250) },
-        label = "selectionVisualProgress"
+        label = "selectionProgress"
     ) { state ->
         if (state.isSelected) 1f else 0f
     }
@@ -184,93 +218,29 @@ fun EnhancedSongListItem(
         if (state.isSelected) 1f else 0f
     }
 
-    val isIdleHighlight = highlightProgress <= 0.001f
-    val isFullHighlight = highlightProgress >= 0.999f
-    val showSelectionDecoration = selectionVisualProgress > 0.001f
-
-    val surfaceShape = remember(customShape, highlightProgress, isIdleHighlight, isFullHighlight, isHighlighted) {
-        when {
-            customShape == null -> when {
-                isIdleHighlight -> DefaultSongSurfaceShape
-                isFullHighlight -> HighlightedSongSurfaceShape
-                else -> RoundedCornerShape(lerpDp(24.dp, 50.dp, highlightProgress))
-            }
-            // Segmented list corners relax towards a fully rounded container while the
-            // song is highlighted, and return to the segment's own corners afterwards.
-            customShape is CornerBasedShape && isIdleHighlight -> customShape
-            customShape is CornerBasedShape && isFullHighlight -> CircleShape
-            customShape is CornerBasedShape -> HighlightMorphShape(customShape, highlightProgress)
-            isHighlighted -> if (isFullHighlight) HighlightedSongSurfaceShape else RoundedCornerShape(lerpDp(24.dp, 50.dp, highlightProgress))
-            else -> customShape
-        }
+    val progress = remember(highlightProgress, selectionProgress) {
+        SongRowProgress(highlightProgress, selectionProgress)
+    }
+    val showSelectionDecoration by remember(selectionProgress) {
+        derivedStateOf { selectionProgress.value > SongRowProgress.IDLE }
     }
 
-    val albumShape = remember(highlightProgress, isIdleHighlight, isFullHighlight) {
-        when {
-            isIdleHighlight -> DefaultSongAlbumShape
-            isFullHighlight -> HighlightedSongAlbumShape
-            else -> RoundedCornerShape(lerpDp(10.dp, 50.dp, highlightProgress))
-        }
+    val surfaceShape = remember(customShape, highlightProgress) {
+        HighlightMorphShape(customShape ?: DefaultSongSurfaceShape, highlightProgress)
     }
+    val albumShape = remember(highlightProgress) { HighlightMorphShape(DefaultSongAlbumShape, highlightProgress) }
 
     val colors = MaterialTheme.colorScheme
     val baseContainerColor = containerColorOverride ?: colors.surfaceContainerLow
-    val baseContentColor = colors.onSurface
-
-    val containerColor = if (isIdleHighlight && !showSelectionDecoration) {
-        baseContainerColor
-    } else {
-        val playbackContainerColor = if (isIdleHighlight) {
-            baseContainerColor
-        } else {
-            lerpColor(baseContainerColor, colors.primaryContainer, highlightProgress)
-        }
-        if (showSelectionDecoration) {
-            lerpColor(playbackContainerColor, colors.secondaryContainer, selectionVisualProgress)
-        } else {
-            playbackContainerColor
-        }
-    }
-
-    val contentColor = if (isIdleHighlight && !showSelectionDecoration) {
-        baseContentColor
-    } else {
-        val playbackContentColor = if (isIdleHighlight) {
-            baseContentColor
-        } else {
-            lerpColor(baseContentColor, colors.onPrimaryContainer, highlightProgress)
-        }
-        if (showSelectionDecoration) {
-            lerpColor(playbackContentColor, colors.onSecondaryContainer, selectionVisualProgress)
-        } else {
-            playbackContentColor
-        }
-    }
-
-    val mvContainerColor = if (isIdleHighlight) colors.onSurface else lerpColor(colors.onSurface, colors.primaryContainer, highlightProgress)
-    val mvContentColor = if (isIdleHighlight) colors.surfaceContainerHigh else lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress)
-    val selectionBorderWidth = if (showSelectionDecoration) lerpDp(0.dp, 2.5.dp, selectionVisualProgress) else 0.dp
-    val selectionBorderColor = if (showSelectionDecoration) {
-        lerpColor(colors.primary.copy(alpha = 0f), colors.primary, selectionVisualProgress)
-    } else {
-        Color.Transparent
-    }
-    val selectionOverlayColor = if (showSelectionDecoration) {
-        lerpColor(Color.Transparent, colors.primary.copy(alpha = 0.7f), selectionVisualProgress)
-    } else {
-        Color.Transparent
-    }
-    val selectionOverlayContentColor = if (showSelectionDecoration) {
-        lerpColor(Color.Transparent, colors.onPrimary, selectionVisualProgress)
-    } else {
-        Color.Transparent
+    val contentColor = remember(progress, colors) {
+        ColorProducer { progress.blend(colors.onSurface, colors.onPrimaryContainer, colors.onSecondaryContainer) }
     }
 
     if (isLoading) {
         Surface(
             modifier = modifier.fillMaxWidth(),
             shape = surfaceShape,
-            color = containerColorOverride ?: colors.surfaceContainerLow,
+            color = baseContainerColor,
         ) {
             Row(
                 modifier = Modifier
@@ -341,17 +311,6 @@ fun EnhancedSongListItem(
                         Modifier
                     }
                 )
-                .then(
-                    if (showSelectionDecoration) {
-                        Modifier.border(
-                            width = selectionBorderWidth,
-                            color = selectionBorderColor,
-                            shape = surfaceShape
-                        )
-                    } else {
-                        Modifier
-                    }
-                )
                 .semantics(mergeDescendants = true) {
                     role = Role.Button
                     if (isSelectionMode) selected = isSelected
@@ -369,24 +328,42 @@ fun EnhancedSongListItem(
                     detectTapGestures(
                         onTap = {
                             if (isSelectionMode) {
-                                onLongPress()
+                                currentOnLongPress()
                             } else {
-                                onClick()
+                                currentOnClick()
                             }
                         },
                         onLongPress = {
-                            onLongPress()
+                            currentOnLongPress()
                         }
                     )
                 },
             shape = surfaceShape,
-            color = containerColor,
-            // The animated container is rarely an exact theme colour, so the default
-            // contentColorFor() would fall back to the parent's LocalContentColor.
-            contentColor = contentColor,
+            // Painted by the row below, where the color can change without recomposing.
+            color = Color.Transparent,
+            contentColor = colors.onSurface,
         ) {
             Row(
                 modifier = Modifier
+                    .drawBehind {
+                        drawRect(progress.blend(baseContainerColor, colors.primaryContainer, colors.secondaryContainer))
+                    }
+                    .then(
+                        if (showSelectionDecoration) {
+                            Modifier.drawWithContent {
+                                drawContent()
+                                val selection = selectionProgress.value
+                                // The surface clips the outer half of the stroke.
+                                drawOutline(
+                                    outline = surfaceShape.createOutline(size, layoutDirection, this),
+                                    color = colors.primary.copy(alpha = selection),
+                                    style = Stroke(width = SelectionBorderWidth.toPx() * selection * 2f)
+                                )
+                            }
+                        } else {
+                            Modifier
+                        }
+                    )
                     .fillMaxWidth()
                     .padding(horizontal = 13.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -412,7 +389,7 @@ fun EnhancedSongListItem(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .graphicsLayer { alpha = highlightProgress }
+                                    .graphicsLayer { alpha = highlightProgress.value }
                                     .background(colors.primary.copy(alpha = 0.78f), albumShape)
                                     .semantics { contentDescription = nowPlayingDescription },
                                 contentAlignment = Alignment.Center
@@ -429,10 +406,8 @@ fun EnhancedSongListItem(
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .background(
-                                        color = selectionOverlayColor,
-                                        shape = albumShape
-                                    ),
+                                    .graphicsLayer { alpha = selectionProgress.value }
+                                    .background(colors.primary.copy(alpha = 0.7f), albumShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 if (selectionIndex != null && selectionIndex >= 0) {
@@ -440,13 +415,13 @@ fun EnhancedSongListItem(
                                         text = selectionIndex.toString(),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
-                                        color = selectionOverlayContentColor
+                                        color = colors.onPrimary
                                     )
                                 } else {
                                     Icon(
                                         imageVector = Icons.Rounded.CheckCircle,
                                         contentDescription = stringResource(R.string.presentation_batch_g_list_cd_selected),
-                                        tint = selectionOverlayContentColor,
+                                        tint = colors.onPrimary,
                                         modifier = Modifier.size(28.dp)
                                     )
                                 }
@@ -464,15 +439,16 @@ fun EnhancedSongListItem(
                 ) {
                     if (isHighlighted && !isSelectionMode) {
                         AutoScrollingText(
-                            text = song.title,
+                            text = titleLabel(song.title),
                             style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                            gradientEdgeColor = containerColor,
+                            color = contentColor,
+                            gradientEdgeColor = baseContainerColor,
                             canScroll = isPlaying
                         )
 
                     } else {
                         Text(
-                            text = song.title,
+                            text = titleLabel(song.title),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -482,9 +458,9 @@ fun EnhancedSongListItem(
                     }
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = song.displayArtist,
+                        text = artistLabel(song.displayArtist),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = contentColor.copy(alpha = 0.7f),
+                        color = { contentColor().copy(alpha = 0.7f) },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -497,7 +473,7 @@ fun EnhancedSongListItem(
                 if (showPlayingIndicator) {
                     NowPlayingBars(
                         isPlaying = isPlaying,
-                        color = contentColor,
+                        color = colors.onPrimaryContainer,
                         modifier = Modifier
                             .padding(start = 8.dp)
                             .size(width = 18.dp, height = 16.dp)
@@ -512,16 +488,21 @@ fun EnhancedSongListItem(
                     FilledIconButton(
                         onClick = { onMoreOptionsClick(song) },
                         colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = mvContentColor,
-                            contentColor = mvContainerColor
+                            containerColor = Color.Transparent,
+                            contentColor = colors.onSurface
                         ),
                         modifier = Modifier
                             .size(36.dp)
-                            .padding(end = 4.dp)
+                            .drawBehind {
+                                drawCircle(
+                                    lerpColor(colors.surfaceContainerHigh, colors.onPrimaryContainer, highlightProgress.value)
+                                )
+                            }
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.MoreVert,
-                            contentDescription = stringResource(R.string.presentation_batch_g_list_cd_more_for_title, song.title),
+                            painter = rememberVectorPainter(Icons.Rounded.MoreVert),
+                            tint = { lerpColor(colors.onSurface, colors.primaryContainer, highlightProgress.value) },
+                            contentDescription = stringResource(R.string.presentation_batch_g_list_cd_more_for_title, titleLabel(song.title)),
                             modifier = Modifier.size(24.dp)
                         )
                     }

@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Put each singer on their own side when the lyrics mark voices (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Background vocals</string>
     <string name="lyrics_background_vocals_subtitle">Show backing vocals in smaller text under the main line</string>
+    <string name="lyrics_cd_open_full_screen">Open lyrics in full screen</string>
 </resources>

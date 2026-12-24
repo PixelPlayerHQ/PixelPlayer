@@ -106,12 +106,12 @@ object SettingsRegistry {
                 itemKey = "item_listening_stats",
                 titleRes = R.string.presentation_batch_g_stats_title,
                 category = SettingsCategory.LIBRARY,
-                subscreenRoute = Screen.Stats.route,
+                subscreenRoute = Screen.Stats.createRoute(),
                 type = SettingType.ACTION,
                 keywordsStatic = listOf(
                     "stats", "statistics", "listening", "history", "habits", "top songs", "most played", "heavy rotation"
                 ),
-                onAction = { it.navigateSafely(Screen.Stats.route) }
+                onAction = { it.navigateSafely(Screen.Stats.createRoute()) }
             ),
             // An action for the same reason: the recap hub declares no highlightKey argument.
             SettingSpec(

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -115,6 +116,8 @@ internal const val JumpBackInMaxItems = 10
 /** Fewer than this and a carousel has nothing to browse. */
 internal const val JumpBackInMinItems = 2
 
+private val LabelScrimFade = 48.dp
+
 /**
  * Home "Jump back in": a Material 3 multi-browse carousel of recently played albums and the
  * last played playlist. Items grow as they scroll toward the start; the label fades with the
@@ -140,10 +143,13 @@ fun JumpBackInSection(
             fontWeight = FontWeight.SemiBold
         )
         val carouselState = rememberCarouselState { items.size }
-        val scrimBrush = remember {
+        // Fades in above the label and stays level behind it, so white text is readable on a white
+        // cover whatever the number of lines and the font size.
+        val scrimFadePx = with(LocalDensity.current) { LabelScrimFade.toPx() }
+        val scrimBrush = remember(scrimFadePx) {
             Brush.verticalGradient(
-                0.45f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.72f)
+                colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.65f)),
+                endY = scrimFadePx
             )
         }
         HorizontalMultiBrowseCarousel(
@@ -179,7 +185,6 @@ fun JumpBackInSection(
                             val span = info.maxSize - info.minSize
                             alpha = if (span <= 0f) 1f else ((info.size - info.minSize) / span).coerceIn(0f, 1f)
                         }
-                        .background(scrimBrush)
                 ) {
                     val isPlaylist = item is JumpBackInItem.PlaylistEntry
                     Box(
@@ -200,7 +205,9 @@ fun JumpBackInSection(
                     Column(
                         modifier = Modifier
                             .align(Alignment.BottomStart)
-                            .padding(14.dp)
+                            .fillMaxWidth()
+                            .background(scrimBrush)
+                            .padding(start = 14.dp, top = LabelScrimFade, end = 14.dp, bottom = 14.dp)
                     ) {
                         Text(
                             text = item.title,

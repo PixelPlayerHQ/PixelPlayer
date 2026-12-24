@@ -31,6 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Alignment
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
@@ -43,6 +44,13 @@ import com.pixel.player.utils.LocalArtworkUri
 val SmartImageCompactListTargetSize = Size(96, 96)
 val SmartImageListTargetSize = Size(128, 128)
 private val DefaultSmartImageSize = Size(300, 300)
+
+/** Decode size for square artwork drawn at [drawnSize], so it is sharp on every screen density. */
+@Composable
+internal fun rememberArtworkTargetSize(drawnSize: Dp, maxPx: Int = 512): Size {
+    val sizePx = with(LocalDensity.current) { drawnSize.roundToPx() }.coerceIn(1, maxPx)
+    return remember(sizePx) { Size(sizePx, sizePx) }
+}
 
 @Composable
 fun SmartImage(

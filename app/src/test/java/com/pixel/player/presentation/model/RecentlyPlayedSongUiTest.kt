@@ -1,71 +1,82 @@
 package com.pixel.player.presentation.model
 
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.stats.PlaybackStatsRepository.PlaybackHistoryEntry
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RecentlyPlayedSongUiTest {
 
+    private val firstPlay = PlaybackHistoryEntry(songId = "a", timestamp = 10L)
+    private val laterPlay = PlaybackHistoryEntry(songId = "b", timestamp = 20L)
+    private val historyLoads = MutableStateFlow(0)
+
     @Test
-    fun `withoutSong removes only the matching song and keeps the order`() {
-        val recent = listOf(item("a", 30L), item("b", 20L), item("c", 10L))
+    fun `plays made during a visit do not change the held history`() = runTest {
+        val history = MutableStateFlow(listOf(firstPlay))
+        val shown = mutableListOf<List<PlaybackHistoryEntry>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            history.heldWhileCollected(historyLoads).toList(shown)
+        }
 
-        val result = recent.withoutSong("b")
+        history.value = listOf(laterPlay, firstPlay)
 
-        assertEquals(listOf("a", "c"), result.map { it.song.id })
-        assertEquals(listOf(30L, 10L), result.map { it.lastPlayedTimestamp })
+        assertEquals(listOf(listOf(firstPlay)), shown)
     }
 
     @Test
-    fun `withoutSong returns the same list when the song is not in it`() {
-        val recent = listOf(item("a", 30L), item("b", 20L))
+    fun `a history replaced during a visit takes the place of the held one`() = runTest {
+        val history = MutableStateFlow(listOf(firstPlay))
+        val shown = mutableListOf<List<PlaybackHistoryEntry>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            history.heldWhileCollected(historyLoads).toList(shown)
+        }
 
-        assertSame(recent, recent.withoutSong("z"))
+        val movedPlay = firstPlay.copy(songId = "new-id-of-a")
+        history.value = listOf(movedPlay)
+        historyLoads.value++
+        history.value = listOf(laterPlay, movedPlay)
+
+        assertEquals(listOf(listOf(firstPlay), listOf(movedPlay)), shown)
     }
 
     @Test
-    fun `withUpdatedSongs shows edited song data without reordering the pills`() {
-        val recent = listOf(item("a", 30L), item("b", 20L), item("c", 10L))
-        // Playing "c" again moved it to the front of the live list, and "b" was renamed.
-        val latest = listOf(
-            item("c", 40L),
-            item("a", 30L),
-            item("b", 20L, title = "Renamed")
+    fun `a history that loads late or is cleared still comes through`() = runTest {
+        val history = MutableStateFlow(emptyList<PlaybackHistoryEntry>())
+        val shown = mutableListOf<List<PlaybackHistoryEntry>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            history.heldWhileCollected(historyLoads).toList(shown)
+        }
+
+        history.value = listOf(firstPlay)
+        history.value = emptyList()
+        historyLoads.value++
+
+        val nothing = emptyList<PlaybackHistoryEntry>()
+        assertEquals(listOf(nothing, listOf(firstPlay), nothing), shown)
+    }
+
+    @Test
+    fun `recent songs come newest first, once each, without songs that left the library`() {
+        val history = listOf(
+            PlaybackHistoryEntry("a", 40L),
+            PlaybackHistoryEntry("deleted", 30L),
+            PlaybackHistoryEntry("b", 20L),
+            PlaybackHistoryEntry("a", 10L)
         )
 
-        val result = recent.withUpdatedSongs(latest)
-
-        assertEquals(listOf("a", "b", "c"), result.map { it.song.id })
-        assertEquals(listOf("Song a", "Renamed", "Song c"), result.map { it.song.title })
-        assertEquals(listOf(30L, 20L, 10L), result.map { it.lastPlayedTimestamp })
-    }
-
-    @Test
-    fun `withUpdatedSongs keeps songs that are missing from the live list`() {
-        val recent = listOf(item("a", 30L), item("b", 20L))
-        val latest = listOf(item("a", 30L, title = "Renamed"))
-
-        val result = recent.withUpdatedSongs(latest)
+        val result = mapRecentlyPlayedSongs(history, songs = listOf(song("b"), song("a")))
 
         assertEquals(listOf("a", "b"), result.map { it.song.id })
-        assertEquals(listOf("Renamed", "Song b"), result.map { it.song.title })
+        assertEquals(listOf(40L, 20L), result.map { it.lastPlayedTimestamp })
     }
 
-    @Test
-    fun `withUpdatedSongs returns the same list when nothing changed`() {
-        val recent = listOf(item("a", 30L), item("b", 20L))
-
-        assertSame(recent, recent.withUpdatedSongs(listOf(item("b", 50L), item("a", 30L))))
-        assertSame(recent, recent.withUpdatedSongs(emptyList()))
-    }
-
-    private fun item(
-        id: String,
-        timestamp: Long,
-        title: String = "Song $id"
-    ) = RecentlyPlayedSongUiModel(
-        song = Song.emptySong().copy(id = id, title = title, artist = "Artist $id"),
-        lastPlayedTimestamp = timestamp
-    )
+    private fun song(id: String) = Song.emptySong().copy(id = id, title = "Song $id", artist = "Artist $id")
 }

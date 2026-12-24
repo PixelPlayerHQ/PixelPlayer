@@ -266,7 +266,8 @@ fun ExpressiveScrollBar(
     ) {
         val density = LocalDensity.current
         val constraintsMaxWidth = maxWidth
-        val constraintsMaxHeight = maxHeight
+        // Read through state because the gesture handlers below outlive a height change.
+        val constraintsMaxHeight by rememberUpdatedState(maxHeight)
         val coarseJumpThresholdPx = with(density) { 16.dp.toPx() }
         val smoothJumpMinDistancePx = with(density) { 10.dp.toPx() }
         if (!canScroll) return@BoxWithConstraints
@@ -582,7 +583,7 @@ fun ExpressiveScrollBar(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(Unit) {
+                .pointerInput(listState, gridState) {
                     detectTapGestures(
                         onPress = {
                             isPressed = true
@@ -594,7 +595,7 @@ fun ExpressiveScrollBar(
                         }
                     )
                 }
-                .pointerInput(Unit) {
+                .pointerInput(listState, gridState) {
                     var grabOffset = 0f
 
                     detectDragGestures(

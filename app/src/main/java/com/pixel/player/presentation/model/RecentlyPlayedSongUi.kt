@@ -7,6 +7,10 @@ import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.parcelize.Parcelize
 import java.time.Instant
 import java.time.LocalDateTime
@@ -54,37 +58,15 @@ fun mapRecentlyPlayedSongs(
 }
 
 /**
- * Drops [songId] from a recently played list, keeping the order of the other songs. Home uses
- * this after a song is deleted, because its pill row is a snapshot that stays frozen while Home
- * is visible.
+ * The playback history as each collector finds it. Plays recorded during the collection are left
+ * out, so Home does not reorder songs under the finger. A change of [historyLoads] takes the
+ * history anew: it was loaded or replaced, and the held plays may name songs that got a new id.
  */
-fun List<RecentlyPlayedSongUiModel>.withoutSong(songId: String): List<RecentlyPlayedSongUiModel> {
-    if (none { it.song.id == songId }) return this
-    return filterNot { it.song.id == songId }
-}
-
-/**
- * Swaps in the newest data for each song that is also in [latest], keeping this list's order,
- * entries and timestamps. Home's snapshot then reflects edits such as a new title without
- * reordering pills while they are on screen. Songs missing from [latest] are kept as they are.
- */
-fun List<RecentlyPlayedSongUiModel>.withUpdatedSongs(
-    latest: List<RecentlyPlayedSongUiModel>
-): List<RecentlyPlayedSongUiModel> {
-    if (isEmpty() || latest.isEmpty()) return this
-    val latestSongById = latest.associate { it.song.id to it.song }
-    var changed = false
-    val updated = map { item ->
-        val latestSong = latestSongById[item.song.id]
-        if (latestSong == null || latestSong == item.song) {
-            item
-        } else {
-            changed = true
-            item.copy(song = latestSong)
-        }
-    }
-    return if (changed) updated else this
-}
+@OptIn(ExperimentalCoroutinesApi::class)
+fun Flow<List<PlaybackStatsRepository.PlaybackHistoryEntry>>.heldWhileCollected(
+    historyLoads: Flow<Int>
+): Flow<List<PlaybackStatsRepository.PlaybackHistoryEntry>> =
+    historyLoads.flatMapLatest { distinctUntilChanged { held, _ -> held.isNotEmpty() } }
 
 fun collectRecentlyPlayedSongIds(
     playbackHistory: List<PlaybackStatsRepository.PlaybackHistoryEntry>,

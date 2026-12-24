@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Placez chaque chanteur de son côté quand les paroles indiquent les voix (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Chœurs</string>
     <string name="lyrics_background_vocals_subtitle">Affichez les chœurs en plus petit sous la ligne principale</string>
+    <string name="lyrics_cd_open_full_screen">Ouvrir les paroles en plein écran</string>
 </resources>

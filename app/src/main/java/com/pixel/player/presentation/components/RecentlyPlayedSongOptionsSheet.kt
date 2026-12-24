@@ -3,6 +3,7 @@ package com.pixel.player.presentation.components
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
+import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -21,9 +23,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 
 /**
- * Song options for a Home "Recently played" pill or "Your Mix" cover. Neither has a
- * more-options button, so a long press opens this sheet instead. Playing from here keeps the
- * section's queue, the same as tapping the song.
+ * Song options for the songs on Home: a "Recently played" pill, a "Your Mix" cover, a Daily Mix
+ * row. Playing from here keeps the section's queue, the same as tapping the song.
+ *
+ * Belongs at screen level: a list item is rebuilt when the window is resized, which would close
+ * the sheet and lose an edit in progress.
  */
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -34,7 +38,6 @@ fun RecentlyPlayedSongOptionsSheet(
     playFromLibrary: Boolean = false,
     playerViewModel: PlayerViewModel,
     onDismiss: () -> Unit,
-    onSongDeleted: (Song) -> Unit,
     onNavigateToAlbum: (Song) -> Unit,
     onNavigateToArtist: (artistId: Long) -> Unit,
     onNavigateToGenre: (Song) -> Unit
@@ -45,8 +48,8 @@ fun RecentlyPlayedSongOptionsSheet(
     val favoriteSongIds by playerViewModel.favoriteSongIds.collectAsStateWithLifecycle()
     var showPlaylistBottomSheet by remember(song.id) { mutableStateOf(false) }
 
-    // The pill holds Home's snapshot of the song. Selecting it loads the library copy, which
-    // also follows metadata edits made from this sheet; show the pill's copy until it arrives.
+    // Selecting the song loads the library copy, which also follows metadata edits made from
+    // this sheet; show Home's copy until it arrives.
     LaunchedEffect(song.id) {
         playerViewModel.selectSongForInfo(song)
     }
@@ -122,7 +125,7 @@ fun RecentlyPlayedSongOptionsSheet(
                 customMetadataChanges
             )
         },
-        removeFromListTrigger = { onSongDeleted(sheetSong) }
+        removeFromListTrigger = {}
     )
 
     if (showPlaylistBottomSheet) {
@@ -130,12 +133,14 @@ fun RecentlyPlayedSongOptionsSheet(
         val playlistUiState by playlistViewModel.uiState.collectAsStateWithLifecycle()
         val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
         val systemNavBarInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
+            .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
 
         PlaylistBottomSheet(
             playlistUiState = playlistUiState,
             songs = persistentListOf(sheetSong),
             onDismiss = { showPlaylistBottomSheet = false },
-            bottomBarHeight = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode),
+            bottomBarHeight = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail),
             playerViewModel = playerViewModel,
             playlistViewModel = playlistViewModel
         )

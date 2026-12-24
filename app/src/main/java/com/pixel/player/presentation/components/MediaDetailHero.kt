@@ -49,6 +49,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -231,7 +232,8 @@ fun rememberDetailHeroDock(
     collapsedTitleFontSize: TextUnit = 18.sp,
     titleStyle: TextStyle = heroTitleStyle(),
 ): DetailHeroDock {
-    val dock = remember { DetailHeroDock { heroTopPx() } }
+    val currentHeroTopPx by rememberUpdatedState(heroTopPx)
+    val dock = remember { DetailHeroDock { currentHeroTopPx() } }
     val density = LocalDensity.current
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp

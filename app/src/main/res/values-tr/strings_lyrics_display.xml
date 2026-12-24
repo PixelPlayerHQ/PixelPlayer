@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Şarkı sözleri sesleri işaretlediğinde (v1:, v2:) her şarkıcıyı kendi tarafına yerleştirir</string>
     <string name="lyrics_background_vocals_title">Arka vokaller</string>
     <string name="lyrics_background_vocals_subtitle">Arka vokalleri ana satırın altında daha küçük yazıyla gösterir</string>
+    <string name="lyrics_cd_open_full_screen">Şarkı sözlerini tam ekran aç</string>
 </resources>

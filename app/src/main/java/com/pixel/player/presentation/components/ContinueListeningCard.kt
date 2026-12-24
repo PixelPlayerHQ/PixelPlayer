@@ -33,6 +33,8 @@ import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.formatDuration
 import kotlinx.coroutines.flow.StateFlow
 
+private val ArtworkSize = 72.dp
+
 /**
  * Home card for a paused or restored queue: the song, where it is in the queue and how much
  * of it is left, a progress line, and a Resume button. Tapping the card opens the player.
@@ -77,8 +79,8 @@ fun ContinueListeningCard(
                 model = song.albumArtUriString,
                 contentDescription = null,
                 shape = RoundedCornerShape(20.dp),
-                targetSize = SmartImageListTargetSize,
-                modifier = Modifier.size(72.dp)
+                targetSize = rememberArtworkTargetSize(ArtworkSize),
+                modifier = Modifier.size(ArtworkSize)
             )
             Column(
                 modifier = Modifier.weight(1f),

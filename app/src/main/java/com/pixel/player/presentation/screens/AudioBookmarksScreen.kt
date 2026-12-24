@@ -2,13 +2,18 @@
 
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.ui.theme.rememberDisplayFont
 
 import android.content.ClipData
 import android.widget.Toast
-import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -18,6 +23,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -47,8 +53,10 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccessTime
 import androidx.compose.material.icons.rounded.Bookmark
@@ -65,8 +73,6 @@ import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.SortByAlpha
 import androidx.compose.material.icons.rounded.Tune
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
@@ -99,27 +105,23 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp as lerpColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -131,7 +133,7 @@ import androidx.compose.ui.text.style.TextGeometricTransform
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
@@ -143,17 +145,26 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.pixel.player.R
 import com.pixel.player.data.database.AudioBookmarkEntity
-import com.pixel.player.data.database.backupSongIdOf
 import com.pixel.player.data.model.Song
 import androidx.compose.material3.ModalBottomSheet
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.ExpressiveBackButton
+import com.pixel.player.presentation.components.CollapsibleTopBarState
+import com.pixel.player.presentation.components.CollapsingCoverBackdrop
+import com.pixel.player.presentation.components.CoverStatusBarScrim
 import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
+import com.pixel.player.presentation.components.rememberLastShown
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
+import com.pixel.player.presentation.components.ReportPageColor
 import com.pixel.player.presentation.components.ScreenWrapper
+import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.SmartImage
+import com.pixel.player.presentation.components.rememberArtworkTargetSize
 import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.navigation.rememberBackAction
@@ -161,14 +172,17 @@ import com.pixel.player.presentation.viewmodel.AudioBookmarksViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.ui.theme.GenreThemeUtils
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
-import com.pixel.player.ui.theme.PixelPlayerStatusBarStyle
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.withPresetSurfaces
+import com.pixel.player.ui.theme.appCornerShape
+import com.pixel.player.utils.albumLabel
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.foldedNameOrder
+import com.pixel.player.utils.titleLabel
 import coil.size.Size
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlinx.coroutines.launch
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
@@ -208,10 +222,10 @@ fun AudioBookmarksScreen(
         val coroutineScope = rememberCoroutineScope()
         val motionScheme = remember { MotionScheme.expressive() }
         var fabMenuExpanded by rememberSaveable { mutableStateOf(false) }
-        val floatingControlsBottomPadding by animateDpAsState(
-            targetValue = if (isMiniplayerVisible) MiniPlayerHeight + 14.dp else 14.dp,
+        val floatingControlsLift = animateDpAsState(
+            targetValue = if (isMiniplayerVisible) MiniPlayerHeight else 0.dp,
             animationSpec = motionScheme.defaultSpatialSpec(),
-            label = "BookmarkFloatingControlsBottomPadding"
+            label = "BookmarkFloatingControlsLift"
         )
         val statusBarTopInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
         val topBarHeight = statusBarTopInset + 78.dp
@@ -220,11 +234,6 @@ fun AudioBookmarksScreen(
                 listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
             }
         }
-        val topBarSurfaceFraction by animateFloatAsState(
-            targetValue = if (isListScrolled || query.isNotBlank()) 1f else 0f,
-            animationSpec = motionScheme.fastEffectsSpec(),
-            label = "BookmarkKeepTopBarSurfaceFraction"
-        )
 
         // Only jump to the top when the query or sort actually changes. A plain
         // LaunchedEffect(query, sortMode) also runs when the screen re-enters composition after
@@ -255,11 +264,17 @@ fun AudioBookmarksScreen(
 
         // Back collapses the FAB menu before leaving the screen. Registered before the
         // selection handler so clearing a selection still wins when both could apply.
-        BackHandler(enabled = fabMenuExpanded && showActionMenu) {
+        PlayerSheetAwareBackHandler(
+            coordinator = playerViewModel.playerSheetBackCoordinator,
+            enabled = fabMenuExpanded && showActionMenu
+        ) {
             fabMenuExpanded = false
         }
 
-        BackHandler(enabled = isSelecting) {
+        PlayerSheetAwareBackHandler(
+            coordinator = playerViewModel.playerSheetBackCoordinator,
+            enabled = isSelecting
+        ) {
             selectedSongIds = emptySet()
         }
 
@@ -334,34 +349,40 @@ fun AudioBookmarksScreen(
                 }
             }
 
-            if (isSelecting) {
-                BookmarkSelectionTopBar(
-                    selectedCount = selection.size,
-                    allSelected = selection.size == folders.size,
-                    onClose = { selectedSongIds = emptySet() },
-                    onToggleSelectAll = {
-                        selectedSongIds = if (selection.size == folders.size) {
-                            emptySet()
-                        } else {
-                            folders.mapTo(LinkedHashSet()) { it.song.id }
-                        }
-                    },
-                    onDelete = { confirmDeleteSelection = true },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .height(topBarHeight)
-                )
-            } else {
-                BookmarkKeepSearchTopBar(
-                    query = query,
-                    onQueryChange = { query = it },
-                    surfaceFraction = topBarSurfaceFraction,
-                    onNavigationClick = rememberBackAction(navController, onRoot = onOpenSidebar),
-                    onClearQuery = { query = "" },
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .height(topBarHeight)
-                )
+            val shownSelectionSize = rememberLastShown(selection.size.takeIf { isSelecting }) ?: 0
+            AnimatedContent(
+                targetState = isSelecting,
+                transitionSpec = {
+                    fadeIn(motionScheme.fastEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+                },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .height(topBarHeight),
+                label = "BookmarkTopBar"
+            ) { showsSelection ->
+                if (showsSelection) {
+                    BookmarkSelectionTopBar(
+                        selectedCount = shownSelectionSize,
+                        allSelected = shownSelectionSize == folders.size,
+                        onClose = { selectedSongIds = emptySet() },
+                        onToggleSelectAll = {
+                            selectedSongIds = if (selection.size == folders.size) {
+                                emptySet()
+                            } else {
+                                folders.mapTo(LinkedHashSet()) { it.song.id }
+                            }
+                        },
+                        onDelete = { confirmDeleteSelection = true }
+                    )
+                } else {
+                    BookmarkKeepSearchTopBar(
+                        query = query,
+                        onQueryChange = { query = it },
+                        isRaised = isListScrolled || query.isNotBlank(),
+                        onNavigationClick = rememberBackAction(navController, onRoot = onOpenSidebar),
+                        onClearQuery = { query = "" }
+                    )
+                }
             }
 
             if (fabMenuExpanded && showActionMenu) {
@@ -402,7 +423,8 @@ fun AudioBookmarksScreen(
                         .align(Alignment.BottomEnd)
                         .zIndex(11f)
                         .navigationBarsPadding()
-                        .padding(end = 20.dp, bottom = floatingControlsBottomPadding)
+                        .offset { IntOffset(0, -floatingControlsLift.value.roundToPx()) }
+                        .padding(end = 20.dp, bottom = 14.dp)
                 )
             }
             Box(
@@ -479,7 +501,6 @@ fun AudioBookmarkFolderScreen(
     }
     var actionsBookmark by remember { mutableStateOf<AudioBookmarkEntity?>(null) }
     var renamingBookmark by remember { mutableStateOf<AudioBookmarkEntity?>(null) }
-    val fileNotFoundMessage = stringResource(R.string.audio_bookmarks_file_not_found)
     val cueCopiedMessage = stringResource(R.string.audio_bookmarks_cue_copied)
 
     // Same gesture as the folder list: long-press a moment to select, then taps toggle.
@@ -497,20 +518,32 @@ fun AudioBookmarkFolderScreen(
         playerViewModel = playerViewModel,
         animatedVisibilityScope = animatedVisibilityScope
     ) {
-        BackHandler(enabled = isSelecting) { selectedIds = emptySet() }
+        PlayerSheetAwareBackHandler(
+            coordinator = playerViewModel.playerSheetBackCoordinator,
+            enabled = isSelecting
+        ) {
+            selectedIds = emptySet()
+        }
 
-        val topBarState = rememberBookmarksCollapsibleTopBarState(maxTopBarHeight = 300.dp)
+        val lazyListState = rememberLazyListState()
+        val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        val topBarState = rememberCollapsibleTopBarState(
+            lazyListState = lazyListState,
+            minHeight = 64.dp + statusBarHeight,
+            maxHeight = 300.dp
+        )
         val density = LocalDensity.current
-        val configuration = LocalConfiguration.current
-        val headerImageRequestSize = remember(configuration.screenWidthDp, density.density) {
+        val windowWidth = LocalWindowInfo.current.containerDpSize.width
+        val headerImageRequestSize = remember(windowWidth, density.density) {
             Size(
-                width = with(density) { configuration.screenWidthDp.dp.roundToPx() },
+                width = with(density) { windowWidth.roundToPx() },
                 height = with(density) { 300.dp.roundToPx() }
             )
         }
         val songScheme = rememberBookmarkCardColorScheme(song, playerViewModel).withPresetSurfaces()
 
         MaterialTheme(colorScheme = songScheme) {
+            ReportPageColor(MaterialTheme.colorScheme.surface)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -518,12 +551,9 @@ fun AudioBookmarkFolderScreen(
                     .background(MaterialTheme.colorScheme.surface)
             ) {
                 LazyColumn(
-                    state = topBarState.lazyListState,
+                    state = lazyListState,
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        top = topBarState.headerHeight + 14.dp,
-                        bottom = 128.dp
-                    ),
+                    contentPadding = screenContentPadding(topBar = topBarState, top = 14.dp, bottom = 128.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     if (songBookmarks.isEmpty()) {
@@ -537,7 +567,9 @@ fun AudioBookmarkFolderScreen(
                         item(key = "bookmark_folder_count") {
                             BookmarkFolderSectionHeader(
                                 bookmarkCount = songBookmarks.size,
-                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 2.dp)
+                                modifier = Modifier
+                                    .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                    .padding(horizontal = 20.dp, vertical = 2.dp)
                             )
                         }
 
@@ -553,14 +585,8 @@ fun AudioBookmarkFolderScreen(
                                 onPlay = {
                                     if (isSelecting) {
                                         selectedIds = selection.toggled(bookmark.id)
-                                    } else if (
-                                        song.id.isNotBlank() && song.id != "-1" &&
-                                        // A restored bookmark whose song wasn't found names none.
-                                        backupSongIdOf(song.id) == null
-                                    ) {
-                                        playerViewModel.playSongAtPosition(song, bookmark.timestampMs)
                                     } else {
-                                        Toast.makeText(context, fileNotFoundMessage, Toast.LENGTH_SHORT).show()
+                                        playerViewModel.playSongAtPosition(songId, bookmark.timestampMs)
                                     }
                                 },
                                 onLongClick = {
@@ -568,7 +594,9 @@ fun AudioBookmarkFolderScreen(
                                     selectedIds = selection.toggled(bookmark.id)
                                 },
                                 onMoreClick = { actionsBookmark = bookmark },
-                                modifier = Modifier.padding(horizontal = 20.dp)
+                                modifier = Modifier
+                                    .animateItem(fadeInSpec = null, fadeOutSpec = null)
+                                    .padding(horizontal = 20.dp)
                             )
                         }
                     }
@@ -577,16 +605,24 @@ fun AudioBookmarkFolderScreen(
                 BookmarkFolderTopBar(
                     song = song,
                     bookmarkCount = songBookmarks.size,
-                    collapseFraction = topBarState.collapseFraction,
-                    headerHeight = topBarState.headerHeight,
+                    state = topBarState,
                     headerImageRequestSize = headerImageRequestSize,
                     onBackClick = rememberBackAction(navController)
                 )
 
-                if (isSelecting) {
+                val shownSelectionSize = rememberLastShown(selection.size.takeIf { isSelecting }) ?: 0
+                AnimatedVisibility(
+                    visible = isSelecting,
+                    enter = fadeIn(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .zIndex(12f)
+                        .height(statusBarHeight + 78.dp)
+                ) {
                     BookmarkSelectionTopBar(
-                        selectedCount = selection.size,
-                        allSelected = selection.size == songBookmarks.size,
+                        selectedCount = shownSelectionSize,
+                        allSelected = shownSelectionSize == songBookmarks.size,
                         onClose = { selectedIds = emptySet() },
                         onToggleSelectAll = {
                             selectedIds = if (selection.size == songBookmarks.size) {
@@ -595,10 +631,7 @@ fun AudioBookmarkFolderScreen(
                                 songBookmarks.mapTo(LinkedHashSet()) { it.id }
                             }
                         },
-                        onDelete = { confirmDeleteSelection = true },
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 78.dp)
+                        onDelete = { confirmDeleteSelection = true }
                     )
                 }
             }
@@ -625,22 +658,15 @@ fun AudioBookmarkFolderScreen(
                 BookmarkMomentActionsBottomSheet(
                     bookmark = bookmark,
                     onDismiss = { actionsBookmark = null },
-                    onRename = {
-                        actionsBookmark = null
-                        renamingBookmark = bookmark
-                    },
+                    onRename = { renamingBookmark = bookmark },
                     onCopyCue = {
                         val cueText = "${bookmark.title} - ${formatBookmarkTime(bookmark.timestampMs)}"
                         coroutineScope.launch {
                             clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Bookmark cue", cueText)))
                         }
-                        actionsBookmark = null
                         Toast.makeText(context, cueCopiedMessage, Toast.LENGTH_SHORT).show()
                     },
-                    onDelete = {
-                        actionsBookmark = null
-                        bookmarksViewModel.deleteBookmark(bookmark.id)
-                    }
+                    onDelete = { bookmarksViewModel.deleteBookmark(bookmark.id) }
                 )
             }
 
@@ -662,107 +688,47 @@ fun AudioBookmarkFolderScreen(
 private fun BookmarkFolderTopBar(
     song: Song,
     bookmarkCount: Int,
-    collapseFraction: Float,
-    headerHeight: Dp,
+    state: CollapsibleTopBarState,
     headerImageRequestSize: Size,
     onBackClick: () -> Unit
 ) {
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val statusBarColor =
-        if (LocalPixelPlayerDarkTheme.current) Color.Black.copy(alpha = 0.58f)
-        else Color.White.copy(alpha = 0.42f)
-    val solidAlpha = (collapseFraction * 2f).coerceIn(0f, 1f)
-    val expandedContentAlpha = 1f - solidAlpha
-    val artistLabel = song.displayArtist.ifBlank { stringResource(R.string.unknown_artist) }
-    val subtitle = "$artistLabel - ${bookmarkMomentCount(bookmarkCount)}"
-    val headerOverlayBrush = remember(surfaceColor, expandedContentAlpha) {
-        Brush.verticalGradient(
-            colors = listOf(
-                Color.Transparent,
-                surfaceColor.copy(alpha = 0.22f * expandedContentAlpha),
-                surfaceColor.copy(alpha = 0.82f * expandedContentAlpha),
-                surfaceColor
-            )
+    val artistName = artistLabel(song.displayArtist).ifBlank { stringResource(R.string.unknown_artist) }
+    val subtitle = "$artistName - ${bookmarkMomentCount(bookmarkCount)}"
+
+    CollapsingCoverBackdrop(state) {
+        SmartImage(
+            model = song.albumArtUriString,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            targetSize = headerImageRequestSize,
+            allowHardware = true,
+            crossfadeDurationMillis = 0,
+            placeHolderBackgroundColor = MaterialTheme.colorScheme.primaryContainer
         )
     }
-    val statusBarBrush = remember(statusBarColor) {
-        Brush.verticalGradient(colors = listOf(statusBarColor, Color.Transparent))
-    }
-    val expandedStatusBarFallback = remember(statusBarColor, surfaceColor) {
-        statusBarColor.compositeOver(surfaceColor)
-    }
-    val fallbackStatusBarColor = remember(expandedStatusBarFallback, surfaceColor, solidAlpha) {
-        lerpColor(expandedStatusBarFallback, surfaceColor, solidAlpha)
-    }
-
-    PixelPlayerStatusBarStyle(color = fallbackStatusBarColor)
-
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(headerHeight)
-            .clipToBounds()
-    ) {
-        if (expandedContentAlpha > 0.01f) {
-            SmartImage(
-                model = song.albumArtUriString,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                targetSize = headerImageRequestSize,
-                allowHardware = true,
-                crossfadeDurationMillis = 0,
-                alpha = expandedContentAlpha,
-                placeHolderBackgroundColor = MaterialTheme.colorScheme.primaryContainer,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1f + 0.04f * (1f - collapseFraction)
-                        scaleY = 1f + 0.04f * (1f - collapseFraction)
-                    }
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(headerOverlayBrush)
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(80.dp)
-                .background(statusBarBrush)
-                .align(Alignment.TopCenter)
-        )
-
-        CollapsibleCommonTopBar(
-            title = song.title.ifBlank { stringResource(R.string.audio_bookmarks_title) },
-            subtitle = subtitle,
-            collapseFraction = collapseFraction,
-            headerHeight = headerHeight,
-            onBackClick = onBackClick,
-            containerColor = surfaceColor.copy(alpha = solidAlpha),
-            collapsedTitleStartPadding = 68.dp,
-            expandedTitleStartPadding = 24.dp,
-            collapsedTitleEndPadding = 24.dp,
-            expandedTitleEndPadding = 28.dp,
-            containerHeightRange = 116.dp to 56.dp,
-            titleStyle = MaterialTheme.typography.headlineMedium.copy(
-                fontFamily = RoundedSans,
-                fontWeight = FontWeight.SemiBold,
-                textGeometricTransform = TextGeometricTransform(scaleX = 1.04f)
-            ),
-            titleScaleRange = 1f to 1f,
-            titleFontSizeRange = 30.sp to 18.sp,
-            maxLines = if (collapseFraction < 0.5f) 2 else 1,
-            collapsedSubtitleMaxLines = 1,
-            expandedSubtitleMaxLines = 2,
-            contentColor = MaterialTheme.colorScheme.onSurface,
-            subtitleColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            fadeSubtitleOnCollapse = false,
-            syncStatusBarWithContainer = false
-        )
-    }
+    CoverStatusBarScrim()
+    CollapsibleCommonTopBar(
+        title = song.title.ifBlank { stringResource(R.string.audio_bookmarks_title) },
+        state = state,
+        subtitle = subtitle,
+        onBackClick = onBackClick,
+        containerColor = surfaceColor,
+        expandedTitleStartPadding = 24.dp,
+        expandedTitleEndPadding = 28.dp,
+        expandedTitleHeight = 116.dp,
+        titleStyle = MaterialTheme.typography.headlineMedium.copy(
+            fontFamily = RoundedSans,
+            fontWeight = FontWeight.SemiBold,
+            textGeometricTransform = TextGeometricTransform(scaleX = 1.04f)
+        ),
+        titleFontSizeRange = 30.sp to 18.sp,
+        maxLines = 2,
+        collapsedMaxLines = 1,
+        expandedSubtitleMaxLines = 2,
+        subtitleAlpha = { 1f },
+        syncStatusBarWithContainer = false
+    )
 }
 
 @Composable
@@ -833,26 +799,28 @@ private enum class BookmarkFolderSortMode(
 private fun sortAudioBookmarkFolders(
     folders: List<AudioBookmarkFolder>,
     sortMode: BookmarkFolderSortMode
-): List<AudioBookmarkFolder> =
-    when (sortMode) {
+): List<AudioBookmarkFolder> {
+    val titleOrder = foldedNameOrder()
+    return when (sortMode) {
         BookmarkFolderSortMode.MostMoments -> folders.sortedWith(
             compareByDescending<AudioBookmarkFolder> { it.bookmarkCount }
                 .thenByDescending { it.latestBookmarkCreatedTime }
-                .thenBy { it.song.title.lowercase(Locale.getDefault()) }
+                .thenBy(titleOrder) { it.song.title }
         )
 
         BookmarkFolderSortMode.Recent -> folders.sortedWith(
             compareByDescending<AudioBookmarkFolder> { it.latestBookmarkCreatedTime }
                 .thenByDescending { it.bookmarkCount }
-                .thenBy { it.song.title.lowercase(Locale.getDefault()) }
+                .thenBy(titleOrder) { it.song.title }
         )
 
         BookmarkFolderSortMode.Title -> folders.sortedWith(
-            compareBy<AudioBookmarkFolder> { it.song.title.lowercase(Locale.getDefault()) }
+            compareBy<AudioBookmarkFolder, String>(titleOrder) { it.song.title }
                 .thenByDescending { it.bookmarkCount }
                 .thenByDescending { it.latestBookmarkCreatedTime }
         )
     }
+}
 
 private data class BookmarkTitleTreatment(
     val fontFamily: FontFamily,
@@ -977,37 +945,6 @@ private fun rememberBookmarkGenreFont(
         com.pixel.player.ui.theme.cachedGenreFont(weight = weight, width = width, grade = grade)
     }
 
-private data class BookmarksCollapsibleTopBarState(
-    val lazyListState: LazyListState,
-    val nestedScrollConnection: NestedScrollConnection,
-    val headerHeight: Dp,
-    val collapseFraction: Float
-)
-
-@Composable
-private fun rememberBookmarksCollapsibleTopBarState(
-    maxTopBarHeight: Dp = 174.dp,
-    minTopBarContentHeight: Dp = 64.dp
-): BookmarksCollapsibleTopBarState {
-    val density = LocalDensity.current
-    val lazyListState = rememberLazyListState()
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = minTopBarContentHeight + statusBarHeight
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        // Keeps the collapse range non-empty when the status bar inset outgrows the header.
-        maxHeight = maxOf(maxTopBarHeight, minTopBarHeight + with(density) { 1f.toDp() })
-    )
-
-    return BookmarksCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        nestedScrollConnection = topBarState.nestedScrollConnection,
-        headerHeight = with(density) { topBarState.heightPx.toDp() },
-        collapseFraction = topBarState.collapseFraction
-    )
-}
-
 private fun bookmarkExpandedFolderKey(
     listState: LazyListState,
     focusableKeys: Set<Any>,
@@ -1053,12 +990,17 @@ private fun bookmarkExpandedFolderKey(
 private fun BookmarkKeepSearchTopBar(
     query: String,
     onQueryChange: (String) -> Unit,
-    surfaceFraction: Float,
+    isRaised: Boolean,
     onNavigationClick: () -> Unit,
     onClearQuery: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val focusManager = LocalFocusManager.current
+    val surfaceFraction by animateFloatAsState(
+        targetValue = if (isRaised) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec(),
+        label = "BookmarkKeepTopBarSurfaceFraction"
+    )
     val containerColor = lerpColor(
         MaterialTheme.colorScheme.background.copy(alpha = 0.82f),
         MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -1099,11 +1041,10 @@ private fun BookmarkKeepSearchTopBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(56.dp),
-                shape = AbsoluteSmoothCornerShape(28.dp, 60),
+                shape = appCornerShape(28.dp),
                 color = pillColor,
                 contentColor = contentColor,
                 tonalElevation = 0.dp,
-                //border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f + surfaceFraction * 0.14f))
             ) {
                 Row(
                     modifier = Modifier
@@ -1412,7 +1353,7 @@ private fun BookmarkSelectionTopBar(
                 modifier = Modifier
                     .weight(1f)
                     .height(56.dp),
-                shape = AbsoluteSmoothCornerShape(28.dp, 60),
+                shape = appCornerShape(28.dp),
                 color = colors.surfaceContainerHighest,
                 contentColor = colors.onSurface
             ) {
@@ -1474,7 +1415,7 @@ private fun ConfirmDeleteBookmarksDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(28.dp),
         title = {
@@ -1523,14 +1464,15 @@ private fun BookmarkFolderCard(
 ) {
     val songScheme = rememberBookmarkCardColorScheme(folder.song, playerViewModel)
     val cardHeight = 154.dp
-    val containerShape = AbsoluteSmoothCornerShape(30.dp, 60)
-    val songTitle = folder.song.title.ifBlank { stringResource(R.string.unknown_song_title) }
+    val containerShape = appCornerShape(30.dp)
+    val songTitle = titleLabel(folder.song.title).ifBlank { stringResource(R.string.unknown_song_title) }
     val titleTreatment = rememberBookmarkTitleTreatment(
         visualIndex = visualIndex
     )
-    val artistLabel = folder.song.displayArtist.ifBlank { stringResource(R.string.unknown_artist) }
-    val artistAlbum = remember(artistLabel, folder.song.album) {
-        listOf(artistLabel, folder.song.album).filter { it.isNotBlank() }.joinToString(" - ")
+    val artistName = artistLabel(folder.song.displayArtist).ifBlank { stringResource(R.string.unknown_artist) }
+    val albumName = albumLabel(folder.song.album)
+    val artistAlbum = remember(artistName, albumName) {
+        listOf(artistName, albumName).filter { it.isNotBlank() }.joinToString(" - ")
     }
     val supportingFont = rememberBookmarkFlexFont(
         weight = 560,
@@ -1557,7 +1499,7 @@ private fun BookmarkFolderCard(
         Surface(
             modifier = modifier
                 .fillMaxWidth()
-                .height(cardHeight),
+                .heightIn(min = cardHeight),
             shape = containerShape,
             color = songScheme.surfaceContainerLow,
             contentColor = songScheme.onSurface,
@@ -1573,7 +1515,8 @@ private fun BookmarkFolderCard(
                     .fillMaxSize()
                     .clip(containerShape)
                     .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-                    .background(backgroundBrush)
+                    .background(backgroundBrush),
+                contentAlignment = Alignment.CenterStart
             ) {
 //                Text(
 //                    text = folder.bookmarkCount.toString().padStart(2, '0'),
@@ -1592,7 +1535,7 @@ private fun BookmarkFolderCard(
 
                 Row(
                     modifier = Modifier
-                        .fillMaxSize()
+                        .fillMaxWidth()
                         .padding(13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -1688,36 +1631,18 @@ private fun BookmarkFolderArtworkBlock(
     songScheme: ColorScheme,
     monoFont: FontFamily
 ) {
-    val artworkShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 22.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusTR = 22.dp,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBR = 6.dp,
-        smoothnessAsPercentBR = 60,
-        cornerRadiusBL = 6.dp,
-        smoothnessAsPercentBL = 60
-    )
-    val counterShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 6.dp,
-        smoothnessAsPercentTL = 60,
-        cornerRadiusTR = 6.dp,
-        smoothnessAsPercentTR = 60,
-        cornerRadiusBR = 18.dp,
-        smoothnessAsPercentBR = 60,
-        cornerRadiusBL = 18.dp,
-        smoothnessAsPercentBL = 60
-    )
+    val artworkShape = appCornerShape(topStart = 22.dp, topEnd = 22.dp, bottomEnd = 6.dp, bottomStart = 6.dp)
+    val counterShape = appCornerShape(topStart = 6.dp, topEnd = 6.dp, bottomEnd = 18.dp, bottomStart = 18.dp)
     Column(
         modifier = Modifier
             .width(96.dp)
-            .height(128.dp),
+            .heightIn(min = 128.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SmartImage(
             model = folder.song.albumArtUriString,
             contentDescription = null,
-            targetSize = Size(144, 144),
+            targetSize = rememberArtworkTargetSize(96.dp),
             shape = artworkShape,
             placeHolderBackgroundColor = songScheme.secondaryContainer,
             modifier = Modifier
@@ -1728,7 +1653,7 @@ private fun BookmarkFolderArtworkBlock(
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(38.dp),
+                .heightIn(min = 38.dp),
             shape = counterShape,
             color = songScheme.primary,
             contentColor = songScheme.onPrimary
@@ -1949,80 +1874,38 @@ private fun BookmarkMomentActionsBottomSheet(
     onDelete: () -> Unit
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
     val formattedTime = remember(bookmark.timestampMs) { formatBookmarkTime(bookmark.timestampMs) }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        containerColor = MaterialTheme.colorScheme.surface,
-        dragHandle = {
-            BottomSheetDefaults.DragHandle(
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
-            )
-        }
+        sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp)
         ) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                shape = RoundedCornerShape(30.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Bookmark,
-                            contentDescription = null,
-                            modifier = Modifier
-                                .padding(14.dp)
-                                .size(26.dp)
-                        )
-                    }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Text(
-                            text = bookmark.title,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontFamily = RoundedSans,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = stringResource(R.string.audio_bookmarks_cue_at, formattedTime),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
+            SheetTitle(
+                text = bookmark.title,
+                contentPadding = PaddingValues(start = 8.dp, end = 8.dp, bottom = 4.dp),
+                maxLines = 2
+            )
+            Text(
+                text = stringResource(R.string.audio_bookmarks_cue_at, formattedTime),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp, end = 8.dp, bottom = 16.dp)
+            )
 
             BookmarkMomentPrimaryActions(
-                onRename = onRename,
-                onCopyCue = onCopyCue
+                onRename = { sheetCloser.close(onRename) },
+                onCopyCue = { sheetCloser.close(onCopyCue) }
             )
             Spacer(modifier = Modifier.height(10.dp))
-            BookmarkMomentDeleteAction(onDelete = onDelete)
+            BookmarkMomentDeleteAction(onDelete = { sheetCloser.close(onDelete) })
             Spacer(modifier = Modifier.height(14.dp))
         }
     }
@@ -2251,7 +2134,7 @@ private fun RenameBookmarkDialog(
     val trimmedTitle = title.trim()
     val canRename = trimmedTitle.isNotEmpty() && trimmedTitle != bookmark.title
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         shape = RoundedCornerShape(28.dp),
         title = {
@@ -2399,7 +2282,7 @@ private fun AudioBookmarkEntity.toFallbackSong(): Song =
         albumArtUriString = albumArtUri
     )
 
-private fun formatBookmarkTime(timestampMs: Long): String {
+internal fun formatBookmarkTime(timestampMs: Long): String {
     val totalSeconds = timestampMs / 1000
     val hours = totalSeconds / 3600
     val minutes = (totalSeconds % 3600) / 60

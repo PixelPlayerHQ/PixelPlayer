@@ -82,7 +82,7 @@ internal fun CoverSeekFeedbackOverlay(
                     transformOrigin = TransformOrigin(if (forward) 1f else 0f, 0.5f)
                 }
                 .background(
-                    color = Color.Black.copy(alpha = 0.32f),
+                    color = Color.Black.copy(alpha = 0.55f),
                     shape = if (forward) {
                         RoundedCornerShape(topStartPercent = 50, bottomStartPercent = 50)
                     } else {

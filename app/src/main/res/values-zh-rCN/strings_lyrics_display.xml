@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">当歌词标注了声部（v1:、v2:）时，将每位歌手放在各自一侧</string>
     <string name="lyrics_background_vocals_title">和声</string>
     <string name="lyrics_background_vocals_subtitle">在主歌词下方以较小字号显示和声</string>
+    <string name="lyrics_cd_open_full_screen">全屏打开歌词</string>
 </resources>

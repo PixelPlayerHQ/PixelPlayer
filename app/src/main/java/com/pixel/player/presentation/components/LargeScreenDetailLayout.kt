@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
@@ -70,6 +71,7 @@ private val TabletColumnMinSidePadding = 24.dp
 private val TabletColumnMaxWidth = 720.dp
 private val DetailListMaxWidth = 880.dp
 private val TwoPaneScrollbarInset = 8.dp
+private val TwoPaneTopFade = 24.dp
 
 /**
  * A short window (a landscape phone, or a large screen split horizontally) keeps the phone
@@ -133,8 +135,18 @@ internal fun TwoPaneDetailLayout(
     val bottomClearance = MiniPlayerHeight + navInset + 16.dp
     // Room for the back button and the top-end action above the content.
     val contentTop = statusBarTop + 64.dp
-    val backgroundBrush = remember(colors.primaryContainer, colors.surface) {
-        Brush.verticalGradient(listOf(colors.primaryContainer.copy(alpha = 0.32f), colors.surface))
+    val backgroundTint = colors.primaryContainer.copy(alpha = 0.32f)
+    val backgroundBrush = remember(backgroundTint, colors.surface) {
+        Brush.verticalGradient(listOf(backgroundTint, colors.surface))
+    }
+    // The background's top colour, over the rows that scroll under the clock and the top buttons.
+    val topBandBrush = remember(backgroundTint, colors.surface, contentTop) {
+        val topColor = backgroundTint.compositeOver(colors.surface)
+        Brush.verticalGradient(
+            0f to topColor,
+            1f - TwoPaneTopFade / contentTop to topColor,
+            1f to topColor.copy(alpha = 0f)
+        )
     }
 
     PixelPlayerStatusBarStyle(color = colors.surface)
@@ -202,6 +214,12 @@ internal fun TwoPaneDetailLayout(
                 ) {
                     listContent(scrollbarInset)
                 }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(contentTop)
+                        .background(topBandBrush)
+                )
                 if (showScrollBar) {
                     ExpressiveScrollBar(
                         listState = listState,

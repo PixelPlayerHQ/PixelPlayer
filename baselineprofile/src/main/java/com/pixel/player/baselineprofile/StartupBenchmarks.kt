@@ -51,6 +51,8 @@ class StartupBenchmarks {
                 intent.putExtra(BENCHMARK_EXTRA, true)
             }
             waitForAppForeground("Startup benchmark measure block", packageName)
+            // The app reports itself fully drawn once Home has content; the trace must still run then.
+            waitForHome("Startup benchmark measure block")
         }
     }
 }

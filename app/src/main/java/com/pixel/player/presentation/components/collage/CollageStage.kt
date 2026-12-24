@@ -97,6 +97,9 @@ private fun morphProgress(cycle: Float, phase: Float): Float {
  *
  * @param rate speed of the motion relative to gentle; 0 holds every piece in its first pose.
  * @param clock seconds of motion; read only while drawing and laying out.
+ * @param slotDescription names a piece for screen readers; a piece without a name is empty and
+ *   takes no touches.
+ * @param slotContent fills a piece, given its index and the longest edge it is ever drawn at.
  */
 @Composable
 internal fun CollageStage(
@@ -110,7 +113,7 @@ internal fun CollageStage(
     onSlotLongClick: ((Int) -> Unit)? = null,
     longClickLabel: String? = null,
     slotDescription: (Int) -> String? = { null },
-    slotContent: @Composable (Int) -> Unit,
+    slotContent: @Composable (index: Int, longestEdge: Dp) -> Unit,
 ) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = minOf(maxWidth, maxHeight)
@@ -123,6 +126,7 @@ internal fun CollageStage(
         }
         Box(Modifier.size(side)) {
             layout.slots.forEachIndexed { index, slot ->
+                val description = slotDescription(index)
                 CollageSlotItem(
                     index = index,
                     slot = slot,
@@ -133,11 +137,11 @@ internal fun CollageStage(
                     cycle = cycle,
                     dynamicFrameCache = dynamicFrameCache,
                     animateEntrance = animateEntrance,
-                    onClick = onSlotClick?.let { click -> { click(index) } },
+                    onClick = onSlotClick?.takeIf { description != null }?.let { click -> { click(index) } },
                     onLongClick = onSlotLongClick?.let { longClick -> { longClick(index) } },
                     longClickLabel = longClickLabel,
-                    description = slotDescription(index),
-                    content = { slotContent(index) },
+                    description = description,
+                    content = { slotContent(index, side * (layout.longestEdges[index] * spacing.shapeScale)) },
                 )
             }
         }

@@ -168,7 +168,12 @@ fun PlaylistBottomSheet(
                                 IconButton(
                                     onClick = { searchQuery = "" },
                                     shapes = IconButtonDefaults.shapes()
-                                ) { Icon(Icons.Filled.Clear, null) }
+                                ) {
+                                    Icon(
+                                        Icons.Filled.Clear,
+                                        contentDescription = stringResource(R.string.cd_clear_search)
+                                    )
+                                }
                             }
                         }
                     )

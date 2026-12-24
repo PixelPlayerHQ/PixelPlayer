@@ -29,6 +29,9 @@ enum class CollagePattern(
     /** The shape patterns honour the spacing option; the classic layout is fixed. */
     val isShapePattern: Boolean get() = this != CLASSIC
 
+    /** The pattern auto-rotate shows after this one. */
+    fun next(): CollagePattern = entries[(ordinal + 1) % entries.size]
+
     companion object {
         val default: CollagePattern = CLASSIC
 

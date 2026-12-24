@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Jede Stimme auf eine eigene Seite setzen, wenn die Lyrics Stimmen markieren (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Hintergrundgesang</string>
     <string name="lyrics_background_vocals_subtitle">Hintergrundgesang in kleinerer Schrift unter der Hauptzeile anzeigen</string>
+    <string name="lyrics_cd_open_full_screen">Lyrics im Vollbild öffnen</string>
 </resources>

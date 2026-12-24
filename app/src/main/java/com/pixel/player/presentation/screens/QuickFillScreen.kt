@@ -141,7 +141,7 @@ fun QuickFillContent(
                                label = { Text(stringResource(R.string.presentation_batch_b_search_songs_label)) },
                                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                                trailingIcon = if (searchQuery.isNotEmpty()) {
-                                   { IconButton(onClick = { searchQuery = "" }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Clear, null) } }
+                                   { IconButton(onClick = { searchQuery = "" }, shapes = IconButtonDefaults.shapes()) { Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.cd_clear_search)) } }
                                } else null,
                                singleLine = true,
                                shape = RoundedCornerShape(16.dp),

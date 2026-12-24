@@ -5,7 +5,6 @@ package com.pixel.player.presentation.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -14,9 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -33,7 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -53,12 +50,12 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.presentation.components.ExpressiveScrollBar
-import com.pixel.player.presentation.components.animatedScrollbarInset
-import com.pixel.player.ui.theme.LocalShowScrollbar
+import com.pixel.player.presentation.components.rememberScrollbarInset
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistContainer
 import com.pixel.player.presentation.components.albumFastScrollLabel
 import com.pixel.player.presentation.components.artistFastScrollLabel
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.withLocalArtworkCacheVersion
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -66,10 +63,12 @@ import com.pixel.player.presentation.viewmodel.PlaylistUiState
 import com.pixel.player.presentation.viewmodel.ThemeStateHolder
 import com.pixel.player.utils.AlbumArtUtils
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import androidx.compose.ui.text.style.TextOverflow
 import com.pixel.player.presentation.utils.SegmentedItemShapeDefaults
@@ -113,7 +112,6 @@ private val AlbumGridOuterCornerRadius = SegmentedItemShapeDefaults.LibraryOuter
 fun LibraryAlbumsTab(
     albums: LazyPagingItems<Album>,
     isActivePage: Boolean,
-    isLoading: Boolean,
     playerViewModel: PlayerViewModel,
     bottomBarHeight: Dp,
     isListView: Boolean,
@@ -130,15 +128,11 @@ fun LibraryAlbumsTab(
 ) {
     val gridState = rememberRestoredLazyGridState(albums)
     val listState = rememberRestoredLazyListState(albums)
-    val dummyListState = rememberLazyListState()
-    val dummyGridState = rememberLazyGridState()
-    val configuration = LocalConfiguration.current
-    val albumGridColumns = remember(configuration.screenWidthDp) {
-        when {
-            configuration.screenWidthDp >= 840 -> 4
-            configuration.screenWidthDp >= 600 -> 3
-            else -> 2
-        }
+    val windowWidth = LocalWindowInfo.current.containerDpSize.width
+    val albumGridColumns = when {
+        windowWidth >= 840.dp -> 4
+        windowWidth >= 600.dp -> 3
+        else -> 2
     }
     val context = LocalContext.current
     val imageLoader = context.imageLoader
@@ -146,7 +140,7 @@ fun LibraryAlbumsTab(
     val albumFastScrollLabelProvider = remember(albums, currentAlbumSortOption) {
         { index: Int ->
             albumFastScrollLabel(
-                album = albums.peek(index),
+                album = albums.peekOrNull(index),
                 sortOption = currentAlbumSortOption
             )
         }
@@ -163,6 +157,11 @@ fun LibraryAlbumsTab(
             }
         }
     )
+    if (isListView) {
+        KeepUnscrolledListAtTop(items = albums, itemKey = Album::id, listState = listState)
+    } else {
+        KeepUnscrolledGridAtTop(items = albums, itemKey = Album::id, gridState = gridState)
+    }
 
     LaunchedEffect(albums, gridState, listState, isListView) {
         if (isListView) {
@@ -228,7 +227,7 @@ fun LibraryAlbumsTab(
 
     val refreshState = albums.loadState.refresh
     val reachedEndOfPagination = albums.loadState.append.endOfPaginationReached
-    val shouldShowInitialLoading = albums.itemCount == 0 && isLoading
+    val shouldShowInitialLoading = rememberSkeletonVisible(albums)
 
     when {
         refreshState is LoadState.Error && albums.itemCount == 0 -> {
@@ -261,7 +260,7 @@ fun LibraryAlbumsTab(
                         .padding(start = 14.dp, end = 14.dp, bottom = 6.dp)
                         .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                         .fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
+                    contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     items(8, key = { "skeleton_album_list_$it" }, contentType = { "skeleton_album_list" }) { index ->
@@ -281,12 +280,12 @@ fun LibraryAlbumsTab(
                         .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                         .fillMaxSize(),
                     columns = GridCells.Fixed(albumGridColumns),
-                    contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
+                    contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
                     verticalArrangement = Arrangement.spacedBy(AlbumGridSpacing),
                     horizontalArrangement = Arrangement.spacedBy(AlbumGridSpacing)
                 ) {
                     items(8, key = { "skeleton_album_grid_$it" }, contentType = { "skeleton_album_grid" }) { index ->
-                        val itemShape = remember(index) {
+                        val itemShape = remember(index, albumGridColumns) {
                             getSegmentedGridItemShape(
                                 index = index,
                                 count = 8,
@@ -333,18 +332,13 @@ fun LibraryAlbumsTab(
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         if (isListView) {
-                            val activeListState = if (albums.itemCount > 0) listState else dummyListState
-                            val showScrollbar by remember(activeListState) {
-                                androidx.compose.runtime.derivedStateOf {
-                                    activeListState.canScrollForward || activeListState.canScrollBackward
-                                }
-                            }
                             LazyColumn(
                                 modifier = Modifier
-                                    .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 24.dp, 14.dp), bottom = 6.dp)
+                                    .padding(start = 14.dp, bottom = 6.dp)
+                                    .padding(rememberScrollbarInset(listState, rowCount = albums.itemCount, shown = 24.dp, hidden = 14.dp))
                                     .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
-                                state = activeListState,
-                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
+                                state = listState,
+                                contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 items(
@@ -362,10 +356,10 @@ fun LibraryAlbumsTab(
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }
-                                        val rememberedOnLongPress = remember(album.id, onAlbumLongPress) {
+                                        val rememberedOnLongPress = remember(album, onAlbumLongPress) {
                                             { onAlbumLongPress(album) }
                                         }
-                                        val rememberedOnSelectionToggle = remember(album.id, onAlbumSelectionToggle) {
+                                        val rememberedOnSelectionToggle = remember(album, onAlbumSelectionToggle) {
                                             { onAlbumSelectionToggle(album) }
                                         }
                                         AlbumListItem(
@@ -402,23 +396,25 @@ fun LibraryAlbumsTab(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
                                     .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
-                                listState = activeListState,
+                                listState = listState,
                                 dragLabelProvider = albumFastScrollLabelProvider
                             )
                         } else {
-                            val activeGridState = if (albums.itemCount > 0) gridState else dummyGridState
-                            val showGridScrollbar by remember(activeGridState) {
-                                androidx.compose.runtime.derivedStateOf {
-                                    activeGridState.canScrollForward || activeGridState.canScrollBackward
-                                }
-                            }
                             LazyVerticalGrid(
                                 modifier = Modifier
-                                    .padding(start = 14.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showGridScrollbar, 24.dp, 14.dp), bottom = 6.dp)
+                                    .padding(start = 14.dp, bottom = 6.dp)
+                                    .padding(
+                                        rememberScrollbarInset(
+                                            gridState,
+                                            rowCount = albums.itemCount / albumGridColumns,
+                                            shown = 24.dp,
+                                            hidden = 14.dp
+                                        )
+                                    )
                                     .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
-                                state = activeGridState,
+                                state = gridState,
                                 columns = GridCells.Fixed(albumGridColumns),
-                                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
+                                contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap + 4.dp),
                                 verticalArrangement = Arrangement.spacedBy(AlbumGridSpacing),
                                 horizontalArrangement = Arrangement.spacedBy(AlbumGridSpacing)
                             ) {
@@ -429,7 +425,7 @@ fun LibraryAlbumsTab(
                                 ) { index ->
                                     val album = albums[index]
                                     val albumCount = albums.itemCount
-                                    val itemShape = remember(index, albumCount) {
+                                    val itemShape = remember(index, albumCount, albumGridColumns) {
                                         getSegmentedGridItemShape(
                                             index = index,
                                             count = albumCount,
@@ -445,10 +441,10 @@ fun LibraryAlbumsTab(
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }
-                                        val rememberedOnLongPress = remember(album.id, onAlbumLongPress) {
+                                        val rememberedOnLongPress = remember(album, onAlbumLongPress) {
                                             { onAlbumLongPress(album) }
                                         }
-                                        val rememberedOnSelectionToggle = remember(album.id, onAlbumSelectionToggle) {
+                                        val rememberedOnSelectionToggle = remember(album, onAlbumSelectionToggle) {
                                             { onAlbumSelectionToggle(album) }
                                         }
                                         AlbumGridItemRedesigned(
@@ -486,7 +482,7 @@ fun LibraryAlbumsTab(
                                 modifier = Modifier
                                     .align(Alignment.CenterEnd)
                                     .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
-                                gridState = activeGridState,
+                                gridState = gridState,
                                 dragLabelProvider = albumFastScrollLabelProvider
                             )
                         }
@@ -501,7 +497,8 @@ fun LibraryAlbumsTab(
 @Composable
 fun LibraryArtistsTab(
     artists: LazyPagingItems<Artist>,
-    isLoading: Boolean,
+    isActivePage: Boolean,
+    findImages: suspend (visibleArtists: Flow<List<Artist>>) -> Unit,
     playerViewModel: PlayerViewModel,
     bottomBarHeight: Dp,
     currentArtistSortOption: SortOption,
@@ -516,11 +513,10 @@ fun LibraryArtistsTab(
     storageFilter: StorageFilter = StorageFilter.ALL
 ) {
     val listState = rememberRestoredLazyListState(artists)
-    val dummyListState = rememberLazyListState()
     val artistFastScrollLabelProvider = remember(artists, currentArtistSortOption) {
         { index: Int ->
             artistFastScrollLabel(
-                artist = artists.peek(index),
+                artist = artists.peekOrNull(index),
                 sortOption = currentArtistSortOption
             )
         }
@@ -530,10 +526,27 @@ fun LibraryArtistsTab(
         items = artists,
         scrollToTop = { listState.scrollToItem(0) }
     )
+    KeepUnscrolledListAtTop(items = artists, itemKey = Artist::id, listState = listState)
+
+    // Only for the rows the list comes to rest on. The images arrive with the paged artists.
+    LaunchedEffect(artists, listState, isActivePage) {
+        if (!isActivePage) return@LaunchedEffect
+        findImages(
+            snapshotFlow {
+                if (listState.isScrollInProgress) {
+                    null
+                } else {
+                    listState.layoutInfo.visibleItemsInfo.mapNotNull { artists.peekOrNull(it.index) }
+                }
+            }
+                .filterNotNull()
+                .distinctUntilChanged()
+        )
+    }
 
     val refreshState = artists.loadState.refresh
     val reachedEndOfPagination = artists.loadState.append.endOfPaginationReached
-    val shouldShowInitialLoading = artists.itemCount == 0 && isLoading
+    val shouldShowInitialLoading = rememberSkeletonVisible(artists)
 
     when {
         refreshState is LoadState.Error && artists.itemCount == 0 -> {
@@ -566,7 +579,7 @@ fun LibraryArtistsTab(
                     .clip(SegmentedItemShapeDefaults.LibraryContainerShape)
                     .fillMaxSize(),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
-                contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
+                contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
             ) {
                 items(10, key = { "skeleton_artist_$it" }, contentType = { "skeleton_artist" }) { index ->
                     ArtistListItem(
@@ -607,19 +620,14 @@ fun LibraryArtistsTab(
                     }
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
-                        val activeListState = if (artists.itemCount > 0) listState else dummyListState
-                        val showScrollbar by remember(activeListState) {
-                            androidx.compose.runtime.derivedStateOf {
-                                activeListState.canScrollForward || activeListState.canScrollBackward
-                            }
-                        }
                         LazyColumn(
                             modifier = Modifier
-                                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
+                                .padding(start = 12.dp, bottom = 6.dp)
+                                .padding(rememberScrollbarInset(listState, rowCount = artists.itemCount, shown = 22.dp, hidden = 12.dp))
                                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
-                            state = activeListState,
+                            state = listState,
                             verticalArrangement = Arrangement.spacedBy(4.dp),
-                            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
+                            contentPadding = screenContentPadding(bottom = bottomBarHeight + MiniPlayerHeight + ListExtraBottomGap)
                         ) {
                             items(
                                 count = artists.itemCount,
@@ -632,10 +640,10 @@ fun LibraryArtistsTab(
                                     val rememberedOnClick = remember(artist.id, onArtistClick) {
                                         { onArtistClick(artist.id) }
                                     }
-                                    val rememberedOnLongPress = remember(artist.id, onArtistLongPress) {
+                                    val rememberedOnLongPress = remember(artist, onArtistLongPress) {
                                         { onArtistLongPress(artist) }
                                     }
-                                    val rememberedOnSelectionToggle = remember(artist.id, onArtistSelectionToggle) {
+                                    val rememberedOnSelectionToggle = remember(artist, onArtistSelectionToggle) {
                                         { onArtistSelectionToggle(artist) }
                                     }
                                     ArtistListItem(
@@ -669,7 +677,7 @@ fun LibraryArtistsTab(
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
                                 .padding(end = 4.dp, top = 16.dp, bottom = bottomPadding),
-                            listState = activeListState,
+                            listState = listState,
                             dragLabelProvider = artistFastScrollLabelProvider
                         )
                     }

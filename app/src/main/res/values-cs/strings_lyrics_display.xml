@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">Každý zpěvák má vlastní stranu, pokud text označuje jednotlivé hlasy (v1:, v2:)</string>
     <string name="lyrics_background_vocals_title">Doprovodné vokály</string>
     <string name="lyrics_background_vocals_subtitle">Zobrazí doprovodné vokály menším písmem pod hlavním řádkem</string>
+    <string name="lyrics_cd_open_full_screen">Otevřít text skladby na celou obrazovku</string>
 </resources>

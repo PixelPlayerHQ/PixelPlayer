@@ -12,4 +12,5 @@
     <string name="lyrics_duet_layout_subtitle">ضع كل مغنٍّ في جانب مستقل عندما تميّز الكلمات الأصوات (v1: و v2:)</string>
     <string name="lyrics_background_vocals_title">الغناء الخلفي</string>
     <string name="lyrics_background_vocals_subtitle">اعرض الغناء الخلفي بخط أصغر أسفل السطر الرئيسي</string>
+    <string name="lyrics_cd_open_full_screen">فتح كلمات الأغنية بملء الشاشة</string>
 </resources>

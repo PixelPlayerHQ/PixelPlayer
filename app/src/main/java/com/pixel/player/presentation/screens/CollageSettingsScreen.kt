@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
@@ -26,14 +24,13 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
@@ -49,16 +46,15 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,11 +63,13 @@ import com.pixel.player.R
 import com.pixel.player.data.preferences.CollageMotion
 import com.pixel.player.data.preferences.CollagePattern
 import com.pixel.player.data.preferences.CollageSpacing
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.CollageContent
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.LocalScreenSideMargins
+import com.pixel.player.presentation.components.WholeWordAutoSize
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.ConnectedToggleButtonRow
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.collage.CollageLayouts
 import com.pixel.player.presentation.components.collage.CollageShapes
 import com.pixel.player.presentation.components.collage.collagePlaceholderColors
@@ -80,11 +78,10 @@ import com.pixel.player.presentation.components.collage.homeCollagePadding
 import com.pixel.player.presentation.components.collage.homeCollageSideBySide
 import com.pixel.player.presentation.components.collage.homeWindowWidth
 import com.pixel.player.presentation.components.collage.homeCollageWidth
-import com.pixel.player.presentation.settings.search.LocalSettingsHighlightTarget
+import com.pixel.player.presentation.settings.search.ScrollToSettingsHighlight
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
 private val PreviewMaxHeight = 224.dp
@@ -93,7 +90,7 @@ private val StyleTileMinWidth = 96.dp
 /**
  * Everything about the Your Mix collage on one page: the style, how it moves, and how much room
  * sits between shapes. The preview is the real collage (the same stage Home uses, at Home's
- * proportions) and stays pinned while the options scroll beneath it. Choices apply at once.
+ * proportions) and stays pinned while the options scroll beneath it, unless the window is short. Choices apply at once.
  */
 @Composable
 fun CollageSettingsScreen(
@@ -107,54 +104,44 @@ fun CollageSettingsScreen(
     val spacing = uiState.collageSpacing
     val colors = MaterialTheme.colorScheme
 
-    val density = LocalDensity.current
     val lazyListState = rememberLazyListState()
 
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = 180.dp
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
+    // A short window has no room to keep the preview above the options, so it scrolls with them.
+    val isShortWindow = !currentWindowAdaptiveInfoV2().windowSizeClass
+        .isHeightAtLeastBreakpoint(WindowSizeClass.HEIGHT_DP_MEDIUM_LOWER_BOUND)
 
-    // The sections live in separate lazy items, so bring the target's item into composition
-    // first; the row then scrolls itself clear of the bars. Skipped once the highlight was
-    // consumed, so returning here or rotating does not scroll again.
-    val highlightPending = LocalSettingsHighlightTarget.current != null
-    LaunchedEffect(highlightKey) {
-        if (highlightPending && !highlightKey.isNullOrBlank()) {
-            delay(200)
-            val targetIndex = when (highlightKey) {
-                "item_collage_motion" -> 1
-                "item_collage_spacing" -> 2
-                "item_appearance_collage_auto_rotate" -> 3
-                else -> 0
-            }
-            lazyListState.animateScrollToItem(targetIndex)
+    ScrollToSettingsHighlight(lazyListState) { key ->
+        val firstSection = if (isShortWindow) 1 else 0
+        when (key) {
+            "item_collage_motion" -> firstSection + 1
+            "item_collage_spacing" -> firstSection + 2
+            "item_appearance_collage_auto_rotate" -> firstSection + 3
+            else -> firstSection
         }
     }
 
     val motionLabels = CollageMotion.entries.map { stringResource(it.labelRes) }.toImmutableList()
     val spacingLabels = CollageSpacing.entries.map { stringResource(it.labelRes) }.toImmutableList()
 
-    Box(modifier = Modifier.fillMaxSize().nestedScroll(nestedScrollConnection)) {
-        val currentTopBarHeight = with(density) { topBarState.heightPx.toDp() }
-        Column(Modifier.fillMaxSize().padding(top = currentTopBarHeight + 8.dp)) {
-            CollagePreview(
-                pattern = pattern,
-                motion = motion,
-                spacing = spacing,
-                modifier = Modifier.padding(horizontal = 16.dp),
-            )
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.collage_settings_title),
+        onBackClick = onBackClick,
+        lazyListState = lazyListState
+    ) { topBar ->
+        Column(Modifier.fillMaxSize().padding(topBar.padding).padding(top = 8.dp)) {
+            if (!isShortWindow) {
+                CollagePreview(
+                    pattern = pattern,
+                    motion = motion,
+                    spacing = spacing,
+                    modifier = Modifier.padding(LocalScreenSideMargins.current).padding(horizontal = 16.dp),
+                )
+            }
 
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxWidth().weight(1f),
-                contentPadding = PaddingValues(
+                contentPadding = screenContentPadding(
                     top = 12.dp,
                     start = 16.dp,
                     end = 16.dp,
@@ -162,6 +149,16 @@ fun CollageSettingsScreen(
                         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
                 )
             ) {
+                if (isShortWindow) {
+                    item(key = "preview") {
+                        CollagePreview(
+                            pattern = pattern,
+                            motion = motion,
+                            spacing = spacing,
+                            modifier = Modifier.padding(bottom = 12.dp),
+                        )
+                    }
+                }
                 item(key = "styles") {
                     CollageSettingsSubsection(title = stringResource(R.string.collage_settings_styles_section)) {
                         CollageStyleGrid(
@@ -169,6 +166,14 @@ fun CollageSettingsScreen(
                             onSelect = settingsViewModel::setCollagePattern,
                             modifier = Modifier.settingHighlight("item_collage_style", highlightKey),
                         )
+                        if (uiState.collageAutoRotate) {
+                            Text(
+                                text = stringResource(R.string.collage_auto_rotate_note),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        }
                     }
                 }
 
@@ -190,7 +195,8 @@ fun CollageSettingsScreen(
 
                 item(key = "spacing") {
                     // Classic keeps its own fixed layout, so spacing has nothing to act on there.
-                    val fixedLayout = !pattern.isShapePattern
+                    // Auto-rotate shows the other styles too, whichever one is chosen.
+                    val fixedLayout = !pattern.isShapePattern && !uiState.collageAutoRotate
                     CollageSettingsSubsection(title = stringResource(R.string.collage_settings_spacing_section)) {
                         CollageChoiceCard(
                             summary = stringResource(
@@ -242,13 +248,6 @@ fun CollageSettingsScreen(
                 }
             }
         }
-
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.collage_settings_title),
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeight,
-            onBackClick = onBackClick
-        )
     }
 }
 
@@ -344,6 +343,8 @@ private fun CollageStyleGrid(
     }
 }
 
+private val StyleLabelAutoSize = WholeWordAutoSize(maxFontSizeSp = 12f, minFontSizeSp = 7f)
+
 @Composable
 private fun CollageStyleTile(
     pattern: CollagePattern,
@@ -370,6 +371,7 @@ private fun CollageStyleTile(
                 text = stringResource(pattern.labelRes),
                 style = MaterialTheme.typography.labelMedium,
                 textAlign = TextAlign.Center,
+                autoSize = StyleLabelAutoSize,
                 maxLines = 2,
             )
         }
@@ -397,7 +399,7 @@ private fun CollagePreview(
     val homeHeight = homeCollageHeight(sideBySide)
     val homeWidth = homeCollageWidth(windowWidth, useNavigationRail)
 
-    val placeholder: @Composable (Int) -> Unit = { index ->
+    val placeholder: @Composable (Int, Dp) -> Unit = { index, _ ->
         val (fill, onFill) = placeholders[index % placeholders.size]
         Box(Modifier.fillMaxSize().background(fill), contentAlignment = Alignment.Center) {
             Icon(
@@ -557,7 +559,7 @@ fun CollageSelectorItem(
             }
             CollageGlyph(pattern, picked = true, modifier = Modifier.padding(start = 12.dp).size(48.dp))
             Icon(
-                Icons.Rounded.ChevronRight,
+                Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 8.dp),

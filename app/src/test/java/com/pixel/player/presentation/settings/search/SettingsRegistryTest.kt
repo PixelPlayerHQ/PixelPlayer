@@ -149,7 +149,7 @@ class SettingsRegistryTest {
 
         spec("listening_stats").onAction!!.invoke(navController)
 
-        verify(exactly = 1) { navController.navigate(Screen.Stats.route, any<NavOptionsBuilder.() -> Unit>()) }
+        verify(exactly = 1) { navController.navigate(Screen.Stats.createRoute(), any<NavOptionsBuilder.() -> Unit>()) }
     }
 
     @Test

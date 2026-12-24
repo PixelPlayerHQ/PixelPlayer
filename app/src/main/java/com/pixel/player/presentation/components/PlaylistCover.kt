@@ -131,6 +131,7 @@ fun PlaylistCover(
         } else {
             PlaylistArtCollage(
                 songs = playlistSongs,
+                size = size,
                 modifier = Modifier.fillMaxSize()
             )
         }

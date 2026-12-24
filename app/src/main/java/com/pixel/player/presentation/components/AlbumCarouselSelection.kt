@@ -210,6 +210,8 @@ fun AlbumCarouselSection(
             itemKey = { index -> carouselItemKeys.getOrNull(index) ?: index },
             content = { index ->
                 val song = queue[index]
+                // An edit can move the same song to another album while this page stays up.
+                val latestSong by rememberUpdatedState(song)
                 val coverUri = remember(song.albumArtUriString, albumArtQuality) {
                     song.albumArtUriString?.withNavidromeCoverSize(albumArtQuality.maxSize)
                 }
@@ -245,7 +247,7 @@ fun AlbumCarouselSection(
                                         }
                                         .pointerInput(song.id, canOpenAlbum) {
                                         detectTapGestures(
-                                            onTap = { if (canOpenAlbum) latestOnAlbumClick(song) },
+                                            onTap = { if (canOpenAlbum) latestOnAlbumClick(latestSong) },
                                             onDoubleTap = { offset ->
                                                 val third = size.width / 3f
                                                 when {

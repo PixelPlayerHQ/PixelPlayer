@@ -101,7 +101,7 @@ internal fun resolveNavBarSurfaceHeight(
 internal fun resolveNavBarOccupiedHeight(
     systemNavBarInset: Dp,
     compactMode: Boolean,
-    useNavigationRail: Boolean = false
+    useNavigationRail: Boolean
 ): Dp = if (useNavigationRail) 0.dp else resolveNavBarContentHeight(compactMode) + systemNavBarInset
 
 @Composable

@@ -3,6 +3,7 @@ package com.pixel.player.presentation.navigation
 import android.net.Uri
 import androidx.compose.runtime.Immutable
 import com.pixel.player.data.stats.RecapPeriod
+import com.pixel.player.data.stats.StatsTimeRange
 
 
 @Immutable
@@ -56,7 +57,10 @@ sealed class Screen(val route: String) {
     object  DailyMixScreen : Screen("daily_mix")
     object RecentlyPlayed : Screen("recently_played")
     object Radio : Screen("radio")
-    object Stats : Screen("stats")
+    object Stats : Screen("stats?range={range}") {
+        /** Opens on [range], or on the default range. */
+        fun createRoute(range: StatsTimeRange? = null) = if (range != null) "stats?range=${range.name}" else "stats"
+    }
     object Recap : Screen("recap/{period}") {
         fun createRoute(period: RecapPeriod) = "recap/${period.id}"
     }

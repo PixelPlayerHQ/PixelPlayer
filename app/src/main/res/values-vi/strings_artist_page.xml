@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Khi một nghệ sĩ có nhiều hơn một album, ban đầu chỉ hiển thị tiêu đề album. Nhấn vào album để xem các bài hát.</string>
     <string name="artist_page_collapse_all_albums">Thu gọn tất cả</string>
     <string name="artist_page_expand_all_albums">Mở rộng tất cả</string>
+    <string name="artist_page_photo_too_large">Ảnh này quá lớn. Hãy chọn ảnh nhỏ hơn.</string>
+    <string name="artist_page_photo_unreadable">Không thể dùng ảnh này. Hãy chọn ảnh khác.</string>
 </resources>

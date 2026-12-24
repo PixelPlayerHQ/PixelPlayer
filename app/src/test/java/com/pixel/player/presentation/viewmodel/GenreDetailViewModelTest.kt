@@ -6,18 +6,23 @@ import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Genre
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.di.DispatcherProvider
+import io.mockk.coJustRun
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.RegisterExtension
 
@@ -45,27 +50,73 @@ class GenreDetailViewModelTest {
     private val musicRepository = mockk<MusicRepository>(relaxed = true) {
         every { getGenres() } returns flowOf(libraryGenres)
         every { getMusicByGenre(any()) } returns flowOf(emptyList())
-        every { getArtists(any()) } returns flowOf(emptyList())
+        every { getArtistsByIds(any()) } returns flowOf(emptyList())
     }
 
-    private fun artistHeaderImages(viewModel: GenreDetailViewModel) = viewModel.uiState.value.flattenedItems
-        .filterIsInstance<GenreDetailListItem.ArtistHeader>()
-        .associate { it.artistName to it.artistImageUrl }
+    private val artistImageRepository = mockk<ArtistImageRepository> {
+        coJustRun { prefetchArtistImages(any()) }
+    }
+
+    private fun artistHeaderImages(viewModel: GenreDetailViewModel) = viewModel.uiState.value.let { state ->
+        state.flattenedItems
+            .filterIsInstance<GenreDetailListItem.ArtistHeader>()
+            .associate { it.artistName to it.artistIds.firstNotNullOfOrNull(state.artistImages::get) }
+    }
+
+    /** Two artists; one has two albums whose track order is not alphabetical. */
+    private val shuffledSongs = listOf(
+        Song.emptySong().copy(id = "a2", title = "Apple", artist = "Mira", album = "Fruit", albumId = 1L, trackNumber = 2),
+        Song.emptySong().copy(id = "z1", title = "Zebra", artist = "alto", album = "Zoo", albumId = 3L, trackNumber = 1),
+        Song.emptySong().copy(id = "c1", title = "Cherry", artist = "Mira", album = "Fruit", albumId = 1L, trackNumber = 1),
+        Song.emptySong().copy(id = "b1", title = "Banana", artist = "Mira", album = "Early", albumId = 2L, trackNumber = 1)
+    )
+
+    @Test
+    fun `playback follows the order of the rows for every sort`() = runTest {
+        every { musicRepository.getMusicByGenre(any()) } returns flowOf(shuffledSongs)
+        val viewModel = createViewModel("indie_rock")
+
+        val rowsBySort = SortOption.entries.associateWith { sort ->
+            viewModel.updateSortOption(sort)
+            val state = viewModel.uiState.value
+            val rows = state.flattenedItems.filterIsInstance<GenreDetailListItem.SongItem>().map { it.song.id }
+            assertEquals(rows, state.sortedSongs.map { it.id }, "sorted by $sort")
+            rows
+        }
+
+        assertEquals(listOf("z1", "c1", "a2", "b1"), rowsBySort[SortOption.ARTIST])
+        assertEquals(listOf("b1", "c1", "a2", "z1"), rowsBySort[SortOption.ALBUM])
+        assertEquals(listOf("a2", "b1", "c1", "z1"), rowsBySort[SortOption.TITLE])
+    }
+
+    @Test
+    fun `a genre that failed to load can be loaded again`() = runTest {
+        every { musicRepository.getMusicByGenre(any()) } returns flow { error("database is locked") }
+        val viewModel = createViewModel("indie_rock")
+        assertTrue(viewModel.uiState.value.loadFailed)
+        assertFalse(viewModel.uiState.value.isLoadingSongs)
+
+        every { musicRepository.getMusicByGenre(any()) } returns flowOf(shuffledSongs)
+        viewModel.retry()
+
+        assertFalse(viewModel.uiState.value.loadFailed)
+        assertEquals(4, viewModel.uiState.value.songs.size)
+    }
 
     @Test
     fun `artist headers show the image the user picked`() = runTest {
-        every { musicRepository.getArtists(any()) } returns flowOf(
+        every { musicRepository.getArtistsByIds(any()) } returns flowOf(
             listOf(Artist(1L, "Camellia", 1, imageUrl = "https://deezer/camellia", customImageUri = "/files/camellia.jpg"))
         )
         every { musicRepository.getMusicByGenre(any()) } returns
-            flowOf(listOf(Song.emptySong().copy(id = "1", artist = "Camellia")))
+            flowOf(listOf(Song.emptySong().copy(id = "1", artist = "Camellia", artistId = 1L)))
 
         assertEquals(mapOf("Camellia" to "/files/camellia.jpg"), artistHeaderImages(createViewModel("indie_rock")))
     }
 
     @Test
     fun `a credit with several artists shows the first of them that has an image, the primary one first`() = runTest {
-        every { musicRepository.getArtists(any()) } returns flowOf(
+        every { musicRepository.getArtistsByIds(any()) } returns flowOf(
             listOf(
                 Artist(1L, "siromaru", 1, imageUrl = "siromaru.jpg"),
                 Artist(2L, "BlackY", 1, imageUrl = "blacky.jpg"),
@@ -199,6 +250,7 @@ class GenreDetailViewModelTest {
 
     private fun createViewModel(genreArgument: String) = GenreDetailViewModel(
         musicRepository = musicRepository,
+        artistImageRepository = artistImageRepository,
         savedStateHandle = SavedStateHandle(mapOf("genreId" to genreArgument)),
         dispatchers = dispatchers
     )

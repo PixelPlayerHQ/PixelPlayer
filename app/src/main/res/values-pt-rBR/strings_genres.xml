@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Gêneros</string>
     <string name="lib_empty_genres_title">Nenhum gênero encontrado</string>
     <string name="lib_empty_genres_subtitle">Os gêneros das tags das suas músicas aparecerão aqui.</string>
+    <string name="genre_page_empty_title">Nenhuma música neste gênero</string>
+    <string name="genre_page_empty_subtitle">As músicas com este gênero nas tags aparecerão aqui.</string>
+    <string name="genre_page_load_failed">Não foi possível carregar este gênero</string>
 </resources>

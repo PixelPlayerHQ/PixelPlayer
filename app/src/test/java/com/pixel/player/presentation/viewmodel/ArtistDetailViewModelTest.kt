@@ -1,17 +1,26 @@
 package com.pixel.player.presentation.viewmodel
 
+import android.net.Uri
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.lifecycle.SavedStateHandle
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.MainCoroutineExtension
+import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.ArtistImageRepository
+import com.pixel.player.data.repository.CustomArtistImageResult
 import com.pixel.player.data.repository.MusicRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -31,9 +40,17 @@ class ArtistDetailViewModelTest {
         album(10L, "Morning Static", 2019) + album(20L, "Low Tide", 2021) + album(30L, "Neon Ritual", 2023)
     )
 
+    private val artist = MutableStateFlow<Artist?>(Artist(id = ArtistId, name = "Aurora Fields", songCount = 9))
+
     private val musicRepository = mockk<MusicRepository> {
-        every { getArtistById(ArtistId) } returns flowOf(Artist(id = ArtistId, name = "Aurora Fields", songCount = 9))
+        every { getArtistById(ArtistId) } returns artist
         every { getSongsForArtist(ArtistId) } returns artistSongs
+        coEvery { getSongsByIdsOnce(any()) } returns emptyList()
+    }
+
+    private val themeStateHolder = mockk<ThemeStateHolder> {
+        coEvery { getCachedColorScheme(any()) } returns null
+        coEvery { getOrGenerateColorScheme(any()) } returns null
     }
 
     private val artistImageRepository = mockk<ArtistImageRepository> {
@@ -127,12 +144,113 @@ class ArtistDetailViewModelTest {
         assertThat(viewModel.albumExpansionOverrides.value).containsExactly(lowTide, true)
     }
 
+    @Test
+    fun `songs show while the image is still being looked up`() {
+        val image = CompletableDeferred<String?>()
+        coEvery { artistImageRepository.getEffectiveArtistImageUrl(ArtistId, "Aurora Fields") } coAnswers { image.await() }
+        coEvery { themeStateHolder.getOrGenerateColorScheme("https://img/aurora") } returns colors
+
+        val viewModel = createViewModel()
+
+        assertThat(viewModel.uiState.value.isLoading).isFalse()
+        assertThat(viewModel.uiState.value.songs).hasSize(9)
+        assertThat(viewModel.uiState.value.effectiveImageUrl).isNull()
+
+        image.complete("https://img/aurora")
+
+        assertThat(viewModel.uiState.value.effectiveImageUrl).isEqualTo("https://img/aurora")
+        assertThat(viewModel.artistColorScheme.value).isEqualTo(colors)
+
+        // Another change of the library must not take the image away again.
+        artistSongs.value = artistSongs.value.dropLast(1)
+        assertThat(viewModel.uiState.value.effectiveImageUrl).isEqualTo("https://img/aurora")
+    }
+
+    @Test
+    fun `an image found late does not replace a photo chosen meanwhile`() {
+        val image = CompletableDeferred<String?>()
+        coEvery { artistImageRepository.getEffectiveArtistImageUrl(ArtistId, "Aurora Fields") } coAnswers { image.await() }
+        coEvery { themeStateHolder.getOrGenerateColorScheme("/files/photo.jpg") } returns colors
+        val viewModel = createViewModel()
+
+        artist.value = artist.value?.copy(customImageUri = "/files/photo.jpg")
+        image.complete("https://img/aurora")
+
+        assertThat(viewModel.uiState.value.effectiveImageUrl).isEqualTo("/files/photo.jpg")
+        assertThat(viewModel.artistColorScheme.value).isEqualTo(colors)
+    }
+
+    @Test
+    fun `a renamed artist stays open under the new id`() {
+        val renamed = artistSongs.value.map { it.copy(artistId = 2L, artist = "Aurora") }
+        every { musicRepository.getArtistById(2L) } returns flowOf(Artist(id = 2L, name = "Aurora", songCount = 9))
+        every { musicRepository.getSongsForArtist(2L) } returns flowOf(renamed)
+        val viewModel = createViewModel()
+
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns renamed
+        artistSongs.value = emptyList()
+        artist.value = null
+
+        assertThat(viewModel.uiState.value.artist?.name).isEqualTo("Aurora")
+        assertThat(viewModel.uiState.value.songs).hasSize(9)
+        assertThat(viewModel.uiState.value.isRemoved).isFalse()
+    }
+
+    @Test
+    fun `an artist kept only for the custom photo is followed or closed like any other`() {
+        artist.value = artist.value?.copy(customImageUri = "/files/photo.jpg")
+        val renamed = artistSongs.value.map { it.copy(artistId = 2L, artist = "Aurora") }
+        every { musicRepository.getArtistById(2L) } returns flowOf(Artist(id = 2L, name = "Aurora", songCount = 9))
+        val renamedSongs = MutableStateFlow(renamed)
+        every { musicRepository.getSongsForArtist(2L) } returns renamedSongs
+        val viewModel = createViewModel()
+
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns renamed
+        artistSongs.value = emptyList()
+
+        assertThat(viewModel.uiState.value.artist?.name).isEqualTo("Aurora")
+        assertThat(viewModel.uiState.value.songs).hasSize(9)
+
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns emptyList()
+        renamedSongs.value = emptyList()
+
+        assertThat(viewModel.uiState.value.isRemoved).isTrue()
+    }
+
+    @Test
+    fun `a photo picked before the artist is loaded again is stored`() {
+        every { musicRepository.getArtistById(ArtistId) } returns MutableSharedFlow()
+        coEvery { artistImageRepository.setCustomArtistImage(any(), any()) } returns CustomArtistImageResult.SAVED
+        val photo = mockk<Uri>()
+
+        createViewModel().setCustomImage(photo)
+
+        coVerify { artistImageRepository.setCustomArtistImage(ArtistId, photo) }
+    }
+
+    @Test
+    fun `a guest who loses the credits closes the page instead of opening the main artist`() {
+        val byTheMainArtist = artistSongs.value.map { it.copy(artistId = 2L) }
+        artistSongs.value = byTheMainArtist
+        coEvery { musicRepository.getSongsByIdsOnce(any()) } returns byTheMainArtist
+        val viewModel = createViewModel()
+
+        artist.value = null
+
+        assertThat(viewModel.uiState.value.isRemoved).isTrue()
+    }
+
     private fun createViewModel() = ArtistDetailViewModel(
         context = mockk(relaxed = true),
         musicRepository = musicRepository,
         artistImageRepository = artistImageRepository,
         userPreferencesRepository = userPreferencesRepository,
-        themeStateHolder = mockk(relaxed = true),
+        themeStateHolder = themeStateHolder,
+        dispatchers = object : DispatcherProvider {
+            override val main = Dispatchers.Unconfined
+            override val io = Dispatchers.Unconfined
+            override val default = Dispatchers.Unconfined
+        },
         savedStateHandle = SavedStateHandle(mapOf("artistId" to ArtistId.toString()))
     )
 
@@ -161,5 +279,6 @@ class ArtistDetailViewModelTest {
 
     private companion object {
         const val ArtistId = 1L
+        val colors = ColorSchemePair(light = lightColorScheme(), dark = darkColorScheme())
     }
 }

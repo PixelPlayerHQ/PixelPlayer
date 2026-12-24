@@ -3,4 +3,7 @@
     <string name="library_tab_genres">流派</string>
     <string name="lib_empty_genres_title">未找到流派</string>
     <string name="lib_empty_genres_subtitle">歌曲标签中的流派会显示在这里。</string>
+    <string name="genre_page_empty_title">此流派中没有歌曲</string>
+    <string name="genre_page_empty_subtitle">标签为此流派的歌曲会显示在这里。</string>
+    <string name="genre_page_load_failed">无法加载此流派</string>
 </resources>

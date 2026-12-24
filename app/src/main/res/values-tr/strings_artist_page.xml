@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Sanatçının birden fazla albümü varsa başta yalnızca albüm başlıkları gösterilir. Şarkılarını görmek için bir albüme dokunun.</string>
     <string name="artist_page_collapse_all_albums">Tümünü daralt</string>
     <string name="artist_page_expand_all_albums">Tümünü genişlet</string>
+    <string name="artist_page_photo_too_large">Bu fotoğraf çok büyük. Daha küçük bir fotoğraf seçin.</string>
+    <string name="artist_page_photo_unreadable">Bu fotoğraf kullanılamadı. Başka bir fotoğraf seçin.</string>
 </resources>

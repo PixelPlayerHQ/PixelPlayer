@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Жанры</string>
     <string name="lib_empty_genres_title">Жанры не найдены</string>
     <string name="lib_empty_genres_subtitle">Здесь появятся жанры из тегов ваших треков.</string>
+    <string name="genre_page_empty_title">В этом жанре нет треков</string>
+    <string name="genre_page_empty_subtitle">Здесь появятся треки, в тегах которых указан этот жанр.</string>
+    <string name="genre_page_load_failed">Не удалось загрузить жанр</string>
 </resources>

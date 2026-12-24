@@ -1,9 +1,11 @@
 package com.pixel.player.data.repository
 
 import android.content.Context
+import android.os.SystemClock
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.network.deezer.DeezerApiService
 import com.pixel.player.data.network.deezer.DeezerArtist
+import com.pixel.player.data.network.deezer.DeezerError
 import com.pixel.player.data.network.deezer.DeezerSearchResponse
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.utils.AlbumArtUtils
@@ -14,7 +16,9 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkObject
+import io.mockk.mockkStatic
 import io.mockk.unmockkObject
+import io.mockk.unmockkStatic
 import io.mockk.verify
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
@@ -56,7 +60,7 @@ class ArtistImageRepositoryTest {
         coEvery { musicDao.getArtistIdByName("Artist Name") } returns 42L
         coEvery { musicDao.getArtistImageUrl(42L) } returns null
         coJustRun { musicDao.updateArtistImageUrl(42L, any()) }
-        coEvery { deezerApiService.searchArtist("Artist Name", 1) } coAnswers {
+        coEvery { deezerApiService.searchArtist("Artist Name", any()) } coAnswers {
             when (searchAttempts.incrementAndGet()) {
                 1 -> {
                     firstAttemptStarted.complete(Unit)
@@ -87,6 +91,61 @@ class ArtistImageRepositoryTest {
         assertEquals(upgradedUrl, imageUrl)
         assertEquals(2, searchAttempts.get())
         coVerify(exactly = 1) { musicDao.updateArtistImageUrl(42L, upgradedUrl) }
+    }
+
+    @Test
+    fun `only an artist of the same name lends its picture`() = runTest {
+        suspend fun imageFor(artistName: String, vararg results: String): String? {
+            val deezerApiService = mockk<DeezerApiService>()
+            coEvery { deezerApiService.searchArtist(any(), any()) } returns
+                DeezerSearchResponse(data = results.map(::deezerArtist))
+            return ArtistImageRepository(deezerApiService, libraryWithoutImages(), userPreferencesRepository(), mockk())
+                .getArtistImageUrl(artistName, 42L)
+        }
+
+        assertEquals("https://img/Aurora", imageFor("Aurora", "Aurora Borealis", "Aurora"))
+        assertEquals("https://img/The Beatles", imageFor("beatles", "The Beatles"))
+        assertEquals("https://img/Beyoncé", imageFor("Beyonce", "Beyoncé"))
+        assertEquals("https://img/AC/DC", imageFor("AC-DC", "AC/DC"))
+        assertEquals(null, imageFor("My Garage Band", "My Other Garage Band"))
+        // Names in different scripts can't be compared, so the result has to be unambiguous.
+        assertEquals("https://img/Kino", imageFor("Кино", "Kino"))
+        assertEquals(null, imageFor("Кино", "Kino", "Kina"))
+        listOf("Unknown Artist", "<unknown>", "Various Artists").forEach { noArtist ->
+            assertEquals(null, imageFor(noArtist, noArtist))
+        }
+    }
+
+    @Test
+    fun `an artist whose search failed gets a picture after a pause`() = runTest {
+        val deezerApiService = mockk<DeezerApiService>()
+        coEvery { deezerApiService.searchArtist(any(), any()) } throws IllegalStateException("no JSON") andThen
+            DeezerSearchResponse(data = listOf(deezerArtist("Artist Name")))
+        val repository = ArtistImageRepository(deezerApiService, libraryWithoutImages(), userPreferencesRepository(), mockk())
+        mockkStatic(SystemClock::class)
+        try {
+            every { SystemClock.elapsedRealtime() } returns 1_000L
+            assertEquals(null, repository.getArtistImageUrl("Artist Name", 42L))
+            assertEquals(null, repository.getArtistImageUrl("Artist Name", 42L))
+            coVerify(exactly = 1) { deezerApiService.searchArtist(any(), any()) }
+
+            every { SystemClock.elapsedRealtime() } returns 60_000L
+            assertEquals("https://img/Artist Name", repository.getArtistImageUrl("Artist Name", 42L))
+        } finally {
+            unmockkStatic(SystemClock::class)
+        }
+    }
+
+    @Test
+    fun `a refusal because of too many requests does not count as no picture`() = runTest {
+        val deezerApiService = mockk<DeezerApiService>()
+        coEvery { deezerApiService.searchArtist(any(), any()) } returnsMany listOf(
+            DeezerSearchResponse(error = DeezerError(code = 4)),
+            DeezerSearchResponse(data = listOf(deezerArtist("Artist Name")))
+        )
+        val repository = ArtistImageRepository(deezerApiService, libraryWithoutImages(), userPreferencesRepository(), mockk())
+
+        assertEquals("https://img/Artist Name", repository.getArtistImageUrl("Artist Name", 42L))
     }
 
     @Test
@@ -212,6 +271,14 @@ class ArtistImageRepositoryTest {
         repository.clearCache()
 
         assertEquals(1L, repository.folderArtworkRevision.value)
+    }
+
+    private fun deezerArtist(name: String) = DeezerArtist(id = 7L, name = name, pictureXl = "https://img/$name")
+
+    private fun libraryWithoutImages() = mockk<MusicDao> {
+        coEvery { getArtistIdByName(any()) } returns null
+        coEvery { getArtistImageUrl(any()) } returns null
+        coJustRun { updateArtistImageUrl(any(), any()) }
     }
 
     private fun userPreferencesRepository(

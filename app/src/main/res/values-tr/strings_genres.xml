@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Türler</string>
     <string name="lib_empty_genres_title">Tür bulunamadı</string>
     <string name="lib_empty_genres_subtitle">Şarkılarınızın etiketlerindeki türler burada görünecek.</string>
+    <string name="genre_page_empty_title">Bu türde şarkı yok</string>
+    <string name="genre_page_empty_subtitle">Etiketinde bu tür yazan şarkılar burada görünecek.</string>
+    <string name="genre_page_load_failed">Bu tür yüklenemedi</string>
 </resources>

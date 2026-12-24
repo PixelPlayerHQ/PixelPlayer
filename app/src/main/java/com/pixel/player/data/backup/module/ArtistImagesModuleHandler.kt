@@ -9,6 +9,7 @@ import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.database.ArtistEntity
 import com.pixel.player.data.database.MusicDao
+import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.di.BackupGson
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -167,7 +168,7 @@ class ArtistImagesModuleHandler @Inject constructor(
             Timber.tag(TAG).w(e, "Skipping an unreadable picture of ${artist.name}")
             return
         }
-        val file = File(context.filesDir, "artist_art_${artist.id}.jpg")
+        val file = ArtistImageRepository.newCustomImageFile(context, artist.id)
         file.writeBytes(image)
         musicDao.updateArtistCustomImage(artist.id, file.absolutePath)
     }

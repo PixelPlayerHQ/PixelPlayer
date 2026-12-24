@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Thể loại</string>
     <string name="lib_empty_genres_title">Không tìm thấy thể loại nào</string>
     <string name="lib_empty_genres_subtitle">Thể loại từ thẻ của các bài hát sẽ xuất hiện ở đây.</string>
+    <string name="genre_page_empty_title">Không có bài hát nào thuộc thể loại này</string>
+    <string name="genre_page_empty_subtitle">Các bài hát có thẻ thể loại này sẽ xuất hiện ở đây.</string>
+    <string name="genre_page_load_failed">Không thể tải thể loại này</string>
 </resources>

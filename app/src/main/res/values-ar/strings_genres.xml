@@ -3,4 +3,7 @@
     <string name="library_tab_genres">الأنواع</string>
     <string name="lib_empty_genres_title">لم يتم العثور على أنواع</string>
     <string name="lib_empty_genres_subtitle">ستظهر هنا الأنواع المأخوذة من وسوم أغانيك.</string>
+    <string name="genre_page_empty_title">لا توجد أغانٍ في هذا النوع</string>
+    <string name="genre_page_empty_subtitle">ستظهر هنا الأغاني الموسومة بهذا النوع.</string>
+    <string name="genre_page_load_failed">تعذر تحميل هذا النوع</string>
 </resources>

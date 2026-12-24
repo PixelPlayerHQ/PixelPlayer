@@ -5,4 +5,6 @@
     <string name="artist_page_albums_collapsed_by_default_sub">Jika artis memiliki lebih dari satu album, awalnya hanya judul album yang ditampilkan. Ketuk album untuk melihat lagunya.</string>
     <string name="artist_page_collapse_all_albums">Tutup semua</string>
     <string name="artist_page_expand_all_albums">Buka semua</string>
+    <string name="artist_page_photo_too_large">Foto ini terlalu besar. Pilih yang lebih kecil.</string>
+    <string name="artist_page_photo_unreadable">Tidak dapat menggunakan foto ini. Pilih foto lain.</string>
 </resources>

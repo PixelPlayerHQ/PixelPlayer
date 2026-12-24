@@ -3,22 +3,29 @@ package com.pixel.player.presentation.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixel.player.data.model.Artist
 import com.pixel.player.data.model.Genre
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.repository.ArtistImageRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.utils.GenreParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.utils.foldedNameOrder
 import javax.inject.Inject
@@ -63,10 +70,11 @@ sealed class SectionData {
 sealed class GenreDetailListItem {
     abstract val key: String
 
+    /** [artistIds] are the credited artists, the primary one first; the first image among theirs shows. */
     data class ArtistHeader(
         override val key: String,
         val artistName: String,
-        val artistImageUrl: String? = null
+        val artistIds: List<Long>
     ) : GenreDetailListItem()
 
     data class AlbumHeader(
@@ -98,18 +106,22 @@ sealed class GenreDetailListItem {
 data class GenreDetailUiState(
     val genre: Genre? = null,
     val songs: List<Song> = emptyList(),
+    /** The songs in the order of the rows on screen. */
     val sortedSongs: List<Song> = emptyList(),
     val displaySections: List<SectionData> = emptyList(),
     val flattenedItems: List<GenreDetailListItem> = emptyList(),
+    /** Images for the artist headers by artist id. They follow after the songs. */
+    val artistImages: Map<Long, String> = emptyMap(),
     val sortOption: SortOption = SortOption.ARTIST,
     val isLoadingGenreName: Boolean = false,
     val isLoadingSongs: Boolean = false,
-    val error: String? = null
+    val loadFailed: Boolean = false
 )
 
 @HiltViewModel
 class GenreDetailViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
+    private val artistImageRepository: ArtistImageRepository,
     private val savedStateHandle: SavedStateHandle,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
@@ -119,14 +131,19 @@ class GenreDetailViewModel @Inject constructor(
 
     private val sortOption = MutableStateFlow(SortOption.ARTIST)
 
-    /** Artist images by [artistKey]; artists without an image are left out. */
-    private var artistImages: Map<String, String> = emptyMap()
+    private var loadJob: Job? = null
 
     init {
-        savedStateHandle.get<String>("genreId")?.let { genreId ->
-            loadGenreDetails(genreId)
-        } ?: run {
-            _uiState.update { it.copy(error = "Genre ID not found", isLoadingGenreName = false, isLoadingSongs = false) }
+        loadGenreDetails()
+        viewModelScope.launch {
+            uiState.map { it.flattenedItems }
+                .distinctUntilChanged()
+                .map { items ->
+                    items.filterIsInstance<GenreDetailListItem.ArtistHeader>().flatMap { it.artistIds }.distinct()
+                }
+                .flowOn(dispatchers.default)
+                .distinctUntilChanged()
+                .collectLatest(::loadArtistImages)
         }
     }
 
@@ -138,26 +155,24 @@ class GenreDetailViewModel @Inject constructor(
         val sortOption: SortOption
     )
 
-    private fun loadGenreDetails(genreId: String) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isLoadingGenreName = true, isLoadingSongs = true, error = null) }
+    /** Loads the genre again after a failure. */
+    fun retry() = loadGenreDetails()
+
+    private fun loadGenreDetails() {
+        val genreId = savedStateHandle.get<String>("genreId")
+        if (genreId == null) {
+            _uiState.update { it.copy(loadFailed = true) }
+            return
+        }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingGenreName = true, isLoadingSongs = true, loadFailed = false) }
 
             try {
-                val initialGenre = withContext(dispatchers.default) {
-                    findGenre(musicRepository.getGenres().first(), genreId)
-                }
-                
-                if (initialGenre != null) {
-                    _uiState.update { it.copy(genre = initialGenre, isLoadingGenreName = false) }
-                }
-
                 val genre = withContext(dispatchers.default) {
-                    val artists = musicRepository.getArtists().first()
-                    artistImages = buildMap {
-                        artists.forEach { artist -> artist.effectiveImageUrl?.let { put(artistKey(artist.name), it) } }
-                    }
-                    initialGenre ?: findGenre(musicRepository.getGenres().first(), genreId) ?: fallbackGenre(genreId)
+                    findGenre(musicRepository.getGenres().first(), genreId) ?: fallbackGenre(genreId)
                 }
+                _uiState.update { it.copy(genre = genre, isLoadingGenreName = false) }
 
                 // Kept up to date, so a song edited from this page shows its new tags right away.
                 combine(
@@ -167,28 +182,58 @@ class GenreDetailViewModel @Inject constructor(
                 ).flowOn(dispatchers.default).collect { arranged ->
                     _uiState.update {
                         it.copy(
-                            genre = genre,
                             songs = arranged.songs,
                             sortedSongs = arranged.sortedSongs,
                             displaySections = arranged.sections,
                             flattenedItems = arranged.flattened,
                             sortOption = arranged.sortOption,
-                            isLoadingGenreName = false,
                             isLoadingSongs = false
                         )
                     }
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
+                Timber.w(e, "Failed to load genre %s", genreId)
                 _uiState.update {
                     it.copy(
-                        error = "Failed to load genre details: ${e.message}",
+                        loadFailed = true,
                         isLoadingGenreName = false,
                         isLoadingSongs = false
                     )
                 }
             }
         }
+    }
+
+    /**
+     * Shows the images of the header artists and looks up those they don't have yet. What the
+     * lookup finds is stored with the artists, so it arrives through the same flow.
+     */
+    private suspend fun loadArtistImages(artistIds: List<Long>) {
+        if (artistIds.isEmpty()) return
+        try {
+            coroutineScope {
+                var lookup: Job? = null
+                musicRepository.getArtistsByIds(artistIds).collect { artists ->
+                    _uiState.update { it.copy(artistImages = artists.imagesById()) }
+                    if (lookup == null) {
+                        lookup = launch {
+                            artistImageRepository.prefetchArtistImages(
+                                artists.filter { it.effectiveImageUrl == null }.map { it.id to it.name }
+                            )
+                        }
+                    }
+                }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Timber.w(e, "Failed to load the artist images of a genre")
+        }
+    }
+
+    private fun List<Artist>.imagesById(): Map<Long, String> = buildMap {
+        this@imagesById.forEach { artist -> artist.effectiveImageUrl?.let { put(artist.id, it) } }
     }
 
     /**
@@ -228,21 +273,18 @@ class GenreDetailViewModel @Inject constructor(
      */
     fun updateSortOption(newSort: SortOption) {
         if (sortOption.value == newSort) return
-        _uiState.update { it.copy(isLoadingSongs = true) }
+        if (loadJob?.isActive == true) _uiState.update { it.copy(isLoadingSongs = true) }
         sortOption.value = newSort
     }
 
     private fun arrange(songs: List<Song>, sort: SortOption): ArrangedSongs {
         val sections = buildDisplaySections(songs, sort)
+        val flattened = flattenSections(sections)
         return ArrangedSongs(
             songs = songs,
-            sortedSongs = when (sort) {
-                SortOption.ARTIST -> songs.sortedByName { it.artist }
-                SortOption.ALBUM -> songs.sortedByName { it.album }
-                SortOption.TITLE -> songs.sortedByName { it.title }
-            },
+            sortedSongs = flattened.mapNotNull { (it as? GenreDetailListItem.SongItem)?.song },
             sections = sections,
-            flattened = flattenSections(sections),
+            flattened = flattened,
             sortOption = sort
         )
     }
@@ -250,14 +292,10 @@ class GenreDetailViewModel @Inject constructor(
     private fun List<Song>.sortedByName(name: (Song) -> String): List<Song> =
         sortedWith(compareBy(foldedNameOrder(), name))
 
-    private fun artistKey(name: String): String = name.trim().lowercase()
-
-    /** The image of the section's artist or, for a credit such as "A, B", of its first artist that has one. */
-    private fun artistImageFor(section: SectionData.ArtistSection): String? =
-        artistImages[artistKey(section.artistName)]
-            ?: section.albums.first().songs.first().artists
-                .sortedByDescending { it.isPrimary }
-                .firstNotNullOfOrNull { artistImages[artistKey(it.name)] }
+    private fun creditedArtistIds(section: SectionData.ArtistSection): List<Long> {
+        val song = section.albums.first().songs.first()
+        return song.artists.sortedByDescending { it.isPrimary }.map { it.id }.ifEmpty { listOf(song.artistId) }
+    }
 
     private fun flattenSections(sections: List<SectionData>): List<GenreDetailListItem> {
         val items = mutableListOf<GenreDetailListItem>()
@@ -267,7 +305,7 @@ class GenreDetailViewModel @Inject constructor(
                     items.add(GenreDetailListItem.ArtistHeader(
                         key = "header_${section.id}", 
                         artistName = section.artistName,
-                        artistImageUrl = artistImageFor(section)
+                        artistIds = creditedArtistIds(section)
                     ))
                     section.albums.forEachIndexed { albumIndex, album ->
                         if (albumIndex > 0) {

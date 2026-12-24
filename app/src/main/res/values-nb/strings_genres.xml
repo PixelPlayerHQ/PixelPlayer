@@ -3,4 +3,7 @@
     <string name="library_tab_genres">Sjangere</string>
     <string name="lib_empty_genres_title">Ingen sjangere funnet</string>
     <string name="lib_empty_genres_subtitle">Sjangere fra taggene på sangene dine vises her.</string>
+    <string name="genre_page_empty_title">Ingen sanger i denne sjangeren</string>
+    <string name="genre_page_empty_subtitle">Sanger med denne sjangeren i taggene vises her.</string>
+    <string name="genre_page_load_failed">Kunne ikke laste inn sjangeren</string>
 </resources>

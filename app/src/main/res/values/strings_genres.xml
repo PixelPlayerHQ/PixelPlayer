@@ -3,4 +3,8 @@
     <string name="library_tab_genres">Genres</string>
     <string name="lib_empty_genres_title">No genres found</string>
     <string name="lib_empty_genres_subtitle">Genres from your songs\' tags will appear here.</string>
+    <!-- Shown on a genre's page instead of its songs -->
+    <string name="genre_page_empty_title">No songs in this genre</string>
+    <string name="genre_page_empty_subtitle">Songs tagged with this genre will appear here.</string>
+    <string name="genre_page_load_failed">Couldn\'t load this genre</string>
 </resources>

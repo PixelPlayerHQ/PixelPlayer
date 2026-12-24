@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.screens
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Analytics
@@ -43,7 +44,7 @@ internal fun LoudnessAnalysisSettingItems(
         leadingIcon = { Icon(Icons.Rounded.GraphicEq, null, tint = MaterialTheme.colorScheme.secondary) },
         modifier = Modifier.settingHighlight("item_playback_loudness_analysis", highlightKey)
     )
-    if (uiState.loudnessAnalysisEnabled) {
+    AnimatedVisibility(visible = uiState.loudnessAnalysisEnabled) {
         LoudnessScanNowItem(highlightKey)
     }
 }

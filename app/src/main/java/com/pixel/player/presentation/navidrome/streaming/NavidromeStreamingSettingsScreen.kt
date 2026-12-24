@@ -84,12 +84,13 @@ fun NavidromeStreamingSettingsScreen(
         title = stringResource(R.string.navidrome_streaming_title),
         onBackClick = onBack,
         lazyListState = lazyListState
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = screenContentPadding(
-                top = topBarHeight + 8.dp,
+                topBar = topBar,
+                top = 8.dp,
                 bottom = MiniPlayerHeight +
                     WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
             )

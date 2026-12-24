@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -56,8 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -72,10 +68,10 @@ import com.pixel.player.data.preferences.RecapColorSource
 import com.pixel.player.data.preferences.RecapSettings
 import com.pixel.player.data.stats.RecapCadence
 import com.pixel.player.data.stats.RecapPeriod
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.ConnectedToggleButtonRow
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.navigation.navigateSafely
 import com.pixel.player.presentation.navigation.rememberBackAction
@@ -140,16 +136,7 @@ fun RecapHubScreen(
         }
     }
 
-    val density = LocalDensity.current
     val listState = rememberLazyListState()
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val topBarState = rememberCollapsibleTopBarState(
-        lazyListState = listState,
-        minHeight = 64.dp + statusBarHeight,
-        maxHeight = 180.dp
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
 
     val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass
     val columns = when {
@@ -161,17 +148,17 @@ fun RecapHubScreen(
     val featured = state.entries.firstOrNull()
     val more = remember(state.entries, columns) { state.entries.drop(1).chunked(columns) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(nestedScrollConnection)
-    ) {
-        val topBarHeightDp = with(density) { topBarState.heightPx.toDp() }
+    CollapsibleTopBarScreen(
+        title = stringResource(R.string.recap_hub_title),
+        onBackClick = rememberBackAction(navController),
+        lazyListState = listState
+    ) { topBar ->
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                top = topBarHeightDp + 8.dp,
+            contentPadding = screenContentPadding(
+                topBar = topBar,
+                top = 8.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 24.dp
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -233,13 +220,6 @@ fun RecapHubScreen(
                 SlideSettings(hidden = state.settings.hiddenChapters, onToggle = viewModel::setChapterVisible)
             }
         }
-        CollapsibleCommonTopBar(
-            title = stringResource(R.string.recap_hub_title),
-            collapseFraction = collapseFraction,
-            headerHeight = topBarHeightDp,
-            onBackClick = rememberBackAction(navController),
-            expandedTitleStartPadding = 20.dp
-        )
     }
 }
 

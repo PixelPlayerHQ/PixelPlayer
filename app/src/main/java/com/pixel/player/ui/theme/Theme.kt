@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import android.view.Window
+import android.view.WindowInsetsController
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -14,8 +16,11 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -36,6 +41,24 @@ private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()
     else -> null
+}
+
+/**
+ * On Android 12 and 12L the system splash sets the bar icons through the platform controller, and
+ * the window ignores the older flags that [WindowCompat] sets there from then on. Call this after
+ * every change of the activity window's bar icons; it passes the latest choice on. Dialogs have
+ * windows of their own and do not need it.
+ */
+internal fun Window.applySystemBarIcons() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || Build.VERSION.SDK_INT > Build.VERSION_CODES.S_V2) return
+    val chosen = WindowCompat.getInsetsController(this, decorView)
+    val statusBars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+    val navigationBars = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+    insetsController?.setSystemBarsAppearance(
+        (if (chosen.isAppearanceLightStatusBars) statusBars else 0) or
+            (if (chosen.isAppearanceLightNavigationBars) navigationBars else 0),
+        statusBars or navigationBars
+    )
 }
 
 @Suppress("DEPRECATION")
@@ -74,8 +97,19 @@ fun PixelPlayerStatusBarStyle(
                     isAppearanceLightNavigationBars = useDarkNavigationIcons
                 }
             }
+            window.applySystemBarIcons()
         }
     }
+}
+
+/** For a [color] that changes while scrolling: recomposes only when the icons have to change. */
+@Composable
+fun PixelPlayerStatusBarStyle(color: () -> Color) {
+    val currentColor by rememberUpdatedState(color)
+    val isLight by remember {
+        derivedStateOf { ColorUtils.calculateLuminance(currentColor().toArgb()) > 0.55 }
+    }
+    PixelPlayerStatusBarStyle(color = if (isLight) Color.White else Color.Black)
 }
 
 fun isAmoledThemePreset(preset: String): Boolean = preset == ThemePreset.AMOLED

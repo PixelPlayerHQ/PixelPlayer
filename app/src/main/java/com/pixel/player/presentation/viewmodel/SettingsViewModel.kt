@@ -2,6 +2,8 @@ package com.pixel.player.presentation.viewmodel
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.net.toUri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixel.player.data.backup.BackupManager
@@ -13,12 +15,11 @@ import com.pixel.player.data.backup.model.BackupTransferProgressUpdate
 import com.pixel.player.data.backup.model.BackupHistoryEntry
 import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.backup.model.RestoreResult
-import com.pixel.player.data.backup.model.ValidationError
 import com.pixel.player.data.model.AudioOutputMode
-import com.pixel.player.data.preferences.AppLanguage
 import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.BlurPreferences
 import com.pixel.player.data.preferences.CarouselStyle
+import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.NowPlayingControlsPreferences
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
@@ -26,11 +27,13 @@ import com.pixel.player.data.preferences.PlayerToolbarButton
 import com.pixel.player.data.preferences.ShuffleMode
 import com.pixel.player.data.preferences.LibraryNavigationMode
 import com.pixel.player.data.preferences.PreviousButtonBehavior
+import com.pixel.player.data.navidrome.NavidromeAccountsLoader
 import com.pixel.player.data.preferences.AutoPlaySource
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.SongTapAction
 import com.pixel.player.data.preferences.SwipeToQueueAction
 import com.pixel.player.data.preferences.DEFAULT_PLAY_PAUSE_FADE_DURATION_MS
+import com.pixel.player.data.preferences.DEFAULT_LYRICS_BLUR_STRENGTH
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_DUET_LAYOUT_ENABLED
 import com.pixel.player.data.preferences.DEFAULT_LYRICS_FONT_SIZE_SP
 import com.pixel.player.data.preferences.DEFAULT_SHOW_LYRICS_BACKGROUND_VOCALS
@@ -39,6 +42,7 @@ import com.pixel.player.data.preferences.ThemePreference
 import com.pixel.player.data.preferences.ThemePreset
 import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.utils.AlbumArtCacheManager
 import com.pixel.player.utils.FolderArtworkSettingsCoordinator
 import com.pixel.player.utils.userText
 import com.pixel.player.data.preferences.AlbumArtQuality
@@ -57,12 +61,14 @@ import com.pixel.player.data.worker.SyncManager
 import com.pixel.player.data.worker.SyncProgress
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import com.pixel.player.di.AppScope
@@ -73,15 +79,11 @@ import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.data.preferences.LaunchTab
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.service.player.HiFiCapabilityChecker
-import com.pixel.player.utils.AppLocaleManager
-import java.io.File
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 
 data class SettingsUiState(
-    val isLoadingDirectories: Boolean = false,
-    val appLanguageTag: String = AppLanguage.SYSTEM.tag,
     val appThemeMode: String = AppThemeMode.FOLLOW_SYSTEM,
     val globalNowPlayingThemeEnabled: Boolean = false,
     val themePreset: String = ThemePreset.DEFAULT,
@@ -91,7 +93,7 @@ data class SettingsUiState(
     val albumArtPaletteStyle: AlbumArtPaletteStyle = AlbumArtPaletteStyle.default,
     val albumArtColorAccuracy: Int = AlbumArtColorAccuracy.DEFAULT,
     val mockGenresEnabled: Boolean = false,
-    val navBarCornerRadius: Int = 32,
+    val navBarCornerRadius: Int = DEFAULT_NAV_BAR_CORNER_RADIUS,
     val navBarStyle: String = NavBarStyle.DEFAULT,
     val navBarCompactMode: Boolean = false,
     val carouselStyle: String = CarouselStyle.NO_PEEK,
@@ -122,12 +124,12 @@ data class SettingsUiState(
     val autoScanLrcFiles: Boolean = false,
     val externalLyricsEnabled: Boolean = false,
     val externalArtistImagesEnabled: Boolean = false,
-    val blockedDirectories: Set<String> = emptySet(),
     val appRebrandDialogShown: Boolean = false,
     val fullPlayerLoadingTweaks: FullPlayerLoadingTweaks = FullPlayerLoadingTweaks(),
     val showPlayerFileInfo: Boolean = true,
     val showScrollbar: Boolean = true,
-    val albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
+    val useSmoothCorners: Boolean = false,
+    val albumArtQuality: AlbumArtQuality = AlbumArtQuality.HIGH,
     val albumArtCacheLimitMb: Int = 200,
     val tapBackgroundClosesPlayer: Boolean = false,
     val miniPlayerSwipeToSkip: Boolean = false,
@@ -143,7 +145,7 @@ data class SettingsUiState(
     val immersiveLyricsTimeout: Long = 4000L,
     val useAnimatedLyrics: Boolean = false,
     val animatedLyricsBlurEnabled: Boolean = true,
-    val animatedLyricsBlurStrength: Float = 2.5f,
+    val animatedLyricsBlurStrength: Float = DEFAULT_LYRICS_BLUR_STRENGTH,
     val lyricsFontSizeSp: Float = DEFAULT_LYRICS_FONT_SIZE_SP,
     val lyricsWordHighlightStyle: LyricsWordHighlightStyle = LyricsWordHighlightStyle.DEFAULT,
     val lyricsDuetLayoutEnabled: Boolean = DEFAULT_LYRICS_DUET_LAYOUT_ENABLED,
@@ -152,11 +154,12 @@ data class SettingsUiState(
     val isDataTransferInProgress: Boolean = false,
     val restorePlan: RestorePlan? = null,
     val backupHistory: ImmutableList<BackupHistoryEntry> = persistentListOf(),
-    val backupValidationErrors: List<ValidationError> = emptyList(),
     val isInspectingBackup: Boolean = false,
     // Encrypted backup password prompt state
     val pendingEncryptedBackupUri: String? = null,
     val wrongBackupPassword: Boolean = false,
+    /** The app was restarted while the user chose the file of an encrypted backup. */
+    val isBackupPasswordLost: Boolean = false,
     val collagePattern: CollagePattern = CollagePattern.default,
     val collageAutoRotate: Boolean = false,
     val collageMotion: CollageMotion = CollageMotion.default,
@@ -218,13 +221,11 @@ private sealed interface SettingsUiUpdate {
         val resumeOnHeadsetReconnect: Boolean,
         val showQueueHistory: Boolean,
         val isCrossfadeEnabled: Boolean,
-        val audioOutputMode: AudioOutputMode,
         val crossfadeDuration: Int,
         val persistentShuffleEnabled: Boolean,
         val folderBackGestureNavigation: Boolean,
         val lyricsSourcePreference: LyricsSourcePreference,
         val autoScanLrcFiles: Boolean,
-        val blockedDirectories: Set<String>,
         val hapticsEnabled: Boolean,
         val immersiveLyricsEnabled: Boolean,
         val immersiveLyricsTimeout: Long,
@@ -243,33 +244,19 @@ class SettingsViewModel @Inject constructor(
     private val lyricsRepository: LyricsRepository,
     private val musicRepository: MusicRepository,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val navidromeAccountsLoader: NavidromeAccountsLoader,
     private val backupManager: BackupManager,
     private val folderArtworkSettingsCoordinator: FolderArtworkSettingsCoordinator,
     @ApplicationContext private val context: Context,
-    @AppScope private val appScope: CoroutineScope
+    @AppScope private val appScope: CoroutineScope,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(SettingsUiState())
+    private val pendingBackupExport = PendingBackupExport(savedStateHandle)
+    private val _uiState = MutableStateFlow(
+        SettingsUiState(isBackupPasswordLost = pendingBackupExport.fileAwaitingPassword != null)
+    )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
-    private val pcmFloatOutputSupported = HiFiCapabilityChecker.isSupported()
-    private val bitPerfectUsbOutputSupported =
-        AudioOutputMode.isBitPerfectUsbAvailable(pcmFloatSupported = pcmFloatOutputSupported)
-
-    private val fileExplorerStateHolder = FileExplorerStateHolder(userPreferencesRepository, viewModelScope, context)
-
-    val currentPath = fileExplorerStateHolder.currentPath
-    val currentDirectoryChildren = fileExplorerStateHolder.currentDirectoryChildren
-    val blockedDirectories = fileExplorerStateHolder.blockedDirectories
-    val availableStorages = fileExplorerStateHolder.availableStorages
-    val selectedStorageIndex = fileExplorerStateHolder.selectedStorageIndex
-    val isLoadingDirectories = fileExplorerStateHolder.isLoading
-    val isExplorerPriming = fileExplorerStateHolder.isPrimingExplorer
-    val isExplorerReady = fileExplorerStateHolder.isExplorerReady
-    val isCurrentDirectoryResolved = fileExplorerStateHolder.isCurrentDirectoryResolved
-    val allAudioFolders = fileExplorerStateHolder.allAudioFolders
-    val isLoadingAllAudioFolders = fileExplorerStateHolder.isLoadingAllAudioFolders
-    private var hasPendingDirectoryRuleChanges = false
-    private var latestDirectoryRuleUpdateJob: Job? = null
 
     val isSyncing: StateFlow<Boolean> = syncManager.isSyncing
         .stateIn(
@@ -360,12 +347,19 @@ class SettingsViewModel @Inject constructor(
     val dataTransferProgress: StateFlow<BackupTransferProgressUpdate?> = _dataTransferProgress.asStateFlow()
 
     init {
-        _uiState.update {
-            it.copy(
-                pcmFloatOutputSupported = pcmFloatOutputSupported,
-                bitPerfectUsbOutputSupported = bitPerfectUsbOutputSupported,
-                appLanguageTag = AppLocaleManager.currentLanguageTag(context)
-            )
+        viewModelScope.launch {
+            // The first check opens an AudioTrack.
+            val pcmFloatSupported = withContext(Dispatchers.IO) { HiFiCapabilityChecker.isSupported() }
+            _uiState.update {
+                it.copy(
+                    pcmFloatOutputSupported = pcmFloatSupported,
+                    bitPerfectUsbOutputSupported =
+                        AudioOutputMode.isBitPerfectUsbAvailable(pcmFloatSupported = pcmFloatSupported)
+                )
+            }
+            userPreferencesRepository.audioOutputModeFlow.collect { mode ->
+                _uiState.update { it.copy(audioOutputMode = it.supportedOrDefault(mode)) }
+            }
         }
 
         viewModelScope.launch {
@@ -429,37 +423,32 @@ class SettingsViewModel @Inject constructor(
                 userPreferencesRepository.resumeOnHeadsetReconnectFlow,
                 userPreferencesRepository.showQueueHistoryFlow,
                 userPreferencesRepository.isCrossfadeEnabledFlow,
-                userPreferencesRepository.audioOutputModeFlow,
                 userPreferencesRepository.crossfadeDurationFlow,
                 userPreferencesRepository.persistentShuffleEnabledFlow,
                 userPreferencesRepository.folderBackGestureNavigationFlow,
                 userPreferencesRepository.lyricsSourcePreferenceFlow,
                 userPreferencesRepository.autoScanLrcFilesFlow,
-                userPreferencesRepository.blockedDirectoriesFlow,
                 userPreferencesRepository.hapticsEnabledFlow,
                 userPreferencesRepository.immersiveLyricsEnabledFlow,
                 userPreferencesRepository.immersiveLyricsTimeoutFlow,
                 userPreferencesRepository.animatedLyricsBlurEnabledFlow,
                 userPreferencesRepository.animatedLyricsBlurStrengthFlow
             ) { values ->
-                val requestedAudioOutputMode = values[4] as AudioOutputMode
                 SettingsUiUpdate.Group2(
                     keepPlayingInBackground = values[0] as Boolean,
                     resumeOnHeadsetReconnect = values[1] as Boolean,
                     showQueueHistory = values[2] as Boolean,
                     isCrossfadeEnabled = values[3] as Boolean,
-                    audioOutputMode = supportedOrDefault(requestedAudioOutputMode),
-                    crossfadeDuration = values[5] as Int,
-                    persistentShuffleEnabled = values[6] as Boolean,
-                    folderBackGestureNavigation = values[7] as Boolean,
-                    lyricsSourcePreference = values[8] as LyricsSourcePreference,
-                    autoScanLrcFiles = values[9] as Boolean,
-                    blockedDirectories = @Suppress("UNCHECKED_CAST") (values[10] as Set<String>),
-                    hapticsEnabled = values[11] as Boolean,
-                    immersiveLyricsEnabled = values[12] as Boolean,
-                    immersiveLyricsTimeout = values[13] as Long,
-                    animatedLyricsBlurEnabled = values[14] as Boolean,
-                    animatedLyricsBlurStrength = values[15] as Float
+                    crossfadeDuration = values[4] as Int,
+                    persistentShuffleEnabled = values[5] as Boolean,
+                    folderBackGestureNavigation = values[6] as Boolean,
+                    lyricsSourcePreference = values[7] as LyricsSourcePreference,
+                    autoScanLrcFiles = values[8] as Boolean,
+                    hapticsEnabled = values[9] as Boolean,
+                    immersiveLyricsEnabled = values[10] as Boolean,
+                    immersiveLyricsTimeout = values[11] as Long,
+                    animatedLyricsBlurEnabled = values[12] as Boolean,
+                    animatedLyricsBlurStrength = values[13] as Float
                 )
             }.collect { update ->
                 _uiState.update { state ->
@@ -468,13 +457,11 @@ class SettingsViewModel @Inject constructor(
                         resumeOnHeadsetReconnect = update.resumeOnHeadsetReconnect,
                         showQueueHistory = update.showQueueHistory,
                         isCrossfadeEnabled = update.isCrossfadeEnabled,
-                        audioOutputMode = update.audioOutputMode,
                         crossfadeDuration = update.crossfadeDuration,
                         persistentShuffleEnabled = update.persistentShuffleEnabled,
                         folderBackGestureNavigation = update.folderBackGestureNavigation,
                         lyricsSourcePreference = update.lyricsSourcePreference,
                         autoScanLrcFiles = update.autoScanLrcFiles,
-                        blockedDirectories = update.blockedDirectories,
                         hapticsEnabled = update.hapticsEnabled,
                         immersiveLyricsEnabled = update.immersiveLyricsEnabled,
                         immersiveLyricsTimeout = update.immersiveLyricsTimeout,
@@ -566,12 +553,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             userPreferencesRepository.backupInfoDismissedFlow.collect { dismissed ->
                 _uiState.update { it.copy(backupInfoDismissed = dismissed) }
-            }
-        }
-
-        viewModelScope.launch {
-            fileExplorerStateHolder.isLoading.collect { loading ->
-                _uiState.update { it.copy(isLoadingDirectories = loading) }
             }
         }
 
@@ -734,6 +715,12 @@ class SettingsViewModel @Inject constructor(
                 _uiState.update { it.copy(showScrollbar = enabled) }
             }
         }
+
+        viewModelScope.launch {
+            userPreferencesRepository.useSmoothCornersFlow.collect { enabled ->
+                _uiState.update { it.copy(useSmoothCorners = enabled) }
+            }
+        }
     }
 
     fun setAppRebrandDialogShown(wasShown: Boolean) {
@@ -741,70 +728,6 @@ class SettingsViewModel @Inject constructor(
             userPreferencesRepository.setAppRebrandDialogShown(wasShown)
         }
     }
-
-    // Directory rules are committed as the user leaves the excluded-directories screen,
-    // which pops that destination and clears this view model in the same frame. Running the
-    // write and the follow-up rescan on the application scope keeps them from being
-    // cancelled halfway, which would drop the user's exclusions.
-    fun toggleDirectoryAllowed(file: File) {
-        hasPendingDirectoryRuleChanges = true
-        latestDirectoryRuleUpdateJob = appScope.launch(Dispatchers.Main.immediate) {
-            fileExplorerStateHolder.toggleDirectoryAllowed(file)
-        }
-    }
-
-    fun applyPendingDirectoryRuleChanges() {
-        if (!hasPendingDirectoryRuleChanges) return
-        hasPendingDirectoryRuleChanges = false
-        val pendingUpdate = latestDirectoryRuleUpdateJob
-        appScope.launch {
-            pendingUpdate?.join()
-            syncManager.forceRefresh()
-        }
-    }
-
-    // A system Back or predictive-back swipe at the explorer root pops the destination
-    // without going through Done; committing here keeps that exit path from losing changes.
-    override fun onCleared() {
-        applyPendingDirectoryRuleChanges()
-        super.onCleared()
-    }
-
-    fun loadDirectory(file: File) {
-        fileExplorerStateHolder.loadDirectory(file)
-    }
-
-    fun primeExplorer() {
-        fileExplorerStateHolder.primeExplorerRoot()
-    }
-
-    fun openExplorer() {
-        fileExplorerStateHolder.openExplorerRoot()
-    }
-
-    fun navigateUp() {
-        fileExplorerStateHolder.navigateUp()
-    }
-
-    fun refreshExplorer() {
-        fileExplorerStateHolder.refreshCurrentDirectory()
-    }
-
-    fun loadAllAudioFolders(forceRefresh: Boolean = false) {
-        fileExplorerStateHolder.loadAllAudioFolders(forceRefresh)
-    }
-
-    fun selectStorage(index: Int) {
-        fileExplorerStateHolder.selectStorage(index)
-    }
-
-    fun refreshAvailableStorages() {
-        fileExplorerStateHolder.refreshAvailableStorages()
-    }
-
-    fun isAtRoot(): Boolean = fileExplorerStateHolder.isAtRoot()
-
-    fun explorerRoot(): File = fileExplorerStateHolder.rootDirectory()
 
     fun setPlayerThemePreference(preference: String) {
         viewModelScope.launch {
@@ -899,12 +822,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun setAppLanguage(languageTag: String) {
-        val normalized = AppLanguage.normalize(languageTag)
-        AppLocaleManager.applyLanguage(context, normalized)
-        _uiState.update { it.copy(appLanguageTag = normalized) }
-    }
-
     fun setAppThemeMode(mode: String) {
         viewModelScope.launch {
             themePreferencesRepository.setAppThemeMode(mode)
@@ -973,10 +890,13 @@ class SettingsViewModel @Inject constructor(
 
     /** User playlists Bluetooth auto play and the Play music tile can start; read only while shown. */
     val autoPlayPlaylistOptions: StateFlow<List<AutoPlayPlaylistOption>> =
-        playlistPreferencesRepository.userPlaylistsFlow
-            .map { playlists ->
-                playlists.filterNot { it.isQueueGenerated }.map { AutoPlayPlaylistOption(it.id, it.name) }
-            }
+        combine(
+            playlistPreferencesRepository.playlistRowsFlow,
+            navidromeAccountsLoader.observeSwitchedOffPlaylists()
+        ) { playlists, isSwitchedOff ->
+            playlists.filterNot { it.isQueueGenerated || isSwitchedOff(it.id) }
+                .map { AutoPlayPlaylistOption(it.id, it.name) }
+        }
             .distinctUntilChanged()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -1000,11 +920,11 @@ class SettingsViewModel @Inject constructor(
 
     fun setAudioOutputMode(mode: AudioOutputMode) {
         viewModelScope.launch {
-            userPreferencesRepository.setAudioOutputMode(supportedOrDefault(mode))
+            userPreferencesRepository.setAudioOutputMode(_uiState.value.supportedOrDefault(mode))
         }
     }
 
-    private fun supportedOrDefault(mode: AudioOutputMode): AudioOutputMode = when {
+    private fun SettingsUiState.supportedOrDefault(mode: AudioOutputMode): AudioOutputMode = when {
         mode == AudioOutputMode.PCM_FLOAT && !pcmFloatOutputSupported -> AudioOutputMode.SYSTEM_DEFAULT
         mode == AudioOutputMode.BIT_PERFECT_USB && !bitPerfectUsbOutputSupported -> AudioOutputMode.SYSTEM_DEFAULT
         else -> mode
@@ -1039,9 +959,6 @@ class SettingsViewModel @Inject constructor(
             userPreferencesRepository.setSmartCrossfadeEnabled(enabled)
         }
     }
-
-    val showQueueHistory: StateFlow<Boolean> = userPreferencesRepository.showQueueHistoryFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
 
     val playbackSpeed: StateFlow<Float> = userPreferencesRepository.playbackSpeedFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 1.0f)
@@ -1358,15 +1275,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    val albumArtQuality: StateFlow<AlbumArtQuality> = userPreferencesRepository.albumArtQualityFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AlbumArtQuality.MEDIUM)
-
-    val useSmoothCorners: StateFlow<Boolean> = userPreferencesRepository.useSmoothCornersFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
-
-    val tapBackgroundClosesPlayer: StateFlow<Boolean> = userPreferencesRepository.tapBackgroundClosesPlayerFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), true)
-
     val useFolderAlbumArt: StateFlow<Boolean> = userPreferencesRepository.useFolderAlbumArtFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
@@ -1377,9 +1285,10 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setAlbumArtCacheLimitMb(limitMb: Int) {
-        viewModelScope.launch {
+        // On the application scope: deleting many covers can take longer than the screen is open.
+        appScope.launch {
             userPreferencesRepository.setAlbumArtCacheLimitMb(limitMb)
-            com.pixel.player.utils.AlbumArtCacheManager.configuredCacheLimitMb = limitMb.toLong()
+            AlbumArtCacheManager.applyLimit(context, limitMb.toLong())
         }
     }
 
@@ -1490,7 +1399,39 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun exportAppData(uri: Uri, sections: Set<BackupSection>, passphrase: String? = null) {
+    /** Call before the save dialog opens; [onExportFileChosen] starts the export with the result. */
+    fun prepareExport(sections: Set<BackupSection>, password: String?) {
+        pendingBackupExport.start(sections, password)
+    }
+
+    fun onExportFileChosen(uri: Uri?) {
+        if (uri == null) {
+            pendingBackupExport.clear()
+        } else if (pendingBackupExport.passwordLost) {
+            pendingBackupExport.fileAwaitingPassword = uri.toString()
+            _uiState.update { it.copy(isBackupPasswordLost = true) }
+        } else {
+            exportAppData(uri, pendingBackupExport.sections, pendingBackupExport.finish())
+        }
+    }
+
+    /** The user entered the password again for an export that lost it. */
+    fun resumeExport(password: String) {
+        val uri = pendingBackupExport.fileAwaitingPassword ?: return
+        val sections = pendingBackupExport.sections
+        pendingBackupExport.clear()
+        _uiState.update { it.copy(isBackupPasswordLost = false) }
+        exportAppData(uri.toUri(), sections, password)
+    }
+
+    fun cancelPausedExport() {
+        val uri = pendingBackupExport.fileAwaitingPassword ?: return
+        pendingBackupExport.clear()
+        _uiState.update { it.copy(isBackupPasswordLost = false) }
+        viewModelScope.launch { backupManager.discardExportFile(uri.toUri()) }
+    }
+
+    private fun exportAppData(uri: Uri, sections: Set<BackupSection>, passphrase: String?) {
         if (sections.isEmpty() || _uiState.value.isDataTransferInProgress) return
         viewModelScope.launch {
             _uiState.update { it.copy(isDataTransferInProgress = true) }
@@ -1521,18 +1462,24 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private var inspectionJob: Job? = null
+
     fun inspectBackupFile(uri: Uri, passphrase: String? = null) {
         if (_uiState.value.isInspectingBackup) return
-        viewModelScope.launch {
+        inspectionJob = viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     isInspectingBackup = true,
-                    backupValidationErrors = emptyList(),
                     restorePlan = null,
                     wrongBackupPassword = false
                 )
             }
-            val result = backupManager.inspectBackup(uri, passphrase)
+            val result = try {
+                backupManager.inspectBackup(uri, passphrase)
+            } catch (e: CancellationException) {
+                backupManager.discardInspectedBackup(uri)
+                throw e
+            }
             result.fold(
                 onSuccess = { plan ->
                     _uiState.update {
@@ -1589,11 +1536,15 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun restoreFromPlan(uri: Uri) {
+    fun restoreFromPlan() {
         val plan = _uiState.value.restorePlan ?: return
-        if (plan.selectedModules.isEmpty() || _uiState.value.isDataTransferInProgress) return
+        if (_uiState.value.isDataTransferInProgress) return
+        if (plan.selectedModules.isEmpty()) {
+            clearRestorePlan()
+            return
+        }
         viewModelScope.launch {
-            _uiState.update { it.copy(isDataTransferInProgress = true) }
+            _uiState.update { it.copy(isDataTransferInProgress = true, restorePlan = null) }
             _dataTransferProgress.value = BackupTransferProgressUpdate(
                 operation = BackupOperationType.IMPORT,
                 step = 0,
@@ -1601,13 +1552,15 @@ class SettingsViewModel @Inject constructor(
                 title = userText(R.string.backup_progress_preparing_restore),
                 detail = userText(R.string.backup_progress_starting_task),
             )
-            val result = backupManager.restore(uri, plan) { progress ->
+            val result = backupManager.restore(plan) { progress ->
                 _dataTransferProgress.value = progress
             }
             when (result) {
                 is RestoreResult.Success -> {
                     _dataTransferEvents.send(context.getString(R.string.data_restored_successfully))
-                    syncManager.sync()
+                    // Not sync(), which skips a library that was synced recently: the restored
+                    // settings can need a new scan.
+                    syncManager.forceRefresh()
                 }
                 is RestoreResult.PartialFailure -> {
                     val failedNames = result.failed.entries.joinToString { "${context.getString(it.key.labelRes)}: ${it.value.resolve(context)}" }
@@ -1615,7 +1568,7 @@ class SettingsViewModel @Inject constructor(
                         context.getString(R.string.restore_partial_unresolved_format, failedNames),
                     )
                     if (result.succeeded.isNotEmpty() || !result.rolledBack) {
-                        syncManager.sync()
+                        syncManager.forceRefresh()
                     }
                 }
                 is RestoreResult.TotalFailure -> {
@@ -1623,19 +1576,21 @@ class SettingsViewModel @Inject constructor(
                 }
             }
             delay(300)
-            _uiState.update { it.copy(isDataTransferInProgress = false, restorePlan = null) }
+            _uiState.update { it.copy(isDataTransferInProgress = false) }
             _dataTransferProgress.value = null
         }
     }
 
+    /** Leaves the import, also while its backup is still being inspected. */
     fun clearRestorePlan() {
+        inspectionJob?.cancel()
         _uiState.value.restorePlan?.backupUri?.let { planUri ->
-            runCatching { backupManager.discardDecryptedBackup(Uri.parse(planUri)) }
+            backupManager.discardInspectedBackup(planUri.toUri())
         }
         _uiState.update {
             it.copy(
                 restorePlan = null,
-                backupValidationErrors = emptyList(),
+                isInspectingBackup = false,
                 pendingEncryptedBackupUri = null,
                 wrongBackupPassword = false
             )

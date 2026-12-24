@@ -60,6 +60,7 @@ import com.pixel.player.data.radio.RadioGenres
 import com.pixel.player.data.radio.RadioStation
 import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.data.radio.RadioTag
+import com.pixel.player.presentation.components.screenContentPadding
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
@@ -149,11 +150,11 @@ fun RadioScreen(
         title = stringResource(R.string.radio_title),
         onBackClick = rememberBackAction(navController),
         lazyListState = lazyListState,
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = topBarHeight + 8.dp, bottom = bottomPadding),
+            contentPadding = screenContentPadding(topBar = topBar, top = 8.dp, bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "subtitle", contentType = "subtitle") {

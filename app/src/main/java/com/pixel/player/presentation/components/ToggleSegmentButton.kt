@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,10 +19,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -208,16 +208,17 @@ private fun ToggleSegmentButtonContainer(
     content: @Composable () -> Unit
 ) {
     val targetBgColor = if (active) activeColor else inactiveColor
-    val bgColor by animateColorAsState(
+    val bgColor = animateColorAsState(
         targetValue = if (enabled) targetBgColor else targetBgColor.copy(alpha = 0.5f),
         animationSpec = tween(durationMillis = 250),
         label = ""
     )
-    val cornerRadius by animateDpAsState(
+    val cornerRadius = animateDpAsState(
         targetValue = if (active) activeCornerRadius else 8.dp,
         animationSpec = spring(stiffness = Spring.StiffnessLow),
         label = ""
     )
+    val shape = remember(cornerRadius) { DeferredShape { RoundedCornerShape(cornerRadius.value) } }
 
     val stateOn = stringResource(R.string.a11y_toggle_on)
     val stateOff = stringResource(R.string.a11y_toggle_off)
@@ -225,8 +226,8 @@ private fun ToggleSegmentButtonContainer(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(cornerRadius))
-            .background(bgColor)
+            .clip(shape)
+            .drawBehind { drawRect(bgColor.value) }
             .clickable(enabled = enabled, onClick = onClick)
             .semantics { stateDescription = if (active) stateOn else stateOff },
         contentAlignment = Alignment.Center

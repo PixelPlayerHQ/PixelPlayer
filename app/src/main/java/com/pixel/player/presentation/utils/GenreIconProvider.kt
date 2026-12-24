@@ -151,8 +151,8 @@ object GenreIconProvider {
             "canzone italiana", "musica italiana", "cantautori", "cantautore",
             "musica napoletana", "napoletana",
             "t-pop", "v-pop",
-            "ポップス", "ポップ", "Jポップ",
-            "팝", "k-팝", "k팝", "트로트",
+            "ポップス", "ポップ", "jポップ",
+            "팝", "k-팝", "k팝", "트로트", "trot",
             "流行", "流行音乐", "流行音樂", "华语流行", "粤语", "粤語", "粤语流行",
             "粤语歌", "台语", "国语", "國語" -> R.drawable.pop_mic
 
@@ -211,7 +211,7 @@ object GenreIconProvider {
             "classique", "musique classique",
             "klassik", "klassische musik",
             "classica", "musica classica",
-            "クラシック", "クラシック音楽", "クラシカル", "演歌",
+            "クラシック", "クラシック音楽", "クラシカル", "演歌", "enka",
             "클래식", "클래식 음악",
             "古典", "古典音乐", "古典音樂", "古典乐", "戏曲", "京剧", "昆曲" -> R.drawable.clasic_piano
 
@@ -445,7 +445,7 @@ object GenreIconProvider {
             "8-bit music", "chiptune music", "gaming music",
             "música de videojuegos", "musica de videojuegos", "videojuegos",
             "música de jogos", "musica de jogos",
-            "ゲーム音楽", "ゲームミュージック", "BGM",
+            "ゲーム音楽", "ゲームミュージック", "bgm",
             "게임 음악", "게임음악",
             "游戏音乐", "遊戲音樂" -> R.drawable.rounded_touch_app_24
 

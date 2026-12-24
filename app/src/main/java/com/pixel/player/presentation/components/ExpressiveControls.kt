@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -41,7 +42,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -219,8 +219,8 @@ fun SelectionSheetTitle(text: String, modifier: Modifier = Modifier) {
 
 /**
  * A secondary screen under the collapsing top bar the settings use. [content] fills the screen
- * and must start its list below the bar height it is given; the list has to use [lazyListState],
- * because the bar only expands while that list is at its start.
+ * and passes the bar it is given to [screenContentPadding], or takes its padding. Its list has to
+ * use [lazyListState], because the bar only expands while that list is at its start.
  */
 @Composable
 fun CollapsibleTopBarScreen(
@@ -228,10 +228,11 @@ fun CollapsibleTopBarScreen(
     onBackClick: () -> Unit,
     lazyListState: LazyListState,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
     expandedHeight: Dp = 180.dp,
+    titleMaxLines: Int = 2,
+    collapsedTitleEndPadding: Dp = 24.dp,
     actions: @Composable RowScope.() -> Unit = {},
-    content: @Composable (topBarHeight: Dp) -> Unit
+    content: @Composable BoxScope.(topBar: CollapsibleTopBarState) -> Unit
 ) {
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val topBarState = rememberCollapsibleTopBarState(
@@ -239,20 +240,19 @@ fun CollapsibleTopBarScreen(
         minHeight = 64.dp + statusBarHeight,
         maxHeight = expandedHeight
     )
-    val topBarHeight = with(LocalDensity.current) { topBarState.heightPx.toDp() }
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(topBarState.nestedScrollConnection)
     ) {
-        content(topBarHeight)
+        content(topBarState)
         CollapsibleCommonTopBar(
             title = title,
-            subtitle = subtitle,
-            collapseFraction = topBarState.collapseFraction,
-            headerHeight = topBarHeight,
+            state = topBarState,
             onBackClick = onBackClick,
+            collapsedTitleEndPadding = collapsedTitleEndPadding,
+            maxLines = titleMaxLines,
             actions = actions
         )
     }

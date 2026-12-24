@@ -29,17 +29,22 @@ import androidx.compose.ui.unit.dp
  */
 val LocalScreenSideMargins = staticCompositionLocalOf { PaddingValues(0.dp) }
 
-/** Content padding of a screen's main list: the given padding inside [LocalScreenSideMargins]. */
+/**
+ * Content padding of a screen's main list: the given padding inside [LocalScreenSideMargins] and
+ * below [topBar], which the list follows while it is measured.
+ */
 @Composable
 fun screenContentPadding(
     start: Dp = 0.dp,
     top: Dp = 0.dp,
     end: Dp = 0.dp,
-    bottom: Dp = 0.dp
+    bottom: Dp = 0.dp,
+    topBar: CollapsibleTopBarState? = null
 ): PaddingValues {
     val margins = LocalScreenSideMargins.current
-    return remember(margins, start, top, end, bottom) {
-        margins + PaddingValues(start = start, top = top, end = end, bottom = bottom)
+    return remember(margins, start, top, end, bottom, topBar) {
+        val padding = margins + PaddingValues(start = start, top = top, end = end, bottom = bottom)
+        if (topBar == null) padding else padding + topBar.padding
     }
 }
 

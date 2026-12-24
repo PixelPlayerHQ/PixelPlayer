@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -52,6 +54,8 @@ class SearchStateHolder @Inject constructor(
 ) {
     private companion object {
         const val SEARCH_DEBOUNCE_MS = 300L
+        /** How long a search goes on after the screen is gone, so a rotation doesn't repeat it. */
+        const val UNWATCHED_STOP_DELAY_MS = 5_000L
     }
 
     private data class SearchRequest(
@@ -64,6 +68,7 @@ class SearchStateHolder @Inject constructor(
     )
 
     private val _searchResults = MutableStateFlow(SearchResults())
+    /** Follows the library while it is collected. Back after a while, the search runs again. */
     val searchResults = _searchResults.asStateFlow()
 
     private val _selectedSearchFilter = MutableStateFlow(SearchFilterType.ALL)
@@ -98,49 +103,37 @@ class SearchStateHolder @Inject constructor(
     private fun observeSearchRequests() {
         searchJob?.cancel()
         searchJob = scope?.launch {
-            searchRequests
-                .debounce { request -> if (request.immediate) 0L else SEARCH_DEBOUNCE_MS }
-                .collectLatest { request ->
-                    val normalizedQuery = request.query
+            _searchResults.subscriptionCount
+                .map { it > 0 }
+                .debounce { isWatched -> if (isWatched) 0L else UNWATCHED_STOP_DELAY_MS }
+                .distinctUntilChanged()
+                .collectLatest { isWatched -> if (isWatched) runSearches() }
+        }
+    }
 
-                    if (normalizedQuery.isBlank()) {
-                        if (_searchResults.value.isNotEmpty()) {
-                            _searchResults.value = persistentListOf()
-                        }
-                        return@collectLatest
-                    }
+    @OptIn(FlowPreview::class)
+    private suspend fun runSearches() {
+        searchRequests
+            .debounce { request -> if (request.immediate) 0L else SEARCH_DEBOUNCE_MS }
+            .collectLatest { request ->
+                if (request.query.isBlank()) return@collectLatest
 
-                    try {
-                        musicRepository.searchAll(normalizedQuery, request.filter).collect { resultsList ->
-                            val sortedResults = resultsList.sortedWith(
-                                compareBy { result ->
-                                    when (result) {
-                                        is SearchResultItem.SongItem -> 0
-                                        is SearchResultItem.AlbumItem -> 1
-                                        is SearchResultItem.ArtistItem -> 2
-                                        is SearchResultItem.PlaylistItem -> 3
-                                    }
-                                }
-                            )
-
-                            if (request.requestId != latestSearchRequestId.get()) {
-                                return@collect
-                            }
-
-                            val immutableResults = sortedResults.toImmutableList()
-                            if (_searchResults.value != immutableResults) {
-                                _searchResults.value = immutableResults
-                            }
-                        }
-                    } catch (_: CancellationException) {
-                    } catch (e: Exception) {
+                try {
+                    musicRepository.searchAll(request.query, request.filter).collect { items ->
                         if (request.requestId == latestSearchRequestId.get()) {
-                            Timber.e(e, "Error performing search for query: $normalizedQuery")
-                            _searchResults.value = persistentListOf()
+                            _searchResults.value =
+                                SearchResults(request.query, request.filter, items.toImmutableList())
                         }
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (request.requestId == latestSearchRequestId.get()) {
+                        Timber.e(e, "Error performing search for query: ${request.query}")
+                        _searchResults.value = SearchResults(request.query, request.filter)
                     }
                 }
-        }
+            }
     }
 
     /**

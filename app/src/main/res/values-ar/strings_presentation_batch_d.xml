@@ -35,7 +35,7 @@
     <string name="presentation_batch_d_mashup_title">مساحة الـ DJ</string>
     <string name="presentation_batch_d_mashup_volume">مستوى الصوت</string>
     <string name="presentation_batch_d_max_albums_selection">يمكنك تحديد ما يصل إلى %1$d ألبومات</string>
-    <string name="presentation_batch_d_merge_playlists_body">سيؤدي هذا إلى دمج %1$d من قوائم التشغيل المحددة في قائمة واحدة.</string>
+    <string name="presentation_batch_d_merge_playlists_body">سيؤدي هذا إلى دمج قوائم التشغيل المحددة (%1$d) في قائمة واحدة.</string>
     <string name="presentation_batch_d_merge_playlists_placeholder">قائمة تشغيل مدمجة</string>
     <string name="presentation_batch_d_merge_playlists_prompt">أدخل اسماً لقائمة التشغيل المدمجة:</string>
     <string name="presentation_batch_d_merge_playlists_title">دمج قوائم التشغيل</string>

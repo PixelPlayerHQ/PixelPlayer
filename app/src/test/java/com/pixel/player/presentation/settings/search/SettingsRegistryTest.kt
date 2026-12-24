@@ -6,8 +6,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavOptionsBuilder
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.preferences.FullPlayerLoadingTweaks
 import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navigation.Screen
+import com.pixel.player.presentation.viewmodel.SettingsUiState
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -160,6 +162,37 @@ class SettingsRegistryTest {
         assertThat(previousButton.category).isEqualTo(SettingsCategory.BEHAVIOR)
         assertThat(previousButton.itemKey).isEqualTo("item_behavior_previous_button")
         assertThat(previousButton.keywordsStatic).containsAtLeast("previous", "rewind", "restart")
+    }
+
+    @Test
+    fun `a hidden setting leads to the control on the same page that shows it`() {
+        // Cards in the results: turning on Bluetooth auto play may ask for a permission, and the
+        // trigger mode is a choice of two.
+        val controlsShownAsCards = setOf("playback_bluetooth_autoplay", "experimental_trigger_mode")
+        val wrong = settings.filter { it.parentId != null }.filterNot { setting ->
+            val parent = settings.singleOrNull { it.id == setting.parentId }
+            parent != null &&
+                (parent.type == SettingType.SWITCH || parent.id in controlsShownAsCards) &&
+                parent.subscreenRoute == setting.subscreenRoute
+        }
+
+        assertThat(wrong.map { it.id }).isEmpty()
+    }
+
+    @Test
+    fun `a result climbs past switches that are hidden too`() {
+        val closeThreshold = spec("experimental_close_threshold")
+        fun shown(tweaks: FullPlayerLoadingTweaks) =
+            SettingsRegistry.shownSetting(closeThreshold, SettingsUiState(fullPlayerLoadingTweaks = tweaks)).id
+
+        val thresholds = FullPlayerLoadingTweaks(
+            showPlaceholders = true,
+            switchOnDragRelease = false,
+            applyPlaceholdersOnClose = true
+        )
+        assertThat(shown(thresholds)).isEqualTo("experimental_close_threshold")
+        assertThat(shown(thresholds.copy(applyPlaceholdersOnClose = false))).isEqualTo("experimental_apply_on_close")
+        assertThat(shown(thresholds.copy(showPlaceholders = false))).isEqualTo("experimental_placeholders")
     }
 
     @Test

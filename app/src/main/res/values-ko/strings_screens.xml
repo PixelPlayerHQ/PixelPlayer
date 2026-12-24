@@ -87,7 +87,6 @@
     <string name="cd_play_playlist">플레이리스트 재생</string>
     <string name="cd_remove">제거</string>
     <string name="cd_reset_defaults">기본값으로 초기화</string>
-    <string name="cd_search_history_icon">기록</string>
     <string name="cd_search_icon">검색</string>
     <string name="cd_shuffle_play">셔플 재생</string>
     <string name="detail_hero_shuffle">셔플</string>
@@ -97,8 +96,6 @@
     <string name="detail_hero_add_to_playlist">플레이리스트에 추가</string>
     <string name="detail_hero_play_next">다음에 재생</string>
     <string name="detail_hero_add_to_queue">대기열에 추가</string>
-    <string name="detail_hero_album_count_many">앨범 %1$d개</string>
-    <string name="detail_hero_album_count_one">앨범 1개</string>
     <string name="detail_hero_duration_minutes">%1$d분</string>
     <string name="detail_hero_duration_hours">%1$d시간 %2$d분</string>
     <string name="cd_song_cover">곡 커버</string>
@@ -131,11 +128,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Jellyfin 플레이리스트를 가져오려면 동기화를 누르세요.</string>
     <string name="dash_playlists_empty_hint_subsonic">플레이리스트를 가져오려면 동기화를 누르세요.</string>
     <string name="dash_playlists_empty_title">동기화된 플레이리스트 없음</string>
-    <string name="dash_playlists_synced_count">%1$d개의 플레이리스트 동기화됨</string>
     <string name="dash_quick_actions">빠른 작업</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Jellyfin 서버 연결을 관리합니다.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Navidrome, Airsonic 및 기타 Subsonic 호환 서버를 관리합니다.</string>
-    <string name="dash_song_count">곡 %1$d개</string>
     <string name="dash_status_fetching_playlists">플레이리스트를 가져오는 중…</string>
     <string name="dash_status_library_sync_complete">라이브러리 동기화 완료</string>
     <string name="dash_status_sync_complete">동기화 완료</string>
@@ -173,7 +168,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">\"%1$s\"에 대한 결과가 없습니다</string>
     <string name="search_no_results_found">검색 결과가 없습니다.</string>
-    <string name="search_nothing_found">검색 결과가 없습니다</string>
     <string name="search_placeholder">검색…</string>
     <string name="search_try_different_or_filters">다른 검색어를 입력하거나 필터를 확인해 보세요.</string>
     <string name="search_filter_all">전체</string>
@@ -251,6 +245,7 @@
     <string name="toast_grant_storage_first">먼저 저장공간 권한을 허용해 주세요</string>
     <string name="toast_playing_next">다음에 재생됨</string>
     <string name="toast_playlist_created">플레이리스트가 생성되었습니다</string>
+    <string name="playlist_create_failed">플레이리스트를 만들지 못했습니다. 다시 시도해 주세요.</string>
     <string name="unknown_version">알 수 없는 버전</string>
     <string name="word_delimiter_add_title">새 단어 구분 기호 추가</string>
     <string name="word_delimiter_empty">구성된 단어 구분 기호 없음</string>

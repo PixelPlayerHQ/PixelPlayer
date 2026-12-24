@@ -37,17 +37,6 @@ class AlbumArtCacheLimitTest {
     }
 
     @Test
-    fun `the folder is measured again once a twentieth of the limit has been written`() = runBlocking {
-        cacheCover(1L, sizeBytes = 100 * KB)
-        assertThat(AlbumArtCacheManager.onCoverCached(context, 100L * KB)).isEqualTo(0)
-
-        (2L..5L).forEach { cacheCover(it, sizeBytes = 400 * KB) }
-
-        assertThat(AlbumArtCacheManager.onCoverCached(context, 10L * KB)).isEqualTo(0)
-        assertThat(AlbumArtCacheManager.onCoverCached(context, 60L * KB)).isGreaterThan(0)
-    }
-
-    @Test
     fun `a cache left over the limit by the previous process is cleaned on the first write`() = runBlocking {
         (1L..4L).forEach { cacheCover(it, sizeBytes = 400 * KB) }
 
@@ -55,14 +44,34 @@ class AlbumArtCacheLimitTest {
     }
 
     @Test
-    fun `covers of an older cache version are removed with the orphans`() = runBlocking {
+    fun `a lower limit removes the oldest covers at once until the rest fits`() = runBlocking {
+        AlbumArtCacheManager.configuredCacheLimitMb = 5L
+        (1L..10L).forEach { id ->
+            cacheCover(id, sizeBytes = 400 * KB)
+            AlbumArtUtils.getCachedAlbumArtFile(context, id).setLastModified(id * 60_000L)
+        }
+
+        AlbumArtCacheManager.applyLimit(context, limitMb = 1L)
+
+        val kept = (1L..10L).filter { AlbumArtUtils.getCachedAlbumArtFile(context, it).exists() }
+        assertThat(kept).containsExactly(9L, 10L)
+        Unit
+    }
+
+    @Test
+    fun `half-written covers of a killed process are removed but not one being written`() = runBlocking {
         cacheCover(1L, sizeBytes = KB)
         val current = AlbumArtUtils.getCachedAlbumArtFile(context, 1L)
-        val outdated = File(current.parentFile, "song_art_1_v4.jpg").apply { writeBytes(ByteArray(KB)) }
+        val abandoned = File(current.parentFile, "${current.name}.1.tmp").apply {
+            writeBytes(ByteArray(KB))
+            setLastModified(System.currentTimeMillis() - 24L * 60L * 60L * 1000L)
+        }
+        val beingWritten = File(current.parentFile, "${current.name}.2.tmp").apply { writeBytes(ByteArray(KB)) }
 
         AlbumArtCacheManager.cleanOrphanedCacheFiles(context, validSongIds = setOf(1L))
 
-        assertThat(outdated.exists()).isFalse()
+        assertThat(abandoned.exists()).isFalse()
+        assertThat(beingWritten.exists()).isTrue()
         assertThat(current.exists()).isTrue()
     }
 

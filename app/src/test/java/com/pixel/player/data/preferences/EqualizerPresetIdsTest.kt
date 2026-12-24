@@ -69,6 +69,19 @@ class EqualizerPresetIdsTest {
     }
 
     @Test
+    fun `pinning a preset keeps the other pins and their order`() = runBlocking {
+        val repository = EqualizerPreferencesRepository(MemoryStore(), json)
+        repository.setPinnedPresets(listOf("rock", "flat"))
+
+        repository.setPresetPinned("jazz", isPinned = true)
+        repository.setPresetPinned("rock", isPinned = false)
+        assertEquals(listOf("flat", "jazz"), repository.pinnedPresetsFlow.first())
+
+        repository.setPresetPinned("jazz", isPinned = true)
+        assertEquals(listOf("flat", "jazz"), repository.pinnedPresetsFlow.first())
+    }
+
+    @Test
     fun `renaming keeps the id and every reference to it`() = runBlocking {
         val repository = EqualizerPreferencesRepository(MemoryStore(), json)
         val preset = EqualizerPreset.saved("Night", List(10) { 2 })

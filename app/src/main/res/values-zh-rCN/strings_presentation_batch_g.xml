@@ -129,7 +129,7 @@
     <string name="device_capabilities_findings_title">兼容性检测结果</string>
     <string name="device_capabilities_finding_clear_title">无重大兼容问题</string>
     <string name="device_capabilities_finding_clear_body">索引的曲目均可匹配本设备Android提供的解码器。</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d 首曲目可能无法原生解码</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d 首曲目可能无法播放</string>
     <string name="device_capabilities_finding_unsupported_body">需要检查的格式：%1$s。</string>
     <string name="device_capabilities_finding_resample_title">%1$d 首本地曲目可能会被重采样</string>
     <string name="device_capabilities_finding_resample_body">曲库最高采样率达到 %1$d 赫兹，高于当前输出采样率。</string>
@@ -356,7 +356,6 @@
     <string name="presentation_batch_g_backup_transfer_progress">正在传输数据…</string>
     <string name="presentation_batch_g_backup_cd_select_all">全选</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">清空选择</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d 条数据 · 将会覆盖当前数据</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">云端播放</string>
     <string name="presentation_batch_g_player_cd_collapse">收起播放器</string>
     <string name="presentation_batch_g_player_cd_queue">播放队列</string>
@@ -499,4 +498,5 @@
         <item>代码清理：删除废弃代码，迁移废弃API，升级第三方依赖。</item>
     </string-array>
     <string name="selection_select_between">选择所选曲目之间的全部曲目</string>
+    <string name="device_capabilities_format_built_in">应用内置软件解码器</string>
 </resources>

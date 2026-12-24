@@ -30,8 +30,6 @@
     <string name="all_files_access_title">مطلوب إذن خاص</string>
     <string name="app_name_change_title">تغيير اسم التطبيق</string>
     <string name="artist_id_not_found">لم يتم العثور على معرف الفنان</string>
-    <string name="artist_picker_count_multiple">%1$d فنانين</string>
-    <string name="artist_picker_count_single">فنان واحد</string>
     <string name="artist_picker_primary_label">الفنان الرئيسي</string>
     <string name="artist_picker_shortcut_label">صفحة الفنان</string>
     <string name="artist_picker_title">اختر فناناً</string>
@@ -43,7 +41,6 @@
     <string name="backup_progress_starting_backup_task">جاري بدء مهمة النسخ الاحتياطي.</string>
     <string name="backup_progress_starting_task">جاري بدء مهمة الاستعادة.</string>
     <string name="batch_edit_cover_art_heading">غلاف الألبوم للدفعة</string>
-    <string name="batch_edit_cover_art_hint">سيؤدي هذا إلى استبدال غلاف الألبوم لجميع الأغاني المحددة وعددها %d</string>
     <string name="batch_edit_failed">فشل تحديث الأغاني</string>
     <string name="batch_edit_info_message">سيتم تحديث الحقول المعدلة فقط. اترك الحقول فارغة للاحتفاظ بالقيم الحالية.</string>
     <string name="batch_edit_mixed_values">(قيم مختلطة)</string>
@@ -52,8 +49,6 @@
     <string name="batch_edit_partial_success">تم تحديث %1$d من أصل %2$d أغنية. تعذر تعديل بعض الملفات.</string>
     <string name="batch_edit_remove_all_art">إزالة جميع أغلفة الألبومات</string>
     <string name="batch_edit_set_cover_art">تعيين غلاف الألبوم للكل</string>
-    <string name="batch_edit_success">تم تحديث %d أغنية بنجاح</string>
-    <string name="batch_edit_toolbar_title">تعديل %d أغنية</string>
     <string name="cancel">إلغاء</string>
     <string name="cd_switch_on">تشغيل</string>
     <string name="close_notification_player">إغلاق المشغل</string>
@@ -82,7 +77,7 @@
     <string name="failed_to_search_for_lyrics">فشل البحث عن كلمات الأغنية</string>
     <string name="fetch_lyrics_show_options_subtitle">فتح أداة الاختيار دائماً بدلاً من التطبيق التلقائي لأول تطابق</string>
     <string name="fetch_lyrics_show_options_title">إظهار خيارات كلمات الأغنية</string>
-    <string name="found_n_matches_format">تم العثور على %d من التطابقات</string>
+    <string name="found_n_matches_format">التطابقات التي عُثر عليها: %d</string>
     <string name="glance_widget_description">أداة مستجيبة تتكيف مع حجمها</string>
     <string name="grant_permission_button">منح الإذن</string>
     <string name="import_file">استيراد</string>
@@ -118,14 +113,12 @@
     <string name="ok">موافق</string>
     <string name="open_full_player">فتح المشغل الكامل</string>
     <string name="play_playback">تشغيل</string>
-    <string name="player_albums_added_to_queue_format">تم إدراج %1$d ألبومات في قائمة الانتظار</string>
-    <string name="player_albums_queued_format">تم إدراج %1$d ألبومات في قائمة الانتظار (%2$d أغنية)</string>
-    <string name="player_albums_will_play_next_format">سيتم تشغيل %1$d ألبومات تالياً</string>
+    <string name="player_albums_added_to_queue_format">الألبومات المضافة إلى قائمة الانتظار: %1$d</string>
+    <string name="player_albums_queued_format">الألبومات المضافة إلى قائمة الانتظار: %1$d (الأغاني: %2$d)</string>
+    <string name="player_albums_will_play_next_format">الألبومات التالية في التشغيل: %1$d</string>
     <string name="player_all_songs_already_in_favorites">جميع الأغاني موجودة بالفعل في المفضلة</string>
-    <string name="player_batch_delete_files_deleted_skipped_format">تم حذف %1$d ملفات (تم تخطي %2$d - قيد التشغيل)</string>
+    <string name="player_batch_delete_files_deleted_skipped_format">الملفات المحذوفة: %1$d. تم تخطي: %2$d (قيد التشغيل الآن أو ليست ملفات على هذا الجهاز)</string>
     <string name="player_batch_delete_partial_format">تم حذف %1$d من أصل %2$d ملفاً</string>
-    <string name="player_batch_genre_updated_all">تم تحديث %1$d من الأغاني بنجاح!</string>
-    <string name="player_batch_genre_updated_partial">تم تحديث %1$d أغنية. فشل: %2$d</string>
     <string name="player_cannot_delete_currently_playing">لا يمكن حذف الأغنية التي يتم تشغيلها حالياً</string>
     <string name="player_could_not_add_albums_next">تعذر تعيين الألبومات المحددة للتشغيل تالياً</string>
     <string name="player_could_not_add_albums_queue">تعذر إدراج الألبومات المحددة في قائمة الانتظار</string>
@@ -139,10 +132,10 @@
     <string name="player_audio_output_unknown_device">جهاز صوتي</string>
     <string name="player_audio_output_more_devices">المزيد من الأجهزة</string>
     <string name="player_audio_output_more_devices_subtitle">الاتصال أو التبديل باستخدام أداة اختيار إخراج الصوت في النظام</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">الاتصال أو التبديل من إعدادات البلوتوث</string>
     <string name="player_delete_file_not_found">تعذر حذف الملف أو أن الملف غير موجود</string>
     <string name="player_delete_files_failed">فشل حذف الملفات</string>
     <string name="player_deletion_cancelled">تم إلغاء الحذف</string>
-    <string name="player_error_skipping">تعذر تشغيل هذا المسار — جاري التخطي</string>
     <string name="player_unsupported_format">تعذر تشغيل %1$s: لا يتوفر على هذا الجهاز مفكك ترميز لـ %2$s</string>
     <string name="player_unsupported_format_unknown">هذا التنسيق</string>
     <string name="player_file_deleted">تم حذف الملف</string>
@@ -163,7 +156,6 @@
     <string name="player_queue_name_selected_albums">الألبومات المحددة</string>
     <string name="player_share_zip_failed_format">فشلت المشاركة: %1$s</string>
     <string name="player_song_not_found_in_list">لم يتم العثور على الأغنية في القائمة الحالية</string>
-    <string name="player_updating_n_songs">جاري تحديث %1$d من الأغاني…</string>
     <string name="playlist_export_failed">فشل التصدير: %1$s</string>
     <string name="playlist_none_to_export">لا توجد قوائم تشغيل لتصديرها</string>
     <string name="playlist_none_to_share">لا توجد قوائم تشغيل لمشاركتها</string>
@@ -199,8 +191,7 @@
     <string name="sleep_timer_eot_stop_at_end_toast">سيتوقف التشغيل عند نهاية المسار.</string>
     <string name="sleep_timer_label_current_track">المسار الحالي</string>
     <string name="sleep_timer_label_previous_track">المسار السابق</string>
-    <string name="sleep_timer_n_minutes_format">%1$d دقائق</string>
-    <string name="sleep_timer_set_for_minutes_toast">تم ضبط المؤقت لمدة %1$d دقائق.</string>
+    <string name="sleep_timer_set_for_minutes_toast">تم ضبط المؤقت: %1$d د.</string>
     <string name="sleep_timer_ui_custom_time">وقت مخصص</string>
     <string name="sleep_timer_ui_end_of_current_track">نهاية المسار الحالي</string>
     <string name="sleep_timer_ui_play_count_label">عدد مرات التشغيل: %1$s</string>
@@ -208,6 +199,7 @@
     <string name="sleep_timer_ui_set_custom_duration">ضبط مدة مخصصة</string>
     <string name="sleep_timer_ui_title">مؤقت النوم</string>
     <string name="sync_failed_toast">فشلت مزامنة المكتبة. اسحب للأسفل للتحديث ثم أعد المحاولة.</string>
+    <string name="settings_reset_toast">كانت إعداداتك تالفة وتمت إعادة ضبطها.</string>
     <string name="sync_in_progress">جاري مزامنة المكتبة…</string>
     <string name="sync_preparing_library">جاري تحضير مكتبتك…</string>
     <string name="sync_processing">جاري معالجة الملفات…</string>
@@ -218,6 +210,7 @@
     <string name="tile_shuffle_all">تشغيل عشوائي للكل</string>
     <string name="ui_format_percent_d">%1$d%%</string>
     <string name="unknown_album">ألبوم مجهول</string>
+    <string name="unknown_genre">نوع مجهول</string>
     <string name="unknown_artist">فنان مجهول</string>
     <string name="unknown_song_title">مسار مجهول</string>
     <string name="widget_bar_4x1_desc">شريط مشغل مضغوط</string>
@@ -246,7 +239,7 @@
     <string name="cloud_downloads_failed_fallback">فشل التنزيل</string>
     <string name="cloud_downloads_empty_title">لا توجد تنزيلات دون اتصال</string>
     <string name="cloud_downloads_empty_subtitle">ستظهر هنا المسارات السحابية التي تقوم بتنزيلها.</string>
-    <string name="cloud_download_selected_count">تنزيل %1$d من المسارات السحابية</string>
+    <string name="cloud_download_selected_count">تنزيل المسارات السحابية (%1$d)</string>
     <string name="musicbrainz_lookup">البحث في MusicBrainz</string>
     <string name="musicbrainz_searching">جاري البحث عن تسجيلات مطابقة…</string>
     <string name="musicbrainz_lookup_failed">فشلت عملية البحث في MusicBrainz</string>
@@ -263,7 +256,6 @@
     <string name="cloud_download_queueing">جاري وضع التنزيلات في قائمة الانتظار…</string>
     <string name="cloud_download_no_synced_tracks">لا توجد مسارات سحابية مزامنة. زامن مكتبة سحابية أولاً.</string>
     <string name="cloud_download_nothing_to_queue">تم تنزيل جميع المسارات السحابية المزامنة أو وضعها في قائمة الانتظار بالفعل.</string>
-    <string name="cloud_download_batch_queued">التنزيلات في قائمة الانتظار: %1$d</string>
     <string name="cloud_download_batch_failed">تعذر وضع جميع تنزيلات السحابة في قائمة الانتظار. تحقق من التنزيلات بحثاً عن مسارات تم إدراجها بالفعل.</string>
     <string name="cloud_download_export_folder_title">مجلد التصدير</string>
     <string name="cloud_download_export_folder_description">تبقى النسخ دون اتصال خاصة بـ PixelPlayer دائماً. اختر مجلداً، مثل Music، لحفظ نسخة منفصلة من التنزيلات الجديدة أيضاً.</string>
@@ -275,7 +267,6 @@
     <string name="cloud_download_export_copy">تصدير نسخة</string>
     <string name="cloud_download_export_completed">تم حفظ النسخة في مجلد التصدير.</string>
     <string name="cloud_download_export_failed">تعذر حفظ النسخة. تحقق من إمكانية الوصول إلى مجلد التصدير.</string>
-    <string name="cloud_download_results_channel">نتائج تنزيل السحابة</string>
     <string name="cloud_download_saved_offline">تم حفظ المسار للتشغيل دون اتصال</string>
     <string name="cloud_download_saved_and_exported">تم حفظ المسار دون اتصال وتصديره</string>
     <string name="cloud_download_saved_export_failed">تم حفظ المسار دون اتصال، لكن فشل التصدير</string>

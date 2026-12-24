@@ -88,4 +88,8 @@
         <item quantity="one">%1$d girdi</item>
         <item quantity="other">%1$d girdi</item>
     </plurals>
+    <plurals name="detail_hero_album_count">
+        <item quantity="one">%d Albüm</item>
+        <item quantity="other">%d Albüm</item>
+    </plurals>
 </resources>

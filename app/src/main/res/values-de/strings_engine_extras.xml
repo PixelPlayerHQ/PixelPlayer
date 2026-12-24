@@ -28,4 +28,5 @@
     <string name="engine_ab_loop_active">Wiederhole %1$s bis %2$s</string>
     <string name="engine_ab_loop_b_too_close">B muss mindestens eine halbe Sekunde nach A liegen.</string>
     <string name="engine_ab_loop_long_press_label">A-B-Wiederholungspunkt setzen</string>
+    <string name="engine_loudness_scan_waiting_battery">Startet, sobald der Akku nicht mehr schwach ist</string>
 </resources>

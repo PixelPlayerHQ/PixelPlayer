@@ -149,6 +149,8 @@ class EqualizerViewModel @Inject constructor(
 
     fun setPinnedPresets(presetIds: List<String>) = controller.setPinnedPresets(presetIds)
 
+    fun setPresetPinned(presetId: String, isPinned: Boolean) = controller.setPresetPinned(presetId, isPinned)
+
     /** Plays the user's own settings instead of the playlist preset until the playlist changes. */
     fun usePersonalSettings() = manager.setPlaylistPresetSuspended(true)
 

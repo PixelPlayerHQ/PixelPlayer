@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
@@ -40,6 +41,15 @@ data class DirectoryEntry(
     val canonicalPath: String,
     val displayName: String? = null,
     val isBlocked: Boolean = false
+)
+
+/**
+ * The folder the explorer lists. [entries] is null until they are read. Both change together, so a
+ * folder is never drawn with the entries of another one.
+ */
+data class DirectoryListing(
+    val path: File,
+    val entries: ImmutableList<DirectoryEntry>? = null
 )
 
 internal data class RawDirectoryEntry(
@@ -73,7 +83,14 @@ internal fun mergeDirectoryEntryLists(
     return merged.values.sortedWith(compareBy(foldedNameOrder()) { it.file.name })
 }
 
+private data class RawDirectoryListing(
+    val path: File,
+    val entries: List<RawDirectoryEntry>? = null
+)
+
 private data class MediaStoreDirectoryIndex(
+    /** The storages the index covers. */
+    val storageRoots: List<String>,
     val childrenByParent: Map<String, Set<String>>,
     val directAudioCountByPath: Map<String, Int>,
     val totalAudioCountByPath: Map<String, Int>
@@ -103,28 +120,21 @@ class FileExplorerStateHolder(
     private val _currentPath = MutableStateFlow(visibleRoot)
     val currentPath: StateFlow<File> = _currentPath.asStateFlow()
 
-    private val _rawCurrentDirectoryChildren = MutableStateFlow<List<RawDirectoryEntry>>(emptyList())
+    private val _rawDirectory = MutableStateFlow(RawDirectoryListing(visibleRoot))
 
     private val _allowedDirectories = MutableStateFlow<Set<String>>(emptySet())
-    val allowedDirectories: StateFlow<Set<String>> = _allowedDirectories.asStateFlow()
-
     private val _blockedDirectories = MutableStateFlow<Set<String>>(emptySet())
-    val blockedDirectories: StateFlow<Set<String>> = _blockedDirectories.asStateFlow()
 
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    /** Rule changes that are still being written; until then the stored rules are older than ours. */
+    private var pendingRuleWrites = 0
 
-    private val _isPrimingExplorer = MutableStateFlow(false)
-    val isPrimingExplorer: StateFlow<Boolean> = _isPrimingExplorer.asStateFlow()
+    private var isPrimingExplorer = false
 
     private val _isExplorerReady = MutableStateFlow(false)
     val isExplorerReady: StateFlow<Boolean> = _isExplorerReady.asStateFlow()
 
-    private val _isCurrentDirectoryResolved = MutableStateFlow(false)
-    val isCurrentDirectoryResolved: StateFlow<Boolean> = _isCurrentDirectoryResolved.asStateFlow()
-
-    private val _currentDirectoryChildren = MutableStateFlow<ImmutableList<DirectoryEntry>>(persistentListOf())
-    val currentDirectoryChildren: StateFlow<ImmutableList<DirectoryEntry>> = _currentDirectoryChildren.asStateFlow()
+    private val _directory = MutableStateFlow(DirectoryListing(visibleRoot))
+    val directory: StateFlow<DirectoryListing> = _directory.asStateFlow()
 
     // Flat list of every folder under the current storage root that directly holds audio,
     // so exclusions can be toggled without drilling through the tree.
@@ -152,8 +162,6 @@ class FileExplorerStateHolder(
     }
 
     init {
-        refreshAvailableStorages()
-
         combine(
             userPreferencesRepository.allowedDirectoriesFlow,
             userPreferencesRepository.blockedDirectoriesFlow
@@ -161,35 +169,39 @@ class FileExplorerStateHolder(
             Pair(allowed, blocked)
         }
             .onEach { (allowed, blocked) ->
-                _allowedDirectories.value = allowed.map(::normalizePath).toSet()
-                _blockedDirectories.value = blocked.map(::normalizePath).toSet()
+                if (pendingRuleWrites == 0) {
+                    _allowedDirectories.value = allowed.map(::normalizePath).toSet()
+                    _blockedDirectories.value = blocked.map(::normalizePath).toSet()
+                }
             }
             .launchIn(scope)
 
         combine(
-            _rawCurrentDirectoryChildren,
+            _rawDirectory,
             _allowedDirectories,
             _blockedDirectories
-        ) { rawEntries, allowed, blocked ->
-            Triple(rawEntries, allowed, blocked)
+        ) { rawDirectory, allowed, blocked ->
+            Triple(rawDirectory, allowed, blocked)
         }
-            .mapLatest { (rawEntries, allowed, blocked) ->
+            .mapLatest { (rawDirectory, allowed, blocked) ->
                 val resolver = DirectoryRuleResolver(allowed, blocked)
-                rawEntries.map { raw ->
-                    DirectoryEntry(
-                        file = raw.file,
-                        directAudioCount = raw.directAudioCount,
-                        totalAudioCount = raw.totalAudioCount,
-                        canonicalPath = raw.canonicalPath,
-                        displayName = raw.displayName,
-                        isBlocked = resolver.isBlocked(raw.canonicalPath)
-                    )
-                }
+                DirectoryListing(
+                    path = rawDirectory.path,
+                    entries = rawDirectory.entries?.map { raw ->
+                        DirectoryEntry(
+                            file = raw.file,
+                            directAudioCount = raw.directAudioCount,
+                            totalAudioCount = raw.totalAudioCount,
+                            canonicalPath = raw.canonicalPath,
+                            displayName = raw.displayName,
+                            isBlocked = resolver.isBlocked(raw.canonicalPath)
+                        )
+                    }?.toImmutableList()
+                )
             }
             .flowOn(mapperDispatcher)
-            .onEach {
-                _currentDirectoryChildren.value = it.toImmutableList()
-            }.launchIn(scope)
+            .onEach { _directory.value = it }
+            .launchIn(scope)
 
         combine(
             _rawAllAudioFolders,
@@ -213,10 +225,20 @@ class FileExplorerStateHolder(
             .launchIn(scope)
     }
 
-    fun refreshAvailableStorages() {
-        _availableStorages.value = StorageUtils.getAvailableStorages(context).toImmutableList()
-        if (_selectedStorageIndex.value >= _availableStorages.value.size) {
-            _selectedStorageIndex.value = 0
+    /**
+     * Reads the storages again: a card or a USB drive can come and go while the explorer is open.
+     * The shown one stays selected by its path; when it is gone, the first one is opened.
+     */
+    private suspend fun refreshAvailableStorages() {
+        val storages = withContext(Dispatchers.IO) { StorageUtils.getAvailableStorages(context) }.toImmutableList()
+        _availableStorages.value = storages
+        val indexedRoots = mediaStoreDirectoryIndex?.storageRoots
+        if (indexedRoots != null && indexedRoots != storages.map { normalizePath(it.path) }) forgetDirectories()
+
+        val shownIndex = storages.indexOfFirst { it.path == visibleRoot }
+        when {
+            shownIndex >= 0 -> _selectedStorageIndex.value = shownIndex
+            storages.isNotEmpty() -> openStorage(storages, 0)
         }
     }
 
@@ -224,17 +246,18 @@ class FileExplorerStateHolder(
         val storages = _availableStorages.value
         if (index < 0 || index >= storages.size) return
 
-        _selectedStorageIndex.value = index
-        val selectedStorage = storages[index]
-
-        visibleRoot = selectedStorage.path
-        rootCanonicalPath = normalizePath(visibleRoot)
-        _currentPath.value = visibleRoot
-
-        loadDirectory(visibleRoot, updatePath = true, forceRefresh = false)
+        openStorage(storages, index)
+        loadDirectory(visibleRoot)
         if (_rawAllAudioFolders.value.isNotEmpty() || allAudioFoldersJob?.isActive == true) {
             loadAllAudioFolders()
         }
+    }
+
+    private fun openStorage(storages: List<StorageInfo>, index: Int) {
+        _selectedStorageIndex.value = index
+        visibleRoot = storages[index].path
+        rootCanonicalPath = normalizePath(visibleRoot)
+        _currentPath.value = visibleRoot
     }
 
     /**
@@ -247,9 +270,13 @@ class FileExplorerStateHolder(
         if (forceRefresh || _rawAllAudioFolders.value.isEmpty()) {
             _isLoadingAllAudioFolders.value = true
         }
-        val root = rootCanonicalPath
         val job = scope.launch {
             try {
+                if (forceRefresh) {
+                    refreshAvailableStorages()
+                    if (_rawDirectory.value.path != _currentPath.value) loadDirectory(_currentPath.value)
+                }
+                val root = rootCanonicalPath
                 val index = getOrBuildMediaStoreDirectoryIndex(forceRefresh)
                 val entries = withContext(mapperDispatcher) {
                     index.directAudioCountByPath
@@ -278,25 +305,26 @@ class FileExplorerStateHolder(
         return job
     }
 
-    fun refreshCurrentDirectory(): Job {
-        return loadDirectory(_currentPath.value, updatePath = false, forceRefresh = true)
-    }
+    /** Reads the storages and the current folder again. */
+    fun refreshCurrentDirectory(): Job =
+        startLoading(_currentPath.value, forceRefresh = true, refreshStorages = true)
 
-    fun loadDirectory(file: File, updatePath: Boolean = true, forceRefresh: Boolean = false): Job {
+    fun loadDirectory(file: File): Job =
+        startLoading(file, forceRefresh = false, refreshStorages = false)
+
+    private fun startLoading(file: File, forceRefresh: Boolean, refreshStorages: Boolean): Job {
         loadJob?.cancel()
         val target = if (file.isDirectory) file else visibleRoot
-        val targetKey = normalizePath(target)
-        if (updatePath) {
-            _currentPath.value = target
-        }
-        if (forceRefresh || !directoryChildrenCache.containsKey(targetKey)) {
-            _isLoading.value = true
-            _isCurrentDirectoryResolved.value = false
-            _rawCurrentDirectoryChildren.value = emptyList()
-        }
+        _currentPath.value = target
+        _rawDirectory.value = RawDirectoryListing(
+            path = target,
+            entries = if (forceRefresh) null else cachedEntries(normalizePath(target))
+        )
         val job = scope.launch {
+            // Can move on to another storage, so the folder is taken from the current path below.
+            if (refreshStorages) refreshAvailableStorages()
             loadMutex.withLock {
-                loadDirectoryInternal(target, updatePath = false, forceRefresh = forceRefresh)
+                loadDirectoryInternal(_currentPath.value, forceRefresh)
             }
         }
         loadJob = job
@@ -306,27 +334,28 @@ class FileExplorerStateHolder(
     fun primeExplorerRoot(): Job? {
         val cachedRootEntries = directoryChildrenCache[rootCanonicalPath]
         if (_isExplorerReady.value && !cachedRootEntries.isNullOrEmpty()) return null
-        if (_isPrimingExplorer.value) return null
+        if (isPrimingExplorer) return null
 
-        _isPrimingExplorer.value = true
-        _isLoading.value = true
-        _isCurrentDirectoryResolved.value = false
-        _rawCurrentDirectoryChildren.value = emptyList()
+        isPrimingExplorer = true
+        _rawDirectory.value = RawDirectoryListing(visibleRoot)
         return scope.launch {
             try {
                 loadMutex.withLock {
-                    loadDirectoryInternal(visibleRoot, updatePath = true, forceRefresh = false)
+                    loadDirectoryInternal(visibleRoot, forceRefresh = false)
                 }
             } finally {
-                _isPrimingExplorer.value = false
+                isPrimingExplorer = false
             }
         }
     }
 
     fun openExplorerRoot(): Job {
         val cachedRootEntries = directoryChildrenCache[rootCanonicalPath]
-        val shouldForceRefresh = cachedRootEntries.isNullOrEmpty()
-        return loadDirectory(visibleRoot, updatePath = true, forceRefresh = shouldForceRefresh)
+        return startLoading(
+            visibleRoot,
+            forceRefresh = cachedRootEntries.isNullOrEmpty(),
+            refreshStorages = true
+        )
     }
 
     fun navigateUp() {
@@ -365,10 +394,7 @@ class FileExplorerStateHolder(
                currentAllowed.remove(path)
             }
 
-            _allowedDirectories.value = currentAllowed
-            _blockedDirectories.value = currentBlocked
-            
-            userPreferencesRepository.updateDirectorySelections(currentAllowed, currentBlocked)
+            saveRules(currentAllowed, currentBlocked)
             return
         }
 
@@ -376,45 +402,49 @@ class FileExplorerStateHolder(
         currentAllowed.removeAll { it == path || it.startsWith("$path/") }
         
         currentBlocked.add(path)
-
-        _allowedDirectories.value = currentAllowed
-        _blockedDirectories.value = currentBlocked
-
-        userPreferencesRepository.updateDirectorySelections(currentAllowed, currentBlocked)
+        saveRules(currentAllowed, currentBlocked)
     }
 
-    private suspend fun loadDirectoryInternal(file: File, updatePath: Boolean, forceRefresh: Boolean) {
+    /** Shows the rules at once and stores them. Called on the main thread, in the order of the taps. */
+    private suspend fun saveRules(allowed: Set<String>, blocked: Set<String>) {
+        _allowedDirectories.value = allowed
+        _blockedDirectories.value = blocked
+        pendingRuleWrites++
+        try {
+            userPreferencesRepository.updateDirectorySelections(allowed, blocked)
+        } finally {
+            pendingRuleWrites--
+        }
+    }
+
+    private fun forgetDirectories() {
+        directoryChildrenCache.clear()
+        prefetchedDirectoryKeys.clear()
+        resolvedDirectoryKeys.clear()
+        mediaStoreDirectoryIndex = null
+    }
+
+    /** The entries read before, or null when they have to be read: an empty list may only be unfinished. */
+    private fun cachedEntries(directoryKey: String): List<RawDirectoryEntry>? =
+        directoryChildrenCache[directoryKey]?.takeIf { it.isNotEmpty() || directoryKey in resolvedDirectoryKeys }
+
+    private suspend fun loadDirectoryInternal(file: File, forceRefresh: Boolean) {
         val target = if (file.isDirectory) file else visibleRoot
         val targetKey = normalizePath(target)
 
-        if (forceRefresh) {
-            directoryChildrenCache.clear()
-            prefetchedDirectoryKeys.clear()
-            resolvedDirectoryKeys.clear()
-            mediaStoreDirectoryIndex = null
-        }
+        if (forceRefresh) forgetDirectories()
+        _currentPath.value = target
 
-        if (updatePath) {
-            _currentPath.value = target
-        }
-
-        val cachedEntries = if (!forceRefresh) {
-            directoryChildrenCache[targetKey]
-        } else null
-
-        if (cachedEntries != null && (cachedEntries.isNotEmpty() || resolvedDirectoryKeys.contains(targetKey))) {
-            _rawCurrentDirectoryChildren.value = cachedEntries
-            _isLoading.value = false
+        val cachedEntries = cachedEntries(targetKey)
+        if (cachedEntries != null) {
+            _rawDirectory.value = RawDirectoryListing(target, cachedEntries)
             _isExplorerReady.value = true
-            _isCurrentDirectoryResolved.value = resolvedDirectoryKeys.contains(targetKey)
             enrichDirectoryEntries(target, cachedEntries, forceRefresh)
             prefetchChildDirectories(cachedEntries)
             return
         }
 
-        _isLoading.value = true
-        _isCurrentDirectoryResolved.value = false
-        _rawCurrentDirectoryChildren.value = emptyList()
+        _rawDirectory.value = RawDirectoryListing(target)
 
         // Build (or reuse) the MediaStore audio index up front so the list only ever
         // contains directories that actually hold audio at some level. The plain
@@ -428,10 +458,8 @@ class FileExplorerStateHolder(
         directoryChildrenCache[targetKey] = resultEntries
         resolvedDirectoryKeys.add(targetKey)
 
-        _rawCurrentDirectoryChildren.value = resultEntries
-        _isLoading.value = false
+        _rawDirectory.value = RawDirectoryListing(target, resultEntries)
         _isExplorerReady.value = true
-        _isCurrentDirectoryResolved.value = true
         // The index is already fresh, so enrichment only needs to merge in any audio
         // folders the filesystem listing could not enumerate (no forced rebuild needed).
         enrichDirectoryEntries(target, resultEntries, forceRefresh = false)
@@ -525,9 +553,8 @@ class FileExplorerStateHolder(
                 directoryChildrenCache[targetKey] = enrichedEntries
                 resolvedDirectoryKeys.add(targetKey)
 
-                if (normalizePath(_currentPath.value) == targetKey) {
-                    _rawCurrentDirectoryChildren.value = enrichedEntries
-                    _isCurrentDirectoryResolved.value = true
+                _rawDirectory.update { shown ->
+                    if (shown.path == target) RawDirectoryListing(target, enrichedEntries) else shown
                 }
             } catch (error: CancellationException) {
                 throw error
@@ -561,12 +588,12 @@ class FileExplorerStateHolder(
         val childrenByParent = mutableMapOf<String, MutableSet<String>>()
         val directAudioCountByPath = mutableMapOf<String, Int>()
         val totalAudioCountByPath = mutableMapOf<String, Int>()
-        val storageRoots = (_availableStorages.value.ifEmpty { StorageUtils.getAvailableStorages(context) })
-            .map { normalizePath(it.path) }
-            .sortedByDescending { it.length }
+        val indexedRoots = StorageUtils.getAvailableStorages(context).map { normalizePath(it.path) }
+        val storageRoots = indexedRoots.sortedByDescending { it.length }
 
         if (storageRoots.isEmpty()) {
             return@withContext MediaStoreDirectoryIndex(
+                storageRoots = indexedRoots,
                 childrenByParent = emptyMap(),
                 directAudioCountByPath = emptyMap(),
                 totalAudioCountByPath = emptyMap()
@@ -610,6 +637,7 @@ class FileExplorerStateHolder(
         }
 
         MediaStoreDirectoryIndex(
+            storageRoots = indexedRoots,
             childrenByParent = childrenByParent.mapValues { it.value.toSet() },
             directAudioCountByPath = directAudioCountByPath.toMap(),
             totalAudioCountByPath = totalAudioCountByPath.toMap()

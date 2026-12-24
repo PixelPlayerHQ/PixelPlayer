@@ -92,7 +92,6 @@
     <string name="cd_play_playlist">Riproduci playlist</string>
     <string name="cd_remove">Rimuovi</string>
     <string name="cd_reset_defaults">Reimposta predefiniti</string>
-    <string name="cd_search_history_icon">Cronologia</string>
     <string name="cd_search_icon">Cerca</string>
     <string name="cd_shuffle_play">Riproduzione casuale</string>
     <string name="detail_hero_shuffle">Casuale</string>
@@ -102,8 +101,6 @@
     <string name="detail_hero_add_to_playlist">Aggiungi a playlist</string>
     <string name="detail_hero_play_next">Riproduci dopo</string>
     <string name="detail_hero_add_to_queue">Aggiungi alla coda</string>
-    <string name="detail_hero_album_count_many">%1$d album</string>
-    <string name="detail_hero_album_count_one">1 album</string>
     <string name="detail_hero_duration_minutes">%1$d min</string>
     <string name="detail_hero_duration_hours">%1$d h %2$d min</string>
     <string name="cd_song_cover">Copertina brano</string>
@@ -136,11 +133,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Tocca sincronizza per recuperare le tue playlist Jellyfin</string>
     <string name="dash_playlists_empty_hint_subsonic">Tocca sincronizza per recuperare le tue playlist</string>
     <string name="dash_playlists_empty_title">Ancora nessuna playlist sincronizzata</string>
-    <string name="dash_playlists_synced_count">%1$d playlist sincronizzate</string>
     <string name="dash_quick_actions">Azioni rapide</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Gestisci la tua connessione server Jellyfin.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Gestisci Navidrome, Airsonic e altri server compatibili Subsonic.</string>
-    <string name="dash_song_count">%1$d brani</string>
     <string name="dash_status_fetching_playlists">Recupero playlist…</string>
     <string name="dash_status_library_sync_complete">Sincronizzazione libreria completata</string>
     <string name="dash_status_sync_complete">Sincronizzazione completata</string>
@@ -178,7 +173,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Nessun risultato per \"%1$s\"</string>
     <string name="search_no_results_found">Nessun risultato trovato.</string>
-    <string name="search_nothing_found">Nessun risultato trovato</string>
     <string name="search_placeholder">Cerca…</string>
     <string name="search_try_different_or_filters">Prova un termine di ricerca diverso o controlla i filtri.</string>
     <string name="search_filter_all">Tutti</string>
@@ -256,6 +250,7 @@
     <string name="toast_grant_storage_first">Concedi prima i permessi di archiviazione</string>
     <string name="toast_playing_next">Verrà riprodotto dopo</string>
     <string name="toast_playlist_created">Playlist creata correttamente</string>
+    <string name="playlist_create_failed">Impossibile creare la playlist. Riprova.</string>
     <string name="unknown_version">Versione sconosciuta</string>
     <string name="word_delimiter_add_title">Aggiungi nuovo delimitatore parola</string>
     <string name="word_delimiter_empty">Nessun delimitatore parola configurato</string>

@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithCache
@@ -32,6 +33,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 
 /** The setting a search result pointed at, for the destination it opened. */
 class SettingsHighlightTarget internal constructor(
@@ -81,8 +84,9 @@ fun ProvideSettingsHighlight(highlightKey: String?, content: @Composable () -> U
  * view. Once it is composed, [settingHighlight] moves the row clear of the bars. Does nothing
  * when the highlight was consumed, so returning here or rotating does not scroll again.
  *
- * @param itemIndexOf the item that holds a registry key's row, or null when it has none here.
- * Asked once the enter transition is over and the list is laid out.
+ * @param itemIndexOf the item that holds a registry key's row, or null while there is none, for
+ * example until the screen's data is loaded. Asked once the enter transition is over and the list
+ * is laid out, and again whenever state it reads changes, until it names an item.
  */
 @Composable
 fun ScrollToSettingsHighlight(listState: LazyListState, itemIndexOf: (itemKey: String) -> Int?) {
@@ -91,9 +95,21 @@ fun ScrollToSettingsHighlight(listState: LazyListState, itemIndexOf: (itemKey: S
     LaunchedEffect(target, listState) {
         if (target.isConsumed) return@LaunchedEffect
         delay(200)
-        currentItemIndexOf(target.itemKey)?.let { listState.animateScrollToItem(it) }
+        val index = snapshotFlow { currentItemIndexOf(target.itemKey) }.filterNotNull().first()
+        listState.animateScrollToItem(index)
     }
 }
+
+/**
+ * The item key of a row that hides the row of [dependentKey] while it is off: a search result for
+ * the hidden row then points at the switch that brings it up.
+ */
+internal fun highlightItemKey(
+    itemKey: String,
+    dependentKey: String,
+    isDependentHidden: Boolean,
+    highlightKey: String?
+): String = if (isDependentHidden && highlightKey == dependentKey) dependentKey else itemKey
 
 /** Matches the 10dp clip the shared settings rows use. */
 val DefaultSettingHighlightShape: Shape = RoundedCornerShape(10.dp)

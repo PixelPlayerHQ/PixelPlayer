@@ -9,20 +9,20 @@
     <string name="device_capabilities_finding_clear_body">Vos pistes indexées correspondent aux décodeurs signalés par Android sur cet appareil.</string>
     <string name="device_capabilities_finding_clear_title">Aucune incompatibilité majeure</string>
     <string name="device_capabilities_finding_resample_body">La bibliothèque atteint %1$d Hz, ce qui est supérieur au taux d\'échantillonnage de la sortie actuelle.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d pistes locales pourraient être rééchantillonnées</string>
+    <string name="device_capabilities_finding_resample_title">Pistes locales pouvant être rééchantillonnées : %1$d</string>
     <string name="device_capabilities_finding_unknown_body">Une analyse complète de la bibliothèque peut compléter les données manquantes (MIME, débit et taux d\'échantillonnage).</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d pistes ont des métadonnées inconnues</string>
+    <string name="device_capabilities_finding_unknown_title">Pistes aux métadonnées inconnues : %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Formats à vérifier : %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d pistes pourraient ne pas être décodées nativement</string>
+    <string name="device_capabilities_finding_unsupported_title">Pistes qui risquent de ne pas être lues : %1$d</string>
     <string name="device_capabilities_findings_title">Constats de compatibilité</string>
     <string name="device_capabilities_format_hardware">Décodeur matériel</string>
     <string name="device_capabilities_format_library_count">%1$d dans la bibliothèque</string>
     <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Décodeur logiciel</string>
     <string name="device_capabilities_format_unsupported">Aucun décodeur signalé</string>
-    <string name="device_capabilities_formats_supported_count">%1$d pistes prises en charge</string>
+    <string name="device_capabilities_formats_supported_count">Pistes compatibles : %1$d</string>
     <string name="device_capabilities_formats_title">Compatibilité des formats</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d formats inconnus</string>
+    <string name="device_capabilities_formats_unknown_count">Format inconnu : %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">PCM Float Hi-Fi</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">Chemin de sortie Float 32 bits</string>
     <string name="device_capabilities_memory_available_of">disponible sur %1$s</string>
@@ -54,16 +54,16 @@
     <string name="device_capabilities_report_title">Rapport de performance</string>
     <string name="device_capabilities_review_title">Lecture à vérifier</string>
     <string name="device_capabilities_storage_available">Disponible</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d chansons cloud</string>
+    <string name="device_capabilities_storage_cloud_count">Chansons cloud : %1$d</string>
     <string name="device_capabilities_storage_device_used">Espace utilisé sur l\'appareil</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_music_count">%1$d chansons locales</string>
+    <string name="device_capabilities_storage_music_count">Chansons locales : %1$d</string>
     <string name="device_capabilities_storage_music_footprint">Empreinte de la musique</string>
     <string name="device_capabilities_storage_music_size">Taille de la musique</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">Stockage de la musique locale</string>
     <string name="device_capabilities_storage_total">%1$s au total</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d fichiers illisibles</string>
+    <string name="device_capabilities_storage_unavailable_count">Fichiers illisibles : %1$d</string>
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_limit">Limite : %1$d albums par sélection.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">La file d\'attente + lecture respecte l\'ordre de votre sélection.</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Créée</string>
     <string name="presentation_batch_g_backup_details">Détails de la sauvegarde</string>
     <string name="presentation_batch_g_backup_device">Appareil</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d entrées · Remplaceront les données actuelles</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d sur %2$d modules sélectionnés</string>
     <string name="presentation_batch_g_backup_restore_modules">Restaurer les modules</string>
     <string name="presentation_batch_g_backup_restore_selected">Restaurer la sélection</string>
@@ -501,4 +500,5 @@
         <item>Grand ménage de printemps : code mort supprimé, API obsolètes migrées et dépendances mises à jour.</item>
     </string-array>
     <string name="selection_select_between">Sélectionner l\'intervalle entre les pistes sélectionnées</string>
+    <string name="device_capabilities_format_built_in">Décodeur intégré à l\'application</string>
 </resources>

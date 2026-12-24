@@ -124,12 +124,12 @@
     <string name="device_capabilities_format_unsupported">Không báo cáo bộ giải mã</string>
     <string name="device_capabilities_format_hardware">Bộ giải mã phần cứng</string>
     <string name="device_capabilities_format_software">Bộ giải mã phần mềm</string>
-    <string name="device_capabilities_format_offload">Giải mã phần cứng (Offload)</string>
+    <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_library_count">%1$d bài trong thư viện</string>
     <string name="device_capabilities_findings_title">Kết quả tương thích</string>
     <string name="device_capabilities_finding_clear_title">Không có vấn đề tương thích lớn</string>
     <string name="device_capabilities_finding_clear_body">Các bài hát đã lập chỉ mục hoàn toàn khớp với bộ giải mã Android báo cáo trên thiết bị.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d bài hát có thể không giải mã được nguyên bản</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d bài hát có thể không phát được</string>
     <string name="device_capabilities_finding_unsupported_body">Các định dạng cần kiểm tra: %1$s.</string>
     <string name="device_capabilities_finding_resample_title">%1$d bài hát cục bộ có thể bị lấy mẫu lại (resample)</string>
     <string name="device_capabilities_finding_resample_body">Thư viện đạt tới %1$d Hz, cao hơn tần số lấy mẫu đầu ra hiện tại.</string>
@@ -356,7 +356,6 @@
     <string name="presentation_batch_g_backup_transfer_progress">Đang truyền dữ liệu…</string>
     <string name="presentation_batch_g_backup_cd_select_all">Chọn tất cả</string>
     <string name="presentation_batch_g_backup_cd_clear_selection">Bỏ chọn tất cả</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d mục · Sẽ thay thế dữ liệu hiện có</string>
     <string name="presentation_batch_g_player_cd_cloud_stream">Phát từ đám mây</string>
     <string name="presentation_batch_g_player_cd_collapse">Thu gọn trình phát</string>
     <string name="presentation_batch_g_player_cd_queue">Hàng đợi phát nhạc</string>
@@ -497,4 +496,5 @@
         <item>Sự kiện sao lưu, khôi phục và thiết lập không còn bị mất khi xoay màn hình.</item>
         <item>Dọn dẹp tổng thể: loại bỏ mã không dùng, chuyển đổi API lỗi thời và cập nhật phụ thuộc.</item>
     </string-array>
+    <string name="device_capabilities_format_built_in">Bộ giải mã tích hợp trong ứng dụng</string>
 </resources>

@@ -49,8 +49,6 @@
     <string name="detail_hero_add_to_playlist">إضافة إلى قائمة التشغيل</string>
     <string name="detail_hero_play_next">التشغيل تالياً</string>
     <string name="detail_hero_add_to_queue">إضافة إلى قائمة الانتظار</string>
-    <string name="detail_hero_album_count_many">%1$d ألبومات</string>
-    <string name="detail_hero_album_count_one">ألبوم واحد</string>
     <string name="detail_hero_duration_minutes">%1$d د</string>
     <string name="detail_hero_duration_hours">%1$d س %2$d د</string>
     <string name="audio_bookmarks_cd_add">حفظ إشارة مرجعية</string>
@@ -113,7 +111,6 @@
     <string name="cd_play_playlist">تشغيل قائمة التشغيل</string>
     <string name="cd_remove">إزالة</string>
     <string name="cd_reset_defaults">إعادة تعيين الافتراضيات</string>
-    <string name="cd_search_history_icon">السجل</string>
     <string name="cd_search_icon">بحث</string>
     <string name="cd_shuffle_play">تشغيل عشوائي</string>
     <string name="cd_song_cover">غلاف الأغنية</string>
@@ -146,11 +143,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">اضغط على مزامنة لجلب قوائم تشغيل Jellyfin الخاصة بك</string>
     <string name="dash_playlists_empty_hint_subsonic">اضغط على مزامنة لجلب قوائم التشغيل الخاصة بك</string>
     <string name="dash_playlists_empty_title">لم يتم مزامنة أي قوائم تشغيل بعد</string>
-    <string name="dash_playlists_synced_count">تم مزامنة %1$d قائمة تشغيل</string>
     <string name="dash_quick_actions">إجراءات سريعة</string>
     <string name="dash_quick_actions_jellyfin_subtitle">إدارة اتصال خادم Jellyfin الخاص بك.</string>
     <string name="dash_quick_actions_subsonic_subtitle">إدارة خوادم Navidrome وAirsonic والخوادم الأخرى المتوافقة مع Subsonic.</string>
-    <string name="dash_song_count">%1$d أغنية</string>
     <string name="dash_status_fetching_playlists">جاري جلب قوائم التشغيل…</string>
     <string name="dash_status_library_sync_complete">اكتملت مزامنة المكتبة</string>
     <string name="dash_status_sync_complete">اكتملت المزامنة</string>
@@ -188,7 +183,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">لا توجد نتائج لـ \"%1$s\"</string>
     <string name="search_no_results_found">لم يتم العثور على نتائج.</string>
-    <string name="search_nothing_found">لم يتم العثور على شيء</string>
     <string name="search_placeholder">بحث…</string>
     <string name="search_try_different_or_filters">جرّب مصطلح بحث آخر أو تحقق من الفلاتر الخاصة بك.</string>
     <string name="search_filter_all">الكل</string>
@@ -266,6 +260,7 @@
     <string name="toast_grant_storage_first">يرجى منح أذونات التخزين أولاً</string>
     <string name="toast_playing_next">سيتم التشغيل تالياً</string>
     <string name="toast_playlist_created">تم إنشاء قائمة التشغيل بنجاح</string>
+    <string name="playlist_create_failed">تعذر إنشاء قائمة التشغيل. حاول مرة أخرى.</string>
     <string name="unknown_version">إصدار غير معروف</string>
     <string name="word_delimiter_add_title">إضافة محدد كلمات جديد</string>
     <string name="word_delimiter_empty">لم يتم تهيئة أي محددات كلمات</string>

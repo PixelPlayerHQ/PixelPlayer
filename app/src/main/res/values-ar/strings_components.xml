@@ -103,7 +103,7 @@
     <string name="offline_screen_title">أنت غير متصل بالإنترنت</string>
     <string name="playlist_created_songs_added_toast">تم إنشاء قائمة التشغيل وإضافة الأغاني</string>
     <string name="playlist_dismissed_message">تم تجاهل قائمة التشغيل</string>
-    <string name="playlist_picker_add_songs_title">إضافة %1$d أغانٍ إلى…</string>
+    <string name="playlist_picker_add_songs_title">إضافة الأغاني (%1$d) إلى…</string>
     <string name="playlist_picker_select_playlists">اختر قوائم التشغيل</string>
     <string name="playlist_saved_toast">تم الحفظ</string>
     <string name="playlist_songs_added_toast">تمت إضافة الأغاني إلى قوائم التشغيل</string>

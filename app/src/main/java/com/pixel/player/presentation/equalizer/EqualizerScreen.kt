@@ -174,7 +174,8 @@ fun EqualizerScreen(
         OpenSheet.PRESETS -> PresetsSheet(
             state = state,
             onSelect = viewModel::selectPreset,
-            onPinnedChange = viewModel::setPinnedPresets,
+            onPinnedOrderChange = viewModel::setPinnedPresets,
+            onPinnedChange = viewModel::setPresetPinned,
             onRename = { renamingId = it.name },
             onDelete = { deletingId = it.name },
             onDismiss = { openSheet = null },

@@ -8,9 +8,9 @@
     <string name="backup_encrypt_title">Cifra il backup</string>
     <string name="backup_encrypted_prompt_body">Questo backup è protetto da una password. Inseriscila per continuare.</string>
     <string name="backup_encrypted_prompt_title">Backup cifrato</string>
-    <string name="backup_entries_will_replace">%1$d voci · Sostituirà i dati attuali</string>
+    <string name="backup_entries_will_replace">Voci: %1$d · I dati attuali verranno sostituiti</string>
     <string name="backup_exporting">Esportazione</string>
-    <string name="backup_history_modules_line">%1$d moduli · v%2$s · schema v%3$d</string>
+    <string name="backup_history_modules_line">Moduli: %1$d · v%2$s · schema v%3$d</string>
     <string name="backup_how_body">Scegli le sezioni, esporta un file .pxpl e importalo in seguito. Il ripristino sostituisce solo le sezioni che selezioni.</string>
     <string name="backup_how_title">Come funziona il backup</string>
     <string name="backup_importing">Importazione</string>
@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Rigenera</string>
     <string name="dialog_regenerate_daily_mix_body">Questo scarterà il mix attuale e ne genererà uno nuovo basato sulle abitudini di ascolto recenti.</string>
     <string name="dialog_regenerate_daily_mix_title">Rigenerare Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Questo cancellerà i dati tema in cache e ricostruirà le palette di %1$d copertine album uniche.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Ricostruzione delle palette in cache di %1$d copertine album uniche. Questo può richiedere tempo su librerie grandi.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Verranno cancellati i dati del tema in cache e ricostruite le palette delle copertine (totale: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Ricostruzione delle palette delle copertine in cache (totale: %1$d). Con librerie grandi può richiedere tempo.</string>
     <string name="dialog_regenerate_palettes_title">Rigenerare tutte le palette album?</string>
     <string name="dialog_regenerate_stats_body">Questo cancellerà la cache statistiche e forzerà un ricalcolo dalla cronologia del database.</string>
     <string name="dialog_regenerate_stats_title">Rigenerare statistiche?</string>
@@ -282,8 +282,8 @@
     <string name="toast_full_rescan_started">Scansione completa avviata…</string>
     <string name="toast_library_sync_finished">Sincronizzazione libreria completata</string>
     <string name="toast_rebuilding_database">Ricostruzione database…</string>
-    <string name="toast_regenerated_palettes_all">Rigenerate %1$d palette copertine album</string>
-    <string name="toast_regenerated_palettes_partial">Rigenerate %1$d di %2$d palette copertine album</string>
+    <string name="toast_regenerated_palettes_all">Palette delle copertine rigenerate: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Palette delle copertine rigenerate: %1$d di %2$d</string>
     <string name="toast_stats_regeneration_started">Rigenerazione statistiche avviata</string>
     <string name="working_ellipsis">Elaborazione…</string>
     <string name="setcat_about_pixelplayer_title">Informazioni su PixelPlayer</string>
@@ -345,7 +345,7 @@
     <string name="setcat_m3u_sync_selected_folder">cartella selezionata</string>
     <string name="setcat_m3u_sync_now_title">Sincronizza le playlist ora</string>
     <string name="setcat_m3u_sync_now_subtitle">Importa ed esporta le modifiche senza sovrascrivere i conflitti</string>
-    <string name="setcat_m3u_sync_result">%1$d modificati · %2$d conflitti · %3$d voci non risolte</string>
+    <string name="setcat_m3u_sync_result">Modifiche: %1$d · Conflitti: %2$d · Voci non risolte: %3$d</string>
     <string name="setcat_global_now_playing_theme_title">Usa i colori del brano in riproduzione in tutta l\'app</string>
     <string name="setcat_global_now_playing_theme_subtitle">Colora l\'intera app in base alla copertina del brano corrente. Le modalità chiara e scura vengono comunque rispettate.</string>
     <string name="setcat_keep_screen_awake_title">Mantieni lo schermo acceso durante la riproduzione</string>

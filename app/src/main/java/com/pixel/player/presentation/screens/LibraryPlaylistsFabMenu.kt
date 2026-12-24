@@ -1,6 +1,5 @@
 package com.pixel.player.presentation.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,11 +30,14 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import com.pixel.player.R
+import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
+import com.pixel.player.presentation.navigation.PlayerSheetBackCoordinator
 
 /**
  * Material 3 Expressive FAB menu for the Playlists tab. The "+" turns into "×" as it opens
@@ -45,9 +47,11 @@ import com.pixel.player.R
 @Composable
 internal fun LibraryPlaylistsFabMenu(
     visible: Boolean,
+    backCoordinator: PlayerSheetBackCoordinator,
     onNewPlaylist: () -> Unit,
     onSmartMix: () -> Unit,
     onImportM3u: () -> Unit,
+    onImportList: () -> Unit,
     onExportAll: () -> Unit,
     canExport: Boolean,
     menuPadding: PaddingValues,
@@ -58,7 +62,7 @@ internal fun LibraryPlaylistsFabMenu(
     LaunchedEffect(visible) {
         if (!visible) expanded = false
     }
-    BackHandler(enabled = expanded) { expanded = false }
+    PlayerSheetAwareBackHandler(coordinator = backCoordinator, enabled = expanded) { expanded = false }
 
     val colors = MaterialTheme.colorScheme
     val closedContainer = colors.primaryContainer
@@ -133,6 +137,11 @@ internal fun LibraryPlaylistsFabMenu(
                 onClick = { pick(onImportM3u) },
                 icon = { Icon(Icons.Rounded.FileDownload, contentDescription = null) },
                 text = { Text(stringResource(R.string.library_m3e_import_m3u)) }
+            )
+            FloatingActionButtonMenuItem(
+                onClick = { pick(onImportList) },
+                icon = { Icon(painterResource(R.drawable.rounded_upload_file_24), contentDescription = null) },
+                text = { Text(stringResource(R.string.import_list_creation_title)) }
             )
             if (canExport) {
                 FloatingActionButtonMenuItem(

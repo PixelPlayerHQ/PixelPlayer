@@ -28,7 +28,11 @@ data class SettingSpec(
     val keywordsStatic: List<String> = emptyList(),
     val getValue: ((SettingsUiState) -> Boolean)? = null,
     val onToggle: ((SettingsViewModel, Boolean) -> Unit)? = null,
-    val onAction: ((NavController) -> Unit)? = null
+    val onAction: ((NavController) -> Unit)? = null,
+    /** Whether the setting can be changed now, or another setting switches it off. */
+    val isAvailable: (SettingsUiState) -> Boolean = { true },
+    /** The setting whose row brings this one's row up, when it is hidden while not available. */
+    val parentId: String? = null
 ) {
     fun getTitle(context: android.content.Context): String {
         return titleStatic ?: titleRes?.let { context.getString(it) } ?: ""

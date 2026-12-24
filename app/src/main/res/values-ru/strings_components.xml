@@ -103,7 +103,7 @@
     <string name="offline_screen_title">Вы не в сети</string>
     <string name="playlist_created_songs_added_toast">Плейлист создан, треки добавлены</string>
     <string name="playlist_dismissed_message">Плейлист скрыт</string>
-    <string name="playlist_picker_add_songs_title">Добавить %1$d треков в…</string>
+    <string name="playlist_picker_add_songs_title">Добавить треки (%1$d) в…</string>
     <string name="playlist_picker_select_playlists">Выберите плейлисты</string>
     <string name="playlist_saved_toast">Сохранено</string>
     <string name="playlist_songs_added_toast">Треки добавлены в плейлисты</string>

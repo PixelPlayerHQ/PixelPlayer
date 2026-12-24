@@ -1,6 +1,5 @@
 package com.pixel.player.presentation.screens
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -16,7 +15,9 @@ import com.pixel.player.R
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.FileExplorerContent
 import com.pixel.player.presentation.components.MiniPlayerHeight
-import com.pixel.player.presentation.viewmodel.SettingsViewModel
+import com.pixel.player.presentation.components.PlayerSheetAwareBackHandler
+import com.pixel.player.presentation.viewmodel.ExcludedDirectoriesViewModel
+import com.pixel.player.presentation.viewmodel.PlayerViewModel
 
 /**
  * Excluded directories as a destination rather than a dialog, so it matches the rest of the
@@ -32,55 +33,53 @@ import com.pixel.player.presentation.viewmodel.SettingsViewModel
  */
 @Composable
 fun ExcludedDirectoriesScreen(
+    playerViewModel: PlayerViewModel,
     onNavigateBack: () -> Unit,
     isMiniplayerVisible: Boolean,
-    settingsViewModel: SettingsViewModel = hiltViewModel()
+    viewModel: ExcludedDirectoriesViewModel = hiltViewModel()
 ) {
-    val currentPath by settingsViewModel.currentPath.collectAsStateWithLifecycle()
-    val directoryChildren by settingsViewModel.currentDirectoryChildren.collectAsStateWithLifecycle()
-    val availableStorages by settingsViewModel.availableStorages.collectAsStateWithLifecycle()
-    val selectedStorageIndex by settingsViewModel.selectedStorageIndex.collectAsStateWithLifecycle()
-    val isLoadingDirectories by settingsViewModel.isLoadingDirectories.collectAsStateWithLifecycle()
-    val isExplorerPriming by settingsViewModel.isExplorerPriming.collectAsStateWithLifecycle()
-    val isExplorerReady by settingsViewModel.isExplorerReady.collectAsStateWithLifecycle()
-    val isCurrentDirectoryResolved by settingsViewModel.isCurrentDirectoryResolved.collectAsStateWithLifecycle()
-    val allAudioFolders by settingsViewModel.allAudioFolders.collectAsStateWithLifecycle()
-    val isLoadingAllAudioFolders by settingsViewModel.isLoadingAllAudioFolders.collectAsStateWithLifecycle()
-    val explorerRoot = settingsViewModel.explorerRoot()
-    val isAtRoot = settingsViewModel.isAtRoot()
+    val explorer = viewModel.explorer
+    val currentPath by explorer.currentPath.collectAsStateWithLifecycle()
+    val directory by explorer.directory.collectAsStateWithLifecycle()
+    val availableStorages by explorer.availableStorages.collectAsStateWithLifecycle()
+    val selectedStorageIndex by explorer.selectedStorageIndex.collectAsStateWithLifecycle()
+    val isExplorerReady by explorer.isExplorerReady.collectAsStateWithLifecycle()
+    val allAudioFolders by explorer.allAudioFolders.collectAsStateWithLifecycle()
+    val isLoadingAllAudioFolders by explorer.isLoadingAllAudioFolders.collectAsStateWithLifecycle()
+    val explorerRoot = explorer.rootDirectory()
+    val isAtRoot = explorer.isAtRoot()
 
-    LaunchedEffect(Unit) {
-        settingsViewModel.openExplorer()
+    LaunchedEffect(explorer) {
+        explorer.openExplorerRoot()
     }
 
     val currentOnNavigateBack by rememberUpdatedState(onNavigateBack)
     val leave: () -> Unit = {
-        settingsViewModel.applyPendingDirectoryRuleChanges()
+        viewModel.applyPendingRuleChanges()
         currentOnNavigateBack()
     }
 
     // Inside a subfolder, Back walks up the tree first, the same behaviour the dialog had.
-    BackHandler(enabled = !isAtRoot) {
-        settingsViewModel.navigateUp()
-    }
+    PlayerSheetAwareBackHandler(
+        coordinator = playerViewModel.playerSheetBackCoordinator,
+        enabled = !isAtRoot,
+        onBack = explorer::navigateUp
+    )
 
     FileExplorerContent(
         currentPath = currentPath,
-        directoryChildren = directoryChildren,
+        directory = directory,
         availableStorages = availableStorages,
         selectedStorageIndex = selectedStorageIndex,
-        isLoading = isLoadingDirectories,
-        isPriming = isExplorerPriming,
         isReady = isExplorerReady,
-        isCurrentDirectoryResolved = isCurrentDirectoryResolved,
         isAtRoot = isAtRoot,
         rootDirectory = explorerRoot,
-        onNavigateTo = settingsViewModel::loadDirectory,
-        onNavigateUp = settingsViewModel::navigateUp,
-        onNavigateHome = { settingsViewModel.loadDirectory(explorerRoot) },
-        onToggleAllowed = settingsViewModel::toggleDirectoryAllowed,
-        onRefresh = settingsViewModel::refreshExplorer,
-        onStorageSelected = settingsViewModel::selectStorage,
+        onNavigateTo = { explorer.loadDirectory(it) },
+        onNavigateUp = explorer::navigateUp,
+        onNavigateHome = { explorer.loadDirectory(explorerRoot) },
+        onToggleAllowed = viewModel::toggleDirectoryAllowed,
+        onRefresh = { explorer.refreshCurrentDirectory() },
+        onStorageSelected = explorer::selectStorage,
         onDone = leave,
         onDismiss = leave,
         title = stringResource(R.string.setcat_excluded_directories_title),
@@ -94,7 +93,14 @@ fun ExcludedDirectoriesScreen(
         extraBottomPadding = if (isMiniplayerVisible) MiniPlayerHeight else 0.dp,
         allFolders = allAudioFolders,
         isLoadingAllFolders = isLoadingAllAudioFolders,
-        onRequestAllFolders = settingsViewModel::loadAllAudioFolders,
+        onRequestAllFolders = { forceRefresh -> explorer.loadAllAudioFolders(forceRefresh) },
+        backHandler = { enabled, onBack ->
+            PlayerSheetAwareBackHandler(
+                coordinator = playerViewModel.playerSheetBackCoordinator,
+                enabled = enabled,
+                onBack = onBack
+            )
+        },
         modifier = Modifier.fillMaxSize()
     )
 }

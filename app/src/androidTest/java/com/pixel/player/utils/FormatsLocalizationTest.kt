@@ -31,10 +31,10 @@ class FormatsLocalizationTest {
     fun russianSongCountsUseTheOneFewAndManyForms() {
         val ru = resourcesFor("ru")
 
-        assertThat(formatSongCount(ru, 1)).isEqualTo("1 песня")
-        assertThat(formatSongCount(ru, 2)).isEqualTo("2 песни")
-        assertThat(formatSongCount(ru, 5)).isEqualTo("5 песен")
-        assertThat(formatSongCount(ru, 21)).isEqualTo("21 песня")
+        assertThat(formatSongCount(ru, 1)).isEqualTo("1 трек")
+        assertThat(formatSongCount(ru, 2)).isEqualTo("2 трека")
+        assertThat(formatSongCount(ru, 5)).isEqualTo("5 треков")
+        assertThat(formatSongCount(ru, 21)).isEqualTo("21 трек")
     }
 
     @Test

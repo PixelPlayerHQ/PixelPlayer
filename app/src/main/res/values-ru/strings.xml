@@ -30,8 +30,6 @@
     <string name="all_files_access_title">Требуется специальное разрешение</string>
     <string name="app_name_change_title">Изменение названия</string>
     <string name="artist_id_not_found">ID исполнителя не найден</string>
-    <string name="artist_picker_count_multiple">Исполнителей: %1$d</string>
-    <string name="artist_picker_count_single">1 исполнитель</string>
     <string name="artist_picker_primary_label">Основной исполнитель</string>
     <string name="artist_picker_shortcut_label">Страница исполнителя</string>
     <string name="artist_picker_title">Выберите исполнителя</string>
@@ -43,7 +41,6 @@
     <string name="backup_progress_starting_backup_task">Запуск задачи резервного копирования.</string>
     <string name="backup_progress_starting_task">Запуск задачи восстановления.</string>
     <string name="batch_edit_cover_art_heading">Массовая смена обложки</string>
-    <string name="batch_edit_cover_art_hint">Это заменит обложку для всех %d выбранных треков</string>
     <string name="batch_edit_failed">Не удалось обновить треки</string>
     <string name="batch_edit_info_message">Будут обновлены только изменённые поля. Оставьте поля пустыми, чтобы сохранить существующие значения.</string>
     <string name="batch_edit_mixed_values">(Смешанные значения)</string>
@@ -52,8 +49,6 @@
     <string name="batch_edit_partial_success">Обновлено %1$d из %2$d треков. Некоторые файлы не удалось изменить.</string>
     <string name="batch_edit_remove_all_art">Удалить все обложки</string>
     <string name="batch_edit_set_cover_art">Установить обложку для всех</string>
-    <string name="batch_edit_success">Успешно обновлено %d треков</string>
-    <string name="batch_edit_toolbar_title">Редактировать %d треков</string>
     <string name="cancel">Отмена</string>
     <string name="cd_switch_on">Включить</string>
     <string name="close_notification_player">Закрыть плеер</string>
@@ -118,14 +113,12 @@
     <string name="ok">ОК</string>
     <string name="open_full_player">Открыть полный плеер</string>
     <string name="play_playback">Воспроизвести</string>
-    <string name="player_albums_added_to_queue_format">Добавлено в очередь: %1$d альбомов</string>
-    <string name="player_albums_queued_format">Добавлено в очередь: %1$d альбомов (%2$d треков)</string>
+    <string name="player_albums_added_to_queue_format">Альбомов добавлено в очередь: %1$d</string>
+    <string name="player_albums_queued_format">Альбомов в очереди: %1$d (треков: %2$d)</string>
     <string name="player_albums_will_play_next_format">Следующими будут воспроизведены альбомы: %1$d</string>
     <string name="player_all_songs_already_in_favorites">Все треки уже находятся в избранном</string>
-    <string name="player_batch_delete_files_deleted_skipped_format">%1$d файлов удалено (%2$d пропущено — воспроизводятся)</string>
+    <string name="player_batch_delete_files_deleted_skipped_format">Удалено файлов: %1$d. Пропущено: %2$d (воспроизводятся или не хранятся на этом устройстве)</string>
     <string name="player_batch_delete_partial_format">Удалено %1$d из %2$d файлов</string>
-    <string name="player_batch_genre_updated_all">Успешно обновлено %1$d треков!</string>
-    <string name="player_batch_genre_updated_partial">Обновлено: %1$d. Ошибок: %2$d</string>
     <string name="player_cannot_delete_currently_playing">Нельзя удалить воспроизводимый в данный момент трек</string>
     <string name="player_could_not_add_albums_next">Не удалось поставить выбранные альбомы следующими</string>
     <string name="player_could_not_add_albums_queue">Не удалось добавить выбранные альбомы в очередь</string>
@@ -139,10 +132,10 @@
     <string name="player_audio_output_unknown_device">Аудиоустройство</string>
     <string name="player_audio_output_more_devices">Другие устройства</string>
     <string name="player_audio_output_more_devices_subtitle">Подключение и переключение через системное меню вывода звука</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">Подключение и переключение в настройках Bluetooth</string>
     <string name="player_delete_file_not_found">Не удалось удалить файл или файл не найден</string>
     <string name="player_delete_files_failed">Не удалось удалить файлы</string>
     <string name="player_deletion_cancelled">Удаление отменено</string>
-    <string name="player_error_skipping">Не удалось воспроизвести этот трек — пропускаем</string>
     <string name="player_unsupported_format">Не удалось воспроизвести %1$s: на устройстве нет декодера для %2$s</string>
     <string name="player_unsupported_format_unknown">этого формата</string>
     <string name="player_file_deleted">Файл удалён</string>
@@ -163,7 +156,6 @@
     <string name="player_queue_name_selected_albums">Выбранные альбомы</string>
     <string name="player_share_zip_failed_format">Не удалось поделиться: %1$s</string>
     <string name="player_song_not_found_in_list">Трек не найден в текущем списке</string>
-    <string name="player_updating_n_songs">Обновление %1$d треков…</string>
     <string name="playlist_export_failed">Ошибка экспорта: %1$s</string>
     <string name="playlist_none_to_export">Нет плейлистов для экспорта</string>
     <string name="playlist_none_to_share">Нет плейлистов для отправки</string>
@@ -199,7 +191,6 @@
     <string name="sleep_timer_eot_stop_at_end_toast">Воспроизведение остановится после окончания трека.</string>
     <string name="sleep_timer_label_current_track">Текущий трек</string>
     <string name="sleep_timer_label_previous_track">Предыдущий трек</string>
-    <string name="sleep_timer_n_minutes_format">%1$d минут</string>
     <string name="sleep_timer_set_for_minutes_toast">Таймер установлен на %1$d мин.</string>
     <string name="sleep_timer_ui_custom_time">Своё время</string>
     <string name="sleep_timer_ui_end_of_current_track">После текущего трека</string>
@@ -208,6 +199,7 @@
     <string name="sleep_timer_ui_set_custom_duration">Задать своё время</string>
     <string name="sleep_timer_ui_title">Таймер сна</string>
     <string name="sync_failed_toast">Не удалось синхронизировать медиатеку. Потяните вниз, чтобы обновить и повторить попытку.</string>
+    <string name="settings_reset_toast">Настройки были повреждены и сброшены.</string>
     <string name="sync_in_progress">Синхронизация библиотеки…</string>
     <string name="sync_preparing_library">Подготовка медиатеки…</string>
     <string name="sync_processing">Обработка файлов…</string>
@@ -218,6 +210,7 @@
     <string name="tile_shuffle_all">Перемешать всё</string>
     <string name="ui_format_percent_d">%1$d%%</string>
     <string name="unknown_album">Неизвестный альбом</string>
+    <string name="unknown_genre">Неизвестный жанр</string>
     <string name="unknown_artist">Неизвестный исполнитель</string>
     <string name="unknown_song_title">Неизвестный трек</string>
     <string name="widget_bar_4x1_desc">Компактная панель плеера</string>
@@ -263,7 +256,6 @@
     <string name="cloud_download_queueing">Постановка в очередь…</string>
     <string name="cloud_download_no_synced_tracks">Нет синхронизированных облачных треков. Сначала синхронизируйте облачную медиатеку.</string>
     <string name="cloud_download_nothing_to_queue">Все синхронизированные облачные треки уже скачаны или стоят в очереди.</string>
-    <string name="cloud_download_batch_queued">В очереди на скачивание: %1$d</string>
     <string name="cloud_download_batch_failed">Не удалось поставить в очередь все облачные загрузки. Проверьте «Загрузки», чтобы увидеть уже добавленные треки.</string>
     <string name="cloud_download_export_folder_title">Папка экспорта</string>
     <string name="cloud_download_export_folder_description">Офлайн-копии всегда доступны только PixelPlayer. Выберите папку, например Music, чтобы также сохранять отдельные копии новых загрузок.</string>
@@ -275,7 +267,6 @@
     <string name="cloud_download_export_copy">Экспортировать копию</string>
     <string name="cloud_download_export_completed">Копия сохранена в папке экспорта.</string>
     <string name="cloud_download_export_failed">Не удалось сохранить копию. Проверьте доступ к папке экспорта.</string>
-    <string name="cloud_download_results_channel">Результаты облачных загрузок</string>
     <string name="cloud_download_saved_offline">Трек сохранён для офлайн-воспроизведения</string>
     <string name="cloud_download_saved_and_exported">Трек сохранён офлайн и экспортирован</string>
     <string name="cloud_download_saved_export_failed">Трек сохранён офлайн, но экспорт не удался</string>

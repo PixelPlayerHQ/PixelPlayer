@@ -14,7 +14,7 @@
     <string name="blur_settings_player_expansion_subtitle">Legger en gradvis uskarphet over appinnholdet når spilleren åpnes.</string>
     <string name="blur_settings_navigation_title">Uskarphet ved navigering</string>
     <string name="blur_settings_navigation_subtitle">Gjør skjermen bak uskarp mens du navigerer og under tilbakebevegelser. Når den er av, holder et ensfarget mørkt lag skjermene adskilt.</string>
-    <string name="blur_settings_unsupported">Uskarphetseffekter krever Android 12 eller nyere. På denne enheten har disse innstillingene ingen effekt.</string>
+    <string name="blur_settings_unsupported">Uskarphet når spilleren åpnes og mellom skjermer krever Android 12 eller nyere. På denne enheten påvirker bryteren bare det uskarpe omslaget bak spilleren.</string>
     <string name="navbar_style_settings_styles_section">Stiler</string>
     <string name="navbar_style_settings_options_section">Alternativer</string>
     <string name="navbar_style_settings_default_description">En flytende linje med avrundede hjørner, plassert over systemnavigasjonen</string>
@@ -23,4 +23,6 @@
     <string name="navbar_style_settings_note">Forhåndsvisningen vises i linjens virkelige størrelse, i dine farger. Trykk på fanene for å se valgindikatoren, og på Bruk for å beholde det du ser. I brede vinduer, for eksempel på et nettbrett, erstattes linjen av en sidemeny, og da har stilen og kompakt modus ingen effekt.</string>
     <string name="navbar_style_settings_apply">Bruk</string>
     <string name="navbar_style_settings_applied">Brukt</string>
+    <string name="setcat_theme_preset_desc_app_colors">Standard bruker appens egne farger. AMOLED bruker helt svarte flater og er alltid mørk.</string>
+    <string name="setcat_player_theme_app_colors">Appens farger</string>
 </resources>

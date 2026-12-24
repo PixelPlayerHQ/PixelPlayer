@@ -9,20 +9,20 @@
     <string name="device_capabilities_finding_clear_body">De indekserte sporene dine samsvarer med dekoderne Android rapporterer på denne enheten.</string>
     <string name="device_capabilities_finding_clear_title">Ingen alvorlige inkompatibiliteter</string>
     <string name="device_capabilities_finding_resample_body">Biblioteket når %1$d Hz, over gjeldende utgangssamplingsfrekvens.</string>
-    <string name="device_capabilities_finding_resample_title">%1$d lokale spor kan bli resamplert</string>
+    <string name="device_capabilities_finding_resample_title">Lokale spor som kan bli resamplet: %1$d</string>
     <string name="device_capabilities_finding_unknown_body">En fullstendig biblioteksskanning kan fylle inn manglende MIME-, bitrate- og samplingsfrekvensdata.</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d spor har ukjent metadata</string>
+    <string name="device_capabilities_finding_unknown_title">Spor med ukjente metadata: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">Formater som bør gjennomgås: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d spor kan kanskje ikke dekodes nativt</string>
+    <string name="device_capabilities_finding_unsupported_title">Spor som kanskje ikke kan spilles: %1$d</string>
     <string name="device_capabilities_findings_title">Kompatibilitetsfunn</string>
     <string name="device_capabilities_format_hardware">Maskinvaredekoder</string>
     <string name="device_capabilities_format_library_count">%1$d i bibliotek</string>
     <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Programvaredekoder</string>
     <string name="device_capabilities_format_unsupported">Ingen dekoder rapportert</string>
-    <string name="device_capabilities_formats_supported_count">%1$d støttede spor</string>
+    <string name="device_capabilities_formats_supported_count">Støttede spor: %1$d</string>
     <string name="device_capabilities_formats_title">Formatkompatibilitet</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d ukjent format</string>
+    <string name="device_capabilities_formats_unknown_count">Ukjent format: %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">32-bit float lydutgang</string>
     <string name="device_capabilities_memory_available_of">tilgjengelig av %1$s</string>
@@ -54,16 +54,16 @@
     <string name="device_capabilities_report_title">Ytelsesrapport</string>
     <string name="device_capabilities_review_title">Avspilling krever gjennomgang</string>
     <string name="device_capabilities_storage_available">Tilgjengelig</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d skysanger</string>
+    <string name="device_capabilities_storage_cloud_count">Skysanger: %1$d</string>
     <string name="device_capabilities_storage_device_used">Brukt på enheten</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_music_count">%1$d lokale sanger</string>
+    <string name="device_capabilities_storage_music_count">Lokale sanger: %1$d</string>
     <string name="device_capabilities_storage_music_footprint">Musikkfotavtrykk</string>
     <string name="device_capabilities_storage_music_size">Musikkstørrelse</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">Lokal musikklagring</string>
     <string name="device_capabilities_storage_total">%1$s totalt</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d filer kan ikke leses</string>
+    <string name="device_capabilities_storage_unavailable_count">Uleselige filer: %1$d</string>
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_limit">Grense: %1$d album per valg.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">Kø og avspilling følger valgrekkefølgen din.</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Opprettet</string>
     <string name="presentation_batch_g_backup_details">Detaljer om sikkerhetskopi</string>
     <string name="presentation_batch_g_backup_device">Enhet</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d oppføringer · Vil erstatte gjeldende data</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d av %2$d moduler valgt</string>
     <string name="presentation_batch_g_backup_restore_modules">Gjenopprett moduler</string>
     <string name="presentation_batch_g_backup_restore_selected">Gjenopprett valgte</string>
@@ -499,4 +498,5 @@
         <item>Vårrengjøring: ubrukt kode fjernet, utdaterte API-er migrert og avhengigheter oppdatert.</item>
     </string-array>
     <string name="selection_select_between">Velg alle mellom valgte spor</string>
+    <string name="device_capabilities_format_built_in">Dekoder innebygd i appen</string>
 </resources>

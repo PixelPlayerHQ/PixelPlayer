@@ -32,4 +32,5 @@
     <string name="engine_ab_loop_active">Повтор с %1$s по %2$s</string>
     <string name="engine_ab_loop_b_too_close">Точка B должна быть как минимум на полсекунды позже A.</string>
     <string name="engine_ab_loop_long_press_label">Задать точку повтора A-B</string>
+    <string name="engine_loudness_scan_waiting_battery">Начнётся, когда батарея больше не будет разряжена</string>
 </resources>

@@ -324,6 +324,13 @@ class EqualizerPreferencesRepository @Inject constructor(
             preferences[Keys.PINNED_PRESETS] = json.encodeToString(presetNames)
         }
 
+    /** Pins or unpins one preset in the stored list, so that quick taps add up. */
+    suspend fun setPresetPinned(presetId: String, isPinned: Boolean) =
+        dataStore.edit { preferences ->
+            val others = (decodePinnedPresets(preferences) ?: EqualizerPreset.ALL_PRESETS.map { it.name }) - presetId
+            preferences[Keys.PINNED_PRESETS] = json.encodeToString(if (isPinned) others + presetId else others)
+        }
+
     /**
      * Adds [preset] without replacing another one.
      *

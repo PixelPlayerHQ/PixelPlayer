@@ -46,7 +46,6 @@ data class BackupPasswordRequest(val uri: Uri, val wrongPassword: Boolean = fals
 data class SetupUiState(
     val mediaPermissionGranted: Boolean = false,
     val notificationsPermissionGranted: Boolean = false,
-    val isLoadingDirectories: Boolean = false,
     val blockedDirectories: Set<String> = emptySet(),
     val libraryNavigationMode: String = "tab_row",
     val navBarStyle: String = "default",
@@ -99,14 +98,10 @@ class SetupViewModel @Inject constructor(
     private val fileExplorerStateHolder = FileExplorerStateHolder(userPreferencesRepository, viewModelScope, context)
 
     val currentPath = fileExplorerStateHolder.currentPath
-    val currentDirectoryChildren = fileExplorerStateHolder.currentDirectoryChildren
-    val blockedDirectories = fileExplorerStateHolder.blockedDirectories
+    val directory = fileExplorerStateHolder.directory
     val availableStorages = fileExplorerStateHolder.availableStorages
     val selectedStorageIndex = fileExplorerStateHolder.selectedStorageIndex
-    val isLoadingDirectories = fileExplorerStateHolder.isLoading
-    val isExplorerPriming = fileExplorerStateHolder.isPrimingExplorer
     val isExplorerReady = fileExplorerStateHolder.isExplorerReady
-    val isCurrentDirectoryResolved = fileExplorerStateHolder.isCurrentDirectoryResolved
     private var hasPendingDirectoryRuleChanges = false
     private var latestDirectoryRuleUpdateJob: Job? = null
 
@@ -150,12 +145,6 @@ class SetupViewModel @Inject constructor(
                         appThemeMode = update.appThemeMode
                     )
                 }
-            }
-        }
-
-        viewModelScope.launch {
-            fileExplorerStateHolder.isLoading.collect { loading ->
-                _uiState.update { it.copy(isLoadingDirectories = loading) }
             }
         }
     }
@@ -227,10 +216,6 @@ class SetupViewModel @Inject constructor(
 
     fun selectStorage(index: Int) {
         fileExplorerStateHolder.selectStorage(index)
-    }
-
-    fun refreshAvailableStorages() {
-        fileExplorerStateHolder.refreshAvailableStorages()
     }
 
     fun refreshCurrentDirectory() {

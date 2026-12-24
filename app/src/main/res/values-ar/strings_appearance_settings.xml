@@ -14,7 +14,7 @@
     <string name="blur_settings_player_expansion_subtitle">تطبيق تمويه تدريجي على محتوى التطبيق عند فتح المشغل.</string>
     <string name="blur_settings_navigation_title">تمويه التنقل</string>
     <string name="blur_settings_navigation_subtitle">تمويه الشاشة الخلفية أثناء التنقل وأثناء إيماءات الرجوع. عند الإيقاف، تفصل طبقة داكنة سادة بين الشاشات.</string>
-    <string name="blur_settings_unsupported">تتطلب تأثيرات التمويه Android 12 أو إصداراً أحدث. لا تؤثر هذه الإعدادات على هذا الجهاز.</string>
+    <string name="blur_settings_unsupported">يتطلب التمويه عند فتح المشغل وبين الشاشات Android 12 أو إصداراً أحدث. على هذا الجهاز لا يؤثر المفتاح إلا في خلفية الغلاف المموّهة خلف المشغل.</string>
     <string name="navbar_style_settings_styles_section">الأنماط</string>
     <string name="navbar_style_settings_options_section">الخيارات</string>
     <string name="navbar_style_settings_default_description">شريط عائم بزوايا مستديرة، يقع فوق شريط تنقل النظام</string>
@@ -23,4 +23,6 @@
     <string name="navbar_style_settings_note">تُعرض المعاينة بالحجم الفعلي للشريط وبألوانك. انقر على علامات تبويبه لرؤية مؤشر التحديد، ثم استخدم زر تطبيق للاحتفاظ بما تراه. في النوافذ العريضة، كما في الأجهزة اللوحية، يحل شريط جانبي محل هذا الشريط، فلا يكون للنمط والوضع المدمج أي تأثير.</string>
     <string name="navbar_style_settings_apply">تطبيق</string>
     <string name="navbar_style_settings_applied">تم التطبيق</string>
+    <string name="setcat_theme_preset_desc_app_colors">يستخدم الافتراضي ألوان التطبيق. يستخدم AMOLED أسطحاً سوداء بالكامل ويبقى داكناً دائماً.</string>
+    <string name="setcat_player_theme_app_colors">ألوان التطبيق</string>
 </resources>

@@ -14,7 +14,7 @@
     <string name="blur_settings_player_expansion_subtitle">Постепенно размывает содержимое приложения при открытии плеера.</string>
     <string name="blur_settings_navigation_title">Размытие при навигации</string>
     <string name="blur_settings_navigation_subtitle">Размывает экран позади при навигации и во время жестов «назад». Если выключено, экраны разделяет обычный тёмный слой.</string>
-    <string name="blur_settings_unsupported">Для эффектов размытия нужен Android 12 или новее. На этом устройстве эти настройки не действуют.</string>
+    <string name="blur_settings_unsupported">Для размытия при открытии плеера и между экранами нужен Android 12 или новее. На этом устройстве переключатель влияет только на размытую обложку за плеером.</string>
     <string name="navbar_style_settings_styles_section">Стили</string>
     <string name="navbar_style_settings_options_section">Параметры</string>
     <string name="navbar_style_settings_default_description">Плавающая панель со скруглёнными углами над системной навигацией</string>
@@ -23,4 +23,6 @@
     <string name="navbar_style_settings_note">Предпросмотр отображается в реальном размере панели и в ваших цветах. Нажимайте на вкладки, чтобы увидеть индикатор выбора, а затем нажмите «Применить», чтобы сохранить выбранное. В широких окнах, например на планшете, вместо этой панели отображается боковая, поэтому стиль и компактный режим там не действуют.</string>
     <string name="navbar_style_settings_apply">Применить</string>
     <string name="navbar_style_settings_applied">Применено</string>
+    <string name="setcat_theme_preset_desc_app_colors">«По умолчанию» использует цвета приложения. AMOLED использует чисто чёрный фон и всегда остаётся тёмной.</string>
+    <string name="setcat_player_theme_app_colors">Цвета приложения</string>
 </resources>

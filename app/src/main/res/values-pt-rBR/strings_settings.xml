@@ -23,7 +23,7 @@
     <string name="setcat_m3u_sync_selected_folder">pasta selecionada</string>
     <string name="setcat_m3u_sync_now_title">Sincronizar playlists agora</string>
     <string name="setcat_m3u_sync_now_subtitle">Importar e exportar alterações sem sobrescrever conflitos</string>
-    <string name="setcat_m3u_sync_result">%1$d alteradas · %2$d conflitos · %3$d entradas não resolvidas</string>
+    <string name="setcat_m3u_sync_result">Alterações: %1$d · Conflitos: %2$d · Entradas não resolvidas: %3$d</string>
     <string name="settings_top_bar_title">Configurações</string>
     <string name="settings_accounts_row_title">Contas</string>
     <string name="settings_accounts_row_subtitle">Gerencie os serviços Navidrome e Jellyfin</string>
@@ -269,7 +269,7 @@
     <string name="backup_dialog_creating">Criando backup</string>
     <string name="backup_dialog_restoring">Restaurando backup</string>
     <string name="backup_step_format">Etapa %1$d de %2$d</string>
-    <string name="backup_entries_will_replace">%1$d entradas · Substituirá os dados atuais</string>
+    <string name="backup_entries_will_replace">Entradas: %1$d · Os dados atuais serão substituídos</string>
     <string name="backup_encrypt_title">Criptografar backup</string>
     <string name="backup_encrypt_subtitle">Proteja o arquivo com uma senha (AES-256). Você precisará dela para restaurar.</string>
     <string name="backup_password_hint">Senha do backup</string>
@@ -286,13 +286,13 @@
     <string name="dialog_palette_regenerate_failed">Não foi possível regenerar a paleta para %1$s</string>
     <string name="dialog_regenerating_palettes_title">Regenerando paletas dos álbuns…</string>
     <string name="dialog_regenerate_palettes_title">Regenerar todas as paletas dos álbuns?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Recriando as paletas em cache de %1$d capas de álbum distintas. Isso pode demorar em bibliotecas grandes.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Isso limpará os dados de tema em cache e recriará as paletas de %1$d capas de álbum distintas.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Recriando as paletas de capas em cache (total: %1$d). Isso pode demorar em bibliotecas grandes.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Isso limpará os dados de tema em cache e recriará as paletas de capas (total: %1$d).</string>
     <string name="dialog_palette_progress_format">Concluído: %1$d de %2$d</string>
     <string name="working_ellipsis">Processando…</string>
     <string name="dialog_regenerate">Regenerar</string>
-    <string name="toast_regenerated_palettes_all">Regeneradas %1$d paletas de capas de álbum</string>
-    <string name="toast_regenerated_palettes_partial">Regeneradas %1$d de %2$d paletas de capas de álbum</string>
+    <string name="toast_regenerated_palettes_all">Paletas de capas regeneradas: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Paletas de capas regeneradas: %1$d de %2$d</string>
     <string name="dialog_reset_lyrics_title">Redefinir letras importadas?</string>
     <string name="dialog_cannot_undo">Esta ação não pode ser desfeita.</string>
     <string name="confirm">Confirmar</string>
@@ -330,7 +330,7 @@
     <string name="search_no_songs_match">Nenhuma música corresponde à sua pesquisa.</string>
     <string name="cd_remove_from_history">Remover do histórico</string>
     <string name="cd_clear_search">Limpar pesquisa</string>
-    <string name="backup_history_modules_line">%1$d módulos · v%2$s · esquema v%3$d</string>
+    <string name="backup_history_modules_line">Módulos: %1$d · v%2$s · esquema v%3$d</string>
     <string name="updates_settings_subtitle">Verificação de versões e canal de lançamento</string>
     <string name="updates_check_row_title">Verificar atualizações</string>
     <string name="updates_channel_title">Canal de lançamento</string>

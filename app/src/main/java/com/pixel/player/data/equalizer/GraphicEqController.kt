@@ -148,6 +148,9 @@ class GraphicEqController @Inject constructor(
 
     fun setPinnedPresets(presetIds: List<String>) = persist { preferences.setPinnedPresets(presetIds) }
 
+    fun setPresetPinned(presetId: String, isPinned: Boolean) =
+        persist { preferences.setPresetPinned(presetId, isPinned) }
+
     /** 0 switches bass boost off. Live while dragging; [storeBassBoost] stores what it ended on. */
     fun setBassBoost(strength: Int) = manager.setBassBoost(strength)
 

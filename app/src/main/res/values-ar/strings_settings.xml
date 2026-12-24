@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">إعادة التوليد</string>
     <string name="dialog_regenerate_daily_mix_body">سيؤدي هذا إلى تجاهل المزيج الحالي وإنشاء مزيج جديد بناءً على عادات الاستماع الأخيرة.</string>
     <string name="dialog_regenerate_daily_mix_title">إعادة توليد المزيج اليومي؟</string>
-    <string name="dialog_regenerate_palettes_confirm_body">سيؤدي هذا إلى مسح بيانات السمات المخزنة مؤقتاً وإعادة بناء لوحات الألوان لـ %1$d من أغلفة الألبومات الفريدة.</string>
-    <string name="dialog_regenerate_palettes_progress_body">إعادة بناء لوحات الألوان المخزنة مؤقتاً لـ %1$d من أغلفة الألبومات الفريدة. قد يستغرق هذا الإجراء بعض الوقت في المكتبات الكبيرة.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">سيؤدي هذا إلى مسح بيانات السمات المخزنة مؤقتاً وإعادة بناء لوحات ألوان الأغلفة (العدد: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">إعادة بناء لوحات ألوان الأغلفة المخزنة مؤقتاً (العدد: %1$d). قد يستغرق هذا بعض الوقت في المكتبات الكبيرة.</string>
     <string name="dialog_regenerate_palettes_title">إعادة توليد جميع لوحات ألوان الألبومات؟</string>
     <string name="dialog_regenerate_stats_body">سيؤدي هذا إلى مسح ذاكرة التخزين المؤقت للإحصاءات وفرض إعادة الحساب من سجل قاعدة البيانات.</string>
     <string name="dialog_regenerate_stats_title">إعادة توليد الإحصائيات؟</string>
@@ -282,8 +282,8 @@
     <string name="toast_full_rescan_started">بدأ الفحص الكامل من جديد…</string>
     <string name="toast_library_sync_finished">انتهت مزامنة المكتبة</string>
     <string name="toast_rebuilding_database">جاري إعادة بناء قاعدة البيانات…</string>
-    <string name="toast_regenerated_palettes_all">تم إعادة توليد %1$d من لوحات ألوان الألبومات</string>
-    <string name="toast_regenerated_palettes_partial">تم إعادة توليد %1$d من أصل %2$d من لوحات ألوان الألبومات</string>
+    <string name="toast_regenerated_palettes_all">لوحات ألوان الألبومات المُعاد توليدها: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">لوحات ألوان الألبومات المُعاد توليدها: %1$d من %2$d</string>
     <string name="toast_stats_regeneration_started">بدأت عملية إعادة توليد الإحصائيات</string>
     <string name="working_ellipsis">جاري العمل…</string>
     <string name="setcat_about_pixelplayer_title">حول PixelPlayer</string>

@@ -30,8 +30,6 @@
     <string name="all_files_access_title">Permiso especial requerido</string>
     <string name="app_name_change_title">Cambio de nombre de la app</string>
     <string name="artist_id_not_found">ID de artista no encontrado</string>
-    <string name="artist_picker_count_multiple">%1$d artistas</string>
-    <string name="artist_picker_count_single">1 artista</string>
     <string name="artist_picker_primary_label">Artista principal</string>
     <string name="artist_picker_shortcut_label">Página del artista</string>
     <string name="artist_picker_title">Elige un artista</string>
@@ -43,7 +41,6 @@
     <string name="backup_progress_starting_backup_task">Iniciando tarea de copia de seguridad.</string>
     <string name="backup_progress_starting_task">Iniciando tarea de restauración.</string>
     <string name="batch_edit_cover_art_heading">Portada por lotes</string>
-    <string name="batch_edit_cover_art_hint">Esto reemplazará la portada de todas las %d canciones seleccionadas</string>
     <string name="batch_edit_failed">Error al actualizar canciones</string>
     <string name="batch_edit_info_message">Solo se actualizarán los campos modificados. Deja los campos vacíos para conservar los valores existentes.</string>
     <string name="batch_edit_mixed_values">(Valores mixtos)</string>
@@ -52,8 +49,6 @@
     <string name="batch_edit_partial_success">Se han actualizado %1$d de %2$d canciones. Algunos archivos no pudieron ser editados.</string>
     <string name="batch_edit_remove_all_art">Eliminar todas las portadas</string>
     <string name="batch_edit_set_cover_art">Establecer portada para todas</string>
-    <string name="batch_edit_success">Se han actualizado correctamente %d canciones</string>
-    <string name="batch_edit_toolbar_title">Editar %d canciones</string>
     <string name="cancel">Cancelar</string>
     <string name="cd_switch_on">Activar</string>
     <string name="close_notification_player">Cerrar reproductor</string>
@@ -66,10 +61,10 @@
     <string name="disc_number_header">Disco %d</string>
     <string name="dismiss">Descartar</string>
     <string name="do_not_show_again">No volver a mostrar</string>
-    <string name="duplicates_group_count">%1$d copias</string>
+    <string name="duplicates_group_count">Copias: %1$d</string>
     <string name="duplicates_group_title_format">%1$s — %2$s</string>
     <string name="duplicates_none">No se encontraron pistas duplicadas.</string>
-    <string name="duplicates_summary">%1$d grupos · %2$d pistas</string>
+    <string name="duplicates_summary">Grupos: %1$d · Pistas: %2$d</string>
     <string name="duplicates_title">Pistas duplicadas</string>
     <string name="error">Error</string>
     <string name="error_loading_album">Error al cargar los datos del álbum: %s</string>
@@ -82,7 +77,7 @@
     <string name="failed_to_search_for_lyrics">Error al buscar letras</string>
     <string name="fetch_lyrics_show_options_subtitle">Abrir siempre el selector en lugar de aplicar automáticamente la primera coincidencia</string>
     <string name="fetch_lyrics_show_options_title">Mostrar opciones de letras</string>
-    <string name="found_n_matches_format">Se encontraron %d coincidencias</string>
+    <string name="found_n_matches_format">Coincidencias encontradas: %d</string>
     <string name="glance_widget_description">Widget adaptable que se ajusta a su tamaño</string>
     <string name="grant_permission_button">Conceder permiso</string>
     <string name="import_file">Importar</string>
@@ -118,14 +113,12 @@
     <string name="ok">Aceptar</string>
     <string name="open_full_player">Abrir reproductor completo</string>
     <string name="play_playback">Reproducir</string>
-    <string name="player_albums_added_to_queue_format">%1$d álbumes añadidos a la cola</string>
-    <string name="player_albums_queued_format">%1$d álbumes en cola (%2$d canciones)</string>
-    <string name="player_albums_will_play_next_format">%1$d álbumes se reproducirán a continuación</string>
+    <string name="player_albums_added_to_queue_format">Álbumes añadidos a la cola: %1$d</string>
+    <string name="player_albums_queued_format">Álbumes en cola: %1$d (canciones: %2$d)</string>
+    <string name="player_albums_will_play_next_format">Álbumes que sonarán a continuación: %1$d</string>
     <string name="player_all_songs_already_in_favorites">Todas las canciones ya están en favoritos</string>
-    <string name="player_batch_delete_files_deleted_skipped_format">%1$d archivos eliminados (%2$d omitidos - reproduciéndose)</string>
+    <string name="player_batch_delete_files_deleted_skipped_format">Archivos eliminados: %1$d. Omitidos: %2$d (en reproducción o no son archivos de este dispositivo)</string>
     <string name="player_batch_delete_partial_format">%1$d de %2$d archivos eliminados</string>
-    <string name="player_batch_genre_updated_all">¡Se han actualizado correctamente %1$d canciones!</string>
-    <string name="player_batch_genre_updated_partial">Se han actualizado %1$d canciones. Fallaron: %2$d</string>
     <string name="player_cannot_delete_currently_playing">No se puede eliminar la canción que se está reproduciendo actualmente</string>
     <string name="player_could_not_add_albums_next">No se pudieron añadir los álbumes seleccionados a continuación</string>
     <string name="player_could_not_add_albums_queue">No se pudieron añadir los álbumes seleccionados a la cola</string>
@@ -139,10 +132,10 @@
     <string name="player_audio_output_unknown_device">Dispositivo de audio</string>
     <string name="player_audio_output_more_devices">Más dispositivos</string>
     <string name="player_audio_output_more_devices_subtitle">Conecta o cambia con el selector de salida del sistema</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">Conecta o cambia de dispositivo en los ajustes de Bluetooth</string>
     <string name="player_delete_file_not_found">No se puede eliminar el archivo o no se encontró</string>
     <string name="player_delete_files_failed">Error al eliminar archivos</string>
     <string name="player_deletion_cancelled">Eliminación cancelada</string>
-    <string name="player_error_skipping">No se pudo reproducir esta pista; se omite</string>
     <string name="player_unsupported_format">No se puede reproducir %1$s: este dispositivo no tiene decodificador para %2$s</string>
     <string name="player_unsupported_format_unknown">este formato</string>
     <string name="player_file_deleted">Archivo eliminado</string>
@@ -163,7 +156,6 @@
     <string name="player_queue_name_selected_albums">Álbumes seleccionados</string>
     <string name="player_share_zip_failed_format">Error al compartir: %1$s</string>
     <string name="player_song_not_found_in_list">Canción no encontrada en la lista actual</string>
-    <string name="player_updating_n_songs">Actualizando %1$d canciones…</string>
     <string name="playlist_export_failed">Error al exportar: %1$s</string>
     <string name="playlist_none_to_export">No hay listas para exportar</string>
     <string name="playlist_none_to_share">No hay listas para compartir</string>
@@ -199,8 +191,7 @@
     <string name="sleep_timer_eot_stop_at_end_toast">La reproducción se detendrá al final de la pista.</string>
     <string name="sleep_timer_label_current_track">Pista actual</string>
     <string name="sleep_timer_label_previous_track">Pista anterior</string>
-    <string name="sleep_timer_n_minutes_format">%1$d minutos</string>
-    <string name="sleep_timer_set_for_minutes_toast">Temporizador establecido para %1$d minutos.</string>
+    <string name="sleep_timer_set_for_minutes_toast">Temporizador establecido: %1$d min.</string>
     <string name="sleep_timer_ui_custom_time">Personalizado</string>
     <string name="sleep_timer_ui_end_of_current_track">Fin de la pista actual</string>
     <string name="sleep_timer_ui_play_count_label">Veces a reproducir: %1$s</string>
@@ -208,6 +199,7 @@
     <string name="sleep_timer_ui_set_custom_duration">Establecer duración personalizada</string>
     <string name="sleep_timer_ui_title">Temporizador de apagado</string>
     <string name="sync_failed_toast">Error al sincronizar la biblioteca. Desliza hacia abajo para actualizar e inténtalo de nuevo.</string>
+    <string name="settings_reset_toast">Tus ajustes estaban dañados y se han restablecido.</string>
     <string name="sync_in_progress">Sincronizando biblioteca…</string>
     <string name="sync_preparing_library">Preparando tu biblioteca…</string>
     <string name="sync_processing">Procesando archivos…</string>
@@ -218,6 +210,7 @@
     <string name="tile_shuffle_all">Todo aleatorio</string>
     <string name="ui_format_percent_d">%1$d%%</string>
     <string name="unknown_album">Álbum desconocido</string>
+    <string name="unknown_genre">Género desconocido</string>
     <string name="unknown_artist">Artista desconocido</string>
     <string name="unknown_song_title">Pista desconocida</string>
     <string name="widget_bar_4x1_desc">Barra de reproductor compacta</string>
@@ -246,7 +239,7 @@
     <string name="cloud_downloads_failed_fallback">Error en la descarga</string>
     <string name="cloud_downloads_empty_title">No hay descargas sin conexión</string>
     <string name="cloud_downloads_empty_subtitle">Las pistas de la nube que descargues aparecerán aquí.</string>
-    <string name="cloud_download_selected_count">Descargar %1$d pistas de la nube</string>
+    <string name="cloud_download_selected_count">Descargar pistas de la nube (%1$d)</string>
     <string name="musicbrainz_lookup">Buscar en MusicBrainz</string>
     <string name="musicbrainz_searching">Buscando coincidencias de grabaciones…</string>
     <string name="musicbrainz_lookup_failed">Error en la búsqueda en MusicBrainz</string>
@@ -263,7 +256,6 @@
     <string name="cloud_download_queueing">Poniendo descargas en cola…</string>
     <string name="cloud_download_no_synced_tracks">No hay pistas en la nube sincronizadas. Sincroniza primero una biblioteca en la nube.</string>
     <string name="cloud_download_nothing_to_queue">Todas las pistas en la nube sincronizadas ya están descargadas o en cola.</string>
-    <string name="cloud_download_batch_queued">Descargas en cola: %1$d</string>
     <string name="cloud_download_batch_failed">No se pudieron poner en cola todas las descargas en la nube. Revisa Descargas para ver las pistas ya en cola.</string>
     <string name="cloud_download_export_folder_title">Carpeta de exportación</string>
     <string name="cloud_download_export_folder_description">Las copias sin conexión siempre quedan en privado dentro de PixelPlayer. Elige una carpeta, como Music, para guardar también una copia aparte de las descargas nuevas.</string>
@@ -275,7 +267,6 @@
     <string name="cloud_download_export_copy">Exportar una copia</string>
     <string name="cloud_download_export_completed">Copia guardada en la carpeta de exportación.</string>
     <string name="cloud_download_export_failed">No se pudo guardar la copia. Comprueba el acceso a la carpeta de exportación.</string>
-    <string name="cloud_download_results_channel">Resultados de descargas en la nube</string>
     <string name="cloud_download_saved_offline">Pista guardada para reproducir sin conexión</string>
     <string name="cloud_download_saved_and_exported">Pista guardada sin conexión y exportada</string>
     <string name="cloud_download_saved_export_failed">Pista guardada sin conexión, pero falló la exportación</string>

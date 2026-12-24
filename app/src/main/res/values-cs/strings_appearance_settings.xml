@@ -14,7 +14,7 @@
     <string name="blur_settings_player_expansion_subtitle">Při otevření přehrávače postupně rozostří obsah aplikace.</string>
     <string name="blur_settings_navigation_title">Rozostření navigace</string>
     <string name="blur_settings_navigation_subtitle">Rozostří obrazovku v pozadí při navigaci a při gestech zpět. Když je vypnuto, obrazovky odděluje jednolitá tmavá vrstva.</string>
-    <string name="blur_settings_unsupported">Efekty rozostření vyžadují Android 12 nebo novější. Na tomto zařízení nemají tato nastavení žádný účinek.</string>
+    <string name="blur_settings_unsupported">Rozostření při otevírání přehrávače a mezi obrazovkami vyžaduje Android 12 nebo novější. Na tomto zařízení přepínač ovlivňuje jen rozostřený obal za přehrávačem.</string>
     <string name="navbar_style_settings_styles_section">Styly</string>
     <string name="navbar_style_settings_options_section">Možnosti</string>
     <string name="navbar_style_settings_default_description">Plovoucí lišta se zaoblenými rohy nad systémovou navigací</string>
@@ -23,4 +23,6 @@
     <string name="navbar_style_settings_note">Náhled má skutečnou velikost lišty a vaše barvy. Klepnutím na záložky zobrazíte indikátor výběru. Tlačítkem Použít zachováte aktuální podobu. V širokých oknech, například na tabletu, nahrazuje lištu postranní panel, takže styl a kompaktní režim se tam neprojeví.</string>
     <string name="navbar_style_settings_apply">Použít</string>
     <string name="navbar_style_settings_applied">Použito</string>
+    <string name="setcat_theme_preset_desc_app_colors">Výchozí předvolba používá vlastní barvy aplikace. AMOLED používá čistě černé plochy a je vždy tmavý.</string>
+    <string name="setcat_player_theme_app_colors">Barvy aplikace</string>
 </resources>

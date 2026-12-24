@@ -8,9 +8,9 @@
     <string name="backup_encrypt_title">Krypter sikkerhetskopi</string>
     <string name="backup_encrypted_prompt_body">Denne sikkerhetskopien er beskyttet med et passord. Skriv det inn for å fortsette.</string>
     <string name="backup_encrypted_prompt_title">Kryptert sikkerhetskopi</string>
-    <string name="backup_entries_will_replace">%1$d oppføringer · Vil erstatte gjeldende data</string>
+    <string name="backup_entries_will_replace">Oppføringer: %1$d · Erstatter gjeldende data</string>
     <string name="backup_exporting">Eksporterer</string>
-    <string name="backup_history_modules_line">%1$d moduler · v%2$s · skjema v%3$d</string>
+    <string name="backup_history_modules_line">Moduler: %1$d · v%2$s · skjema v%3$d</string>
     <string name="backup_how_body">Velg seksjoner, eksporter en .pxpl-fil, og importer den senere. Gjenoppretting erstatter bare de valgte seksjonene.</string>
     <string name="backup_how_title">Hvordan sikkerhetskopi fungerer</string>
     <string name="backup_importing">Importerer</string>
@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Regenerer</string>
     <string name="dialog_regenerate_daily_mix_body">Dette vil forkaste gjeldende miks og generere en ny basert på nylige lyttevaner.</string>
     <string name="dialog_regenerate_daily_mix_title">Regenerer Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Dette vil tømme cachede temadata og gjenoppbygge palettene for %1$d unike albumkunst-bilder.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Gjenoppbygger cachede paletter for %1$d unike albumkunst-bilder. Dette kan ta tid for store biblioteker.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Dette tømmer lagrede temadata og gjenoppbygger omslagspalettene (antall: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Gjenoppbygger lagrede omslagspaletter (antall: %1$d). Dette kan ta tid for store biblioteker.</string>
     <string name="dialog_regenerate_palettes_title">Regenerer alle album-paletter?</string>
     <string name="dialog_regenerate_stats_body">Dette vil tømme statistikk-cachen og tvinge frem en ny beregning fra databasehistorikken.</string>
     <string name="dialog_regenerate_stats_title">Regenerer statistikk?</string>
@@ -282,8 +282,8 @@
     <string name="toast_full_rescan_started">Fullstendig reskanning startet…</string>
     <string name="toast_library_sync_finished">Biblioteksynkronisering fullført</string>
     <string name="toast_rebuilding_database">Gjenoppbygger database…</string>
-    <string name="toast_regenerated_palettes_all">Regenererte %1$d albumkunstpaletter</string>
-    <string name="toast_regenerated_palettes_partial">Regenererte %1$d av %2$d albumkunstpaletter</string>
+    <string name="toast_regenerated_palettes_all">Regenererte albumkunstpaletter: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Regenererte albumkunstpaletter: %1$d av %2$d</string>
     <string name="toast_stats_regeneration_started">Regenerering av statistikk startet</string>
     <string name="working_ellipsis">Arbeider…</string>
     <string name="setcat_about_pixelplayer_title">Om PixelPlayer</string>
@@ -345,7 +345,7 @@
     <string name="setcat_m3u_sync_selected_folder">valgt mappe</string>
     <string name="setcat_m3u_sync_now_title">Synkroniser spillelister nå</string>
     <string name="setcat_m3u_sync_now_subtitle">Importer og eksporter endringer uten å overskrive konflikter</string>
-    <string name="setcat_m3u_sync_result">%1$d endret · %2$d konflikter · %3$d uløste oppføringer</string>
+    <string name="setcat_m3u_sync_result">Endret: %1$d · Konflikter: %2$d · Uløste oppføringer: %3$d</string>
     <string name="setcat_global_now_playing_theme_title">Bruk farger fra sangen som spilles i hele appen</string>
     <string name="setcat_global_now_playing_theme_subtitle">Farger hele appen etter albumbildet til gjeldende sang. Lyst og mørkt tema respekteres fortsatt.</string>
     <string name="setcat_keep_screen_awake_title">Hold skjermen våken under avspilling</string>

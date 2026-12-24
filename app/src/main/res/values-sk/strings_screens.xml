@@ -147,8 +147,6 @@
     <string name="detail_hero_add_to_playlist">Pridať do zoznamu skladieb</string>
     <string name="detail_hero_play_next">Prehrať ako nasledujúcu</string>
     <string name="detail_hero_add_to_queue">Pridať do frontu</string>
-    <string name="detail_hero_album_count_many">Počet albumov: %1$d</string>
-    <string name="detail_hero_album_count_one">1 album</string>
     <string name="mashup_cd_play_pause">Prehrať alebo pozastaviť</string>
     <string name="cd_song_cover">Obal skladby</string>
     <string name="crash_report_title">Niečo sa pokazilo</string>
@@ -167,10 +165,8 @@
     <string name="cd_clear_search_query">Vymazať hľadaný výraz</string>
     <string name="recent_searches">Nedávne vyhľadávania</string>
     <string name="clear_all">Vymazať všetko</string>
-    <string name="cd_search_history_icon">História</string>
     <string name="cd_delete_search_history_item">Odstrániť položku z histórie vyhľadávania</string>
     <string name="search_no_results_for_query">Žiadne výsledky pre „%1$s“</string>
-    <string name="search_nothing_found">Nič sa nenašlo</string>
     <string name="search_try_different_or_filters">Skúste iný výraz alebo skontrolujte filtre.</string>
     <string name="search_filter_all">Všetko</string>
     <string name="search_no_results_found">Nenašli sa žiadne výsledky.</string>
@@ -219,7 +215,6 @@
     <string name="cd_open_telegram_profile">Otvoriť profil na Telegrame</string>
     <string name="cd_contributor_avatar">Profilový obrázok používateľa %1$s</string>
     <string name="cd_contributor_icon">Ikona používateľa %1$s</string>
-    <string name="dash_playlists_synced_count">Synchronizované zoznamy skladieb: %1$d</string>
     <string name="dash_title_playlists">Zoznamy skladieb</string>
     <string name="dash_library_playlist_title">Knižnica</string>
     <string name="dash_action_sync">Synchronizovať</string>
@@ -247,10 +242,10 @@
     <string name="dash_status_updating_local">Aktualizuje sa miestna knižnica…</string>
     <string name="dash_status_sync_complete">Synchronizácia je hotová</string>
     <string name="dash_status_library_sync_complete">Synchronizácia knižnice je hotová</string>
-    <string name="dash_song_count">Počet skladieb: %1$d</string>
     <string name="cd_sync">Synchronizovať</string>
     <string name="cd_logout">Odhlásiť sa</string>
     <string name="toast_playlist_created">Zoznam skladieb bol vytvorený</string>
+    <string name="playlist_create_failed">Zoznam skladieb sa nepodarilo vytvoriť. Skúste to znova.</string>
     <string name="toast_added_to_queue">Pridané do frontu</string>
     <string name="toast_playing_next">Nasleduje vo fronte</string>
     <string name="error_share_song_format">Skladbu sa nepodarilo zdieľať: %1$s</string>

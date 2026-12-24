@@ -88,4 +88,8 @@
         <item quantity="one">%1$d oppføring</item>
         <item quantity="other">%1$d oppføringer</item>
     </plurals>
+    <plurals name="detail_hero_album_count">
+        <item quantity="one">%d album</item>
+        <item quantity="other">%d album</item>
+    </plurals>
 </resources>

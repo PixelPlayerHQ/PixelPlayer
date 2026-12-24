@@ -134,7 +134,7 @@ class EqualizerNativeDspTest {
         android.util.Log.i(
             "EqualizerNativeDspTest",
             String.format(
-                "48kHz 13-band+PEQ+Virtualizer (400x2048 frames): Kotlin=%.2fms, ARM64_NEON=%.2fms, Speedup=%.2fx, maxDoubleDiff=%.3e, maxPcmDiff=%d",
+                "48kHz 10-band+PEQ+Virtualizer (400x2048 frames): Kotlin=%.2fms, ARM64_NEON=%.2fms, Speedup=%.2fx, maxDoubleDiff=%.3e, maxPcmDiff=%d",
                 kotlinMs,
                 nativeMs,
                 kotlinMs / nativeMs,

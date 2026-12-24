@@ -8,9 +8,9 @@
     <string name="backup_encrypt_title">Backup verschlüsseln</string>
     <string name="backup_encrypted_prompt_body">Dieses Backup ist mit einem Passwort geschützt. Gib es ein, um fortzufahren.</string>
     <string name="backup_encrypted_prompt_title">Verschlüsseltes Backup</string>
-    <string name="backup_entries_will_replace">%1$d Einträge · aktuelle Daten werden ersetzt</string>
+    <string name="backup_entries_will_replace">Einträge: %1$d · aktuelle Daten werden ersetzt</string>
     <string name="backup_exporting">Wird exportiert</string>
-    <string name="backup_history_modules_line">%1$d Module · v%2$s · Schema v%3$d</string>
+    <string name="backup_history_modules_line">Module: %1$d · v%2$s · Schema v%3$d</string>
     <string name="backup_how_body">Bereiche auswählen, als .pxpl exportieren und später importieren. Nur die gewählten Bereiche werden überschrieben.</string>
     <string name="backup_how_title">So funktioniert Backup</string>
     <string name="backup_importing">Wird importiert</string>
@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Neu generieren</string>
     <string name="dialog_regenerate_daily_mix_body">Dadurch wird der aktuelle Mix verworfen und ein neuer basierend auf den letzten Hörgewohnheiten generiert.</string>
     <string name="dialog_regenerate_daily_mix_title">Daily Mix neu generieren?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Gecachte Farbdaten werden gelöscht und für %1$d Cover neu erstellt.</string>
-    <string name="dialog_regenerate_palettes_progress_body">%1$d einzigartige Cover werden neu verarbeitet. Bei großen Bibliotheken kann das etwas dauern.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Gespeicherte Farbdaten werden gelöscht und alle Cover-Paletten neu erstellt (Anzahl: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Die gespeicherten Cover-Paletten werden neu erstellt (Anzahl: %1$d). Bei großen Bibliotheken kann das etwas dauern.</string>
     <string name="dialog_regenerate_palettes_title">Alle Album-Paletten neu generieren?</string>
     <string name="dialog_regenerate_stats_body">Dadurch wird der Statistik-Cache geleert und eine Neuberechnung aus dem Datenbankverlauf erzwungen.</string>
     <string name="dialog_regenerate_stats_title">Statistiken neu generieren?</string>
@@ -282,8 +282,8 @@
     <string name="toast_full_rescan_started">Vollständiger Rescan gestartet…</string>
     <string name="toast_library_sync_finished">Bibliothek synchronisiert</string>
     <string name="toast_rebuilding_database">Datenbank wird neu aufgebaut…</string>
-    <string name="toast_regenerated_palettes_all">%1$d Cover-Paletten neu generiert</string>
-    <string name="toast_regenerated_palettes_partial">%1$d von %2$d Cover-Paletten neu generiert</string>
+    <string name="toast_regenerated_palettes_all">Neu generierte Cover-Paletten: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Neu generierte Cover-Paletten: %1$d von %2$d</string>
     <string name="toast_stats_regeneration_started">Statistiken werden neu berechnet</string>
     <string name="working_ellipsis">Wird bearbeitet…</string>
     <string name="setcat_about_pixelplayer_title">Über PixelPlayer</string>
@@ -345,7 +345,7 @@
     <string name="setcat_m3u_sync_selected_folder">ausgewählter Ordner</string>
     <string name="setcat_m3u_sync_now_title">Playlists jetzt synchronisieren</string>
     <string name="setcat_m3u_sync_now_subtitle">Änderungen importieren und exportieren, ohne Konflikte zu überschreiben</string>
-    <string name="setcat_m3u_sync_result">%1$d geändert · %2$d Konflikte · %3$d ungelöste Einträge</string>
+    <string name="setcat_m3u_sync_result">Geändert: %1$d · Konflikte: %2$d · Ungelöste Einträge: %3$d</string>
     <string name="setcat_global_now_playing_theme_title">Farben des aktuellen Songs in der ganzen App verwenden</string>
     <string name="setcat_global_now_playing_theme_subtitle">Färbt die ganze App anhand des Covers des aktuellen Songs. Hell- und Dunkelmodus bleiben erhalten.</string>
     <string name="setcat_keep_screen_awake_title">Bildschirm beim Abspielen anlassen</string>

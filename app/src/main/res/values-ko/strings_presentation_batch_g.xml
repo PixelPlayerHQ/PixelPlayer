@@ -13,7 +13,7 @@
     <string name="device_capabilities_finding_unknown_body">라이브러리 전체 재스캔을 통해 누락된 MIME, 비트레이트 및 샘플 레이트 데이터를 채울 수 있습니다.</string>
     <string name="device_capabilities_finding_unknown_title">%1$d개의 트랙에 알 수 없는 메타데이터가 있음</string>
     <string name="device_capabilities_finding_unsupported_body">검토할 포맷: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d개의 트랙이 네이티브로 디코딩되지 않을 수 있음</string>
+    <string name="device_capabilities_finding_unsupported_title">재생되지 않을 수 있는 트랙: %1$d개</string>
     <string name="device_capabilities_findings_title">호환성 조사 결과</string>
     <string name="device_capabilities_format_hardware">하드웨어 디코더</string>
     <string name="device_capabilities_format_library_count">라이브러리에 %1$d개</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">생성일</string>
     <string name="presentation_batch_g_backup_details">백업 상세 정보</string>
     <string name="presentation_batch_g_backup_device">기기</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d개 항목 · 현재 데이터를 대체합니다</string>
     <string name="presentation_batch_g_backup_modules_selected">%2$d개 중 %1$d개 모듈 선택됨</string>
     <string name="presentation_batch_g_backup_restore_modules">모듈 복구</string>
     <string name="presentation_batch_g_backup_restore_selected">선택 항목 복구</string>
@@ -497,4 +496,5 @@
         <item>대청소: 사용하지 않는 코드를 제거하고, 지원 중단된 API를 마이그레이션하고, 의존성을 업데이트했습니다.</item>
     </string-array>
     <string name="selection_select_between">선택한 트랙 사이의 모든 항목 선택</string>
+    <string name="device_capabilities_format_built_in">앱 내장 소프트웨어 디코더</string>
 </resources>

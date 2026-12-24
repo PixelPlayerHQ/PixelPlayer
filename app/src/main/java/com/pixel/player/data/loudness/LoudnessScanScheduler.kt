@@ -1,5 +1,9 @@
 package com.pixel.player.data.loudness
 
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
@@ -10,12 +14,14 @@ import androidx.work.WorkManager
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.di.AppScope
 import dagger.Lazy
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -33,6 +39,7 @@ data class LoudnessScanProgress(val done: Int, val total: Int) {
  */
 @Singleton
 class LoudnessScanScheduler @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val workManagerLazy: Lazy<WorkManager>,
     private val userPreferencesRepository: UserPreferencesRepository,
     @AppScope private val scope: CoroutineScope,
@@ -75,6 +82,19 @@ class LoudnessScanScheduler @Inject constructor(
                 .build()
         )
     }
+
+    /** Whether a scan asked for with [scanNow] is held back by a low battery. */
+    val isWaitingForBattery: Flow<Boolean> = flow {
+        emitAll(
+            workManagerLazy.get().getWorkInfosForUniqueWorkFlow(IMMEDIATE_WORK_NAME).map { infos ->
+                infos.any { it.state == WorkInfo.State.ENQUEUED } && isBatteryLow()
+            }
+        )
+    }.distinctUntilChanged()
+
+    fun isBatteryLow(): Boolean =
+        context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+            ?.getBooleanExtra(BatteryManager.EXTRA_BATTERY_LOW, false) == true
 
     /** Progress of whichever scan is running, or null when none is. */
     val progress: Flow<LoudnessScanProgress?> = flow {

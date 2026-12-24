@@ -7,7 +7,7 @@
     <string name="setcat_m3u_sync_selected_folder">selected folder</string>
     <string name="setcat_m3u_sync_now_title">Sync playlists now</string>
     <string name="setcat_m3u_sync_now_subtitle">Import and export changes without overwriting conflicts</string>
-    <string name="setcat_m3u_sync_result">%1$d changed · %2$d conflicts · %3$d unresolved entries</string>
+    <string name="setcat_m3u_sync_result">Changed: %1$d · Conflicts: %2$d · Unresolved entries: %3$d</string>
     <string name="settings_top_bar_title">Settings</string>
     <string name="settings_accounts_row_title">Accounts</string>
     <string name="settings_accounts_row_subtitle">Manage Navidrome and Jellyfin services</string>
@@ -287,7 +287,7 @@
     <string name="backup_dialog_creating">Creating Backup</string>
     <string name="backup_dialog_restoring">Restoring Backup</string>
     <string name="backup_step_format">Step %1$d of %2$d</string>
-    <string name="backup_entries_will_replace">%1$d entries · Will replace current data</string>
+    <string name="backup_entries_will_replace">Entries: %1$d · Replaces current data</string>
     <string name="backup_encrypt_title">Encrypt backup</string>
     <string name="backup_encrypt_subtitle">Protect the file with a password (AES-256). You\'ll need it to restore.</string>
     <string name="backup_password_hint">Backup password</string>
@@ -305,13 +305,13 @@
     <string name="dialog_palette_regenerate_failed">Could not regenerate palette for %1$s</string>
     <string name="dialog_regenerating_palettes_title">Regenerating album palettes…</string>
     <string name="dialog_regenerate_palettes_title">Regenerate all album palettes?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Rebuilding the cached palettes of %1$d unique album arts. This can take a while on large libraries.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">This will clear cached theme data and rebuild the palettes of %1$d unique album arts.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Rebuilding the cached cover palettes (total: %1$d). This can take a while on large libraries.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">This will clear cached theme data and rebuild all cover palettes (total: %1$d).</string>
     <string name="dialog_palette_progress_format">%1$d of %2$d completed</string>
     <string name="working_ellipsis">Working…</string>
     <string name="dialog_regenerate">Regenerate</string>
-    <string name="toast_regenerated_palettes_all">Regenerated %1$d album art palettes</string>
-    <string name="toast_regenerated_palettes_partial">Regenerated %1$d of %2$d album art palettes</string>
+    <string name="toast_regenerated_palettes_all">Regenerated album art palettes: %1$d</string>
+    <string name="toast_regenerated_palettes_partial">Regenerated album art palettes: %1$d of %2$d</string>
 
     <string name="dialog_reset_lyrics_title">Reset imported lyrics?</string>
     <string name="dialog_cannot_undo">This action cannot be undone.</string>
@@ -354,7 +354,7 @@
     <string name="search_no_songs_match">No songs match your search.</string>
     <string name="cd_remove_from_history">Remove from history</string>
     <string name="cd_clear_search">Clear search</string>
-    <string name="backup_history_modules_line">%1$d modules · v%2$s · schema v%3$d</string>
+    <string name="backup_history_modules_line">Modules: %1$d · v%2$s · schema v%3$d</string>
 
     <!-- Updates -->
     <string name="updates_title">Updates</string>

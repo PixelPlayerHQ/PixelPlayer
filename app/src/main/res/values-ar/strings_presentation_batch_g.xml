@@ -9,20 +9,20 @@
     <string name="device_capabilities_finding_clear_body">تتطابق مساراتك المفهرسة مع برامج فك الترميز التي يبلغ عنها نظام أندرويد في هذا الجهاز.</string>
     <string name="device_capabilities_finding_clear_title">لا توجد حالات عدم توافق رئيسية</string>
     <string name="device_capabilities_finding_resample_body">تصل المكتبة إلى %1$d هرتز، وهو أعلى من معدل أخذ العينات للمخرج الحالي.</string>
-    <string name="device_capabilities_finding_resample_title">قد يُعاد أخذ العينات من %1$d مسار محلي</string>
+    <string name="device_capabilities_finding_resample_title">مسارات محلية قد يُعاد أخذ عيناتها: %1$d</string>
     <string name="device_capabilities_finding_unknown_body">يمكن لإعادة فحص المكتبة بالكامل ملء بيانات MIME ومعدل البت ومعدل أخذ العينات المفقودة.</string>
-    <string name="device_capabilities_finding_unknown_title">%1$d مسارات ببيانات وصفية غير معروفة</string>
+    <string name="device_capabilities_finding_unknown_title">مسارات ببيانات وصفية غير معروفة: %1$d</string>
     <string name="device_capabilities_finding_unsupported_body">التنسيقات التي تحتاج لمراجعة: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">قد لا يتم فك ترميز %1$d مسار بشكل أصلي</string>
+    <string name="device_capabilities_finding_unsupported_title">مسارات قد لا يمكن تشغيلها: %1$d</string>
     <string name="device_capabilities_findings_title">نتائج التوافق</string>
     <string name="device_capabilities_format_hardware">فك ترميز عتادي (Hardware)</string>
     <string name="device_capabilities_format_library_count">%1$d في المكتبة</string>
-    <string name="device_capabilities_format_offload">إرسال مباشر (Offload)</string>
+    <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">فك ترميز برمجي (Software)</string>
     <string name="device_capabilities_format_unsupported">لم يتم الإبلاغ عن برنامج فك ترميز</string>
-    <string name="device_capabilities_formats_supported_count">%1$d مسار مدعوم</string>
+    <string name="device_capabilities_formats_supported_count">المسارات المدعومة: %1$d</string>
     <string name="device_capabilities_formats_title">توافق التنسيقات</string>
-    <string name="device_capabilities_formats_unknown_count">%1$d تنسيق غير معروف</string>
+    <string name="device_capabilities_formats_unknown_count">بتنسيق غير معروف: %1$d</string>
     <string name="device_capabilities_hifi_pcm_float">Hi-Fi PCM Float</string>
     <string name="device_capabilities_hifi_pcm_float_supporting">مسار مخرج 32-بت عائم</string>
     <string name="device_capabilities_memory_available_of">متاح من أصل %1$s</string>
@@ -54,16 +54,16 @@
     <string name="device_capabilities_report_title">تقرير الأداء</string>
     <string name="device_capabilities_review_title">التشغيل يتطلب مراجعة</string>
     <string name="device_capabilities_storage_available">المتاح</string>
-    <string name="device_capabilities_storage_cloud_count">%1$d أغنية سحابية</string>
+    <string name="device_capabilities_storage_cloud_count">الأغاني السحابية: %1$d</string>
     <string name="device_capabilities_storage_device_used">المستخدم من الجهاز</string>
     <string name="device_capabilities_storage_less_than_one_percent">&lt;1%</string>
-    <string name="device_capabilities_storage_music_count">%1$d أغنية محلية</string>
+    <string name="device_capabilities_storage_music_count">الأغاني المحلية: %1$d</string>
     <string name="device_capabilities_storage_music_footprint">البصمة التخزينية للموسيقى</string>
     <string name="device_capabilities_storage_music_size">حجم الموسيقى</string>
     <string name="device_capabilities_storage_percent">%1$d%%</string>
     <string name="device_capabilities_storage_title">مساحة تخزين الموسيقى المحلية</string>
     <string name="device_capabilities_storage_total">الإجمالي %1$s</string>
-    <string name="device_capabilities_storage_unavailable_count">%1$d ملف غير قابل للقراءة</string>
+    <string name="device_capabilities_storage_unavailable_count">الملفات غير القابلة للقراءة: %1$d</string>
     <string name="device_capabilities_unknown_short">--</string>
     <string name="presentation_batch_g_album_sel_limit">الحد الأقصى: %1$d ألبومات لكل تحديد.</string>
     <string name="presentation_batch_g_album_sel_queue_hint">ميزة (إضافة للقائمة وتشغيل) تحترم ترتيب تحديدك تماماً.</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">تم الإنشاء</string>
     <string name="presentation_batch_g_backup_details">تفاصيل النسخة الاحتياطية</string>
     <string name="presentation_batch_g_backup_device">الجهاز</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d إدخالات · سوف تستبدل البيانات الحالية</string>
     <string name="presentation_batch_g_backup_modules_selected">تم تحديد %1$d من أصل %2$d وحدة</string>
     <string name="presentation_batch_g_backup_restore_modules">استعادة الوحدات</string>
     <string name="presentation_batch_g_backup_restore_selected">استعادة المحدد</string>
@@ -507,4 +506,5 @@
         <item>تنظيف شامل: إزالة الكود الميت، وترحيل الواجهات البرمجية المهجورة، وتحديث التبعيات.</item>
     </string-array>
     <string name="selection_select_between">تحديد الكل بين المسارات المحددة</string>
+    <string name="device_capabilities_format_built_in">برنامج فك ترميز مدمج في التطبيق</string>
 </resources>

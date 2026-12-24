@@ -14,7 +14,7 @@
     <string name="blur_settings_player_expansion_subtitle">打开播放器时，为应用内容添加渐进式模糊效果。</string>
     <string name="blur_settings_navigation_title">导航模糊</string>
     <string name="blur_settings_navigation_subtitle">在导航和返回手势期间模糊后方屏幕。关闭后，使用纯深色遮罩区分各界面。</string>
-    <string name="blur_settings_unsupported">模糊效果需要 Android 12 或更高版本。在此设备上这些设置不会生效。</string>
+    <string name="blur_settings_unsupported">打开播放器时和切换界面时的模糊需要 Android 12 或更高版本。在此设备上，该开关只影响播放器背后的模糊封面。</string>
     <string name="navbar_style_settings_styles_section">样式</string>
     <string name="navbar_style_settings_options_section">选项</string>
     <string name="navbar_style_settings_default_description">圆角悬浮导航栏，位于系统导航栏上方</string>
@@ -23,4 +23,6 @@
     <string name="navbar_style_settings_note">预览按导航栏的实际尺寸并使用你的配色绘制。点按各标签可预览选中指示器，点击“应用”即可保留当前效果。在较宽的窗口中（例如平板电脑），底部导航栏会由侧边导航栏代替，样式和紧凑模式不会生效。</string>
     <string name="navbar_style_settings_apply">应用</string>
     <string name="navbar_style_settings_applied">已应用</string>
+    <string name="setcat_theme_preset_desc_app_colors">默认使用应用自带配色。AMOLED 使用纯黑背景，并始终保持深色。</string>
+    <string name="setcat_player_theme_app_colors">应用配色</string>
 </resources>

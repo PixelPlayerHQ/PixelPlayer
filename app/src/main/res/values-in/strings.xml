@@ -30,8 +30,6 @@
     <string name="all_files_access_title">Izin Khusus Diperlukan</string>
     <string name="app_name_change_title">Perubahan Nama Aplikasi</string>
     <string name="artist_id_not_found">ID artis tidak ditemukan</string>
-    <string name="artist_picker_count_multiple">%1$d artis</string>
-    <string name="artist_picker_count_single">1 artis</string>
     <string name="artist_picker_primary_label">Artis utama</string>
     <string name="artist_picker_shortcut_label">Halaman artis</string>
     <string name="artist_picker_title">Pilih Artis</string>
@@ -43,7 +41,6 @@
     <string name="backup_progress_starting_backup_task">Memulai tugas pencadangan.</string>
     <string name="backup_progress_starting_task">Memulai tugas pemulihan.</string>
     <string name="batch_edit_cover_art_heading">Sampul Album Massal</string>
-    <string name="batch_edit_cover_art_hint">Ini akan menggantikan sampul album untuk semua %d lagu terpilih</string>
     <string name="batch_edit_failed">Gagal memperbarui lagu</string>
     <string name="batch_edit_info_message">Hanya kolom yang dimodifikasi yang akan diperbarui. Biarkan kolom kosong untuk mempertahankan nilai yang ada.</string>
     <string name="batch_edit_mixed_values">(Nilai campuran)</string>
@@ -52,8 +49,6 @@
     <string name="batch_edit_partial_success">Diperbarui %1$d dari %2$d lagu. Beberapa file tidak dapat diedit.</string>
     <string name="batch_edit_remove_all_art">Hapus Semua Sampul Album</string>
     <string name="batch_edit_set_cover_art">Atur Sampul Album untuk Semua</string>
-    <string name="batch_edit_success">Berhasil memperbarui %d lagu</string>
-    <string name="batch_edit_toolbar_title">Edit %d Lagu</string>
     <string name="cancel">Batal</string>
     <string name="cd_switch_on">Nyalakan</string>
     <string name="close_notification_player">Tutup pemutar</string>
@@ -122,10 +117,8 @@
     <string name="player_albums_queued_format">%1$d album dimasukkan ke antrean (%2$d lagu)</string>
     <string name="player_albums_will_play_next_format">%1$d album akan diputar berikutnya</string>
     <string name="player_all_songs_already_in_favorites">Semua lagu sudah ada di favorit</string>
-    <string name="player_batch_delete_files_deleted_skipped_format">%1$d file dihapus (%2$d dilewati - sedang diputar)</string>
+    <string name="player_batch_delete_files_deleted_skipped_format">%1$d file dihapus. Dilewati: %2$d (sedang diputar, atau bukan file di perangkat ini)</string>
     <string name="player_batch_delete_partial_format">%1$d dari %2$d file dihapus</string>
-    <string name="player_batch_genre_updated_all">Berhasil memperbarui %1$d lagu!</string>
-    <string name="player_batch_genre_updated_partial">Diperbarui %1$d lagu. Gagal: %2$d</string>
     <string name="player_cannot_delete_currently_playing">Tidak dapat menghapus lagu yang sedang diputar</string>
     <string name="player_could_not_add_albums_next">Tidak dapat menambahkan album terpilih untuk diputar berikutnya</string>
     <string name="player_could_not_add_albums_queue">Tidak dapat menambahkan album terpilih ke antrean</string>
@@ -139,10 +132,10 @@
     <string name="player_audio_output_unknown_device">Perangkat audio</string>
     <string name="player_audio_output_more_devices">Perangkat lainnya</string>
     <string name="player_audio_output_more_devices_subtitle">Hubungkan atau beralih melalui pemilih output sistem</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">Hubungkan atau beralih di setelan Bluetooth</string>
     <string name="player_delete_file_not_found">Tidak dapat menghapus file atau file tidak ditemukan</string>
     <string name="player_delete_files_failed">Gagal menghapus file</string>
     <string name="player_deletion_cancelled">Penghapusan dibatalkan</string>
-    <string name="player_error_skipping">Tidak dapat memutar trek ini — melewati</string>
     <string name="player_unsupported_format">Tidak dapat memutar %1$s: perangkat ini tidak memiliki dekoder untuk %2$s</string>
     <string name="player_unsupported_format_unknown">format ini</string>
     <string name="player_file_deleted">File dihapus</string>
@@ -163,7 +156,6 @@
     <string name="player_queue_name_selected_albums">Album Terpilih</string>
     <string name="player_share_zip_failed_format">Gagal berbagi: %1$s</string>
     <string name="player_song_not_found_in_list">Lagu tidak ditemukan dalam daftar saat ini</string>
-    <string name="player_updating_n_songs">Memperbarui %1$d lagu…</string>
     <string name="playlist_export_failed">Gagal mengekspor: %1$s</string>
     <string name="playlist_none_to_export">Tidak ada playlist untuk diekspor</string>
     <string name="playlist_none_to_share">Tidak ada playlist untuk dibagikan</string>
@@ -199,7 +191,6 @@
     <string name="sleep_timer_eot_stop_at_end_toast">Pemutaran akan berhenti di akhir trek.</string>
     <string name="sleep_timer_label_current_track">Trek saat ini</string>
     <string name="sleep_timer_label_previous_track">Trek sebelumnya</string>
-    <string name="sleep_timer_n_minutes_format">%1$d menit</string>
     <string name="sleep_timer_set_for_minutes_toast">Timer diatur untuk %1$d menit.</string>
     <string name="sleep_timer_ui_custom_time">Waktu kustom</string>
     <string name="sleep_timer_ui_end_of_current_track">Akhir trek saat ini</string>
@@ -208,6 +199,7 @@
     <string name="sleep_timer_ui_set_custom_duration">Atur durasi kustom</string>
     <string name="sleep_timer_ui_title">Timer tidur</string>
     <string name="sync_failed_toast">Sinkronisasi pustaka gagal. Tarik ke bawah untuk menyegarkan dan coba lagi.</string>
+    <string name="settings_reset_toast">Setelan Anda rusak dan telah diatur ulang.</string>
     <string name="sync_in_progress">Menyinkronkan pustaka…</string>
     <string name="sync_preparing_library">Mempersiapkan pustaka Anda…</string>
     <string name="sync_processing">Memproses file…</string>
@@ -218,6 +210,7 @@
     <string name="tile_shuffle_all">Acak Semua</string>
     <string name="ui_format_percent_d">%1$d%%</string>
     <string name="unknown_album">Album tidak dikenal</string>
+    <string name="unknown_genre">Genre tidak dikenal</string>
     <string name="unknown_artist">Artis tidak dikenal</string>
     <string name="unknown_song_title">Trek tidak dikenal</string>
     <string name="widget_bar_4x1_desc">Bilah pemutar ringkas</string>
@@ -263,7 +256,6 @@
     <string name="cloud_download_queueing">Memasukkan unduhan ke antrean…</string>
     <string name="cloud_download_no_synced_tracks">Tidak ada trek cloud yang tersinkron. Sinkronkan pustaka cloud terlebih dahulu.</string>
     <string name="cloud_download_nothing_to_queue">Semua trek cloud yang tersinkron sudah diunduh atau dalam antrean.</string>
-    <string name="cloud_download_batch_queued">Unduhan dalam antrean: %1$d</string>
     <string name="cloud_download_batch_failed">Tidak dapat memasukkan semua unduhan cloud ke antrean. Periksa Unduhan untuk trek yang sudah dalam antrean.</string>
     <string name="cloud_download_export_folder_title">Folder ekspor</string>
     <string name="cloud_download_export_folder_description">Salinan offline selalu bersifat privat di PixelPlayer. Pilih folder, misalnya Music, untuk juga menyimpan salinan terpisah dari unduhan baru.</string>
@@ -275,7 +267,6 @@
     <string name="cloud_download_export_copy">Ekspor salinan</string>
     <string name="cloud_download_export_completed">Salinan disimpan ke folder ekspor.</string>
     <string name="cloud_download_export_failed">Tidak dapat menyimpan salinan. Periksa akses ke folder ekspor.</string>
-    <string name="cloud_download_results_channel">Hasil unduhan cloud</string>
     <string name="cloud_download_saved_offline">Trek disimpan untuk pemutaran offline</string>
     <string name="cloud_download_saved_and_exported">Trek disimpan offline dan diekspor</string>
     <string name="cloud_download_saved_export_failed">Trek disimpan offline, tetapi ekspor gagal</string>

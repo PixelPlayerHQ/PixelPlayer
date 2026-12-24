@@ -10,7 +10,7 @@
     <string name="backup_encrypted_prompt_title">Зашифрованная резервная копия</string>
     <string name="backup_entries_will_replace">Записей: %1$d · Текущие данные будут заменены</string>
     <string name="backup_exporting">Экспорт</string>
-    <string name="backup_history_modules_line">%1$d модулей · v%2$s · схема v%3$d</string>
+    <string name="backup_history_modules_line">Модулей: %1$d · v%2$s · схема v%3$d</string>
     <string name="backup_how_body">Выберите разделы, экспортируйте файл .pxpl и при необходимости импортируйте его позже. При восстановлении будут заменены только выбранные разделы.</string>
     <string name="backup_how_title">Как работает резервное копирование</string>
     <string name="backup_importing">Импорт</string>

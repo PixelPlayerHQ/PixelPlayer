@@ -36,4 +36,5 @@
     <string name="engine_ab_loop_active">تكرار من %1$s إلى %2$s</string>
     <string name="engine_ab_loop_b_too_close">يجب أن تكون B بعد A بنصف ثانية على الأقل.</string>
     <string name="engine_ab_loop_long_press_label">تعيين نقطة تكرار A-B</string>
+    <string name="engine_loudness_scan_waiting_battery">يبدأ عندما لا تعود البطارية منخفضة</string>
 </resources>

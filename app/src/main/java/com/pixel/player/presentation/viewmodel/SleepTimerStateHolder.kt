@@ -98,7 +98,7 @@ class SleepTimerStateHolder @Inject constructor(
         _activeDurationTimer.value = timer as? SleepTimerSession.Timer.Duration
         _activeTimerValueDisplay.value = when (timer) {
             is SleepTimerSession.Timer.Duration ->
-                context.getString(R.string.sleep_timer_n_minutes_format, timer.totalMinutes)
+                context.getString(R.string.sleep_timer_preset_minutes, timer.totalMinutes)
             is SleepTimerSession.Timer.EndOfTrack ->
                 context.getString(R.string.sleep_timer_display_eot)
             null -> null

@@ -34,10 +34,8 @@ object AlbumArtCacheManager {
      */
     private const val NO_ART_SUFFIX = "_no.jpg"
     
-    /**
-     * Percentage of cache to clean when limit is exceeded (25%)
-     */
-    private const val CLEANUP_PERCENTAGE = 0.25
+    /** A cache over its limit is cleaned down to this percentage of it. */
+    private const val TARGET_PERCENT = 90
     
     /**
      * The folder is measured again after this fraction of the limit has been written, so the cache
@@ -73,13 +71,19 @@ object AlbumArtCacheManager {
     /**
      * Accounts for a cover of [sizeBytes] just written to the cache. When enough has been written
      * since the last check, measures the folder and, if it exceeds [configuredCacheLimitMb],
-     * removes the least recently used 25% of the files.
+     * removes the least recently used files.
      *
      * @param context Application context
      * @return Number of files deleted, or 0 if no cleanup was needed
      */
     suspend fun onCoverCached(context: Context, sizeBytes: Long): Int {
         if (bytesUntilCheck.addAndGet(-sizeBytes) > 0L) return 0
+        return withContext(Dispatchers.IO) { cleanCacheIfOverLimit(context) }
+    }
+
+    /** Changes the limit and removes what no longer fits. Returns the number of files deleted. */
+    suspend fun applyLimit(context: Context, limitMb: Long): Int {
+        configuredCacheLimitMb = limitMb
         return withContext(Dispatchers.IO) { cleanCacheIfOverLimit(context) }
     }
 
@@ -101,7 +105,7 @@ object AlbumArtCacheManager {
             
             val filesToDelete = snapshotFilesForCleanup(
                 artFiles = artFiles,
-                cleanupPercentage = CLEANUP_PERCENTAGE
+                bytesToFree = currentSize - maxCacheSizeBytes * TARGET_PERCENT / 100
             )
             
             var deletedCount = 0
@@ -115,7 +119,7 @@ object AlbumArtCacheManager {
                 }
             }
             
-            // Still over the limit (it was lowered): keep going with the next write.
+            // Still over the limit, because files could not be deleted: try again with the next write.
             bytesUntilCheck.set(
                 if (currentSize - freedBytes > maxCacheSizeBytes) 0L else maxCacheSizeBytes / CHECK_INTERVAL_DIVISOR
             )
@@ -126,8 +130,8 @@ object AlbumArtCacheManager {
         }
     
     /**
-     * Cleans orphaned cache files: those of songs that no longer exist and those left by an older
-     * cache version.
+     * Cleans orphaned cache files: those of songs that no longer exist and those of no use any
+     * more, from an older cache version or an interrupted write.
      * Should be called after sync operations.
      * 
      * @param context Application context
@@ -150,8 +154,8 @@ object AlbumArtCacheManager {
             
             for (file in allArtFiles) {
                 val songId = extractSongIdFromFilename(file.name)
-                val isObsolete = !AlbumArtUtils.isCurrentCacheFileName(file.name)
-                if (isObsolete || (songId != null && songId !in validSongIds)) {
+                val isOrphaned = songId != null && songId !in validSongIds
+                if (isOrphaned || AlbumArtUtils.isObsoleteCacheFile(file)) {
                     if (file.delete()) {
                         deletedCount++
                     }
@@ -231,14 +235,12 @@ object AlbumArtCacheManager {
         }?.toList() ?: emptyList()
     }
 
+    /** The oldest of [artFiles] that together hold at least [bytesToFree]. */
     internal fun snapshotFilesForCleanup(
         artFiles: List<File>,
-        cleanupPercentage: Double
+        bytesToFree: Long
     ): List<File> {
-        if (artFiles.isEmpty()) return emptyList()
-
-        val deleteCount = (artFiles.size * cleanupPercentage).toInt().coerceAtLeast(1)
-
+        var freedBytes = 0L
         return artFiles.asSequence()
             .map { file ->
                 CacheEvictionCandidate(
@@ -251,8 +253,8 @@ object AlbumArtCacheManager {
                 compareBy<CacheEvictionCandidate> { it.lastModifiedSnapshot }
                     .thenBy { it.absolutePathSnapshot }
             )
-            .take(deleteCount)
             .map(CacheEvictionCandidate::file)
+            .takeWhile { file -> (freedBytes < bytesToFree).also { freedBytes += file.length() } }
             .toList()
     }
     

@@ -13,7 +13,7 @@
     <string name="device_capabilities_finding_unknown_body">Pemindaian ulang pustaka lengkap dapat mengisi data MIME, bitrate, dan sample-rate yang hilang.</string>
     <string name="device_capabilities_finding_unknown_title">%1$d trek memiliki metadata tidak diketahui</string>
     <string name="device_capabilities_finding_unsupported_body">Format untuk ditinjau: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d trek mungkin tidak didekode secara native</string>
+    <string name="device_capabilities_finding_unsupported_title">Trek yang mungkin tidak dapat diputar: %1$d</string>
     <string name="device_capabilities_findings_title">Temuan Kompatibilitas</string>
     <string name="device_capabilities_format_hardware">Dekoder perangkat keras</string>
     <string name="device_capabilities_format_library_count">%1$d di pustaka</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Dibuat</string>
     <string name="presentation_batch_g_backup_details">Detail Cadangan</string>
     <string name="presentation_batch_g_backup_device">Perangkat</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d entri · Akan menggantikan data saat ini</string>
     <string name="presentation_batch_g_backup_modules_selected">%1$d dari %2$d modul terpilih</string>
     <string name="presentation_batch_g_backup_restore_modules">Pulihkan Modul</string>
     <string name="presentation_batch_g_backup_restore_selected">Pulihkan yang terpilih</string>
@@ -497,4 +496,5 @@
         <item>Bersih-bersih besar: kode mati dihapus, API yang usang dimigrasikan, dan dependensi diperbarui.</item>
     </string-array>
     <string name="selection_select_between">Pilih semua di antara trek terpilih</string>
+    <string name="device_capabilities_format_built_in">Dekoder bawaan aplikasi</string>
 </resources>

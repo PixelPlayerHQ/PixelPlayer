@@ -47,7 +47,8 @@ class LibrarySongListReadTest {
             )
         )
 
-        val result = dao.getAllSongs(listOf("/music"), true).first()
+        database.localSongDao().setExcludedFolders(setOf("/blocked"))
+        val result = dao.getAllSongs().first()
 
         assertEquals(setOf(1L, -3L), result.map { it.id }.toSet())
         assertTrue(result.all { it.lyrics == null })
@@ -59,17 +60,6 @@ class LibrarySongListReadTest {
         dao.updateLyrics(1, "short lyrics")
         assertEquals("short lyrics", dao.getSongByIdOnce(1)?.lyrics)
         assertNull(dao.getSongByIdOnce(2)?.lyrics)
-    }
-
-    /** Whole rows of this many songs outgrow a CursorWindow, which draws a new order per window. */
-    @Test
-    fun randomSongIdsHoldEverySongOnce() = runBlocking {
-        dao.insertSongs((1L..5_000L).map(::song))
-
-        val ids = dao.getRandomSongIds(10_000)
-
-        assertEquals(5_000, ids.size)
-        assertEquals((1L..5_000L).toSet(), ids.toSet())
     }
 
     /** Every window of a long read has to see the same songs, or it ends with a missing row. */

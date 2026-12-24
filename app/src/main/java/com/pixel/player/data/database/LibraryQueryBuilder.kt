@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteQuery
  * Builds static, index-friendly SQL queries for library listing, pagination, and ID sorting.
  *
  * Room's compile-time `@Query` blocks with `ORDER BY CASE WHEN :sortOrder = ...` and
- * `WHERE (:applyDirectoryFilter = 0 OR ...)` prevent SQLite from proving which column or
+ * `WHERE (:filterMode = 0 OR ...)` prevent SQLite from proving which column or
  * predicate is active at prepare time, forcing full-table scans and temp B-tree sorts on every
  * Paging page load. Generating exact whitelisted SQL per active sort/filter lets SQLite use
  * `COLLATE NOCASE` composite indexes directly.
@@ -74,15 +74,13 @@ internal object LibraryQueryBuilder {
 
     fun buildSongsQuery(
         selectClause: String = SONG_LIST_PROJECTION,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int,
         secondarySortOrder: String? = null,
         limit: Int? = null,
         offset: Int? = null
     ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size + 2)
+        val args = ArrayList<Any>(2)
         val sql = StringBuilder(512)
         sql.append("SELECT ").append(selectClause).append(" FROM songs")
         appendSongFilters(
@@ -99,15 +97,11 @@ internal object LibraryQueryBuilder {
     }
 
     fun buildSongIdsSortedQuery(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int,
         secondarySortOrder: String? = null
     ): SupportSQLiteQuery = buildSongsQuery(
         selectClause = "id",
-        allowedParentDirs = allowedParentDirs,
-        applyDirectoryFilter = applyDirectoryFilter,
         sortOrder = sortOrder,
         filterMode = filterMode,
         secondarySortOrder = secondarySortOrder
@@ -115,12 +109,9 @@ internal object LibraryQueryBuilder {
 
     fun buildFavoriteSongsQuery(
         selectClause: String = SONG_LIST_PROJECTION_QUALIFIED,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         sortOrder: String,
         filterMode: Int
     ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size)
         val sql = StringBuilder(512)
         sql.append("SELECT ").append(selectClause)
             .append(" FROM songs INNER JOIN favorites ON songs.id = favorites.songId AND favorites.isFavorite = 1")
@@ -137,8 +128,6 @@ internal object LibraryQueryBuilder {
     }
 
     fun buildAlbumsQuery(
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
         minTracks: Int,
@@ -171,8 +160,6 @@ internal object LibraryQueryBuilder {
 
     fun buildArtistsQuery(
         byAlbumArtist: Boolean,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         filterMode: Int,
         sortOrder: String,
         minTracks: Int,
@@ -255,15 +242,13 @@ internal object LibraryQueryBuilder {
      */
     fun buildSongsKeysetPageQuery(
         spec: KeysetSortSpec,
-        allowedParentDirs: List<String>,
-        applyDirectoryFilter: Boolean,
         filterMode: Int,
         anchorSortValue: Any,
         anchorSongId: Long,
         forward: Boolean,
         limit: Int
     ): SupportSQLiteQuery {
-        val args = ArrayList<Any>(allowedParentDirs.size + 3)
+        val args = ArrayList<Any>(3)
         val sql = StringBuilder(512)
         sql.append("SELECT ").append(SONG_LIST_PROJECTION).append(" FROM songs")
         val hasWhere = appendSongFilters(
@@ -280,8 +265,7 @@ internal object LibraryQueryBuilder {
         val comparator = if (queryDescending) "<" else ">"
         val direction = if (queryDescending) "DESC" else "ASC"
 
-        sql.append(if (hasWhere) " AND " else " WHERE ")
-            .append('(').append(spec.columnExpr).append(", id) ")
+        sql.append(" AND (").append(spec.columnExpr).append(", id) ")
             .append(comparator)
             .append(" (?, ?)")
         args.add(anchorSortValue)

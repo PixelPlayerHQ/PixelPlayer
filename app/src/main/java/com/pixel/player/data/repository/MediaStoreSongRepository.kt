@@ -15,11 +15,11 @@ import com.pixel.player.data.database.SongKeysetPagingSource
 import com.pixel.player.data.database.toSong
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.StorageFilter
 import com.pixel.player.data.observer.MediaStoreObserver
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.DirectoryRuleResolver
-import com.pixel.player.utils.DirectoryFilterUtils
 import com.pixel.player.utils.LogUtils
 import com.pixel.player.utils.buildLocalAudioSelection
 import com.pixel.player.utils.normalizeMetadataText
@@ -37,6 +37,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.withContext
@@ -431,134 +432,75 @@ class MediaStoreSongRepository @Inject constructor(
         }
         ids
     }
-    /**
-     * Computes allowed parent directories by filtering out blocked directories.
-     * Returns Pair(allowedDirs, applyFilter).
-     */
-    private suspend fun computeAllowedDirs(
-        allowedDirs: Set<String>,
-        blockedDirs: Set<String>
-    ): Pair<List<String>, Boolean> {
-        return DirectoryFilterUtils.computeAllowedParentDirs(
-            allowedDirs = allowedDirs,
-            blockedDirs = blockedDirs,
-            getAllParentDirs = { musicDao.getDistinctParentDirectories() },
-            normalizePath = ::normalizePath
-        )
-    }
 
-    private val defaultPagingConfig = androidx.paging.PagingConfig(
+    private val defaultPagingConfig = PagingConfig(
         pageSize = 50,
         enablePlaceholders = true,
-        maxSize = 250
+        maxSize = 250,
+        jumpThreshold = 250
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     override fun getPaginatedSongs(sortOption: com.pixel.player.data.model.SortOption, storageFilter: com.pixel.player.data.model.StorageFilter): Flow<PagingData<Song>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow,
-            userPreferencesRepository.songsSecondarySortOptionFlow
-        ) { allowedDirs, blockedDirs, secondarySort ->
-            Triple(allowedDirs, blockedDirs, sortOption.resolveSecondarySongSort(secondarySort))
-        }.distinctUntilChanged().flatMapLatest { (allowedDirs, blockedDirs, secondarySort) ->
-            kotlinx.coroutines.flow.flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
+        return userPreferencesRepository.songsSecondarySortOptionFlow
+            .map { secondarySort -> sortOption.resolveSecondarySongSort(secondarySort) }
+            .distinctUntilChanged()
+            .flatMapLatest { secondarySort ->
                 val keysetSpec = LibraryQueryBuilder.KeysetSortSpec.resolveOrNull(
                     sortOrder = sortOption.storageKey,
                     secondarySortOrder = secondarySort?.storageKey
                 )
-                emit(
-                    if (keysetSpec != null && database != null) {
-                        androidx.paging.Pager(
-                            config = defaultPagingConfig,
-                            pagingSourceFactory = {
-                                SongKeysetPagingSource(
-                                    database = database,
-                                    musicDao = musicDao,
-                                    spec = keysetSpec,
-                                    allowedParentDirs = allowedParentDirs,
-                                    applyDirectoryFilter = applyDirectoryFilter,
-                                    filterMode = storageFilter.value
-                                )
-                            }
-                        ).flow
-                    } else {
-                        androidx.paging.Pager(
-                            config = defaultPagingConfig,
-                            pagingSourceFactory = {
-                                musicDao.getSongsPaginated(
-                                    allowedParentDirs = allowedParentDirs,
-                                    applyDirectoryFilter = applyDirectoryFilter,
-                                    sortOrder = sortOption.storageKey,
-                                    filterMode = storageFilter.value,
-                                    secondarySortOrder = secondarySort?.storageKey
-                                )
-                            }
-                        ).flow
+                if (keysetSpec != null && database != null) {
+                    Pager(defaultPagingConfig) {
+                        SongKeysetPagingSource(
+                            database = database,
+                            musicDao = musicDao,
+                            spec = keysetSpec,
+                            filterMode = storageFilter.value
+                        )
+                    }.flow
+                } else {
+                    hasFewSongs(storageFilter).flatMapLatest { hasFewSongs ->
+                        Pager(defaultPagingConfig) {
+                            musicDao.getSongsPaginated(
+                                sortOrder = sortOption.storageKey,
+                                filterMode = storageFilter.value,
+                                secondarySortOrder = secondarySort?.storageKey,
+                                hasFewSongs = hasFewSongs
+                            )
+                        }.flow
                     }
-                )
-            }.flatMapLatest { it }
-        }.map { pagingData ->
-            pagingData.map { entity -> entity.toSong() }
-        }
+                }
+            }.map { pagingData ->
+                pagingData.map { entity -> entity.toSong() }
+            }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
+    /** Whether [storageFilter] leaves few enough songs to sort them for every page. */
+    private fun hasFewSongs(storageFilter: StorageFilter): Flow<Boolean> {
+        val songCount = when (storageFilter) {
+            StorageFilter.ALL -> return flowOf(false)
+            StorageFilter.OFFLINE -> musicDao.getLocalSongCount()
+            StorageFilter.ONLINE -> musicDao.getCloudSongCount()
+        }
+        return songCount.map { it <= LibraryQueryBuilder.FEW_SONGS }.distinctUntilChanged()
+    }
+
     override fun getPaginatedFavoriteSongs(
         sortOption: com.pixel.player.data.model.SortOption,
         storageFilter: com.pixel.player.data.model.StorageFilter
     ): Flow<PagingData<Song>> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            kotlinx.coroutines.flow.flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(
-                    androidx.paging.Pager(
-                        config = defaultPagingConfig,
-                        pagingSourceFactory = {
-                            musicDao.getFavoriteSongsPaginated(
-                                allowedParentDirs = allowedParentDirs,
-                                applyDirectoryFilter = applyDirectoryFilter,
-                                sortOrder = sortOption.storageKey,
-                                filterMode = storageFilter.value
-                            )
-                        }
-                    ).flow
-                )
-            }.flatMapLatest { it }
-        }.map { pagingData ->
+        return Pager(defaultPagingConfig) {
+            musicDao.getFavoriteSongsPaginated(
+                sortOrder = sortOption.storageKey,
+                filterMode = storageFilter.value
+            )
+        }.flow.map { pagingData ->
             pagingData.map { entity -> entity.toSong().copy(isFavorite = true) }
         }
     }
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     override fun getFavoriteSongCountFlow(
         storageFilter: com.pixel.player.data.model.StorageFilter
-    ): Flow<Int> {
-        return combine(
-            userPreferencesRepository.allowedDirectoriesFlow,
-            userPreferencesRepository.blockedDirectoriesFlow
-        ) { allowedDirs, blockedDirs ->
-            allowedDirs to blockedDirs
-        }.flatMapLatest { (allowedDirs, blockedDirs) ->
-            kotlinx.coroutines.flow.flow {
-                val (allowedParentDirs, applyDirectoryFilter) =
-                    computeAllowedDirs(allowedDirs, blockedDirs)
-                emit(Pair(allowedParentDirs, applyDirectoryFilter))
-            }.flatMapLatest { (allowedDirs, applyFilter) ->
-                musicDao.getFavoriteSongCount(
-                    allowedParentDirs = allowedDirs,
-                    applyDirectoryFilter = applyFilter,
-                    filterMode = storageFilter.value
-                )
-            }
-        }
-    }
+    ): Flow<Int> = musicDao.getFavoriteSongCount(filterMode = storageFilter.value)
 }

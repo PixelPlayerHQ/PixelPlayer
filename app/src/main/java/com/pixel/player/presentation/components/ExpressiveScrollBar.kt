@@ -551,7 +551,8 @@ fun ExpressiveScrollBar(
                 }
             }
         }
-        val showDragLabel = isDragging && !activeDragLabel.isNullOrBlank()
+        // Rows that are still loading have no label; the last one stays until they do.
+        val showDragLabel = isDragging && !(activeDragLabel ?: retainedDragLabel).isNullOrBlank()
 
         LaunchedEffect(activeDragLabel) {
             if (!activeDragLabel.isNullOrBlank()) {
@@ -601,6 +602,7 @@ fun ExpressiveScrollBar(
                     detectDragGestures(
                         onDragStart = { offset ->
                             isDragging = true
+                            retainedDragLabel = null
 
                             val stats = getScrollStats()
                             val scrollableHeight = stats.scrollableHeight

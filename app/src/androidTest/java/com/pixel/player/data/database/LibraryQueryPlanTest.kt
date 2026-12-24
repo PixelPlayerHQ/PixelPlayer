@@ -24,8 +24,6 @@ class LibraryQueryPlanTest {
         migrationHelper.createDatabase(DATABASE_NAME, 1).use { db ->
             // Verify SQLite chooses the COLLATE NOCASE sort index with zero temp B-tree for title sort.
             val titleQuery = LibraryQueryBuilder.buildSongsQuery(
-                allowedParentDirs = emptyList(),
-                applyDirectoryFilter = false,
                 sortOrder = "song_title_az",
                 filterMode = 0
             )
@@ -35,8 +33,6 @@ class LibraryQueryPlanTest {
 
             // Verify artist sort also uses its COLLATE NOCASE composite index with zero temp B-tree.
             val artistQuery = LibraryQueryBuilder.buildSongsQuery(
-                allowedParentDirs = emptyList(),
-                applyDirectoryFilter = false,
                 sortOrder = "song_artist",
                 filterMode = 0
             )
@@ -46,8 +42,6 @@ class LibraryQueryPlanTest {
 
             // Verify date_added DESC and duration DESC use their composite indexes with zero temp B-tree.
             val dateQuery = LibraryQueryBuilder.buildSongsQuery(
-                allowedParentDirs = emptyList(),
-                applyDirectoryFilter = false,
                 sortOrder = "song_date_added",
                 filterMode = 0
             )
@@ -56,8 +50,6 @@ class LibraryQueryPlanTest {
             assertThat(datePlan).doesNotContain("TEMP B-TREE FOR ORDER BY")
 
             val durationQuery = LibraryQueryBuilder.buildSongsQuery(
-                allowedParentDirs = emptyList(),
-                applyDirectoryFilter = false,
                 sortOrder = "song_duration",
                 filterMode = 0
             )
@@ -67,8 +59,6 @@ class LibraryQueryPlanTest {
 
             // Verify favorites date-liked sort uses the composite favorites index with zero temp B-tree.
             val favoritesQuery = LibraryQueryBuilder.buildFavoriteSongsQuery(
-                allowedParentDirs = emptyList(),
-                applyDirectoryFilter = false,
                 sortOrder = "liked_date_liked",
                 filterMode = 0
             )
@@ -96,8 +86,6 @@ class LibraryQueryPlanTest {
                 for (forward in listOf(true, false)) {
                     val query = LibraryQueryBuilder.buildSongsKeysetPageQuery(
                         spec = spec,
-                        allowedParentDirs = emptyList(),
-                        applyDirectoryFilter = false,
                         filterMode = 0,
                         anchorSortValue = "alpha",
                         anchorSongId = 11L,

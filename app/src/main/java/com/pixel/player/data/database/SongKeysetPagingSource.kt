@@ -3,6 +3,7 @@ package com.pixel.player.data.database
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.room.InvalidationTracker
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
@@ -21,14 +22,12 @@ internal sealed interface SongPageKey {
  *   keeping frame-budget DB time constant even at row 50,000.
  * - Initial refresh and scrollbar/locate-track jumps use exact `itemsBefore` / `itemsAfter`
  *   placeholder counts so fast-scroll and `scrollToItem(index)` continue working identically.
- * - Subscribes to Room's `InvalidationTracker` on `"songs"` so mutations invalidate immediately.
+ * - Subscribes to Room's `InvalidationTracker` so changed songs and folder rules invalidate immediately.
  */
 internal class SongKeysetPagingSource(
     private val database: PixelPlayerDatabase?,
     private val musicDao: MusicDao,
     private val spec: LibraryQueryBuilder.KeysetSortSpec,
-    private val allowedParentDirs: List<String>,
-    private val applyDirectoryFilter: Boolean,
     private val filterMode: Int
 ) : PagingSource<SongPageKey, SongEntity>() {
 
@@ -38,7 +37,7 @@ internal class SongKeysetPagingSource(
     @Volatile
     private var cachedTotalCount: Int = -1
 
-    private val invalidationObserver = object : InvalidationTracker.Observer(arrayOf("songs")) {
+    private val invalidationObserver = object : InvalidationTracker.Observer(arrayOf("songs", "excluded_folders")) {
         override fun onInvalidated(tables: Set<String>) {
             invalidate()
         }
@@ -81,19 +80,19 @@ internal class SongKeysetPagingSource(
                     )
                 }
 
+                val hasFewSongs = totalCount <= LibraryQueryBuilder.FEW_SONGS
                 when (val key = params.key) {
                     null, is SongPageKey.Offset -> {
                         val startPos = (key?.position ?: 0)
                             .coerceIn(0, (totalCount - 1).coerceAtLeast(0))
                         val limit = params.loadSize.coerceAtLeast(1)
                         val query = LibraryQueryBuilder.buildSongsQuery(
-                            allowedParentDirs = allowedParentDirs,
-                            applyDirectoryFilter = applyDirectoryFilter,
                             sortOrder = spec.sortKey,
                             filterMode = filterMode,
                             secondarySortOrder = null,
                             limit = limit,
-                            offset = startPos
+                            offset = startPos,
+                            hasFewSongs = hasFewSongs
                         )
                         val items = musicDao.getSongsPageRaw(query)
                         if (invalid) return@withContext LoadResult.Invalid()
@@ -105,13 +104,12 @@ internal class SongKeysetPagingSource(
                         val limit = params.loadSize.coerceAtLeast(1)
                         val query = LibraryQueryBuilder.buildSongsKeysetPageQuery(
                             spec = spec,
-                            allowedParentDirs = allowedParentDirs,
-                            applyDirectoryFilter = applyDirectoryFilter,
                             filterMode = filterMode,
                             anchorSortValue = key.sortValue,
                             anchorSongId = key.songId,
                             forward = true,
-                            limit = limit
+                            limit = limit,
+                            hasFewSongs = hasFewSongs
                         )
                         val items = musicDao.getSongsPageRaw(query)
                         if (invalid) return@withContext LoadResult.Invalid()
@@ -138,13 +136,12 @@ internal class SongKeysetPagingSource(
                         }
                         val query = LibraryQueryBuilder.buildSongsKeysetPageQuery(
                             spec = spec,
-                            allowedParentDirs = allowedParentDirs,
-                            applyDirectoryFilter = applyDirectoryFilter,
                             filterMode = filterMode,
                             anchorSortValue = key.sortValue,
                             anchorSongId = key.songId,
                             forward = false,
-                            limit = limit
+                            limit = limit,
+                            hasFewSongs = hasFewSongs
                         )
                         val reversedItems = musicDao.getSongsPageRaw(query)
                         if (invalid) return@withContext LoadResult.Invalid()
@@ -159,6 +156,8 @@ internal class SongKeysetPagingSource(
                     }
                 }
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             LoadResult.Error(e)
         }
@@ -168,8 +167,6 @@ internal class SongKeysetPagingSource(
         val cached = cachedTotalCount
         if (cached >= 0) return cached
         val countQuery = LibraryQueryBuilder.buildSongsCountQuery(
-            allowedParentDirs = allowedParentDirs,
-            applyDirectoryFilter = applyDirectoryFilter,
             filterMode = filterMode
         )
         return musicDao.countSongsRaw(countQuery).also { cachedTotalCount = it }

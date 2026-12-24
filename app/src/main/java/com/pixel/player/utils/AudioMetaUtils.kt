@@ -4,6 +4,8 @@ import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.media.MediaMetadataRetriever
 import android.os.Build
+import android.os.ParcelFileDescriptor
+import com.kyant.taglib.TagLib
 import com.pixel.player.data.database.MusicDao
 import java.io.File
 import java.util.Locale
@@ -82,6 +84,21 @@ object AudioMetaUtils {
             mimeType = mimeType ?: cached?.mimeType,
             bitrate = bitrate ?: cached?.bitrate,
             sampleRate = sampleRate ?: cached?.sampleRate
+        )
+    }
+
+    /**
+     * The bitrate and sample rate of a file from its headers. Does without the platform's media
+     * extractors that [getAudioMetadata] starts for each file, so every library scan can use it.
+     */
+    fun readTagLibAudioMeta(filePath: String): AudioMeta {
+        val properties = ParcelFileDescriptor.open(File(filePath), ParcelFileDescriptor.MODE_READ_ONLY).use { file ->
+            TagLib.getAudioProperties(file.dup().detachFd())
+        }
+        return AudioMeta(
+            mimeType = null,
+            bitrate = properties?.bitrate?.takeIf { it > 0 }?.let { it * 1000 },
+            sampleRate = properties?.sampleRate?.takeIf { it > 0 }
         )
     }
 

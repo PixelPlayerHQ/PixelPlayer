@@ -1,13 +1,11 @@
 package com.pixel.player.presentation.viewmodel
 
 import com.pixel.player.data.model.Song
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.collections.immutable.ImmutableList
@@ -16,7 +14,6 @@ import kotlinx.collections.immutable.toImmutableList
 
 /**
  * State holder for multi-selection functionality in LibraryScreen tabs.
- * Manages selection state with order preservation using a LinkedHashSet internally.
  *
  * Selection order is maintained - the first selected song is at index 0,
  * subsequent selections are appended in the order they were selected.
@@ -49,12 +46,15 @@ class MultiSelectionStateHolder @Inject constructor() {
     private val _selectedCount = MutableStateFlow(0)
     val selectedCount: StateFlow<Int> = _selectedCount.asStateFlow()
 
+    /** Position of every selected song, by its id: rows ask for theirs while the list scrolls. */
+    private var positions: Map<String, Int> = emptyMap()
+
     /**
      * The selection as it was before the current drag-to-select gesture changed it, so songs the
      * drag deselects and then gives back keep their place in the order. Every drag starts with the
      * long press that toggles its first song, and any change other than a drag step resets this.
      */
-    private var dragSelectionOrigin: List<Song>? = null
+    private var dragSelectionOrigin: Selection? = null
 
     /**
      * Toggles the selection state of a song.
@@ -63,18 +63,8 @@ class MultiSelectionStateHolder @Inject constructor() {
      * @param song The song to toggle
      */
     fun toggleSelection(song: Song) {
-        val currentList = _selectedSongs.value.toMutableList()
-        val currentIds = _selectedSongIds.value.toMutableSet()
-        
-        if (currentIds.contains(song.id)) {
-            currentList.removeAll { it.id == song.id }
-            currentIds.remove(song.id)
-        } else {
-            currentList.add(song)
-            currentIds.add(song.id)
-        }
-        
-        updateState(currentList, currentIds)
+        val current = _selectedSongs.value
+        updateState(if (isSelected(song.id)) current.filter { it.id != song.id } else current + song)
     }
 
     /**
@@ -85,17 +75,20 @@ class MultiSelectionStateHolder @Inject constructor() {
      * @param songs The complete list of songs to select
      */
     fun selectAll(songs: List<Song>) {
-        val currentIds = _selectedSongIds.value
-        val currentList = _selectedSongs.value.toMutableList()
-        
-        songs.forEach { song ->
-            if (!currentIds.contains(song.id)) {
-                currentList.add(song)
-            }
+        updateState(_selectedSongs.value + songs)
+    }
+
+    /**
+     * [selectAll] for as many songs as a library has: puts the new selection together off the main
+     * thread. Does nothing when the selection was cleared in the meantime.
+     */
+    suspend fun selectAllLoaded(songs: List<Song>) {
+        while (true) {
+            val current = _selectedSongs.value
+            if (current.isEmpty()) return
+            val selection = withContext(Dispatchers.Default) { selectionOf(current + songs) }
+            if (_selectedSongs.value === current) return updateState(selection)
         }
-        
-        val newIds = currentList.map { it.id }.toSet()
-        updateState(currentList, newIds)
     }
 
     /**
@@ -103,8 +96,7 @@ class MultiSelectionStateHolder @Inject constructor() {
      * Duplicate IDs are removed while the first occurrence and its order are retained.
      */
     fun replaceSelection(songs: List<Song>) {
-        val uniqueSongs = songs.distinctBy { it.id }
-        updateState(uniqueSongs, uniqueSongs.mapTo(linkedSetOf()) { it.id })
+        updateState(songs.distinctBy { it.id })
     }
 
     /**
@@ -118,26 +110,19 @@ class MultiSelectionStateHolder @Inject constructor() {
      */
     fun applyDragSelection(select: List<Song>, deselect: List<Song>) {
         if (select.isEmpty() && deselect.isEmpty()) return
-        val currentList = _selectedSongs.value
-        val origin = dragSelectionOrigin ?: currentList
-        val originIds = origin.mapTo(hashSetOf()) { it.id }
+        val current = _selectedSongs.value
+        val origin = dragSelectionOrigin ?: Selection(current, positions)
         val removedIds = deselect.mapTo(hashSetOf()) { it.id }
-        val keptIds = currentList.mapNotNullTo(hashSetOf()) { song -> song.id.takeUnless { it in removedIds } }
-        val restoredIds = select.mapNotNullTo(hashSetOf()) { song -> song.id.takeIf { it in originIds } }
+        val addedIds = select.mapTo(hashSetOf()) { it.id }
+        fun isKept(song: Song) = song.id in positions && song.id !in removedIds
 
         // Songs selected before the drag keep their relative order; songs the drag added follow.
-        val songs = origin.filterTo(ArrayList()) { it.id in keptIds || it.id in restoredIds }
-        currentList.filterTo(songs) { it.id in keptIds && it.id !in originIds }
-        val ids = songs.mapTo(linkedSetOf()) { it.id }
-        select.forEach { song ->
-            if (ids.add(song.id)) {
-                songs.add(song)
-            }
-        }
+        val songs = origin.songs.filterTo(ArrayList(current.size + select.size)) { isKept(it) || it.id in addedIds }
+        current.filterTo(songs) { it.id !in origin.positions && isKept(it) }
+        select.filterTo(songs) { it.id !in origin.positions && (it.id !in positions || it.id in removedIds) }
 
-        if (ids != _selectedSongIds.value) {
-            updateState(songs, ids)
-        }
+        val selection = selectionOf(songs)
+        if (selection.positions.keys != positions.keys) updateState(selection)
         dragSelectionOrigin = origin
     }
 
@@ -145,7 +130,7 @@ class MultiSelectionStateHolder @Inject constructor() {
      * Clears all selected songs, exiting selection mode.
      */
     fun clearSelection() {
-        updateState(emptyList(), emptySet())
+        updateState(emptyList())
     }
 
     /**
@@ -155,7 +140,7 @@ class MultiSelectionStateHolder @Inject constructor() {
      * @return True if the song is selected, false otherwise
      */
     fun isSelected(songId: String): Boolean {
-        return _selectedSongIds.value.contains(songId)
+        return songId in positions
     }
 
     /**
@@ -166,18 +151,29 @@ class MultiSelectionStateHolder @Inject constructor() {
      * @return 1-based selection index, or null if not selected
      */
     fun getSelectionIndex(songId: String): Int? {
-        val index = _selectedSongs.value.indexOfFirst { it.id == songId }
-        return if (index >= 0) index + 1 else null
+        return positions[songId]?.plus(1)
     }
+
+    private class Selection(val songs: ImmutableList<Song>, val positions: Map<String, Int>)
+
+    /** [songs] without repeated ones. */
+    private fun selectionOf(songs: List<Song>): Selection {
+        val positions = LinkedHashMap<String, Int>(songs.size * 2)
+        val unique = songs.filter { positions.putIfAbsent(it.id, positions.size) == null }
+        return Selection(unique.toImmutableList(), positions)
+    }
+
+    private fun updateState(songs: List<Song>) = updateState(selectionOf(songs))
 
     /**
      * Updates all state flows atomically.
      */
-    private fun updateState(songs: List<Song>, ids: Set<String>) {
+    private fun updateState(selection: Selection) {
         dragSelectionOrigin = null
-        _selectedSongs.value = songs.toImmutableList()
-        _selectedSongIds.value = ids
-        _selectedCount.value = songs.size
-        _isSelectionMode.value = songs.isNotEmpty()
+        positions = selection.positions
+        _selectedSongs.value = selection.songs
+        _selectedSongIds.value = selection.positions.keys
+        _selectedCount.value = selection.songs.size
+        _isSelectionMode.value = selection.songs.isNotEmpty()
     }
 }

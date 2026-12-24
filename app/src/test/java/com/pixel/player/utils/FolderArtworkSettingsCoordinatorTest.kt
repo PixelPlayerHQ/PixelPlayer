@@ -5,7 +5,7 @@ import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.media.ImageCacheManager
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.ArtistImageRepository
-import com.pixel.player.data.worker.SyncManager
+import com.pixel.player.data.worker.LocalSongStore
 import com.pixel.player.presentation.viewmodel.ColorSchemeProcessor
 import dagger.Lazy
 import io.mockk.Runs
@@ -33,11 +33,10 @@ class FolderArtworkSettingsCoordinatorTest {
     private val preferences = mockk<UserPreferencesRepository>()
     private val imageCacheManager = mockk<ImageCacheManager>(relaxed = true)
     private val artistImageRepository = mockk<ArtistImageRepository>(relaxed = true)
-    private val syncManager = mockk<SyncManager>(relaxed = true)
+    private val localSongStore = mockk<LocalSongStore>(relaxed = true)
     private val colorSchemeProcessor = mockk<ColorSchemeProcessor>(relaxed = true)
     private val enabled = MutableStateFlow(false)
     private val recorded = MutableStateFlow<Boolean?>(false)
-    private val setupDone = MutableStateFlow(true)
     private var mirrored = false
     private var hasImagePermission = true
     private lateinit var coordinator: FolderArtworkSettingsCoordinator
@@ -47,7 +46,6 @@ class FolderArtworkSettingsCoordinatorTest {
         mockkObject(AlbumArtUtils, AlbumArtCacheManager)
         every { preferences.useFolderAlbumArtFlow } returns enabled
         every { preferences.folderAlbumArtCacheStateFlow } returns recorded
-        every { preferences.initialSetupDoneFlow } returns setupDone
         coEvery { preferences.setUseFolderAlbumArt(any()) } answers {
             enabled.value = firstArg()
         }
@@ -64,8 +62,8 @@ class FolderArtworkSettingsCoordinatorTest {
         every { AlbumArtUtils.notifyArtworkCacheInvalidated() } just Runs
         coEvery { AlbumArtCacheManager.clearAllCache(context) } returns 0
         coordinator = FolderArtworkSettingsCoordinator(
-            context, preferences, imageCacheManager, artistImageRepository, syncManager,
-            Lazy { colorSchemeProcessor }
+            context, preferences, imageCacheManager, artistImageRepository,
+            Lazy { localSongStore }, Lazy { colorSchemeProcessor }
         )
     }
 
@@ -96,7 +94,7 @@ class FolderArtworkSettingsCoordinatorTest {
         coVerify(exactly = 1) { AlbumArtCacheManager.clearAllCache(context) }
         verify(exactly = 1) { imageCacheManager.clearAllCoverArtCaches() }
         verify(exactly = 1) { artistImageRepository.clearCache() }
-        verify(exactly = 1) { syncManager.fullSync() }
+        coVerify(exactly = 1) { localSongStore.lookForMissingCoversAgain() }
     }
 
     @Test
@@ -142,7 +140,7 @@ class FolderArtworkSettingsCoordinatorTest {
     }
 
     @Test
-    fun `permission regrant rescans songs with missing stored artwork without changing opt in`() = runTest {
+    fun `permission regrant looks for missing covers again without changing opt in`() = runTest {
         enabled.value = true
         hasImagePermission = false
         coordinator.reconcile()
@@ -154,19 +152,17 @@ class FolderArtworkSettingsCoordinatorTest {
         assertThat(recorded.value).isTrue()
         coVerify(exactly = 1) { AlbumArtCacheManager.clearAllCache(context) }
         coVerify(exactly = 0) { preferences.setUseFolderAlbumArt(any()) }
-        verify(exactly = 1) { syncManager.fullSync() }
+        coVerify(exactly = 1) { localSongStore.lookForMissingCoversAgain() }
     }
 
     @Test
-    fun `first launch clears unknown old cache without starting a scan before setup`() = runTest {
+    fun `first launch clears unknown old cache`() = runTest {
         recorded.value = null
-        setupDone.value = false
 
         coordinator.reconcile()
 
         assertThat(recorded.value).isFalse()
         coVerify(exactly = 1) { AlbumArtCacheManager.clearAllCache(context) }
-        verify(exactly = 0) { syncManager.fullSync(any()) }
     }
 
     @Test
@@ -184,7 +180,7 @@ class FolderArtworkSettingsCoordinatorTest {
         coordinator.reconcile()
 
         assertThat(recorded.value).isTrue()
-        verify(exactly = 1) { syncManager.fullSync() }
+        coVerify(exactly = 1) { localSongStore.lookForMissingCoversAgain() }
     }
 
     @Test

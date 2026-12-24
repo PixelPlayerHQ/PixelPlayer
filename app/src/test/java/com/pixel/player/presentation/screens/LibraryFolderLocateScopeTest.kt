@@ -39,6 +39,15 @@ class LibraryFolderLocateScopeTest {
     }
 
     @Test
+    fun `the entry for songs in the storage root does not cover the folders next to it`() {
+        val storage = MusicFolder(path = "/storage/emulated/0", name = "Internal storage")
+
+        assertTrue(isSongParentInFolderScope(storage.path, storage.path, rootFolders + storage))
+        assertFalse(isSongParentInFolderScope("/storage/emulated/0/Music", storage.path, rootFolders + storage))
+        assertFalse(isSongParentInFolderScope("/storage/emulated/0/Hidden", null, rootFolders + storage))
+    }
+
+    @Test
     fun `the destination being navigated to shows the current folder`() {
         val rock = MusicFolder(path = "/storage/emulated/0/Music/Rock", name = "Rock")
 

@@ -52,8 +52,6 @@ class SongKeysetPagingSourceTest {
             database = null,
             musicDao = musicDao,
             spec = LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ,
-            allowedParentDirs = emptyList(),
-            applyDirectoryFilter = false,
             filterMode = 0
         )
 
@@ -93,5 +91,39 @@ class SongKeysetPagingSourceTest {
             )
         )
         assertThat(refreshKey).isEqualTo(SongPageKey.Offset(2))
+    }
+
+    @Test
+    fun `a jump far down the list loads its rows by position and the ones above by key`() = runTest {
+        val rows = (0..9).map { fakeSong(it + 1L, "Song $it") }
+        val musicDao = mockk<MusicDao>()
+        val queries = mutableListOf<String>()
+        coEvery { musicDao.countSongsRaw(any()) } returns rows.size
+        coEvery { musicDao.getSongsPageRaw(any()) } answers {
+            val sql = firstArg<SupportSQLiteQuery>().sql
+            queries += sql
+            if (sql.contains("OFFSET")) rows.subList(8, 10) else rows.subList(6, 8).asReversed()
+        }
+        val source = SongKeysetPagingSource(
+            database = null,
+            musicDao = musicDao,
+            spec = LibraryQueryBuilder.KeysetSortSpec.TITLE_AZ,
+            filterMode = 0
+        )
+        assertThat(source.jumpingSupported).isTrue()
+
+        val landed = source.load(
+            PagingSource.LoadParams.Refresh(key = SongPageKey.Offset(8), loadSize = 2, placeholdersEnabled = true)
+        ) as PagingSource.LoadResult.Page
+        assertThat(landed.data).isEqualTo(rows.subList(8, 10))
+        assertThat(landed.itemsBefore).isEqualTo(8)
+        assertThat(landed.nextKey).isNull()
+
+        val above = source.load(
+            PagingSource.LoadParams.Prepend(key = landed.prevKey!!, loadSize = 2, placeholdersEnabled = true)
+        ) as PagingSource.LoadResult.Page
+        assertThat(above.data).isEqualTo(rows.subList(6, 8))
+        assertThat(above.itemsBefore).isEqualTo(6)
+        assertThat(queries.last()).doesNotContain("OFFSET")
     }
 }

@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,6 +42,12 @@ import com.pixel.player.R
 import com.pixel.player.presentation.viewmodel.AudioOutputViewModel
 import com.pixel.player.utils.builtInOutputLabel
 import com.pixel.player.utils.deviceFormFactor
+
+/**
+ * How opaque secondary text in onPrimaryContainer is on the player and other primaryContainer
+ * surfaces. Any less, and a light theme leaves small text under a contrast of 4.5:1.
+ */
+internal const val SecondaryOnPrimaryContainerAlpha = 0.85f
 
 /**
  * "Playing from <source>" title for the full player's top bar. Falls back to [fallbackTitle]
@@ -51,6 +58,7 @@ internal fun PlayingFromHeader(
     source: QueueSource,
     fallbackTitle: String,
     contentColor: Color,
+    secondaryContentColor: Color,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
@@ -85,8 +93,9 @@ internal fun PlayingFromHeader(
         Text(
             text = stringResource(R.string.player_playing_from),
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelSmall,
-            color = contentColor.copy(alpha = 0.72f)
+            color = secondaryContentColor
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -102,7 +111,7 @@ internal fun PlayingFromHeader(
                 Icon(
                     imageVector = Icons.Rounded.ChevronRight,
                     contentDescription = null,
-                    tint = contentColor.copy(alpha = 0.72f),
+                    tint = secondaryContentColor,
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -124,6 +133,7 @@ internal fun OutputDeviceChip(
     contentColor: Color,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    maxNameWidth: Dp = 112.dp,
     viewModel: AudioOutputViewModel = hiltViewModel()
 ) {
     DisposableEffect(viewModel, watching) {
@@ -158,7 +168,7 @@ internal fun OutputDeviceChip(
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 112.dp)
+                modifier = Modifier.widthIn(max = maxNameWidth)
             )
         }
     }

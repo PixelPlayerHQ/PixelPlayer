@@ -66,14 +66,20 @@ private const val FADE_OUT_MS = 120
 
 /**
  * The quality to show for [info], or null for none. A new song reports its codec, bitrate and bit
- * depth one after another; the previous label stays until they are complete, so the chip changes
- * once per song instead of flickering through the partial ones.
+ * depth one after another, after the library's values for it; the previous label stays until they
+ * are complete and [isFromDecoder], so the chip changes once per song instead of flickering
+ * through what came before.
  */
 @Composable
-internal fun rememberSettledAudioQuality(info: AudioQualityInfo, enabled: Boolean): AudioQualityInfo? {
+internal fun rememberSettledAudioQuality(
+    info: AudioQualityInfo,
+    isFromDecoder: Boolean,
+    enabled: Boolean
+): AudioQualityInfo? {
     var shown by remember { mutableStateOf(info.takeIf { enabled && it.isComplete }) }
-    LaunchedEffect(info, enabled) {
-        if (enabled && !info.isComplete) delay(QUALITY_SETTLE_TIMEOUT_MS)
+    LaunchedEffect(info, isFromDecoder, enabled) {
+        val isSettled = info.isComplete && (isFromDecoder || shown == null)
+        if (enabled && !isSettled) delay(QUALITY_SETTLE_TIMEOUT_MS)
         shown = info.takeIf { enabled && it.chipLabel() != null }
     }
     return shown

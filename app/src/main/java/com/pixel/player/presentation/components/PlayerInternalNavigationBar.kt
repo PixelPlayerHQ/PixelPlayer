@@ -11,9 +11,9 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.pixel.player.BottomNavItem
 import com.pixel.player.data.preferences.NavBarStyle
@@ -41,6 +42,7 @@ internal val NavBarCompactContentHeight = 64.dp
 internal val NavBarContentHeightFullWidth = NavBarContentHeight
 private val MainScreenBottomGradientExtraHeight = MiniPlayerHeight + MiniPlayerBottomSpacer + 8.dp
 internal val MaxNavigationBarBottomInset = 96.dp
+internal val NavBarLabelMinFontSize = 9.sp
 
 internal fun sanitizeNavigationBarBottomInset(systemNavBarInset: Dp): Dp {
     if (!systemNavBarInset.value.isFinite()) return 0.dp
@@ -130,7 +132,7 @@ private fun PlayerInternalNavigationItemsRow(
             .fillMaxWidth()
     }
     Row(
-        modifier = rowModifier,
+        modifier = rowModifier.selectableGroup(),
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -169,7 +171,8 @@ private fun PlayerInternalNavigationItemsRow(
                 null
             } else {
                 remember(label) {
-                    { Text(label) }
+                    // The bar's height leaves room for one line only.
+                    { ButtonLabel(label, minFontSize = NavBarLabelMinFontSize) }
                 }
             }
             val onClickLambda: () -> Unit = remember(item.screen.route, navController, scope) {

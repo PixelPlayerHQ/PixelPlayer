@@ -3,14 +3,17 @@ package com.pixel.player.presentation.components.player
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOff
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -22,6 +25,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.R
 import com.pixel.player.data.preferences.PlayerToolbarButton
+import com.pixel.player.presentation.components.LocalMaterialTheme
 import kotlinx.collections.immutable.toImmutableList
 import org.junit.Rule
 import org.junit.Test
@@ -37,6 +41,10 @@ class PlayerControlsToolbarTest {
     private val menuLabel = ApplicationProvider.getApplicationContext<android.content.Context>()
         .getString(R.string.presentation_batch_b_more_options)
     private val clicked = mutableListOf<PlayerToolbarButton>()
+    private val toggles =
+        setOf(PlayerToolbarButton.SHUFFLE, PlayerToolbarButton.REPEAT, PlayerToolbarButton.FAVORITE)
+    private val hasNoStateDescription =
+        SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
     private var active by mutableStateOf<PlayerToolbarButton?>(null)
 
     @Test
@@ -56,11 +64,21 @@ class PlayerControlsToolbarTest {
     @Test
     fun theMenuLightsUpWhileSomethingInItIsOn() {
         showToolbar(PlayerToolbarButton.DEFAULT, width = 380.dp)
-        composeRule.onNodeWithContentDescription(menuLabel).assertIsOff()
+        composeRule.onNodeWithContentDescription(menuLabel).assert(hasNoStateDescription)
 
         composeRule.runOnIdle { active = PlayerToolbarButton.SLEEP_TIMER }
 
-        composeRule.onNodeWithContentDescription(menuLabel).assertIsOn()
+        composeRule.onNodeWithContentDescription(menuLabel)
+            .assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.StateDescription))
+    }
+
+    @Test
+    fun onlyControlsThatSwitchSomethingAreToggles() {
+        showToolbar(listOf(PlayerToolbarButton.SHUFFLE, PlayerToolbarButton.LYRICS), width = 380.dp)
+
+        composeRule.onNodeWithContentDescription("SHUFFLE").assert(isToggleable())
+        composeRule.onNodeWithContentDescription("LYRICS").assert(isToggleable().not())
+        composeRule.onNodeWithContentDescription(menuLabel).assert(isToggleable().not())
     }
 
     @Test
@@ -89,19 +107,23 @@ class PlayerControlsToolbarTest {
                     PlayerToolbarAction(
                         icon = button.icon(),
                         label = button.name,
+                        isToggle = button in toggles,
                         checked = button == active,
                         checkedContainerColor = Color.White,
                         checkedContentColor = Color.Black,
                         onClick = { clicked += button }
                     )
                 }
-                Box(Modifier.width(width)) {
-                    PlayerControlsToolbar(
-                        actions = shown.map(actions::getValue).toImmutableList(),
-                        menuActions = (PlayerToolbarButton.entries - shown.toSet()).map(actions::getValue).toImmutableList(),
-                        containerColor = Color.DarkGray,
-                        contentColor = Color.White
-                    )
+                // The player provides the album's colors to its menu.
+                CompositionLocalProvider(LocalMaterialTheme provides MaterialTheme.colorScheme) {
+                    Box(Modifier.width(width)) {
+                        PlayerControlsToolbar(
+                            actions = shown.map(actions::getValue).toImmutableList(),
+                            menuActions = (PlayerToolbarButton.entries - shown.toSet()).map(actions::getValue).toImmutableList(),
+                            containerColor = Color.DarkGray,
+                            contentColor = Color.White
+                        )
+                    }
                 }
             }
         }

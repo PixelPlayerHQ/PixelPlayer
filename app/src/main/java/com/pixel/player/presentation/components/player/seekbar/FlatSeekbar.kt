@@ -37,6 +37,7 @@ internal fun FlatSeekbar(
     value: () -> Float,
     onValueChange: (Float) -> Unit,
     onValueCommit: (Float) -> Unit,
+    onValueCancel: () -> Unit,
     activeTrackColor: Color,
     inactiveTrackColor: Color,
     isVisible: Boolean,
@@ -69,8 +70,10 @@ internal fun FlatSeekbar(
                 enabled = enabled,
                 edgePaddingPx = edgePaddingPx,
                 semanticsLabel = semanticsLabel,
+                focusColor = activeTrackColor,
                 onValueChange = onValueChange,
                 onValueCommit = onValueCommit,
+                onValueCancel = onValueCancel,
                 onInteractionChange = { isInteracting = it }
             )
             .drawBehind {

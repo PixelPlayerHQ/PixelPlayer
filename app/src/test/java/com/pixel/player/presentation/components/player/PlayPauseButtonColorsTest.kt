@@ -40,6 +40,16 @@ class PlayPauseButtonColorsTest {
     }
 
     @Test
+    fun `uses tertiary when the fixed colour disappears in part of a blurred cover`() {
+        val container = Color(0xFFEADDFF)
+        val scheme = scheme(tertiaryFixedDim = Color(0xFFCCC2D9), tertiary = Color(0xFF7D5260))
+
+        assertThat(playPauseButtonColors(scheme, container).container).isEqualTo(scheme.tertiaryFixedDim)
+        assertThat(playPauseButtonColors(scheme, backdropLuminanceRange(container)).container)
+            .isEqualTo(scheme.tertiary)
+    }
+
+    @Test
     fun `falls back to primary when both tertiary colours match the background`() {
         val colors = playPauseButtonColors(
             scheme(tertiaryFixedDim = Color(0xFFCCCCCC), tertiary = Color(0xFFD0D0D0)),

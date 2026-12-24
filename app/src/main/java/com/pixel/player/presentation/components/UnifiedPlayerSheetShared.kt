@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.CircularWavyProgressIndicator
 import com.pixel.player.presentation.components.player.PlayPauseMorphButton
+import com.pixel.player.presentation.components.player.SecondaryOnPrimaryContainerAlpha
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -193,7 +194,7 @@ internal fun MiniPlayerContentInternal(
                     fontSize = 13.sp,
                     letterSpacing = 0.sp,
                     fontFamily = fontFamily,
-                    color = onPrimaryContainer.copy(alpha = 0.7f)
+                    color = onPrimaryContainer.copy(alpha = SecondaryOnPrimaryContainerAlpha)
                 )
             }
 

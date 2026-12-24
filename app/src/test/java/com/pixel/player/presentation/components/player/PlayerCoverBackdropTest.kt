@@ -9,6 +9,11 @@ class PlayerCoverBackdropTest {
 
     private val size = 96
 
+    private fun blurAndTone(cover: IntArray, container: Int): IntArray {
+        blur(cover, size)
+        return toned(cover, container)
+    }
+
     private fun contrast(a: Int, b: Int): Double {
         fun channel(value: Int): Double {
             val c = value / 255.0
@@ -35,8 +40,7 @@ class PlayerCoverBackdropTest {
         )
 
         for ((name, cover) in covers) for ((container, text, toolbar) in themes) {
-            val pixels = IntArray(size * size, cover)
-            blurAndTone(pixels, size, container)
+            val pixels = blurAndTone(IntArray(size * size, cover), container)
             val case = "$name cover on ${Integer.toHexString(container)}"
             assertWithMessage("$case, text").that(pixels.minOf { contrast(it, text) }).isAtLeast(4.5)
             assertWithMessage("$case, toolbar").that(pixels.minOf { contrast(it, toolbar) }).isAtLeast(1.15)
@@ -45,9 +49,9 @@ class PlayerCoverBackdropTest {
 
     @Test
     fun `the cover's colors stay where they are in the cover`() {
-        val pixels = IntArray(size * size) { if (it % size < size / 2) 0xFFE02020.toInt() else 0xFF2040E0.toInt() }
+        val cover = IntArray(size * size) { if (it % size < size / 2) 0xFFE02020.toInt() else 0xFF2040E0.toInt() }
 
-        blurAndTone(pixels, size, 0xFF444444.toInt())
+        val pixels = blurAndTone(cover, 0xFF444444.toInt())
 
         val left = pixels[size * size / 2]
         val right = pixels[size * size / 2 + size - 1]
@@ -58,9 +62,8 @@ class PlayerCoverBackdropTest {
     @Test
     fun `a black cover takes the player's own color instead of amplified noise`() {
         val container = 0xFF4F378B.toInt()
-        val pixels = IntArray(size * size) { 0xFF000000.toInt() }
 
-        blurAndTone(pixels, size, container)
+        val pixels = blurAndTone(IntArray(size * size) { 0xFF000000.toInt() }, container)
 
         val color = pixels.toSet().single()
         assertThat(contrast(color, container)).isLessThan(1.2)

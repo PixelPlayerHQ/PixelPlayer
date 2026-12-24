@@ -16,6 +16,7 @@ import com.pixel.player.data.preferences.UserPreferencesRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.flow.flowOf
@@ -32,10 +33,15 @@ internal class FakeLyricsDao : LyricsDao by mockk<LyricsDao>(relaxed = true) {
         rows[lyrics.songId] = lyrics
     }
 
-    override suspend fun insertAutomatic(lyrics: LyricsEntity): LyricsEntity =
+    override suspend fun insertAutomatic(lyrics: LyricsEntity): LyricsEntity? =
         super<LyricsDao>.insertAutomatic(lyrics)
 
     override suspend fun insertUserChoice(lyrics: LyricsEntity) = super<LyricsDao>.insertUserChoice(lyrics)
+
+    override suspend fun rememberMiss(songId: Long, query: String, missedAt: Long) =
+        super<LyricsDao>.rememberMiss(songId, query, missedAt)
+
+    override suspend fun resetLyrics(songId: Long) = super<LyricsDao>.resetLyrics(songId)
 
     override suspend fun getLyrics(songId: Long): LyricsEntity? = rows[songId]
 
@@ -113,7 +119,9 @@ internal fun lyricsRepository(
     isOnline: Boolean = true,
     tagFields: Map<String, Array<String>>? = null
 ): LyricsRepositoryImpl = LyricsRepositoryImpl(
-    context = mockk<Context>(relaxed = true),
+    context = mockk<Context>(relaxed = true) {
+        every { filesDir } returns File(System.getProperty("java.io.tmpdir"), "lyrics-repository-test")
+    },
     lrcLibApiServiceProvider = dagger.Lazy { lrcLib },
     lyricsDao = dao,
     userPreferencesRepository = preferences,
@@ -138,24 +146,9 @@ internal fun lyricsSong(
     title: String,
     artist: String,
     path: String = "",
-    duration: Long = 180_000L,
-    tagLyrics: String? = null
-): Song = Song(
-    id = id,
-    title = title,
-    artist = artist,
-    artistId = 5L,
-    album = "Album",
-    albumId = 8L,
-    path = path,
-    contentUriString = "",
-    albumArtUriString = null,
-    duration = duration,
-    lyrics = tagLyrics,
-    mimeType = "audio/mpeg",
-    bitrate = 320_000,
-    sampleRate = 44_100
-)
+    duration: Long = 180_000L
+): Song =
+    Song.emptySong().copy(id = id, title = title, artist = artist, album = "Album", path = path, duration = duration)
 
 internal fun lrcLibRecord(
     name: String,

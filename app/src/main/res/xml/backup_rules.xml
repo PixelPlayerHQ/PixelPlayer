@@ -18,8 +18,10 @@
 
     <!-- Names songs by this phone's MediaStore ids. The database does too, see TransferredLibrary. -->
     <exclude domain="file" path="playback_queue_snapshot.json"/>
+    <exclude domain="file" path="playback_queue_state.json"/>
     <exclude domain="file" path="datastore/smart_mix.preferences_pb"/>
     <exclude domain="file" path="album_art/"/>
+    <exclude domain="file" path="opened_file_lyrics/"/>
 
     <!-- Can be downloaded or created again, and Android stops cloud backups over 25 MB. -->
     <exclude domain="file" path="cloud_downloads/"/>

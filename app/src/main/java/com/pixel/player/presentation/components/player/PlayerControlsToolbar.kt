@@ -11,7 +11,10 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -38,6 +41,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -65,15 +71,18 @@ internal class PlayerToolbarColors(scheme: ColorScheme) {
     val tertiary = TransportButtonColors(scheme.tertiary, scheme.onTertiary)
 }
 
-/** One secondary player control: a toggle when it has an on state, else an action. */
+/**
+ * One secondary player control. A click on a toggle switches [checked]; any other control opens
+ * something, and [checked] only lights it up while what it opens is on.
+ */
 @Immutable
 internal class PlayerToolbarAction(
     val icon: Painter,
     val label: String,
+    val isToggle: Boolean,
     val checked: Boolean,
     val checkedContainerColor: Color,
     val checkedContentColor: Color,
-    val enabled: Boolean = true,
     val onClick: () -> Unit
 )
 
@@ -103,7 +112,7 @@ internal fun PlayerToolbarButton.icon(): Painter = when (this) {
 
 /**
  * The player's secondary controls as a Material 3 Expressive connected button group
- * (Metrolist's player toolbar): toggle buttons whose shape morphs when checked or pressed,
+ * (Metrolist's player toolbar): buttons whose shape morphs when checked or pressed,
  * sized to share the row. A connected group keeps its widths while pressed. [menuActions], and
  * any of [actions] that do not fit, are in the menu of the last button.
  */
@@ -164,6 +173,7 @@ private fun ToolbarButtons(
         ToolbarButton(
             icon = action.icon,
             label = action.label,
+            isToggle = action.isToggle,
             checked = action.checked,
             shapes = toolbarShapes(index, slotCount),
             containerColor = containerColor,
@@ -196,8 +206,8 @@ private fun toolbarShapes(index: Int, slotCount: Int): ToggleButtonShapes = when
 private fun ToolbarButton(
     icon: Painter,
     label: String,
+    isToggle: Boolean,
     checked: Boolean,
-    enabled: Boolean,
     shapes: ToggleButtonShapes,
     containerColor: Color,
     contentColor: Color,
@@ -206,27 +216,54 @@ private fun ToolbarButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    ToggleButton(
-        checked = checked,
-        onCheckedChange = { onClick() },
-        enabled = enabled,
-        shapes = shapes,
-        colors = ToggleButtonDefaults.colors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            checkedContainerColor = checkedContainerColor,
-            checkedContentColor = checkedContentColor
-        ),
-        elevation = null,
-        contentPadding = PaddingValues(0.dp),
-        modifier = modifier.semantics { contentDescription = label }
-    ) {
-        Icon(
-            painter = icon,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp)
-        )
+    if (isToggle) {
+        ToggleButton(
+            checked = checked,
+            onCheckedChange = { onClick() },
+            shapes = shapes,
+            colors = ToggleButtonDefaults.colors(
+                containerColor = containerColor,
+                contentColor = contentColor,
+                checkedContainerColor = checkedContainerColor,
+                checkedContentColor = checkedContentColor
+            ),
+            elevation = null,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier.semantics { contentDescription = label }
+        ) {
+            ToolbarIcon(icon)
+        }
+    } else {
+        val stateOn = stringResource(R.string.a11y_toggle_on)
+        Button(
+            onClick = onClick,
+            shapes = ButtonShapes(
+                shape = if (checked) shapes.checkedShape else shapes.shape,
+                pressedShape = shapes.pressedShape
+            ),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (checked) checkedContainerColor else containerColor,
+                contentColor = if (checked) checkedContentColor else contentColor
+            ),
+            elevation = null,
+            contentPadding = PaddingValues(0.dp),
+            modifier = modifier.semantics {
+                contentDescription = label
+                if (checked) stateDescription = stateOn
+            }
+        ) {
+            ToolbarIcon(icon)
+        }
     }
+}
+
+@Composable
+private fun ToolbarIcon(icon: Painter) {
+    Icon(
+        painter = icon,
+        contentDescription = null,
+        modifier = Modifier.size(24.dp)
+    )
 }
 
 /** Opens the menu of [actions]. It lights up like the first of them that is on. */
@@ -245,8 +282,8 @@ private fun ToolbarMenuButton(
         ToolbarButton(
             icon = rememberVectorPainter(Icons.Rounded.MoreHoriz),
             label = stringResource(R.string.presentation_batch_b_more_options),
+            isToggle = false,
             checked = activeAction != null,
-            enabled = true,
             shapes = shapes,
             containerColor = containerColor,
             contentColor = contentColor,
@@ -255,24 +292,33 @@ private fun ToolbarMenuButton(
             onClick = { isMenuOpen = true },
             modifier = Modifier.fillMaxSize()
         )
-        DropdownMenuPopup(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-                actions.forEachIndexed { index, action ->
-                    DropdownMenuItem(
-                        onClick = {
-                            isMenuOpen = false
-                            action.onClick()
-                        },
-                        text = { Text(action.label) },
-                        shape = MenuDefaults.itemShape(index = index, count = actions.size).shape,
-                        leadingIcon = { Icon(action.icon, contentDescription = null) },
-                        trailingContent = if (action.checked) {
-                            { Icon(Icons.Rounded.Check, contentDescription = null) }
-                        } else {
-                            null
-                        },
-                        enabled = action.enabled
-                    )
+        PlayerSheetTheme {
+            DropdownMenuPopup(expanded = isMenuOpen, onDismissRequest = { isMenuOpen = false }) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+                    val stateOn = stringResource(R.string.a11y_toggle_on)
+                    actions.forEachIndexed { index, action ->
+                        DropdownMenuItem(
+                            onClick = {
+                                isMenuOpen = false
+                                action.onClick()
+                            },
+                            text = { Text(action.label) },
+                            shape = MenuDefaults.itemShape(index = index, count = actions.size).shape,
+                            modifier = Modifier.semantics {
+                                if (action.isToggle) {
+                                    toggleableState = ToggleableState(action.checked)
+                                } else if (action.checked) {
+                                    stateDescription = stateOn
+                                }
+                            },
+                            leadingIcon = { Icon(action.icon, contentDescription = null) },
+                            trailingContent = if (action.checked) {
+                                { Icon(Icons.Rounded.Check, contentDescription = null) }
+                            } else {
+                                null
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -311,7 +357,7 @@ private val ToolbarHeight = 52.dp
 private val ToolbarMinItemWidth = 48.dp
 private val ToolbarMaxItemWidth = 72.dp
 
-/** Gives a sheet opened from the player the colours of the playing album. */
+/** Gives a menu, pane or sheet of the player the colours of the playing album. */
 @Composable
 internal fun PlayerSheetTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = LocalMaterialTheme.current, content = content)

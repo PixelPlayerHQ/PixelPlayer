@@ -74,6 +74,8 @@ internal class PlaybackQueueSnapshotStore(
             playWhenReady = state.playWhenReady,
             repeatMode = state.repeatMode,
             shuffleEnabled = state.shuffleEnabled,
+            savedAtEpochMs = state.savedAtEpochMs,
+            isClosed = state.isClosed,
         )
     }
 
@@ -106,7 +108,9 @@ internal class PlaybackQueueSnapshotStore(
             return@withContext
         }
         val state = snapshot.stateOf(queueId)
-        if (state != previous.stateOf(queueId)) stateFile.replaceWith(json.encodeToString(state))
+        val previousState = previous.stateOf(queueId).copy(savedAtEpochMs = state.savedAtEpochMs)
+        // While music plays the time matters by itself: it tells how long ago playback was cut off.
+        if (state.playWhenReady || state != previousState) stateFile.replaceWith(json.encodeToString(state))
         // Taking the new list as well lets the next comparison end at once.
         saved = snapshot.copy(queueId = queueId)
     }
@@ -119,6 +123,8 @@ internal class PlaybackQueueSnapshotStore(
         playWhenReady = playWhenReady,
         repeatMode = repeatMode,
         shuffleEnabled = shuffleEnabled,
+        savedAtEpochMs = savedAtEpochMs,
+        isClosed = isClosed,
     )
 
     /** Null for a missing or damaged file: a queue that cannot be read must not stop playback. */

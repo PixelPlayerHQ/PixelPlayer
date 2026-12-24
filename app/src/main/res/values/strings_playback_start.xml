@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Notification for music that Android kept from starting in the background -->
+    <string name="playback_start_refused_title">Tap to play</string>
+    <string name="playback_start_refused_text">Android didn\'t let the music start in the background.</string>
+</resources>

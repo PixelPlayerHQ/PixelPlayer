@@ -53,6 +53,19 @@ class ArtistFolderDirectoriesDaoTest {
         )
     }
 
+    @Test
+    fun findsAFolderBySongsInItOrBelowButNotByItsNeighbours() = runTest {
+        insertArtistRolesFixture()
+
+        assertEquals(true, musicDao.hasSongsInFolder("/music/Album A", includeSubfolders = true))
+        assertEquals(true, musicDao.hasSongsInFolder("/music", includeSubfolders = true))
+        assertEquals(false, musicDao.hasSongsInFolder("/music/Album", includeSubfolders = true))
+        assertEquals(false, musicDao.hasSongsInFolder("/music/Album A/CD 1", includeSubfolders = true))
+
+        assertEquals(true, musicDao.hasSongsInFolder("/music/Album A", includeSubfolders = false))
+        assertEquals(false, musicDao.hasSongsInFolder("/music", includeSubfolders = false))
+    }
+
     private suspend fun insertArtistRolesFixture() {
         val songs = listOf(
             // The same folder is reachable through every UNION branch and multiple tracks.

@@ -97,6 +97,7 @@ fun TimerOptionsBottomSheet(
     durationTimer: SleepTimerSession.Timer.Duration?,
     isEndOfTrackTimerActive: Boolean,
     playCount: Float,
+    isLiveStation: Boolean,
     onDismiss: () -> Unit,
     onStartTimer: (minutes: Int) -> Unit,
     onPauseTimer: () -> Unit,
@@ -196,39 +197,42 @@ fun TimerOptionsBottomSheet(
                 )
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // A live stream has no end to stop at and cannot be played a number of times.
+            if (!isLiveStation) {
+                Spacer(modifier = Modifier.height(16.dp))
 
-            SegmentedActionGroup {
-                SegmentedSwitchItem(
-                    label = stringResource(R.string.sleep_timer_ui_end_of_current_track),
-                    checked = isEndOfTrackTimerActive,
-                    enabled = !countedPlayActive,
-                    onCheckedChange = { enabled ->
-                        performAppCompatHapticFeedback(
-                            view,
-                            appHapticsConfig,
-                            HapticFeedbackConstantsCompat.GESTURE_START
-                        )
-                        onSetEndOfTrackTimer(enabled)
-                    },
-                    thumbContent = if (isEndOfTrackTimerActive) {
-                        {
-                            Icon(
-                                imageVector = Icons.Rounded.Check,
-                                contentDescription = stringResource(R.string.cd_switch_on),
-                                modifier = Modifier.size(SwitchDefaults.IconSize)
+                SegmentedActionGroup {
+                    SegmentedSwitchItem(
+                        label = stringResource(R.string.sleep_timer_ui_end_of_current_track),
+                        checked = isEndOfTrackTimerActive,
+                        enabled = !countedPlayActive,
+                        onCheckedChange = { enabled ->
+                            performAppCompatHapticFeedback(
+                                view,
+                                appHapticsConfig,
+                                HapticFeedbackConstantsCompat.GESTURE_START
                             )
+                            onSetEndOfTrackTimer(enabled)
+                        },
+                        thumbContent = if (isEndOfTrackTimerActive) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = stringResource(R.string.cd_switch_on),
+                                    modifier = Modifier.size(SwitchDefaults.IconSize)
+                                )
+                            }
+                        } else {
+                            null
                         }
-                    } else {
-                        null
-                    }
-                )
-                PlayCountRow(
-                    playCount = playCount,
-                    enabled = durationTimer == null && !isEndOfTrackTimerActive,
-                    onPlayCounter = onPlayCounter,
-                    onCancelCountedPlay = onCancelCountedPlay,
-                )
+                    )
+                    PlayCountRow(
+                        playCount = playCount,
+                        enabled = durationTimer == null && !isEndOfTrackTimerActive,
+                        onPlayCounter = onPlayCounter,
+                        onCancelCountedPlay = onCancelCountedPlay,
+                    )
+                }
             }
         }
     }

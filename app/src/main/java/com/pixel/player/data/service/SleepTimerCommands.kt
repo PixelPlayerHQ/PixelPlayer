@@ -4,10 +4,9 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * Sleep-timer commands that reach [MusicService] from outside a MediaController: the Live Update
- * notification's actions and the Quick Settings tile send them as service intents, and the app's
- * own controller wraps the same commands in
- * [MusicNotificationProvider.CUSTOM_COMMAND_SLEEP_TIMER_CONTROL].
+ * Sleep-timer commands from the Live Update notification's actions and the Quick Settings tile,
+ * which go to a running [MusicService] through [SleepTimerSession]. The app's own controller sends
+ * them as [MusicNotificationProvider.CUSTOM_COMMAND_SLEEP_TIMER_CONTROL].
  */
 object SleepTimerCommands {
     const val ACTION_START = "com.pixel.player.action.SLEEP_TIMER_START"
@@ -36,11 +35,6 @@ object SleepTimerCommands {
     /** Broadcast targeting the non-exported [SleepTimerReceiver] for notification actions. */
     fun broadcastIntent(context: Context, action: String, minutes: Int = 0): Intent =
         Intent(context, SleepTimerReceiver::class.java)
-            .setAction(action)
-            .putExtra(EXTRA_MINUTES, minutes)
-
-    fun serviceIntent(context: Context, action: String, minutes: Int = 0): Intent =
-        Intent(context, MusicService::class.java)
             .setAction(action)
             .putExtra(EXTRA_MINUTES, minutes)
 }

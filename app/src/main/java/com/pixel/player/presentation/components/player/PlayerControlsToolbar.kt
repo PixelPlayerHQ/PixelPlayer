@@ -48,10 +48,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
 import com.pixel.player.data.preferences.PlayerToolbarButton
+import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.presentation.components.LocalMaterialTheme
 import com.pixel.player.presentation.components.TimerOptionsBottomSheet
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /**
  * Colours of the toolbar on the player, whose background is primaryContainer. Controls that are
@@ -311,11 +314,17 @@ internal fun PlayerSleepTimerSheet(
     val durationTimer by playerViewModel.activeDurationTimer.collectAsStateWithLifecycle()
     val playCount by playerViewModel.playCount.collectAsStateWithLifecycle()
     val isEndOfTrackTimerActive by playerViewModel.isEndOfTrackTimerActive.collectAsStateWithLifecycle()
+    val isLiveStation by remember(playerViewModel) {
+        playerViewModel.stablePlayerState
+            .map { RadioStationMedia.isStation(it.currentSong?.id) }
+            .distinctUntilChanged()
+    }.collectAsStateWithLifecycle(initialValue = false)
     PlayerSheetTheme {
         TimerOptionsBottomSheet(
             durationTimer = durationTimer,
             isEndOfTrackTimerActive = isEndOfTrackTimerActive,
             playCount = playCount,
+            isLiveStation = isLiveStation,
             onDismiss = onDismiss,
             onStartTimer = { minutes -> playerViewModel.setSleepTimer(minutes) },
             onPauseTimer = playerViewModel::pauseSleepTimer,

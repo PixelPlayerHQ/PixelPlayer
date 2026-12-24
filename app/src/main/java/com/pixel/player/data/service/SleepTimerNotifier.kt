@@ -57,7 +57,7 @@ internal class SleepTimerNotifier(
                 if (duration == dismissedTimer) return@collectLatest
                 dismissedTimer = null
                 // The chronometer counts by itself; only the progress bar needs a refresh.
-                while (true) {
+                while (duration != dismissedTimer) {
                     post(duration)
                     if (duration.isPaused) break
                     val remaining = duration.remainingMillis(System.currentTimeMillis())

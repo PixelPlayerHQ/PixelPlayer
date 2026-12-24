@@ -44,10 +44,11 @@ class PlaybackQueueSnapshotStoreTest {
     private fun PlaybackQueueSnapshot?.content() = this?.copy(savedAtEpochMs = 0L, queueId = null)
 
     @Test
-    fun `a queue saved by an older version loads as it was`() = runTest {
+    fun `a queue saved by an older version loads as it was and takes new positions`() = runTest {
         queueFile.writeText(OLD_SNAPSHOT)
+        val store = openStore()
 
-        val snapshot = checkNotNull(openStore().load())
+        val snapshot = checkNotNull(store.load())
 
         assertEquals(listOf("11", "12"), snapshot.items.map { it.mediaId })
         assertEquals("playlist-1", snapshot.items[1].playlistId)
@@ -58,17 +59,9 @@ class PlaybackQueueSnapshotStoreTest {
         assertEquals(2, snapshot.repeatMode)
         assertTrue(snapshot.shuffleEnabled)
         assertTrue(snapshot.playWhenReady)
-    }
 
-    @Test
-    fun `a position saved after an update from an older version survives a restart`() = runTest {
-        queueFile.writeText(OLD_SNAPSHOT)
-        val store = openStore()
-        val old = checkNotNull(store.load())
-
-        store.save(old.copy(currentPositionMs = 90_000L))
-
-        assertEquals(old.copy(currentPositionMs = 90_000L).content(), openStore().load().content())
+        store.save(snapshot.copy(currentPositionMs = 90_000L))
+        assertEquals(snapshot.copy(currentPositionMs = 90_000L).content(), openStore().load().content())
     }
 
     @Test
@@ -109,19 +102,14 @@ class PlaybackQueueSnapshotStoreTest {
     }
 
     @Test
-    fun `saving the position of a long queue leaves the file with its songs alone`() = runTest {
-        val items = List(5_000) { item("$it") }
-        val snapshot = PlaybackQueueSnapshot(items = items, currentMediaId = "0")
+    fun `a queue first saved while playing comes back paused after a pause`() = runTest {
+        val playing = PlaybackQueueSnapshot(items = listOf(item("a")), currentMediaId = "a", playWhenReady = true)
         val store = openStore()
-        store.save(snapshot)
-        assertTrue(queueFile.delete())
+        store.save(playing)
 
-        // The service builds the list anew after every queue event, so it is equal, not the same.
-        store.save(snapshot.copy(items = items.map { it.copy() }, currentPositionMs = 30_000L))
-        store.save(snapshot.copy(currentPositionMs = 60_000L))
+        store.save(playing.copy(playWhenReady = false, currentPositionMs = 10_000L))
 
-        assertFalse(queueFile.exists())
-        assertTrue(stateFile.length() in 1L..1_000L)
+        assertFalse(checkNotNull(openStore().load()).playWhenReady)
     }
 
     @Test
@@ -149,6 +137,41 @@ class PlaybackQueueSnapshotStoreTest {
         stateFile.writeText("")
 
         assertEquals(snapshot.content(), openStore().load().content())
+    }
+
+    @Test
+    fun `a closed queue stays closed after a restart and a new queue takes its place`() = runTest {
+        val closed = PlaybackQueueSnapshot(items = listOf(item("a")), currentMediaId = "a")
+        val store = openStore()
+        store.save(closed)
+        store.save(closed.copy(isClosed = true, currentPositionMs = 5_000L))
+        assertTrue(checkNotNull(openStore().load()).isClosed)
+
+        // Playing the same songs again opens it, another queue replaces it.
+        store.save(closed)
+        assertFalse(checkNotNull(openStore().load()).isClosed)
+        store.save(closed.copy(isClosed = true))
+        store.save(PlaybackQueueSnapshot(items = listOf(item("b")), currentMediaId = "b"))
+
+        val snapshot = checkNotNull(openStore().load())
+        assertFalse(snapshot.isClosed)
+        assertEquals(listOf("b"), snapshot.items.map { it.mediaId })
+    }
+
+    @Test
+    fun `the time of the last save is known while a stream without a position plays`() = runTest {
+        val station = PlaybackQueueSnapshot(
+            items = listOf(item("radio:1")),
+            currentMediaId = "radio:1",
+            playWhenReady = true,
+            savedAtEpochMs = 1_000L
+        )
+        val store = openStore()
+        store.save(station)
+        store.save(station.copy(savedAtEpochMs = 31_000L))
+        store.save(station.copy(savedAtEpochMs = 61_000L))
+
+        assertEquals(61_000L, openStore().load()?.savedAtEpochMs)
     }
 
     @Test

@@ -4,6 +4,8 @@ import androidx.media3.common.MediaItem
 import com.pixel.player.data.model.PlaybackQueueItemSnapshot
 import com.pixel.player.data.model.PlaybackQueueSnapshot
 import com.pixel.player.data.model.Song
+import kotlinx.collections.immutable.PersistentList
+import kotlinx.collections.immutable.toPersistentList
 
 /** The songs of the queue as they are saved, in the order they play in. */
 internal class SavedQueue(
@@ -44,6 +46,24 @@ internal fun savedQueueOf(
 internal fun List<PlaybackQueueItemSnapshot>.inOriginalOrder(): List<PlaybackQueueItemSnapshot> =
     if (all { it.originalPosition == null }) emptyList() else sortedBy { it.originalPosition ?: Int.MAX_VALUE }
 
+/** This queue with every original position being the item's index in [inOriginalOrder]. */
+internal fun PlaybackQueueSnapshot.withOriginalPositionsAsIndices(): PlaybackQueueSnapshot {
+    if (items.all { it.originalPosition == null }) return this
+    val positions = IntArray(items.size)
+    items.indices
+        .sortedBy { items[it].originalPosition ?: Int.MAX_VALUE }
+        .forEachIndexed { position, index -> positions[index] = position }
+    return copy(items = items.mapIndexed { index, item -> item.copy(originalPosition = positions[index]) })
+}
+
+/** The order shuffle off goes back to, ready to be published without copying it. */
+internal class OriginalQueueOrder(val songs: PersistentList<Song>, val playlistIds: PersistentList<String?>)
+
+internal fun List<PlaybackQueueItemSnapshot>.toOriginalQueueOrder() = OriginalQueueOrder(
+    songs = map { it.toSong() }.toPersistentList(),
+    playlistIds = map { it.playlistId }.toPersistentList()
+)
+
 /** Index of the saved current song, found by its id when the saved index is another song's. */
 internal fun PlaybackQueueSnapshot.startIndex(): Int {
     val savedIndex = currentIndex.takeIf { it in items.indices } ?: 0
@@ -67,3 +87,14 @@ internal fun PlaybackQueueItemSnapshot.toSong() = Song(
     bitrate = null,
     sampleRate = null,
 )
+
+/** Music that stopped longer ago than this does not start again by itself. */
+private const val MAX_INTERRUPTION_MS = 10 * 60_000L
+
+/**
+ * Whether Android, which has just started the service again after ending its process, should also
+ * bring back the music. [PlaybackQueueSnapshot.savedAtEpochMs] is at most about half a minute old
+ * while a song plays. In every other start, such as opening the app, a restored queue stays paused.
+ */
+internal fun PlaybackQueueSnapshot.wasInterruptedRecently(nowEpochMs: Long): Boolean =
+    playWhenReady && nowEpochMs - savedAtEpochMs in 0L..MAX_INTERRUPTION_MS

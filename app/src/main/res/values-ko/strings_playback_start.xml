@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_start_refused_title">탭하여 재생</string>
+    <string name="playback_start_refused_text">Android에서 백그라운드 음악 시작을 허용하지 않았습니다.</string>
+</resources>

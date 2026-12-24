@@ -13,6 +13,7 @@
     <string name="tile_play_music">음악 재생</string>
     <string name="setcat_bluetooth_autoplay_title">Bluetooth 자동 재생</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Bluetooth 오디오 기기가 연결되면 음악 재생을 시작합니다.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">블루투스 기기가 연결되는 것을 감지하려면 PixelPlayer에 \'근처 기기\' 권한이 필요합니다.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Bluetooth 자동 재생 동작</string>
     <string name="setcat_bluetooth_autoplay_source_description">연결 시 재생할 항목</string>
     <string name="setcat_bluetooth_autoplay_source_last">마지막 대기열 이어서 재생</string>

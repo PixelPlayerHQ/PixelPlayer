@@ -18,6 +18,7 @@
     <string name="tile_play_music">Play music</string>
     <string name="setcat_bluetooth_autoplay_title">Bluetooth auto play</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Starts playing music when a Bluetooth audio device connects.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">PixelPlayer needs the “Nearby devices” permission to notice when a Bluetooth device connects.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Bluetooth auto play action</string>
     <string name="setcat_bluetooth_autoplay_source_description">What to play on connect</string>
     <string name="setcat_bluetooth_autoplay_source_last">Resume last queue</string>

@@ -479,6 +479,19 @@ class SleepTimerControllerTest {
     }
 
     @Test
+    fun `a live station takes no timer that waits for the end of a song`() = runTest {
+        every { player.currentMediaItem } returns mediaItem("radio:station-1")
+        val controller = controller()
+
+        controller.setEndOfTrackTimer(true)
+        controller.startCountedPlay(3)
+
+        assertNull(session.timer.value)
+        assertNull(session.countedPlay.value)
+        verify(exactly = 0) { player.repeatMode = any() }
+    }
+
+    @Test
     fun `release clears every timer and detaches from the engine`() = runTest {
         every { player.currentMediaItem } returns mediaItem("song-1")
         val controller = controller()

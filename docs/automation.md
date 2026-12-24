@@ -22,8 +22,13 @@ Send a **broadcast** with:
 The package is required: Android does not deliver broadcasts to an app's receivers unless the
 sender names the app.
 
-Extras may be sent as their own type or as text: `minutes:30` and `shuffle:true` both work.
-A command with an unknown action, a missing extra or a value out of range is ignored.
+Extras may be sent as their own type or as text: `minutes:30` and `shuffle:true` both work, and
+so does an album called `1989`. A command with an unknown action, a missing extra or a value out
+of range is ignored.
+
+Commands run in the order they were sent, so one task can start a playlist and then set the sleep
+timer. A command that starts something else to play, pauses or toggles playback replaces an
+earlier one that has not started playing yet.
 
 ### Playback
 
@@ -80,9 +85,14 @@ adb shell am broadcast -a com.pixel.player.automation.SMART_MIX \
 
 ## Starting from the background
 
-Android 12 and later limit how apps start playback from the background. PixelPlayer starts the
-way its Bluetooth auto play does: it tries to start its playback service in the foreground and,
-when Android refuses, asks the media session instead. On Android 15 and later, playback started
-that second way may not get audio focus. To make commands start playback reliably while
-PixelPlayer is closed, set its battery usage to **Unrestricted** in Android's app settings.
+Android limits how apps start playback from the background. PixelPlayer tries to start its
+playback service in the foreground and, when Android refuses, asks the media session instead.
 Commands that control what already plays (pause, next, previous) are not affected.
+
+- **Android 12 to 16:** set PixelPlayer's battery usage to **Unrestricted** in Android's app
+  settings, so that commands start playback reliably while it is closed. Without it, Android 15
+  and 16 may refuse the music audio focus.
+- **Android 17 and later:** Android also refuses audio focus to playback that an app started in
+  the background without the user, and the battery setting does not change that. PixelPlayer then
+  loads the music and shows a **Tap to play** notification that starts it. Commands work without
+  the tap while PixelPlayer is open on the screen or already plays.

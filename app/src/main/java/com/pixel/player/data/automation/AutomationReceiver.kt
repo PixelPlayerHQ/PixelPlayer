@@ -11,10 +11,14 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.EntryPointAccessors
 import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -42,35 +46,49 @@ class AutomationReceiver : BroadcastReceiver() {
         }
         val appContext = context.applicationContext
         val pendingResult = goAsync()
-        scope.launch {
-            try {
-                val allowed = EntryPointAccessors
-                    .fromApplication(appContext, AutomationEntryPoint::class.java)
-                    .userPreferencesRepository()
-                    .allowAutomationAppsFlow
-                    .first()
-                if (!allowed) {
-                    Timber.tag(TAG).i("Ignored %s: automation apps are not allowed", action)
-                    return@launch
-                }
-                // Unparcel untrusted extras only after confirming opt-in and inside try/catch
-                // so a crafted Parcelable can never crash the app.
-                val command = AutomationCommand.fromIntent(action, intent.extras)
-                if (command == null) {
-                    Timber.tag(TAG).w("Ignored automation broadcast %s: invalid extras", action)
-                    return@launch
-                }
-                AutoPlayStarter.start(appContext, AutoPlayTrigger.AUTOMATION, command.toBundle())
-            } catch (error: Exception) {
-                Timber.tag(TAG).w(error, "Automation command failed")
-            } finally {
-                pendingResult.finish()
+        // Waits for its turn before leaving this thread, so commands reach the service in the
+        // order they were sent.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            commandOrder.withLock {
+                withContext(Dispatchers.IO) { forward(appContext, action, intent, pendingResult) }
             }
+        }
+    }
+
+    private suspend fun forward(
+        appContext: Context,
+        action: String,
+        intent: Intent,
+        pendingResult: PendingResult,
+    ) {
+        try {
+            val allowed = EntryPointAccessors
+                .fromApplication(appContext, AutomationEntryPoint::class.java)
+                .userPreferencesRepository()
+                .allowAutomationAppsFlow
+                .first()
+            if (!allowed) {
+                Timber.tag(TAG).i("Ignored %s: automation apps are not allowed", action)
+                return
+            }
+            // Unparcel untrusted extras only after confirming opt-in and inside try/catch
+            // so a crafted Parcelable can never crash the app.
+            val command = AutomationCommand.fromIntent(action, intent.extras)
+            if (command == null) {
+                Timber.tag(TAG).w("Ignored automation broadcast %s: invalid extras", action)
+                return
+            }
+            AutoPlayStarter.start(appContext, AutoPlayTrigger.AUTOMATION, command.toBundle())
+        } catch (error: Exception) {
+            Timber.tag(TAG).w(error, "Automation command failed")
+        } finally {
+            pendingResult.finish()
         }
     }
 
     private companion object {
         const val TAG = "Automation"
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val commandOrder = Mutex()
     }
 }

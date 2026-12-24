@@ -1,7 +1,6 @@
 package com.pixel.player.ui.glancewidget
 
 import android.content.Context
-import android.content.Intent
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.glance.GlanceId
@@ -28,8 +27,7 @@ class PlayerControlActionCallback : ActionCallback {
             return
         }
 
-        val serviceIntent = Intent(context, MusicService::class.java).apply {
-            this.action = action
+        val serviceIntent = MusicService.commandIntent(context, action).apply {
             if (action == PlayerActions.PLAY_FROM_QUEUE) {
                 val songId = parameters[PlayerActions.songIdKey]
                 if (songId != null) {

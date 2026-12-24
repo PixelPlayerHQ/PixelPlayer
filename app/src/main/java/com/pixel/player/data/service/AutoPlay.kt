@@ -3,7 +3,6 @@ package com.pixel.player.data.service
 import android.bluetooth.BluetoothClass
 import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import android.media.AudioDeviceInfo
 import android.os.Bundle
 import android.os.Handler
@@ -38,20 +37,22 @@ enum class AutoPlayTrigger(val action: String) {
 internal object AutoPlayPolicy {
 
     /**
-     * Whether a Bluetooth connection should auto play: the setting is on, the app may read the
-     * device (BLUETOOTH_CONNECT on Android 12+), and the device is audio (headphones, speaker,
-     * car stereo) or uncategorized (BLE Audio headsets and ASHA hearing aids often report
-     * [BluetoothClass.Device.Major.UNCATEGORIZED] on ACL connect, and [MusicService] still
-     * verifies an active Bluetooth audio output route via [isBluetoothAudioOutput]).
+     * Whether a Bluetooth connection can auto play: the setting is on, the app may read the
+     * device (BLUETOOTH_CONNECT on Android 12+), and the device is or [mayBeAudio].
      */
     fun shouldAutoPlayOnConnection(
         enabled: Boolean,
         hasConnectPermission: Boolean,
         majorDeviceClass: Int?,
-    ): Boolean = enabled && hasConnectPermission && (
-        majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO ||
-            majorDeviceClass == BluetoothClass.Device.Major.UNCATEGORIZED
-        )
+    ): Boolean = enabled && hasConnectPermission &&
+        (majorDeviceClass == BluetoothClass.Device.Major.AUDIO_VIDEO || mayBeAudio(majorDeviceClass))
+
+    /**
+     * LE Audio headsets and hearing aids often connect as uncategorized, but so do most sensors
+     * and trackers. Only an audio route tells them apart ([BluetoothAutoPlayTarget]).
+     */
+    fun mayBeAudio(majorDeviceClass: Int?): Boolean =
+        majorDeviceClass == BluetoothClass.Device.Major.UNCATEGORIZED
 
     /**
      * Whether [AutoPlayStarter]'s bound-only [MediaController] should stay connected. Keeps the
@@ -104,8 +105,7 @@ internal object AutoPlayStarter {
     /** [args] reach the service as the start intent's extras or the custom command's arguments. */
     fun start(context: Context, trigger: AutoPlayTrigger, args: Bundle = Bundle.EMPTY) {
         val appContext = context.applicationContext
-        val intent = Intent(appContext, MusicService::class.java)
-            .setAction(trigger.action)
+        val intent = MusicService.commandIntent(appContext, trigger.action)
             .putExtras(args)
             .putExtra(MusicService.EXTRA_FORCE_FOREGROUND_ON_START, true)
         // Promoted in onCreate on a cold start, before Hilt and the session can eat the deadline.

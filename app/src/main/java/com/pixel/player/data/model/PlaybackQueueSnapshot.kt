@@ -32,6 +32,11 @@ data class PlaybackQueueSnapshot(
     val repeatMode: Int = 0,
     val shuffleEnabled: Boolean = false,
     val savedAtEpochMs: Long = System.currentTimeMillis(),
+    /**
+     * The user closed the player. The app then opens without this queue, and only a play button
+     * outside of it (the media card that stays in Quick Settings, a headset) brings it back.
+     */
+    val isClosed: Boolean = false,
     /** Names this list of songs, for the [PlaybackQueueState] stored next to it. */
     val queueId: String? = null,
 )
@@ -46,4 +51,6 @@ data class PlaybackQueueState(
     val playWhenReady: Boolean = false,
     val repeatMode: Int = 0,
     val shuffleEnabled: Boolean = false,
+    val savedAtEpochMs: Long = 0L,
+    val isClosed: Boolean = false,
 )

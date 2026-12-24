@@ -13,6 +13,7 @@
     <string name="tile_play_music">Prehrať hudbu</string>
     <string name="setcat_bluetooth_autoplay_title">Automatické prehrávanie cez Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Spustí prehrávanie hudby po pripojení zvukového zariadenia Bluetooth.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">Aby PixelPlayer zistil, že sa pripojilo zariadenie Bluetooth, potrebuje povolenie „Zariadenia v okolí“.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Akcia automatického prehrávania cez Bluetooth</string>
     <string name="setcat_bluetooth_autoplay_source_description">Čo prehrať po pripojení</string>
     <string name="setcat_bluetooth_autoplay_source_last">Pokračovať v poslednom fronte</string>

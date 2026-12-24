@@ -13,6 +13,7 @@
     <string name="tile_play_music">Müzik çal</string>
     <string name="setcat_bluetooth_autoplay_title">Bluetooth otomatik oynatma</string>
     <string name="setcat_bluetooth_autoplay_subtitle">Bir Bluetooth ses cihazı bağlandığında müzik çalmaya başlar.</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">PixelPlayer\'ın bir Bluetooth cihazının bağlandığını fark edebilmesi için “Yakındaki cihazlar” izni gerekir.</string>
     <string name="setcat_bluetooth_autoplay_source_title">Bluetooth otomatik oynatma eylemi</string>
     <string name="setcat_bluetooth_autoplay_source_description">Bağlandığında ne çalınacağı</string>
     <string name="setcat_bluetooth_autoplay_source_last">Son kuyruğa devam et</string>

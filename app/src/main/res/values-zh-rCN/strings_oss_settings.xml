@@ -13,6 +13,7 @@
     <string name="tile_play_music">播放音乐</string>
     <string name="setcat_bluetooth_autoplay_title">蓝牙自动播放</string>
     <string name="setcat_bluetooth_autoplay_subtitle">连接蓝牙音频设备时自动开始播放音乐。</string>
+    <string name="setcat_bluetooth_autoplay_permission_required">PixelPlayer 需要“附近的设备”权限，才能得知蓝牙设备何时连接。</string>
     <string name="setcat_bluetooth_autoplay_source_title">蓝牙自动播放操作</string>
     <string name="setcat_bluetooth_autoplay_source_description">连接后播放的内容</string>
     <string name="setcat_bluetooth_autoplay_source_last">继续上次播放队列</string>

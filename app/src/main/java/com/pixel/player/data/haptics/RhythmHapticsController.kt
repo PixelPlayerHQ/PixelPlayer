@@ -12,12 +12,15 @@ import androidx.annotation.RequiresApi
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.service.player.DualPlayerEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -35,6 +38,7 @@ class RhythmHapticsController internal constructor(
     private val audioManager: AudioManager?,
     private val supportedCheck: () -> Boolean,
     private val generatorFactory: (Int) -> AutoCloseable?,
+    private val supportCheckDispatcher: CoroutineDispatcher,
 ) {
     @Inject
     constructor(
@@ -53,6 +57,7 @@ class RhythmHapticsController internal constructor(
                 null
             }
         },
+        supportCheckDispatcher = Dispatchers.Default,
     )
 
     private var job: Job? = null
@@ -64,19 +69,11 @@ class RhythmHapticsController internal constructor(
     /** Collects on [scope] (main thread) until [detach]. */
     fun attach(scope: CoroutineScope) {
         if (job != null) return
-        if (!supportedCheck()) return
-        registerRouteCallback()
         job = scope.launch {
-            combine(
-                userPreferencesRepository.rhythmHapticsEnabledFlow,
-                engine.activeAudioSessionId,
-                routeGeneration,
-            ) { enabled, sessionId, routeTick ->
-                Triple(enabled, sessionId, routeTick)
-            }
-                .distinctUntilChanged()
-                .collect { (enabled, sessionId, _) ->
-                    reconcile(enabled, sessionId)
+            userPreferencesRepository.rhythmHapticsEnabledFlow.collectLatest { enabled ->
+                if (!enabled || !withContext(supportCheckDispatcher) { supportedCheck() }) {
+                    turnOff()
+                    return@collectLatest
                 }
         }
     }
@@ -84,6 +81,10 @@ class RhythmHapticsController internal constructor(
     fun detach() {
         job?.cancel()
         job = null
+        turnOff()
+    }
+
+    private fun turnOff() {
         unregisterRouteCallback()
         releaseGenerator()
         attachedSessionId = 0
@@ -146,9 +147,15 @@ class RhythmHapticsController internal constructor(
     companion object {
         private const val TAG = "RhythmHaptics"
 
-        /** Android 12+ and a device whose audio framework offers the haptic generator effect. */
-        fun isSupported(): Boolean =
+        private val supported by lazy {
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && HapticGenerator.isAvailable()
+        }
+
+        /**
+         * Android 12+ and a device whose audio framework offers the haptic generator effect. The
+         * first call takes some twenty Binder calls to the audio server.
+         */
+        fun isSupported(): Boolean = supported
 
         @RequiresApi(Build.VERSION_CODES.S)
         private fun createPlatformGenerator(sessionId: Int): AutoCloseable? = try {

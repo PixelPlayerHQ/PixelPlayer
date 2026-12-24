@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_start_refused_title">Nhấn để phát</string>
+    <string name="playback_start_refused_text">Android không cho phép bắt đầu phát nhạc trong nền.</string>
+</resources>

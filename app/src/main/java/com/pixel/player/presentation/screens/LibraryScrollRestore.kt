@@ -33,6 +33,9 @@ internal fun <T : Any> LazyPagingItems<T>.peekOrNull(index: Int): T? =
  * keeps the saved position itself and applies it once the items are there. Until then nothing is
  * saved, so the top of the still-empty list can't overwrite it; after that every scroll is saved,
  * including the reset to the top when the sort changes ([ResetScrollOnSortChange]).
+ *
+ * The state has to be on the list from its first layout, also while the list is empty: scrolling
+ * waits for that layout, which a list that swaps its state never reports to the second one.
  */
 @Composable
 internal fun rememberRestoredLazyListState(items: LazyPagingItems<*>): LazyListState {
@@ -48,6 +51,18 @@ internal fun rememberRestoredLazyGridState(items: LazyPagingItems<*>): LazyGridS
     RestoreScroll(items, { state.firstVisibleItemIndex }, { state.firstVisibleItemScrollOffset },
         { index, offset -> state.scrollToItem(index, offset) })
     return state
+}
+
+internal enum class ScrollRestoreStep { WAIT, SCROLL, KEEP }
+
+/**
+ * What to do about a saved position while a list loads: wait until it has the saved item, then
+ * scroll there. A list the user already scrolled keeps its place.
+ */
+internal fun scrollRestoreStep(savedIndex: Int, itemCount: Int, isScrolled: Boolean): ScrollRestoreStep = when {
+    isScrolled -> ScrollRestoreStep.KEEP
+    itemCount > savedIndex -> ScrollRestoreStep.SCROLL
+    else -> ScrollRestoreStep.WAIT
 }
 
 @Composable

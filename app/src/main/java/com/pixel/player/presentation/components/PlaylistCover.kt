@@ -63,7 +63,13 @@ fun PlaylistCover(
     size: Dp = 48.dp,
     fillParent: Boolean = false
 ) {
-    val shape = remember(playlist.coverShapeType, playlist.coverShapeDetail1, playlist.coverShapeDetail2, playlist.coverShapeDetail3, size) {
+    val shape = remember(
+        playlist.coverShapeType,
+        playlist.coverShapeDetail1,
+        playlist.coverShapeDetail2,
+        playlist.coverShapeDetail4,
+        size
+    ) {
         when (playlist.coverShapeType) {
             PlaylistShapeType.Circle.name -> CircleShape
             PlaylistShapeType.SmoothRect.name -> {

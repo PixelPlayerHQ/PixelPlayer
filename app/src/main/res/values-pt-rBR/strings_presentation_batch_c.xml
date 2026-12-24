@@ -10,9 +10,6 @@
     <string name="library_error_loading_albums">Erro ao carregar álbuns</string>
     <string name="library_error_loading_artists">Erro ao carregar artistas</string>
     <string name="library_retry">Tentar novamente</string>
-    <string name="library_no_songs_in_library_message">Nenhuma música encontrada na sua biblioteca.</string>
-    <string name="library_no_songs_rescan_hint">Tente verificar sua biblioteca novamente nas configurações se você tiver músicas no dispositivo.</string>
-    <string name="cd_no_songs_in_library">Nenhuma música encontrada</string>
     <string name="library_action_new">Nova</string>
     <string name="cd_create_new_playlist">Criar nova playlist</string>
     <string name="cd_locate_current_song">Localizar música atual</string>

@@ -35,8 +35,8 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.model.EmbeddedLyricsIssue
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.utils.EmbeddedLyricsIssueKind
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
  * One-time question shown when a song's embedded lyrics exist but cannot be read: look for them
@@ -51,9 +51,9 @@ fun EmbeddedLyricsIssueDialog(
     onKeepEmbedded: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val cardShape = AbsoluteSmoothCornerShape(30.dp, 60)
-    val actionShape = AbsoluteSmoothCornerShape(18.dp, 60)
-    val chipShape = AbsoluteSmoothCornerShape(12.dp, 60)
+    val cardShape = appCornerShape(30.dp)
+    val actionShape = appCornerShape(18.dp)
+    val chipShape = appCornerShape(12.dp)
     val isCorrupted = issue.kind == EmbeddedLyricsIssueKind.CORRUPTED
 
     BasicAlertDialog(onDismissRequest = onDismiss) {

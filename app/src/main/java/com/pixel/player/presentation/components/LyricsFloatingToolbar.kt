@@ -49,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.util.lerp
 
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /** The bar stays in place while [showSyncedLyrics] is null, between two songs, with only Back enabled. */
 @Composable

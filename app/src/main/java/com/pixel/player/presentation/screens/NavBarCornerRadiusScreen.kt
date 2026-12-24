@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.ui.theme.appCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -56,7 +57,6 @@ import com.pixel.player.R
 import com.pixel.player.data.preferences.DEFAULT_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MAX_NAV_BAR_CORNER_RADIUS
 import com.pixel.player.data.preferences.MIN_NAV_BAR_CORNER_RADIUS
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.resolveNavBarSurfaceHeight
@@ -294,26 +294,13 @@ fun NavBarCornerRadiusContent(
                         .padding(horizontal = if (isFullWidth) 0.dp else bottomPadding),
                     color = MaterialTheme.colorScheme.onBackground,
                     shape = if (isFullWidth) {
-                        AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = sliderValue.dp,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusTR = sliderValue.dp,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusBL = 0.dp,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusBR = 0.dp,
-                            smoothnessAsPercentBR = 60
-                        )
+                        appCornerShape(topStart = sliderValue.dp, topEnd = sliderValue.dp)
                     } else {
-                        AbsoluteSmoothCornerShape(
-                            cornerRadiusTL = 10.dp,
-                            smoothnessAsPercentBL = 60,
-                            cornerRadiusTR = 10.dp,
-                            smoothnessAsPercentBR = 60,
-                            cornerRadiusBR = sliderValue.dp,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusBL = sliderValue.dp,
-                            smoothnessAsPercentTR = 60
+                        appCornerShape(
+                            topStart = 10.dp,
+                            topEnd = 10.dp,
+                            bottomEnd = sliderValue.dp,
+                            bottomStart = sliderValue.dp
                         )
                     }
                 ) {

@@ -50,6 +50,7 @@ import com.pixel.player.data.navidrome.NavidromeFavoriteSyncChoice
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.graphics.Shape
 import com.pixel.player.data.navidrome.FavoriteLinkRemoval
 import com.pixel.player.data.navidrome.FavoriteLinkRemovalSide
 import com.pixel.player.data.navidrome.FavoriteLinkUnavailableReason
@@ -57,7 +58,7 @@ import com.pixel.player.data.navidrome.NavidromeFavoriteLinkPreview
 import com.pixel.player.data.navidrome.firstLinkRemoval
 import com.pixel.player.data.navidrome.firstLinkUnavailableReason
 import com.pixel.player.ui.theme.RoundedSans
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
+import com.pixel.player.ui.theme.appCornerShape
 
 /**
  * Asks once per Subsonic server how liked songs and server stars are combined, for new servers
@@ -127,8 +128,8 @@ private fun FavoriteLinkDialogContent(
     // Merge is always the starting point, also after signing in to the same server again: it never removes anything.
     var selected by rememberSaveable(accountKey) { mutableStateOf(NavidromeFavoriteSyncChoice.MERGE) }
     var confirming by rememberSaveable(accountKey) { mutableStateOf<NavidromeFavoriteSyncChoice?>(null) }
-    val cardShape = AbsoluteSmoothCornerShape(30.dp, 60)
-    val optionShape = AbsoluteSmoothCornerShape(18.dp, 60)
+    val cardShape = appCornerShape(30.dp)
+    val optionShape = appCornerShape(18.dp)
     val counted = (preview as? FavoriteLinkPreviewUi.Ready)?.preview
     // An option that stops being available (counts reloading) falls back to Merge.
     val effectiveSelected = selected.takeIf { firstLinkUnavailableReason(it, counted) == null }
@@ -334,7 +335,7 @@ private fun FavoriteLinkOption(
     counts: String?,
     unavailableReason: String?,
     selected: Boolean,
-    shape: AbsoluteSmoothCornerShape,
+    shape: Shape,
     onSelect: () -> Unit
 ) {
     val enabled = unavailableReason == null

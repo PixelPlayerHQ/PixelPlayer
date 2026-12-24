@@ -44,8 +44,8 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.stats.RecapPeriod
 import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.ui.theme.appCornerShape
 import kotlinx.collections.immutable.ImmutableList
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
  * Stats screen entry to the recaps in [entries] (most relevant first): the first one as the
@@ -66,7 +66,7 @@ fun RecapStatsCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(AbsoluteSmoothCornerShape(28.dp, 60))
+            .clip(appCornerShape(28.dp))
             .background(container)
     ) {
         Row(
@@ -168,7 +168,7 @@ fun RecapHomeCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(AbsoluteSmoothCornerShape(28.dp, 60))
+            .clip(appCornerShape(28.dp))
             .background(container)
             .clickable(onClick = onOpen)
     ) {

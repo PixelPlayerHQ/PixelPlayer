@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.components
 
 import com.pixel.player.ui.theme.withInterfaceFont
+import com.pixel.player.ui.theme.appCornerShape
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,7 +60,6 @@ import com.pixel.player.utils.shapes.RoundedStarShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import androidx.compose.ui.res.stringResource
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -101,16 +101,7 @@ private fun DailyMixCard(
     val visibleSongs = remember(songs) { songs.take(4).toImmutableList() }
     val cornerRadius = 30.dp
     Card(
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusBR = cornerRadius,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTR = cornerRadius,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusBL = cornerRadius,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusTL = cornerRadius,
-            smoothnessAsPercentBR = 60
-        ),
+        shape = appCornerShape(cornerRadius),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         elevation = CardDefaults.elevatedCardElevation(0.dp),
         modifier = Modifier.fillMaxWidth()
@@ -227,38 +218,13 @@ fun DailyMixHeader(thumbnails: ImmutableList<Song>) {
 }
 
 private val DailyMixStarShape = RoundedStarShape(sides = 6, rotation = 10f)
-private val DailyMixDefaultThirdShape = AbsoluteSmoothCornerShape(
-    cornerRadiusBL = 16.dp,
-    cornerRadiusTR = 16.dp,
-    smoothnessAsPercentBL = 60,
-    smoothnessAsPercentTR = 60,
-    cornerRadiusTL = 16.dp,
-    cornerRadiusBR = 16.dp,
-    smoothnessAsPercentTL = 60,
-    smoothnessAsPercentBR = 60
-)
 
 @Composable
 fun threeShapeSwitch(index: Int, thirdShapeCornerRadius: Dp = 16.dp): Shape {
     return when (index) {
         0 -> DailyMixStarShape
         1 -> CircleShape
-        2 -> if (thirdShapeCornerRadius == 16.dp) {
-            DailyMixDefaultThirdShape
-        } else {
-            remember(thirdShapeCornerRadius) {
-                AbsoluteSmoothCornerShape(
-                    cornerRadiusBL = thirdShapeCornerRadius,
-                    cornerRadiusTR = thirdShapeCornerRadius,
-                    smoothnessAsPercentBL = 60,
-                    smoothnessAsPercentTR = 60,
-                    cornerRadiusTL = thirdShapeCornerRadius,
-                    cornerRadiusBR = thirdShapeCornerRadius,
-                    smoothnessAsPercentTL = 60,
-                    smoothnessAsPercentBR = 60
-                )
-            }
-        }
+        2 -> appCornerShape(thirdShapeCornerRadius)
         else -> CircleShape
     }
 }
@@ -323,17 +289,7 @@ private fun ViewAllDailyMixButton(
         colors = ButtonDefaults.filledTonalButtonColors(
             containerColor = Color.Transparent
         ),
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTL = 10.dp,
-            cornerRadiusTR = 10.dp,
-            smoothnessAsPercentTL = 70,
-            smoothnessAsPercentTR = 70,
-            cornerRadiusBL = 60.dp,
-            cornerRadiusBR = 60.dp,
-            smoothnessAsPercentBL = 70,
-            smoothnessAsPercentBR = 70
-
-        )
+        shape = appCornerShape(topStart = 10.dp, topEnd = 10.dp, bottomEnd = 60.dp, bottomStart = 60.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),

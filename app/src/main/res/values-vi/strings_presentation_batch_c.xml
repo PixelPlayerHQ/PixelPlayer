@@ -12,9 +12,6 @@
     <string name="library_error_loading_artists">Lỗi tải nghệ sĩ</string>
     <string name="library_retry">Thử lại</string>
 
-    <string name="library_no_songs_in_library_message">Không tìm thấy bài hát nào trong thư viện của bạn.</string>
-    <string name="library_no_songs_rescan_hint">Hãy thử quét lại thư viện trong cài đặt nếu bạn có nhạc trên thiết bị.</string>
-    <string name="cd_no_songs_in_library">Không tìm thấy bài hát nào</string>
 
     <string name="library_action_new">Mới</string>
     <string name="cd_create_new_playlist">Tạo danh sách phát mới</string>

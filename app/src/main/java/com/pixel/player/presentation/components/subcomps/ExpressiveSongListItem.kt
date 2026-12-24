@@ -34,7 +34,7 @@ import com.pixel.player.presentation.components.SmartImageListTargetSize
 import com.pixel.player.utils.formatDuration
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
-import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.utils.albumLabel
 import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.titleLabel
@@ -60,7 +60,7 @@ fun ExpressiveSongListItem(
             SmartImage(
                 model = song.albumArtUriString,
                 contentDescription = stringResource(R.string.presentation_batch_g_list_cd_album_art_for, song.title),
-                shape = ShapeCache.smooth12,
+                shape = appCornerShape(12.dp),
                 targetSize = SmartImageListTargetSize,
                 modifier = Modifier.size(56.dp),
             )

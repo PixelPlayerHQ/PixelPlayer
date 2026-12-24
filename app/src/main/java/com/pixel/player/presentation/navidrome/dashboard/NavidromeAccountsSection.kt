@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Shape
 import com.pixel.player.R
 import com.pixel.player.data.navidrome.NavidromeAccountSummary
 import com.pixel.player.presentation.navidrome.auth.NavidromeLoginActivity
@@ -52,7 +53,6 @@ import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.formatTimeAgo
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 /**
  * The saved servers, one card each: name, server, sync status and an on/off switch, with rename
@@ -67,7 +67,7 @@ internal fun NavidromeAccountsSection(
     onSetEnabled: (String, Boolean) -> Unit,
     onRename: (NavidromeAccountSummary) -> Unit,
     onRemove: (NavidromeAccountSummary) -> Unit,
-    cardShape: AbsoluteSmoothCornerShape,
+    cardShape: Shape,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -124,7 +124,7 @@ private fun AccountCard(
     onSetEnabled: (Boolean) -> Unit,
     onRename: () -> Unit,
     onRemove: () -> Unit,
-    shape: AbsoluteSmoothCornerShape
+    shape: Shape
 ) {
     val colors = MaterialTheme.colorScheme
     Card(

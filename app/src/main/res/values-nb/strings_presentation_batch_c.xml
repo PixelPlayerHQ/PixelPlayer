@@ -3,7 +3,6 @@
     <string name="cd_confirm_add_songs">Legg til valgte sanger</string>
     <string name="cd_create_new_playlist">Opprett ny spilleliste</string>
     <string name="cd_locate_current_song">Finn gjeldende sang</string>
-    <string name="cd_no_songs_in_library">Ingen sanger funnet</string>
     <string name="cd_sort_options">Sorteringsalternativer</string>
     <string name="lib_empty_albums_all_subtitle">Album vises her så snart biblioteket ditt har gruppert spor.</string>
     <string name="lib_empty_albums_all_title">Ingen album tilgjengelig</string>
@@ -37,8 +36,6 @@
     <string name="library_error_loading_albums">Feil ved lasting av album</string>
     <string name="library_error_loading_artists">Feil ved lasting av artister</string>
     <string name="library_error_loading_songs">Feil ved lasting av sanger</string>
-    <string name="library_no_songs_in_library_message">Ingen sanger funnet i biblioteket ditt.</string>
-    <string name="library_no_songs_rescan_hint">Prøv å skanne biblioteket på nytt i innstillingene hvis du har musikk på enheten.</string>
     <string name="library_retry">Prøv igjen</string>
     <string name="library_storage_filter_all_songs">Alle sanger</string>
     <string name="library_storage_filter_offline">Lokal</string>

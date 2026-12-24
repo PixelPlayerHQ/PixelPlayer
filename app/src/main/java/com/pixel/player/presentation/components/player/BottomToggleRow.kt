@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.components.player
 
+import com.pixel.player.ui.theme.appCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
@@ -14,7 +15,6 @@ import androidx.media3.common.Player
 import com.pixel.player.R
 import com.pixel.player.presentation.components.LocalMaterialTheme
 import com.pixel.player.presentation.components.ToggleSegmentButton
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @Composable
 fun BottomToggleRow(
@@ -41,16 +41,7 @@ fun BottomToggleRow(
     Box(
         modifier = modifier.background(
             color = containerColor,
-            shape = AbsoluteSmoothCornerShape(
-                cornerRadiusBL = rowCorners,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusBR = rowCorners,
-                smoothnessAsPercentBL = 60,
-                cornerRadiusTL = rowCorners,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusTR = rowCorners,
-                smoothnessAsPercentTL = 60
-            )
+            shape = appCornerShape(rowCorners)
         )
     ) {
         Row(
@@ -58,16 +49,7 @@ fun BottomToggleRow(
                 .fillMaxWidth()
                 .padding(8.dp)
                 .clip(
-                    AbsoluteSmoothCornerShape(
-                        cornerRadiusBL = rowCorners,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusBR = rowCorners,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusTL = rowCorners,
-                        smoothnessAsPercentBR = 60,
-                        cornerRadiusTR = rowCorners,
-                        smoothnessAsPercentTL = 60
-                    )
+                    appCornerShape(rowCorners)
                 )
                 .background(Color.Transparent),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

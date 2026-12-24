@@ -43,9 +43,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.pixel.player.presentation.components.rememberLastShown
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.appCornerShape
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 private val buttonHeight = 44.dp
 private val segmentedOuterCornerRadius = 26.dp
@@ -186,16 +186,6 @@ fun SelectionCountPill(
     selectedCount: Int,
     modifier: Modifier = Modifier
 ) {
-    val pillShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTL = 20.dp,
-        cornerRadiusBL = 20.dp,
-        cornerRadiusTR = 20.dp,
-        cornerRadiusBR = 20.dp,
-        smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBL = 60,
-        smoothnessAsPercentTR = 60,
-        smoothnessAsPercentBR = 60
-    )
     
     val shownCount = rememberLastShown(selectedCount.takeIf { it > 0 }) ?: selectedCount
     AnimatedVisibility(

@@ -10,9 +10,6 @@
     <string name="library_error_loading_albums">Chyba při načítání alb</string>
     <string name="library_error_loading_artists">Chyba při načítání interpretů</string>
     <string name="library_retry">Zkusit znovu</string>
-    <string name="library_no_songs_in_library_message">V knihovně se nenašly žádné skladby.</string>
-    <string name="library_no_songs_rescan_hint">Pokud máte v zařízení hudbu, zkuste knihovnu znovu prohledat v nastavení.</string>
-    <string name="cd_no_songs_in_library">Žádné skladby nenalezeny</string>
     <string name="library_action_new">Nový</string>
     <string name="cd_create_new_playlist">Vytvořit nový playlist</string>
     <string name="cd_locate_current_song">Najít aktuální skladbu</string>

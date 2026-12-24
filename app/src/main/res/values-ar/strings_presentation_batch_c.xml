@@ -3,7 +3,6 @@
     <string name="cd_confirm_add_songs">إضافة الأغاني المحددة</string>
     <string name="cd_create_new_playlist">إنشاء قائمة تشغيل جديدة</string>
     <string name="cd_locate_current_song">تحديد موقع الأغنية الحالية</string>
-    <string name="cd_no_songs_in_library">لم يتم العثور على أغانٍ</string>
     <string name="cd_sort_options">خيارات الفرز</string>
     <string name="lib_empty_albums_all_subtitle">ستظهر الألبومات هنا بمجرد أن تحتوي مكتبتك على مسارات مجمعة.</string>
     <string name="lib_empty_albums_all_title">لا توجد ألبومات متاحة</string>
@@ -37,8 +36,6 @@
     <string name="library_error_loading_albums">خطأ أثناء تحميل الألبومات</string>
     <string name="library_error_loading_artists">خطأ أثناء تحميل الفنانين</string>
     <string name="library_error_loading_songs">خطأ أثناء تحميل الأغاني</string>
-    <string name="library_no_songs_in_library_message">لم يتم العثور على أغانٍ في مكتبتك.</string>
-    <string name="library_no_songs_rescan_hint">جرّب إعادة فحص مكتبتك من الإعدادات إذا كانت لديك ملفات موسيقى على جهازك.</string>
     <string name="library_retry">إعادة المحاولة</string>
     <string name="library_storage_filter_all_songs">جميع الأغاني</string>
     <string name="library_storage_filter_offline">محلي</string>

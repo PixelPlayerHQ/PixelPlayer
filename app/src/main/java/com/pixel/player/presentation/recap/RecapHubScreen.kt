@@ -85,9 +85,9 @@ import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.RecapHubEvent
 import com.pixel.player.presentation.viewmodel.RecapHubViewModel
 import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.ui.theme.appCornerShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 private val RecapHubGutter = 16.dp
 
@@ -278,7 +278,7 @@ private fun FeaturedRecapCard(
         modifier = Modifier
             .padding(horizontal = RecapHubGutter)
             .fillMaxWidth()
-            .clip(AbsoluteSmoothCornerShape(28.dp, 60))
+            .clip(appCornerShape(28.dp))
             .background(container)
             .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp)

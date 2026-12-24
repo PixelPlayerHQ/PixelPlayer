@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.pixel.player.data.preferences.CollageMotion
 import com.pixel.player.data.preferences.CollageSpacing
+import com.pixel.player.presentation.utils.LocalCoveredByPlayer
 import com.pixel.player.presentation.utils.advanceOnDecorativeFrames
 import kotlin.math.PI
 import kotlin.math.roundToInt

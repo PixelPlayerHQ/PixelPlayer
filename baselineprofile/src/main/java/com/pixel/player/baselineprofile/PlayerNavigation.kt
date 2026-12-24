@@ -19,7 +19,7 @@ internal const val SHORT_WAIT_MS = 1_500L
 private const val BENCHMARK_REBUILD_WAIT_MS = 20_000L
 private const val ANIMATION_WAIT_MS = 360L
 private const val SHEET_STATE_WAIT_MS = 3_000L
-private const val SCREEN_WAIT_MS = 10_000L
+internal const val SCREEN_WAIT_MS = 10_000L
 private const val PLAYBACK_WAIT_MS = 5_000L
 private const val SONG_RESTART_WAIT_MS = 1_000L
 
@@ -284,34 +284,39 @@ private fun MacrobenchmarkScope.waitForLibraryContent() {
 internal fun MacrobenchmarkScope.openLibrarySongs() {
     openLibraryTab()
     waitForLibraryContent()
+    openLibraryPage(appStringPattern("library_tab_songs", exactPattern("Songs|Canciones")), towardFirstTab = true)
+}
 
-    val songsTitle = appStringPattern("library_tab_songs", exactPattern("Songs|Canciones"))
+/** Opens the library tab called [title] from another one and waits for its rows. */
+internal fun MacrobenchmarkScope.openLibraryPage(title: Pattern, towardFirstTab: Boolean) {
     var attempts = 0
-    while (!isSongsTabShown(songsTitle)) {
+    while (!isLibraryPageShown(title)) {
         if (attempts++ == LIBRARY_TAB_COUNT) {
-            throw IllegalStateException("Could not open the Songs tab. Visible UI: ${visibleUiSnapshot()}")
+            throw IllegalStateException("Could not open the library tab $title. Visible UI: ${visibleUiSnapshot()}")
         }
-        val songsTab = findByTextOrDescription(songsTitle, TINY_WAIT_MS)
-        if (songsTab != null) {
-            click(songsTab)
+        val tab = findByTextOrDescription(title, TINY_WAIT_MS)
+        if (tab != null) {
+            click(tab)
         } else {
             // The tab is scrolled out of the tab row, or the title pill replaces the row.
             val y = device.displayHeight / 2
-            swipe((device.displayWidth * 0.15f).toInt(), y, (device.displayWidth * 0.85f).toInt(), y, steps = 20)
+            val left = (device.displayWidth * 0.15f).toInt()
+            val right = (device.displayWidth * 0.85f).toInt()
+            if (towardFirstTab) swipe(left, y, right, y, steps = 20) else swipe(right, y, left, y, steps = 20)
         }
         Thread.sleep(DEFAULT_WAIT_MS)
     }
     if (!waitUntil(SCREEN_WAIT_MS) { visibleRowTexts().isNotEmpty() }) {
-        throw IllegalStateException("The Songs tab shows no songs. Visible UI: ${visibleUiSnapshot()}")
+        throw IllegalStateException("The library tab $title is empty. Visible UI: ${visibleUiSnapshot()}")
     }
 }
 
-/** With the tab row, Songs must be the selected tab; the title pill only ever shows the current one. */
-private fun MacrobenchmarkScope.isSongsTabShown(songsTitle: Pattern): Boolean {
+/** With the tab row, the tab must be the selected one; the title pill only ever shows the current one. */
+private fun MacrobenchmarkScope.isLibraryPageShown(tabTitle: Pattern): Boolean {
     val selectedTabs = device.findObjects(By.selected(true))
         .filter { belongsToTargetPackage(it) }
         .map { it.visibleBounds }
-    return device.findObjects(By.text(songsTitle))
+    return device.findObjects(By.text(tabTitle))
         .filter { belongsToTargetPackage(it) }
         .map { it.visibleBounds }
         .any { title ->
@@ -375,7 +380,7 @@ internal fun MacrobenchmarkScope.waitForAnySheetState(context: String) {
     }
 }
 
-private inline fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
+internal inline fun waitUntil(timeoutMs: Long, condition: () -> Boolean): Boolean {
     val deadline = System.currentTimeMillis() + timeoutMs
     while (System.currentTimeMillis() < deadline) {
         if (condition()) return true
@@ -397,7 +402,7 @@ internal fun MacrobenchmarkScope.findByTextOrDescription(pattern: Pattern, timeo
     return null
 }
 
-private fun MacrobenchmarkScope.hasTextOrDescription(pattern: Pattern): Boolean {
+internal fun MacrobenchmarkScope.hasTextOrDescription(pattern: Pattern): Boolean {
     return device.findObjects(By.desc(pattern)).any { belongsToTargetPackage(it) } ||
         device.findObjects(By.text(pattern)).any { belongsToTargetPackage(it) }
 }
@@ -461,7 +466,7 @@ internal fun MacrobenchmarkScope.swipe(startX: Int, startY: Int, endX: Int, endY
     Thread.sleep(ANIMATION_WAIT_MS)
 }
 
-private fun MacrobenchmarkScope.pressBack() {
+internal fun MacrobenchmarkScope.pressBack() {
     assertAppForeground("Before benchmark back")
     device.pressKeyCode(KeyEvent.KEYCODE_BACK)
     Thread.sleep(ANIMATION_WAIT_MS)

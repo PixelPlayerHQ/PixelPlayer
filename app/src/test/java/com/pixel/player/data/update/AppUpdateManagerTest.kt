@@ -9,8 +9,9 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -26,6 +27,7 @@ class AppUpdateManagerTest {
     lateinit var cacheDir: File
 
     private val releaseSource = mockk<AppReleaseSource>()
+    private val channel = MutableStateFlow<UpdateChannel?>(UpdateChannel.STABLE)
 
     @Test
     fun `an update found in the background replaces an earlier up to date answer`() = runTest {
@@ -35,28 +37,29 @@ class AppUpdateManagerTest {
         runCurrent()
         assertThat(manager.status.value).isInstanceOf(UpdateStatus.UpToDate::class.java)
 
-        manager.checkInBackground()
+        val announced = manager.checkInBackground()
 
+        assertThat(announced).isEqualTo(NEWER)
         assertThat(manager.status.value).isEqualTo(UpdateStatus.Available(NEWER, requiresReinstall = false))
     }
 
     @Test
-    fun `a background check does not overwrite an answer that came in while it ran`() = runTest {
+    fun `an update of the channel the user just left is neither offered nor announced`() = runTest {
         val slowAnswer = CompletableDeferred<AppRelease?>()
-        var lookups = 0
-        coEvery { releaseSource.latest(any()) } coAnswers {
-            if (lookups++ == 0) slowAnswer.await() else INSTALLED
-        }
+        coEvery { releaseSource.latest(UpdateChannel.STABLE) } coAnswers { slowAnswer.await() }
+        coEvery { releaseSource.latest(UpdateChannel.ALPHA) } returns null
         val manager = manager()
-        val backgroundCheck = launch { manager.checkInBackground() }
+        val backgroundCheck = async { manager.checkInBackground() }
         runCurrent()
-        manager.checkNow()
+        manager.setChannel(UpdateChannel.ALPHA)
         runCurrent()
+        // Back to the status the background check started from.
+        manager.dismiss()
 
         slowAnswer.complete(NEWER)
-        backgroundCheck.join()
 
-        assertThat(manager.status.value).isInstanceOf(UpdateStatus.UpToDate::class.java)
+        assertThat(backgroundCheck.await()).isNull()
+        assertThat(manager.status.value).isEqualTo(UpdateStatus.Idle)
     }
 
     private fun TestScope.manager(): AppUpdateManager {
@@ -66,9 +69,10 @@ class AppUpdateManagerTest {
         // An unmocked PackageInfo reports version code 0.
         every { context.packageManager.getPackageInfo(any<String>(), any<Int>()) } returns PackageInfo()
         val preferences = mockk<UserPreferencesRepository>()
-        every { preferences.updateChannelFlow } returns flowOf(UpdateChannel.STABLE)
+        every { preferences.updateChannelFlow } returns channel
+        coEvery { preferences.setUpdateChannel(any()) } answers { channel.value = firstArg() }
         every { preferences.updateAutoCheckFlow } returns flowOf(true)
-        return AppUpdateManager(context, releaseSource, preferences, OkHttpClient(), backgroundScope)
+        return AppUpdateManager(context, releaseSource, preferences, { OkHttpClient() }, backgroundScope)
     }
 
     private companion object {

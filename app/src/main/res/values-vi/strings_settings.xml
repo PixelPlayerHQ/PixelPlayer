@@ -269,8 +269,8 @@
     <string name="dialog_palette_regenerate_failed">Không thể tạo lại bảng màu cho %1$s</string>
     <string name="dialog_regenerating_palettes_title">Đang tạo lại bảng màu…</string>
     <string name="dialog_regenerate_palettes_title">Tạo lại tất cả bảng màu ảnh bìa album?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Đang xây dựng lại bảng màu đã lưu vào bộ nhớ đệm cho %1$d ảnh bìa album duy nhất. Quá trình này có thể mất một lúc với thư viện lớn.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Thao tác này sẽ xóa dữ liệu chủ đề đã lưu trong bộ nhớ đệm và tạo lại bảng màu cho %1$d ảnh bìa album duy nhất.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Đang xây dựng lại bảng màu đã lưu vào bộ nhớ đệm cho %1$d ảnh bìa album. Quá trình này có thể mất một lúc với thư viện lớn.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Thao tác này sẽ xóa dữ liệu chủ đề đã lưu trong bộ nhớ đệm và tạo lại bảng màu cho %1$d ảnh bìa album.</string>
     <string name="dialog_palette_progress_format">%1$d trên %2$d ảnh</string>
     <string name="working_ellipsis">Đang xử lý…</string>
     <string name="dialog_regenerate">Tạo lại</string>

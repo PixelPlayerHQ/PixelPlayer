@@ -96,8 +96,9 @@ internal suspend fun advanceOnDecorativeFrames(onAdvance: (elapsedNanos: Long) -
 }
 
 /**
- * Whether the expanded player hides this part of the screen. The screens below it stay composed,
- * so their decorative motion has to stop by itself. Only provided to them, not to the player.
+ * Whether the expanded player, or the launch splash, hides this part of the screen. The screens
+ * below it stay composed, so their decorative motion has to stop by itself. Only provided to them,
+ * not to the player.
  */
 internal val LocalCoveredByPlayer = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
 

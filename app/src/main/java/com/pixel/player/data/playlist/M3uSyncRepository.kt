@@ -233,7 +233,6 @@ class M3uSyncRepository @Inject constructor(
         val parsedFiles = documents.mapNotNull { document ->
             runCatching {
                 val content = readBoundedText(document.uri)
-                ParsedM3uDocument(document, content, M3uManager.parseContent(content, songs))
             }.onFailure { error ->
                 Timber.w(error, "Skipping unreadable M3U document %s", document.name)
             }.getOrNull()

@@ -2,7 +2,6 @@ package com.pixel.player
 
 import com.pixel.player.presentation.navigation.navigateSafely
 
-import android.Manifest
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -13,6 +12,7 @@ import com.pixel.player.utils.traceSection
 import android.app.SearchManager
 import android.provider.MediaStore
 import android.provider.Settings
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -25,7 +25,7 @@ import androidx.annotation.CallSuper
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -39,7 +39,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -49,11 +48,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -61,6 +58,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.Scaffold
@@ -70,10 +68,12 @@ import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.lifecycle.withStarted
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -88,6 +88,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -102,6 +103,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import com.pixel.player.presentation.viewmodel.PlayerSheetState
 import com.pixel.player.presentation.components.halfResolutionBlur
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import kotlin.math.roundToInt
 
@@ -122,9 +124,6 @@ import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.NavBarStyle
 import com.pixel.player.data.preferences.sanitizeNavBarCornerRadius
 import com.pixel.player.data.preferences.SidebarShortcutKeys
-import com.pixel.player.data.preferences.ThemePreferencesRepository
-import com.pixel.player.data.preferences.ThemePreset
-import com.pixel.player.data.preferences.InterfaceAppearance
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.service.MusicService
 import com.pixel.player.data.service.auto.AutoMediaBrowseTree
@@ -134,34 +133,48 @@ import com.pixel.player.data.worker.SyncProgress
 import com.pixel.player.presentation.components.AllFilesAccessDialog
 import com.pixel.player.presentation.components.AppSidebarDrawer
 import com.pixel.player.presentation.components.CrashReportDialog
+import com.pixel.player.presentation.components.DeferredPaddingValues
+import com.pixel.player.presentation.components.BulkTagEditStatus
 import com.pixel.player.presentation.components.DismissUndoBar
 import com.pixel.player.presentation.components.DrawerDestination
 import com.pixel.player.presentation.components.EmbeddedLyricsIssueDialog
+import com.pixel.player.presentation.components.InterruptedSongEditor
 import com.pixel.player.presentation.navidrome.favorites.NavidromeFavoriteLinkPromptHost
 import com.pixel.player.presentation.components.MiniPlayerBottomSpacer
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.components.NavigationRailWidth
 import com.pixel.player.presentation.components.PlayerInternalNavigationBar
 import com.pixel.player.presentation.components.PlayerNavigationRail
 import com.pixel.player.presentation.components.SmartMixHost
 import com.pixel.player.presentation.components.UnifiedPlayerSheetV2
 import com.pixel.player.presentation.components.calculatePlayerSheetCollapsedTargetY
+import com.pixel.player.presentation.components.focusReachableWhile
 import com.pixel.player.presentation.components.resolveNavBarOccupiedHeight
 import com.pixel.player.presentation.components.resolveNavBarSurfaceHeight
 import com.pixel.player.presentation.components.sanitizeNavigationBarBottomInset
+import com.pixel.player.presentation.components.scoped.CardShadowShape
+import com.pixel.player.presentation.components.scoped.PlayerCardClipShape
+import com.pixel.player.presentation.components.scoped.PlayerCardCorners
+import com.pixel.player.presentation.components.scoped.collapsedCardSidePadding
 import com.pixel.player.presentation.navigation.AppNavigation
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.components.WhatsNewDialog
 import com.pixel.player.presentation.screens.SetupScreen
+import com.pixel.player.presentation.screens.shouldShowSetup
+import com.pixel.player.presentation.viewmodel.AppTheme
 import com.pixel.player.presentation.viewmodel.MainViewModel
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.splash.PixelPlayerSplash
+import com.pixel.player.presentation.splash.PixelPlayerSplashState
 import com.pixel.player.ui.theme.PixelPlayerTheme
-import com.pixel.player.ui.theme.resolveAppWideNowPlayingColorSchemePair
+import com.pixel.player.ui.theme.applySystemBarIcons
 import com.pixel.player.ui.theme.LocalShowScrollbar
-import com.pixel.player.utils.AppLocaleManager
+import com.pixel.player.ui.theme.LocalUseSmoothCorners
 import com.pixel.player.utils.CrashHandler
+import com.pixel.player.utils.InterfaceScale
 import com.pixel.player.utils.LogUtils
 import com.pixel.player.utils.PhoneOrientationPolicy
+import com.pixel.player.utils.audioReadPermission
 import com.pixel.player.utils.shouldKeepScreenAwake
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.ImmutableList
@@ -177,12 +190,13 @@ import javax.inject.Inject
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import com.pixel.player.presentation.utils.AppHapticsConfig
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
+import com.pixel.player.presentation.utils.LocalCoveredByPlayer
 import com.pixel.player.presentation.utils.NoOpHapticFeedback
 import com.pixel.player.utils.CrashLogData
 import javax.annotation.concurrent.Immutable
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 
@@ -212,36 +226,41 @@ private const val SYSTEM_SPLASH_HANDOFF_MS = 150L
 /** Blur radius, in pixels, behind the fully expanded player when player expansion blur is on. */
 private const val PlayerExpansionBlurMaxPx = 120f
 
+/** The mini player stays this narrow, centred, next to a navigation rail. */
+private val MiniPlayerMaxWidth = 460.dp
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    private companion object {
+        /** Also true when only playback kept the process alive after the app was closed. */
+        var wasOpenedInThisProcess = false
+    }
+
     private val playerViewModel: PlayerViewModel by viewModels()
     private val mainViewModel: MainViewModel by viewModels()
-    private var isUIVisiblyReady = false
+    /** The system splash waits for these two, so that the first frame shows the app. */
+    private var isThemeKnown = false
+    private var isFirstScreenComposed = false
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
-    @Inject
-    lateinit var themePreferencesRepository: ThemePreferencesRepository
     @Inject
     lateinit var syncManager: dagger.Lazy<SyncManager>
     @Inject
     lateinit var autoMediaBrowseTree: dagger.Lazy<AutoMediaBrowseTree>
     @Inject
     lateinit var appIconSwitcher: dagger.Lazy<AppIconSwitcher>
-    private val _pendingPlaylistNavigation = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
-    private val _pendingShuffleAll = kotlinx.coroutines.flow.MutableStateFlow(false)
-    private val _pendingUpdatesNavigation = kotlinx.coroutines.flow.MutableStateFlow(false)
+    private val pendingRoute = PendingRoute()
 
-    /** Flips when the system splash view is removed; PixelPlayerSplash starts animating then. */
-    private val systemSplashGone = mutableStateOf(false)
+    private val splashState = PixelPlayerSplashState()
 
     private val requestAllFilesAccessLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { _ ->
     }
 
     @CallSuper
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(AppLocaleManager.wrapContext(newBase))
+        super.attachBaseContext(InterfaceScale.wrapActivityContext(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -287,31 +306,48 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        splashScreen.setKeepOnScreenCondition { false }
+        lifecycleScope.launch {
+            mainViewModel.appTheme.filterNotNull()
+                .map { it.interfaceAppearance.scalePercent }
+                .distinctUntilChanged()
+                .collect { if (InterfaceScale.store(this@MainActivity, it)) recreate() }
+        }
 
-        val isBenchmarkMode = intent.getBooleanExtra("is_benchmark", false)
+        val isBenchmarkMode = intent.isBenchmarkLaunch()
 
-        // The animated splash plays on fresh launches only (not on recreation), and never
-        // when the user has turned animations off or a benchmark is timing startup.
+        // The animated splash plays when the app is opened in a new process, and never when a widget
+        // or an opened file has already started the player, or when the user is on the way to
+        // something, has turned animations off or a benchmark is timing startup.
         val playAnimatedSplash = savedInstanceState == null &&
+            !wasOpenedInThisProcess &&
+            !playerViewModel.isPlayerBuilt &&
+            intent.isPlainLaunch() &&
             !isBenchmarkMode &&
             Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        wasOpenedInThisProcess = true
+        // The animated splash covers the app while it loads. Without it the system splash has to.
+        splashScreen.setKeepOnScreenCondition { !playAnimatedSplash && !(isThemeKnown && isFirstScreenComposed) }
         if (playAnimatedSplash) {
             // PixelPlayerSplash's first frame is the system splash's last one, so the system view
             // only needs a short fade to cover device-specific icon rendering differences.
             splashScreen.setOnExitAnimationListener { provider ->
+                undoSplashSystemBars()
+                // The app already shows this background underneath. With only the icon left, the
+                // fade needs no layer the size of the screen.
+                provider.view.background = null
+                provider.view.forceHasOverlappingRendering(false)
                 provider.view.animate()
                     .alpha(0f)
                     .setDuration(SYSTEM_SPLASH_HANDOFF_MS)
                     .withEndAction {
                         provider.remove()
-                        systemSplashGone.value = true
+                        undoSplashSystemBars()
+                        splashState.systemSplashGone = true
                     }
                     .start()
             }
         }
-        val shouldBenchmarkRebuildDatabase =
-            isBenchmarkMode && intent.getBooleanExtra("benchmark_rebuild_database", false)
+        val shouldBenchmarkRebuildDatabase = intent.requestsBenchmarkRebuild()
         Timber.tag("PixelPlayerBenchmark").i(
             "onCreate benchmark=$isBenchmarkMode rebuildDatabase=$shouldBenchmarkRebuildDatabase"
         )
@@ -327,72 +363,35 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val systemDarkTheme = isSystemInDarkTheme()
-            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.FOLLOW_SYSTEM)
-            val themePreset by themePreferencesRepository.themePresetFlow.collectAsStateWithLifecycle(initialValue = ThemePreset.DEFAULT)
-            val interfaceAppearance by themePreferencesRepository.interfaceAppearanceFlow.collectAsStateWithLifecycle(initialValue = InterfaceAppearance())
-            val useDarkTheme = when (appThemeMode) {
+            val loadedTheme by mainViewModel.appTheme.collectAsStateWithLifecycle()
+            val appTheme = loadedTheme ?: AppTheme()
+            val useDarkTheme = when (appTheme.mode) {
                 AppThemeMode.DARK -> true
                 AppThemeMode.LIGHT -> false
                 else -> systemDarkTheme
             }
-            val globalNowPlayingThemeEnabled by themePreferencesRepository
-                .globalNowPlayingThemeEnabledFlow
-                .collectAsStateWithLifecycle(initialValue = false)
-            val appWideNowPlayingScheme by remember(playerViewModel, globalNowPlayingThemeEnabled) {
-                if (!globalNowPlayingThemeEnabled) {
-                    flowOf<com.pixel.player.presentation.viewmodel.ColorSchemePair?>(null)
-                } else {
-                    var lastValidSongId: String? = null
-                    var lastValidScheme: com.pixel.player.presentation.viewmodel.ColorSchemePair? = null
-                    combine(
-                        playerViewModel.activePlayerColorSchemePair,
-                        playerViewModel.currentThemedAlbumArtUri,
-                        playerViewModel.stablePlayerState
-                            .map { Triple(it.currentSong?.id, it.currentSong?.albumArtUriString, it.isPlaying) }
-                            .distinctUntilChanged()
-                    ) { activeScheme, themedUri, (songId, artworkUri, isPlaying) ->
-                        val currentSongScheme = activeScheme.takeIf {
-                            !artworkUri.isNullOrBlank() && artworkUri == themedUri
-                        }
-                        when {
-                            songId == null -> {
-                                lastValidSongId = null
-                                lastValidScheme = null
-                            }
-                            currentSongScheme != null -> {
-                                lastValidSongId = songId
-                                lastValidScheme = currentSongScheme
-                            }
-                        }
-                        resolveAppWideNowPlayingColorSchemePair(
-                            enabled = true,
-                            currentSongId = songId,
-                            isPlaying = isPlaying,
-                            currentSongScheme = currentSongScheme,
-                            lastValidSongId = lastValidSongId,
-                            lastValidScheme = lastValidScheme
-                        )
-                    }.distinctUntilChanged()
-                }
-            }.collectAsStateWithLifecycle(initialValue = null)
+            val globalNowPlayingThemeEnabled = appTheme.nowPlayingThemeEnabled
+            val appWideNowPlayingScheme = if (globalNowPlayingThemeEnabled) {
+                playerViewModel.currentAlbumArtColorSchemePair.collectAsStateWithLifecycle().value
+            } else {
+                null
+            }
             val isSetupComplete by mainViewModel.isSetupComplete.collectAsStateWithLifecycle()
             
             var showCrashReportDialog by remember { mutableStateOf(false) }
             var crashLogData by remember { mutableStateOf<CrashLogData?>(null) }
             
-            val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                listOf(Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-            }
-            val permissionState = rememberAppMultiplePermissionsState(permissions = permissions)
-            val permissionsValid = permissionState.allPermissionsGranted
-            val showSetupScreen = remember(isSetupComplete, permissionsValid, isBenchmarkMode) {
-                when {
-                    isBenchmarkMode -> false
-                    isSetupComplete == null -> null
-                    else -> !isSetupComplete!! || !permissionsValid
-                }
+            val permissionState = rememberAppMultiplePermissionsState(
+                permissions = remember { listOf(audioReadPermission) }
+            )
+            val showSetupScreen = shouldShowSetup(
+                isSetupComplete = isSetupComplete,
+                hasAudioPermission = permissionState.allPermissionsGranted,
+                isBenchmark = isBenchmarkMode
+            )
+            SideEffect {
+                isThemeKnown = loadedTheme != null
+                if (showSetupScreen == true) isFirstScreenComposed = true
             }
 
             LaunchedEffect(showSetupScreen) {
@@ -417,27 +416,26 @@ class MainActivity : ComponentActivity() {
             PixelPlayerTheme(
                 darkTheme = useDarkTheme,
                 colorSchemePairOverride = appWideNowPlayingScheme,
-                themePreset = themePreset,
-                interfaceAppearance = interfaceAppearance
+                themePreset = appTheme.preset,
+                useSystemFont = appTheme.interfaceAppearance.useSystemFont
             ) {
-                var contentVisible by remember { mutableStateOf(false) }
-                val contentAlphaState = animateFloatAsState(
-                    targetValue = if (contentVisible) 1f else 0f,
-                    animationSpec = tween(600, easing = LinearOutSlowInEasing),
-                    label = "AppContentAlpha"
-                )
-
-                LaunchedEffect(Unit) {
-                    delay(100)
-                    contentVisible = true
-                }
-
                 var showAnimatedSplash by remember { mutableStateOf(playAnimatedSplash) }
+                var openedFromSetup by remember { mutableStateOf(false) }
 
-                Box(modifier = Modifier.fillMaxSize()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // The window behind follows the system theme, which can differ from the app's.
+                        .background(
+                            if (loadedTheme == null) Color.Transparent else MaterialTheme.colorScheme.background
+                        )
+                ) {
                     Surface(
-                        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = contentAlphaState.value },
-                        color = MaterialTheme.colorScheme.background
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .drawWithContent { if (!splashState.hidesApp) drawContent() },
+                        color = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onBackground
                     ) {
                         if (showSetupScreen == null) {
                             SetupGateLoadingScreen()
@@ -449,16 +447,17 @@ class MainActivity : ComponentActivity() {
                                         fadeIn(animationSpec = tween(400)) togetherWith fadeOut(animationSpec = tween(400))
                                     } else {
                                         scaleIn(initialScale = 0.95f, animationSpec = tween(450)) + fadeIn(animationSpec = tween(450)) togetherWith
-                                                slideOutHorizontally(targetOffsetX = { -it }, animationSpec = tween(450)) + fadeOut(animationSpec = tween(450))
+                                                slideOutOfContainer(SlideDirection.Start, animationSpec = tween(450)) + fadeOut(animationSpec = tween(450))
                                     }
                                 },
                                 label = "SetupTransition"
                             ) { shouldShowSetup ->
                                 if (shouldShowSetup) {
+                                    LaunchedEffect(Unit) { openedFromSetup = true }
                                     SetupScreen(onSetupComplete = {
                                     })
                                 } else {
-                                    MainAppContent(playerViewModel, mainViewModel)
+                                    MainAppContent(playerViewModel, mainViewModel, openedFromSetup)
                                 }
                             }
                         }
@@ -499,14 +498,63 @@ class MainActivity : ComponentActivity() {
 
                     if (showAnimatedSplash) {
                         PixelPlayerSplash(
-                            systemSplashGone = systemSplashGone.value,
+                            state = splashState,
+                            isAppReady = loadedTheme != null && showSetupScreen != null,
                             onFinished = { showAnimatedSplash = false }
                         )
                     }
                 }
             }
         }
-        handleIntent(intent)
+        doOnFirstDraw {
+            (application as? PixelPlayerApplication)?.onFirstFrame()
+            playerViewModel.connectToSession()
+        }
+        pendingRoute.restoreFrom(savedInstanceState)
+        if (intent.isNewRequest(savedInstanceState)) handleIntent(intent)
+    }
+
+    /**
+     * On Android 12 and 12L core-splashscreen gives the window the bar colors and icons of the XML
+     * theme, both when the system splash exits and when its view is removed.
+     */
+    @Suppress("DEPRECATION")
+    private fun undoSplashSystemBars() {
+        window.statusBarColor = android.graphics.Color.TRANSPARENT
+        window.navigationBarColor = android.graphics.Color.TRANSPARENT
+        window.applySystemBarIcons()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        pendingRoute.saveTo(outState)
+    }
+
+    /**
+     * Runs [action] once the window has been drawn. A pre-draw does not tell that: the system
+     * splash cancels the draw after it for as long as it stays.
+     */
+    private fun doOnFirstDraw(action: () -> Unit) {
+        val decorView = window.decorView
+        decorView.viewTreeObserver.addOnDrawListener(object : ViewTreeObserver.OnDrawListener {
+            private var isDrawn = false
+
+            override fun onDraw() {
+                if (isDrawn) return
+                isDrawn = true
+                // A listener cannot be removed during the draw it is called for.
+                decorView.post {
+                    decorView.viewTreeObserver.removeOnDrawListener(this)
+                    action()
+                }
+            }
+        })
+    }
+
+    /** Any touch or key means the user has moved on from the tap that asked for the player. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        playerViewModel.cancelFullPlayerRequest()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -525,14 +573,19 @@ class MainActivity : ComponentActivity() {
             }
             
             intent.action == MainActivityIntentContract.ACTION_OPEN_PLAYLIST -> {
-                intent.getStringExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID)?.let { playlistId ->
-                    _pendingPlaylistNavigation.value = playlistId
-                }
+                intent.getStringExtra(MainActivityIntentContract.EXTRA_PLAYLIST_ID)
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { playlistId -> pendingRoute.request(Screen.PlaylistDetail.createRoute(playlistId)) }
                 intent.action = null
             }
 
             intent.action == MainActivityIntentContract.ACTION_OPEN_UPDATES -> {
-                _pendingUpdatesNavigation.value = true
+                pendingRoute.request(Screen.Updates.route)
+                intent.action = null
+            }
+
+            intent.action == MainActivityIntentContract.ACTION_OPEN_DOWNLOADS -> {
+                pendingRoute.request(Screen.CloudDownloads.route)
                 intent.action = null
             }
 
@@ -542,7 +595,8 @@ class MainActivity : ComponentActivity() {
             }
 
             intent.getBooleanExtra("ACTION_SHOW_PLAYER", false) -> {
-                playerViewModel.showPlayer()
+                playerViewModel.requestFullPlayer()
+                intent.removeExtra("ACTION_SHOW_PLAYER")
             }
 
             intent.action == android.content.Intent.ACTION_VIEW && intent.data != null -> {
@@ -670,11 +724,13 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun MainAppContent(
         playerViewModel: PlayerViewModel,
-        mainViewModel: MainViewModel
+        mainViewModel: MainViewModel,
+        openedFromSetup: Boolean
     ) = traceSection("MainActivity.MainAppContent") {
         val navController = rememberNavController()
         val isSyncing by mainViewModel.isSyncing.collectAsStateWithLifecycle()
         val hasCompletedInitialSync by mainViewModel.hasCompletedInitialSync.collectAsStateWithLifecycle()
+        val isLibraryEmpty by mainViewModel.isLibraryEmpty.collectAsStateWithLifecycle()
         val syncProgress by mainViewModel.syncProgress.collectAsStateWithLifecycle()
 
         val context = LocalContext.current
@@ -687,61 +743,42 @@ class MainActivity : ComponentActivity() {
                 ).show()
             }
         }
-
-        val isMediaControllerReady by playerViewModel.isMediaControllerReady.collectAsStateWithLifecycle()
-        
-        val pendingPlaylistNav by _pendingPlaylistNavigation.collectAsStateWithLifecycle()
-        var processedPlaylistId by remember { mutableStateOf<String?>(null) }
-        
-        LaunchedEffect(pendingPlaylistNav, isMediaControllerReady) {
-            val playlistId = pendingPlaylistNav
-            if (playlistId != null && playlistId != processedPlaylistId && isMediaControllerReady) {
-                processedPlaylistId = playlistId
-                var success = false
-                var attempts = 0
-                while (!success && attempts < 50) {
-                    try {
-                        success = navController.navigateSafely(Screen.PlaylistDetail.createRoute(playlistId))
-                        if (success) {
-                            _pendingPlaylistNavigation.value = null
-                        } else {
-                            delay(100)
-                            attempts++
-                        }
-                    } catch (e: IllegalArgumentException) {
-                        delay(100)
-                        attempts++
-                    }
-                }
-            } else if (playlistId == null) {
-                processedPlaylistId = null
+        LaunchedEffect(Unit) {
+            if (userPreferencesRepository.consumeSettingsResetNotice()) {
+                Toast.makeText(context, R.string.settings_reset_toast, Toast.LENGTH_LONG).show()
             }
         }
 
-        val pendingUpdatesNav by _pendingUpdatesNavigation.collectAsStateWithLifecycle()
-        LaunchedEffect(pendingUpdatesNav) {
-            if (!pendingUpdatesNav) return@LaunchedEffect
-            // The NavHost may not be attached yet when the activity is cold-started from the notification.
-            repeat(50) {
-                if (navController.navigateSafely(Screen.Updates.route)) {
-                    _pendingUpdatesNavigation.value = false
-                    return@LaunchedEffect
-                }
+        val requestedRoute by pendingRoute.route.collectAsStateWithLifecycle()
+        LaunchedEffect(requestedRoute) {
+            val route = requestedRoute ?: return@LaunchedEffect
+            // The NavHost may not be attached yet on a cold start.
+            while (!this@MainActivity.withStarted { navController.navigateSafely(route) }) {
                 delay(100)
             }
-            _pendingUpdatesNavigation.value = false
+            pendingRoute.clear(route)
+            // The app may come back with the full player open, which would cover the page.
+            playerViewModel.collapsePlayerSheet()
         }
 
-        var canShowLoadingIndicator by remember { mutableStateOf(false) }
-        var loadingShownTimestamp by remember { mutableStateOf(0L) }
+        // Right after setup the first scan is about to start, so cover the empty Home at once.
+        var canShowLoadingIndicator by remember { mutableStateOf(openedFromSetup && !hasCompletedInitialSync) }
+        var loadingShownTimestamp by remember {
+            mutableStateOf(if (canShowLoadingIndicator) System.currentTimeMillis() else 0L)
+        }
         val minimumDisplayDuration = 1500L
 
-        val shouldPotentiallyShowLoading = isSyncing && !hasCompletedInitialSync
+        // The first scan stores songs as it goes, and the app is usable from the first ones on.
+        val shouldPotentiallyShowLoading = isSyncing && !hasCompletedInitialSync && isLibraryEmpty
 
         LaunchedEffect(shouldPotentiallyShowLoading) {
             if (shouldPotentiallyShowLoading) {
+                if (canShowLoadingIndicator) return@LaunchedEffect
                 delay(300L)
-                if (mainViewModel.isSyncing.value && !mainViewModel.hasCompletedInitialSync.value) {
+                if (
+                    mainViewModel.isSyncing.value && !mainViewModel.hasCompletedInitialSync.value &&
+                    mainViewModel.isLibraryEmpty.value
+                ) {
                     canShowLoadingIndicator = true
                     loadingShownTimestamp = System.currentTimeMillis()
                 }
@@ -758,11 +795,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        Box(modifier = Modifier.fillMaxSize()) {
-            MainUI(playerViewModel, navController)
+        val useSmoothCorners by playerViewModel.useSmoothCorners.collectAsStateWithLifecycle()
+        CompositionLocalProvider(LocalUseSmoothCorners provides useSmoothCorners) {
+            Box(modifier = Modifier.fillMaxSize()) {
+                MainUI(playerViewModel, navController)
+                InterruptedSongEditor(onSave = playerViewModel::editSongMetadata)
 
-            if (canShowLoadingIndicator) {
-                LoadingOverlay(syncProgress)
+                if (canShowLoadingIndicator) {
+                    LoadingOverlay(syncProgress)
+                }
             }
         }
     }
@@ -828,29 +869,26 @@ class MainActivity : ComponentActivity() {
                 Screen.Updates.route
             )
         }
-        val shouldHideNavigationBar by remember(currentRoute, isSearchBarActive) {
-            derivedStateOf {
-                if (currentRoute == Screen.Search.route && isSearchBarActive) {
-                    true
-                } else {
-                    currentRoute?.let { route ->
-                        routesWithHiddenNavigationBar.any { hiddenRoute ->
-                            if (hiddenRoute.contains("{")) {
-                                route.startsWith(hiddenRoute.substringBefore("{"))
-                            } else {
-                                route == hiddenRoute
-                            }
-                        }
-                    } ?: false
+        val routeHidesNavigation = remember(currentRoute) {
+            currentRoute?.let { route ->
+                routesWithHiddenNavigationBar.any { hiddenRoute ->
+                    if (hiddenRoute.contains("{")) {
+                        route.startsWith(hiddenRoute.substringBefore("{"))
+                    } else {
+                        route == hiddenRoute
+                    }
                 }
-            }
+            } ?: false
         }
+        // The rail stays next to an active search: hiding it would resize the results.
+        val shouldHideNavigationBar =
+            routeHidesNavigation || (currentRoute == Screen.Search.route && isSearchBarActive)
 
         val navBarStyle by playerViewModel.navBarStyle.collectAsStateWithLifecycle()
         val navBarCompactMode by playerViewModel.navBarCompactMode.collectAsStateWithLifecycle()
         val navBarCornerRadiusRaw by playerViewModel.navBarCornerRadius.collectAsStateWithLifecycle()
         val navBarCornerRadius = sanitizeNavBarCornerRadius(navBarCornerRadiusRaw)
-        val useSmoothCorners by playerViewModel.useSmoothCorners.collectAsStateWithLifecycle()
+        val useSmoothCorners = LocalUseSmoothCorners.current
         val isMiniPlayerDismissing by playerViewModel.isMiniPlayerDismissing.collectAsStateWithLifecycle()
         val hapticsEnabled by playerViewModel.hapticsEnabled.collectAsStateWithLifecycle()
         val rootView = LocalView.current
@@ -876,12 +914,16 @@ class MainActivity : ComponentActivity() {
         } else {
             0.dp
         }
-        val animatedBottomBarPadding by animateDpAsState(
-            targetValue = if (navBarStyle == NavBarStyle.FULL_WIDTH) 0.dp else systemNavBarInset,
+        // 1 while the bar floats above the system inset, 0 while it reaches down to the edge.
+        // Animating the share instead of the padding applies a new inset at once.
+        val bottomBarLift = animateFloatAsState(
+            targetValue = if (navBarStyle == NavBarStyle.FULL_WIDTH) 0f else 1f,
             animationSpec = tween(400),
-            label = "BottomBarPadding"
+            label = "BottomBarLift"
         )
-        val bottomBarPadding = animatedBottomBarPadding
+        val bottomBarPadding = remember(systemNavBarInset, bottomBarLift) {
+            DeferredPaddingValues { systemNavBarInset * bottomBarLift.value }
+        }
         val navBarHeight = resolveNavBarSurfaceHeight(navBarStyle, systemNavBarInset, navBarCompactMode)
         val navBarOccupiedHeight = resolveNavBarOccupiedHeight(systemNavBarInset, navBarCompactMode, useNavigationRail)
         val navBarVisibilityProgressState = animateFloatAsState(
@@ -895,11 +937,6 @@ class MainActivity : ComponentActivity() {
         val shouldRenderNavigationBar by remember(shouldHideNavigationBar, navBarVisibilityProgressState) {
             derivedStateOf {
                 !shouldHideNavigationBar || navBarVisibilityProgressState.value > 0.01f
-            }
-        }
-        val isNavBarEffectivelyHidden by remember(shouldHideNavigationBar, navBarVisibilityProgressState, useNavigationRail) {
-            derivedStateOf {
-                useNavigationRail || (shouldHideNavigationBar && navBarVisibilityProgressState.value <= 0.01f)
             }
         }
 
@@ -921,7 +958,8 @@ class MainActivity : ComponentActivity() {
                 .collectAsStateWithLifecycle(initialValue = SidebarShortcutKeys.DEFAULT)
             AppSidebarDrawer(
                 drawerState = drawerState,
-                selectedRoute = currentRoute ?: Screen.Home.route,
+                // The drawer knows destinations without their optional arguments.
+                selectedRoute = currentRoute?.substringBefore('?') ?: Screen.Home.route,
                 enabledShortcuts = sidebarShortcuts,
                 onShortcutsChanged = { shortcuts ->
                     scope.launch { userPreferencesRepository.setSidebarShortcuts(shortcuts) }
@@ -938,24 +976,42 @@ class MainActivity : ComponentActivity() {
                     }
                     when (destination) {
                         DrawerDestination.Home -> navController.navigateSafely(Screen.Home.route) {
-                            popUpTo(Screen.Home.route) { inclusive = true }
+                            popUpTo(Screen.Home.route)
                         }
                         DrawerDestination.Radio -> navController.navigateSafely(Screen.Radio.route)
-                        DrawerDestination.Stats -> navController.navigateSafely(Screen.Stats.route)
+                        DrawerDestination.Stats -> navController.navigateSafely(Screen.Stats.createRoute())
                         DrawerDestination.Equalizer -> navController.navigateSafely(Screen.Equalizer.route)
                         DrawerDestination.Bookmarks -> navController.navigateSafely(Screen.AudioBookmarks.route)
                         DrawerDestination.Settings -> navController.navigateSafely(Screen.Settings.route)
                     }
                 }
         ) {
-            val railVisible = useNavigationRail && !shouldHideNavigationBar
-            val animatedRailContentCornerRadius by animateDpAsState(
-                targetValue = if (railVisible) navBarCornerRadius.dp else 0.dp,
-                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
-                label = "ScaffoldCornerRadiusForRail"
-            )
-            val animatedRailOffset by animateDpAsState(
-                targetValue = if (railVisible) 80.dp else 0.dp,
+            val railVisible = useNavigationRail && !routeHidesNavigation
+            val railInset = if (railVisible) NavigationRailWidth else 0.dp
+            // The rail lies over the content, and only the main tabs, which show it, leave room
+            // for it. Resizing the content with the rail would lay out both sliding screens again
+            // on every frame.
+            val railColor = MaterialTheme.colorScheme.surfaceContainer
+            val screenColor = MaterialTheme.colorScheme.background
+            val mainTabModifier = remember(useNavigationRail, navBarCornerRadius, railColor, screenColor) {
+                if (useNavigationRail) {
+                    Modifier
+                        .fillMaxSize()
+                        .background(railColor)
+                        .padding(start = NavigationRailWidth)
+                        .clip(
+                            RoundedCornerShape(
+                                topStart = navBarCornerRadius.dp,
+                                bottomStart = navBarCornerRadius.dp
+                            )
+                        )
+                        .background(screenColor)
+                } else {
+                    Modifier
+                }
+            }
+            val animatedRailOffset = animateDpAsState(
+                targetValue = railInset,
                 animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
                 label = "MiniPlayerRailOffset"
             )
@@ -986,34 +1042,35 @@ class MainActivity : ComponentActivity() {
                 val spacerPx = with(density) { MiniPlayerBottomSpacer.toPx() }
 
                 val blurPreferences by playerViewModel.blurPreferences.collectAsStateWithLifecycle()
-                // Read only in the draw and layer phases below, so a back gesture never
+                // Read only in the draw and layer phases below, so a drag or back gesture never
                 // recomposes this tree.
                 val playerSheetState = playerViewModel.sheetState.collectAsStateWithLifecycle()
-                val predictiveBackCollapseFraction =
-                    playerViewModel.predictiveBackCollapseFraction.collectAsStateWithLifecycle()
                 // 2px steps: the blur effect is rebuilt only when the radius crosses a step.
-                val expansionBlurRadiusPx = remember(playerViewModel, predictiveBackCollapseFraction) {
+                val expansionBlurRadiusPx = remember(playerViewModel) {
                     derivedStateOf {
-                        val fraction = (
-                            playerViewModel.playerContentExpansionFraction.value *
-                                (1f - predictiveBackCollapseFraction.value)
-                            ).coerceIn(0f, 1f)
+                        val fraction = playerViewModel.playerContentExpansionFraction.value
                         (fraction * PlayerExpansionBlurMaxPx / 2f).roundToInt() * 2f
                     }
                 }
-                val playerFullyCoversContent = remember(
-                    playerViewModel,
-                    playerSheetState,
-                    predictiveBackCollapseFraction
-                ) {
+                val playerFullyCoversContent = remember(playerViewModel, playerSheetState) {
                     derivedStateOf {
                         playerSheetState.value == PlayerSheetState.EXPANDED &&
-                            predictiveBackCollapseFraction.value <= 0f &&
                             playerViewModel.playerContentExpansionFraction.value >= 0.999f
                     }
                 }
+                val isContentReachable = remember(playerSheetState) {
+                    { playerSheetState.value != PlayerSheetState.EXPANDED }
+                }
+                // An open player still shows on these screens, until it has closed completely.
+                val hideMiniPlayer by remember(shouldHideMiniPlayer, playerViewModel, playerSheetState) {
+                    derivedStateOf {
+                        shouldHideMiniPlayer &&
+                            playerSheetState.value != PlayerSheetState.EXPANDED &&
+                            playerViewModel.playerContentExpansionFraction.value == 0f
+                    }
+                }
 
-                Row(
+                Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .then(
@@ -1035,45 +1092,10 @@ class MainActivity : ComponentActivity() {
                             }
                         )
                         .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .focusReachableWhile(isContentReachable)
                 ) {
-                    if (useNavigationRail) {
-                        AnimatedVisibility(
-                            visible = !shouldHideNavigationBar,
-                            enter = expandHorizontally(
-                                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
-                            ) + fadeIn(animationSpec = tween(180)),
-                            exit = shrinkHorizontally(
-                                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-                            ) + fadeOut(animationSpec = tween(140))
-                        ) {
-                            val onSearchIconDoubleTap = remember(playerViewModel) {
-                                { playerViewModel.onSearchNavIconDoubleTapped() }
-                            }
-                            PlayerNavigationRail(
-                                navController = navController,
-                                navItems = MainNavItems,
-                                currentRoute = currentRoute,
-                                onSearchIconDoubleTap = onSearchIconDoubleTap
-                            )
-                        }
-                    }
-
                     Scaffold(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .then(
-                                if (useNavigationRail) {
-                                    Modifier.clip(
-                                        RoundedCornerShape(
-                                            topStart = animatedRailContentCornerRadius,
-                                            bottomStart = animatedRailContentCornerRadius
-                                        )
-                                    )
-                                } else {
-                                    Modifier
-                                }
-                            ),
+                        modifier = Modifier.fillMaxSize(),
                 bottomBar = {
                     // Reserves the bar's height for innerPadding; the bar itself is drawn above
                     // the player sheet further down.
@@ -1089,24 +1111,32 @@ class MainActivity : ComponentActivity() {
                     Box(
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        AppNavigation(
-                            playerViewModel = playerViewModel,
-                            navController = navController,
-                            paddingValues = innerPadding,
-                            userPreferencesRepository = userPreferencesRepository,
-                            onSearchBarActiveChange = { isSearchBarActive = it },
-                            onOpenSidebar = {
-                                scope.launch {
-                                    drawerState.animateTo(
-                                        targetValue = DrawerValue.Open,
-                                        anim = spring(
-                                            dampingRatio = Spring.DampingRatioNoBouncy,
-                                            stiffness = Spring.StiffnessMediumLow
+                        val isContentCovered = remember(playerFullyCoversContent) {
+                            derivedStateOf { playerFullyCoversContent.value || splashState.hidesApp }
+                        }
+                        CompositionLocalProvider(LocalCoveredByPlayer provides isContentCovered) {
+                            AppNavigation(
+                                playerViewModel = playerViewModel,
+                                navController = navController,
+                                paddingValues = innerPadding,
+                                mainTabModifier = mainTabModifier,
+                                userPreferencesRepository = userPreferencesRepository,
+                                alwaysStartOnHome = remember { intent.isBenchmarkLaunch() },
+                                onStartScreenComposed = { isFirstScreenComposed = true },
+                                onSearchBarActiveChange = { isSearchBarActive = it },
+                                onOpenSidebar = {
+                                    scope.launch {
+                                        drawerState.animateTo(
+                                            targetValue = DrawerValue.Open,
+                                            anim = spring(
+                                                dampingRatio = Spring.DampingRatioNoBouncy,
+                                                stiffness = Spring.StiffnessMediumLow
+                                            )
                                         )
-                                    )
+                                    }
                                 }
-                            }
-                        )
+                            )
+                        }
 
                         val dismissUndoBarSlice by remember {
                             playerViewModel.playerUiState
@@ -1132,7 +1162,7 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerBottomSpacer)
-                                .padding(horizontal = horizontalPadding)
+                                .padding(start = railInset + horizontalPadding, end = horizontalPadding)
                         ) {
                             DismissUndoBar(
                                 modifier = Modifier
@@ -1157,58 +1187,82 @@ class MainActivity : ComponentActivity() {
 
                         NavidromeFavoriteLinkPromptHost()
 
+                        BulkTagEditStatus(
+                            progress = playerViewModel.bulkTagEditProgress,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerHeight)
+                                .padding(start = railInset + horizontalPadding, end = horizontalPadding)
+                        )
+
                         SmartMixHost(
                             playerViewModel = playerViewModel,
                             modifier = Modifier
                                 .align(Alignment.BottomCenter)
                                 .padding(bottom = innerPadding.calculateBottomPadding() + MiniPlayerHeight)
-                                .padding(horizontal = horizontalPadding)
+                                .padding(start = railInset + horizontalPadding, end = horizontalPadding)
                         )
                     }
                 }
+
+                    if (useNavigationRail) {
+                        androidx.compose.animation.AnimatedVisibility(
+                            visible = railVisible,
+                            modifier = Modifier.align(Alignment.CenterStart),
+                            enter = expandHorizontally(
+                                animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing)
+                            ) + fadeIn(animationSpec = tween(180)),
+                            exit = shrinkHorizontally(
+                                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+                            ) + fadeOut(animationSpec = tween(140))
+                        ) {
+                            val onSearchIconDoubleTap = remember(playerViewModel) {
+                                { playerViewModel.onSearchNavIconDoubleTapped() }
+                            }
+                            PlayerNavigationRail(
+                                navController = navController,
+                                navItems = MainNavItems,
+                                currentRoute = currentRoute,
+                                modifier = Modifier.background(railColor),
+                                onSearchIconDoubleTap = onSearchIconDoubleTap
+                            )
+                        }
+                    }
                 }
 
                 // Overlay the dim scrim and player sheet above both the navigation rail and main
                 // scaffold so expanding Now Playing covers the full window smoothly without
                 // unmounting the rail or shifting layout width mid-transition.
-                val isExpandedOrExpanding by remember {
-                    derivedStateOf {
-                        playerViewModel.playerContentExpansionFraction.value > 0.01f
+                PlayerScrim(playerViewModel, playerSheetState)
+
+                // Providers, because the rail's offset is animated.
+                val miniPlayerSidePadding: () -> Dp = remember(
+                    useNavigationRail,
+                    containerWidth,
+                    animatedRailOffset,
+                    navBarStyle,
+                    horizontalPadding
+                ) {
+                    {
+                        if (useNavigationRail) {
+                            maxOf(12.dp, (containerWidth - animatedRailOffset.value - MiniPlayerMaxWidth) / 2)
+                        } else {
+                            collapsedCardSidePadding(navBarStyle, horizontalPadding)
+                        }
                     }
                 }
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isExpandedOrExpanding,
-                    enter = fadeIn(animationSpec = tween(durationMillis = 350)),
-                    exit = fadeOut(animationSpec = tween(durationMillis = 350)),
-                    modifier = Modifier.fillMaxSize()
+                val miniPlayerPaddingStart: () -> Dp = remember(
+                    useNavigationRail,
+                    animatedRailOffset,
+                    miniPlayerSidePadding
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(
-                                MaterialTheme.colorScheme.surfaceContainerLowest.copy(
-                                    alpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.35f else 0.6f
-                                )
-                            )
-                            .pointerInput(Unit) {
-                                detectTapGestures {
-                                    playerViewModel.collapsePlayerSheet()
-                                }
-                            }
-                    )
-                }
-
-                val miniPlayerWidth = 460.dp
-                val miniPlayerPaddingStart: Dp
-                val miniPlayerPaddingEnd: Dp
-                if (useNavigationRail) {
-                    val contentWidth = (containerWidth - animatedRailOffset).coerceAtLeast(0.dp)
-                    val centeredPadding = maxOf(12.dp, (contentWidth - miniPlayerWidth) / 2)
-                    miniPlayerPaddingStart = animatedRailOffset + centeredPadding
-                    miniPlayerPaddingEnd = centeredPadding
-                } else {
-                    miniPlayerPaddingStart = horizontalPadding
-                    miniPlayerPaddingEnd = horizontalPadding
+                    {
+                        if (useNavigationRail) {
+                            animatedRailOffset.value + miniPlayerSidePadding()
+                        } else {
+                            miniPlayerSidePadding()
+                        }
+                    }
                 }
 
                 PlayerSheetHost(
@@ -1220,14 +1274,12 @@ class MainActivity : ComponentActivity() {
                     systemNavBarInset = systemNavBarInset,
                     navBarOccupiedHeight = navBarOccupiedHeight,
                     navBarVisibilityProgressState = navBarVisibilityProgressState,
-                    collapsedStateHorizontalPadding = miniPlayerPaddingStart,
-                    collapsedStateHorizontalPaddingStart = miniPlayerPaddingStart,
-                    collapsedStateHorizontalPaddingEnd = miniPlayerPaddingEnd,
-                    hideMiniPlayer = shouldHideMiniPlayer,
+                    collapsedPaddingStart = miniPlayerPaddingStart,
+                    collapsedPaddingEnd = miniPlayerSidePadding,
+                    hideMiniPlayer = hideMiniPlayer,
                     containerHeight = containerHeight,
                     containerWidth = containerWidth,
-                    navController = navController,
-                    isNavBarHidden = isNavBarEffectivelyHidden
+                    navController = navController
                 )
 
                 // Phones draw the bottom bar here, above the player sheet. The sheet's container
@@ -1238,6 +1290,7 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .fillMaxWidth()
+                            .focusReachableWhile(isContentReachable)
                     ) {
                         val showPlayerContentArea = showPlayerContentInitially
                         val navBarElevation = 3.dp
@@ -1258,13 +1311,34 @@ class MainActivity : ComponentActivity() {
                         val shadowOverflowPx = remember(navBarElevation, density) {
                             with(density) { (navBarElevation * 8).toPx() }
                         }
-                        val bottomBarPaddingPx = remember(bottomBarPadding, density) {
-                            with(density) { bottomBarPadding.toPx() }
-                        }
                         val navBarElevationPx = remember(navBarElevation, density) {
                             with(density) { navBarElevation.toPx() }
                         }
                         val navBarShapeCache = remember { NavBarShapeCache() }
+                        // Read only by the layers below, so a new radius does not recompose the bar.
+                        val navBarTopRadius: () -> Dp = remember(navBarStyle, navBarCornerRadius, showPlayerContentArea) {
+                            {
+                                val fraction = playerViewModel.playerContentExpansionFraction.value
+                                when {
+                                    navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
+                                    navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
+                                    showPlayerContentArea -> if (fraction < 0.2f) {
+                                        lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
+                                    } else {
+                                        26.dp
+                                    }
+                                    else -> navBarCornerRadius.dp
+                                }
+                            }
+                        }
+                        val navBarBottomRadius: () -> Dp = remember(navBarStyle) {
+                            {
+                                if (navBarStyle == NavBarStyle.FULL_WIDTH) 0.dp else animatedNavBarCornerRadius.value
+                            }
+                        }
+                        val navBarShadowShape = remember(navBarTopRadius, navBarBottomRadius) {
+                            CardShadowShape(navBarTopRadius, navBarBottomRadius)
+                        }
 
                         Box(
                             modifier = Modifier
@@ -1280,7 +1354,7 @@ class MainActivity : ComponentActivity() {
                                 modifier = Modifier
                                     .align(Alignment.BottomCenter)
                                     .fillMaxWidth()
-                                    .padding(bottom = bottomBarPadding)
+                                    .padding(bottomBarPadding)
                                     .onSizeChanged { componentHeightPx = it.height }
                                     .graphicsLayer {
                                         val expansionHide = if (showPlayerContentArea) {
@@ -1290,30 +1364,37 @@ class MainActivity : ComponentActivity() {
                                         }
                                         val routeHide = (1f - navBarVisibilityProgressState.value).coerceIn(0f, 1f)
                                         val hideFraction = maxOf(expansionHide, routeHide)
-                                        translationY = (componentHeightPx + shadowOverflowPx + bottomBarPaddingPx) * hideFraction
+                                        translationY = (
+                                            componentHeightPx + shadowOverflowPx +
+                                                bottomBarPadding.calculateBottomPadding().toPx()
+                                            ) * hideFraction
                                         alpha = 1f
                                     }
                                     .height(navBarHeight)
                                     .padding(horizontal = horizontalPadding)
                                     .graphicsLayer {
-                                        val fraction = playerViewModel.playerContentExpansionFraction.value
-                                        val topDp = when {
-                                            navBarStyle == NavBarStyle.DEFAULT -> animatedDefaultTopCornerRadius.value
-                                            navBarStyle == NavBarStyle.FULL_WIDTH -> lerp(navBarCornerRadius.dp, 26.dp, fraction)
-                                            showPlayerContentArea -> if (fraction < 0.2f) {
-                                                lerp(navBarCornerRadius.dp, 26.dp, (fraction / 0.2f).coerceIn(0f, 1f))
-                                            } else {
-                                                26.dp
-                                            }
-                                            else -> navBarCornerRadius.dp
-                                        }
-                                        val bottomDp = when (navBarStyle) {
-                                            NavBarStyle.FULL_WIDTH -> 0.dp
-                                            else -> animatedNavBarCornerRadius.value
-                                        }
-                                        shape = navBarShapeCache.get(this, topDp.toPx(), bottomDp.toPx(), useSmoothCorners)
-                                        clip = true
+                                        shape = navBarShadowShape
                                         shadowElevation = navBarElevationPx
+                                    }
+                                    .graphicsLayer {
+                                        shape = navBarShapeCache.clip(
+                                            PlayerCardCorners.Bottom,
+                                            this,
+                                            navBarTopRadius().toPx(),
+                                            navBarBottomRadius().toPx(),
+                                            useSmoothCorners
+                                        )
+                                        clip = true
+                                    }
+                                    .graphicsLayer {
+                                        shape = navBarShapeCache.clip(
+                                            PlayerCardCorners.Top,
+                                            this,
+                                            navBarTopRadius().toPx(),
+                                            navBarBottomRadius().toPx(),
+                                            useSmoothCorners
+                                        )
+                                        clip = true
                                     },
                                 color = NavigationBarDefaults.containerColor
                             ) {
@@ -1338,6 +1419,8 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun LoadingOverlay(syncProgress: SyncProgress) {
+        // The worker has no count to report while it writes the scanned songs.
+        val isSaving = syncProgress.phase == SyncProgress.SyncPhase.SAVING_TO_DATABASE
         val animatedProgress by androidx.compose.animation.core.animateFloatAsState(
             targetValue = syncProgress.progress,
             animationSpec = androidx.compose.animation.core.spring(
@@ -1350,7 +1433,7 @@ class MainActivity : ComponentActivity() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.9f))
+                .background(MaterialTheme.colorScheme.background)
                 .clickable(enabled = false, onClick = {}),
             contentAlignment = Alignment.Center
         ) {
@@ -1358,27 +1441,38 @@ class MainActivity : ComponentActivity() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.padding(horizontal = 32.dp)
             ) {
-                CircularWavyProgressIndicator()
-                Spacer(modifier = Modifier.height(16.dp))
+                if (!syncProgress.hasProgress && !isSaving) {
+                    CircularWavyProgressIndicator()
+                    Spacer(modifier = Modifier.height(16.dp))
+                }
                 Text(
                     text = stringResource(R.string.sync_preparing_library),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 
-                if (syncProgress.hasProgress) {
+                if (syncProgress.hasProgress || isSaving) {
                     Spacer(modifier = Modifier.height(16.dp))
-                    androidx.compose.material3.LinearWavyProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier.fillMaxWidth()
-                    )
+                    if (isSaving) {
+                        LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+                    } else {
+                        LinearWavyProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier.fillMaxWidth(),
+                            waveSpeed = 0.dp
+                        )
+                    }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = stringResource(
-                            R.string.sync_scanned_count,
-                            syncProgress.currentCount,
-                            syncProgress.totalCount
-                        ),
+                        text = if (isSaving) {
+                            stringResource(R.string.presentation_batch_f_sync_phase_saving_db)
+                        } else {
+                            stringResource(
+                                R.string.sync_scanned_count,
+                                syncProgress.currentCount,
+                                syncProgress.totalCount
+                            )
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1387,6 +1481,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    /** Dims the page as far as the player is open. */
+    @Composable
+    private fun PlayerScrim(playerViewModel: PlayerViewModel, playerSheetState: State<PlayerSheetState>) {
+        val isVisible by remember(playerViewModel) {
+            derivedStateOf { playerViewModel.playerContentExpansionFraction.value > 0f }
+        }
+        if (!isVisible) return
+
+        val color = MaterialTheme.colorScheme.surfaceContainerLowest
+        val maxAlpha = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 0.35f else 0.6f
+        // Off as soon as the player starts to close, so the page takes taps again. The fraction
+        // guards against an open player that has nothing to show.
+        val takesTaps by remember(playerViewModel, playerSheetState) {
+            derivedStateOf {
+                playerSheetState.value == PlayerSheetState.EXPANDED &&
+                    playerViewModel.playerContentExpansionFraction.value > 0.01f
+            }
+        }
+        val tapModifier = if (takesTaps) {
+            Modifier.pointerInput(playerViewModel) {
+                detectTapGestures { playerViewModel.collapsePlayerSheet() }
+            }
+        } else {
+            Modifier
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .drawBehind {
+                    drawRect(color, alpha = maxAlpha * playerViewModel.playerContentExpansionFraction.value)
+                }
+                .then(tapModifier)
+        )
+    }
 
     @Composable
     private fun PlayerSheetHost(
@@ -1398,42 +1527,46 @@ class MainActivity : ComponentActivity() {
         systemNavBarInset: Dp,
         navBarOccupiedHeight: Dp,
         navBarVisibilityProgressState: State<Float>,
-        collapsedStateHorizontalPadding: Dp,
-        collapsedStateHorizontalPaddingStart: Dp,
-        collapsedStateHorizontalPaddingEnd: Dp,
+        collapsedPaddingStart: () -> Dp,
+        collapsedPaddingEnd: () -> Dp,
         hideMiniPlayer: Boolean,
         containerHeight: Dp,
         containerWidth: Dp,
-        navController: NavHostController,
-        isNavBarHidden: Boolean
+        navController: NavHostController
     ) {
         val density = LocalDensity.current
-        val visibleNavBarOccupiedHeight = navBarOccupiedHeight * navBarVisibilityProgressState.value
-        val bottomMargin = if (useNavigationRail) {
-            systemNavBarInset
-        } else if (visibleNavBarOccupiedHeight > systemNavBarInset) {
-            visibleNavBarOccupiedHeight
-        } else {
-            systemNavBarInset
+        val navBarVisibility: () -> Float = remember(useNavigationRail, navBarVisibilityProgressState) {
+            { if (useNavigationRail) 0f else navBarVisibilityProgressState.value }
         }
-        val bottomMarginPx = with(density) { bottomMargin.toPx() }
-        val sheetCollapsedTargetY = calculatePlayerSheetCollapsedTargetY(
-            containerHeightPx = screenHeightPx,
-            collapsedContentHeightPx = collapsedContentHeightPx,
-            bottomMarginPx = bottomMarginPx,
-            bottomSpacerPx = spacerPx
-        )
+        val sheetCollapsedTargetY: () -> Float = remember(
+            density,
+            navBarVisibility,
+            navBarOccupiedHeight,
+            systemNavBarInset,
+            screenHeightPx,
+            collapsedContentHeightPx,
+            spacerPx
+        ) {
+            {
+                val bottomMargin = maxOf(navBarOccupiedHeight * navBarVisibility(), systemNavBarInset)
+                calculatePlayerSheetCollapsedTargetY(
+                    containerHeightPx = screenHeightPx,
+                    collapsedContentHeightPx = collapsedContentHeightPx,
+                    bottomMarginPx = with(density) { bottomMargin.toPx() },
+                    bottomSpacerPx = spacerPx
+                )
+            }
+        }
         UnifiedPlayerSheetV2(
             playerViewModel = playerViewModel,
             sheetCollapsedTargetY = sheetCollapsedTargetY,
-            collapsedStateHorizontalPadding = collapsedStateHorizontalPadding,
-            collapsedStateHorizontalPaddingStart = collapsedStateHorizontalPaddingStart,
-            collapsedStateHorizontalPaddingEnd = collapsedStateHorizontalPaddingEnd,
+            collapsedPaddingStart = collapsedPaddingStart,
+            collapsedPaddingEnd = collapsedPaddingEnd,
+            navBarVisibility = navBarVisibility,
             hideMiniPlayer = hideMiniPlayer,
             containerHeight = containerHeight,
             containerWidth = containerWidth,
-            navController = navController,
-            isNavBarHidden = isNavBarHidden
+            navController = navController
         )
     }
 
@@ -1446,6 +1579,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         LogUtils.d(this, "onStop")
+        playerViewModel.onMainActivityStop()
     }
 
     override fun onResume() {
@@ -1462,8 +1596,8 @@ class MainActivity : ComponentActivity() {
 }
 
 /**
- * Returns a cached Shape instance for a quantized (top, bottom) radius pair.
- * Because the instance identity is stable while the radii don't move past a
+ * Returns the two clips of the bar for a quantized (top, bottom) radius pair, one radius each (see
+ * [PlayerCardClipShape]). Because the instance identity is stable while the radii don't move past a
  * sub-pixel threshold, the graphics layer reuses its cached Outline between
  * frames and only re-clips when the radius actually changes.
  */
@@ -1471,9 +1605,11 @@ private class NavBarShapeCache {
     private var lastTopPx: Float = Float.NaN
     private var lastBottomPx: Float = Float.NaN
     private var lastSmooth: Boolean = true
-    private var cached: androidx.compose.ui.graphics.Shape = RectangleShape
+    private var topClip: androidx.compose.ui.graphics.Shape = RectangleShape
+    private var bottomClip: androidx.compose.ui.graphics.Shape = RectangleShape
 
-    fun get(
+    fun clip(
+        corners: PlayerCardCorners,
         density: androidx.compose.ui.unit.Density,
         topPx: Float,
         bottomPx: Float,
@@ -1484,20 +1620,25 @@ private class NavBarShapeCache {
             kotlin.math.abs(topPx - lastTopPx) < 0.5f &&
             kotlin.math.abs(bottomPx - lastBottomPx) < 0.5f
         ) {
-            return cached
+            return clipOf(corners)
         }
         lastTopPx = topPx
         lastBottomPx = bottomPx
         lastSmooth = smooth
-        cached = with(density) {
+        val card = with(density) {
             DynamicSmoothCornerShape(
                 useSmoothCorners = smooth,
                 topRadius = topPx.toDp(),
                 bottomRadius = bottomPx.toDp()
             )
         }
-        return cached
+        topClip = PlayerCardClipShape(card, PlayerCardCorners.Top)
+        bottomClip = PlayerCardClipShape(card, PlayerCardCorners.Bottom)
+        return clipOf(corners)
     }
+
+    private fun clipOf(corners: PlayerCardCorners) =
+        if (corners == PlayerCardCorners.Top) topClip else bottomClip
 }
 
 /**

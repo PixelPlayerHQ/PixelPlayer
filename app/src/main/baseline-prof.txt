@@ -1,0 +1,75 @@
+# Compiles the code behind the screens people open daily before its first use. The recorded profile
+# in src/release/generated marks most methods as only started (S, P), and ART compiles hot (H) ones.
+# Left out on purpose: screens opened once or rarely, such as setup, backup, login, share and recap.
+# Every rule makes the installed app larger. Check size and cold start before adding a package.
+
+# App shell
+HSPLcom/pixel/player/MainActivity**->**(**)**
+HSPLcom/pixel/player/NavBarShapeCache;->**(**)**
+HSPLcom/pixel/player/DynamicSmoothCornerShape;->**(**)**
+HSPLcom/pixel/player/presentation/splash/**->**(**)**
+HSPLcom/pixel/player/presentation/navigation/**->**(**)**
+HSPLcom/pixel/player/presentation/model/**->**(**)**
+HSPLcom/pixel/player/presentation/utils/**->**(**)**
+HSPLcom/pixel/player/presentation/library/**->**(**)**
+HSPLcom/pixel/player/presentation/selection/**->**(**)**
+HSPLcom/pixel/player/ui/theme/**->**(**)**
+
+# View models and state holders
+HSPLcom/pixel/player/presentation/viewmodel/**->**(**)**
+
+# Playback service
+HSPLcom/pixel/player/data/service/MusicService**->**(**)**
+HSPLcom/pixel/player/data/service/player/**->**(**)**
+
+# Player, queue and lyrics
+HSPLcom/pixel/player/presentation/components/player/**->**(**)**
+HSPLcom/pixel/player/presentation/components/scoped/**->**(**)**
+HSPLcom/pixel/player/presentation/components/subcomps/**->**(**)**
+HSPLcom/pixel/player/presentation/components/snapping/**->**(**)**
+HSPLcom/pixel/player/presentation/components/*UnifiedPlayer**->**(**)**
+HSPLcom/pixel/player/presentation/components/*PlayerInternalNavigationBar**->**(**)**
+HSPLcom/pixel/player/presentation/components/*Queue**->**(**)**
+HSPLcom/pixel/player/presentation/components/*Lyric**->**(**)**
+HSPLcom/pixel/player/presentation/components/*AlbumCarousel**->**(**)**
+HSPLcom/pixel/player/presentation/components/*Wavy**->**(**)**
+HSPLcom/pixel/player/presentation/components/*MarqueeText**->**(**)**
+HSPLcom/pixel/player/presentation/components/*HalfResolutionBlur**->**(**)**
+
+# Shared by most screens
+HSPLcom/pixel/player/presentation/components/collage/**->**(**)**
+HSPLcom/pixel/player/presentation/components/expressive/**->**(**)**
+HSPLcom/pixel/player/presentation/components/*AlbumArt**->**(**)**
+HSPLcom/pixel/player/presentation/components/*SmartImage**->**(**)**
+HSPLcom/pixel/player/presentation/components/*Screen**->**(**)**
+HSPLcom/pixel/player/presentation/components/*Collaps**->**(**)**
+HSPLcom/pixel/player/presentation/components/*TopBar**->**(**)**
+HSPLcom/pixel/player/presentation/components/*ExpressiveScrollBar**->**(**)**
+HSPLcom/pixel/player/presentation/components/*MediaDetailHero**->**(**)**
+HSPLcom/pixel/player/presentation/components/*PlaylistCo**->**(**)**
+HSPLcom/pixel/player/presentation/components/*Section**->**(**)**
+HSPLcom/pixel/player/presentation/components/*StatsOverviewCard**->**(**)**
+HSPLcom/pixel/player/presentation/components/*SongInfoBottomSheet**->**(**)**
+HSPLcom/pixel/player/presentation/components/*SwipeToQueueBox**->**(**)**
+
+# Screens
+HSPLcom/pixel/player/presentation/screens/*HomeScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*Library**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*SearchScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/search/**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*AlbumDetailScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*ArtistDetailScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*PlaylistDetailScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*GenreDetailScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*DailyMixScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*RecentlyPlayedScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*StatsScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*TabAnimation**->**(**)**
+HSPLcom/pixel/player/presentation/screens/SettingsScreenKt**->**(**)**
+HSPLcom/pixel/player/presentation/screens/ComposableSingletons$SettingsScreenKt**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*SettingsCategoryScreen**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*SettingsComponents**->**(**)**
+HSPLcom/pixel/player/presentation/screens/*SettingsMainList**->**(**)**
+HSPLcom/pixel/player/presentation/equalizer/*Equalizer**->**(**)**
+HSPLcom/pixel/player/presentation/equalizer/*Band**->**(**)**
+HSPLcom/pixel/player/presentation/equalizer/*CurveCard**->**(**)**

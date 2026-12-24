@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">재생성</string>
     <string name="dialog_regenerate_daily_mix_body">현재 믹스를 버리고 최근 청취 습관을 바탕으로 새로운 믹스를 생성합니다.</string>
     <string name="dialog_regenerate_daily_mix_title">데일리 믹스를 재생성하시겠습니까?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">캐시된 테마 데이터를 지우고 %1$d개의 고유한 앨범 아트의 팔레트를 다시 빌드합니다.</string>
-    <string name="dialog_regenerate_palettes_progress_body">%1$d개의 고유한 앨범 아트의 캐시된 팔레트를 다시 빌드합니다. 라이브러리가 큰 경우 시간이 걸릴 수 있습니다.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">캐시된 테마 데이터를 지우고 앨범 아트 %1$d개의 팔레트를 다시 빌드합니다.</string>
+    <string name="dialog_regenerate_palettes_progress_body">앨범 아트 %1$d개의 캐시된 팔레트를 다시 빌드합니다. 라이브러리가 큰 경우 시간이 걸릴 수 있습니다.</string>
     <string name="dialog_regenerate_palettes_title">모든 앨범 팔레트를 재생성하시겠습니까?</string>
     <string name="dialog_regenerate_stats_body">통계 캐시를 지우고 데이터베이스 기록에서 다시 계산하도록 합니다.</string>
     <string name="dialog_regenerate_stats_title">통계를 재생성하시겠습니까?</string>

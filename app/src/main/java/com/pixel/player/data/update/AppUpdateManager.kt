@@ -11,6 +11,7 @@ import android.os.Build
 import com.pixel.player.BuildConfig
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.di.AppScope
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -71,7 +72,7 @@ class AppUpdateManager @Inject constructor(
     @ApplicationContext private val context: Context,
     private val releaseSource: AppReleaseSource,
     private val preferences: UserPreferencesRepository,
-    baseClient: OkHttpClient,
+    baseClient: Lazy<OkHttpClient>,
     @AppScope private val scope: CoroutineScope,
 ) {
     val installedVersionName: String = BuildConfig.VERSION_NAME
@@ -86,9 +87,11 @@ class AppUpdateManager @Inject constructor(
     private val _status = MutableStateFlow<UpdateStatus>(UpdateStatus.Idle)
     val status: StateFlow<UpdateStatus> = _status.asStateFlow()
 
-    private val downloadClient = baseClient.newBuilder()
-        .readTimeout(60, TimeUnit.SECONDS)
-        .build()
+    private val downloadClient by lazy {
+        baseClient.get().newBuilder()
+            .readTimeout(60, TimeUnit.SECONDS)
+            .build()
+    }
 
     private var job: Job? = null
 
@@ -117,6 +120,9 @@ class AppUpdateManager @Inject constructor(
 
     fun setChannel(channel: UpdateChannel) {
         job?.cancel()
+        // Set before the preference is written, so a background check of the old channel that ends
+        // meanwhile finds itself overtaken.
+        _status.value = UpdateStatus.Checking
         job = scope.launch {
             preferences.setUpdateChannel(channel)
             runCheck()
@@ -144,18 +150,20 @@ class AppUpdateManager @Inject constructor(
     }
 
     /**
-     * The background worker's check. An update it finds shows up in [status], so the screen its
-     * notification opens agrees with it, unless the user started something in the meantime.
+     * The background worker's check. Returns the update to announce, or null. An announced update
+     * is always the one [status] offers, because its notification opens the screen that shows it;
+     * a result is dropped when the user switched channels or started something in the meantime.
      */
-    suspend fun checkInBackground(): UpdateStatus {
+    suspend fun checkInBackground(): AppRelease? {
         val before = _status.value
-        val found = findUpdate()
-        if (found is UpdateStatus.Available) {
-            val isOutdated = before.isPastCheckResult ||
-                before is UpdateStatus.Available && before.release.versionName != found.release.versionName
-            if (isOutdated) _status.compareAndSet(before, found)
-        }
-        return found
+        val found = findUpdate() as? UpdateStatus.Available ?: return null
+        if (selectedChannel.first() != found.release.channel) return null
+        val isOutdated = before.isPastCheckResult ||
+            before is UpdateStatus.Available && before.release.versionName != found.release.versionName
+        if (isOutdated) _status.compareAndSet(before, found)
+
+        val offered = _status.value as? UpdateStatus.Available ?: return null
+        return offered.release.takeIf { !offered.requiresReinstall && it.versionName == found.release.versionName }
     }
 
     /** One lookup of the selected channel, without touching [status]. */

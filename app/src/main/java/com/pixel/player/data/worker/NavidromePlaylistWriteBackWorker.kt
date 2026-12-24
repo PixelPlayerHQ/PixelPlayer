@@ -5,15 +5,18 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
-import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistRetryScheduler
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistWriteBack
+import com.pixel.player.di.AppScope
+import dagger.Lazy
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,7 +41,8 @@ class NavidromePlaylistWriteBackWorker @AssistedInject constructor(
 
 @Singleton
 class WorkManagerNavidromePlaylistRetryScheduler @Inject constructor(
-    private val workManager: WorkManager
+    private val workManager: Lazy<WorkManager>,
+    @AppScope private val appScope: CoroutineScope
 ) : NavidromePlaylistRetryScheduler {
 
     override fun scheduleRetry() {
@@ -47,12 +51,13 @@ class WorkManagerNavidromePlaylistRetryScheduler @Inject constructor(
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .setInitialDelay(RETRY_DELAY_SECONDS, TimeUnit.SECONDS)
             .build()
-        // KEEP: a waiting retry already flushes everything queued since.
-        workManager.enqueueUniqueWork(NavidromePlaylistWriteBackWorker.WORK_NAME, ExistingWorkPolicy.KEEP, request)
+        appScope.launch {
+            workManager.get().enqueueUniqueAfterRunning(NavidromePlaylistWriteBackWorker.WORK_NAME, request)
+        }
     }
 
     override fun cancel() {
-        workManager.cancelUniqueWork(NavidromePlaylistWriteBackWorker.WORK_NAME)
+        workManager.get().cancelUniqueWork(NavidromePlaylistWriteBackWorker.WORK_NAME)
     }
 
     private companion object {

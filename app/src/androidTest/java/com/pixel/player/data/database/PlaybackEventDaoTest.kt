@@ -43,6 +43,23 @@ class PlaybackEventDaoTest {
         assertThat(dao.observeLastPlays(5_000L).first().map { it.songId }).containsExactly("repeated")
     }
 
+    @Test
+    fun aPlayFromWhenTheClockWasAheadDoesNotHideTheRealLastPlay() = runTest {
+        val now = System.currentTimeMillis()
+        dao.insertAll(
+            listOf(play("a", now + 86_400_000L), play("a", now - 60_000L), play("future", now + 86_400_000L))
+        )
+
+        assertThat(dao.observeLastPlays(0L).first()).containsExactly(PlaybackHistoryRow("a", now - 60_000L))
+    }
+
+    @Test
+    fun overlappingPlaysIncludeTheOneCarriedInAndLeaveOutThoseThatOnlyTouch() = runTest {
+        dao.insertAll(listOf(play("ends at start", 1_000L), play("carried in", 1_200L), play("starts at end", 2_500L)))
+
+        assertThat(dao.getOverlapping(1_000L, 2_000L).map { it.songId }).containsExactly("carried in")
+    }
+
     private fun play(songId: String, endedAt: Long) = PlaybackEventEntity(
         songId = songId,
         timestamp = endedAt,

@@ -25,7 +25,7 @@ class M3uManagerTest {
             missing.flac
         """.trimIndent()
 
-        val result = M3uManager.parseContent(content, songs)
+        val result = M3uManager.parseContent(content, M3uSongIndex(songs))
 
         assertThat(result.playlistId).isEqualTo("playlist-42")
         assertThat(result.songIds).containsExactly("1")
@@ -59,7 +59,7 @@ class M3uManagerTest {
             song("2", "/Music/duplicate.flac"),
         )
 
-        val result = M3uManager.parseContent("/Music/duplicate.flac", songs)
+        val result = M3uManager.parseContent("/Music/duplicate.flac", M3uSongIndex(songs))
 
         assertThat(result.songIds).isEmpty()
         assertThat(result.ambiguousEntries).containsExactly("/Music/duplicate.flac")
@@ -79,7 +79,7 @@ class M3uManagerTest {
             /Music/outro.flac
         """.trimIndent()
 
-        val result = M3uManager.parseContent(content, songs)
+        val result = M3uManager.parseContent(content, M3uSongIndex(songs))
 
         assertThat(result.songIds)
             .containsExactly("intro", "chorus", "chorus", "outro")

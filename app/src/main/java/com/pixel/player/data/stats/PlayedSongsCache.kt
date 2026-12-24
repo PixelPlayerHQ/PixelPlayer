@@ -9,16 +9,19 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * The library songs that have recorded plays, shared by Home and Stats. Summaries only ever look
- * up played songs, so the whole library is never read or kept for them. The songs are read again
- * once the history gains a song or the library changes.
+ * Library songs that have recorded plays, shared by Home and Stats. Summaries only ever look up
+ * the songs played in their range, so neither the whole library nor every played song is read for
+ * them. A song is read once, and again after the library changed.
  */
 @Singleton
 class PlayedSongsCache @Inject constructor(
     private val playbackStatsRepository: PlaybackStatsRepository,
     private val musicRepository: MusicRepository
 ) {
-    private class Entry(val songIds: Set<String>, val libraryVersion: Int, val songs: List<Song>)
+    /** The songs read so far, by id; null for a song that is no longer in the library. */
+    private class Entry(val libraryVersion: Int) {
+        val songsById = HashMap<String, Song?>()
+    }
 
     @Volatile
     private var entry: Entry? = null
@@ -26,17 +29,26 @@ class PlayedSongsCache @Inject constructor(
     // Two screens may ask at once; without the lock both would read the same songs.
     private val mutex = Mutex()
 
-    suspend fun songs(): List<Song> = mutex.withLock {
+    /** The songs of [songIds] that are still in the library. */
+    suspend fun songs(songIds: Set<String>): List<Song> = mutex.withLock {
+        if (songIds.isEmpty()) return@withLock emptyList()
         // Taken before the songs are read: a change during the read makes the next call read again.
         val libraryVersion = musicRepository.libraryVersion.first()
-        val songIds = playbackStatsRepository.loadPlayedSongIds()
-        if (songIds.isEmpty()) return@withLock emptyList()
-        entry?.takeIf { it.libraryVersion == libraryVersion && it.songIds == songIds }
-            ?.let { return@withLock it.songs }
-        musicRepository.getSongsByIdsOnce(songIds)
-            .also { songs -> entry = Entry(songIds, libraryVersion, songs) }
+        val current = entry?.takeIf { it.libraryVersion == libraryVersion } ?: Entry(libraryVersion)
+        val songsById = current.songsById
+        val unread = songIds.filterNotTo(HashSet(), songsById::containsKey)
+        if (unread.isNotEmpty()) {
+            val found = musicRepository.getSongsByIdsOnce(unread).associateBy { it.id }
+            unread.forEach { songsById[it] = found[it] }
+            entry = current
+        }
+        songIds.mapNotNull(songsById::get)
     }
 
+    /** Every song with a recorded play that is still in the library. */
+    suspend fun allSongs(): List<Song> = songs(playbackStatsRepository.loadPlayedSongIds())
+
+    /** Lets go of the songs, for when the history is empty or is to be read anew. */
     fun clear() {
         entry = null
     }

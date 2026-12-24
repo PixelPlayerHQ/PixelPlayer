@@ -33,7 +33,7 @@ internal class FakeJellyfinServer(@Volatile var answer: (Request) -> Reply) {
         }
         .build()
 
-    fun api(deviceId: String = "test-device") = JellyfinApiService(client, JellyfinDeviceId { deviceId })
+    fun api() = JellyfinApiService({ client }, JellyfinDeviceId { "test-device" })
 
     companion object {
         fun http(code: Int) = Reply(code, "")

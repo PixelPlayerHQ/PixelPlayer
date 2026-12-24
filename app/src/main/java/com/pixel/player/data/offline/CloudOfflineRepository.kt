@@ -72,7 +72,7 @@ data class OfflineDownload(
 class CloudOfflineRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val dao: OfflineTrackDao,
-    private val workManager: WorkManager,
+    private val workManager: dagger.Lazy<WorkManager>,
     private val navidromeAccountStore: dagger.Lazy<NavidromeAccountStore>,
     private val storage: DownloadStorage,
     @AppScope private val appScope: CoroutineScope
@@ -173,28 +173,35 @@ class CloudOfflineRepository @Inject constructor(
      * downloads at once, so downloads are scheduled from the queue instead. The handoff runs
      * even if the caller is cancelled so a saved queue is never left without a worker.
      *
-     * A track that didn't fit on the device holds the queue back until it does. Returns true then.
+     * Tracks that didn't fit on the device hold the queue back until they do. Those that fit by now
+     * start, the others keep waiting. Returns true while any of them has to wait.
      */
     internal suspend fun schedulePendingDownloads(excludeWorkId: UUID? = null): Boolean =
         withContext(NonCancellable + Dispatchers.IO) {
             schedulingMutex.withLock {
                 val activeIds = activeDownloadIds(excludeWorkId)
                 requeueOrphanedDownloads(activeIds)
-                if (isWaitingForSpace()) {
-                    enqueueStorageCheck()
-                    return@withLock true
-                }
-                if (activeIds.size >= MAX_ACTIVE_DOWNLOADS) return@withLock false
-
+                val (starting, waiting) = dao.getQueuedWithError(OfflineDownloadError.NO_SPACE.code)
+                    .partition { it.downloadId in activeIds }
                 val pending = pendingDownloadsToSchedule(
-                    queued = dao.getQueuedDownloads(MAX_ACTIVE_DOWNLOADS + activeIds.size),
+                    queued = if (waiting.isEmpty()) {
+                        dao.getQueuedDownloads(MAX_ACTIVE_DOWNLOADS + activeIds.size)
+                    } else {
+                        tracksThatFit(waiting, starting)
+                    },
                     activeDownloadIds = activeIds,
                     maxActive = MAX_ACTIVE_DOWNLOADS
                 )
-                if (pending.isEmpty()) return@withLock false
+                val isWaiting = waiting.isNotEmpty() && pending.size < waiting.size
+                if (isWaiting) {
+                    enqueueStorageCheck()
+                } else {
+                    CloudDownloadNotifications.dismissWaitingForSpace(context)
+                }
+                if (pending.isEmpty()) return@withLock isWaiting
 
                 try {
-                    workManager.enqueue(pending.map { attempt ->
+                    workManager.get().enqueue(pending.map { attempt ->
                         downloadRequest(attempt.downloadId, attempt.attemptId, attempt.sourceUri)
                     }).await()
                 } catch (error: Exception) {
@@ -212,19 +219,24 @@ class CloudOfflineRepository @Inject constructor(
                     }
                     throw error
                 }
-                false
+                isWaiting
             }
         }
 
-    /** Whether tracks that didn't fit still don't. Once one of them fits, all of them may start. */
-    private suspend fun isWaitingForSpace(): Boolean {
-        val waiting = dao.getQueuedWithError(OfflineDownloadError.NO_SPACE.code)
-        if (waiting.isEmpty()) return false
-        val oneFits = waiting.any { track ->
-            storage.hasRoomFor(track.totalBytes?.let { it - track.bytesDownloaded } ?: 0L)
+    /**
+     * Those of the [waiting] tracks that fit on the device together, next to the ones [starting].
+     * Started all at once, tracks that only fit one by one would stop each other every time.
+     */
+    private fun tracksThatFit(
+        waiting: List<OfflineTrackEntity>,
+        starting: List<OfflineTrackEntity>
+    ): List<OfflineTrackEntity> {
+        fun missingBytes(track: OfflineTrackEntity) = (track.totalBytes ?: 0L) - track.bytesDownloaded
+        var claimed = starting.sumOf(::missingBytes)
+        return waiting.filter { track ->
+            val needed = claimed + missingBytes(track)
+            storage.hasRoomFor(needed).also { fits -> if (fits) claimed = needed }
         }
-        if (oneFits) dao.clearQueuedError(OfflineDownloadError.NO_SPACE.code)
-        return !oneFits
     }
 
     /** Starts the waiting queue by itself after the user made room without coming back to the app. */
@@ -266,12 +278,17 @@ class CloudOfflineRepository @Inject constructor(
             }
     }
 
-    /** Resumes tracks left queued by an interrupted batch download. */
-    suspend fun resumePendingDownloads() {
-        schedulePendingDownloads()
+    /**
+     * Resumes tracks left queued by an interrupted batch download and ends interrupted removals.
+     * Returns true when the queue has to wait for free storage.
+     */
+    suspend fun resumePendingDownloads(): Boolean {
+        withContext(Dispatchers.IO) { mutationMutex.withLock { deleteUnownedFiles() } }
+        return schedulePendingDownloads()
     }
 
     private suspend fun activeDownloadIds(excludeWorkId: UUID?): Set<String> {
+        val workManager = workManager.get()
         var workInfos = workManager.getWorkInfosByTagFlow(CloudTrackDownloadWorker.TAG).first()
         if (workInfos.count { it.state.isFinished } > PRUNE_FINISHED_WORK_THRESHOLD) {
             workManager.pruneWork().await()
@@ -327,7 +344,7 @@ class CloudOfflineRepository @Inject constructor(
             }
 
             try {
-                workManager.cancelAllWorkByTag(workName(entity.downloadId)).await()
+                workManager.get().cancelAllWorkByTag(workName(entity.downloadId)).await()
             } finally {
                 entity.localPath?.let(::File)?.takeIf { it.exists() }?.delete()
                 deleteAttemptFiles(context, entity.downloadId, entity.attemptId)
@@ -339,11 +356,11 @@ class CloudOfflineRepository @Inject constructor(
     /**
      * Removes every download whose source URI [matches], finished, running or waiting, with its
      * files. The next waiting downloads start once at the end instead of after each removal.
+     * Running it again finishes a removal that ended with the app's process.
      */
     suspend fun removeAll(matches: (sourceUri: String) -> Boolean): Unit = withContext(NonCancellable + Dispatchers.IO) {
         mutationMutex.withLock {
             val removed = dao.observeAll().first().filter { matches(it.sourceUri) }
-            if (removed.isEmpty()) return@withLock
             // Remove ownership first. Any in-flight worker update after this point is a no-op.
             removed.chunked(QUEUE_BATCH_SIZE).forEach { batch ->
                 dao.deleteBySourceUris(batch.map(OfflineTrackEntity::sourceUri))
@@ -352,16 +369,26 @@ class CloudOfflineRepository @Inject constructor(
             val removedIds = removed.mapTo(HashSet(removed.size)) { it.downloadId }
             try {
                 activeDownloadIds(excludeWorkId = null).filter { it in removedIds }.forEach { downloadId ->
-                    workManager.cancelAllWorkByTag(workName(downloadId)).await()
+                    workManager.get().cancelAllWorkByTag(workName(downloadId)).await()
                 }
             } finally {
-                removed.forEach { entity -> entity.localPath?.let(::File)?.delete() }
-                downloadDirectory(context).listFiles()
-                    ?.filter { it.name.substringBefore('.') in removedIds }
-                    ?.forEach(File::delete)
+                deleteUnownedFiles()
             }
         }
         schedulePendingDownloads()
+    }
+
+    /**
+     * Deletes the files in the download directory that belong to no saved download: a removal
+     * drops the row first, so the end of the process in between leaves the file without an owner.
+     * Call with [mutationMutex] held.
+     */
+    private suspend fun deleteUnownedFiles() {
+        // The files are listed before the rows are read: a row is always older than its files.
+        val files = downloadDirectory(context).listFiles().orEmpty()
+        if (files.isEmpty()) return
+        val ownerIds = dao.getAllDownloadIds().toHashSet()
+        files.filterNot { it.name.substringBefore('.') in ownerIds }.forEach(File::delete)
     }
 
     /** Called on ExoPlayer's loading thread; Room I/O is dispatched by the caller. */

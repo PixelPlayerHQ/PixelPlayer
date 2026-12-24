@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import com.pixel.player.data.model.isSmartPlaylist
 import com.pixel.player.data.preferences.M3uSyncPreferences
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.di.AppScope
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
@@ -26,7 +27,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -61,78 +64,87 @@ class M3uSyncCoordinator @Inject constructor(
     private val workManagerLazy: dagger.Lazy<WorkManager>,
     private val preferences: M3uSyncPreferences,
     private val playlistRepository: PlaylistPreferencesRepository,
+    private val userPreferences: UserPreferencesRepository,
     @AppScope private val scope: CoroutineScope,
 ) {
     internal constructor(
         workManager: WorkManager,
         preferences: M3uSyncPreferences,
         playlistRepository: PlaylistPreferencesRepository,
+        userPreferences: UserPreferencesRepository,
         scope: CoroutineScope,
-    ) : this(dagger.Lazy { workManager }, preferences, playlistRepository, scope)
+    ) : this(dagger.Lazy { workManager }, preferences, playlistRepository, userPreferences, scope)
 
     private val workManager: WorkManager
         get() = workManagerLazy.get()
 
     private val started = AtomicBoolean(false)
     @Volatile
-    private var enabled = false
+    private var lastRequestMs = 0L
+    private val isEnabledFlow = preferences.configFlow
+        .map { it.treeUri != null }
+        .distinctUntilChanged()
 
     fun start() {
         if (!started.compareAndSet(false, true)) return
 
         scope.launch {
-            preferences.configFlow
-                .map { it.treeUri != null }
-                .distinctUntilChanged()
-                .collect { isEnabled ->
-                    enabled = isEnabled
-                    if (isEnabled) {
-                        schedulePeriodic()
-                        requestNow()
-                    } else {
-                        workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
-                        workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
-                    }
+            isEnabledFlow.collect { isEnabled ->
+                if (isEnabled) {
+                    // Choosing a folder syncs it right away, and onAppForeground covers a launch.
+                    schedulePeriodic()
+                } else {
+                    workManager.cancelUniqueWork(PERIODIC_WORK_NAME)
+                    workManager.cancelUniqueWork(IMMEDIATE_WORK_NAME)
                 }
+            }
         }
 
         scope.launch {
-            preferences.configFlow
-                .map { it.treeUri != null }
-                .distinctUntilChanged()
+            // M3uSyncRepository skips syncs until the library was scanned once.
+            if (userPreferences.lastSyncTimestampFlow.first() > 0L) return@launch
+            userPreferences.lastSyncTimestampFlow.first { it > 0L }
+            if (isEnabledFlow.first()) requestNow()
+        }
+
+        scope.launch {
+            isEnabledFlow
                 .flatMapLatest { isEnabled ->
                     if (!isEnabled) {
                         emptyFlow()
                     } else {
-                        playlistRepository.userPlaylistsFlow.map { playlists ->
-                            playlists
-                                .filter {
-                                    !it.isQueueGenerated && !it.isSmartPlaylist && it.source == "LOCAL"
-                                }
-                                // The songs too: some writes, such as filling in a restored playlist,
-                                // change them and keep lastModified.
-                                .map { playlist ->
-                                    Triple(playlist.id, playlist.lastModified, playlist.songIds)
-                                }
-                        }
+                        playlistRepository.userPlaylistsFlow
+                            .map { playlists ->
+                                playlists
+                                    .filter {
+                                        !it.isQueueGenerated && !it.isSmartPlaylist && it.source == "LOCAL"
+                                    }
+                                    // The songs too: some writes, such as filling in a restored playlist,
+                                    // change them and keep lastModified.
+                                    .map { playlist ->
+                                        Triple(playlist.id, playlist.lastModified, playlist.songIds)
+                                    }
+                            }
+                            .distinctUntilChanged()
+                            // The playlists as they are when observing starts are no change.
+                            .drop(1)
+                            .debounce(PLAYLIST_CHANGE_DEBOUNCE_MS)
                     }
                 }
-                .debounce(PLAYLIST_CHANGE_DEBOUNCE_MS)
-                .distinctUntilChanged()
-                .collect {
-                    if (enabled) requestNow()
-                }
+                .collect { requestNow() }
         }
     }
 
+    /** Picks up files that another app changed while this one was closed or in the background. */
     fun onAppForeground() {
-        if (enabled) {
-            scope.launch { requestNow() }
+        scope.launch {
+            if (System.currentTimeMillis() - lastRequestMs < FOREGROUND_COOLDOWN_MS) return@launch
+            if (isEnabledFlow.first()) requestNow()
         }
     }
 
-    fun requestNow() {
-        if (!enabled) return
+    private fun requestNow() {
+        lastRequestMs = System.currentTimeMillis()
         workManager.enqueueUniqueWork(
             IMMEDIATE_WORK_NAME,
             // A request that arrives while a worker is running must become a durable follow-up.
@@ -161,5 +173,7 @@ class M3uSyncCoordinator @Inject constructor(
         const val PERIODIC_WORK_NAME = "automatic_m3u_sync_periodic"
         const val IMMEDIATE_WORK_NAME = "automatic_m3u_sync_immediate"
         const val PLAYLIST_CHANGE_DEBOUNCE_MS = 1_500L
+        /** Leaving the app for a moment and coming back does not read every file again. */
+        const val FOREGROUND_COOLDOWN_MS = 60_000L
     }
 }

@@ -13,11 +13,11 @@ import com.pixel.player.data.stats.PlayedSongsCache
 import com.pixel.player.data.stats.StatsTimeRange
 import com.pixel.player.di.DispatcherProvider
 import com.pixel.player.presentation.stats.resolveStatsArtistImages
+import com.pixel.player.utils.CurrentDay
 import com.pixel.player.utils.GenreParser
-import com.pixel.player.utils.currentDateFlow
+import com.pixel.player.utils.currentDayFlow
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Clock
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.collections.immutable.ImmutableList
@@ -68,7 +68,7 @@ class StatsViewModel @Inject constructor(
     )
 
     /** What a summary is made from, besides its range; the same inputs give the same summary. */
-    private data class SummaryInputs(val historyVersion: Long, val libraryVersion: Int, val today: LocalDate)
+    private data class SummaryInputs(val historyVersion: Long, val libraryVersion: Int, val today: CurrentDay)
 
     private class LoadedSummary(
         val inputs: SummaryInputs,
@@ -89,7 +89,7 @@ class StatsViewModel @Inject constructor(
             .withIndex()
             .debounce { (index, _) -> if (index == 0) 0L else LIBRARY_SETTLE_MS }
             .map { it.value },
-        currentDateFlow { clock ?: Clock.systemDefaultZone() },
+        currentDayFlow { clock ?: Clock.systemDefaultZone() },
         ::SummaryInputs
     )
 
@@ -125,11 +125,15 @@ class StatsViewModel @Inject constructor(
             emit(statsState(range, isBusy = true))
             loadedSummary = try {
                 withContext(dispatchers.io) {
-                    LoadedSummary(
-                        inputs = inputs,
-                        summary = playbackStatsRepository.loadSummary(range, playedSongsCache.songs()),
-                        hasListeningHistory = playbackStatsRepository.loadPlayedSongIds().isNotEmpty()
+                    val summary = playbackStatsRepository.loadSummary(
+                        range = range,
+                        songsOf = playedSongsCache::songs,
+                        zoneId = inputs.today.zone
                     )
+                    val hasListeningHistory = summary.hasListeningActivity() ||
+                        playbackStatsRepository.loadPlayedSongIds().isNotEmpty()
+                    if (!hasListeningHistory) playedSongsCache.clear()
+                    LoadedSummary(inputs, summary, hasListeningHistory)
                 }
             } catch (cancellation: CancellationException) {
                 // A newer range or newer data replaced this load; that one publishes instead.
@@ -160,10 +164,9 @@ class StatsViewModel @Inject constructor(
         }
         val summary = try {
             withContext(dispatchers.io) {
-                val songs = playedSongsCache.songs()
                 firstSummaryWithActivity(HomeOverviewRanges) { range ->
-                    playbackStatsRepository.loadSummary(range, songs)
-                }
+                    playbackStatsRepository.loadSummary(range, playedSongsCache::songs, zoneId = inputs.today.zone)
+                }.also { if (it == null) playedSongsCache.clear() }
             }
         } catch (cancellation: CancellationException) {
             throw cancellation
@@ -204,7 +207,7 @@ class StatsViewModel @Inject constructor(
      */
     suspend fun resolveArtistId(name: String): Long? = withContext(dispatchers.io) {
         musicRepository.getArtistIdByName(name)
-            ?: playedSongsCache.songs().firstOrNull { it.displayArtist == name || it.artist == name }?.artistId
+            ?: playedSongsCache.allSongs().firstOrNull { it.displayArtist == name || it.artist == name }?.artistId
     }
 
     /**
@@ -219,7 +222,7 @@ class StatsViewModel @Inject constructor(
 
     /** False for the synthetic "unknown" bucket stats create for songs without a genre tag. */
     suspend fun isLibraryGenre(name: String): Boolean = withContext(dispatchers.io) {
-        playedSongsCache.songs().any { GenreParser.matches(it.genre, name) }
+        playedSongsCache.allSongs().any { GenreParser.matches(it.genre, name) }
     }
 
     companion object {

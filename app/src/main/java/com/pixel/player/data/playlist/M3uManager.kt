@@ -72,24 +72,7 @@ class M3uManager @Inject constructor(
     companion object {
         private const val PLAYLIST_ID_MARKER = "#PIXELPLAYER-PLAYLIST-ID:"
 
-        fun parseContent(content: String, songs: List<Song>): M3uParseResult {
-            val exactMatches = songs
-                .flatMap { song ->
-                    listOf(song.path, song.contentUriString)
-                        .filter(String::isNotBlank)
-                        .map { entry -> normalizeEntry(entry) to song }
-                }
-                .groupBy({ it.first }, { it.second })
-                .mapValues { (_, matches) -> matches.distinctBy(Song::id) }
-            val basenameMatches = songs
-                .flatMap { song ->
-                    listOf(song.path, song.contentUriString)
-                        .filter(String::isNotBlank)
-                        .map { entry -> normalizeEntry(entry).substringAfterLast('/') to song }
-                }
-                .groupBy({ it.first }, { it.second })
-                .mapValues { (_, matches) -> matches.distinctBy(Song::id) }
-
+        fun parseContent(content: String, songs: M3uSongIndex): M3uParseResult {
             var playlistId: String? = null
             val resolvedIds = mutableListOf<String>()
             val unresolved = mutableListOf<String>()
@@ -106,21 +89,9 @@ class M3uManager @Inject constructor(
                 }
                 if (line.startsWith('#')) return@forEach
 
-                val normalized = normalizeEntry(line)
-                val exact = exactMatches[normalized].orEmpty()
-                if (exact.size == 1) {
-                    resolvedIds += exact.single().id
-                    return@forEach
-                }
-                if (exact.size > 1) {
-                    ambiguous += line
-                    return@forEach
-                }
-
-                val basename = normalized.substringAfterLast('/')
-                val candidates = basenameMatches[basename].orEmpty()
+                val candidates = songs.songIdsFor(line)
                 when (candidates.size) {
-                    1 -> resolvedIds += candidates.single().id
+                    1 -> resolvedIds += candidates.single()
                     0 -> unresolved += line
                     else -> ambiguous += line
                 }
@@ -145,8 +116,5 @@ class M3uManager @Inject constructor(
             }
             return sb.toString()
         }
-
-        private fun normalizeEntry(value: String): String =
-            value.trim().replace('\\', '/')
     }
 }

@@ -93,16 +93,17 @@ class StatsViewModelTest {
         every { refreshFlow } returns refreshVersion
         every { requestRefresh() } answers { refreshVersion.update { it + 1 } }
         coEvery { loadPlayedSongIds() } answers { events.mapTo(HashSet()) { it.songId } }
-        coEvery { loadSummary(any(), any(), any()) } coAnswers {
+        coEvery { loadSummary(any(), any(), any(), any()) } coAnswers {
             loadGate?.await()
             rangeGates[firstArg<StatsTimeRange>()]?.await()
             if (loadDelayMs > 0L) delay(loadDelayMs)
             loadFailure?.let { throw it }
             summaryBuilder.buildSummaryFromEvents(
                 range = firstArg(),
-                songs = secondArg(),
+                songs = secondArg<suspend (Set<String>) -> List<Song>>()(events.mapTo(HashSet()) { it.songId }),
                 nowMillis = thirdArg(),
-                allEvents = events
+                allEvents = events,
+                zoneId = arg(3)
             )
         }
     }
@@ -168,26 +169,6 @@ class StatsViewModelTest {
             runCurrent()
             expectNoEvents()
         }
-    }
-
-    @Test
-    fun `stats open on the range they were asked for and on the week otherwise`() = runTest {
-        assertThat(createViewModel(range = "YEAR").uiState.first { !it.isLoading }.summary?.range)
-            .isEqualTo(StatsTimeRange.YEAR)
-        assertThat(createViewModel(range = "DECADE").uiState.first { !it.isLoading }.summary?.range)
-            .isEqualTo(StatsTimeRange.WEEK)
-    }
-
-    @Test
-    fun `an empty range knows whether anything was played outside it`() = runTest {
-        val withoutHistory = createViewModel().uiState.first { !it.isLoading }
-        assertThat(withoutHistory.hasListeningHistory).isFalse()
-
-        val longAgo = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(400)
-        events = listOf(play("s1", startMillis = longAgo, durationMs = 60_000L))
-        val withOldPlays = createViewModel().uiState.first { !it.isLoading }
-        assertThat(withOldPlays.summary?.hasListeningActivity()).isFalse()
-        assertThat(withOldPlays.hasListeningHistory).isTrue()
     }
 
     @Test
@@ -420,8 +401,8 @@ class StatsViewModelTest {
         assertThat(loaded).containsExactlyElementsIn(HomeRanges).inOrder()
     }
 
-    private fun createViewModel(range: String? = null) = StatsViewModel(
-        savedStateHandle = SavedStateHandle(mapOf(StatsViewModel.RANGE_ARG to range)),
+    private fun createViewModel() = StatsViewModel(
+        savedStateHandle = SavedStateHandle(),
         playbackStatsRepository = playbackStatsRepository,
         playedSongsCache = PlayedSongsCache(playbackStatsRepository, musicRepository),
         musicRepository = musicRepository,

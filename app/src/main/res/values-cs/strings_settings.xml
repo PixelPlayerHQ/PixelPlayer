@@ -270,8 +270,8 @@
     <string name="dialog_palette_regenerate_failed">Paletu pro %1$s se nepodařilo vytvořit znovu</string>
     <string name="dialog_regenerating_palettes_title">Obnovování palet obalů alb…</string>
     <string name="dialog_regenerate_palettes_title">Vytvořit znovu všechny palety obalů alb?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Obnovují se palety v mezipaměti pro %1$d různých obalů alb. U velké knihovny to může chvíli trvat.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Vymažou se data motivů z mezipaměti a znovu se vytvoří palety pro %1$d různých obalů alb.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Obnovují se palety obalů alb v mezipaměti (počet: %1$d). U velké knihovny to může chvíli trvat.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Vymažou se data motivů z mezipaměti a znovu se vytvoří palety obalů alb (počet: %1$d).</string>
     <string name="dialog_palette_progress_format">Dokončeno: %1$d z %2$d</string>
     <string name="working_ellipsis">Pracuji…</string>
     <string name="dialog_regenerate">Vytvořit znovu</string>

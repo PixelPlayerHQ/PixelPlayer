@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Regenerasi</string>
     <string name="dialog_regenerate_daily_mix_body">Ini akan membuang mix saat ini dan menghasilkan yang baru berdasarkan kebiasaan mendengarkan baru-baru ini.</string>
     <string name="dialog_regenerate_daily_mix_title">Regenerasi Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Ini akan membersihkan data tema yang dicache dan membangun kembali palet untuk %1$d sampul album unik.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Membangun kembali palet yang dicache untuk %1$d sampul album unik. Ini mungkin memakan waktu lama pada pustaka besar.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Ini akan membersihkan data tema yang dicache dan membangun kembali palet untuk %1$d sampul album.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Membangun kembali palet yang dicache untuk %1$d sampul album. Ini mungkin memakan waktu lama pada pustaka besar.</string>
     <string name="dialog_regenerate_palettes_title">Regenerasi semua palet album?</string>
     <string name="dialog_regenerate_stats_body">Ini akan menghapus cache statistik dan memaksa perhitungan ulang dari riwayat database.</string>
     <string name="dialog_regenerate_stats_title">Regenerasi Statistik?</string>

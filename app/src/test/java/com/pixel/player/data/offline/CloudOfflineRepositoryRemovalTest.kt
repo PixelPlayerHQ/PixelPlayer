@@ -1,5 +1,6 @@
 package com.pixel.player.data.offline
 
+import android.app.NotificationManager
 import android.content.Context
 import androidx.work.Operation
 import androidx.work.WorkInfo
@@ -35,6 +36,7 @@ class CloudOfflineRepositoryRemovalTest {
     private val rows = LinkedHashMap<String, OfflineTrackEntity>()
     private val dao = mockk<OfflineTrackDao> {
         every { observeAll() } answers { flow { emit(rows.values.toList()) } }
+        coEvery { getAllDownloadIds() } coAnswers { rows.values.map { it.downloadId } }
         coEvery { getBySourceUris(any()) } coAnswers { firstArg<List<String>>().mapNotNull(rows::get) }
         coEvery { getDownloading() } returns emptyList()
         coEvery { getQueuedWithError(any()) } returns emptyList()
@@ -60,9 +62,12 @@ class CloudOfflineRepositoryRemovalTest {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val repository by lazy {
         CloudOfflineRepository(
-            context = mockk<Context> { every { filesDir } returns this@CloudOfflineRepositoryRemovalTest.filesDir },
+            context = mockk<Context> {
+                every { filesDir } returns this@CloudOfflineRepositoryRemovalTest.filesDir
+                every { getSystemService(NotificationManager::class.java) } returns mockk(relaxed = true)
+            },
             dao = dao,
-            workManager = workManager,
+            workManager = { workManager },
             navidromeAccountStore = { error("not needed") },
             storage = DownloadStorage { Long.MAX_VALUE },
             appScope = appScope
@@ -117,6 +122,20 @@ class CloudOfflineRepositoryRemovalTest {
         assertThat(running.exists()).isFalse()
         assertThat(other.exists()).isTrue()
         assertThat(otherRunning.exists()).isTrue()
+    }
+
+    @Test
+    fun `resuming the downloads deletes stranded files and keeps those of saved downloads`() = runTest {
+        val stranded = addDownload("jellyfin://finished", OfflineDownloadStatus.COMPLETE)
+        rows.clear()
+        val finished = addDownload("navidrome://finished", OfflineDownloadStatus.COMPLETE)
+        val waiting = addDownload("navidrome://waiting", OfflineDownloadStatus.QUEUED)
+
+        repository.resumePendingDownloads()
+
+        assertThat(stranded.exists()).isFalse()
+        assertThat(finished.exists()).isTrue()
+        assertThat(waiting.exists()).isTrue()
     }
 
     @Test

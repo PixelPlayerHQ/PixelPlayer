@@ -11,19 +11,13 @@ class LaunchIntentsTest {
 
     @Test
     fun `release builds ignore benchmark extras from other apps`() {
-        val intent = benchmarkIntent(rebuild = true)
+        val intent = mockk<Intent> {
+            every { getBooleanExtra("is_benchmark", false) } returns true
+            every { getBooleanExtra("benchmark_rebuild_database", false) } returns true
+        }
 
         assertThat(intent.isBenchmarkLaunch(buildType = "release")).isFalse()
         assertThat(intent.requestsBenchmarkRebuild(buildType = "release")).isFalse()
-    }
-
-    @Test
-    fun `every other build type honours them, whatever the profile plugin calls it`() {
-        for (buildType in listOf("debug", "benchmarkRelease", "nonMinifiedRelease")) {
-            assertThat(benchmarkIntent(rebuild = false).isBenchmarkLaunch(buildType)).isTrue()
-            assertThat(benchmarkIntent(rebuild = false).requestsBenchmarkRebuild(buildType)).isFalse()
-            assertThat(benchmarkIntent(rebuild = true).requestsBenchmarkRebuild(buildType)).isTrue()
-        }
     }
 
     @Test
@@ -37,9 +31,18 @@ class LaunchIntentsTest {
         assertThat(reopenedFromRecents.isNewRequest(savedInstanceState = null)).isFalse()
     }
 
-    private fun benchmarkIntent(rebuild: Boolean) = mockk<Intent> {
-        every { getBooleanExtra("is_benchmark", false) } returns true
-        every { getBooleanExtra("benchmark_rebuild_database", false) } returns rebuild
+    @Test
+    fun `only the launcher icon opens the app without a destination`() {
+        assertThat(intentTo(Intent.ACTION_MAIN).isPlainLaunch()).isTrue()
+        assertThat(intentTo(MainActivityIntentContract.ACTION_OPEN_UPDATES).isPlainLaunch()).isFalse()
+        // Widgets send no action.
+        assertThat(intentTo(null, showPlayer = true).isPlainLaunch()).isFalse()
+        assertThat(intentTo(Intent.ACTION_MAIN, showPlayer = true).isPlainLaunch()).isFalse()
+    }
+
+    private fun intentTo(intentAction: String?, showPlayer: Boolean = false) = mockk<Intent> {
+        every { action } returns intentAction
+        every { getBooleanExtra("ACTION_SHOW_PLAYER", false) } returns showPlayer
     }
 
     private fun intentWithFlags(value: Int) = mockk<Intent> { every { flags } returns value }

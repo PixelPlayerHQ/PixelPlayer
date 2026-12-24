@@ -2,6 +2,7 @@ package com.pixel.player.data.update
 
 import android.os.Build
 import com.pixel.player.BuildConfig
+import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -15,17 +16,19 @@ import javax.inject.Singleton
 /** Looks up the newest published build of each channel. */
 @Singleton
 class AppReleaseSource @Inject constructor(
-    baseClient: OkHttpClient,
+    baseClient: Lazy<OkHttpClient>,
 ) {
-    private val client = baseClient.newBuilder()
-        .addInterceptor { chain ->
-            chain.proceed(
-                chain.request().newBuilder()
-                    .header("User-Agent", "PixelPlayer/${BuildConfig.VERSION_NAME} ($PROJECT_URL)")
-                    .build()
-            )
-        }
-        .build()
+    private val client by lazy {
+        baseClient.get().newBuilder()
+            .addInterceptor { chain ->
+                chain.proceed(
+                    chain.request().newBuilder()
+                        .header("User-Agent", "PixelPlayer/${BuildConfig.VERSION_NAME} ($PROJECT_URL)")
+                        .build()
+                )
+            }
+            .build()
+    }
 
     /** Newest release of [channel], or null when the channel has nothing installable for this device. */
     suspend fun latest(channel: UpdateChannel): AppRelease? = withContext(Dispatchers.IO) {

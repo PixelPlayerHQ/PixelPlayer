@@ -51,8 +51,8 @@
     <string name="dialog_regenerate">Yeniden Oluştur</string>
     <string name="dialog_regenerate_daily_mix_body">Bu işlem mevcut miksi silecek ve son dinleme alışkanlıklarınıza göre yeni bir miks oluşturacaktır.</string>
     <string name="dialog_regenerate_daily_mix_title">Günlük Miks Yeniden Oluşturulsun mu?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Bu işlem, önbelleğe alınmış tema verilerini temizleyecek ve %1$d benzersiz albüm kapağının paletini yeniden oluşturacaktır.</string>
-    <string name="dialog_regenerate_palettes_progress_body">%1$d benzersiz albüm kapağının önbelleğe alınmış paleti yeniden oluşturuluyor. Büyük kitaplıklarda bu işlem biraz zaman alabilir.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Bu işlem, önbelleğe alınmış tema verilerini temizleyecek ve %1$d albüm kapağının paletini yeniden oluşturacaktır.</string>
+    <string name="dialog_regenerate_palettes_progress_body">%1$d albüm kapağının önbelleğe alınmış paleti yeniden oluşturuluyor. Büyük kitaplıklarda bu işlem biraz zaman alabilir.</string>
     <string name="dialog_regenerate_palettes_title">Tüm albüm paletleri yeniden oluşturulsun mu?</string>
     <string name="dialog_regenerate_stats_body">Bu işlem istatistik önbelleğini temizleyecek ve veri tabanı geçmişinden yeniden hesaplama yapılmasını zorunlu kılacaktır.</string>
     <string name="dialog_regenerate_stats_title">İstatistikler Yeniden Oluşturulsun mu?</string>

@@ -8,12 +8,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.LargeTest
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiObject2
-import androidx.test.uiautomator.Until
+import java.util.regex.Pattern
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.util.regex.Pattern
 
+/**
+ * Records the startup and baseline profiles.
+ *
+ * The device needs a library with albums, artists, genres, a playlist and, within the first
+ * [LYRICS_SEARCH_SONGS] songs, one with stored lyrics. A screen that cannot be reached fails the
+ * test, because a profile recorded without it looks complete and is not.
+ */
 @RunWith(AndroidJUnit4::class)
 @LargeTest
 class BaselineProfileGenerator {
@@ -31,18 +37,13 @@ class BaselineProfileGenerator {
             maxIterations = 5,
             stableIterations = 3
         ) {
-            try {
-                setupBenchmarkPermissions(packageName)
-                runStep("Startup", requireAppBefore = false) { startBenchmarkActivity(packageName) }
-
-                Log.d(TAG, "--- STARTUP FLOW FINISHED ---")
-            } catch (e: Exception) {
-                Log.e(TAG, "Fatal error: ${e}")
-                e.printStackTrace()
-                throw e
-            } finally {
-                pressHome()
-            }
+            setupBenchmarkPermissions(packageName)
+            pressHome()
+            killProcess()
+            startActivityAndWait { intent -> intent.putExtra(BENCHMARK_EXTRA, true) }
+            waitForAppForeground("Startup profile", packageName)
+            waitForHome("Startup profile")
+            pressHome()
         }
     }
 
@@ -56,600 +57,244 @@ class BaselineProfileGenerator {
             maxIterations = 5,
             stableIterations = 3
         ) {
-            try {
-                setupBenchmarkPermissions(packageName)
-                runStep("Startup", requireAppBefore = false) { startBenchmarkActivity(packageName) }
-                runStep("Library Refresh") { primeLibraryForPlayback() }
-                runStep("Home, Daily Mix, Stats") { runHomeFlow() }
-                runStep("Settings Surfaces") { runSettingsSurfacesFlow() }
-                runStep("Library, Tabs, Bookmarks, Playback") { runLibraryPlaybackFlow() }
-                runStep("Search, Results, Genres") { runSearchFlow() }
-                runStep("Player Sheet, Queue, Lyrics, Controls") { runPlayerSheetFlow() }
-
-                Log.d(TAG, "--- FLOW FINISHED ---")
-            } catch (e: Exception) {
-                Log.e(TAG, "Fatal error: ${e}")
-                e.printStackTrace()
-                throw e
-            } finally {
-                pressHome()
-            }
+            launchWithSongReady(packageName, "Baseline profile")
+            journey("Home") { homeJourney() }
+            journey("Settings") { settingsJourney() }
+            journey("Library") { libraryJourney() }
+            journey("Search") { searchJourney() }
+            journey("Player") { playerJourney() }
+            pressHome()
         }
     }
 
-    private fun MacrobenchmarkScope.runStep(
-        name: String,
-        requireAppBefore: Boolean = true,
-        block: MacrobenchmarkScope.() -> Unit
-    ) {
-        try {
-            Log.d(TAG, ">> STEP: $name")
-            if (requireAppBefore) {
-                assertAppForeground("Before Baseline Profile step '$name'")
-            }
-            block()
-            assertAppForeground("After Baseline Profile step '$name'")
-            Log.d(TAG, ">> OK")
-        } catch (e: Exception) {
-            Log.e(TAG, ">> FAILED $name: ${e}")
-            e.printStackTrace()
-            throw IllegalStateException("Baseline Profile step failed: $name", e)
-        }
+    private fun MacrobenchmarkScope.journey(name: String, block: MacrobenchmarkScope.() -> Unit) {
+        Log.d(TAG, "Journey: $name")
+        returnToMainTabs()
+        block()
+        returnToMainTabs()
     }
 
-    private fun MacrobenchmarkScope.startBenchmarkActivity(packageName: String) {
-        pressHome()
-        killProcess()
-        startActivityAndWait { intent ->
-            intent.putExtra(BENCHMARK_EXTRA, true)
-        }
-        waitForTargetPackageVisible(packageName, APP_START_TIMEOUT_MS)
-        waitForAppForeground("After starting benchmark activity", packageName, APP_START_TIMEOUT_MS)
-        waitForUi()
-        handlePermissionDialogs()
-        handleOnboarding()
-    }
-
-    private fun MacrobenchmarkScope.primeLibraryForPlayback() {
-        if (openSettingsFromHome()) {
-            if (clickOptional(pattern("Music Management|Administraci[oó]n de m[uú]sica|Library|Biblioteca"), timeoutMs = SHORT_WAIT_MS)) {
-                waitForUi(EXTRA_UI_WAIT_MS)
-            }
-            if (!clickOptional(pattern("Full Rescan|Rescan|Re-scan|Reescan|Reescaneo|Escanear"), timeoutMs = SHORT_WAIT_MS)) {
-                scrollToListBottom(repetitions = 1)
-                clickOptional(pattern("Full Rescan|Rescan|Re-scan|Reescan|Reescaneo|Escanear"), timeoutMs = SHORT_WAIT_MS)
-            }
-            waitForLibraryRefresh()
-            pressBackAndWait()
-            tap(
-                (device.displayWidth * 0.82).toInt(),
-                (device.displayHeight * 0.94).toInt(),
-                "open Library tab after refresh"
-            )
-        }
-
-        clickTab("Library|Biblioteca")
-        waitForLibraryContent()
-    }
-
-    private fun MacrobenchmarkScope.runHomeFlow() {
-        clickTab("Home|Inicio")
-        waitForUi()
-        scrollToListBottom(repetitions = 3)
-        openOptionalSurface("Daily Mix|Mix Diario") {
-            scrollDownAndUp()
-        }
-        openOptionalSurface("Recently Played|Reci[eé]n reproducido|Reproducidos recientemente") {
-            scrollDownAndUp()
-        }
-        openOptionalSurface("Stats|Estad[ií]sticas") {
-            scrollDownAndUp()
-        }
-        scrollToTop(repetitions = 3)
-    }
-
-    private fun MacrobenchmarkScope.runSettingsSurfacesFlow() {
-        val settingsDestinations = listOf(
-            "Music Management|Administraci[oó]n de m[uú]sica|Biblioteca|Library",
-            "Appearance|Apariencia",
-            "Playback|Reproducci[oó]n",
-            "Behavior|Comportamiento",
-            "Backup|Restore|Copia|Restaurar",
-            "Developer Options|Opciones de desarrollador",
-            "Device Capabilities|Capacidades",
-            "Equalizer|Ecualizador",
-            "Accounts|Cuentas",
-            "About|Acerca"
-        )
-
-        if (!openSettingsFromHome()) return
-        settingsDestinations.forEach { label ->
-            if (!ensureSettingsScreen()) return@forEach
-            if (!clickOptional(pattern(label), timeoutMs = SHORT_WAIT_MS)) {
-                scrollToListBottom(repetitions = 1)
-                clickOptional(pattern(label), timeoutMs = SHORT_WAIT_MS)
-            }
-            waitForUi()
-            if (!isSettingsScreen()) {
-                scrollDownAndUp()
-                pressBackAndWait()
-            }
-        }
-        pressBackAndWait()
-    }
-
-    private fun MacrobenchmarkScope.runLibraryPlaybackFlow() {
-        clickTab("Library|Biblioteca")
-        waitForUi(EXTRA_UI_WAIT_MS)
-
-        if (clickOptional(pattern("Sort options|Ordenar|Opciones de orden"), timeoutMs = SHORT_WAIT_MS)) {
-            waitForUi()
-            scrollBottomSheetContent()
-            pressBackAndWait()
-        }
-
-        if (clickOptional(pattern("More options|M[aá]s opciones"), timeoutMs = SHORT_WAIT_MS)) {
-            waitForUi()
-            scrollBottomSheetContent()
-            pressBackAndWait()
-        }
-
-        openOptionalSurface("Audio bookmarks|Bookmarks|Marcadores") {
-            scrollDownAndUp()
-        }
-
-        clickFirstContentRow()
-        waitForUi(EXTRA_UI_WAIT_MS)
-
-        runLibraryPagerSwipeFlow()
-
+    /** The sections depend on the listening history, so a missing one is only logged. */
+    private fun MacrobenchmarkScope.homeJourney() {
+        openHomeTab()
+        // In the order of the page, because the search for a link only scrolls down.
         listOf(
-            "Albums|[AÁ]lbumes",
-            "Artists|Artistas",
-            "Playlists|Listas",
-            "Folders|Carpetas",
-            "Liked|Favorit"
-        ).forEach { tabPattern ->
-            selectLibraryTab(tabPattern)
-            scrollDownAndUp()
-            openFirstDetailCardAndReturn()
+            "presentation_batch_g_daily_mix_see_all",
+            "home_cd_show_all_recently_played",
+            "presentation_batch_g_stats_overview_title"
+        ).forEach { link ->
+            val target = scrollTo(appString(link))
+            if (target == null) {
+                Log.w(TAG, "Home has no '$link'")
+            } else {
+                click(target)
+                requireDetailPage("Home link '$link'")
+                scrollDownAndUp()
+                returnToMainTabs()
+            }
         }
-
-        clickTab("Library|Biblioteca")
-        waitForUi()
     }
 
-    private fun MacrobenchmarkScope.runSearchFlow() {
-        clickTab("Search|Buscar")
-        waitForUi()
-
-        tap(device.displayWidth / 2, (device.displayHeight * 0.12).toInt(), "focus search field")
-        waitForUi(TINY_WAIT_MS)
-        enterText("love")
-        waitForUi(EXTRA_UI_WAIT_MS)
-        pressKey(KeyEvent.KEYCODE_ENTER, "submit search")
-        waitForUi()
+    private fun MacrobenchmarkScope.settingsJourney() {
+        openHomeTab()
+        val settings = findByTextOrDescription(appString("settings_top_bar_title"), SHORT_WAIT_MS)
+            ?: notReached("the Settings button on Home")
+        click(settings)
+        requireDetailPage("Settings")
         scrollDownAndUp()
 
         listOf(
-            "Songs|Canciones",
-            "Albums|[AÁ]lbumes",
-            "Artists|Artistas",
-            "Playlists|Listas"
-        ).forEach { filter ->
-            clickOptional(pattern(filter), timeoutMs = TINY_WAIT_MS)
-            waitForUi()
-        }
-
-        clickOptional(pattern("Clear search|Borrar b[uú]squeda|Limpiar"), timeoutMs = TINY_WAIT_MS)
-        waitForUi()
-
-        openOptionalSurface("Unknown|Desconocido|Rock|Pop|Metal") {
+            "settings_category_library",
+            "settings_category_appearance",
+            "settings_category_playback",
+            "settings_category_equalizer",
+            "settings_category_behavior",
+            "setcat_lyrics"
+        ).forEach { row ->
+            // Only the main list shows the subtitle, so it tells the list from the opened page.
+            val subtitle = appString("${row}_subtitle")
+            val title = scrollTo(appString("${row}_title")) ?: notReached("the settings row '$row'")
+            click(title)
+            if (!waitUntil(SCREEN_WAIT_MS) { !hasTextOrDescription(subtitle) }) notReached("the settings page '$row'")
             scrollDownAndUp()
+            pressBack()
+            if (!waitUntil(SCREEN_WAIT_MS) { hasTextOrDescription(subtitle) }) notReached("Settings after '$row'")
         }
-        clickTab("Home|Inicio")
     }
 
-    private fun MacrobenchmarkScope.runPlayerSheetFlow() {
-        clickTab("Home|Inicio")
-        waitForUi()
-
-        if (
-            !hasResourceId(SHEET_COLLAPSED_RESOURCE_ID) &&
-            !hasResourceId(SHEET_EXPANDED_RESOURCE_ID) &&
-            !hasTextOrDescription(pattern("Player|Reproductor|Mini|Car[aá]tula|Cover|Album Art|Play|Pause|Reproducir|Pausar"))
-        ) {
-            clickTab("Library|Biblioteca")
-            waitForLibraryContent()
-            clickFirstContentRow()
-            waitForUi(EXTRA_UI_WAIT_MS)
-            clickTab("Home|Inicio")
-            waitForUi()
+    private fun MacrobenchmarkScope.libraryJourney() {
+        openLibrarySongs()
+        scrollDownAndUp()
+        findByTextOrDescription(appString("cd_sort_options"), SHORT_WAIT_MS)?.let { sort ->
+            click(sort)
+            scrollDown()
+            // The sheet has its own window, so the navigation bar behind it still counts as visible.
+            pressBack()
         }
 
-        val playerPattern = pattern("Player|Reproductor|Mini|Car[aá]tula|Cover|Album Art")
-        if (!hasResourceId(SHEET_EXPANDED_RESOURCE_ID)) {
-            val miniPlayer = findByResourceId(SHEET_COLLAPSED_RESOURCE_ID, SHORT_WAIT_MS)
-                ?: findByTextOrDescription(playerPattern, SHORT_WAIT_MS)
-            if (miniPlayer != null) {
-                click(miniPlayer)
-            } else {
-                Log.w(TAG, "Mini player not found by resource id or semantics; tapping the collapsed-player area.")
-                tap(device.displayWidth / 2, (device.displayHeight * 0.86).toInt(), "open mini player fallback")
-            }
-            waitForUi(EXTRA_UI_WAIT_MS)
-        }
-
-        val playPausePattern = pattern("Play|Pause|Reproducir|Pausar")
-        val nextPattern = pattern("Next|Siguiente")
-        val prevPattern = pattern("Previous|Anterior")
-        val playerOpened = hasResourceId(SHEET_EXPANDED_RESOURCE_ID) ||
-            hasTextOrDescription(playPausePattern) ||
-            hasTextOrDescription(nextPattern) ||
-            hasTextOrDescription(prevPattern)
-
-        val carouselY = (device.displayHeight * 0.45).toInt()
-        val leftX = (device.displayWidth * 0.2).toInt()
-        val rightX = (device.displayWidth * 0.8).toInt()
-        repeat(2) {
-            swipe(rightX, carouselY, leftX, carouselY, 30, "swipe player carousel left")
-            waitForUi(TINY_WAIT_MS)
-            swipe(leftX, carouselY, rightX, carouselY, 30, "swipe player carousel right")
-            waitForUi(TINY_WAIT_MS)
-        }
-
-        findByDescription(playPausePattern, SHORT_WAIT_MS)?.let { playButton ->
-            val sliderY = (playButton.visibleBounds.top - (device.displayHeight * 0.12).toInt())
-                .coerceIn((device.displayHeight * 0.18).toInt(), (device.displayHeight * 0.8).toInt())
-            swipe(leftX, sliderY, rightX, sliderY, 80, "seek forward")
-            waitForUi()
-            swipe(rightX, sliderY, leftX, sliderY, 80, "seek backward")
-            waitForUi()
-        }
-
-        findByDescription(prevPattern, TINY_WAIT_MS)?.let { click(it) }
-        waitForUi()
-        findByDescription(nextPattern, TINY_WAIT_MS)?.let { click(it) }
-        waitForUi()
-        findByDescription(playPausePattern, TINY_WAIT_MS)?.let { click(it) }
-        waitForUi()
-        findByDescription(playPausePattern, TINY_WAIT_MS)?.let { click(it) }
-        waitForUi()
-
-        if (clickOptional(pattern("Queue|Cola"), timeoutMs = SHORT_WAIT_MS)) {
-            waitForUi(EXTRA_UI_WAIT_MS)
-        } else {
-            val startX = device.displayWidth / 2
-            val startY = (device.displayHeight * 0.92).toInt()
-            val endY = (device.displayHeight * 0.5).toInt()
-            swipe(startX, startY, startX, endY, 10, "open queue by swipe")
-            waitForUi(EXTRA_UI_WAIT_MS)
-        }
-
-        if (hasTextOrDescription(pattern("Next Up|A continuaci[oó]n|Queue"))) {
-            repeat(2) {
-                scrollBottomSheetContent()
-                waitForUi(TINY_WAIT_MS)
-            }
-            pressBackAndWait()
-        }
-
-        if (clickOptional(pattern("Lyrics|Letras"), timeoutMs = SHORT_WAIT_MS)) {
-            waitForUi(EXTRA_UI_WAIT_MS)
+        listOf(
+            "library_tab_albums",
+            "library_tab_artists",
+            "library_tab_playlists",
+            "library_tab_genres"
+        ).forEach { tab ->
+            openLibraryPage(appString(tab), towardFirstTab = false)
             scrollDownAndUp()
-            pressBackAndWait()
-        }
-
-        if (playerOpened) {
-            pressBackAndWait()
+            openFirstRow(tab)
+            scrollDownAndUp()
+            returnToMainTabs()
         }
     }
 
-    private fun MacrobenchmarkScope.handlePermissionDialogs() {
-        val allowPattern = pattern("Allow", "Permitir", "Aceptar", "While using", "Mientras")
-        var attemptsRemaining = 5
-        while (attemptsRemaining > 0) {
-            attemptsRemaining--
-            val button = findPermissionAllowButton(allowPattern) ?: break
-            clickSystemDialog(button)
-            waitForUi(TINY_WAIT_MS, requireApp = false)
-        }
-        waitForAppForeground("After permission dialogs")
+    private fun MacrobenchmarkScope.searchJourney() {
+        openHomeTab()
+        val tab = findByTextOrDescription(appString("search"), SHORT_WAIT_MS) ?: notReached("the Search tab")
+        click(tab)
+        scrollDownAndUp()
+        val field = findByTextOrDescription(appString("search_placeholder"), SHORT_WAIT_MS)
+            ?: notReached("the search field")
+        click(field)
+        executeBenchmarkShellCommand("input text a")
+        device.pressKeyCode(KeyEvent.KEYCODE_ENTER)
+        Thread.sleep(SHORT_WAIT_MS)
+        scrollDownAndUp()
     }
 
-    private fun MacrobenchmarkScope.handleOnboarding() {
-        val continuePattern = pattern("Next", "Continue", "Skip", "Done", "Siguiente", "Omitir", "Empezar", "Finish")
-        repeat(4) {
-            val button = findByTextOrDescription(continuePattern, TINY_WAIT_MS) ?: return
-            click(button)
-            waitForUi()
-        }
+    private fun MacrobenchmarkScope.playerJourney() {
+        openHomeTab()
+        val miniPlayer = findSheet(SheetState.COLLAPSED, SHORT_WAIT_MS) ?: notReached("the mini player")
+        click(miniPlayer)
+        requireSheetState(SheetState.EXPANDED, "the player journey")
+        startPlayback()
+
+        val left = (device.displayWidth * 0.2f).toInt()
+        val right = (device.displayWidth * 0.8f).toInt()
+        val coverY = (device.displayHeight * 0.45f).toInt()
+        swipe(right, coverY, left, coverY, steps = 30)
+        swipe(left, coverY, right, coverY, steps = 30)
+        clickPlayerButton("next_track")
+        clickPlayerButton("previous_track")
+
+        clickPlayerButton("presentation_batch_g_player_cd_queue")
+        val queueActions = appString("presentation_batch_e_cd_queue_actions")
+        if (findByTextOrDescription(queueActions, SCREEN_WAIT_MS) == null) notReached("the queue")
+        scrollDown()
+        scrollUp()
+        pressBack()
+        if (!waitUntil(SCREEN_WAIT_MS) { !hasTextOrDescription(queueActions) }) notReached("the player after the queue")
+
+        openLyrics()
+        scrollDownAndUp()
+        Thread.sleep(LYRICS_PLAYBACK_MS)
+        pausePlayback()
     }
 
-    private fun MacrobenchmarkScope.clickTab(tabNamePattern: String) {
-        val tab = findByTextOrDescription(pattern(tabNamePattern), SHORT_WAIT_MS)
-        if (tab != null) {
-            click(tab)
-            waitForUi()
-            return
+    /** Goes through the queue to a song with lyrics; for the others the button opens a search dialog. */
+    private fun MacrobenchmarkScope.openLyrics() {
+        repeat(LYRICS_SEARCH_SONGS) {
+            clickPlayerButton("presentation_batch_g_player_cd_lyrics")
+            if (findByTextOrDescription(appString("presentation_batch_g_lyrics_cd_options"), SHORT_WAIT_MS) != null) return
+            pressBack()
+            requireSheetState(SheetState.EXPANDED, "the search for a song with lyrics")
+            clickPlayerButton("next_track")
         }
-
-        when {
-            tabNamePattern.contains("Home", ignoreCase = true) ->
-                tap((device.displayWidth * 0.18).toInt(), (device.displayHeight * 0.94).toInt(), "open Home tab fallback")
-            tabNamePattern.contains("Search", ignoreCase = true) ->
-                tap((device.displayWidth * 0.5).toInt(), (device.displayHeight * 0.94).toInt(), "open Search tab fallback")
-            tabNamePattern.contains("Library", ignoreCase = true) ->
-                tap((device.displayWidth * 0.82).toInt(), (device.displayHeight * 0.94).toInt(), "open Library tab fallback")
-        }
-        waitForUi()
+        notReached("the lyrics of any of $LYRICS_SEARCH_SONGS songs")
     }
 
-    private fun MacrobenchmarkScope.openOptionalSurface(labelPattern: String, body: MacrobenchmarkScope.() -> Unit) {
-        if (!clickOptional(pattern(labelPattern), timeoutMs = SHORT_WAIT_MS)) {
-            Log.w(TAG, "Optional surface not found: $labelPattern")
-            return
-        }
-        waitForUi(EXTRA_UI_WAIT_MS)
-        val openedBackStackSurface = hasTextOrDescription(pattern(BACK_NAV_ALTERNATIVES))
-        body()
-        if (openedBackStackSurface || hasTextOrDescription(pattern(BACK_NAV_ALTERNATIVES))) {
-            pressBackAndWait()
-        } else {
-            Log.d(TAG, "Optional surface '$labelPattern' did not navigate; staying on current app surface.")
-        }
+    private fun MacrobenchmarkScope.clickPlayerButton(name: String) {
+        click(findByTextOrDescription(appString(name), SHORT_WAIT_MS) ?: notReached("the player button '$name'"))
     }
 
-    private fun MacrobenchmarkScope.openSettingsFromHome(): Boolean {
-        clickTab("Home|Inicio")
-        val opened = clickOptional(pattern("Settings|Configuraci[oó]n|Ajustes"), timeoutMs = SHORT_WAIT_MS)
-        if (opened) waitForUi()
-        return opened
-    }
-
-    private fun MacrobenchmarkScope.ensureSettingsScreen(): Boolean {
-        if (isSettingsScreen()) return true
-        return openSettingsFromHome() && isSettingsScreen()
-    }
-
-    private fun MacrobenchmarkScope.isSettingsScreen(): Boolean =
-        hasTextOrDescription(pattern("Settings|Configuraci[oó]n|Ajustes"))
-
-    private fun MacrobenchmarkScope.selectLibraryTab(tabNamePattern: String): Boolean {
-        if (clickOptional(pattern(tabNamePattern), timeoutMs = SHORT_WAIT_MS)) {
-            waitForUi()
-            return true
+    /** Taps the rows in the middle of the screen until one opens its page. */
+    private fun MacrobenchmarkScope.openFirstRow(tab: String) {
+        repeat(ROW_ATTEMPTS) { index ->
+            val row = rowTexts().getOrNull(index) ?: return@repeat
+            click(row)
+            if (waitUntil(SHORT_WAIT_MS) { !isNavigationBarVisible() }) {
+                requireDetailPage("a row of '$tab'")
+                return
+            }
         }
-        if (clickOptional(pattern("Expand menu|Expandir men[uú]"), timeoutMs = SHORT_WAIT_MS)) {
-            waitForUi()
-            val selected = clickOptional(pattern(tabNamePattern), timeoutMs = SHORT_WAIT_MS)
-            waitForUi()
-            return selected
-        }
-        return false
+        notReached("a page from '$tab'")
     }
 
-    private fun MacrobenchmarkScope.openFirstDetailCardAndReturn() {
-        val beforeOpened = device.hasObject(By.pkg(benchmarkTargetPackageName()))
-        tap(device.displayWidth / 2, (device.displayHeight * 0.38).toInt(), "open first detail card")
-        waitForUi(EXTRA_UI_WAIT_MS)
-        if (beforeOpened && !hasTextOrDescription(pattern("Library|Biblioteca"))) {
-            pressBackAndWait()
-        }
+    /** Texts in the middle of the screen, from top to bottom. */
+    private fun MacrobenchmarkScope.rowTexts(): List<UiObject2> {
+        val rows = (device.displayHeight * 0.35f).toInt()..(device.displayHeight * 0.75f).toInt()
+        return device.findObjects(By.pkg(benchmarkTargetPackageName()).text(ANY_TEXT))
+            // The node is gone if its row was recycled after the lookup.
+            .mapNotNull { node -> runCatching { node to node.visibleCenter.y }.getOrNull() }
+            .filter { (_, y) -> y in rows }
+            .sortedBy { (_, y) -> y }
+            .map { (node, _) -> node }
     }
 
-    private fun MacrobenchmarkScope.clickFirstContentRow() {
-        tap(device.displayWidth / 2, (device.displayHeight * 0.36).toInt(), "open first content row")
+    private fun MacrobenchmarkScope.requireDetailPage(context: String) {
+        val back = appString("auth_cd_back")
+        if (!waitUntil(SCREEN_WAIT_MS) { !isNavigationBarVisible() && hasTextOrDescription(back) }) notReached(context)
+    }
+
+    private fun MacrobenchmarkScope.returnToMainTabs() {
+        repeat(MAX_BACK_PRESSES) {
+            if (waitUntil(SHORT_WAIT_MS) { isNavigationBarVisible() }) return
+            pressBack()
+        }
+        if (!waitUntil(SHORT_WAIT_MS) { isNavigationBarVisible() }) notReached("the navigation bar")
+    }
+
+    private fun MacrobenchmarkScope.isNavigationBarVisible(): Boolean =
+        !isExpandedSheetShown() && MAIN_TABS.all { hasTextOrDescription(appString(it)) }
+
+    private fun MacrobenchmarkScope.isExpandedSheetShown(): Boolean =
+        findSheet(SheetState.EXPANDED, timeoutMs = 50L) != null
+
+    /** Scrolls down until [pattern] is clear of the top bar and the mini player. */
+    private fun MacrobenchmarkScope.scrollTo(pattern: Pattern): UiObject2? {
+        val reachable = (device.displayHeight * 0.12f).toInt()..(device.displayHeight * 0.76f).toInt()
+        repeat(SCROLL_ATTEMPTS) {
+            findByTextOrDescription(pattern, TINY_WAIT_MS)
+                ?.takeIf { target -> runCatching { target.visibleCenter.y in reachable }.getOrDefault(false) }
+                ?.let { return it }
+            // Slow enough not to fling past the target.
+            scroll(fromFraction = 0.6f, toFraction = 0.4f, steps = 150)
+        }
+        return null
     }
 
     private fun MacrobenchmarkScope.scrollDownAndUp() {
-        val midX = device.displayWidth / 2
-        val bottomY = (device.displayHeight * 0.75).toInt()
-        val topY = (device.displayHeight * 0.25).toInt()
-        swipe(midX, bottomY, midX, topY, 45, "scroll down")
-        waitForUi()
-        swipe(midX, topY, midX, bottomY, 45, "scroll up")
-        waitForUi()
+        scrollDown()
+        scrollUp()
     }
 
-    private fun MacrobenchmarkScope.scrollBottomSheetContent() {
-        val midX = device.displayWidth / 2
-        val bottomY = (device.displayHeight * 0.75).toInt()
-        val topY = (device.displayHeight * 0.25).toInt()
-        swipe(midX, bottomY, midX, topY, 45, "scroll bottom sheet")
-        waitForUi()
-    }
+    private fun MacrobenchmarkScope.scrollDown() = scroll(fromFraction = 0.7f, toFraction = 0.35f)
 
-    private fun MacrobenchmarkScope.scrollToListBottom(repetitions: Int = 4) {
-        val midX = device.displayWidth / 2
-        val bottomY = (device.displayHeight * 0.75).toInt()
-        val topY = (device.displayHeight * 0.25).toInt()
-        repeat(repetitions) {
-            swipe(midX, bottomY, midX, topY, 45, "scroll list toward bottom")
-            waitForUi(TINY_WAIT_MS)
-        }
-    }
+    private fun MacrobenchmarkScope.scrollUp() = scroll(fromFraction = 0.35f, toFraction = 0.7f)
 
-    private fun MacrobenchmarkScope.scrollToTop(repetitions: Int = 4) {
-        val midX = device.displayWidth / 2
-        val bottomY = (device.displayHeight * 0.75).toInt()
-        val topY = (device.displayHeight * 0.25).toInt()
-        repeat(repetitions) {
-            swipe(midX, topY, midX, bottomY, 45, "scroll list toward top")
-            waitForUi(TINY_WAIT_MS)
-        }
-    }
-
-    private fun MacrobenchmarkScope.runLibraryPagerSwipeFlow() {
-        val startX = (device.displayWidth * 0.85).toInt()
-        val endX = (device.displayWidth * 0.15).toInt()
-        val centerY = (device.displayHeight * 0.5).toInt()
-        repeat(5) {
-            swipe(startX, centerY, endX, centerY, 35, "swipe library pager")
-            waitForUi()
-            scrollDownAndUp()
-        }
-    }
-
-    private fun MacrobenchmarkScope.waitForLibraryRefresh() {
-        val syncingPattern = pattern(
-            "Running full rescan|Full rescan started|Reading MediaStore|Scanning music files|" +
-                "Sincronizando|Escaneando|Leyendo MediaStore"
+    private fun MacrobenchmarkScope.scroll(fromFraction: Float, toFraction: Float, steps: Int = 40) {
+        val x = device.displayWidth / 2
+        swipe(
+            x,
+            (device.displayHeight * fromFraction).toInt(),
+            x,
+            (device.displayHeight * toFraction).toInt(),
+            steps = steps
         )
-        waitForUi(LIBRARY_SYNC_MIN_WAIT_MS)
-        repeat(45) {
-            waitForUi(1_000L)
-            if (!hasTextOrDescription(syncingPattern)) return
-        }
     }
 
-    private fun MacrobenchmarkScope.waitForLibraryContent() {
-        val emptyPattern = pattern("No songs|No valid songs|Sin canciones|No se encontraron canciones|Empty")
-        repeat(12) {
-            waitForUi(1_000L)
-            if (!hasTextOrDescription(emptyPattern)) return
-            scrollDownAndUp()
-        }
-    }
+    private fun MacrobenchmarkScope.notReached(target: String): Nothing =
+        throw IllegalStateException("Could not reach $target. Visible UI: ${visibleUiSnapshot()}")
 
-    private fun MacrobenchmarkScope.clickOptional(pattern: Pattern, timeoutMs: Long): Boolean {
-        val target = findByTextOrDescription(pattern, timeoutMs) ?: return false
-        click(target)
-        return true
-    }
-
-    private fun MacrobenchmarkScope.findByTextOrDescription(pattern: Pattern, timeoutMs: Long): UiObject2? {
-        assertAppForeground("Before finding UI object '$pattern'")
-        val pkg = benchmarkTargetPackageName()
-        val target = device.wait(Until.findObject(By.pkg(pkg).desc(pattern)), timeoutMs)
-            ?: device.wait(Until.findObject(By.pkg(pkg).text(pattern)), timeoutMs)
-        assertAppForeground("After finding UI object '$pattern'")
-        return target
-    }
-
-    private fun MacrobenchmarkScope.findByDescription(pattern: Pattern, timeoutMs: Long): UiObject2? {
-        assertAppForeground("Before finding description '$pattern'")
-        val target = device.wait(Until.findObject(By.pkg(benchmarkTargetPackageName()).desc(pattern)), timeoutMs)
-        assertAppForeground("After finding description '$pattern'")
-        return target
-    }
-
-    private fun MacrobenchmarkScope.hasTextOrDescription(pattern: Pattern): Boolean {
-        assertAppForeground("Before checking UI object '$pattern'")
-        val pkg = benchmarkTargetPackageName()
-        return device.hasObject(By.pkg(pkg).desc(pattern)) || device.hasObject(By.pkg(pkg).text(pattern))
-    }
-
-    private fun MacrobenchmarkScope.findByResourceId(resourceId: String, timeoutMs: Long): UiObject2? {
-        assertAppForeground("Before finding resource id '$resourceId'")
-        val target = device.wait(Until.findObject(By.pkg(benchmarkTargetPackageName()).res(resourceId)), timeoutMs)
-        assertAppForeground("After finding resource id '$resourceId'")
-        return target
-    }
-
-    private fun MacrobenchmarkScope.hasResourceId(resourceId: String): Boolean {
-        assertAppForeground("Before checking resource id '$resourceId'")
-        return device.hasObject(By.pkg(benchmarkTargetPackageName()).res(resourceId))
-    }
-
-    private fun MacrobenchmarkScope.click(target: UiObject2) {
-        assertAppForeground("Before clicking '${target.text ?: target.contentDescription ?: target.resourceName.orEmpty()}'")
-        val objectPackage = target.applicationPackage.orEmpty()
-        if (objectPackage.isNotBlank() && objectPackage != benchmarkTargetPackageName()) {
-            throw IllegalStateException(
-                "Refusing to click object from package $objectPackage while profiling ${benchmarkTargetPackageName()}"
-            )
-        }
-        val center = target.visibleCenter
-        tap(center.x, center.y, "click app UI object")
-    }
-
-    private fun MacrobenchmarkScope.tap(x: Int, y: Int, context: String) {
-        assertAppForeground("Before $context")
-        device.click(x, y)
-        assertAppForeground("After $context")
-    }
-
-    private fun MacrobenchmarkScope.swipe(
-        startX: Int,
-        startY: Int,
-        endX: Int,
-        endY: Int,
-        steps: Int,
-        context: String
-    ) {
-        assertAppForeground("Before $context")
-        device.swipe(startX, startY, endX, endY, steps)
-        assertAppForeground("After $context")
-    }
-
-    private fun MacrobenchmarkScope.enterText(text: String) {
-        assertAppForeground("Before entering text")
-        device.executeShellCommand("input text ${text.replace(" ", "%s")}")
-        assertAppForeground("After entering text")
-    }
-
-    private fun MacrobenchmarkScope.pressKey(keyCode: Int, context: String) {
-        assertAppForeground("Before $context")
-        device.pressKeyCode(keyCode)
-        assertAppForeground("After $context")
-    }
-
-    private fun MacrobenchmarkScope.pressBackAndWait() {
-        assertAppForeground("Before pressing back")
-        device.pressBack()
-        waitForUi(requireApp = false)
-        if (device.hasObject(By.pkg(benchmarkTargetPackageName()))) {
-            return
-        }
-
-        Log.w(TAG, "Back left the target app; relaunching benchmark activity.")
-        startActivityAndWait { intent ->
-            intent.putExtra(BENCHMARK_EXTRA, true)
-        }
-        waitForTargetPackageVisible(benchmarkTargetPackageName(), APP_START_TIMEOUT_MS)
-        waitForAppForeground("After relaunching from Back fallback")
-        waitForUi()
-    }
-
-    private fun MacrobenchmarkScope.waitForUi(delayMs: Long = DEFAULT_UI_WAIT_MS, requireApp: Boolean = true) {
-        device.waitForIdle(IDLE_WAIT_MS)
-        Thread.sleep(delayMs)
-        if (requireApp) {
-            assertAppForeground("After waiting for app UI")
-        }
-    }
-
-    private fun MacrobenchmarkScope.findPermissionAllowButton(pattern: Pattern): UiObject2? =
-        device.findObject(By.res("com.android.permissioncontroller:id/permission_allow_button"))
-            ?: device.findObject(By.res("com.android.permissioncontroller:id/permission_allow_foreground_only_button"))
-            ?: device.findObject(By.res("com.google.android.permissioncontroller:id/permission_allow_button"))
-            ?: device.findObject(By.res("com.google.android.permissioncontroller:id/permission_allow_foreground_only_button"))
-            ?: device.wait(Until.findObject(By.text(pattern)), TINY_WAIT_MS)
-            ?: device.wait(Until.findObject(By.desc(pattern)), TINY_WAIT_MS)
-
-    private fun MacrobenchmarkScope.clickSystemDialog(target: UiObject2) {
-        val center = target.visibleCenter
-        device.click(center.x, center.y)
-    }
-
-    private fun pattern(vararg alternatives: String): Pattern =
-        pattern(alternatives.joinToString("|"))
-
-    private fun pattern(alternatives: String): Pattern =
-        Pattern.compile(".*($alternatives).*", Pattern.CASE_INSENSITIVE or Pattern.UNICODE_CASE)
+    private fun appString(name: String): Pattern = appStringPattern(name, NO_MATCH)
 
     private companion object {
         private const val TAG = "BaselineProfileGenerator"
-        private const val SHEET_COLLAPSED_RESOURCE_ID = "player_sheet_collapsed"
-        private const val SHEET_EXPANDED_RESOURCE_ID = "player_sheet_expanded"
-        private const val BACK_NAV_ALTERNATIVES = "Back|Navigate up|Atr[aá]s|Volver"
-        private const val APP_START_TIMEOUT_MS = 15_000L
-        private const val IDLE_WAIT_MS = 3_000L
-        private const val TINY_WAIT_MS = 500L
-        private const val SHORT_WAIT_MS = 1_500L
-        private const val DEFAULT_UI_WAIT_MS = 900L
-        private const val EXTRA_UI_WAIT_MS = 1_800L
-        private const val LIBRARY_SYNC_MIN_WAIT_MS = 12_000L
+        private const val SCROLL_ATTEMPTS = 16
+        private const val ROW_ATTEMPTS = 4
+        private const val MAX_BACK_PRESSES = 6
+        private const val LYRICS_SEARCH_SONGS = 15
+        private const val LYRICS_PLAYBACK_MS = 5_000L
+        private val MAIN_TABS = listOf("tab_home", "search", "tab_library")
+        private val ANY_TEXT: Pattern = Pattern.compile("(?s).+")
+        private val NO_MATCH: Pattern = Pattern.compile("(?!)")
     }
 }

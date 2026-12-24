@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Пересоздать</string>
     <string name="dialog_regenerate_daily_mix_body">Текущий микс будет удалён, а новый создан на основе последних привычек прослушивания.</string>
     <string name="dialog_regenerate_daily_mix_title">Пересоздать Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Сохранённые данные тем будут очищены, а палитры пересозданы для %1$d уникальных обложек альбомов.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Пересоздание сохранённых палитр для %1$d уникальных обложек альбомов. На больших медиатеках это может занять некоторое время.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Сохранённые данные тем будут очищены, а палитры обложек пересозданы (всего: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Пересоздание сохранённых палитр обложек (всего: %1$d). На больших медиатеках это может занять некоторое время.</string>
     <string name="dialog_regenerate_palettes_title">Пересоздать все палитры альбомов?</string>
     <string name="dialog_regenerate_stats_body">Кэш статистики будет очищен, а данные пересчитаны на основе истории в базе данных.</string>
     <string name="dialog_regenerate_stats_title">Пересоздать статистику?</string>

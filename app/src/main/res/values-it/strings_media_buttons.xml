@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Attiva modalità casuale</string>
+    <string name="media_button_shuffle_off">Disattiva modalità casuale</string>
+    <string name="media_button_repeat_off">Ripeti: disattivato</string>
+    <string name="media_button_repeat_all">Ripeti: coda</string>
+    <string name="media_button_repeat_one">Ripeti: questo brano</string>
+</resources>

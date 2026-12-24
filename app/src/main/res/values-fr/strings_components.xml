@@ -101,8 +101,6 @@
     <string name="no_internet_dialog_title">Pas de connexion Internet</string>
     <string name="offline_screen_message">Veuillez vérifier votre connexion Internet et réessayer pour accéder à ce contenu.</string>
     <string name="offline_screen_title">Vous êtes hors ligne</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">Playlist créée et chansons ajoutées</string>
     <string name="playlist_dismissed_message">Playlist ignorée</string>
     <string name="playlist_picker_add_songs_title">Ajouter %1$d chansons à…</string>

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="other">Chỉnh sửa %d bài hát</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="other">Thao tác này sẽ thay ảnh bìa của tất cả %d bài hát đã chọn.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="other">Đã cập nhật %d bài hát</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Đang cập nhật bài hát %1$d/%2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Chỉnh sửa thẻ</string>
+    <string name="bulk_tag_edit_already_running">Các bài hát vẫn đang được cập nhật. Hãy thử lại khi xong.</string>
+    <string name="tag_error_too_long">%1$s: nhập tối đa %2$d ký tự</string>
+    <string name="tag_error_gain">%1$s: nhập một số theo dB, ví dụ -6.50</string>
+    <string name="tag_error_no_title">Nhập tiêu đề</string>
+    <string name="tag_error_field_count">Mỗi lần chỉ thay đổi được tối đa %1$d trường tùy chỉnh</string>
+    <string name="tag_error_field_reserved">%1$s không thể là trường tùy chỉnh. Hãy dùng trường tương ứng trong biểu mẫu này.</string>
+    <string name="tag_error_field_twice">Trường %1$s bị lặp lại</string>
+    <string name="tag_error_field_no_value">Nhập giá trị cho %1$s</string>
+    <string name="tag_error_field_no_name">Nhập tên cho từng trường tùy chỉnh</string>
+    <string name="tag_error_field_name_characters">Tên trường chỉ được dùng A–Z, 0–9, dấu cách, dấu chấm, gạch ngang và gạch dưới</string>
+    <string name="no_app_to_pick_files">Không có ứng dụng nào trên thiết bị này mở được trình chọn tệp</string>
+</resources>

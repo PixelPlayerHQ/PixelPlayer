@@ -72,6 +72,10 @@
     <string name="presentation_batch_d_transition_curves_subtitle">Ajuste fino da inclinação do áudio</string>
     <string name="presentation_batch_d_transition_fade_out">Fade de saída</string>
     <string name="presentation_batch_d_transition_fade_in">Fade de entrada</string>
+    <string name="transition_curve_linear">Linear</string>
+    <string name="transition_curve_exponential">Exponencial</string>
+    <string name="transition_curve_logarithmic">Logarítmica</string>
+    <string name="transition_curve_s">Curva em S</string>
     <string name="presentation_batch_d_cd_play_title">Reproduzir %1$s</string>
     <string name="presentation_batch_d_cd_collapse_title">Recolher %1$s</string>
     <string name="presentation_batch_d_cd_expand_title">Expandir %1$s</string>

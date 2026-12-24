@@ -77,6 +77,10 @@
     <string name="presentation_batch_d_transition_curves_subtitle">Fine tune the audio slope</string>
     <string name="presentation_batch_d_transition_fade_out">Fade Out</string>
     <string name="presentation_batch_d_transition_fade_in">Fade In</string>
+    <string name="transition_curve_linear">Linear</string>
+    <string name="transition_curve_exponential">Exponential</string>
+    <string name="transition_curve_logarithmic">Logarithmic</string>
+    <string name="transition_curve_s">S-curve</string>
 
     <string name="presentation_batch_d_cd_play_title">Play %1$s</string>
     <string name="presentation_batch_d_cd_open_album_title">Open album %1$s</string>

@@ -53,6 +53,14 @@ internal fun MetadataEditorDialog(
                 dialogWindow.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 dialogWindow.setDimAmount(0f)
                 dialogWindow.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                // Compose only adds this flag to a window that did not match its parent yet. Without
+                // it the system paints both bars black.
+                dialogWindow.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+                @Suppress("DEPRECATION") // Transparent anyway since Android 15.
+                dialogWindow.statusBarColor = Color.TRANSPARENT
+                @Suppress("DEPRECATION")
+                dialogWindow.navigationBarColor = Color.TRANSPARENT
+                dialogWindow.isNavigationBarContrastEnforced = false
                 WindowCompat.setDecorFitsSystemWindows(dialogWindow, false)
                 ViewCompat.requestApplyInsets(dialogWindow.decorView)
             }

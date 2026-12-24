@@ -1,7 +1,6 @@
 package com.pixel.player.data.media
 
 import android.Manifest
-import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
@@ -13,21 +12,27 @@ import android.os.StatFs
 import android.provider.MediaStore
 import androidx.core.content.ContextCompat
 import com.pixel.player.R
-import com.pixel.player.data.database.ArtistIds
+import com.pixel.player.data.database.LyricsDao
+import com.pixel.player.data.database.LyricsEntity
+import com.pixel.player.data.database.LyricsOrigin
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SongEntity
-import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.preferences.UserPreferencesRepository
-import com.pixel.player.data.worker.collectArtistNames
+import com.pixel.player.data.repository.isTimedLike
+import com.pixel.player.data.worker.creditedArtists
 import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.LocalArtworkUri
+import com.pixel.player.utils.LyricsUtils
 import com.pixel.player.utils.isOnMountedVolume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
@@ -81,6 +86,7 @@ private const val UNKNOWN_ALBUM = "Unknown Album"
 class SongMetadataEditor(
     private val context: Context,
     private val musicDao: MusicDao,
+    private val lyricsDao: LyricsDao,
     private val userPreferencesRepository: UserPreferencesRepository
 ) {
 
@@ -110,6 +116,17 @@ class SongMetadataEditor(
         .map { it.values.distinct() }
         .distinctUntilChanged()
 
+    private val _rewrittenSongs = MutableSharedFlow<Long>(
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+
+    /**
+     * MediaStore ids of songs whose file was just written. The file was empty for a moment and its
+     * audio can be at other positions now, so whoever is reading it has to open it again.
+     */
+    val rewrittenSongs: SharedFlow<Long> = _rewrittenSongs.asSharedFlow()
+
     /**
      * Applies [changes] to the tags of the song file, then to MediaStore and the library. The file
      * is edited as a copy that replaces its content only once it is complete and still holds the
@@ -123,7 +140,7 @@ class SongMetadataEditor(
     ): SongMetadataEditResult {
         val edit = changes.validated().getOrElse { error ->
             Timber.tag(TAG).w("Rejected an edit of song $songId: ${error.message}")
-            return failure(MetadataEditError.INVALID_INPUT, error.message)
+            return failure(MetadataEditError.INVALID_INPUT, (error as? InvalidTagsException)?.text(context))
         }
         if (edit.isEmpty) return SongMetadataEditResult(success = true, updatedAlbumArtUri = null)
 
@@ -198,7 +215,7 @@ class SongMetadataEditor(
         return path
     }
 
-    private fun writeToFile(song: WriteBackTarget, changes: SongTagChanges) {
+    private suspend fun writeToFile(song: WriteBackTarget, changes: SongTagChanges) {
         val file = File(song.path)
         if (!file.isFile) throw MetadataEditException(MetadataEditError.FILE_NOT_FOUND, "No file at ${song.path}")
         // The row is looked up by the path that is edited and must still be this song's, so the
@@ -218,11 +235,12 @@ class SongMetadataEditor(
         val directory = File(context.cacheDir, METADATA_EDIT_DIRECTORY)
         // Edits run one at a time, so what is here was left behind when the process died.
         directory.deleteRecursively()
-        directory.mkdirs()
         val newCoverBytes = changes.coverArt?.bytes?.size ?: 0
         // A cover takes a third more as text, which is how Ogg stores it.
         val copyBytes = file.length() + newCoverBytes * 4L / 3 + WRITE_BACK_SPACE_MARGIN_BYTES
-        if (availableBytesIn(directory)?.let { it < copyBytes } == true) throw noSpace(song)
+        // Asked of the cache itself: on a full device the directory cannot even be created.
+        if (availableBytesIn(context.cacheDir)?.let { it < copyBytes } == true) throw noSpace(song)
+        if (!directory.mkdirs() && !directory.isDirectory) throw IOException("Could not create ${directory.path}")
 
         val copy = File(directory, "copy.${container.canonicalExtension.ifEmpty { file.extension }}")
         try {
@@ -239,10 +257,11 @@ class SongMetadataEditor(
                 store = pendingWriteBacks,
                 originalLength = file.length(),
                 availableBytes = destination.availableBytes(),
+                edit = LibraryEdit(changes, savedLyricsHash(song.songId)),
                 openDestination = destination::openTruncated
             )
             when (result) {
-                WriteBackResult.Written -> Unit
+                WriteBackResult.Written -> _rewrittenSongs.tryEmit(song.songId)
                 WriteBackResult.NoSpace -> throw noSpace(song)
                 WriteBackResult.NotStarted -> throw IOException("Could not write back to ${song.path}")
                 is WriteBackResult.FailedAfterTruncate -> throw MetadataWriteInterruptedException(result.pending)
@@ -270,14 +289,17 @@ class SongMetadataEditor(
             songId = songId,
             title = changes.title,
             artist = artist,
-            artistRefs = artist?.let { artistRefs(it, changes.title ?: musicDao.getSongByIdOnce(songId)?.title.orEmpty()) },
+            artistRefs = artist?.let {
+                val title = changes.title ?: musicDao.getSongByIdOnce(songId)?.title.orEmpty()
+                userPreferencesRepository.creditedArtists(it, title)
+            },
             album = changes.album?.ifEmpty { UNKNOWN_ALBUM },
             albumArtist = changes.albumArtist,
             genre = changes.genre,
             trackNumber = changes.trackNumber,
             discNumber = changes.discNumber
         )
-        updateMediaStoreMetadata(songId, changes, musicDao.getSongByIdOnce(songId))
+        updateMediaStoreMetadata(songId, path, changes, musicDao.getSongByIdOnce(songId))
 
         val cover = changes.coverArt ?: return null
         AlbumArtUtils.clearCacheForSong(context, songId)
@@ -286,15 +308,35 @@ class SongMetadataEditor(
         return coverUri
     }
 
-    /** The artists credited by an artist field, split the way the library sync splits it. */
-    private suspend fun artistRefs(artist: String, title: String): List<ArtistRef> = collectArtistNames(
-        rawArtistName = artist,
-        title = title,
-        artistDelimiters = userPreferencesRepository.artistDelimitersFlow.first(),
-        wordDelimiters = userPreferencesRepository.artistWordDelimitersFlow.first(),
-        extractFromTitle = userPreferencesRepository.extractArtistsFromTitleFlow.first()
-    ).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(UNKNOWN_ARTIST) }.mapIndexed { index, name ->
-        ArtistRef(id = ArtistIds.forName(name), name = name, isPrimary = index == 0)
+    private suspend fun savedLyricsHash(songId: Long): Int = lyricsDao.getLyrics(songId)?.content.hashCode()
+
+    /** Gives the library the edit that [pending]'s song now holds, which it did not get at the time. */
+    private suspend fun updateLibraryAfterResume(pending: PendingWriteBack) {
+        val (songId, path) = pending.target
+        val (changes, savedLyricsHash) = pending.edit ?: return
+        try {
+            // MediaStore can have given the id to another file since.
+            val libraryPath = musicDao.getSongByIdOnce(songId)?.filePath ?: return
+            if (File(libraryPath).canonicalFile != File(path).canonicalFile) return
+            updateLibrary(songId, path, changes)
+
+            val lyrics = changes.lyrics ?: return
+            val saved = lyricsDao.getLyrics(songId)
+            // Lyrics saved since the edit are newer than those in the file, and lyrics from a
+            // search are saved before the file is written, with where they came from.
+            if (saved?.content.hashCode() != savedLyricsHash || saved?.content?.trim() == lyrics) return
+            val parsed = LyricsUtils.parseLyrics(lyrics)
+            val replaced = LyricsUtils.parseLyrics(saved?.content ?: lyricsDao.getScannedTagLyrics(songId))
+            if (lyrics.isEmpty()) {
+                lyricsDao.resetLyrics(songId)
+            } else {
+                val isSynced = !parsed.synced.isNullOrEmpty()
+                lyricsDao.insertUserChoice(LyricsEntity(songId, lyrics, isSynced, LyricsOrigin.MANUAL))
+            }
+            if (!parsed.isTimedLike(replaced)) userPreferencesRepository.setLyricsSyncOffset(songId.toString(), 0)
+        } catch (e: Exception) {
+            Timber.tag(TAG).e(e, "Could not update the library with the restored edit of song $songId")
+        }
     }
 
     private fun openTruncatedViaContentResolver(uri: Uri): OutputStream? =
@@ -315,7 +357,10 @@ class SongMetadataEditor(
      * again once the user granted write access to [songsAwaitingWriteAccess]; songs that still
      * cannot be written keep their copy for the next run or their next edit.
      */
-    suspend fun resumeInterruptedWriteBacks(): InterruptedSaveResumeResult = withContext(Dispatchers.IO) {
+    suspend fun resumeInterruptedWriteBacks(): InterruptedSaveResumeResult = withContext(
+        // A restored song's copy is gone, so the library has to follow even when the caller is gone.
+        Dispatchers.IO + NonCancellable
+    ) {
         val resumed = writeBackGate.resumeAll()
         InterruptedSaveResumeResult(
             restored = resumed.count { it.outcome == ResumeOutcome.RESTORED },
@@ -323,9 +368,14 @@ class SongMetadataEditor(
         )
     }
 
-    private fun onWriteBacksResumed(resumed: List<ResumedWriteBack>, everySong: Boolean) {
-        resumed.filter { it.outcome == ResumeOutcome.RESTORED }
-            .forEach { forceMediaRescan(it.pending.target.path) }
+    private suspend fun onWriteBacksResumed(resumed: List<ResumedWriteBack>, everySong: Boolean) {
+        resumed.forEach { (pending, outcome) ->
+            if (outcome == ResumeOutcome.RESTORED) _rewrittenSongs.tryEmit(pending.target.songId)
+            if (outcome == ResumeOutcome.RESTORED || outcome == ResumeOutcome.ALREADY_WRITTEN) {
+                updateLibraryAfterResume(pending)
+                forceMediaRescan(pending.target.path)
+            }
+        }
         val awaitingAccess = resumed.filter { it.outcome == ResumeOutcome.NEEDS_WRITE_ACCESS }
             .mapNotNull { entry ->
                 audioRowNamingPath(entry.pending.target.path)?.let { row -> entry.pending.record.name to row.handle }
@@ -394,7 +444,7 @@ class SongMetadataEditor(
     private class MetadataEditException(val error: MetadataEditError, detail: String?, cause: Throwable? = null) :
         Exception(detail, cause)
 
-    private fun updateMediaStoreMetadata(songId: Long, changes: SongTagChanges, song: SongEntity?) {
+    private fun updateMediaStoreMetadata(songId: Long, path: String, changes: SongTagChanges, song: SongEntity?) {
         val values = ContentValues().apply {
             changes.title?.let { put(MediaStore.Audio.Media.TITLE, it) }
             changes.artist?.let { put(MediaStore.Audio.Media.ARTIST, it) }
@@ -408,8 +458,9 @@ class SongMetadataEditor(
         if (values.size() == 0) return
         values.put(MediaStore.Audio.Media.DATE_MODIFIED, System.currentTimeMillis() / 1000)
         try {
-            val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
-            val rowsUpdated = context.contentResolver.update(uri, values, null, null)
+            // The write access the user granted belongs to this address, which names the volume.
+            val row = audioRowNamingPath(path)?.takeIf { it.id == songId } ?: return
+            val rowsUpdated = context.contentResolver.update(row.handle, values, null, null)
             Timber.tag(TAG).d("Updated $rowsUpdated MediaStore rows of song $songId")
         } catch (e: Exception) {
             // The rescan that follows reads the new tags from the file.

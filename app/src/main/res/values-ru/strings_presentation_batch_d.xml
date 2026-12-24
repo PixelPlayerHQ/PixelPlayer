@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">%1$dс перекрытия</string>
     <string name="presentation_batch_d_transition_duration_title">Длительность перехода</string>
     <string name="presentation_batch_d_transition_fade_in">Нарастание</string>
+    <string name="transition_curve_linear">Линейная</string>
+    <string name="transition_curve_exponential">Экспонента</string>
+    <string name="transition_curve_logarithmic">Логарифм</string>
+    <string name="transition_curve_s">S-кривая</string>
     <string name="presentation_batch_d_transition_fade_out">Затухание</string>
     <string name="presentation_batch_d_transition_intro_global">Эта конфигурация применяется ко всем источникам воспроизведения, если не задано иное.</string>
     <string name="presentation_batch_d_transition_intro_playlist">Настройте поведение по умолчанию для этого плейлиста.</string>

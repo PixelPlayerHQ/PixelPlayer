@@ -1,5 +1,8 @@
 package com.pixel.player.data.media
 
+import androidx.annotation.StringRes
+import com.pixel.player.R
+import com.pixel.player.data.media.InvalidTagsException.FieldName
 import com.pixel.player.utils.EmbeddedLyricsInspector
 
 /**
@@ -28,33 +31,36 @@ data class SongTagChanges(
 ) {
     val isEmpty: Boolean get() = this == SongTagChanges()
 
-    /** These changes trimmed and in the form the tags store them, or a failure naming the field that is not valid. */
+    /** These changes trimmed and in the form the tags store them, or an [InvalidTagsException]. */
     internal fun validated(): Result<SongTagChanges> = runCatching {
-        fun text(value: String?, field: String, maxLength: Int): String? = value?.trim()?.also {
-            require(it.length <= maxLength) { "$field too long" }
+        fun text(value: String?, @StringRes field: Int, maxLength: Int): String? = value?.trim()?.also {
+            if (it.length > maxLength) {
+                throw InvalidTagsException(R.string.tag_error_too_long, FieldName(field), maxLength)
+            }
         }
 
-        fun gain(value: String?, field: String): String? = value?.trim()?.let { text ->
+        fun gain(value: String?, @StringRes field: Int): String? = value?.trim()?.let { text ->
             if (text.isEmpty()) {
                 text
             } else {
                 ReplayGainTags.formatDb(
-                    requireNotNull(ReplayGainTags.parseDb(text)) { "$field must be a valid dB value" }
+                    ReplayGainTags.parseDb(text)
+                        ?: throw InvalidTagsException(R.string.tag_error_gain, FieldName(field))
                 )
             }
         }
 
-        require(title == null || title.isNotBlank()) { "Title cannot be empty" }
+        if (title != null && title.isBlank()) throw InvalidTagsException(R.string.tag_error_no_title)
         copy(
-            title = text(title, "Title", MAX_NAME_LENGTH),
-            artist = text(artist, "Artist name", MAX_NAME_LENGTH),
-            album = text(album, "Album name", MAX_NAME_LENGTH),
-            albumArtist = text(albumArtist, "Album artist name", MAX_NAME_LENGTH),
-            composer = text(composer, "Composer name", MAX_NAME_LENGTH),
-            genre = text(genre, "Genre", MAX_GENRE_LENGTH),
-            lyrics = text(lyrics, "Lyrics", MAX_LYRICS_LENGTH),
-            replayGainTrackGainDb = gain(replayGainTrackGainDb, "Track ReplayGain"),
-            replayGainAlbumGainDb = gain(replayGainAlbumGainDb, "Album ReplayGain"),
+            title = text(title, R.string.song_field_title, MAX_NAME_LENGTH),
+            artist = text(artist, R.string.song_field_artist, MAX_NAME_LENGTH),
+            album = text(album, R.string.song_field_album, MAX_NAME_LENGTH),
+            albumArtist = text(albumArtist, R.string.song_field_album_artist, MAX_NAME_LENGTH),
+            composer = text(composer, R.string.song_field_composer, MAX_NAME_LENGTH),
+            genre = text(genre, R.string.song_field_genre, MAX_GENRE_LENGTH),
+            lyrics = text(lyrics, R.string.lyrics, MAX_LYRICS_LENGTH),
+            replayGainTrackGainDb = gain(replayGainTrackGainDb, R.string.song_field_replaygain_track_db),
+            replayGainAlbumGainDb = gain(replayGainAlbumGainDb, R.string.song_field_replaygain_album_db),
             customMetadata = validateCustomMetadataChanges(customMetadata).getOrThrow(),
         )
     }

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Zapnúť náhodné prehrávanie</string>
+    <string name="media_button_shuffle_off">Vypnúť náhodné prehrávanie</string>
+    <string name="media_button_repeat_off">Opakovanie: vypnuté</string>
+    <string name="media_button_repeat_all">Opakovanie: poradie</string>
+    <string name="media_button_repeat_one">Opakovanie: táto skladba</string>
+</resources>

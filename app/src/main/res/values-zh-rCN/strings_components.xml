@@ -62,8 +62,6 @@
     <string name="song_field_disc_number">碟号</string>
     <string name="song_field_replaygain_track_db">回放增益‑音轨(dB)</string>
     <string name="song_field_replaygain_album_db">回放增益‑专辑(dB)</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
     <string name="cd_replaygain_track">音轨回放增益</string>
     <string name="cd_replaygain_album">专辑回放增益</string>
     <string name="cd_song_title_icon">标题</string>

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -59,6 +60,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -91,10 +93,37 @@ import kotlin.math.sin
 /** Bars on the listening clock, one per hour. */
 private const val HOURS_PER_DAY = 24
 
+// The intro and decade shapes: their share of the slide's width, and their size on a wide screen.
+private const val INTRO_SHAPE_WIDTH_FRACTION = 0.86f
+private val IntroShapeMaxSize = 340.dp
+private const val DECADE_SHAPE_WIDTH_FRACTION = 0.84f
+private val DecadeShapeMaxSize = 320.dp
+
+// How much of a shape its text may cover and still be inside it whatever it morphs into. The
+// intro's shapes leave a circle of 0.775 times their size free at their narrowest, the decade's
+// one of 0.751.
+private const val INTRO_TEXT_WIDTH_FRACTION = 0.74f
+private const val DECADE_TEXT_WIDTH_FRACTION = 0.68f
+private const val DECADE_TEXT_HEIGHT_FRACTION = 0.32f
+
+private const val CLOCK_WIDTH_FRACTION = 0.84f
+private val ClockMaxSize = 320.dp
+
+/** Room around the clock's bars for the hour labels. */
+private val ClockLabelRoom = 28.dp
+
+/** Least space between the clock's bars and an hour label beside them. */
+private val ClockLabelGap = 4.dp
+
+/** How far a label may leave the clock's box: the column's free space beside it on a phone. */
+private const val CLOCK_LABEL_OUTSET_FRACTION = (1f - CLOCK_WIDTH_FRACTION) / 2f / CLOCK_WIDTH_FRACTION
+
 /** What the summary slide's buttons do; the rest of the story only reads. */
 @Immutable
 internal data class RecapSummaryActions(
     val onShare: (GraphicsLayer) -> Unit,
+    /** Whether the image is being made; sharing cannot start again meanwhile. */
+    val isSharing: Boolean,
     val onPlayMix: () -> Unit,
     val onSaveMix: () -> Unit,
     val onReplay: () -> Unit
@@ -159,8 +188,8 @@ private fun IntroSlide(
         Spacer(Modifier.height(20.dp))
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .widthIn(max = 340.dp)
+                .widthIn(max = IntroShapeMaxSize / INTRO_SHAPE_WIDTH_FRACTION)
+                .fillMaxWidth(INTRO_SHAPE_WIDTH_FRACTION)
                 .aspectRatio(1f)
                 .graphicsLayer {
                     val fraction = revealFraction(reveal(), order = 1f)
@@ -177,11 +206,11 @@ private fun IntroSlide(
                 },
                 color = palette.onAccent,
                 maxFontSize = 104.sp,
-                minFontSize = 48.sp,
+                minFontSize = 12.sp,
                 maxLines = 1,
                 weight = 950,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 36.dp)
+                modifier = Modifier.fillMaxWidth(INTRO_TEXT_WIDTH_FRACTION)
             )
         }
         Spacer(Modifier.height(28.dp))
@@ -241,8 +270,8 @@ private fun MinutesSlide(
 ) {
     val totalMinutes = recapListenedMinutes(slide.totalMs)
     val minutesForPlural = totalMinutes.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-    val days = TimeUnit.MILLISECONDS.toDays(slide.totalMs).toInt()
-    val hours = TimeUnit.MILLISECONDS.toHours(slide.totalMs).toInt()
+    val days = recapNearestWhole(slide.totalMs, TimeUnit.DAYS)
+    val hours = recapNearestWhole(slide.totalMs, TimeUnit.HOURS)
     val locale = LocalConfiguration.current.locales[0]
     val activeDays = remember(slide.activeDays, locale) {
         NumberFormat.getIntegerInstance(locale).format(slide.activeDays)
@@ -280,8 +309,8 @@ private fun MinutesSlide(
                 color = palette.content
             )
             val equivalent = when {
-                days >= 1 -> pluralStringResource(R.plurals.recap_minutes_days_equivalent, days, days)
-                hours >= 1 -> pluralStringResource(R.plurals.recap_minutes_hours_equivalent, hours, hours)
+                days != null -> pluralStringResource(R.plurals.recap_minutes_days_equivalent, days, days)
+                hours != null -> pluralStringResource(R.plurals.recap_minutes_hours_equivalent, hours, hours)
                 else -> null
             }
             if (equivalent != null) {
@@ -485,44 +514,62 @@ private fun ClockSlide(
             modifier = Modifier.recapReveal(reveal, order = 0)
         )
         Spacer(Modifier.height(16.dp))
+        // Revealed as wide as the column: fading clips to these bounds, and wide side labels leave
+        // the clock's own.
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.84f)
-                .widthIn(max = 320.dp)
-                .aspectRatio(1f)
-                .clearAndSetSemantics { contentDescription = clockDescription }
+                .fillMaxWidth()
                 .recapReveal(reveal, order = 1, distance = 0.dp),
             contentAlignment = Alignment.Center
         ) {
-            ListeningClock(
-                hourlyMs = slide.hourlyMs,
-                palette = palette,
-                reveal = reveal,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(28.dp)
-            )
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(MaterialShapes.Cookie9Sided.toShape())
-                    .background(palette.accent),
+                    .widthIn(max = ClockMaxSize / CLOCK_WIDTH_FRACTION)
+                    .fillMaxWidth(CLOCK_WIDTH_FRACTION)
+                    .aspectRatio(1f)
+                    .clearAndSetSemantics { contentDescription = clockDescription },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = slide.personality.icon,
-                    contentDescription = null,
-                    tint = palette.onAccent,
-                    modifier = Modifier.size(30.dp)
+                ListeningClock(
+                    hourlyMs = slide.hourlyMs,
+                    palette = palette,
+                    reveal = reveal,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(ClockLabelRoom)
+                )
+                Box(
+                    modifier = Modifier
+                        .size(64.dp)
+                        .clip(MaterialShapes.Cookie9Sided.toShape())
+                        .background(palette.accent),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = slide.personality.icon,
+                        contentDescription = null,
+                        tint = palette.onAccent,
+                        modifier = Modifier.size(30.dp)
+                    )
+                }
+                // A clock face is not mirrored in right-to-left layouts, so neither are its labels.
+                val labelStyle = MaterialTheme.typography.labelMedium
+                val labelColor = palette.content.copy(alpha = 0.75f)
+                Text(hourLabels[0], style = labelStyle, color = labelColor, modifier = Modifier.align(Alignment.TopCenter))
+                Text(
+                    hourLabels[6],
+                    style = labelStyle,
+                    color = labelColor,
+                    modifier = Modifier.align(AbsoluteAlignment.CenterRight).clockSideLabel(direction = 1)
+                )
+                Text(hourLabels[12], style = labelStyle, color = labelColor, modifier = Modifier.align(Alignment.BottomCenter))
+                Text(
+                    hourLabels[18],
+                    style = labelStyle,
+                    color = labelColor,
+                    modifier = Modifier.align(AbsoluteAlignment.CenterLeft).clockSideLabel(direction = -1)
                 )
             }
-            // A clock face is not mirrored in right-to-left layouts, so neither are its labels.
-            val labelStyle = MaterialTheme.typography.labelMedium
-            val labelColor = palette.content.copy(alpha = 0.75f)
-            Text(hourLabels[0], style = labelStyle, color = labelColor, modifier = Modifier.align(Alignment.TopCenter))
-            Text(hourLabels[6], style = labelStyle, color = labelColor, modifier = Modifier.align(AbsoluteAlignment.CenterRight))
-            Text(hourLabels[12], style = labelStyle, color = labelColor, modifier = Modifier.align(Alignment.BottomCenter))
-            Text(hourLabels[18], style = labelStyle, color = labelColor, modifier = Modifier.align(AbsoluteAlignment.CenterLeft))
         }
         Spacer(Modifier.height(20.dp))
         RecapHeadline(
@@ -548,6 +595,24 @@ private fun ClockSlide(
         }
     }
 }
+
+/**
+ * Moves an hour label that is too wide for its room beside the clock off the bars: to the right
+ * for a [direction] of 1, to the left for -1.
+ */
+private fun Modifier.clockSideLabel(direction: Int): Modifier = layout { measurable, constraints ->
+    val label = measurable.measure(constraints)
+    val outset = clockLabelOutset(
+        labelWidth = label.width,
+        room = (ClockLabelRoom - ClockLabelGap).roundToPx(),
+        maxOutset = (constraints.maxWidth * CLOCK_LABEL_OUTSET_FRACTION).toInt()
+    )
+    layout(label.width, label.height) { label.place(x = direction * outset, y = 0) }
+}
+
+/** How far a label [labelWidth] wide has to move away from the bars when it has [room], at most [maxOutset]. */
+internal fun clockLabelOutset(labelWidth: Int, room: Int, maxOutset: Int): Int =
+    (labelWidth - room).coerceAtMost(maxOutset).coerceAtLeast(0)
 
 /** 24 radial bars, midnight at the top and running clockwise like a clock face. */
 @Composable
@@ -888,8 +953,8 @@ private fun DecadeSlide(
         Spacer(Modifier.height(20.dp))
         Box(
             modifier = Modifier
-                .fillMaxWidth(0.84f)
-                .widthIn(max = 320.dp)
+                .widthIn(max = DecadeShapeMaxSize / DECADE_SHAPE_WIDTH_FRACTION)
+                .fillMaxWidth(DECADE_SHAPE_WIDTH_FRACTION)
                 .aspectRatio(1f)
                 .graphicsLayer {
                     val fraction = revealFraction(reveal(), order = 1f)
@@ -906,16 +971,23 @@ private fun DecadeSlide(
                 shapes = remember { listOf(MaterialShapes.Sunny, MaterialShapes.VerySunny, MaterialShapes.Cookie7Sided) },
                 modifier = Modifier.fillMaxSize()
             )
-            RecapHeadline(
-                text = stringResource(R.string.recap_decade_value, slide.decade),
-                color = palette.onAccent,
-                maxFontSize = 72.sp,
-                minFontSize = 28.sp,
-                maxLines = 1,
-                weight = 940,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 40.dp)
-            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(DECADE_TEXT_WIDTH_FRACTION)
+                    .fillMaxHeight(DECADE_TEXT_HEIGHT_FRACTION),
+                contentAlignment = Alignment.Center
+            ) {
+                RecapHeadline(
+                    text = stringResource(R.string.recap_decade_value, slide.decade),
+                    color = palette.onAccent,
+                    maxFontSize = 72.sp,
+                    minFontSize = 12.sp,
+                    // "1990-tallet" and "1990年代" read better whole than on two larger lines.
+                    singleLineMinFontSize = 24.sp,
+                    weight = 940,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
         Spacer(Modifier.height(28.dp))
         RecapBody(
@@ -989,6 +1061,15 @@ private fun AlbumsSlide(
             maxFontSize = 36.sp,
             modifier = Modifier.recapReveal(reveal, order = 3)
         )
+        leader.artist?.let { artist ->
+            Spacer(Modifier.height(4.dp))
+            RecapBody(
+                text = artist,
+                color = palette.content,
+                maxLines = 1,
+                modifier = Modifier.recapReveal(reveal, order = 3)
+            )
+        }
         Spacer(Modifier.height(10.dp))
         FlowRow(
             modifier = Modifier.recapReveal(reveal, order = 4),
@@ -1008,7 +1089,7 @@ private fun AlbumsSlide(
                 RankedRowData(
                     rank = index + 2,
                     title = album.title,
-                    subtitle = null,
+                    subtitle = album.artist,
                     trailing = formatRecapDuration(album.durationMs),
                     artUri = album.artUri
                 )

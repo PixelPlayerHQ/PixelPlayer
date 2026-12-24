@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="other">%d곡 편집</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="other">선택한 %d곡 모두의 커버 아트를 바꿉니다.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="other">%d곡을 업데이트했습니다</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">%2$d곡 중 %1$d번째 곡 업데이트 중</string>
+    <string name="bulk_tag_edit_notification_channel">태그 편집</string>
+    <string name="bulk_tag_edit_already_running">아직 곡을 업데이트하고 있습니다. 끝나면 다시 시도하세요.</string>
+    <string name="tag_error_too_long">%1$s: 최대 %2$d자까지 입력하세요</string>
+    <string name="tag_error_gain">%1$s: -6.50처럼 dB 단위 숫자를 입력하세요</string>
+    <string name="tag_error_no_title">제목을 입력하세요</string>
+    <string name="tag_error_field_count">사용자 지정 필드는 한 번에 최대 %1$d개까지 바꿀 수 있습니다</string>
+    <string name="tag_error_field_reserved">%1$s은(는) 사용자 지정 필드로 쓸 수 없습니다. 이 양식에 있는 해당 필드를 사용하세요.</string>
+    <string name="tag_error_field_twice">%1$s 필드가 두 번 있습니다</string>
+    <string name="tag_error_field_no_value">%1$s의 값을 입력하세요</string>
+    <string name="tag_error_field_no_name">모든 사용자 지정 필드에 이름을 입력하세요</string>
+    <string name="tag_error_field_name_characters">필드 이름에는 A–Z, 0–9, 공백, 마침표, 하이픈, 밑줄만 쓸 수 있습니다</string>
+    <string name="no_app_to_pick_files">이 기기에는 파일 선택기를 열 수 있는 앱이 없습니다</string>
+</resources>

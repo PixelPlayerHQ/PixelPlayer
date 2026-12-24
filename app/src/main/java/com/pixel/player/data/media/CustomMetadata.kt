@@ -1,5 +1,6 @@
 package com.pixel.player.data.media
 
+import com.pixel.player.R
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -152,26 +153,28 @@ internal fun validateCustomMetadataChanges(
         throw IllegalArgumentException("Rating must be between 0 and 5")
     }
     if (changes.fields.size > MAX_CUSTOM_FIELD_COUNT) {
-        throw IllegalArgumentException("A maximum of $MAX_CUSTOM_FIELD_COUNT custom fields is supported")
+        throw InvalidTagsException(R.string.tag_error_field_count, MAX_CUSTOM_FIELD_COUNT)
     }
 
     val seenKeys = mutableSetOf<String>()
     val normalizedFields = changes.fields.map { field ->
         val normalizedKey = normalizeCustomMetadataKey(field.key)
         if (isReservedCustomMetadataKey(normalizedKey)) {
-            throw IllegalArgumentException("$normalizedKey is managed by the standard metadata editor")
+            throw InvalidTagsException(R.string.tag_error_field_reserved, normalizedKey)
         }
         if (!seenKeys.add(normalizedKey)) {
-            throw IllegalArgumentException("Duplicate custom metadata field: $normalizedKey")
+            throw InvalidTagsException(R.string.tag_error_field_twice, normalizedKey)
         }
 
         val normalizedValue = field.value?.trim()
         if (normalizedValue != null) {
             if (normalizedValue.isEmpty()) {
-                throw IllegalArgumentException("Custom metadata values cannot be empty")
+                throw InvalidTagsException(R.string.tag_error_field_no_value, normalizedKey)
             }
             if (normalizedValue.length > MAX_CUSTOM_FIELD_VALUE_LENGTH) {
-                throw IllegalArgumentException("Custom metadata value is too long")
+                throw InvalidTagsException(
+                    R.string.tag_error_too_long, normalizedKey, MAX_CUSTOM_FIELD_VALUE_LENGTH
+                )
             }
         }
         CustomMetadataFieldUpdate(normalizedKey, normalizedValue)
@@ -183,10 +186,10 @@ internal fun validateCustomMetadataChanges(
 private fun normalizeCustomMetadataKey(rawKey: String): String {
     val normalized = rawKey.trim().uppercase(Locale.ROOT)
     if (normalized.isEmpty()) {
-        throw IllegalArgumentException("Custom metadata field name cannot be empty")
+        throw InvalidTagsException(R.string.tag_error_field_no_name)
     }
     if (normalized.length > MAX_CUSTOM_FIELD_KEY_LENGTH) {
-        throw IllegalArgumentException("Custom metadata field name is too long")
+        throw InvalidTagsException(R.string.tag_error_too_long, normalized, MAX_CUSTOM_FIELD_KEY_LENGTH)
     }
     if (normalized.any { character ->
             character !in 'A'..'Z' &&
@@ -197,7 +200,7 @@ private fun normalizeCustomMetadataKey(rawKey: String): String {
                 character != '.'
         }
     ) {
-        throw IllegalArgumentException("Custom metadata field names may use A-Z, 0-9, spaces, dots, dashes, and underscores")
+        throw InvalidTagsException(R.string.tag_error_field_name_characters)
     }
     return normalized
 }
@@ -227,9 +230,11 @@ internal fun buildCustomMetadataChanges(
     }
     val normalizedEdited = linkedMapOf<String, String>()
     editedFields.forEach { field ->
+        // A row the user added and left alone.
+        if (field.key.isBlank() && field.value.isBlank()) return@forEach
         val key = normalizeCustomMetadataKey(field.key)
         if (normalizedEdited.containsKey(key)) {
-            throw IllegalArgumentException("Duplicate custom metadata field: $key")
+            throw InvalidTagsException(R.string.tag_error_field_twice, key)
         }
         normalizedEdited[key] = field.value.trim()
     }

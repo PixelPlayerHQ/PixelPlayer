@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="one">Modifica %d brano</item>
+        <item quantity="many">Modifica %d brani</item>
+        <item quantity="other">Modifica %d brani</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="one">La copertina del brano selezionato verrà sostituita.</item>
+        <item quantity="many">Le copertine di tutti i %d brani selezionati verranno sostituite.</item>
+        <item quantity="other">Le copertine di tutti i %d brani selezionati verranno sostituite.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="one">%d brano aggiornato</item>
+        <item quantity="many">%d brani aggiornati</item>
+        <item quantity="other">%d brani aggiornati</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Aggiornamento del brano %1$d di %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Modifica dei tag</string>
+    <string name="bulk_tag_edit_already_running">L\'aggiornamento dei brani è ancora in corso. Riprova quando è terminato.</string>
+    <string name="tag_error_too_long">%1$s: inserisci al massimo %2$d caratteri</string>
+    <string name="tag_error_gain">%1$s: inserisci un numero in dB, ad esempio -6.50</string>
+    <string name="tag_error_no_title">Inserisci un titolo</string>
+    <string name="tag_error_field_count">Si possono modificare al massimo %1$d campi personalizzati alla volta</string>
+    <string name="tag_error_field_reserved">%1$s non può essere un campo personalizzato. Usa il campo dedicato in questo modulo.</string>
+    <string name="tag_error_field_twice">Il campo %1$s è presente due volte</string>
+    <string name="tag_error_field_no_value">Inserisci un valore per %1$s</string>
+    <string name="tag_error_field_no_name">Inserisci un nome per ogni campo personalizzato</string>
+    <string name="tag_error_field_name_characters">I nomi dei campi possono contenere solo A–Z, 0–9, spazi, punti, trattini e trattini bassi</string>
+    <string name="no_app_to_pick_files">Nessuna app su questo dispositivo può aprire il selettore di file</string>
+</resources>

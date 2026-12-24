@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Activer la lecture aléatoire</string>
+    <string name="media_button_shuffle_off">Désactiver la lecture aléatoire</string>
+    <string name="media_button_repeat_off">Répétition : désactivée</string>
+    <string name="media_button_repeat_all">Répétition : file d\'attente</string>
+    <string name="media_button_repeat_one">Répétition : cette chanson</string>
+</resources>

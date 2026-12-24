@@ -27,6 +27,14 @@ class MetadataEditStateHolderDeleteTest {
         assertThat(holder.deleteSong(song(missing.absolutePath))).isTrue()
     }
 
+    @Test
+    fun deleteSong_serverSong_isNotReportedAsDeleted(@TempDir dir: File) = runTest {
+        val onServer = song(File(dir, "not-on-this-device.mp3").absolutePath)
+            .copy(id = "-7", contentUriString = "navidrome://7")
+
+        assertThat(holder.deleteSong(onServer)).isFalse()
+    }
+
     private fun song(path: String) = Song(
         id = "1",
         title = "Song",

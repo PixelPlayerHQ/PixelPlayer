@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Включить перемешивание</string>
+    <string name="media_button_shuffle_off">Выключить перемешивание</string>
+    <string name="media_button_repeat_off">Повтор: выключен</string>
+    <string name="media_button_repeat_all">Повтор: очередь</string>
+    <string name="media_button_repeat_one">Повтор: этот трек</string>
+</resources>

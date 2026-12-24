@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Bật xáo trộn</string>
+    <string name="media_button_shuffle_off">Tắt xáo trộn</string>
+    <string name="media_button_repeat_off">Lặp lại: tắt</string>
+    <string name="media_button_repeat_all">Lặp lại: hàng đợi</string>
+    <string name="media_button_repeat_one">Lặp lại: bài hát này</string>
+</resources>

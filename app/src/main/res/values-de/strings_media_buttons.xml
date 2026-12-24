@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Zufallswiedergabe einschalten</string>
+    <string name="media_button_shuffle_off">Zufallswiedergabe ausschalten</string>
+    <string name="media_button_repeat_off">Wiederholen: aus</string>
+    <string name="media_button_repeat_all">Wiederholen: Warteschlange</string>
+    <string name="media_button_repeat_one">Wiederholen: dieser Song</string>
+</resources>

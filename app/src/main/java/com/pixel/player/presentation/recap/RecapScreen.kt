@@ -167,6 +167,7 @@ fun RecapScreen(
             val mixName = remember(period, resources) { recapMixName(resources, period) }
             val shareFailed = stringResource(R.string.recap_share_failed)
             val scope = rememberCoroutineScope()
+            var isSharing by remember { mutableStateOf(false) }
             LaunchedEffect(recapViewModel) {
                 recapViewModel.mixSaveResults.collect { result ->
                     Toast.makeText(context, result.message(resources), Toast.LENGTH_SHORT).show()
@@ -178,8 +179,10 @@ fun RecapScreen(
                 RecapStory(
                     model = state.model,
                     onClose = onClose,
+                    isSharing = isSharing,
                     onShare = { layer ->
                         scope.launch {
+                            isSharing = true
                             try {
                                 if (!layer.hasContent) error("Summary card has not been drawn yet")
                                 shareRecapImage(context, layer, period)
@@ -188,6 +191,8 @@ fun RecapScreen(
                             } catch (throwable: Exception) {
                                 Timber.e(throwable, "Failed to share the %s recap", period.id)
                                 Toast.makeText(context, shareFailed, Toast.LENGTH_SHORT).show()
+                            } finally {
+                                isSharing = false
                             }
                         }
                     },
@@ -216,6 +221,7 @@ internal fun RecapMixSaveResult.message(resources: Resources): String = when (th
 @Composable
 private fun RecapStory(
     model: RecapUiModel,
+    isSharing: Boolean,
     onClose: () -> Unit,
     onShare: (GraphicsLayer) -> Unit,
     onPlayMix: () -> Unit,
@@ -327,9 +333,10 @@ private fun RecapStory(
         top = safeDrawing.calculateTopPadding() + ChromeHeight,
         bottom = safeDrawing.calculateBottomPadding() + 24.dp
     )
-    val summaryActions = remember(onShare, onPlayMix, onSaveMix) {
+    val summaryActions = remember(onShare, isSharing, onPlayMix, onSaveMix) {
         RecapSummaryActions(
             onShare = onShare,
+            isSharing = isSharing,
             onPlayMix = onPlayMix,
             onSaveMix = onSaveMix,
             onReplay = { scope.launch { pagerState.scrollToPage(0) } }

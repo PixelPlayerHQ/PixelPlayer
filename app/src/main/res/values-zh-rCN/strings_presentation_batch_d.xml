@@ -77,6 +77,10 @@
     <string name="presentation_batch_d_transition_curves_subtitle">精细调节音频渐变斜率</string>
     <string name="presentation_batch_d_transition_fade_out">淡出</string>
     <string name="presentation_batch_d_transition_fade_in">淡入</string>
+    <string name="transition_curve_linear">线性</string>
+    <string name="transition_curve_exponential">指数</string>
+    <string name="transition_curve_logarithmic">对数</string>
+    <string name="transition_curve_s">S 形曲线</string>
 
     <string name="presentation_batch_d_cd_play_title">播放 %1$s</string>
     <string name="presentation_batch_d_cd_collapse_title">收起 %1$s</string>

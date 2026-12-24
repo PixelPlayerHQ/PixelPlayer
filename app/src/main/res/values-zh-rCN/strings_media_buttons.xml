@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">开启随机播放</string>
+    <string name="media_button_shuffle_off">关闭随机播放</string>
+    <string name="media_button_repeat_off">循环：关闭</string>
+    <string name="media_button_repeat_all">循环：播放队列</string>
+    <string name="media_button_repeat_one">循环：当前歌曲</string>
+</resources>

@@ -101,8 +101,6 @@
     <string name="no_internet_dialog_title">لا يوجد اتصال بالإنترنت</string>
     <string name="offline_screen_message">يرجى التحقق من اتصالك بالإنترنت والمحاولة مرة أخرى للوصول إلى هذا المحتوى.</string>
     <string name="offline_screen_title">أنت غير متصل بالإنترنت</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">تم إنشاء قائمة التشغيل وإضافة الأغاني</string>
     <string name="playlist_dismissed_message">تم تجاهل قائمة التشغيل</string>
     <string name="playlist_picker_add_songs_title">إضافة %1$d أغانٍ إلى…</string>

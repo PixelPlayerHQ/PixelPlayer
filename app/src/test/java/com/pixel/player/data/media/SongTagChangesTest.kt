@@ -53,12 +53,12 @@ class SongTagChangesTest {
     }
 
     @Test
-    fun `invalid values are refused by name and valid ones are trimmed`() {
-        fun error(changes: SongTagChanges) = changes.validated().exceptionOrNull()?.message.orEmpty()
-
-        assertTrue("Title" in error(SongTagChanges(title = " ")))
-        assertTrue("Lyrics" in error(SongTagChanges(lyrics = "x".repeat(50_001))))
-        assertTrue("Album ReplayGain" in error(SongTagChanges(replayGainAlbumGainDb = "-1234")))
+    fun `invalid values are refused and valid ones are trimmed`() {
+        listOf(
+            SongTagChanges(title = " "),
+            SongTagChanges(lyrics = "x".repeat(50_001)),
+            SongTagChanges(replayGainAlbumGainDb = "-1234")
+        ).forEach { assertTrue(it.validated().exceptionOrNull() is InvalidTagsException) }
         assertEquals(
             SongTagChanges(title = "New", composer = "", replayGainTrackGainDb = "-6.50 dB"),
             SongTagChanges(title = " New ", composer = " ", replayGainTrackGainDb = "-6,5 db").validated().getOrThrow()

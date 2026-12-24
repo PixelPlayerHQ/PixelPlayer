@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="other">编辑 %d 首歌曲</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="other">将替换所选 %d 首歌曲的封面。</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="other">已更新 %d 首歌曲</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">正在更新第 %1$d 首，共 %2$d 首</string>
+    <string name="bulk_tag_edit_notification_channel">编辑标签</string>
+    <string name="bulk_tag_edit_already_running">歌曲仍在更新中，请等待完成后重试。</string>
+    <string name="tag_error_too_long">%1$s：最多输入 %2$d 个字符</string>
+    <string name="tag_error_gain">%1$s：请输入以 dB 为单位的数字，例如 -6.50</string>
+    <string name="tag_error_no_title">请输入标题</string>
+    <string name="tag_error_field_count">一次最多可更改 %1$d 个自定义字段</string>
+    <string name="tag_error_field_reserved">%1$s 不能作为自定义字段，请使用此表单中对应的字段。</string>
+    <string name="tag_error_field_twice">字段 %1$s 重复</string>
+    <string name="tag_error_field_no_value">请输入 %1$s 的值</string>
+    <string name="tag_error_field_no_name">请为每个自定义字段输入名称</string>
+    <string name="tag_error_field_name_characters">字段名称只能包含 A–Z、0–9、空格、句点、短横线和下划线</string>
+    <string name="no_app_to_pick_files">此设备上没有可打开文件选择器的应用</string>
+</resources>

@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">%1$ds de chevauchement total</string>
     <string name="presentation_batch_d_transition_duration_title">Durée de la transition</string>
     <string name="presentation_batch_d_transition_fade_in">Fondu d\'ouverture</string>
+    <string name="transition_curve_linear">Linéaire</string>
+    <string name="transition_curve_exponential">Exponentielle</string>
+    <string name="transition_curve_logarithmic">Logarithmique</string>
+    <string name="transition_curve_s">Courbe en S</string>
     <string name="presentation_batch_d_transition_fade_out">Fondu de fermeture</string>
     <string name="presentation_batch_d_transition_intro_global">Cette configuration s\'applique à toutes les sources de lecture, sauf en cas de remplacement.</string>
     <string name="presentation_batch_d_transition_intro_playlist">Configurer le comportement par défaut pour cette liste de lecture spécifique.</string>

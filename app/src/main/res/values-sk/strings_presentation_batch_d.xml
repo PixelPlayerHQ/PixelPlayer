@@ -71,6 +71,10 @@
     <string name="presentation_batch_d_transition_curves_subtitle">Dolaďte priebeh zmeny hlasitosti</string>
     <string name="presentation_batch_d_transition_fade_out">Stíšenie</string>
     <string name="presentation_batch_d_transition_fade_in">Zosilnenie</string>
+    <string name="transition_curve_linear">Lineárna</string>
+    <string name="transition_curve_exponential">Exponenciálna</string>
+    <string name="transition_curve_logarithmic">Logaritmická</string>
+    <string name="transition_curve_s">Krivka S</string>
     <string name="presentation_batch_d_cd_play_title">Prehrať %1$s</string>
     <string name="presentation_batch_d_cd_collapse_title">Zbaliť %1$s</string>
     <string name="presentation_batch_d_cd_expand_title">Rozbaliť %1$s</string>

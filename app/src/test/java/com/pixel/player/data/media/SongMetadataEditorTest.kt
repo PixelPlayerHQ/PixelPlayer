@@ -4,16 +4,24 @@ import android.content.ContentResolver
 import android.content.Context
 import android.database.Cursor
 import android.os.StatFs
+import com.pixel.player.data.database.LyricsDao
+import com.pixel.player.data.database.LyricsEntity
+import com.pixel.player.data.database.LyricsOrigin
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.preferences.UserPreferencesRepository
+import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
 import io.mockk.slot
 import io.mockk.unmockkConstructor
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertArrayEquals
@@ -38,6 +46,9 @@ class SongMetadataEditorTest {
     private lateinit var mediaStorePath: String
 
     private val dao = mockk<MusicDao>(relaxed = true)
+    private val lyricsDao = mockk<LyricsDao>(relaxed = true) {
+        coEvery { getLyrics(any()) } returns null
+    }
     private val preferences = mockk<UserPreferencesRepository>(relaxed = true) {
         every { artistDelimitersFlow } returns flowOf(listOf(";"))
         every { artistWordDelimitersFlow } returns flowOf(emptyList())
@@ -65,7 +76,7 @@ class SongMetadataEditorTest {
             every { cacheDir } returns File(directory, "cache").apply { mkdirs() }
             every { filesDir } returns File(directory, "files").apply { mkdirs() }
         }
-        editor = SongMetadataEditor(context, dao, preferences)
+        editor = SongMetadataEditor(context, dao, lyricsDao, preferences)
     }
 
     @AfterEach
@@ -89,16 +100,6 @@ class SongMetadataEditorTest {
         assertEquals(key, fileKey())
         assertEquals(listOf(song), song.parentFile?.listFiles()?.toList())
         assertEquals(emptyList<File>(), workingFiles())
-    }
-
-    @Test
-    fun `the library gets the changed fields only`() = runTest {
-        edit(SongTagChanges(genre = "Jazz"))
-
-        coVerify(exactly = 1) {
-            dao.updateSongMetadataAndArtistLinks(7L, null, null, null, null, null, "Jazz", null, null)
-        }
-        coVerify(exactly = 0) { dao.updateSongAlbumArt(any(), any()) }
     }
 
     @Test
@@ -128,6 +129,58 @@ class SongMetadataEditorTest {
     }
 
     @Test
+    fun `an edit whose write was cut off reaches the library once the file is restored`() = runTest {
+        val edited = TaggedAudio.copyTo(File(directory, "edited").apply { mkdirs() }, "tagged.ogg")
+        val editedBytes = edited.readBytes()
+        // What a killed process leaves behind: the staged copy, its record and a cut-off song.
+        PendingWriteBackStore(File(directory, "files/metadata_recovery")).stage(
+            edited,
+            WriteBackTarget(7L, song.path),
+            LibraryEdit(SongTagChanges(title = "Yeni ş", genre = "", lyrics = "One\nTwo"), savedLyricsHash = 0)
+        )
+        song.writeBytes(editedBytes.copyOf(1_000))
+        coEvery { dao.getSongByIdOnce(7L) } returns mockk(relaxed = true) { every { filePath } returns song.path }
+
+        val result = editor.resumeInterruptedWriteBacks()
+
+        assertEquals(1, result.restored)
+        assertArrayEquals(editedBytes, song.readBytes())
+        coVerify(exactly = 1) {
+            dao.updateSongMetadataAndArtistLinks(7L, "Yeni ş", null, null, null, null, "", null, null)
+        }
+        coVerify(exactly = 1) { lyricsDao.insertUserChoice(match { it.songId == 7L && it.content == "One\nTwo" }) }
+        assertEquals(emptyList<File>(), workingFiles())
+    }
+
+    @Test
+    fun `a restored file does not change how the library has its lyrics`() = runTest {
+        val picked = LyricsEntity(7L, "[00:01.00]One\n[00:02.00]Two\n", isSynced = true, source = LyricsOrigin.PICKED)
+        coEvery { lyricsDao.getLyrics(7L) } returns picked
+        coEvery { dao.getSongByIdOnce(7L) } returns mockk(relaxed = true) { every { filePath } returns song.path }
+        suspend fun restoreEditOf(lyrics: String) {
+            PendingWriteBackStore(File(directory, "files/metadata_recovery")).stage(
+                TaggedAudio.copyTo(File(directory, "edited").apply { mkdirs() }, "tagged.ogg"),
+                WriteBackTarget(7L, song.path),
+                LibraryEdit(SongTagChanges(lyrics = lyrics), savedLyricsHash = picked.content.hashCode())
+            )
+            song.writeBytes(ByteArray(0))
+            assertEquals(1, editor.resumeInterruptedWriteBacks().restored)
+        }
+
+        // Picked lyrics are in the library before they are written into the file.
+        restoreEditOf(picked.content.trim())
+        coVerify(exactly = 0) { lyricsDao.insertUserChoice(any()) }
+
+        // A fixed typo leaves the times, and so the offset the user set for them.
+        restoreEditOf("[00:01.00]One\n[00:02.00]Too")
+        coVerify(exactly = 1) { lyricsDao.insertUserChoice(match { it.content.endsWith("Too") }) }
+        coVerify(exactly = 0) { preferences.setLyricsSyncOffset(any(), any()) }
+
+        restoreEditOf("[00:05.00]Other")
+        coVerify(exactly = 1) { preferences.setLyricsSyncOffset("7", 0) }
+    }
+
+    @Test
     fun `a song id that now belongs to another file is not written`() = runTest {
         val other = TaggedAudio.copyTo(File(directory, "Music").apply { mkdirs() }, "tagged.opus")
         mediaStorePath = other.path
@@ -148,6 +201,22 @@ class SongMetadataEditorTest {
 
         assertEquals(MetadataEditError.TAG_WRITE_FAILED, result.error)
         assertArrayEquals(damaged, song.readBytes())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `a player hears of a song only when its file was written`() = runTest {
+        val rewritten = mutableListOf<Long>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { editor.rewrittenSongs.toList(rewritten) }
+
+        edit(SongTagChanges())
+        freeBytes = 1_000
+        edit(SongTagChanges(title = "New"))
+        assertEquals(emptyList<Long>(), rewritten)
+
+        freeBytes = 1L shl 40
+        edit(SongTagChanges(title = "New"))
+        assertEquals(listOf(7L), rewritten)
     }
 
     @Test

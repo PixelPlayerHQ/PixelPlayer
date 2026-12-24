@@ -62,8 +62,6 @@
     <string name="song_field_disc_number">Số đĩa</string>
     <string name="song_field_replaygain_track_db">ReplayGain bài hát (dB)</string>
     <string name="song_field_replaygain_album_db">ReplayGain album (dB)</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
     <string name="cd_replaygain_track">ReplayGain bài hát</string>
     <string name="cd_replaygain_album">ReplayGain album</string>
     <string name="cd_song_title_icon">Tiêu đề</string>

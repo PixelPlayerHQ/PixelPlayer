@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="bulk_tag_edit_title">
+        <item quantity="other">Edit %d lagu</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_cover_hint">
+        <item quantity="other">Ini akan mengganti sampul semua %d lagu yang dipilih.</item>
+    </plurals>
+    <plurals name="bulk_tag_edit_done">
+        <item quantity="other">%d lagu diperbarui</item>
+    </plurals>
+    <string name="bulk_tag_edit_progress">Memperbarui lagu %1$d dari %2$d</string>
+    <string name="bulk_tag_edit_notification_channel">Pengeditan tag</string>
+    <string name="bulk_tag_edit_already_running">Lagu masih diperbarui. Coba lagi setelah selesai.</string>
+    <string name="tag_error_too_long">%1$s: masukkan maksimal %2$d karakter</string>
+    <string name="tag_error_gain">%1$s: masukkan angka dalam dB, misalnya -6.50</string>
+    <string name="tag_error_no_title">Masukkan judul</string>
+    <string name="tag_error_field_count">Maksimal %1$d kolom khusus dapat diubah sekaligus</string>
+    <string name="tag_error_field_reserved">%1$s tidak bisa menjadi kolom khusus. Gunakan kolomnya di formulir ini.</string>
+    <string name="tag_error_field_twice">Kolom %1$s ada dua kali</string>
+    <string name="tag_error_field_no_value">Masukkan nilai untuk %1$s</string>
+    <string name="tag_error_field_no_name">Masukkan nama untuk setiap kolom khusus</string>
+    <string name="tag_error_field_name_characters">Nama kolom hanya boleh berisi A–Z, 0–9, spasi, titik, tanda hubung, dan garis bawah</string>
+    <string name="no_app_to_pick_files">Tidak ada aplikasi di perangkat ini yang dapat membuka pemilih file</string>
+</resources>

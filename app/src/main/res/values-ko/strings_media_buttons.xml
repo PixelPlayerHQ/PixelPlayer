@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">셔플 켜기</string>
+    <string name="media_button_shuffle_off">셔플 끄기</string>
+    <string name="media_button_repeat_off">반복: 끔</string>
+    <string name="media_button_repeat_all">반복: 대기열</string>
+    <string name="media_button_repeat_one">반복: 이 곡</string>
+</resources>

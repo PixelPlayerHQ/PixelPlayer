@@ -656,21 +656,13 @@ class LibraryStateHolder @Inject constructor(
      */
     fun updateSong(updatedSong: Song) {
         synchronized(recentSongsCacheLock) {
-            if (recentSongsCache.containsKey(updatedSong.id)) {
-                recentSongsCache[updatedSong.id] = updatedSong
-            }
+            updatedSongs.forEach { (id, song) -> if (id in recentSongsCache) recentSongsCache[id] = song }
         }
         if (_allSongs.value.isNotEmpty()) {
             _allSongs.update { currentList ->
-                currentList.map { if (it.id == updatedSong.id) updatedSong else it }.toImmutableList()
             }
         }
         _allSongsById.update { currentMap ->
-            if (updatedSong.id in currentMap) {
-                HashMap(currentMap).apply { put(updatedSong.id, updatedSong) }
-            } else {
-                currentMap
-            }
         }
     }
 

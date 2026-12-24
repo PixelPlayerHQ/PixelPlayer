@@ -57,8 +57,6 @@
     <string name="song_field_disc_number">Número do disco</string>
     <string name="song_field_replaygain_track_db">ReplayGain da faixa (dB)</string>
     <string name="song_field_replaygain_album_db">ReplayGain do álbum (dB)</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
     <string name="cd_replaygain_track">ReplayGain da faixa</string>
     <string name="cd_replaygain_album">ReplayGain do álbum</string>
     <string name="cd_song_title_icon">Título</string>

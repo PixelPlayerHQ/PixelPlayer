@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.R
+import com.pixel.player.presentation.components.WholeWordAutoSize
 import java.text.NumberFormat
 
 /** Closing slide: a shareable card of the year's highlights, plus what to do next. */
@@ -97,9 +98,12 @@ internal fun RecapSummarySlide(
         ) {
             Button(
                 onClick = { actions.onShare(cardLayer) },
+                enabled = !actions.isSharing,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = palette.content,
-                    contentColor = palette.background
+                    contentColor = palette.background,
+                    disabledContainerColor = palette.content.copy(alpha = 0.14f),
+                    disabledContentColor = palette.content.copy(alpha = 0.38f)
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
@@ -250,16 +254,18 @@ private fun RecapSummaryCard(slide: RecapSlide.Summary, palette: RecapPalette) {
                 weight = 950
             )
         }
-        cells.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                pair.forEach { cell ->
-                    SummaryCell(cell = cell, palette = palette, modifier = Modifier.weight(1f))
-                }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+        // One per line: beside its artwork, half the card is too narrow for a longer word.
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            cells.forEach { cell ->
+                SummaryCell(cell = cell, palette = palette, modifier = Modifier.fillMaxWidth())
             }
         }
     }
 }
+
+// Only large system fonts need these to shrink, to keep a long word whole.
+private val SummaryLabelAutoSize = WholeWordAutoSize(maxFontSizeSp = 14f, minFontSizeSp = 9f)
+private val SummaryValueAutoSize = WholeWordAutoSize(maxFontSizeSp = 14f, minFontSizeSp = 9f)
 
 @Immutable
 private data class SummaryCellData(
@@ -297,7 +303,8 @@ private fun SummaryCell(cell: SummaryCellData, palette: RecapPalette, modifier: 
                 text = cell.label,
                 style = MaterialTheme.typography.labelMedium,
                 color = ink.copy(alpha = 0.75f),
-                maxLines = 1,
+                autoSize = SummaryLabelAutoSize,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
@@ -305,6 +312,7 @@ private fun SummaryCell(cell: SummaryCellData, palette: RecapPalette, modifier: 
                 style = MaterialTheme.typography.titleSmall,
                 fontFamily = rememberRecapFlexFont(weight = 740, width = 104f),
                 color = ink,
+                autoSize = SummaryValueAutoSize,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )

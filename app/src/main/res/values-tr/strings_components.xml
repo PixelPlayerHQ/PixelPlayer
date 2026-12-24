@@ -111,8 +111,6 @@
     <string name="no_internet_dialog_title">İnternet bağlantısı yok</string>
     <string name="offline_screen_message">Bu içeriğe erişmek için lütfen internet bağlantınızı kontrol edip tekrar deneyin.</string>
     <string name="offline_screen_title">Çevrimdışısınız</string>
-    <string name="placeholder_replaygain_album_example">-8.20</string>
-    <string name="placeholder_replaygain_track_example">-6.50</string>
     <string name="playlist_created_songs_added_toast">Çalma listesi oluşturuldu ve şarkılar eklendi</string>
     <string name="playlist_dismissed_message">Çalma listesi kapatıldı</string>
     <string name="playlist_picker_add_songs_title">%1$d şarkıyı şuraya ekle…</string>

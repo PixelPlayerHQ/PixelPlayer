@@ -111,6 +111,20 @@ class CustomMetadataTest {
     }
 
     @Test
+    fun `an added row left empty does not stop saving, one with a value only does`() {
+        fun changes(vararg added: CustomMetadataField) = buildCustomMetadataChanges(
+            metadataWasRead = true,
+            originalRating = null,
+            editedRating = null,
+            originalFields = listOf(CustomMetadataField("MOOD", "Calm")),
+            editedFields = listOf(CustomMetadataField("MOOD", "Calm"), *added)
+        )
+
+        assertFalse(changes(CustomMetadataField("", " ")).getOrThrow().hasChanges)
+        assertTrue(changes(CustomMetadataField("", "Value")).exceptionOrNull() is InvalidTagsException)
+    }
+
+    @Test
     fun `property map exposes user fields without duplicating fixed metadata`() {
         val fields = extractEditableCustomMetadataFields(
             mapOf(

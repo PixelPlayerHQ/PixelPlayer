@@ -56,6 +56,10 @@
     <string name="presentation_batch_d_transition_duration_subtitle_format">%1$ds totalt overlapp</string>
     <string name="presentation_batch_d_transition_duration_title">Overgangsvarighet</string>
     <string name="presentation_batch_d_transition_fade_in">Fade In</string>
+    <string name="transition_curve_linear">Lineær</string>
+    <string name="transition_curve_exponential">Eksponentiell</string>
+    <string name="transition_curve_logarithmic">Logaritmisk</string>
+    <string name="transition_curve_s">S-kurve</string>
     <string name="presentation_batch_d_transition_fade_out">Fade Out</string>
     <string name="presentation_batch_d_transition_intro_global">Denne konfigurasjonen gjelder for alle avspillingskilder med mindre den overstyres.</string>
     <string name="presentation_batch_d_transition_intro_playlist">Konfigurer standardatferd for denne spesifikke spillelisten.</string>

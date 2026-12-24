@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Slå på blanding</string>
+    <string name="media_button_shuffle_off">Slå av blanding</string>
+    <string name="media_button_repeat_off">Gjenta: av</string>
+    <string name="media_button_repeat_all">Gjenta: kø</string>
+    <string name="media_button_repeat_one">Gjenta: denne sangen</string>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="media_button_shuffle_on">Karıştırmayı aç</string>
+    <string name="media_button_shuffle_off">Karıştırmayı kapat</string>
+    <string name="media_button_repeat_off">Tekrarlama: kapalı</string>
+    <string name="media_button_repeat_all">Tekrarlama: sıra</string>
+    <string name="media_button_repeat_one">Tekrarlama: bu şarkı</string>
+</resources>

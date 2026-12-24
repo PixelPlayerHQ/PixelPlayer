@@ -1,16 +1,16 @@
 package com.pixel.player.data.automation
 
 import androidx.media3.common.Player
+import androidx.media3.common.util.Util
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.playlist.NlpPlaylistGenerator
+import com.pixel.player.data.playlist.PlaylistContents
+import com.pixel.player.data.playlist.nlp.SmartMixRequest
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
 import com.pixel.player.data.service.auto.AutoMediaBrowseTree
 import com.pixel.player.data.service.auto.AutoVoiceRequest
-import com.pixel.player.data.shuffle.RuleBasedShuffle
-import com.pixel.player.data.shuffle.ShuffleRules
-import com.pixel.player.data.shuffle.ShuffleRulesSource
 import com.pixel.player.data.playlist.importer.PlaylistTextNormalizer
 import kotlinx.coroutines.flow.first
 import timber.log.Timber
@@ -24,12 +24,13 @@ interface AutomationPlaybackHost {
     /** Plays the queue in the player, or the saved one; false when there is none. */
     suspend fun playCurrentOrSavedQueue(): Boolean
 
-    /** Replaces the queue with [songs] and plays from the first. */
-    suspend fun playSongs(songs: List<Song>, playlistId: String?)
+    /** Replaces the queue with [songs] and plays from the first, or mixed when asked to [shuffle]. */
+    suspend fun playSongs(songs: List<Song>, playlistId: String?, shuffle: Boolean)
 
+    /** Stops playback after [minutes]; while nothing plays, they count from when it starts. */
     fun setSleepTimer(minutes: Int)
 
-    fun cancelSleepTimer()
+    suspend fun cancelSleepTimer()
 }
 
 /**
@@ -40,10 +41,10 @@ interface AutomationPlaybackHost {
 class AutomationCommandRunner @Inject constructor(
     private val userPreferencesRepository: UserPreferencesRepository,
     private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val playlistContents: PlaylistContents,
     private val musicRepository: MusicRepository,
     private val autoMediaBrowseTree: AutoMediaBrowseTree,
     private val nlpPlaylistGenerator: NlpPlaylistGenerator,
-    private val shuffleRulesSource: ShuffleRulesSource,
 ) {
     suspend fun run(command: AutomationCommand, host: AutomationPlaybackHost) {
         if (!userPreferencesRepository.allowAutomationAppsFlow.first()) {
@@ -54,28 +55,24 @@ class AutomationCommandRunner @Inject constructor(
         when (command) {
             AutomationCommand.Play -> play(host)
             AutomationCommand.Pause -> player.pause()
-            AutomationCommand.TogglePlayback -> if (player.isPlaying || player.playWhenReady) player.pause() else play(host)
+            AutomationCommand.TogglePlayback -> if (Util.shouldShowPlayButton(player)) play(host) else player.pause()
             AutomationCommand.Next -> if (player.mediaItemCount > 0) player.seekToNext()
             AutomationCommand.Previous -> if (player.mediaItemCount > 0) player.seekToPrevious()
             AutomationCommand.ShuffleAll -> {
                 val songs = musicRepository.getRandomSongs(SHUFFLE_ALL_LIMIT)
-                playOrLog(host, command, shuffled(songs, shuffleRulesSource.load()), playlistId = null)
+                playOrLog(host, command, songs, playlistId = null, shuffle = true)
             }
             is AutomationCommand.PlayPlaylist -> {
-                val playlist = command.id?.let { playlistPreferencesRepository.getPlaylistOnce(it) }
+                val contents = command.id?.let { playlistContents.songsOf(it) }
                     ?: command.name?.let { name ->
                         PlaylistTextNormalizer
                             .bestNameMatch(playlistPreferencesRepository.getPlaylistRowsOnce(), name) { it.name }
-                            ?.let { playlistPreferencesRepository.getPlaylistOnce(it.id) }
+                            ?.let { playlistContents.songsOf(it.id) }
                     }
-                val songs = playlist?.let { found ->
-                    val byId = musicRepository.getSongsByIdsOnce(found.songIds).associateBy { it.id }
-                    found.songIds.mapNotNull(byId::get)
-                }.orEmpty()
-                playOrLog(host, command, maybeShuffled(songs, command.shuffle), playlist?.id)
+                playOrLog(host, command, contents?.songs.orEmpty(), contents?.playlist?.id, command.shuffle)
             }
             is AutomationCommand.PlayAlbum -> {
-                val queue = autoMediaBrowseTree.voiceQueue(
+                val queue = autoMediaBrowseTree.namedQueue(
                     AutoVoiceRequest(
                         query = command.album,
                         focus = AutoVoiceRequest.Focus.ALBUM,
@@ -83,17 +80,19 @@ class AutomationCommandRunner @Inject constructor(
                         artist = command.artist,
                     ),
                 )
-                playOrLog(host, command, maybeShuffled(queue?.songs.orEmpty(), command.shuffle), playlistId = null)
+                playOrLog(host, command, queue?.songs.orEmpty(), playlistId = null, command.shuffle)
             }
             is AutomationCommand.PlayArtist -> {
-                val queue = autoMediaBrowseTree.voiceQueue(
+                val queue = autoMediaBrowseTree.namedQueue(
                     AutoVoiceRequest(query = command.artist, focus = AutoVoiceRequest.Focus.ARTIST, artist = command.artist),
                 )
-                playOrLog(host, command, maybeShuffled(queue?.songs.orEmpty(), command.shuffle), playlistId = null)
+                playOrLog(host, command, queue?.songs.orEmpty(), playlistId = null, command.shuffle)
             }
             is AutomationCommand.SmartMix -> {
-                val songs = nlpPlaylistGenerator.generate(command.prompt, command.length, command.length).songs
-                playOrLog(host, command, songs, playlistId = null)
+                // The command's own length wins over one written in the prompt.
+                val prompt = SmartMixRequest.prompt(command.prompt, selectedLength = command.length)
+                val songs = nlpPlaylistGenerator.generate(prompt, command.length, command.length).songs
+                playOrLog(host, command, songs, playlistId = null, shuffle = false)
             }
             is AutomationCommand.SleepTimer ->
                 if (command.minutes == 0) host.cancelSleepTimer() else host.setSleepTimer(command.minutes)
@@ -104,7 +103,7 @@ class AutomationCommandRunner @Inject constructor(
         if (host.playCurrentOrSavedQueue()) return
         // Nothing to resume (a fresh install): start the library instead of doing nothing.
         val songs = musicRepository.getRandomSongs(SHUFFLE_ALL_LIMIT)
-        playOrLog(host, AutomationCommand.Play, shuffled(songs, shuffleRulesSource.load()), playlistId = null)
+        playOrLog(host, AutomationCommand.Play, songs, playlistId = null, shuffle = true)
     }
 
     private suspend fun playOrLog(
@@ -112,6 +111,7 @@ class AutomationCommandRunner @Inject constructor(
         command: AutomationCommand,
         songs: List<Song>,
         playlistId: String?,
+        shuffle: Boolean,
     ) {
         if (songs.isEmpty()) {
             // What already plays keeps playing rather than stopping for a name that matched nothing.
@@ -119,14 +119,8 @@ class AutomationCommandRunner @Inject constructor(
             return
         }
         Timber.tag(TAG).d("%s plays %d songs", command.action, songs.size)
-        host.playSongs(songs, playlistId)
+        host.playSongs(songs, playlistId, shuffle)
     }
-
-    private suspend fun maybeShuffled(songs: List<Song>, shuffle: Boolean): List<Song> =
-        if (shuffle) shuffled(songs, shuffleRulesSource.load()) else songs
-
-    private fun shuffled(songs: List<Song>, rules: ShuffleRules): List<Song> =
-        if (rules.isActive) RuleBasedShuffle.songs(songs, rules) else songs.shuffled()
 
     private companion object {
         const val TAG = "Automation"

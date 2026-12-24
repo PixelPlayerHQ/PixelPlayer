@@ -3,23 +3,27 @@ package com.pixel.player.data.playlist
 import com.pixel.player.data.DailyMixManager
 import com.pixel.player.data.media.TagBpmReader
 import com.pixel.player.data.model.Song
-import com.pixel.player.data.playlist.nlp.ConceptTable
 import com.pixel.player.data.playlist.nlp.LibraryIndex
 import com.pixel.player.data.playlist.nlp.MixContext
 import com.pixel.player.data.playlist.nlp.MixReason
 import com.pixel.player.data.playlist.nlp.MixReasons
-import com.pixel.player.data.playlist.nlp.NlpLexicon
 import com.pixel.player.data.playlist.nlp.NlpText
 import com.pixel.player.data.playlist.nlp.PlaylistIntentEngine
 import com.pixel.player.data.playlist.nlp.RadioMixRanker
 import com.pixel.player.data.preferences.MixPreferences
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
 import com.pixel.player.data.repository.MusicRepository
+import com.pixel.player.di.AppScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -37,7 +41,8 @@ import kotlin.random.Random
  *
  * This is the thin orchestration layer around the pure `nlp` package: it loads the songs,
  * caches the inverted-frequency [LibraryIndex] across requests (rebuilt incrementally when the
- * library signature changes, with artist genres from the bundled table), supplies play-count
+ * library signature changes, with artist genres from the bundled table, and released a few
+ * minutes after its last use, since it holds every word of the library), supplies play-count
  * engagement stats, playlist relationships and the freshness memory of recent mixes, and — only
  * when the query actually expresses a tempo/energy preference — reads tag-embedded BPM from local
  * files so tempo matching can use real numbers. There is no on-device audio analysis: songs
@@ -51,10 +56,12 @@ class NlpPlaylistGenerator @Inject constructor(
     private val mixPreferences: MixPreferences,
     private val conceptTableLoader: ConceptTableLoader,
     private val artistGenreLoader: ArtistGenreLoader,
+    @AppScope private val scope: CoroutineScope,
 ) {
 
     private val indexMutex = Mutex()
     @Volatile private var cachedIndex: LibraryIndex? = null
+    private var indexRelease: Job? = null
     private val generationMutex = Mutex()
 
     /** Mixes made in this process; persisted ones come from [MixPreferences]. */
@@ -64,8 +71,15 @@ class NlpPlaylistGenerator @Inject constructor(
     private val bpmMutex = Mutex()
     @Volatile private var cachedBpm: Pair<Long, Map<String, Float>>? = null
 
-    /** A generated mix: its songs in ranked order and why each was picked, by song id. */
-    data class GeneratedMix(val songs: List<Song>, val reasons: Map<String, List<MixReason>>) {
+    /**
+     * A generated mix: its songs in ranked order, why each was picked, by song id, and how many
+     * songs the request asked for in words ("50 rock songs").
+     */
+    data class GeneratedMix(
+        val songs: List<Song>,
+        val reasons: Map<String, List<MixReason>>,
+        val requestedSongs: Int? = null,
+    ) {
         companion object {
             val EMPTY = GeneratedMix(emptyList(), emptyMap())
         }
@@ -74,7 +88,9 @@ class NlpPlaylistGenerator @Inject constructor(
     /**
      * Generates a mix for [description], returning the matched songs in ranked order with the
      * reasons for each, and records it in the freshness memory so the next mix avoids repeating
-     * it. Heavy work (indexing, scoring, tag reads) runs off the main thread.
+     * it. A length written in [description] replaces [minLength] and [maxLength], unless it was
+     * given as a [com.pixel.player.data.playlist.nlp.SmartMixRequest] length. Heavy work
+     * (indexing, scoring, tag reads) runs off the main thread.
      */
     suspend fun generate(
         description: String,
@@ -90,13 +106,13 @@ class NlpPlaylistGenerator @Inject constructor(
             val engagements = loadEngagements()
             val concepts = conceptTableLoader.load()
 
-            val parsed = PlaylistIntentEngine.parse(description, index, concepts)
+            val request = PlaylistIntentEngine.parse(description, index, concepts)
             // Tag BPM is only worth the file reads when the query cares about tempo/energy at all.
-            val bpmBySongId = if (parsed.hasEnergySignal) readTagBpms(songs, fileSignatureOf(songs)) else emptyMap()
+            val bpmBySongId = if (request.hasEnergySignal) readTagBpms(songs, fileSignatureOf(songs)) else emptyMap()
 
             val now = System.currentTimeMillis()
-            val mixContext = buildMixContext(parsed.normalizedQuery, now)
-            val resultIds = PlaylistIntentEngine.generate(
+            val mixContext = buildMixContext(request.likenessKey, now)
+            val mix = PlaylistIntentEngine.compose(
                 query = description,
                 minLength = minLength,
                 maxLength = maxLength,
@@ -106,6 +122,8 @@ class NlpPlaylistGenerator @Inject constructor(
                 context = mixContext,
                 concepts = concepts,
             )
+            val resultIds = mix.songIds
+            val parsed = mix.parsed
             Timber.tag(TAG).d("NLP playlist: len=%d-%d -> %d songs", minLength, maxLength, resultIds.size)
 
             if (resultIds.isNotEmpty()) {
@@ -122,12 +140,8 @@ class NlpPlaylistGenerator @Inject constructor(
             val songsById = songs.associateBy { it.id }
             val indexedById = index.songs.associateBy { it.song.id }
             val similarArtistName = parsed.similarToArtist?.let { seed ->
-                index.songs.firstOrNull { it.normalizedArtist == seed }?.song?.primaryArtist?.name
+                index.songs.firstNotNullOfOrNull { it.creditedAs(setOf(seed)) }
             }
-            val recentlyAddedIds = index.songs.asSequence()
-                .sortedByDescending { it.song.dateAdded }
-                .take(RECENTLY_ADDED_POOL)
-                .mapTo(HashSet()) { it.song.id }
             val picked = ArrayList<Song>(resultIds.size)
             val reasons = HashMap<String, List<MixReason>>(resultIds.size)
             for (id in resultIds) {
@@ -140,10 +154,9 @@ class NlpPlaylistGenerator @Inject constructor(
                     playCount = engagements[id]?.playCount ?: 0,
                     bpm = bpmBySongId[id],
                     similarArtistName = similarArtistName,
-                    recentlyAddedIds = recentlyAddedIds,
                 )
             }
-            GeneratedMix(picked, reasons)
+            GeneratedMix(picked, reasons, parsed.requestedLength?.songs)
         }
     }
 
@@ -180,30 +193,26 @@ class NlpPlaylistGenerator @Inject constructor(
     }
 
     /**
-     * A side-effect-free check of which requests would produce a mix, for the composer's
-     * suggestions. It records nothing and reads no tag BPM: tempo only adds information, so a
-     * request that matches without it still matches with it. [songs] must already be filtered
-     * by the mix exclusions, as [generate] filters the library, so both share one index.
+     * Which of [requests] would produce a mix, for the composer's suggestions. It ranks and
+     * records nothing and reads no tag BPM: tempo only adds information, so a request that matches
+     * without it still matches with it. [songs] must already be filtered by the mix exclusions, as
+     * [generate] filters the library, so both share one index.
      */
-    suspend fun createMixProbe(songs: List<Song>): MixProbe = withContext(Dispatchers.Default) {
-        val index = if (songs.isEmpty()) null else getOrBuildIndex(songs)
-        MixProbe(index, loadEngagements(), conceptTableLoader.load())
-    }
-
-    class MixProbe internal constructor(
-        private val index: LibraryIndex?,
-        private val engagements: Map<String, DailyMixManager.SongEngagementStats>,
-        private val concepts: ConceptTable,
-    ) {
-        fun canMix(query: String): Boolean = index != null && index.songs.isNotEmpty() &&
-            PlaylistIntentEngine.generate(
-                query, PROBE_LENGTH, PROBE_LENGTH, index, engagements, Random(PROBE_SEED), concepts = concepts,
-            ).isNotEmpty()
-
-        private companion object {
-            const val PROBE_LENGTH = 10
-            const val PROBE_SEED = 1
+    suspend fun mixableRequests(songs: List<Song>, requests: List<String>): Set<String> =
+        withContext(Dispatchers.Default) {
+            if (songs.isEmpty() || requests.isEmpty()) return@withContext emptySet()
+            val index = getOrBuildIndex(songs)
+            val engagements = loadEngagements()
+            val concepts = conceptTableLoader.load()
+            requests.filterTo(HashSet()) { request ->
+                ensureActive()
+                PlaylistIntentEngine.canMix(request, index, engagements, concepts)
+            }
         }
+
+    /** Drops the library index, which holds every word of the library. The next mix rebuilds it. */
+    fun trimMemory() {
+        cachedIndex = null
     }
 
     /**
@@ -211,7 +220,7 @@ class NlpPlaylistGenerator @Inject constructor(
      * user playlists are taste evidence, and Smart Mix playlists plus recent mixes are exposure
      * the ranker steers away from.
      */
-    private suspend fun buildMixContext(normalizedQuery: String, now: Long): MixContext {
+    private suspend fun buildMixContext(likenessKey: String?, now: Long): MixContext {
         val playlists = try {
             playlistPreferencesRepository.getPlaylistsOnce()
         } catch (e: Exception) {
@@ -231,10 +240,10 @@ class NlpPlaylistGenerator @Inject constructor(
             if (e is CancellationException) throw e
             emptySet()
         }
-        val playlistSeed = playlists.firstOrNull { playlist ->
-            val name = NlpText.normalize(playlist.name).trim()
-            name.isNotEmpty() && NlpLexicon.similarityPhrases.any { cue -> normalizedQuery == "$cue $name" }
-        }?.songIds?.toSet().orEmpty()
+        val playlistSeed: Set<String> = if (likenessKey.isNullOrEmpty()) emptySet() else {
+            playlists.firstOrNull { NlpText.words(NlpText.normalize(it.name)).joinToString("") == likenessKey }
+                ?.songIds?.toSet().orEmpty()
+        }
         val generatedExposure = playlists.asSequence()
             .filter { it.id in generatedPlaylistIds && now - it.lastModified in 0..FRESHNESS_WINDOW_MS }
             .sortedByDescending { it.lastModified }
@@ -268,6 +277,7 @@ class NlpPlaylistGenerator @Inject constructor(
      * artist via the bundled artist table.
      */
     private suspend fun getOrBuildIndex(songs: List<Song>): LibraryIndex {
+        releaseIndexWhenIdle()
         val signature = LibraryIndex.signatureOf(songs)
         cachedIndex?.let { if (it.signature == signature) return it }
 
@@ -277,6 +287,15 @@ class NlpPlaylistGenerator @Inject constructor(
                 artistGenreLoader.load(LibraryIndex.artistKeysOf(songs))
             }
             LibraryIndex.build(songs, cachedIndex, artistGenres).also { cachedIndex = it }
+        }
+    }
+
+    @Synchronized
+    private fun releaseIndexWhenIdle() {
+        indexRelease?.cancel()
+        indexRelease = scope.launch {
+            delay(INDEX_IDLE_MS)
+            cachedIndex = null
         }
     }
 
@@ -337,7 +356,7 @@ class NlpPlaylistGenerator @Inject constructor(
         const val DEFAULT_MIN_LENGTH = 10
         const val DEFAULT_MAX_LENGTH = 20
         private const val BPM_READ_PARALLELISM = 8
-        private const val RECENTLY_ADDED_POOL = 50
+        private const val INDEX_IDLE_MS = 5L * 60 * 1000
         private const val MAX_SESSION_MIXES = 3
         private const val MAX_EXPOSURE_PER_PLAYLIST = 200
         private const val FRESHNESS_WINDOW_MS = 7L * 24 * 60 * 60 * 1000

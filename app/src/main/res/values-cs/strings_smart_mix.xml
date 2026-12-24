@@ -33,6 +33,7 @@
     <string name="mix_saved">Uloženo jako %1$s</string>
     <string name="mix_save_failed">Playlist se nepodařilo uložit. Náhled zůstává k dispozici, zkuste uložení znovu.</string>
     <string name="mix_no_matches">Nenašly se žádné odpovídající skladby. Upravte zadání nebo nastavte energii na Automaticky.</string>
+    <string name="mix_no_matches_auto_energy">Nenašly se žádné odpovídající skladby. Zkuste jiného interpreta, žánr nebo náladu.</string>
     <string name="mix_daily_updated">Denní mix byl aktualizován</string>
     <string name="mix_undo">Zpět</string>
     <string name="mix_moment_morning">Veselé ráno</string>

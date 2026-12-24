@@ -89,7 +89,7 @@ object MixReasons {
 
     /**
      * Why [indexed] fits the Smart Mix request [parsed]. [similarArtistName] is the display
-     * name of [ParsedQuery.similarToArtist]; [recentlyAddedIds] the newest songs of the library.
+     * name of [PlaylistIntentEngine.ParsedQuery.similarToArtist].
      */
     fun forSmartMix(
         indexed: IndexedSong,
@@ -97,24 +97,20 @@ object MixReasons {
         playCount: Int,
         bpm: Float?,
         similarArtistName: String?,
-        recentlyAddedIds: Set<String>,
     ): List<MixReason> {
         val song = indexed.song
         val reasons = ArrayList<MixReason>(MAX_REASONS)
-        if (parsed.requiredArtists.isNotEmpty() && indexed.artistNames.any { it in parsed.requiredArtists }) {
-            reasons += MixReason.RequestedArtist(song.primaryArtist.name)
-        }
-        if (parsed.similarToArtist != null && similarArtistName != null &&
-            indexed.normalizedArtist != parsed.similarToArtist &&
-            indexed.genreStems.any { it in parsed.similarSeedGenreStems }
-        ) {
+        // The requested artist may be a guest on someone else's song.
+        indexed.creditedAs(parsed.requiredArtists)?.let { reasons += MixReason.RequestedArtist(it) }
+        if (similarArtistName != null && indexed.genreStems.any { it in parsed.similarSeedGenreStems }) {
             reasons += MixReason.SimilarArtist(similarArtistName)
         }
         val genreMatched = (parsed.matchedGenreStems.isNotEmpty() && indexed.genreStems.any { it in parsed.matchedGenreStems }) ||
             parsed.requiredGenres.any { GenreTaxonomy.matchesGenre(indexed.evidenceGenre, it) } ||
+            parsed.requiredGenreTags.any { GenreTaxonomy.containsTag(indexed.evidenceGenre, it) } ||
             (parsed.queryGenreFamilies.isNotEmpty() && indexed.genreFamily in parsed.queryGenreFamilies)
         if (genreMatched) displayGenre(indexed)?.let { reasons += MixReason.MatchedGenre(it) }
-        if (parsed.yearRange != null && song.year in parsed.yearRange) reasons += MixReason.Era(song.year)
+        if (parsed.yearRanges.any { song.year in it }) reasons += MixReason.Era(song.year)
         parsed.moods.firstOrNull { it.kind == MoodKind.GENRE && it in indexed.genreMoods }?.let { reasons += MixReason.Mood(it) }
         val targetBpm = parsed.effectiveTargetBpm
         if (targetBpm != null && bpm != null && kotlin.math.abs(bpm - targetBpm) <= TEMPO_TOLERANCE_BPM) {
@@ -123,8 +119,12 @@ object MixReasons {
         if (reasons.isEmpty() && parsed.contentStems.any { it in indexed.titleStems || it in indexed.albumStems }) {
             reasons += MixReason.MatchedWords
         }
-        if (MoodProfile.DISCOVERY in parsed.moods && playCount == 0) reasons += MixReason.NotPlayedYet
-        if (MoodProfile.RECENT in parsed.moods && song.id in recentlyAddedIds) reasons += MixReason.RecentlyAdded
+        if (playCount == 0 && (MoodProfile.DISCOVERY in parsed.moods || MoodProfile.UNPLAYED in parsed.moods)) {
+            reasons += MixReason.NotPlayedYet
+        }
+        // Every song of such a mix is there for its date or its plays, however old or few they are.
+        if (MoodProfile.RECENT in parsed.moods) reasons += MixReason.RecentlyAdded
+        if (MoodProfile.MOST_PLAYED in parsed.moods && playCount > 0) reasons += MixReason.PlayedOften(playCount)
         addHabits(reasons, song, playCount)
         return finish(reasons)
     }

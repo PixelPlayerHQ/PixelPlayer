@@ -33,6 +33,7 @@
     <string name="mix_saved">Als %1$s gespeichert</string>
     <string name="mix_save_failed">Playlist konnte nicht gespeichert werden. Deine Vorschau ist noch da – versuch es nochmal.</string>
     <string name="mix_no_matches">Keine passenden Songs gefunden. Passe deine Anfrage an oder setze die Energie auf Auto.</string>
+    <string name="mix_no_matches_auto_energy">Keine passenden Songs gefunden. Versuch es mit einem anderen Künstler, Genre oder einer anderen Stimmung.</string>
     <string name="mix_daily_updated">Daily Mix aktualisiert</string>
     <string name="mix_undo">Rückgängig</string>
     <plurals name="mix_matching_songs">

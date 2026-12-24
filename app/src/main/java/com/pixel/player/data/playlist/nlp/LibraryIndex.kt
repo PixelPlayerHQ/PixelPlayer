@@ -13,7 +13,6 @@ class IndexedSong(
     val artistStems: Set<String>,
     val albumStems: Set<String>,
     val genreStems: Set<String>,
-    val normalizedArtist: String,
     val normalizedGenre: String,
     /**
      * A genre borrowed from the song's artist, set by [LibraryIndex.build] only when the song's
@@ -33,7 +32,10 @@ class IndexedSong(
     val evidenceGenre = if (hasRecognizedGenre || inferredGenre.isEmpty()) normalizedGenre else inferredGenre
     val genreFamily = GenreTaxonomy.familyOf(evidenceGenre)
     val genreEnergy = LocalMetadataHeuristics.genreEnergy(evidenceGenre)
-    val genreMoods = MoodProfile.entries.filterTo(HashSet()) { it.matchesGenre(evidenceGenre) }
+    val genreMoods = MoodProfile.entries.filterTo(HashSet()) { it.matchesGenre(evidenceGenre) }.apply {
+        // An unknown tag that is itself a mood ("Party", "Workout Music") is evidence of that mood.
+        if (genreEnergy == null && evidenceGenre.isNotEmpty()) addAll(MoodProfile.namedIn(evidenceGenre))
+    }
     val normalizedTitle = NlpText.normalize(song.title).trim()
     val normalizedAlbum = NlpText.normalize(song.album).trim()
     val artistKey = metadataKey(song.primaryArtist.name)
@@ -45,14 +47,21 @@ class IndexedSong(
     /** Shared by copies of the same recording; see [RecordingSet]. */
     val recordingName = RecordingSet.nameOf(artistKey, song)
 
+    /** The credit of this song that is one of [artistKeys], as the song spells it. */
+    fun creditedAs(artistKeys: Set<String>): String? =
+        (if (song.artists.isEmpty()) listOf(song.artist) else song.artists.map { it.name })
+            .firstOrNull { metadataKey(it) in artistKeys }
+
     /** The same song with a different [inferredGenre], reusing its tokenization. */
     fun withInferredGenre(genre: String) = IndexedSong(
-        song, titleStems, artistStems, albumStems, genreStems, normalizedArtist, normalizedGenre, genre,
+        song, titleStems, artistStems, albumStems, genreStems, normalizedGenre, genre,
     )
 
     companion object {
-        internal fun metadataKey(value: String): String = NlpText.normalize(value).trim()
-            .takeUnless { it in setOf("unknown", "unknown artist", "unknown album", "<unknown>") }.orEmpty()
+        private val UNKNOWN_NAMES = setOf("unknown", "unknown artist", "unknown album", "<unknown>")
+
+        internal fun metadataKey(value: String): String =
+            NlpText.normalize(value).trim().takeUnless { it in UNKNOWN_NAMES }.orEmpty()
     }
 }
 
@@ -99,6 +108,49 @@ class LibraryIndex private constructor(
      * structural genre/decade bonuses regardless of library size.
      */
     fun termWeight(stem: String): Double = (idf(stem) / maxIdf).coerceIn(MIN_IDF, 1.0)
+
+    /** True when some song has [stem] in its title, artist, album or genre. */
+    fun knows(stem: String): Boolean = stem in documentFrequency
+
+    internal val artists: ArtistNames by lazy { ArtistNames(songs) }
+
+    /** The library's genre tags one by one: "Soft Rock/Pop" holds two. */
+    internal val genreTags: PhraseTable<String> by lazy {
+        PhraseTable(
+            knownGenres.asSequence().flatMap { it.split(';', ',', '/', '|') }.map { it.trim() }
+                .distinct().map { NlpText.words(it) to it }.toList()
+        )
+    }
+
+    /** Words of artists and genres in scripts written without spaces, to find them inside a run of text. */
+    internal val unspacedWords: Set<String> by lazy {
+        genreTags.vocabulary().filterTo(HashSet(artists.unspacedWords)) {
+            NlpText.isUnspaced(it[0]) && NlpText.letterCount(it) > 1
+        }
+    }
+
+    /** Song ids by whole title, with and without a bracketed "(Remastered)", and by whole album. */
+    private val songsByTitle: Map<String, Set<String>> by lazy {
+        val result = HashMap<String, MutableSet<String>>()
+        for (song in songs) {
+            val title = song.normalizedTitle
+            for (name in setOf(title, title.substringBefore(" (").substringBefore(" ["))) {
+                result.getOrPut(NlpText.wordKey(name)) { HashSet() }.add(song.song.id)
+            }
+        }
+        result.apply { remove("") }
+    }
+    private val songsByAlbum: Map<String, Set<String>> by lazy {
+        val result = HashMap<String, MutableSet<String>>()
+        for (song in songs) result.getOrPut(NlpText.wordKey(song.normalizedAlbum)) { HashSet() }.add(song.song.id)
+        result.apply { remove("") }
+    }
+
+    /** Songs whose title, or else album, is exactly [key], a [NlpText.wordKey]. */
+    fun songsNamed(key: String): Set<String> = songsByTitle[key] ?: songsByAlbum[key].orEmpty()
+
+    /** True when the words of [key] stand together in some title. */
+    fun quotesTitle(key: String): Boolean = songsByTitle.keys.any { " $it ".contains(" $key ") }
 
     companion object {
         private const val MIN_IDF = 0.05
@@ -178,7 +230,6 @@ class LibraryIndex private constructor(
                 val albumStems = NlpText.stemTokens(song.album).toHashSet()
                 val normalizedGenre = song.genre?.let { NlpText.normalize(it).trim() }
                     ?.takeUnless { it in setOf("unknown", "unknown genre", "<unknown>") }.orEmpty()
-                val normalizedArtist = NlpText.normalize(song.displayArtist).trim()
                 val genreStems: Set<String> =
                     if (normalizedGenre.isEmpty()) emptySet() else NlpText.stemTokens(normalizedGenre).toHashSet()
 
@@ -194,7 +245,6 @@ class LibraryIndex private constructor(
                         artistStems = artistStems,
                         albumStems = albumStems,
                         genreStems = genreStems,
-                        normalizedArtist = normalizedArtist,
                         normalizedGenre = normalizedGenre,
                     )
                 )

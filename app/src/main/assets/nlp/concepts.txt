@@ -2,6 +2,7 @@
 # Regenerate: node tools/concept-table/generate.mjs   (see tools/concept-table/README.md)
 #
 # Format: word|FAMILY:weight,...|MOOD:weight,...      weights are 0-100 confidences.
+# A word marked "=" matches only as written, for words whose stem is another word ("playa" -> "play").
 # Read by ConceptTable.parse; a malformed row costs that row only, never the table.
 # The curated lists in GenreTaxonomy/MoodProfile always win over a row here.
 #
@@ -60,7 +61,7 @@ caminar||CHILL:60
 carnaval||HAPPY:95
 carnival||HAPPY:95
 catchy||HAPPY:60
-cello|CLASSICAL:95|
+=cello|CLASSICAL:95|
 chacarera|WORLD:90|
 chaotic||WORKOUT:60
 cheerful||HAPPY:95
@@ -81,7 +82,7 @@ cooldown||CHILL:80
 coreable||HAPPY:85
 cozy|CHILL_AMBIENT:60|CHILL:90
 crunchy|GUITAR:85|
-crushing|GUITAR:70|WORKOUT:80
+=crushing|GUITAR:70|WORKOUT:80
 cuarteto|LATIN:95|
 cycling||WORKOUT:90
 dancefloor|ELECTRONIC:90|HAPPY:80
@@ -191,7 +192,7 @@ lifting||WORKOUT:90
 limpiar||CHILL:60
 llanto||SAD:95
 lluvioso||CHILL:80
-longing||SAD:85
+=longing||SAD:85
 loud||WORKOUT:70
 lullaby||CHILL:95
 luminoso||HAPPY:80
@@ -224,7 +225,7 @@ pegajoso||HAPPY:85
 pena||SAD:95
 pesado|GUITAR:80|WORKOUT:70
 pesas||WORKOUT:95
-playa||CHILL:75,HAPPY:70
+=playa||CHILL:75,HAPPY:70
 playful||HAPPY:85
 polka|FOLK_COUNTRY:80|
 posthardcore|GUITAR:100|

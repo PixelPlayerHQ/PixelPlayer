@@ -24,6 +24,17 @@ class NlpTextTest {
     }
 
     @Test
+    fun `folding matches vocabulary typed on another keyboard`() {
+        assertThat(NlpText.fold("sarkı")).isEqualTo("sarki")
+        assertThat(NlpText.fold("đem")).isEqualTo("dem")
+        assertThat(NlpText.fold("außer")).isEqualTo("ausser")
+        assertThat(NlpText.fold("٩٠")).isEqualTo("90")
+        // The attached article goes, unless hardly a word is left.
+        assertThat(NlpText.fold("الرياضية")).isEqualTo(NlpText.fold("رياضية"))
+        assertThat(NlpText.fold("الا")).isEqualTo("الا")
+    }
+
+    @Test
     fun `stem converges spanish singular and plural forms`() {
         // Vowel-plural: relajante / relajantes.
         assertThat(NlpText.stem("relajantes")).isEqualTo(NlpText.stem("relajante"))

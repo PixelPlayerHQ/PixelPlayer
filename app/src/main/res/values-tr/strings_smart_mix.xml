@@ -33,6 +33,7 @@
     <string name="mix_saved">%1$s olarak kaydedildi</string>
     <string name="mix_save_failed">Bu çalma listesi kaydedilemedi. Önizlemeniz hâlâ burada; tekrar kaydetmeyi deneyin.</string>
     <string name="mix_no_matches">Eşleşen şarkı bulunamadı. İsteğinizi düzenleyin veya enerjiyi Otomatik olarak ayarlayın.</string>
+    <string name="mix_no_matches_auto_energy">Eşleşen şarkı bulunamadı. Başka bir sanatçı, tür veya ruh hali deneyin.</string>
     <string name="mix_daily_updated">Günlük Miks güncellendi</string>
     <string name="mix_undo">Geri al</string>
     <plurals name="mix_matching_songs">

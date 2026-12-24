@@ -33,6 +33,7 @@
     <string name="mix_saved">Сохранено как «%1$s»</string>
     <string name="mix_save_failed">Не удалось сохранить плейлист. Предпросмотр никуда не делся — попробуйте сохранить ещё раз.</string>
     <string name="mix_no_matches">Подходящих треков не найдено. Измените запрос или выберите для энергии значение «Авто».</string>
+    <string name="mix_no_matches_auto_energy">Подходящих треков не найдено. Попробуйте другого исполнителя, жанр или настроение.</string>
     <string name="mix_daily_updated">Ежедневный микс обновлён</string>
     <string name="mix_undo">Отменить</string>
     <plurals name="mix_matching_songs">

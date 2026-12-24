@@ -14,8 +14,7 @@
     <string name="mix_moment_chill_evening">Relax de noche</string>
     <string name="mix_moment_late_night">Noche para desconectar</string>
     <string name="mix_moment_party">Fiesta</string>
-    <!-- %1$s década de mix_decades, %2$s género, p. ej. "Rock de los noventa". Las décadas del
-         siglo XX van en palabras: el motor no reconoce "los 90" sin la "s". -->
+    <!-- %1$s década de mix_decades, %2$s género, p. ej. "Rock de los noventa". -->
     <string name="mix_suggest_decade_genre">%2$s de los %1$s</string>
     <string-array name="mix_decades">
         <item>cincuenta</item>
@@ -53,6 +52,7 @@
     <string name="mix_saved">Guardada como %1$s</string>
     <string name="mix_save_failed">No se pudo guardar. Puedes revisar el mix e intentar guardarlo de nuevo.</string>
     <string name="mix_no_matches">No se encontraron canciones. Edita tu solicitud o cambia la energía a Auto.</string>
+    <string name="mix_no_matches_auto_energy">No se encontraron canciones. Prueba con otro artista, género o estado de ánimo.</string>
     <string name="mix_daily_updated">Mix diario actualizado</string>
     <string name="mix_undo">Deshacer</string>
     <plurals name="mix_matching_songs">

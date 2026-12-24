@@ -1,80 +1,129 @@
 package com.pixel.player.data.playlist.nlp
 
 /**
- * Static, centralized vocabulary for the offline NLP engine. Mood/profile vocabulary lives
- * in [MoodProfile]; this holds the cross-cutting bits (stopwords) plus a couple of shared
- * regexes so callers don't recompile them per request.
+ * What a word or phrase does in a request besides naming music; see [RequestVocabulary].
+ * From [AND] on they carry no meaning of their own.
  */
-object NlpLexicon {
+internal enum class RequestCue { EXCLUDE, EXCLUDE_ONE, EXCLUDE_BEFORE, ONLY, LIKE, LIKE_BEFORE, AND, TURN, FILLER }
 
-    /**
-     * English + Spanish function words and generic "music request" filler that carry no
-     * selection signal. Stored **normalized** (accent-folded, lowercased) and matched against
-     * normalized query tokens *before* stemming, so we never accidentally stem a stopword
-     * into a meaningful stem.
-     */
-    val stopWords: Set<String> = setOf(
-        // English function words
-        "the", "a", "an", "and", "or", "but", "if", "then", "else", "when", "at", "from",
-        "by", "for", "with", "about", "against", "between", "into", "through", "during",
-        "before", "after", "above", "below", "to", "of", "in", "on", "some", "any", "that",
-        "this", "my", "me", "i", "you", "it", "is", "are", "want", "wanna", "gonna",
-        // Spanish function words
-        "de", "la", "el", "y", "en", "para", "con", "por", "un", "una", "lo", "los", "las",
-        "que", "mi", "mis", "es", "algo", "del", "al", "o", "pero",
-        // Generic music-request filler (both languages)
-        "music", "song", "playlist", "songs", "tracks", "track", "cancion", "canciones",
-        "musica", "reproducir", "play", "list", "lista", "temas", "tema", "quiero",
-        "escuchar", "show", "give", "poner", "pon", "dame", "hazme", "crear", "crea",
-        "make", "generate", "genera", "tunes", "vibes", "mood",
-    ).mapTo(HashSet()) { NlpText.normalize(it) }
+/** Which side of a named year a request asks for. */
+internal enum class YearBound { BEFORE, AFTER, SINCE, UNTIL }
 
-    /** Short decade markers like `90s`, `80s`, `00s`. Group 1 is the two-digit decade. */
-    val SHORT_DECADE = "^(\\d{2})s$".toRegex()
+internal enum class LengthUnit { SONGS, HOURS, MINUTES }
 
-    /** Full-year decade markers like `1990`, `1980s`, `2010`. Group 1 is the four-digit year. */
-    val FULL_DECADE = "^(\\d{4})s?$".toRegex()
+/** The [REQUEST_VOCABULARIES] of every language, compiled once into lookup tables. */
+internal object NlpLexicon {
 
-    /**
-     * Spelled-out decades, normalized, mapped to the decade's first year. The digit forms are
-     * handled by [SHORT_DECADE]/[FULL_DECADE], but people write the word at least as often
-     * ("nineties rock", "rock de los noventa"), and without this the word is just an ordinary
-     * content term that matches nothing in the library.
-     */
-    val spelledDecades: Map<String, Int> = mapOf(
-        "fifties" to 1950, "cincuenta" to 1950, "cincuentas" to 1950,
-        "sixties" to 1960, "sesenta" to 1960, "sesentas" to 1960,
-        "seventies" to 1970, "setenta" to 1970, "setentas" to 1970,
-        "eighties" to 1980, "ochenta" to 1980, "ochentas" to 1980,
-        "nineties" to 1990, "noventa" to 1990, "noventas" to 1990,
-    ).mapKeys { NlpText.normalize(it.key) }
+    /** A value that only holds within one language: Norwegian "to sanger" counts, "to songs" does not. */
+    class Worded<T>(val language: String, val value: T)
 
-    /** The first year of the decade a spelled-out token names, or null if it names none. */
-    fun spelledDecadeStart(normalizedToken: String): Int? = spelledDecades[normalizedToken]
+    val cues: PhraseTable<RequestCue> = table { language ->
+        words(language.exclude, RequestCue.EXCLUDE) +
+            words(language.excludeOne, RequestCue.EXCLUDE_ONE) +
+            words(language.excludeBefore, RequestCue.EXCLUDE_BEFORE) +
+            words(language.only, RequestCue.ONLY) +
+            words(language.like, RequestCue.LIKE) +
+            words(language.likeBefore, RequestCue.LIKE_BEFORE) +
+            words(language.and, RequestCue.AND) +
+            words(language.turn, RequestCue.TURN) +
+            words(language.filler, RequestCue.FILLER)
+    }
 
-    /** True if a normalized token is a stopword and should be dropped from the query. */
-    fun isStopWord(normalizedToken: String): Boolean = normalizedToken in stopWords
+    val moods: PhraseTable<MoodProfile> = table { language ->
+        language.moods.flatMap { (mood, phrases) -> words(phrases, mood) }
+    }
 
-    /**
-     * Cues that open a negated list or phrase, through the next positive clause boundary.
-     * Stored normalized and matched before stemming.
-     */
-    val negationCues: Set<String> = setOf(
-        "no", "not", "without", "except", "excluding", "avoid", "skip",
-        "sin", "menos", "excepto", "salvo", "nada",
-    ).mapTo(HashSet()) { NlpText.normalize(it) }
+    /** First years of spelled-out decades. */
+    val decades: PhraseTable<Int> = table { language ->
+        language.decades.split(',').flatMapIndexed { i, names ->
+            names.split('/').map { phrase(it) to FIRST_SPELLED_DECADE + i * 10 }
+        }
+    }
+    val decadeOpenings: PhraseTable<Unit> = table { words(it.decadeOpening, Unit) }
+    val decadeEndings: PhraseTable<Unit> = table { words(it.decadeEnding, Unit) }
 
-    /** True if a normalized token opens a negated scope. */
-    fun isNegationCue(normalizedToken: String): Boolean = normalizedToken in negationCues
+    val boundsBeforeYear: PhraseTable<YearBound> = table { language ->
+        words(language.yearBefore, YearBound.BEFORE) + words(language.yearAfter, YearBound.AFTER) +
+            words(language.yearSince, YearBound.SINCE) + words(language.yearUntil, YearBound.UNTIL)
+    }
+    val boundsAfterYear: PhraseTable<YearBound> = table { language ->
+        words(language.beforeYearEnding, YearBound.BEFORE) + words(language.afterYearEnding, YearBound.AFTER) +
+            words(language.sinceYearEnding, YearBound.SINCE) + words(language.untilYearEnding, YearBound.UNTIL)
+    }
+    val yearTo: PhraseTable<Unit> = table { words(it.yearTo, Unit) }
+    val yearBetween: PhraseTable<Unit> = table { words(it.yearBetween, Unit) }
 
-    /**
-     * Multi-word "sounds like" cues, normalized, substring-matched against the normalized query.
-     * `"like"`/`"como"` are ambiguous single words; callers must additionally require that a
-     * seed artist actually resolves from the library before activating similarity mode, so
-     * "I like happy songs" doesn't misfire.
-     */
-    val similarityPhrases: Set<String> = setOf(
-        "like", "similar to", "sounds like", "kind of like", "parecido a", "similar a",
-        "como", "al estilo de", "estilo",
-    ).mapTo(HashSet()) { NlpText.normalize(it) }
+    val lengthUnits: PhraseTable<Worded<LengthUnit>> = PhraseTable(
+        REQUEST_VOCABULARIES.flatMap { (code, language) ->
+            words(language.songs, Worded(code, LengthUnit.SONGS)) +
+                words(language.hours, Worded(code, LengthUnit.HOURS)) +
+                words(language.minutes, Worded(code, LengthUnit.MINUTES))
+        }
+    )
+    val numbers: PhraseTable<Worded<Int>> = PhraseTable(
+        REQUEST_VOCABULARIES.flatMap { (code, language) ->
+            valued(language.numbers).map { (words, number) -> words to Worded(code, number) }
+        }
+    )
+
+    /** Lengths of time in minutes that are not a number and a unit, like "half an hour". */
+    val durations: PhraseTable<Int> = table { valued(it.durations) }
+
+    /** Vocabulary words of scripts written without spaces, to find them inside a run of text. */
+    val unspacedWords: Set<String>
+
+    /** Those of [unspacedWords] that take endings, which are part of the same word. */
+    val unspacedStems: Set<String>
+
+    private val singleCues: Set<String>
+
+    init {
+        val tables = listOf(
+            cues, moods, decades, decadeOpenings, decadeEndings, boundsBeforeYear, boundsAfterYear,
+            yearTo, yearBetween, lengthUnits, numbers, durations,
+        )
+        unspacedWords = tables.flatMapTo(HashSet()) { it.vocabulary() }
+            .filterTo(HashSet()) { it.isNotEmpty() && NlpText.isUnspaced(it[0]) }
+        unspacedStems = REQUEST_VOCABULARIES.values.asSequence()
+            .flatMap { it.moods.values }
+            .flatMap { it.split(',', ' ') }
+            .filter { it.endsWith(PhraseTable.ANY_ENDING) }
+            .map { NlpText.normalize(it.dropLast(1)) }
+            .filterTo(HashSet()) { it in unspacedWords }
+        singleCues = REQUEST_VOCABULARIES.values.asSequence()
+            .flatMap { sequenceOf(it.exclude, it.excludeBefore, it.only, it.like, it.likeBefore, it.and, it.turn, it.filler) }
+            .flatMap { it.split(',') }
+            .map(::phrase)
+            .filter { it.size == 1 }
+            .mapTo(HashSet()) { it.single() }
+    }
+
+    /** True if a folded word alone is a cue or filler, so it is not taken for an artist or a search word. */
+    fun isFunctionWord(key: String): Boolean = key in singleCues
+
+    /** True if a folded word says nothing about which songs to pick. */
+    fun isFiller(key: String): Boolean =
+        cues.longestAt(listOf(key), 0)?.values?.all { it >= RequestCue.AND } == true
+
+    private fun <T> table(phrases: (RequestVocabulary) -> List<Pair<List<String>, T>>): PhraseTable<T> =
+        PhraseTable(REQUEST_VOCABULARIES.values.flatMap(phrases))
+
+    private fun <T> words(list: String, value: T): List<Pair<List<String>, T>> =
+        list.split(',').map { phrase(it) to value }
+
+    /** Reads `number=phrase/phrase, …`. */
+    private fun valued(list: String): List<Pair<List<String>, Int>> =
+        list.split(',').filter { it.isNotBlank() }.flatMap { entry ->
+            val number = entry.substringBefore('=').trim().toInt()
+            entry.substringAfter('=').split('/').map { phrase(it) to number }
+        }
+
+    /** A phrase as the folded words of a request, keeping the mark that accepts any ending. */
+    private fun phrase(text: String): List<String> = text.trim().split(' ').flatMap { part ->
+        val open = part.endsWith(PhraseTable.ANY_ENDING)
+        val words = NlpText.words(NlpText.normalize(if (open) part.dropLast(1) else part)).map(NlpText::fold)
+        if (open && words.isNotEmpty()) words.dropLast(1) + (words.last() + PhraseTable.ANY_ENDING) else words
+    }
+
+    private const val FIRST_SPELLED_DECADE = 1950
 }

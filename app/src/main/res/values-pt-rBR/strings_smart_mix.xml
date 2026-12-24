@@ -51,6 +51,7 @@
     <string name="mix_saved">Salva como %1$s</string>
     <string name="mix_save_failed">Não foi possível salvar esta playlist. Sua prévia continua aqui; tente salvar novamente.</string>
     <string name="mix_no_matches">Nenhuma música correspondente encontrada. Edite seu pedido ou defina a energia como Auto.</string>
+    <string name="mix_no_matches_auto_energy">Nenhuma música correspondente encontrada. Tente outro artista, gênero ou clima.</string>
     <string name="mix_daily_updated">Mix diário atualizado</string>
     <string name="mix_undo">Desfazer</string>
     <plurals name="mix_matching_songs">

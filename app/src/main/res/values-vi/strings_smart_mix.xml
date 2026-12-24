@@ -33,6 +33,7 @@
     <string name="mix_saved">Đã lưu dưới tên %1$s</string>
     <string name="mix_save_failed">Không thể lưu danh sách phát này. Bản xem trước của bạn vẫn còn ở đây; hãy thử lưu lại.</string>
     <string name="mix_no_matches">Không tìm thấy bài hát phù hợp. Hãy chỉnh sửa yêu cầu hoặc đặt năng lượng thành Tự động.</string>
+    <string name="mix_no_matches_auto_energy">Không tìm thấy bài hát phù hợp. Hãy thử nghệ sĩ, thể loại hoặc tâm trạng khác.</string>
     <string name="mix_daily_updated">Đã cập nhật bản phối hàng ngày</string>
     <string name="mix_undo">Hoàn tác</string>
     <plurals name="mix_matching_songs">

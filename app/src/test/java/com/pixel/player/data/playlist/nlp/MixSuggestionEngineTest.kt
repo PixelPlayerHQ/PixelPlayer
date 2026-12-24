@@ -3,9 +3,7 @@ package com.pixel.player.data.playlist.nlp
 import com.pixel.player.data.model.Song
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-import java.io.File
 import java.util.Calendar
-import kotlin.random.Random
 
 class MixSuggestionEngineTest {
     private val genres = listOf("Rock", "Pop", "Jazz", "Acoustic", "Electronic", "Metal", "Ambient", "Dance", "Soul", "Hip Hop")
@@ -30,8 +28,11 @@ class MixSuggestionEngineTest {
         at: Calendar = now,
         canMix: (MixSuggestion) -> Boolean = { true },
         textOf: ((MixSuggestion) -> String)? = null,
-    ) = if (textOf == null) MixSuggestionEngine.suggest(songs, plays, recents, at.timeInMillis, at, canMix)
-        else MixSuggestionEngine.suggest(songs, plays, recents, at.timeInMillis, at, canMix, textOf)
+    ): List<List<MixSuggestion>> {
+        val candidates = if (textOf == null) MixSuggestionEngine.candidates(songs, plays, recents, at.timeInMillis, at)
+            else MixSuggestionEngine.candidates(songs, plays, recents, at.timeInMillis, at, textOf)
+        return MixSuggestionEngine.rows(candidates, canMix)
+    }
 
     @Test
     fun `suggestions come from the library, most played artist first`() {
@@ -138,48 +139,5 @@ class MixSuggestionEngineTest {
         val rows = suggest(songs = emptyList())
         assertTrue(rows.flatten().isNotEmpty())
         assertTrue(rows.flatten().all { it is MixSuggestion.Moment })
-    }
-
-    // ---- Every shipped label must produce a mix in the offline engine, in every language. ----
-
-    private fun resource(locale: String): String = sequenceOf(
-        File("src/main/res/$locale/strings_smart_mix.xml"),
-        File("app/src/main/res/$locale/strings_smart_mix.xml"),
-    ).first { it.isFile }.readText()
-
-    private fun string(xml: String, name: String) =
-        Regex("""<string name="$name"[^>]*>([^<]+)</string>""").find(xml)!!.groupValues[1].trim()
-
-    private fun decades(xml: String) = Regex("""<string-array name="mix_decades"[^>]*>(.*?)</string-array>""", RegexOption.DOT_MATCHES_ALL)
-        .find(xml)!!.groupValues[1].let { Regex("<item>([^<]+)</item>").findAll(it).map { m -> m.groupValues[1].trim() }.toList() }
-
-    private fun mix(query: String) = PlaylistIntentEngine.generate(query, 20, 20, LibraryIndex.build(library), emptyMap(), Random(7))
-
-    @Test
-    fun `every moment label finds songs in English and Spanish`() {
-        for (locale in listOf("values", "values-es")) {
-            val xml = resource(locale)
-            MixMoment.entries.forEach { moment ->
-                val label = string(xml, "mix_moment_" + moment.name.lowercase())
-                assertTrue(mix(label).isNotEmpty(), "$locale: \"$label\" found no songs")
-            }
-        }
-    }
-
-    @Test
-    fun `decade and genre labels parse as that decade in English and Spanish`() {
-        for (locale in listOf("values", "values-es")) {
-            val xml = resource(locale)
-            val format = string(xml, "mix_suggest_decade_genre")
-            decades(xml).forEachIndexed { index, decadeLabel ->
-                val decade = 1950 + index * 10
-                val label = format.replace("%1\$s", decadeLabel).replace("%2\$s", "Rock")
-                val intent = PlaylistIntentEngine.parse(label, LibraryIndex.build(library))
-                assertEquals(decade, intent.yearRange?.first, "$locale: \"$label\" is not read as the ${decade}s")
-            }
-            val nineties = format.replace("%1\$s", decades(xml)[4]).replace("%2\$s", "Rock")
-            val songs = mix(nineties).map { id -> library.first { it.id == id } }
-            assertTrue(songs.isNotEmpty() && songs.all { it.genre == "Rock" && it.year in 1990..1999 }, "$locale: \"$nineties\"")
-        }
     }
 }

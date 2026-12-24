@@ -33,6 +33,7 @@
     <string name="mix_saved">已保存为 %1$s</string>
     <string name="mix_save_failed">无法保存此歌单。预览仍保留在这里，请重新保存。</string>
     <string name="mix_no_matches">未找到匹配的歌曲。请编辑你的请求，或将能量设为“自动”。</string>
+    <string name="mix_no_matches_auto_energy">未找到匹配的歌曲。请换一位艺术家、一种流派或心情试试。</string>
     <string name="mix_daily_updated">每日精选已更新</string>
     <string name="mix_undo">撤销</string>
     <plurals name="mix_matching_songs">

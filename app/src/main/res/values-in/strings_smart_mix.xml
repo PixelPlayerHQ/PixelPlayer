@@ -33,6 +33,7 @@
     <string name="mix_saved">Disimpan sebagai %1$s</string>
     <string name="mix_save_failed">Tidak dapat menyimpan playlist ini. Pratinjau Anda masih ada; coba simpan lagi.</string>
     <string name="mix_no_matches">Tidak ditemukan lagu yang cocok. Edit permintaan Anda atau atur energi ke Otomatis.</string>
+    <string name="mix_no_matches_auto_energy">Tidak ditemukan lagu yang cocok. Coba artis, genre, atau suasana hati lain.</string>
     <string name="mix_daily_updated">Daily Mix diperbarui</string>
     <string name="mix_undo">Urungkan</string>
     <plurals name="mix_matching_songs">

@@ -33,6 +33,7 @@
     <string name="mix_saved">Uložené ako %1$s</string>
     <string name="mix_save_failed">Zoznam skladieb sa nepodarilo uložiť. Ukážka je stále k dispozícii; skúste to znova.</string>
     <string name="mix_no_matches">Nenašli sa žiadne zodpovedajúce skladby. Upravte požiadavku alebo nastavte energiu na Automaticky.</string>
+    <string name="mix_no_matches_auto_energy">Nenašli sa žiadne zodpovedajúce skladby. Skúste iného interpreta, žáner alebo náladu.</string>
     <string name="mix_daily_updated">Denný mix bol aktualizovaný</string>
     <string name="mix_undo">Späť</string>
 

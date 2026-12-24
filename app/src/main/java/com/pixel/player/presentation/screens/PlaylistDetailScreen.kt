@@ -260,6 +260,8 @@ fun PlaylistDetailScreen(
     val toastAddedToQueue = stringResource(R.string.toast_added_to_queue)
     val toastPlayingNext = stringResource(R.string.toast_playing_next)
     val currentPlaylist = uiState.currentPlaylistDetails
+    // A new server playlist gets another id once the server has it; the route keeps the first one.
+    val shownPlaylistId = currentPlaylist?.id ?: playlistId
     val isFolderPlaylist = currentPlaylist?.id?.startsWith(FOLDER_PLAYLIST_PREFIX) == true
     val isSmartPlaylist = currentPlaylist?.isSmartPlaylist == true
     val readOnlyServerPlaylistIds by playlistViewModel.readOnlyServerPlaylistIds.collectAsStateWithLifecycle()
@@ -1225,7 +1227,7 @@ fun PlaylistDetailScreen(
                         shape = getSegmentedItemShape(1 + deleteSlots, optionCount),
                         onClick = {
                             showPlaylistOptionsSheet = false
-                            navController.navigateSafely(Screen.EditTransition.createRoute(playlistId))
+                            navController.navigateSafely(Screen.EditTransition.createRoute(shownPlaylistId))
                         }
                     )
                     PlaylistActionItem(
@@ -1299,7 +1301,7 @@ fun PlaylistDetailScreen(
     
     if (showPlaylistEqSheet && !isFolderPlaylist) {
         PlaylistEqSheet(
-            playlistId = playlistId,
+            playlistId = shownPlaylistId,
             playlistName = currentPlaylist?.name,
             onDismiss = { showPlaylistEqSheet = false }
         )
@@ -1457,7 +1459,7 @@ fun PlaylistDetailScreen(
                     )
                 },
                 removeFromListTrigger = {
-                    playlistViewModel.removeSongFromPlaylist(playlistId, currentSong.id)
+                    playlistViewModel.removeSongFromPlaylist(shownPlaylistId, currentSong.id)
                 }
             )
             if (showPlaylistBottomSheet) {
@@ -1469,7 +1471,7 @@ fun PlaylistDetailScreen(
                     onDismiss = {
                         showPlaylistBottomSheet = false
                     },
-                    currentPlaylistId = playlistId,
+                    currentPlaylistId = shownPlaylistId,
                     bottomBarHeight = bottomBarHeightDp,
                     playerViewModel = playerViewModel,
                 )
@@ -1483,7 +1485,7 @@ fun PlaylistDetailScreen(
             playlistUiState = playlistUiState,
             songs = remember(songsInPlaylist) { songsInPlaylist.toImmutableList() },
             onDismiss = { showCollectionPlaylistSheet = false },
-            currentPlaylistId = playlistId,
+            currentPlaylistId = shownPlaylistId,
             bottomBarHeight = bottomBarHeightDp,
             playerViewModel = playerViewModel,
         )

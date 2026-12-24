@@ -3,12 +3,11 @@ package com.pixel.player.data.listenbrainz
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import androidx.security.crypto.EncryptedSharedPreferences
-import androidx.security.crypto.MasterKey
 import androidx.work.ExistingWorkPolicy
 import androidx.work.WorkManager
 import com.pixel.player.data.database.ListenBrainzDao
 import com.pixel.player.data.database.ListenBrainzPendingListenEntity
+import com.pixel.player.data.preferences.openCredentialPreferences
 import com.pixel.player.data.worker.ScrobbleFlushWorker
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,7 +49,7 @@ class ListenBrainzRepository @Inject constructor(
         private const val MAX_QUEUE_SIZE = 3000
     }
 
-    private val prefs: SharedPreferences = createCredentialPrefs()
+    private val prefs: SharedPreferences = openCredentialPreferences(context, PREFS_NAME).prefs
 
     /** Serializes queue mutation against disconnect so consent revocation is a clean boundary. */
     private val queueMutex = Mutex()
@@ -75,32 +74,6 @@ class ListenBrainzRepository @Inject constructor(
     }
 
     val pendingListenCount = listenBrainzDao.countFlow()
-
-    private fun createEncryptedPrefs(): SharedPreferences {
-        val masterKey = MasterKey.Builder(context)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-        return EncryptedSharedPreferences.create(
-            context,
-            PREFS_NAME,
-            masterKey,
-            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
-        )
-    }
-
-    private fun createCredentialPrefs(): SharedPreferences = try {
-        createEncryptedPrefs()
-    } catch (e: Exception) {
-        Timber.e(e, "$TAG: EncryptedSharedPreferences unreadable, deleting and recreating")
-        context.deleteSharedPreferences(PREFS_NAME)
-        try {
-            createEncryptedPrefs()
-        } catch (e2: Exception) {
-            Timber.e(e2, "$TAG: Encrypted prefs unavailable, falling back to plain")
-            context.getSharedPreferences("${PREFS_NAME}_plain", Context.MODE_PRIVATE)
-        }
-    }
 
     fun hasToken(): Boolean = cachedToken != null
 

@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Navidrome / Subsonic 플레이리스트</string>
     <string name="subsonic_playlist_create_subtitle">서버에 저장되므로 다른 앱에서도 표시됩니다.</string>
     <string name="subsonic_playlist_read_only">이 서버 플레이리스트는 읽기 전용이라 여기서는 변경할 수 없습니다.</string>
+    <string name="server_playlist_kept_locally">서버에 ‘%1$s’ 플레이리스트를 만들 수 없어 이 기기에만 보관됩니다.</string>
     <string name="subsonic_playlist_delete_confirm_body">“%1$s”이(가) Navidrome / Subsonic 서버에서도 삭제됩니다.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="other">%d곡이 서버에 없어 추가되지 않았습니다.</item>

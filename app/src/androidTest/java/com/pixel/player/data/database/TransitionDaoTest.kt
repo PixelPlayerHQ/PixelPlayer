@@ -60,6 +60,25 @@ class TransitionDaoTest {
         assertThat(other.single().toTrackId).isEqualTo("b")
     }
 
+    @Test
+    fun savingADefaultRuleReplacesTheOldOneAndKeepsPairRules() = runTest {
+        insertRules()
+
+        // The form creates the rule anew, without the stored id.
+        transitionDao.replacePlaylistDefaultRule(
+            TransitionRuleEntity(
+                playlistId = "p",
+                fromTrackId = null,
+                toTrackId = null,
+                settings = TransitionSettings(durationMs = 9000),
+            )
+        )
+
+        assertThat(transitionDao.getPlaylistDefaultRule("p").first()?.settings?.durationMs).isEqualTo(9000)
+        assertThat(transitionDao.getAllRulesForPlaylist("p").first()).hasSize(2)
+        assertThat(transitionDao.getAllRulesForPlaylist("other").first()).hasSize(1)
+    }
+
     private suspend fun insertRules() {
         val default = TransitionRuleEntity(
             playlistId = "p",

@@ -10,18 +10,22 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import com.pixel.player.data.navidrome.NavidromeAccounts
+import com.pixel.player.data.navidrome.NavidromeRepository
 import com.pixel.player.data.navidrome.sync.NavidromeSyncProgress
 import com.pixel.player.data.navidrome.sync.isTransientNavidromeSyncError
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -45,7 +49,7 @@ class NavidromeSyncWorker @AssistedInject constructor(
 
         val latestProgress = AtomicReference<NavidromeSyncProgress?>(null)
         val result = coroutineScope {
-            val reporter = launch { reportProgress(latestProgress) }
+            val reporter = launch { reportProgress(repository, latestProgress) }
             try {
                 when (syncType) {
                     SYNC_TYPE_ALL -> repository.syncAllPlaylistsAndSongs(force) { latestProgress.set(it) }.map { }
@@ -62,19 +66,30 @@ class NavidromeSyncWorker @AssistedInject constructor(
         return result.fold(
             onSuccess = { Result.success() },
             onFailure = { error ->
-                if (isTransientNavidromeSyncError(error) && runAttemptCount < MAX_RETRIES) {
+                // The user watches a single playlist's sync on its card and can tap it again.
+                val canRetry = syncType == SYNC_TYPE_ALL && runAttemptCount < MAX_RETRIES
+                if (canRetry && isTransientNavidromeSyncError(error)) {
                     Timber.w(error, "NavidromeSyncWorker: Sync failed, retrying later")
                     Result.retry()
                 } else {
                     Timber.e(error, "NavidromeSyncWorker: Sync failed")
-                    Result.failure(workDataOf(ERROR_MESSAGE to repository.syncErrorMessage(error)))
+                    val message = repository.syncErrorMessage(error, willRetry = syncType == SYNC_TYPE_ALL)
+                    Result.failure(workDataOf(ERROR_MESSAGE to message))
                 }
             }
         )
     }
 
-    override suspend fun getForegroundInfo(): ForegroundInfo =
-        NavidromeSyncNotification.foregroundInfo(applicationContext, message = null, fraction = null)
+    override suspend fun getForegroundInfo(): ForegroundInfo {
+        val accountId = inputData.getString(KEY_ACCOUNT_ID).orEmpty()
+        return NavidromeSyncNotification.foregroundInfo(
+            applicationContext,
+            accountId = accountId,
+            serverName = accounts.get(accountId)?.displayName.orEmpty(),
+            message = null,
+            fraction = null
+        )
+    }
 
     /**
      * Publishes the newest progress at most every [PROGRESS_INTERVAL_MS]. Once a catalog pass
@@ -82,7 +97,10 @@ class NavidromeSyncWorker @AssistedInject constructor(
      * stopped at the background time limit. Android may refuse that while the app is in the
      * background; the sync then continues as background work.
      */
-    private suspend fun reportProgress(latest: AtomicReference<NavidromeSyncProgress?>) {
+    private suspend fun reportProgress(
+        repository: NavidromeRepository,
+        latest: AtomicReference<NavidromeSyncProgress?>
+    ) {
         var published: NavidromeSyncProgress? = null
         var inForeground = false
         var foregroundRefused = false
@@ -95,7 +113,13 @@ class NavidromeSyncWorker @AssistedInject constructor(
             if ((progress.catalogPass || inForeground) && !foregroundRefused) {
                 try {
                     setForeground(
-                        NavidromeSyncNotification.foregroundInfo(applicationContext, progress.message, progress.fraction)
+                        NavidromeSyncNotification.foregroundInfo(
+                            applicationContext,
+                            accountId = repository.accountId,
+                            serverName = repository.displayName,
+                            message = progress.message,
+                            fraction = progress.fraction
+                        )
                     )
                     inForeground = true
                 } catch (e: IllegalStateException) {
@@ -153,21 +177,39 @@ class NavidromeSyncWorker @AssistedInject constructor(
                 .build()
 
         /** Queues a full sync of [accountId] unless one is already queued or running. */
-        fun enqueueAllSync(workManager: WorkManager, accountId: String, force: Boolean = false, expedited: Boolean = false) {
+        fun enqueueAllSync(workManager: WorkManager, accountId: String) {
             workManager.enqueueUniqueWork(
                 allSyncWorkName(accountId),
                 ExistingWorkPolicy.KEEP,
-                startAllSync(accountId, force, expedited)
+                startAllSync(accountId)
             )
         }
 
-        /** Replaces any queued sync of [accountId]'s [playlistId] with a new one. */
-        fun enqueuePlaylistSync(workManager: WorkManager, accountId: String, playlistId: String) {
+        /**
+         * The user's own request to sync [accountId]: reads the whole catalog and starts right away
+         * when it can. It takes the place of a job that waits to try again, which would swallow the
+         * request, and leaves a running one alone.
+         */
+        suspend fun requestAllSync(workManager: WorkManager, accountId: String) {
+            val name = allSyncWorkName(accountId)
+            val running = workManager.getWorkInfosForUniqueWorkFlow(name).first()
+                .any { it.state == WorkInfo.State.RUNNING }
+            workManager.enqueueUniqueWork(
+                name,
+                if (running) ExistingWorkPolicy.KEEP else ExistingWorkPolicy.REPLACE,
+                startAllSync(accountId, force = true, expedited = true)
+            )
+        }
+
+        /** Replaces any queued sync of [accountId]'s [playlistId] with a new one; returns the job's id. */
+        fun enqueuePlaylistSync(workManager: WorkManager, accountId: String, playlistId: String): UUID {
+            val request = startPlaylistSync(accountId, playlistId)
             workManager.enqueueUniqueWork(
                 playlistSyncWorkName(accountId, playlistId),
                 ExistingWorkPolicy.REPLACE,
-                startPlaylistSync(accountId, playlistId)
+                request
             )
+            return request.id
         }
 
         /** Stops all sync jobs (full and per-playlist) of [accountId], as removing the account does. */

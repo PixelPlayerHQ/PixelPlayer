@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">Чтение альбомов: %1$d из %2$d</string>
     <string name="navidrome_sync_playlists_progress_format">Обновление плейлистов: %1$d из %2$d</string>
     <string name="navidrome_sync_notification_channel">Синхронизация Navidrome / Subsonic</string>
-    <string name="navidrome_sync_notification_title">Синхронизация медиатеки Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Синхронизация: %1$s</string>
     <string name="navidrome_sync_error_empty_library">Сервер не вернул ни одного трека, поэтому медиатека осталась без изменений.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Не удалось прочитать плейлисты с сервера.</string>
     <string name="navidrome_sync_error_network">Не удалось связаться с сервером. PixelPlayer попробует снова.</string>
+    <string name="navidrome_playlist_sync_error_network">Не удалось связаться с сервером.</string>
+    <string name="navidrome_playlist_sync_waiting">Ожидание подключения…</string>
+    <string name="navidrome_libraries_load_failed">Не удалось загрузить библиотеки. Нажмите, чтобы повторить.</string>
     <string name="navidrome_sync_error_server_format">Сервер ответил ошибкой (HTTP %1$d).</string>
     <string name="navidrome_sync_error_subsonic_format">Сервер отклонил синхронизацию: %1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

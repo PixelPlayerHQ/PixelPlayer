@@ -59,6 +59,16 @@ interface TransitionDao {
     @Query("DELETE FROM transition_rules WHERE playlistId = :playlistId")
     suspend fun deleteRulesForPlaylist(playlistId: String)
 
+    @Query("UPDATE transition_rules SET playlistId = :newId WHERE playlistId = :oldId")
+    suspend fun movePlaylistRules(oldId: String, newId: String)
+
+    /** Gives every rule of playlist [oldId] to [newId], whose own rules go. */
+    @Transaction
+    suspend fun rekeyPlaylistRules(oldId: String, newId: String) {
+        deleteRulesForPlaylist(newId)
+        movePlaylistRules(oldId, newId)
+    }
+
     /**
      * Deletes the rules in a playlist that start or end at the given track.
      * The playlist's default rule is never matched.

@@ -124,7 +124,6 @@
     <string name="dash_libraries_all_subtitle">Bu sunucunun sunduğu tüm kitaplıkları dahil et</string>
     <string name="dash_libraries_change">Değiştir</string>
     <string name="dash_libraries_folder_subtitle">Bu kitaplığı sonraki kitaplık senkronizasyonuna dahil et</string>
-    <string name="dash_libraries_load_failed">Kitaplıklar yüklenemedi; senkronizasyon tümünü kullanacak</string>
     <string name="dash_libraries_more_count">+%1$d daha</string>
     <string name="dash_libraries_not_music">Müzik kitaplığı değil</string>
     <string name="dash_libraries_selected_count">%2$d kitaplıktan %1$d tanesi seçildi</string>

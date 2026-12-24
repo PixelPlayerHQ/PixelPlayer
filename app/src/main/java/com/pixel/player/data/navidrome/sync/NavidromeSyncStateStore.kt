@@ -28,8 +28,12 @@ internal fun navidromeServerKeyDigest(serverKey: String): String =
  *
  * @property libraryFingerprint The change-check reading taken before the last committed catalog pass.
  * @property catalogComplete Whether the cached library songs are the server's complete catalog. Turns
- *   false when a catalog pass fails; until one succeeds the unified library only adds songs and never
- *   deletes them (with their favourites, lyrics and playlist entries).
+ *   false when a catalog pass fails or runs while the server scans its files; until one succeeds the
+ *   unified library only adds songs and never deletes them (with their favourites, lyrics and
+ *   playlist entries).
+ * @property scanningSince When the server was first seen scanning while it listed the songs it listed
+ *   last, 0 when the last pass saw no scan. See [NavidromeLibrarySync].
+ * @property songsListedWhileScanning A digest of those songs. The cached library can hold more.
  * @property librarySongCount Cached library rows written by that pass. A different row count means the
  *   cache was cleared or replaced since, so the change check can't skip the next pass.
  * @property playlistFingerprints Playlist id to the `changed|songCount` of the copy that is cached.
@@ -40,15 +44,27 @@ internal fun navidromeServerKeyDigest(serverKey: String): String =
 data class NavidromeSyncState(
     val libraryFingerprint: NavidromeLibraryFingerprint? = null,
     val catalogComplete: Boolean = false,
+    val scanningSince: Long = 0L,
+    val songsListedWhileScanning: String? = null,
     val librarySongCount: Int = 0,
     val playlistFingerprints: Map<String, String> = emptyMap(),
     val songCacheRevision: Long = 0L,
     val unifiedLibraryState: String? = null,
     val lastError: String? = null
 ) {
+    /** Whether the last pass ran into a server scan, so another one should follow soon. */
+    val isWaitingForScan: Boolean
+        get() = scanningSince > 0L && !catalogComplete
+
+    /** Whether the server's "scanning" answer is known to be stuck and means nothing. */
+    val ignoresScanFlag: Boolean
+        get() = scanningSince > 0L && catalogComplete
+
     internal fun toJson(): String = JSONObject().apply {
         libraryFingerprint?.let { put(KEY_LIBRARY_FINGERPRINT, it.toJson()) }
         put(KEY_CATALOG_COMPLETE, catalogComplete)
+        put(KEY_SCANNING_SINCE, scanningSince)
+        songsListedWhileScanning?.let { put(KEY_SCANNED_SONGS, it) }
         put(KEY_LIBRARY_SONG_COUNT, librarySongCount)
         put(KEY_PLAYLISTS, JSONObject(playlistFingerprints))
         put(KEY_SONG_CACHE_REVISION, songCacheRevision)
@@ -59,6 +75,8 @@ data class NavidromeSyncState(
     internal companion object {
         private const val KEY_LIBRARY_FINGERPRINT = "libraryFingerprint"
         private const val KEY_CATALOG_COMPLETE = "catalogComplete"
+        private const val KEY_SCANNING_SINCE = "scanningSince"
+        private const val KEY_SCANNED_SONGS = "songsListedWhileScanning"
         private const val KEY_LIBRARY_SONG_COUNT = "librarySongCount"
         private const val KEY_PLAYLISTS = "playlists"
         private const val KEY_SONG_CACHE_REVISION = "songCacheRevision"
@@ -72,6 +90,8 @@ data class NavidromeSyncState(
                 libraryFingerprint = obj.optJSONObject(KEY_LIBRARY_FINGERPRINT)
                     ?.let(NavidromeLibraryFingerprint::fromJson),
                 catalogComplete = obj.optBoolean(KEY_CATALOG_COMPLETE, false),
+                scanningSince = obj.optLong(KEY_SCANNING_SINCE, 0L),
+                songsListedWhileScanning = obj.optString(KEY_SCANNED_SONGS).ifEmpty { null },
                 librarySongCount = obj.optInt(KEY_LIBRARY_SONG_COUNT, 0),
                 playlistFingerprints = playlists?.keys()?.asSequence()
                     ?.associateWith { playlists.getString(it) }

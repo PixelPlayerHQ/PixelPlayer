@@ -121,7 +121,6 @@
     <string name="dash_libraries_all_subtitle">이 서버가 제공하는 모든 라이브러리를 포함합니다</string>
     <string name="dash_libraries_change">변경</string>
     <string name="dash_libraries_folder_subtitle">다음 라이브러리 동기화에 이 라이브러리를 포함합니다</string>
-    <string name="dash_libraries_load_failed">라이브러리를 불러올 수 없어 전체를 동기화합니다</string>
     <string name="dash_libraries_more_count">+%1$d개 더</string>
     <string name="dash_libraries_not_music">음악 라이브러리가 아님</string>
     <string name="dash_libraries_selected_count">%2$d개 중 %1$d개 선택됨</string>

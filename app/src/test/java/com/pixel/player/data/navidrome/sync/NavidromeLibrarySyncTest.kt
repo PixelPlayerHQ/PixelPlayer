@@ -2,10 +2,12 @@ package com.pixel.player.data.navidrome.sync
 
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.NavidromeDao
+import com.pixel.player.data.database.NavidromeSongDateAdded
 import com.pixel.player.data.database.NavidromeSongEntity
 import com.pixel.player.data.navidrome.model.NavidromeAlbum
 import com.pixel.player.data.navidrome.model.NavidromeArtistRef
 import com.pixel.player.data.navidrome.model.NavidromeSong
+import com.pixel.player.data.network.navidrome.HttpStatusException
 import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.network.navidrome.SubsonicArtistIndex
@@ -36,18 +38,34 @@ class NavidromeLibrarySyncTest {
 
     private val store by lazy { NavidromeSyncStateStore(stateDir) }
 
+    private var now = 1_800_000_000_000L
+
     private fun librarySync(capabilities: ServerCapabilities = navidrome) = NavidromeLibrarySync(
         accountId = ACCOUNT,
         api = api,
         dao = dao,
         stateStore = store,
-        songCacheLock = NavidromeSongCacheLock(store) { serverKey }
+        songCacheLock = NavidromeSongCacheLock(store) { serverKey },
+        clock = { now }
     ).also {
         coEvery { api.serverCapabilities(any()) } returns Result.success(capabilities)
         coEvery { api.getScanStatus() } returns Result.success(SubsonicScanStatus(scanning = false, count = 2, lastScan = 1_000L))
         coEvery { api.getIndexes(any(), any()) } returns Result.success(SubsonicArtistIndex(lastModified = 1_000L))
         coEvery { dao.replaceLibrarySongs(ACCOUNT, capture(committed)) } just Runs
+        coEvery { dao.insertSongs(any()) } just Runs
+        coEvery { dao.getCachedDatesAdded(ACCOUNT, any()) } returns emptyList()
     }
+
+    private fun serveSongs(vararg ids: String) {
+        coEvery { api.search3Songs(any(), any(), any(), any()) } answers {
+            Result.success(if (thirdArg<Int>() == 0) ids.map(::song) else emptyList())
+        }
+        coEvery { api.getAlbumList2(any(), any(), any(), any(), any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { dao.getLibrarySongCountOnce(ACCOUNT) } returns ids.size
+    }
+
+    private fun scanStatus(scanning: Boolean, lastScan: Long) =
+        Result.success(SubsonicScanStatus(scanning = scanning, count = 2, lastScan = lastScan))
 
     private fun song(id: String) =
         NavidromeSong(id = id, title = id, artist = "Artist", album = "Album", albumId = "al-1", duration = 1_000L)
@@ -200,6 +218,92 @@ class NavidromeLibrarySyncTest {
         assertThat(committed.captured.map { it.navidromeId }).containsExactly("a")
         assertThat(store.readAlbumCoverArt(serverKey)).containsExactly("al-1", "al-1_0")
         assertThat(store.read(serverKey).catalogComplete).isTrue()
+    }
+
+    @Test
+    fun `a scan during the pass stops deletions until a pass sees none`() = runTest {
+        val sync = librarySync()
+        serveSongs("a")
+        coEvery { api.getScanStatus() } returnsMany listOf(scanStatus(false, 1_000L), scanStatus(true, 1_000L))
+
+        sync.sync(serverKey, listOf(null), force = false)
+
+        assertThat(store.read(serverKey).catalogComplete).isFalse()
+        assertThat(store.read(serverKey).isWaitingForScan).isTrue()
+        // The cache keeps the songs the scan may have hidden, which are only known from there.
+        coVerify(exactly = 0) { dao.replaceLibrarySongs(any(), any()) }
+        coVerify { dao.insertSongs(match { rows -> rows.map { it.navidromeId } == listOf("a") }) }
+
+        serveSongs("a", "b")
+        coEvery { api.getScanStatus() } returns scanStatus(false, 2_000L)
+        assertThat(sync.sync(serverKey, listOf(null), force = false))
+            .isEqualTo(NavidromeLibrarySync.Outcome.Committed(2))
+        assertThat(store.read(serverKey).catalogComplete).isTrue()
+        assertThat(store.read(serverKey).isWaitingForScan).isFalse()
+    }
+
+    @Test
+    fun `a scan that came and went or can't be ruled out stops deletions`() = runTest {
+        val sync = librarySync()
+        serveSongs("a")
+        val idle = scanStatus(false, 1_000L)
+        val unread = Result.failure<SubsonicScanStatus>(IOException("timeout"))
+        listOf(listOf(idle, scanStatus(false, 2_000L)), listOf(unread, idle), listOf(idle, unread)).forEach { answers ->
+            store.update(serverKey) { it.copy(catalogComplete = true) }
+            coEvery { api.getScanStatus() } returnsMany answers
+
+            sync.sync(serverKey, listOf(null), force = true)
+
+            assertThat(store.read(serverKey).catalogComplete).isFalse()
+        }
+        coVerify(exactly = 0) { dao.replaceLibrarySongs(any(), any()) }
+    }
+
+    @Test
+    fun `a server without a scan status still has a complete catalog`() = runTest {
+        val sync = librarySync()
+        serveSongs("a")
+        coEvery { api.getScanStatus() } returns Result.failure(HttpStatusException(404))
+
+        sync.sync(serverKey, listOf(null), force = true)
+
+        assertThat(store.read(serverKey).catalogComplete).isTrue()
+    }
+
+    @Test
+    fun `a server that always reports a scan is believed after a day of the same songs`() = runTest {
+        val sync = librarySync()
+        serveSongs("a", "b")
+        coEvery { api.getScanStatus() } returns scanStatus(true, 1_000L)
+        sync.sync(serverKey, listOf(null), force = true)
+
+        now += NavidromeLibrarySync.STUCK_SCAN_MS - 1
+        sync.sync(serverKey, listOf(null), force = true)
+        assertThat(store.read(serverKey).catalogComplete).isFalse()
+
+        // Another song starts the day over.
+        serveSongs("a")
+        now += 1
+        sync.sync(serverKey, listOf(null), force = true)
+        assertThat(store.read(serverKey).catalogComplete).isFalse()
+
+        now += NavidromeLibrarySync.STUCK_SCAN_MS
+        sync.sync(serverKey, listOf(null), force = true)
+        assertThat(store.read(serverKey).catalogComplete).isTrue()
+        assertThat(store.read(serverKey).ignoresScanFlag).isTrue()
+    }
+
+    @Test
+    fun `a song without an added time keeps the one it was first cached with`() = runTest {
+        val sync = librarySync()
+        serveSongs("known", "new")
+        coEvery { dao.getCachedDatesAdded(ACCOUNT, listOf("known", "new")) } returns
+            listOf(NavidromeSongDateAdded("known", 5L))
+
+        sync.sync(serverKey, listOf(null), force = true)
+
+        assertThat(committed.captured.associate { it.navidromeId to it.dateAdded })
+            .containsExactly("known", 5L, "new", now)
     }
 
     @Test

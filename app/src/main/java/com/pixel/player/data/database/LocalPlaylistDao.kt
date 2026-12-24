@@ -85,6 +85,25 @@ interface LocalPlaylistDao {
         return true
     }
 
+    @Query("UPDATE playlist_songs SET playlist_id = :newId WHERE playlist_id = :oldId")
+    suspend fun movePlaylistSongs(oldId: String, newId: String)
+
+    /**
+     * Gives playlist [oldId] with its songs the id [newId] and [source], replacing a playlist that
+     * already has that id.
+     *
+     * @return whether [oldId] exists; nothing changes otherwise.
+     */
+    @Transaction
+    suspend fun rekeyPlaylist(oldId: String, newId: String, source: String): Boolean {
+        val playlist = getPlaylistById(oldId) ?: return false
+        clearPlaylistSongs(newId)
+        movePlaylistSongs(oldId, newId)
+        upsertPlaylist(playlist.copy(id = newId, source = source))
+        deletePlaylist(oldId)
+        return true
+    }
+
     @Transaction
     suspend fun replaceAllPlaylistsTransactional(playlists: List<Pair<PlaylistEntity, List<String>>>) {
         clearAllPlaylistSongs()

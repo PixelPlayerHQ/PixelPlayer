@@ -126,7 +126,6 @@
     <string name="dash_libraries_all_subtitle">Includi tutte le librerie esposte da questo server</string>
     <string name="dash_libraries_change">Cambia</string>
     <string name="dash_libraries_folder_subtitle">Includi questa libreria nella prossima sincronizzazione</string>
-    <string name="dash_libraries_load_failed">Impossibile caricare le librerie; la sincronizzazione le usa tutte</string>
     <string name="dash_libraries_more_count">+%1$d altre</string>
     <string name="dash_libraries_not_music">Non è una libreria musicale</string>
     <string name="dash_libraries_selected_count">%1$d di %2$d selezionate</string>

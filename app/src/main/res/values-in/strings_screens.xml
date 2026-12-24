@@ -124,7 +124,6 @@
     <string name="dash_libraries_all_subtitle">Sertakan setiap pustaka yang tersedia di server ini</string>
     <string name="dash_libraries_change">Ubah</string>
     <string name="dash_libraries_folder_subtitle">Sertakan pustaka ini pada sinkronisasi pustaka berikutnya</string>
-    <string name="dash_libraries_load_failed">Tidak dapat memuat pustaka; sinkronisasi memakai semuanya</string>
     <string name="dash_libraries_more_count">+%1$d lagi</string>
     <string name="dash_libraries_not_music">Bukan pustaka musik</string>
     <string name="dash_libraries_selected_count">%1$d dari %2$d terpilih</string>

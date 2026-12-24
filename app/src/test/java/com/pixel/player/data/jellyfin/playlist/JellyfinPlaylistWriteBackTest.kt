@@ -2,6 +2,7 @@ package com.pixel.player.data.jellyfin.playlist
 
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.JellyfinDao
+import com.pixel.player.data.database.JellyfinPlaylistEntity
 import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.jellyfin.JellyfinRepository
@@ -9,6 +10,7 @@ import com.pixel.player.data.jellyfin.model.JellyfinCredentials
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistOp
 import com.pixel.player.data.network.jellyfin.JellyfinApiService
+import com.pixel.player.data.network.jellyfin.JellyfinDeviceId
 import com.pixel.player.data.network.jellyfin.JellyfinHttpException
 import com.pixel.player.data.network.jellyfin.JellyfinPlaylistEntry
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
@@ -19,6 +21,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
+import org.json.JSONObject
 import org.junit.jupiter.api.Test
 import java.io.IOException
 
@@ -28,7 +31,9 @@ class JellyfinPlaylistWriteBackTest {
     private val store = InMemoryStore()
     private val retryScheduler: JellyfinPlaylistRetryScheduler = mockk(relaxed = true)
     private val repository: JellyfinRepository = mockk(relaxed = true)
-    private val jellyfinDao: JellyfinDao = mockk(relaxed = true)
+    private val jellyfinDao: JellyfinDao = mockk(relaxed = true) {
+        coEvery { getAllPlaylistsList() } returns emptyList()
+    }
     private val musicDao: MusicDao = mockk()
 
     /** App playlists by id, standing in for the playlist store. */
@@ -37,6 +42,12 @@ class JellyfinPlaylistWriteBackTest {
         coEvery { getPlaylistsOnce() } answers { appPlaylists.values.toList() }
         coEvery { updatePlaylist(any()) } answers { firstArg<Playlist>().let { appPlaylists[it.id] = it } }
         coEvery { deletePlaylist(any()) } answers { appPlaylists.remove(firstArg<String>()) }
+        every { currentPlaylistId(any()) } answers { firstArg() }
+        coEvery { rekeyPlaylist(any(), any(), any()) } answers {
+            val moved = appPlaylists.remove(firstArg<String>())
+            if (moved != null) appPlaylists[secondArg()] = moved.copy(id = secondArg(), source = thirdArg())
+            moved != null
+        }
         coEvery { replacePlaylistSongs(any(), any()) } answers {
             val id = firstArg<String>()
             appPlaylists[id]?.let { appPlaylists[id] = it.copy(songIds = secondArg()) } != null
@@ -157,13 +168,14 @@ class JellyfinPlaylistWriteBackTest {
         assertThat(writeBack.readOnlyPlaylistIds.value).containsExactly("jellyfin_playlist:p1")
         // The app copy goes back to what the server has.
         coVerify { repository.syncPlaylistSongs("p1") }
-        assertThat(writeBack.enqueueDelete("p1")).isFalse()
+        assertThat(writeBack.enqueueDeletes(listOf("p1"))).isEmpty()
+        assertThat(writeBack.deletePlaylists(listOf("jellyfin_playlist:p1"))).containsExactly("jellyfin_playlist:p1")
     }
 
     @Test
     fun `a refused deletion brings the playlist back`() = runTest {
         jellyfinPlaylist("p1", "a")
-        writeBack.enqueueDelete("p1")
+        writeBack.enqueueDeletes(listOf("p1"))
         assertThat(writeBack.pendingDeletes()).containsExactly("p1")
         server.failure = JellyfinHttpException(403, "Forbidden")
 
@@ -176,7 +188,7 @@ class JellyfinPlaylistWriteBackTest {
 
     @Test
     fun `a playlist already gone from the server counts as deleted`() = runTest {
-        writeBack.enqueueDelete("gone")
+        writeBack.enqueueDeletes(listOf("gone"))
 
         assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.DONE)
 
@@ -204,6 +216,38 @@ class JellyfinPlaylistWriteBackTest {
     }
 
     @Test
+    fun `a creation whose answer was lost takes over the playlist it left instead of a second one`() = runTest {
+        // A playlist of the same name with the same songs that was there before.
+        jellyfinPlaylist("old", "a", name = "Road trip")
+        server.names["old"] = "Road trip"
+        coEvery { jellyfinDao.getAllPlaylistsList() } returns
+            listOf(JellyfinPlaylistEntity(id = "old", name = "Road trip", songCount = 1, duration = 0L, lastSyncTime = 0L))
+        val pendingId = writeBack.newPendingPlaylistId()
+        appPlaylists[pendingId] =
+            Playlist(id = pendingId, name = "Road trip", songIds = listOf("jellyfin_search_a"), source = "JELLYFIN")
+        writeBack.enqueueCreate(pendingId)
+
+        server.losesCreateAnswers = true
+        assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.RETRY)
+        server.losesCreateAnswers = false
+        assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.DONE)
+
+        val createdId = server.createdIds.single()
+        assertThat(appPlaylists.keys).containsExactly("jellyfin_playlist:old", "jellyfin_playlist:$createdId")
+    }
+
+    @Test
+    fun `songs whose lost answer left them on the server are not added again`() = runTest {
+        jellyfinPlaylist("p1", "a")
+        edit("p1") { it + listOf("b", "c") }
+        server.playlists.getValue("p1").add("b")
+
+        writeBack.flush()
+
+        assertThat(server.playlists.getValue("p1")).containsExactly("a", "b", "c").inOrder()
+    }
+
+    @Test
     fun `a refused create converts the pending playlist to local instead of leaving a zombie`() = runTest {
         val pendingId = writeBack.newPendingPlaylistId()
         appPlaylists[pendingId] = Playlist(
@@ -228,7 +272,7 @@ class JellyfinPlaylistWriteBackTest {
 
     @Test
     fun `playlist api endpoints fail cleanly without NPE when credentials lack userId`() = runTest {
-        val api = JellyfinApiService(OkHttpClient()).apply {
+        val api = JellyfinApiService(OkHttpClient(), JellyfinDeviceId { "test-device" }).apply {
             setCredentials(
                 JellyfinCredentials(
                     serverUrl = "https://jellyfin.example",
@@ -290,8 +334,12 @@ class JellyfinPlaylistWriteBackTest {
     /** A Jellyfin server's playlists, kept as item id lists, behind a mocked [JellyfinApiService]. */
     private class FakeJellyfinPlaylists {
         val playlists = linkedMapOf<String, MutableList<String>>()
+        val names = HashMap<String, String>()
         val createdIds = mutableListOf<String>()
         var moves = 0
+
+        /** Creates playlists as asked, but the connection breaks before the answer. */
+        var losesCreateAnswers = false
 
         /** When set, every write fails with it. */
         var failure: Throwable? = null
@@ -366,9 +414,14 @@ class JellyfinPlaylistWriteBackTest {
                 write {
                     val id = "new${createdIds.size}"
                     createdIds += id
+                    names[id] = firstArg()
                     playlists[id] = secondArg<List<String>>().toMutableList()
+                    if (losesCreateAnswers) throw IOException("connection reset")
                     id
                 }
+            }
+            coEvery { getPlaylists() } answers {
+                Result.success(playlists.keys.map { JSONObject().put("Id", it).put("Name", names[it] ?: "Mix") })
             }
         }
     }

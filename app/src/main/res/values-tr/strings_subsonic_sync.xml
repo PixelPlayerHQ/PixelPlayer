@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Navidrome / Subsonic çalma listesi</string>
     <string name="subsonic_playlist_create_subtitle">Sunucunuza kaydedilir, böylece diğer uygulamalarınızda da görünür.</string>
     <string name="subsonic_playlist_read_only">Bu sunucu çalma listesi salt okunurdur, bu nedenle burada değiştirilemez.</string>
+    <string name="server_playlist_kept_locally">“%1$s” sunucuda oluşturulamadı, bu yüzden yalnızca bu cihazda kalıyor.</string>
     <string name="subsonic_playlist_delete_confirm_body">“%1$s” Navidrome / Subsonic sunucunuzdan da silinecek.</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="one">%d şarkı sunucunuzda olmadığı için eklenmedi.</item>

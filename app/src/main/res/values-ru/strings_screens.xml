@@ -130,7 +130,6 @@
     <string name="dash_libraries_all_subtitle">Включить все библиотеки, доступные на этом сервере</string>
     <string name="dash_libraries_change">Изменить</string>
     <string name="dash_libraries_folder_subtitle">Включить эту библиотеку в следующую синхронизацию</string>
-    <string name="dash_libraries_load_failed">Не удалось загрузить библиотеки; синхронизируются все</string>
     <string name="dash_libraries_more_count">ещё %1$d</string>
     <string name="dash_libraries_not_music">Не музыкальная библиотека</string>
     <string name="dash_libraries_selected_count">Выбрано %1$d из %2$d</string>

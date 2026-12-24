@@ -66,6 +66,55 @@ class NavidromeAccountsSchemaTest {
     }
 
     @Test
+    fun playlistSongsOutsideTheLibraryAreFoundWithinOneAccount(): Unit = runBlocking {
+        val context: Context = ApplicationProvider.getApplicationContext()
+        val database = Room.inMemoryDatabaseBuilder(context, PixelPlayerDatabase::class.java).build()
+        db = database
+        val dao = database.navidromeDao()
+        fun song(accountId: String, playlistId: String, songId: String) = NavidromeSongEntity(
+            accountId = accountId,
+            id = "${playlistId}_$songId",
+            navidromeId = songId,
+            playlistId = playlistId,
+            title = songId,
+            artist = "Artist",
+            artistId = null,
+            album = "Album",
+            albumId = null,
+            coverArtId = null,
+            duration = 1_000L,
+            trackNumber = 1,
+            discNumber = 1,
+            year = 2024,
+            genre = null,
+            bitRate = null,
+            mimeType = null,
+            suffix = null,
+            path = "",
+            dateAdded = 1L
+        )
+        val account = "0123456789abcdef"
+        val other = "fedcba9876543210"
+        dao.replaceLibrarySongs(account, listOf(song(account, "__library__", "s1")))
+        // Only the other account's library has "s2".
+        dao.replaceLibrarySongs(other, listOf(song(other, "__library__", "s2")))
+        dao.applyPlaylistSync(
+            account,
+            emptyList(),
+            emptyList(),
+            mapOf(
+                "inside" to listOf(song(account, "inside", "s1")),
+                "mixed" to listOf(song(account, "mixed", "s1"), song(account, "mixed", "s2"))
+            )
+        )
+
+        assertThat(dao.hasSongsOutsideLibrary(account, listOf("inside"))).isFalse()
+        assertThat(dao.hasSongsOutsideLibrary(account, listOf("inside", "mixed"))).isTrue()
+        assertThat(dao.countLibrarySongs(account, listOf("s1", "s2"))).isEqualTo(1)
+        assertThat(dao.getSongIdsByPlaylist(account, "mixed")).containsExactly("s1", "s2")
+    }
+
+    @Test
     fun v1RuntimeArtifactsInstallTriggersFtsAndPragmas(): Unit = runBlocking {
         val context: Context = ApplicationProvider.getApplicationContext()
         val database = Room.inMemoryDatabaseBuilder(context, PixelPlayerDatabase::class.java)

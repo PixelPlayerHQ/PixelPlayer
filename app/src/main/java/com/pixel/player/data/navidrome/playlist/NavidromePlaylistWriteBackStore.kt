@@ -18,6 +18,8 @@ import javax.inject.Singleton
  */
 interface NavidromePlaylistWriteBackStore {
     fun ops(account: String): List<NavidromePlaylistOp>
+
+    /** Writes to disk before it returns, so not for the main thread. */
     fun setOps(account: String, ops: List<NavidromePlaylistOp>)
 
     /** Server ids of the playlists this account can't edit. */
@@ -42,7 +44,7 @@ class SharedPreferencesNavidromePlaylistWriteBackStore @Inject constructor(
     override fun ops(account: String): List<NavidromePlaylistOp> =
         NavidromePlaylistOpCodec.decode(prefs.getString(opsKey(account), null))
 
-    override fun setOps(account: String, ops: List<NavidromePlaylistOp>) = prefs.edit {
+    override fun setOps(account: String, ops: List<NavidromePlaylistOp>) = prefs.edit(commit = true) {
         if (ops.isEmpty()) remove(opsKey(account)) else putString(opsKey(account), NavidromePlaylistOpCodec.encode(ops))
     }
 

@@ -162,6 +162,41 @@ class PlaylistPreferencesRepositoryTest {
         coVerify(exactly = 1) { equalizerPreferences.setPlaylistEqPreset(PLAYLIST_ID, null) }
     }
 
+    @Test
+    fun `a playlist moved to another id takes everything stored about it along`() = runTest {
+        val repository = repository(storedIds = listOf("a"))
+        coEvery { playlistDao.rekeyPlaylist(PLAYLIST_ID, "new", "NAVIDROME") } returns true
+
+        assertTrue(repository.rekeyPlaylist(PLAYLIST_ID, "new", "NAVIDROME"))
+
+        coVerify { transitionDao.rekeyPlaylistRules(PLAYLIST_ID, "new") }
+        coVerify { userPreferences.rekeyPlaylist(PLAYLIST_ID, "new") }
+        coVerify { equalizerPreferences.rekeyPlaylistEqPreset(PLAYLIST_ID, "new") }
+    }
+
+    @Test
+    fun `an edit under the old id reaches the moved playlist`() = runTest {
+        val repository = repository(storedIds = listOf("a"))
+        coEvery { playlistDao.rekeyPlaylist("pending", PLAYLIST_ID, "NAVIDROME") } returns true
+        repository.rekeyPlaylist("pending", PLAYLIST_ID, "NAVIDROME")
+
+        repository.addSongsToPlaylist("pending", listOf("b"))
+
+        coVerify(exactly = 1) { playlistDao.replacePlaylistSongs(PLAYLIST_ID, listOf("a", "b")) }
+        assertEquals(PLAYLIST_ID, repository.currentPlaylistId("pending"))
+    }
+
+    @Test
+    fun `a playlist deleted before it moved leaves the rules of the other id alone`() = runTest {
+        val repository = repository(storedIds = listOf("a"))
+        coEvery { playlistDao.rekeyPlaylist("gone", PLAYLIST_ID, "NAVIDROME") } returns false
+
+        assertFalse(repository.rekeyPlaylist("gone", PLAYLIST_ID, "NAVIDROME"))
+
+        coVerify(exactly = 0) { transitionDao.rekeyPlaylistRules(any(), any()) }
+        assertEquals("gone", repository.currentPlaylistId("gone"))
+    }
+
     private fun playlist(songIds: List<String>) = Playlist(id = PLAYLIST_ID, name = "Mix", songIds = songIds)
 
     private companion object {

@@ -19,6 +19,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
+import org.json.JSONException
 import org.json.JSONObject
 import timber.log.Timber
 import java.io.IOException
@@ -42,7 +43,9 @@ typealias SubsonicParams = List<Pair<String, String>>
  *
  * Transport rules:
  * - parameters are sent as a form POST body when the server lists the `formPost` extension,
- *   otherwise as GET query parameters;
+ *   otherwise as GET query parameters, unless the URL would be longer than servers commonly
+ *   accept. Nearly all servers read a form POST without announcing it; an endpoint that refuses
+ *   one gets the long URL;
  * - a non-2xx status fails with [HttpStatusException] before any parsing; a `status="failed"`
  *   envelope fails with [SubsonicException];
  * - HTTP 429 is retried up to [MAX_RATE_LIMIT_RETRIES] times when `Retry-After` is short;
@@ -69,6 +72,9 @@ class NavidromeApiService(
         const val CLIENT_NAME = "PixelPlayer"
         private const val RESPONSE_FORMAT = "json"
 
+        /** Servers and proxies commonly refuse request lines over 8 KB. */
+        internal const val MAX_GET_URL_LENGTH = 6 * 1024
+
         internal const val MAX_RATE_LIMIT_RETRIES = 2
         /** Longer `Retry-After` waits fail immediately so the caller can reschedule. */
         internal const val MAX_RETRY_AFTER_SECONDS = 30L
@@ -93,6 +99,9 @@ class NavidromeApiService(
 
     /** Endpoints this server answered with 404/405/410/501 during the current session. */
     private val missingEndpoints: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** Endpoints that refused a form POST during the current session, on a server that doesn't list `formPost`. */
+    private val formPostRefusals: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /**
      * Notified when the client switches auth method after a server rejection, so the
@@ -129,6 +138,7 @@ class NavidromeApiService(
         this.capabilities = capabilities
         this.capabilitiesStale = false
         missingEndpoints.clear()
+        formPostRefusals.clear()
         Timber.d("$TAG: Credentials set for server: ${credentials.normalizedServerUrl}, auth: $authMethod")
     }
 
@@ -141,6 +151,7 @@ class NavidromeApiService(
         this.capabilities = null
         this.capabilitiesStale = false
         missingEndpoints.clear()
+        formPostRefusals.clear()
         Timber.d("$TAG: Credentials cleared")
     }
 
@@ -294,16 +305,32 @@ class NavidromeApiService(
         val url = "${cred.normalizedServerUrl}/rest/$endpoint.view".toHttpUrl()
         val allParams = baseParams(cred, method) + ("f" to RESPONSE_FORMAT) + params
         val builder = Request.Builder().header("Accept", "application/json")
-        return if (formPost) {
-            val body = FormBody.Builder().apply {
-                allParams.forEach { (key, value) -> add(key, value) }
+        if (!formPost) {
+            val getUrl = url.newBuilder().apply {
+                allParams.forEach { (key, value) -> addQueryParameter(key, value) }
             }.build()
-            builder.url(url).post(body).build()
-        } else {
-            val urlBuilder = url.newBuilder()
-            allParams.forEach { (key, value) -> urlBuilder.addQueryParameter(key, value) }
-            builder.url(urlBuilder.build()).get().build()
+            if (getUrl.toString().length <= MAX_GET_URL_LENGTH || endpoint in formPostRefusals) {
+                return builder.url(getUrl).get().build()
+            }
         }
+        val body = FormBody.Builder().apply {
+            allParams.forEach { (key, value) -> add(key, value) }
+        }.build()
+        return builder.url(url).post(body).build()
+    }
+
+    /** Sends one request; a long one the server won't take as a form POST is sent again as a GET. */
+    private suspend fun exchange(endpoint: String, params: SubsonicParams, method: NavidromeAuthMethod): JSONObject {
+        val request = buildRequest(endpoint, params, method)
+        try {
+            return parseEnvelope(execute(request))
+        } catch (e: Exception) {
+            val isUnannouncedPost = request.method == "POST" && !supports(OpenSubsonicExtension.FORM_POST)
+            if (!isUnannouncedPost || !isFormPostRefusal(e)) throw e
+            Timber.w("$TAG: $endpoint refused a form POST (${e.message}), sending a GET")
+        }
+        formPostRefusals += endpoint
+        return parseEnvelope(execute(buildRequest(endpoint, params, method)))
     }
 
     private suspend fun execute(request: Request): String = withContext(Dispatchers.IO) {
@@ -366,7 +393,7 @@ class NavidromeApiService(
         var rateLimitRetries = 0
         while (true) {
             try {
-                return parseEnvelope(execute(buildRequest(endpoint, params, method)))
+                return exchange(endpoint, params, method)
             } catch (e: HttpStatusException) {
                 val waitMs = rateLimitRetryDelayMs(e, rateLimitRetries) ?: throw e
                 rateLimitRetries++
@@ -549,11 +576,12 @@ class NavidromeApiService(
         }
 
     /**
-     * Get playlist details with songs.
+     * Get playlist details with songs. An answer without a playlist is a failure, not an empty playlist.
      */
     suspend fun getPlaylist(id: String): Result<Pair<JSONObject, List<JSONObject>>> =
-        call("getPlaylist", listOf("id" to id)).map { response ->
-            val playlist = response.optJSONObject("playlist") ?: JSONObject()
+        call("getPlaylist", listOf("id" to id)).mapCatching { response ->
+            val playlist = response.optJSONObject("playlist")
+                ?: throw SubsonicInvalidResponseException("Invalid response: missing playlist")
             val songs = playlist.optJSONArray("entry") ?: playlist.optJSONArray("song")
             Pair(playlist, songs.jsonObjects())
         }
@@ -1034,6 +1062,17 @@ internal fun shouldFallBackToPasswordAuth(
 fun isUnsupportedEndpointError(error: Throwable): Boolean = when (error) {
     is HttpStatusException -> error.status == 404 || error.status == 405 || error.status == 410 || error.status == 501
     is SubsonicException -> error.code == SubsonicErrorCode.GENERIC
+    else -> false
+}
+
+/**
+ * Whether [error] can mean that the server doesn't take a form POST, or ignores its body. In the
+ * second case it misses the parameters, the sign-in and the wish for JSON, so nothing was changed.
+ */
+internal fun isFormPostRefusal(error: Throwable): Boolean = when (error) {
+    is HttpStatusException -> (error.status in 400..499 && error.status != 413 && error.status != 429) || error.status == 501
+    is SubsonicException -> error.code == SubsonicErrorCode.MISSING_PARAMETER || error.isAuthenticationFailure
+    is SubsonicInvalidResponseException, is JSONException -> true
     else -> false
 }
 

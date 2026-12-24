@@ -252,7 +252,6 @@
     <string name="dash_libraries_selected_count">%1$d de %2$d selecionadas</string>
     <string name="dash_libraries_more_count">+%1$d mais</string>
     <string name="dash_libraries_change">Alterar</string>
-    <string name="dash_libraries_load_failed">Não foi possível carregar as bibliotecas; a sincronização usa todas</string>
     <string name="dash_libraries_sheet_subtitle">Escolha quais bibliotecas do servidor são incluídas ao sincronizar a biblioteca principal.</string>
     <string name="dash_libraries_all_subtitle">Incluir todas as bibliotecas disponibilizadas por este servidor</string>
     <string name="dash_libraries_folder_subtitle">Incluir esta biblioteca na próxima sincronização da biblioteca</string>

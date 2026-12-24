@@ -267,7 +267,6 @@
     <string name="dash_libraries_selected_count">%1$d of %2$d selected</string>
     <string name="dash_libraries_more_count">+%1$d more</string>
     <string name="dash_libraries_change">Change</string>
-    <string name="dash_libraries_load_failed">Could not load libraries; sync uses all</string>
     <string name="dash_libraries_sheet_subtitle">Choose which server libraries are included when syncing the main library.</string>
     <string name="dash_libraries_all_subtitle">Include every library exposed by this server</string>
     <string name="dash_libraries_folder_subtitle">Include this library in the next library sync</string>

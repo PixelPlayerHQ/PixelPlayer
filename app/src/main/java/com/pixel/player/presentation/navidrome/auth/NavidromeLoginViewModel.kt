@@ -179,7 +179,7 @@ class NavidromeLoginViewModel @Inject constructor(
 
     fun confirmLibrarySelection(folderIds: Set<String>) {
         val current = _state.value as? NavidromeLoginState.SelectLibraries ?: return
-        accounts.get(current.account.id)?.setSelectedMusicFolderIds(folderIds)
+        accounts.get(current.account.id)?.setSelectedMusicFolderIds(folderIds, current.musicFolders)
         enqueueInitialSync(current.account.id)
         _state.value = NavidromeLoginState.Success(current.account)
     }

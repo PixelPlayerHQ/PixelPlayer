@@ -228,6 +228,15 @@ class EqualizerPreferencesRepository @Inject constructor(
         }
     }
 
+    /** Moves the preset assigned to playlist [oldId] to [newId]. */
+    suspend fun rekeyPlaylistEqPreset(oldId: String, newId: String) {
+        dataStore.edit { preferences ->
+            preferences.editPlaylistEqPresets { presets ->
+                presets[oldId]?.let { preset -> presets - oldId + (newId to preset) } ?: presets
+            }
+        }
+    }
+
     val pinnedPresetsFlow: Flow<List<String>> = dataStore.data
         .map { it[Keys.PINNED_PRESETS] }
         .distinctUntilChanged()

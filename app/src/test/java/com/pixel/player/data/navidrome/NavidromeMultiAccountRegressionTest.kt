@@ -167,7 +167,7 @@ class NavidromeMultiAccountRegressionTest {
         val dao = mockk<NavidromeDao> {
             every { getAllPlaylists(record.id) } returns flowOf(listOf(playlist))
             every { getLibrarySongCount(record.id) } returns flowOf(1)
-            every { getSongsByPlaylist(record.id, "pl1") } returns flowOf(listOf(song))
+            every { getLibrarySongs(record.id) } returns flowOf(listOf(song))
             coEvery { getSongByNavidromeId(record.id, "s1") } returns song
         }
         val musicDao = mockk<MusicDao> {
@@ -188,7 +188,7 @@ class NavidromeMultiAccountRegressionTest {
         )
 
         assertThat(repository.getPlaylists().first()).containsExactly(playlist)
-        assertThat(repository.getPlaylistSongs("pl1").first()).hasSize(1)
+        assertThat(repository.getLibrarySongs().first()).hasSize(1)
         assertThat(repository.cachedSong("s1")).isEqualTo(song)
         assertThat(repository.previewFavoriteLink().isSuccess).isTrue()
     }
@@ -388,7 +388,7 @@ class NavidromeMultiAccountRegressionTest {
         )
 
         repository.onRecordChanged(record.copy(enabled = false))
-        repository.syncUnifiedLibrarySongsFromNavidrome()
+        repository.syncUnifiedLibrarySongsFromNavidromeIfChanged()
 
         coVerify(exactly = 0) { musicDao.incrementalSyncMusicData(any(), any(), any(), any(), any()) }
         coVerify(exactly = 0) { navidromeDao.getDistinctNavidromeSongs(any(), any()) }

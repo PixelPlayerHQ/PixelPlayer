@@ -40,9 +40,4 @@ class NavidromeUnifiedIdsTest {
         assertThat(NavidromeUnifiedIds.albumId(accountA, null, "Album"))
             .isEqualTo(NavidromeUnifiedIds.albumId(accountA, "", "album"))
     }
-
-    @Test
-    fun `artists are shared by name across accounts`() {
-        assertThat(NavidromeUnifiedIds.artistId("Björk")).isEqualTo(NavidromeUnifiedIds.artistId("björk"))
-    }
 }

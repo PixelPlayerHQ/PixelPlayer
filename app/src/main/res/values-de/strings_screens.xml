@@ -124,7 +124,6 @@
     <string name="dash_libraries_all_subtitle">Jede Bibliothek einbeziehen, die dieser Server bereitstellt</string>
     <string name="dash_libraries_change">Ändern</string>
     <string name="dash_libraries_folder_subtitle">Diese Bibliothek beim nächsten Bibliotheks-Sync einbeziehen</string>
-    <string name="dash_libraries_load_failed">Bibliotheken konnten nicht geladen werden; der Sync verwendet alle</string>
     <string name="dash_libraries_more_count">+%1$d weitere</string>
     <string name="dash_libraries_not_music">Keine Musikbibliothek</string>
     <string name="dash_libraries_selected_count">%1$d von %2$d ausgewählt</string>

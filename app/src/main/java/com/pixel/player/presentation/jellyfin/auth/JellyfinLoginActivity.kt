@@ -82,8 +82,7 @@ import com.pixel.player.presentation.components.CloudLibraryPickerItem
 import com.pixel.player.presentation.components.CloudLibraryPickerSheet
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.ui.theme.RoundedSans
-import com.pixel.player.ui.theme.PixelPlayerTheme
-import com.pixel.player.data.preferences.InterfaceAppearance
+import com.pixel.player.ui.theme.SavedPixelPlayerTheme
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -103,8 +102,7 @@ class JellyfinLoginActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val appearance by themePreferencesRepository.interfaceAppearanceFlow.collectAsStateWithLifecycle(initialValue = InterfaceAppearance())
-            PixelPlayerTheme(interfaceAppearance = appearance) {
+            SavedPixelPlayerTheme(themePreferencesRepository) {
                 JellyfinLoginScreen(onClose = { finish() })
             }
         }

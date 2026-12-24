@@ -8,6 +8,8 @@ import com.pixel.player.data.favorites.CloudFavoriteSync
 import com.pixel.player.data.favorites.FavoriteFirstLinkMode
 import com.pixel.player.data.favorites.FavoritePushOutcome
 import com.pixel.player.data.favorites.FavoriteRemote
+import com.pixel.player.data.navidrome.sync.mayBeScanning
+import com.pixel.player.data.navidrome.sync.mayHaveScannedBetween
 import com.pixel.player.data.network.navidrome.NavidromeApiService
 import com.pixel.player.data.network.navidrome.ServerCapabilities
 import com.pixel.player.data.network.navidrome.SubsonicErrorCode
@@ -17,6 +19,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
+import java.io.IOException
 
 /** The user's answer to "how should liked songs and server stars be combined?", stored per server account. */
 enum class NavidromeFavoriteSyncChoice(val firstLinkMode: FavoriteFirstLinkMode?) {
@@ -111,9 +114,11 @@ class NavidromeFavoriteSync(
     private val favoritesDao: FavoritesDao,
     private val prefs: SharedPreferences,
     private val currentAccountKey: () -> String?,
-    isLoggedIn: () -> Boolean
+    isLoggedIn: () -> Boolean,
+    /** Whether the server's "scanning" answer is known to be stuck and means nothing. */
+    ignoresScanFlag: () -> Boolean
 ) {
-    private val remote = SubsonicFavoriteRemote(api)
+    private val remote = SubsonicFavoriteRemote(api, ignoresScanFlag)
 
     val engine = CloudFavoriteSync(
         tag = TAG,
@@ -201,8 +206,14 @@ class NavidromeFavoriteSync(
  * retried. Some servers fail a whole batch for one unknown id, so a refused batch is retried one id
  * at a time to find the culprits. Network, HTTP and authentication failures stop the push and keep
  * the remaining ids queued.
+ *
+ * A scan hides songs for a while, and a hidden starred song looks unstarred. So stars read while
+ * the server may have been scanning are a failed read, unless [ignoresScanFlag].
  */
-internal class SubsonicFavoriteRemote(private val api: NavidromeApiService) : FavoriteRemote {
+internal class SubsonicFavoriteRemote(
+    private val api: NavidromeApiService,
+    private val ignoresScanFlag: () -> Boolean
+) : FavoriteRemote {
 
     override suspend fun setFavorite(
         ids: List<String>,
@@ -236,13 +247,27 @@ internal class SubsonicFavoriteRemote(private val api: NavidromeApiService) : Fa
         return FavoritePushOutcome(applied = applied, refused = refused, retry = retry, lastError = lastError)
     }
 
-    override suspend fun fetchFavorites(isCurrent: () -> Boolean): Result<Map<String, Long?>> =
-        api.getStarred2().map { starred ->
-            val songs = HashMap<String, Long?>(starred.songs.size)
-            starred.songs.forEach { song -> if (song.id.isNotBlank()) songs[song.id] = song.starred }
-            songs
+    override suspend fun fetchFavorites(isCurrent: () -> Boolean): Result<Map<String, Long?>> {
+        if (ignoresScanFlag()) return readStars()
+        val scanBefore = api.getScanStatus()
+        if (mayBeScanning(scanBefore)) return Result.failure(NavidromeScanInProgressException())
+        val stars = readStars()
+        return if (stars.isSuccess && mayHaveScannedBetween(scanBefore, api.getScanStatus())) {
+            Result.failure(NavidromeScanInProgressException())
+        } else {
+            stars
         }
+    }
+
+    private suspend fun readStars(): Result<Map<String, Long?>> = api.getStarred2().map { starred ->
+        val songs = HashMap<String, Long?>(starred.songs.size)
+        starred.songs.forEach { song -> if (song.id.isNotBlank()) songs[song.id] = song.starred }
+        songs
+    }
 }
+
+/** The server may be scanning its files, so its stars can't be read reliably right now. */
+internal class NavidromeScanInProgressException : IOException("The server may be scanning its library")
 
 /** Ids per `star`/`unstar` call: form POST bodies are large; GET query strings stay well under 8 KB. */
 internal fun favoriteBatchSize(capabilities: ServerCapabilities?): Int =

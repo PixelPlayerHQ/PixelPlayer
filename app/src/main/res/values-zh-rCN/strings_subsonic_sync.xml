@@ -3,6 +3,7 @@
     <string name="subsonic_playlist_create_title">Navidrome / Subsonic 歌单</string>
     <string name="subsonic_playlist_create_subtitle">保存在你的服务器上，在其他应用中也能看到。</string>
     <string name="subsonic_playlist_read_only">此服务器歌单为只读，无法在此更改。</string>
+    <string name="server_playlist_kept_locally">无法在服务器上创建“%1$s”，因此它仅保留在此设备上。</string>
     <string name="subsonic_playlist_delete_confirm_body">“%1$s”也会从你的 Navidrome / Subsonic 服务器中删除。</string>
     <plurals name="subsonic_playlist_songs_not_on_server">
         <item quantity="other">有 %d 首歌曲不在你的服务器上，因此未添加。</item>

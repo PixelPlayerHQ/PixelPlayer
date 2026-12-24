@@ -136,7 +136,6 @@
     <string name="dash_libraries_all_subtitle">تضمين كل مكتبة يوفرها هذا الخادم</string>
     <string name="dash_libraries_change">تغيير</string>
     <string name="dash_libraries_folder_subtitle">تضمين هذه المكتبة في عملية المزامنة التالية</string>
-    <string name="dash_libraries_load_failed">تعذر تحميل المكتبات؛ ستتم مزامنتها كلها</string>
     <string name="dash_libraries_more_count">+%1$d أخرى</string>
     <string name="dash_libraries_not_music">ليست مكتبة موسيقية</string>
     <string name="dash_libraries_selected_count">تم تحديد %1$d من أصل %2$d</string>

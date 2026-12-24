@@ -260,7 +260,6 @@
     <string name="dash_libraries_selected_count">已选 %1$d / %2$d</string>
     <string name="dash_libraries_more_count">+%1$d 项</string>
     <string name="dash_libraries_change">更改</string>
-    <string name="dash_libraries_load_failed">媒体库加载失败；同步将使用全部库</string>
     <string name="dash_libraries_sheet_subtitle">选择同步主库时包含哪些服务器媒体库。</string>
     <string name="dash_libraries_all_subtitle">包含服务器公开的全部媒体库</string>
     <string name="dash_libraries_folder_subtitle">下次同步音乐库包含该媒体库</string>

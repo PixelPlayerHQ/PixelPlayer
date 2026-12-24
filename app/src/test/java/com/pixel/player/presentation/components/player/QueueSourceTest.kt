@@ -1,6 +1,7 @@
 package com.pixel.player.presentation.components.player
 
 import com.google.common.truth.Truth.assertThat
+import com.pixel.player.data.database.ArtistIds
 import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.viewmodel.PlaybackQueueSource

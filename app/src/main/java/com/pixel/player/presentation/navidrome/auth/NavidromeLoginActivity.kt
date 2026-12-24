@@ -93,8 +93,7 @@ import com.pixel.player.presentation.navidrome.subsonicFeatureSummary
 import com.pixel.player.presentation.navidrome.subsonicServerLabel
 import com.pixel.player.presentation.navidrome.toMessage
 import com.pixel.player.ui.theme.RoundedSans
-import com.pixel.player.ui.theme.PixelPlayerTheme
-import com.pixel.player.data.preferences.InterfaceAppearance
+import com.pixel.player.ui.theme.SavedPixelPlayerTheme
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -116,8 +115,7 @@ class NavidromeLoginActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            val appearance by themePreferencesRepository.interfaceAppearanceFlow.collectAsStateWithLifecycle(initialValue = InterfaceAppearance())
-            PixelPlayerTheme(interfaceAppearance = appearance) {
+            SavedPixelPlayerTheme(themePreferencesRepository) {
                 NavidromeLoginScreen(onClose = { finish() })
             }
         }

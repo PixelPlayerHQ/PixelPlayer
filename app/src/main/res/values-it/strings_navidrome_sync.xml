@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">Lettura album: %1$d di %2$d</string>
     <string name="navidrome_sync_playlists_progress_format">Aggiornamento playlist: %1$d di %2$d</string>
     <string name="navidrome_sync_notification_channel">Sincronizzazione Navidrome / Subsonic</string>
-    <string name="navidrome_sync_notification_title">Sincronizzazione della tua libreria Navidrome / Subsonic</string>
+    <string name="navidrome_sync_notification_title">Sincronizzazione di %1$s</string>
     <string name="navidrome_sync_error_empty_library">Il server non ha restituito brani, quindi la tua libreria è rimasta invariata.</string>
     <string name="navidrome_sync_error_playlists_unreadable">Impossibile leggere le playlist del server.</string>
     <string name="navidrome_sync_error_network">Impossibile raggiungere il server. PixelPlayer riproverà.</string>
+    <string name="navidrome_playlist_sync_error_network">Impossibile raggiungere il server.</string>
+    <string name="navidrome_playlist_sync_waiting">In attesa di connessione…</string>
+    <string name="navidrome_libraries_load_failed">Impossibile caricare le librerie. Tocca per riprovare.</string>
     <string name="navidrome_sync_error_server_format">Il server ha risposto con un errore (HTTP %1$d).</string>
     <string name="navidrome_sync_error_subsonic_format">Il server ha rifiutato la sincronizzazione: %1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

@@ -59,6 +59,48 @@ class NavidromeApiTransportTest {
         assertThat(body).contains("id=s1&id=s2&id=s1")
     }
 
+    private val longQueue = List(400) { "song-id-with-some-length-$it" }
+
+    @Test
+    fun `a request too long for a URL goes out as a form POST the server never announced`() = runTest {
+        server.on("savePlayQueue", ok())
+        val api = service()
+
+        assertThat(api.savePlayQueue(longQueue, currentId = longQueue[0], positionMs = 0).isSuccess).isTrue()
+        assertThat(api.savePlayQueue(longQueue.take(3), currentId = longQueue[0], positionMs = 0).isSuccess).isTrue()
+
+        val (long, short) = server.requests
+        assertThat(long.method).isEqualTo("POST")
+        assertThat(long.url.querySize).isEqualTo(0)
+        assertThat(long.paramValues("id")).isEqualTo(longQueue)
+        assertThat(short.method).isEqualTo("GET")
+    }
+
+    @Test
+    fun `an endpoint that refuses the form POST gets the long GET from then on`() = runTest {
+        // It ignores the body, so it misses every parameter.
+        server.on("savePlayQueue", failed(10, "Required parameter is missing"), ok())
+        val api = service()
+
+        repeat(2) {
+            assertThat(api.savePlayQueue(longQueue, currentId = longQueue[0], positionMs = 0).isSuccess).isTrue()
+        }
+
+        assertThat(server.requests.map { it.method }).containsExactly("POST", "GET", "GET").inOrder()
+        assertThat(server.requests.last().paramValues("id")).isEqualTo(longQueue)
+        assertThat(api.isEndpointMissing("savePlayQueue")).isFalse()
+    }
+
+    @Test
+    fun `a server error to a long form POST is not taken for a refusal`() = runTest {
+        server.on("savePlayQueue", http(503))
+
+        val error = service().savePlayQueue(longQueue, currentId = longQueue[0], positionMs = 0).exceptionOrNull()
+
+        assertThat((error as HttpStatusException).status).isEqualTo(503)
+        assertThat(server.requests.map { it.method }).containsExactly("POST")
+    }
+
     @Test
     fun `subsonic failure inside HTTP 200 becomes SubsonicException`() = runTest {
         server.on("getSong", failed(70, "Song not found"))

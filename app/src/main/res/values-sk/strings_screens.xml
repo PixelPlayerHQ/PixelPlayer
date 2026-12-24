@@ -233,7 +233,6 @@
     <string name="dash_libraries_selected_count">Vybrané: %1$d z %2$d</string>
     <string name="dash_libraries_more_count">Ešte +%1$d</string>
     <string name="dash_libraries_change">Zmeniť</string>
-    <string name="dash_libraries_load_failed">Knižnice sa nepodarilo načítať. Synchronizujú sa všetky.</string>
     <string name="dash_libraries_sheet_subtitle">Vyberte knižnice zo servera, ktoré sa majú zahrnúť pri synchronizácii hlavnej knižnice.</string>
     <string name="dash_libraries_all_subtitle">Zahrnúť všetky knižnice dostupné na tomto serveri</string>
     <string name="dash_libraries_folder_subtitle">Zahrnúť túto knižnicu pri ďalšej synchronizácii</string>

@@ -9,19 +9,13 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.getValue
 import dagger.hilt.android.AndroidEntryPoint
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.components.external.ExternalPlayerOverlay
-import com.pixel.player.ui.theme.PixelPlayerTheme
+import com.pixel.player.ui.theme.SavedPixelPlayerTheme
 import android.content.Intent.EXTRA_STREAM
 import androidx.media3.common.util.UnstableApi
-import com.pixel.player.data.preferences.AppThemeMode
 import com.pixel.player.data.preferences.ThemePreferencesRepository
-import com.pixel.player.data.preferences.ThemePreset
-import com.pixel.player.data.preferences.InterfaceAppearance
 import javax.inject.Inject
 
 @androidx.annotation.OptIn(UnstableApi::class)
@@ -50,20 +44,7 @@ class ExternalPlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         setContent {
-            val systemDarkTheme = isSystemInDarkTheme()
-            val appThemeMode by themePreferencesRepository.appThemeModeFlow.collectAsStateWithLifecycle(initialValue = AppThemeMode.FOLLOW_SYSTEM)
-            val themePreset by themePreferencesRepository.themePresetFlow.collectAsStateWithLifecycle(initialValue = ThemePreset.DEFAULT)
-            val interfaceAppearance by themePreferencesRepository.interfaceAppearanceFlow.collectAsStateWithLifecycle(initialValue = InterfaceAppearance())
-            val useDarkTheme = when (appThemeMode) {
-                AppThemeMode.DARK -> true
-                AppThemeMode.LIGHT -> false
-                else -> systemDarkTheme
-            }
-            PixelPlayerTheme(
-                darkTheme = useDarkTheme,
-                themePreset = themePreset,
-                interfaceAppearance = interfaceAppearance
-            ) {
+            SavedPixelPlayerTheme(themePreferencesRepository) {
                 ExternalPlayerOverlay(
                     playerViewModel = playerViewModel,
                     onDismiss = { finish() },

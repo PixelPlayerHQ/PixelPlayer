@@ -7,10 +7,13 @@
     <string name="navidrome_sync_fetched_albums_format">正在读取专辑：%1$d / %2$d</string>
     <string name="navidrome_sync_playlists_progress_format">正在更新歌单：%1$d / %2$d</string>
     <string name="navidrome_sync_notification_channel">Navidrome / Subsonic 同步</string>
-    <string name="navidrome_sync_notification_title">正在同步你的 Navidrome / Subsonic 曲库</string>
+    <string name="navidrome_sync_notification_title">正在同步 %1$s</string>
     <string name="navidrome_sync_error_empty_library">服务器未返回任何歌曲，曲库保持不变。</string>
     <string name="navidrome_sync_error_playlists_unreadable">无法读取服务器上的歌单。</string>
     <string name="navidrome_sync_error_network">无法连接服务器。PixelPlayer 将重试。</string>
+    <string name="navidrome_playlist_sync_error_network">无法连接到服务器。</string>
+    <string name="navidrome_playlist_sync_waiting">正在等待连接…</string>
+    <string name="navidrome_libraries_load_failed">无法加载音乐库。点按重试。</string>
     <string name="navidrome_sync_error_server_format">服务器返回了错误（HTTP %1$d）。</string>
     <string name="navidrome_sync_error_subsonic_format">服务器拒绝了同步：%1$s</string>
     <plurals name="navidrome_sync_error_playlist_failures">

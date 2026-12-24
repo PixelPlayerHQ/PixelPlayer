@@ -249,7 +249,7 @@ class CloudFavoriteSync(
                     if (remoteId in outcome.retry) {
                         Timber.w(outcome.lastError, "$tag: Failed pushing favorite=$isFavorite; queueing retry")
                         state.queue(remoteId, isFavorite)
-                        savePending(accountKey, state)
+                        saveState(accountKey, state)
                     } else {
                         // Applied, or refused and dropped: either way the server's answer is final,
                         // so the baseline takes the requested state and the next pull settles it.
@@ -259,9 +259,7 @@ class CloudFavoriteSync(
                         if (remoteId in outcome.refused) {
                             Timber.w(outcome.lastError, "$tag: Server refused favorite=$isFavorite; dropped")
                         }
-                        val editor = pendingEditor(accountKey, state)
-                        state.baseline?.let { editor.putStringSet(keyPrefix(accountKey) + KEY_BASELINE, it) }
-                        editor.apply()
+                        saveState(accountKey, state)
                     }
                 }
             }
@@ -308,7 +306,7 @@ class CloudFavoriteSync(
 
                     // 2. Pull the server's favourites.
                     val remoteFavorites = remote.fetchFavorites(isCurrent).getOrElse { error ->
-                        if (isCurrent()) savePending(accountKey, state)
+                        if (isCurrent()) saveState(accountKey, state)
                         Timber.w(error, "$tag: Failed fetching server favourites")
                         return@withContext Result.failure(error)
                     }
@@ -318,7 +316,7 @@ class CloudFavoriteSync(
                     // sync still running) no baseline is set, so the first-link mode still applies later.
                     val remoteIdToSongId = loadMappings()
                     if (remoteIdToSongId.isEmpty()) {
-                        savePending(accountKey, state)
+                        saveState(accountKey, state)
                         return@withContext Result.success(Unit)
                     }
 
@@ -448,8 +446,14 @@ class CloudFavoriteSync(
             .putStringSet(prefix + KEY_PENDING_REMOVES, state.pendingRemoves)
     }
 
-    private fun savePending(accountKey: String, state: StoredState) {
-        pendingEditor(accountKey, state).apply()
+    /**
+     * Saves the queue together with the baseline: a change leaves the queue because the server's
+     * answer is final, and without it in the baseline the next sync would take it for a new one.
+     */
+    private fun saveState(accountKey: String, state: StoredState) {
+        val editor = pendingEditor(accountKey, state)
+        state.baseline?.let { editor.putStringSet(keyPrefix(accountKey) + KEY_BASELINE, it) }
+        editor.apply()
     }
 
     private companion object {

@@ -124,7 +124,6 @@
     <string name="dash_libraries_all_subtitle">Ta med alle bibliotek denne serveren tilbyr</string>
     <string name="dash_libraries_change">Endre</string>
     <string name="dash_libraries_folder_subtitle">Ta med dette biblioteket i neste biblioteksynkronisering</string>
-    <string name="dash_libraries_load_failed">Kunne ikke laste bibliotekene; synkronisering bruker alle</string>
     <string name="dash_libraries_more_count">+%1$d flere</string>
     <string name="dash_libraries_not_music">Ikke et musikkbibliotek</string>
     <string name="dash_libraries_selected_count">%1$d av %2$d valgt</string>

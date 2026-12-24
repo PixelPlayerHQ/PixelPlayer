@@ -66,7 +66,8 @@ private fun LoudnessScanNowItem(highlightKey: String?) {
             trailingIcon = {
                 CircularWavyProgressIndicator(
                     progress = { running.fraction },
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(24.dp),
+                    waveSpeed = 0.dp
                 )
             },
             modifier = modifier,

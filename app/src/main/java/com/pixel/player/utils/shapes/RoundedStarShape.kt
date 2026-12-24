@@ -94,6 +94,20 @@ class RoundedStarShape(
         }
     }
 
+    /** The points that the outline in a box of [size] connects. */
+    internal fun forEachPoint(size: Size, onPoint: (x: Float, y: Float) -> Unit) {
+        val r = min(size.height, size.width) * radiusFactor
+        val turned = Math.toRadians(rotation.toDouble())
+        for (i in 0 until clampedIterations) {
+            val t = TWO_PI * i / clampedIterations
+            val radial = r * (1.0 + curve * cos(sides * t))
+            onPoint(
+                (size.width / 2f + radial * cos(t - turned)).toFloat(),
+                (size.height / 2f + radial * sin(t - turned)).toFloat(),
+            )
+        }
+    }
+
     private fun mapRange(a: Double, b: Double, c: Double, d: Double, x: Double): Double {
         return (x - a) / (b - a) * (d - c) + c
     }

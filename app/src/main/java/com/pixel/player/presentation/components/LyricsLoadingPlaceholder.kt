@@ -1,10 +1,5 @@
 package com.pixel.player.presentation.components
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
+import com.pixel.player.presentation.utils.rememberLoopingPhase
 
 private val LyricsLoadingBarWidths = floatArrayOf(0.72f, 0.91f, 0.64f, 0.83f, 0.56f, 0.76f)
 
@@ -41,15 +37,7 @@ internal fun LyricsLoadingPlaceholder(
     modifier: Modifier = Modifier,
 ) {
     val loadingDescription = stringResource(R.string.loading_lyrics)
-    val transition = rememberInfiniteTransition(label = "lyricsLoadingShimmer")
-    val shimmerOffset = transition.animateFloat(
-        initialValue = -700f,
-        targetValue = 1_500f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1_250, easing = LinearEasing),
-        ),
-        label = "lyricsLoadingOffset",
-    )
+    val shimmer = rememberLoopingPhase(running = true, periodMillis = 1_250)
     val shimmerBrush = remember(contentColor, accentColor) {
         Brush.horizontalGradient(
             colors = listOf(
@@ -89,7 +77,7 @@ internal fun LyricsLoadingPlaceholder(
                             )
                         }
                         onDrawBehind {
-                            val offset = shimmerOffset.value
+                            val offset = -700f + 2_200f * shimmer.floatValue
                             drawRoundRect(
                                 color = contentColor.copy(alpha = 0.10f),
                                 cornerRadius = cornerRadius,

@@ -42,7 +42,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pixel.player.R
-import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
 import com.pixel.player.data.stats.RecapPeriod
 import com.pixel.player.ui.theme.ShapeCache
 import kotlinx.collections.immutable.ImmutableList
@@ -164,7 +163,6 @@ fun RecapHomeCard(
 ) {
     val container = MaterialTheme.colorScheme.primary
     val content = MaterialTheme.colorScheme.onPrimary
-    val motionEnabled = rememberSystemAnimationsEnabled()
 
     Box(
         modifier = modifier
@@ -177,7 +175,7 @@ fun RecapHomeCard(
         RecapBackdropShape(
             shape = MaterialShapes.Cookie12Sided.toShape(),
             color = content.copy(alpha = 0.12f),
-            active = motionEnabled,
+            active = true,
             size = 220.dp,
             modifier = Modifier
                 .align(Alignment.BottomEnd)

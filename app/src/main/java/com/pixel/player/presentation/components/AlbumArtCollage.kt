@@ -1,7 +1,6 @@
 package com.pixel.player.presentation.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -17,20 +16,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.size.Size
@@ -41,11 +39,17 @@ import com.pixel.player.data.preferences.CollagePattern
 import com.pixel.player.data.preferences.CollageSpacing
 import com.pixel.player.presentation.components.collage.CollageLayouts
 import com.pixel.player.presentation.components.collage.CollageStage
+import com.pixel.player.presentation.components.collage.OutlineRing
+import com.pixel.player.presentation.components.collage.cutOut
+import com.pixel.player.presentation.components.collage.movingPicture
+import com.pixel.player.presentation.components.collage.pieceClickable
 import com.pixel.player.presentation.components.collage.rate
 import com.pixel.player.presentation.components.collage.rememberCollageClock
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
+import com.pixel.player.utils.shapes.RoundedStarShape
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 @Stable
@@ -75,8 +79,8 @@ sealed interface ClassicMotion {
     /** Drifts the piece along a small figure of eight, at most [x] and [y] from where it sits. */
     data class Drift(val x: Dp, val y: Dp, val frequency: Float = 1f) : ClassicMotion
 
-    /** Turns the shape's outline (not the artwork) at [degreesPerSecond] by rebuilding it per frame. */
-    class Turn(val degreesPerSecond: Float, val shapeAt: (angle: Float) -> Shape) : ClassicMotion
+    /** Turns the outline (not the artwork) of [starAt] anticlockwise at [degreesPerSecond]. */
+    class Turn(val degreesPerSecond: Float, val starAt: (angle: Float) -> RoundedStarShape) : ClassicMotion
 }
 
 /**
@@ -192,13 +196,13 @@ internal fun CollageContent(
     ) {
         val animationsEnabled = rememberSystemAnimationsEnabled()
         val rate = if (animationsEnabled) motion.rate() else 0f
-        val clock = rememberCollageClock(running = animate && rate > 0f)
+        val clock = rememberCollageClock(rate = if (animate) rate else 0f)
         if (pattern.isShapePattern) {
             val layout = remember(pattern) { CollageLayouts.layoutFor(pattern) }
             CollageStage(
                 layout = layout,
                 spacing = spacing,
-                rate = rate,
+                isMoving = rate > 0f,
                 clock = clock,
                 animateEntrance = animateEntrance && animationsEnabled,
                 modifier = Modifier.matchParentSize(),
@@ -212,7 +216,6 @@ internal fun CollageContent(
             ClassicCollage(
                 height = height,
                 clock = clock,
-                rate = rate,
                 modifier = Modifier.matchParentSize(),
                 onSlotClick = onSlotClick,
                 onSlotLongClick = onSlotLongClick,
@@ -226,14 +229,12 @@ internal fun CollageContent(
 
 /**
  * The original collage: hand-placed shapes in two groups (top and bottom) so the groups don't
- * stack. Each piece clips *before* it takes touches, so it only answers where it is actually
- * drawn instead of in its whole rectangle.
+ * stack. Each piece only takes touches where it is actually drawn, not in its whole rectangle.
  */
 @Composable
 private fun ClassicCollage(
     height: Dp,
     clock: () -> Float,
-    rate: Float,
     modifier: Modifier = Modifier,
     onSlotClick: ((Int) -> Unit)?,
     onSlotLongClick: ((Int) -> Unit)?,
@@ -252,12 +253,12 @@ private fun ClassicCollage(
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.6f)) {
                 topConfigs.forEachIndexed { idx, cfg ->
-                    ClassicPiece(idx, cfg, surface, clock, rate, onSlotClick, onSlotLongClick, longClickLabel, slotDescription(idx), slotContent)
+                    ClassicPiece(idx, cfg, surface, clock, onSlotClick, onSlotLongClick, longClickLabel, slotDescription(idx), slotContent)
                 }
             }
             Box(Modifier.fillMaxWidth().height(boxMaxHeight * 0.4f)) {
                 bottomConfigs.forEachIndexed { j, cfg ->
-                    ClassicPiece(j + 3, cfg, null, clock, rate, onSlotClick, onSlotLongClick, longClickLabel, slotDescription(j + 3), slotContent)
+                    ClassicPiece(j + 3, cfg, null, clock, onSlotClick, onSlotLongClick, longClickLabel, slotDescription(j + 3), slotContent)
                 }
             }
         }
@@ -270,7 +271,6 @@ private fun BoxScope.ClassicPiece(
     cfg: Config,
     backdrop: Color?,
     clock: () -> Float,
-    rate: Float,
     onSlotClick: ((Int) -> Unit)?,
     onSlotLongClick: ((Int) -> Unit)?,
     longClickLabel: String?,
@@ -279,56 +279,66 @@ private fun BoxScope.ClassicPiece(
 ) {
     val motion = cfg.motion
     // Cycles of this piece's motion; 0 while motion is off, which leaves the original pose.
-    val cycle: () -> Float = { clock() * rate / CollageLayouts.CYCLE_SECONDS }
+    val cycle: () -> Float = { clock() / CollageLayouts.CYCLE_SECONDS }
     val twoPi = 2f * Math.PI.toFloat()
+    val move: GraphicsLayerScope.() -> Unit = {
+        when (motion) {
+            is ClassicMotion.Rock -> {
+                rotationZ = cfg.rot + motion.degrees * sin(twoPi * cycle() * motion.frequency)
+            }
+            is ClassicMotion.Drift -> {
+                rotationZ = cfg.rot
+                val c = cycle() * motion.frequency
+                translationX = motion.x.toPx() * sin(twoPi * c)
+                translationY = motion.y.toPx() * sin(2f * twoPi * c)
+            }
+            else -> rotationZ = cfg.rot
+        }
+    }
+    val ring = remember { OutlineRing() }
+    val silhouette = when (motion) {
+        is ClassicMotion.Turn -> Modifier.cutOut(
+            ring = ring,
+            move = move,
+            degrees = { -(clock() * motion.degreesPerSecond) % 360f },
+        ) { size -> motion.starAt(0f).forEachPoint(size, ::addPoint) }
+        is ClassicMotion.Rock -> Modifier.movingPicture(move).clip(cfg.shape)
+        else -> Modifier.graphicsLayer(move).clip(cfg.shape)
+    }
+    val touchOutline = if (motion is ClassicMotion.Turn) {
+        // In steps too small to notice under a finger, because every step takes a new clip path.
+        val touchAngle = remember(clock, motion) {
+            derivedStateOf { (clock() * motion.degreesPerSecond / 3f).roundToInt() * 3f % 360f }
+        }
+        Modifier.graphicsLayer {
+            shape = motion.starAt(touchAngle.value)
+            clip = true
+        }
+    } else {
+        Modifier.clip(cfg.shape)
+    }
     Box(
         modifier = Modifier
             .size(cfg.width, cfg.height)
             .align(cfg.align)
             .offset(cfg.offsetX, cfg.offsetY)
-            .graphicsLayer {
-                when (motion) {
-                    is ClassicMotion.Rock -> {
-                        rotationZ = cfg.rot + motion.degrees * sin(twoPi * cycle() * motion.frequency)
-                    }
-                    is ClassicMotion.Drift -> {
-                        rotationZ = cfg.rot
-                        val c = cycle() * motion.frequency
-                        translationX = motion.x.toPx() * sin(twoPi * c)
-                        translationY = motion.y.toPx() * sin(2f * twoPi * c)
-                    }
-                    else -> rotationZ = cfg.rot
-                }
-            }
-            // Clip first: touches are tested against the clip's outline, so the click below
-            // never reaches past the shape's own silhouette into a neighbour's.
-            .then(
-                if (motion is ClassicMotion.Turn) {
-                    Modifier.graphicsLayer {
-                        shape = motion.shapeAt((clock() * rate * motion.degreesPerSecond) % 360f)
-                        clip = true
-                    }
-                } else {
-                    Modifier.clip(cfg.shape)
-                }
-            )
-            .then(
-                if (onSlotClick != null && description != null) {
-                    Modifier
-                        .semantics { contentDescription = description }
-                        .combinedClickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                            role = Role.Button,
-                            onLongClickLabel = longClickLabel,
-                            onLongClick = onSlotLongClick?.let { { it(index) } },
-                        ) { onSlotClick(index) }
-                } else {
-                    Modifier
-                }
-            )
+            .then(silhouette)
             .then(if (backdrop != null) Modifier.background(backdrop) else Modifier)
     ) {
         slotContent(index, maxOf(cfg.width, cfg.height))
+        if (onSlotClick != null && description != null) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .then(touchOutline)
+                    .pieceClickable(
+                        description = description,
+                        interactionSource = remember { MutableInteractionSource() },
+                        longClickLabel = longClickLabel,
+                        onLongClick = onSlotLongClick?.let { { it(index) } },
+                        onClick = { onSlotClick(index) },
+                    )
+            )
+        }
     }
 }

@@ -9,15 +9,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.random.Random
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -53,7 +47,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableFloatStateOf
@@ -89,6 +82,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
 import com.google.android.material.color.utilities.Hct
+import com.pixel.player.presentation.utils.rememberLoopingPhase
+import com.pixel.player.presentation.utils.thereAndBack
+import com.pixel.player.presentation.utils.withDecorativeFrames
 import com.pixel.player.ui.theme.RoundedSans
 import kotlin.math.PI
 import kotlin.math.cos
@@ -150,20 +146,23 @@ internal class MixPolygonShape(private val polygon: RoundedPolygon) : Shape {
     }
 }
 
+private const val FullTurn = (2 * PI).toFloat()
+private val NoMotion: () -> Float = { 0f }
+
+/** Goes round from 0 to 2π every [periodMillis], starting over whenever it becomes [animated]. */
 @Composable
-private fun mixPhase(animated: Boolean = true, working: Boolean = false, periodMillis: Int? = null): State<Float>? {
+private fun mixPhase(periodMillis: Int, animated: Boolean = true): () -> Float {
     val lifecycle by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    // Working and explicit-period clocks are linear loops; the ambient clock eases back and forth.
-    val loop = working || periodMillis != null
-    return if (animated && lifecycle.isAtLeast(Lifecycle.State.STARTED)) {
-        rememberInfiniteTransition(label = "mix_motion").animateFloat(
-            0f, (2 * PI).toFloat(),
-            infiniteRepeatable(tween(periodMillis ?: if (working) 2600 else 16000,
-                easing = if (loop) LinearEasing else FastOutSlowInEasing),
-                if (loop) RepeatMode.Restart else RepeatMode.Reverse),
-            label = "mix_phase",
-        )
-    } else null
+    if (!animated || !lifecycle.isAtLeast(Lifecycle.State.STARTED)) return NoMotion
+    val phase = rememberLoopingPhase(running = true, periodMillis = periodMillis)
+    return remember(phase) { { phase.floatValue * FullTurn } }
+}
+
+/** Eases from 0 to 2π and back again, 16 seconds each way. */
+@Composable
+private fun mixAmbientPhase(animated: Boolean = true): () -> Float {
+    val round = mixPhase(periodMillis = 32000, animated = animated)
+    return remember(round) { { FastOutSlowInEasing.transform(thereAndBack(round() / FullTurn)) * FullTurn } }
 }
 
 /**
@@ -242,8 +241,8 @@ private class NeuralMixMeshPainter(
 @Composable
 internal fun NeuralMixAtmosphere(modifier: Modifier = Modifier, animated: Boolean = true, strength: Float = 1f) {
     val palette = neuralMixPalette()
-    val phase = mixPhase(animated)
-    val mesh = remember(palette, phase) { mixMesh(palette, { phase?.value ?: 0f }, dim = true) }
+    val phase = mixAmbientPhase(animated)
+    val mesh = remember(palette, phase) { mixMesh(palette, phase, dim = true) }
     Canvas(modifier) {
         val height = size.height * .32f
         translate(top = size.height - height) {
@@ -299,16 +298,16 @@ internal fun NeuralMixThinking(
     visibility: () -> Float = { 1f },
 ) {
     val palette = neuralMixPalette()
-    val phase = mixPhase()
+    val phase = mixAmbientPhase()
     val activation = animateFloatAsState(if (active) 1f else 0f, spring(.85f, 90f), label = "mix_thinking")
     val isWaveNeeded by remember(active, activation) {
         androidx.compose.runtime.derivedStateOf { active || activation.value > 0.01f }
     }
-    val wave = mixPhase(animated = isWaveNeeded, working = true)
+    val wave = mixPhase(periodMillis = 2600, animated = isWaveNeeded)
     // A slow linear clock: resting volumes drift and breathe, so the idle stage feels ready.
     val drift = mixPhase(periodMillis = 9000)
     val workOrigin = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(active) { if (active) workOrigin.floatValue = wave?.value ?: 0f }
+    LaunchedEffect(active) { if (active) workOrigin.floatValue = wave() }
     val bubbles = remember { List(4) { BubbleShape() } }
     val morphs = remember { HashMap<Long, Morph>() }
     fun morphOf(from: Int, to: Int) = morphs.getOrPut(from.toLong() shl 32 or to.toLong()) {
@@ -318,29 +317,31 @@ internal fun NeuralMixThinking(
         // The same spring pair as the Expressive loading indicator: a lively morph, a settled turn.
         val morphSpec = spring(dampingRatio = .6f, stiffness = 200f, visibilityThreshold = .01f)
         val turnSpec = spring(dampingRatio = .9f, stiffness = 120f, visibilityThreshold = .5f)
-        bubbles.forEachIndexed { index, bubble ->
-            launch {
-                suspend fun morphTo(next: Int, turn: Float) {
-                    bubble.morph = morphOf(bubble.to, next)
-                    bubble.from = bubble.to
-                    bubble.to = next
-                    bubble.progress.snapTo(0f)
-                    launch { bubble.rotation.animateTo(bubble.rotation.value + turn, turnSpec) }
-                    bubble.progress.animateTo(1f, morphSpec)
-                }
-                if (active) {
-                    val random = Random(System.nanoTime() + index)
-                    // Staggered, so the four volumes never change in unison.
-                    delay(220L * index + random.nextLong(0, 160))
-                    while (true) {
-                        var next = random.nextInt(1, ThinkingShapes.size)
-                        if (next == bubble.to) next = next % (ThinkingShapes.size - 1) + 1
-                        val turn = (if (random.nextBoolean()) 1f else -1f) * random.nextInt(35, 90)
-                        morphTo(next, turn)
-                        delay(random.nextLong(260, 720))
+        withDecorativeFrames {
+            bubbles.forEachIndexed { index, bubble ->
+                launch {
+                    suspend fun morphTo(next: Int, turn: Float) {
+                        bubble.morph = morphOf(bubble.to, next)
+                        bubble.from = bubble.to
+                        bubble.to = next
+                        bubble.progress.snapTo(0f)
+                        launch { bubble.rotation.animateTo(bubble.rotation.value + turn, turnSpec) }
+                        bubble.progress.animateTo(1f, morphSpec)
                     }
-                } else if (bubble.to != 0) {
-                    morphTo(0, if (bubble.rotation.value % 90f > 0f) 30f else -30f)
+                    if (active) {
+                        val random = Random(System.nanoTime() + index)
+                        // Staggered, so the four volumes never change in unison.
+                        delay(220L * index + random.nextLong(0, 160))
+                        while (true) {
+                            var next = random.nextInt(1, ThinkingShapes.size)
+                            if (next == bubble.to) next = next % (ThinkingShapes.size - 1) + 1
+                            val turn = (if (random.nextBoolean()) 1f else -1f) * random.nextInt(35, 90)
+                            morphTo(next, turn)
+                            delay(random.nextLong(260, 720))
+                        }
+                    } else if (bubble.to != 0) {
+                        morphTo(0, if (bubble.rotation.value % 90f > 0f) 30f else -30f)
+                    }
                 }
             }
         }
@@ -348,7 +349,7 @@ internal fun NeuralMixThinking(
     val meshes = remember(palette, phase, wave, activation) {
         List(4) { index ->
             val shiftedPalette = palette.copy(lights = List(4) { palette.lights[(it + index) % 4] })
-            mixMesh(shiftedPalette, { (phase?.value ?: 0f) + ((wave?.value ?: 0f) - workOrigin.floatValue) * activation.value })
+            mixMesh(shiftedPalette, { phase() + (wave() - workOrigin.floatValue) * activation.value })
         }
     }
     var canvas by remember { mutableStateOf<LayoutCoordinates?>(null) }
@@ -367,10 +368,10 @@ internal fun NeuralMixThinking(
             val visible = visibility().coerceIn(0f, 1f)
             if (visible <= 0f) return@onDrawBehind
             val rect = host.localBoundingBoxOf(anchor, clipBounds = false)
-            val t = phase?.value ?: 0f
-            val d = drift?.value ?: 0f
+            val t = phase()
+            val d = drift()
             val a = activation.value
-            val pulse = (wave?.value ?: 0f) - workOrigin.floatValue
+            val pulse = wave() - workOrigin.floatValue
             val w = rect.width
             val h = rect.height
             if (w <= 0f || h <= 0f) return@onDrawBehind
@@ -474,10 +475,10 @@ internal fun NeuralMixButton(
     val illuminated = !secondary && (enabled || busy)
     // Two slow linear loops: the points sway, and the colours drift around the palette. Both are
     // seamless at their wrap, and stop off-screen (not STARTED) or when the button is unlit.
-    val phase = mixPhase(illuminated, periodMillis = 11000)
-    val flow = mixPhase(illuminated, periodMillis = 32000)
+    val phase = mixPhase(periodMillis = 11000, animated = illuminated)
+    val flow = mixPhase(periodMillis = 32000, animated = illuminated)
     val mesh = remember(palette, phase, flow) {
-        mixMesh(palette, { phase?.value ?: 0f }, shaded = false, sway = 1.3f, colorFlow = { flow?.value ?: 0f })
+        mixMesh(palette, phase, shaded = false, sway = 1.3f, colorFlow = flow)
     }
     val illumination = animateFloatAsState(if (illuminated) 1f else 0f,
         motion.defaultEffectsSpec(), label = "mix_action_light")

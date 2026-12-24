@@ -77,6 +77,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pixel.player.R
 import com.pixel.player.data.stats.ListeningPersonality
+import com.pixel.player.presentation.utils.rememberLoopingPhase
 import com.pixel.player.ui.theme.ShapeCache
 import java.text.NumberFormat
 import java.time.DayOfWeek
@@ -1116,7 +1117,7 @@ private fun ArtistsSlide(
     scrollState: ScrollState
 ) {
     val leader = slide.artists.first()
-    val spin = rememberSpin(active = isActive, periodMillis = 30_000)
+    val phase = rememberLoopingPhase(running = isActive, periodMillis = 30_000)
     RecapSlideColumn(contentPadding = contentPadding, scrollState = scrollState) {
         RecapKicker(
             text = stringResource(R.string.recap_artists_kicker),
@@ -1134,7 +1135,7 @@ private fun ArtistsSlide(
                     alpha = fraction
                     scaleX = 0.7f + 0.3f * fraction
                     scaleY = 0.7f + 0.3f * fraction
-                    rotationZ = spin.value
+                    rotationZ = phase.floatValue * 360f
                     shape = ShapeCache.expressiveAvatar
                     clip = true
                 }
@@ -1148,7 +1149,7 @@ private fun ArtistsSlide(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        rotationZ = -spin.value
+                        rotationZ = -phase.floatValue * 360f
                         scaleX = 1.16f
                         scaleY = 1.16f
                     }
@@ -1209,7 +1210,7 @@ private fun SongsSlide(
     scrollState: ScrollState
 ) {
     val leader = slide.songs.first()
-    val spin = rememberSpin(active = isActive, periodMillis = 6_000)
+    val phase = rememberLoopingPhase(running = isActive, periodMillis = 6_000)
     // The disc starts tucked towards the sleeve, which sits on the reading-start side.
     val towardsSleeve = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
     RecapSlideColumn(contentPadding = contentPadding, scrollState = scrollState) {
@@ -1234,7 +1235,7 @@ private fun SongsSlide(
                         val fraction = revealFraction(reveal(), order = 2f)
                         translationX = towardsSleeve * 60.dp.toPx() * (1f - fraction)
                         alpha = fraction
-                        rotationZ = spin.value
+                        rotationZ = phase.floatValue * 360f
                     }
             )
             RecapArtwork(

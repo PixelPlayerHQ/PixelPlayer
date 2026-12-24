@@ -164,7 +164,8 @@ private fun SyncingContent(syncManager: SyncManager) {
                 trackColor = colors.surfaceContainerHighest,
                 stroke = stroke,
                 trackStroke = stroke,
-                wavelength = 8.dp
+                wavelength = 8.dp,
+                waveSpeed = 0.dp
             )
         } else {
             CircularWavyProgressIndicator(

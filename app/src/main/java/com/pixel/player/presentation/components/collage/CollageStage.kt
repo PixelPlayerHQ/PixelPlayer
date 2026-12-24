@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -22,15 +20,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
-import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
@@ -46,7 +41,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** How fast everything moves, relative to gentle; 0 freezes the collage in its first pose. */
+/** How fast everything moves, relative to gentle; 0 holds the collage still. */
 internal fun CollageMotion.rate(): Float = when (this) {
     CollageMotion.STILL -> 0f
     CollageMotion.GENTLE -> 1f
@@ -57,22 +52,31 @@ internal fun CollageMotion.rate(): Float = when (this) {
 private const val SPIN_DEGREES_PER_SECOND = 12f
 
 /**
- * One clock for everything that moves, in seconds. It only runs while [running] and the screen is
- * resumed, and accumulates its own delta, so pausing never makes a piece jump. It ticks 60 times a
- * second however fast the display is, on the same frames as the other decorative animations: a
- * collage nobody touches must not keep the whole screen drawing at 120 fps. The value is a
- * plain state read from graphics layers and layout blocks: ticking it redraws or relays out the
- * pieces but never recomposes anything.
+ * Touches follow a moving outline in steps too small to notice under a finger, because every step
+ * takes a new clip path.
+ */
+private const val TOUCH_STEP_DEGREES = 3f
+private const val TOUCH_STEP_MORPH = 1f / 24f
+
+/**
+ * One clock for everything that moves, in seconds of gentle motion: [rate] of them pass per second.
+ * It adds up what has passed, so neither pausing nor another [rate] makes a piece jump. It only
+ * runs while the screen is resumed and not covered. It ticks 60 times a second however fast the
+ * display is, on the same frames as the other decorative animations: a collage nobody touches must
+ * not keep the whole screen drawing at 120 fps. The value is a plain state read from graphics
+ * layers and layout blocks: ticking it redraws or relays out the pieces but never recomposes
+ * anything.
  */
 @Composable
-internal fun rememberCollageClock(running: Boolean): () -> Float {
+internal fun rememberCollageClock(rate: Float): () -> Float {
     val time = remember { mutableFloatStateOf(0f) }
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(running, owner) {
-        if (!running) return@LaunchedEffect
+    val isMoving = rate > 0f && !LocalCoveredByPlayer.current.value
+    LaunchedEffect(isMoving, rate, owner) {
+        if (!isMoving) return@LaunchedEffect
         owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             advanceOnDecorativeFrames { elapsedNanos ->
-                time.floatValue += elapsedNanos / 1_000_000_000f
+                time.floatValue += elapsedNanos / 1_000_000_000f * rate
                 true
             }
         }
@@ -90,13 +94,13 @@ private fun morphProgress(cycle: Float, phase: Float): Float {
 /**
  * Lays a pattern out on a square stage, centred in the space it is given.
  *
- * Every piece clips and hit-tests on its own outline (the clip comes before the click), so a
- * touch lands on exactly the shape it is on, never on the empty corner of a neighbour's box.
+ * Every piece takes touches on its own outline only, so a touch lands on exactly the shape it is
+ * on, never on the empty corner of a neighbour's box.
  * Pieces only ever shrink (a press, a breath) or fade in, never grow past their slot, and the
  * resizing grids move along tracks that keep a gap between cells, so the clearance the layout
  * guarantees holds through every animation.
  *
- * @param rate speed of the motion relative to gentle; 0 holds every piece in its first pose.
+ * @param isMoving whether [clock] runs; a tap turns a spinning piece only then.
  * @param clock seconds of motion; read only while drawing and laying out.
  * @param slotDescription names a piece for screen readers; a piece without a name is empty and
  *   takes no touches.
@@ -106,7 +110,7 @@ private fun morphProgress(cycle: Float, phase: Float): Float {
 internal fun CollageStage(
     layout: CollageLayout,
     spacing: CollageSpacing,
-    rate: Float,
+    isMoving: Boolean,
     clock: () -> Float,
     animateEntrance: Boolean,
     modifier: Modifier = Modifier,
@@ -119,7 +123,7 @@ internal fun CollageStage(
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
         val side = minOf(maxWidth, maxHeight)
         // One value for the cycle of everything periodic: the grids' breathing and the morphs.
-        val cycle: () -> Float = remember(clock, rate) { { clock() * rate / CollageLayouts.CYCLE_SECONDS } }
+        val cycle: () -> Float = remember(clock) { { clock() / CollageLayouts.CYCLE_SECONDS } }
         // The rectangles of resizing grids are filled once per frame into a reusable primitive
         // FloatArray (cx, cy, w, h per slot) — zero heap allocations at 60-120 fps.
         val dynamicFrameCache = remember(layout) {
@@ -133,7 +137,7 @@ internal fun CollageStage(
                     slot = slot,
                     side = side,
                     scale = spacing.shapeScale,
-                    rate = rate,
+                    isMoving = isMoving,
                     clock = clock,
                     cycle = cycle,
                     dynamicFrameCache = dynamicFrameCache,
@@ -168,7 +172,7 @@ private fun CollageSlotItem(
     slot: CollageSlot,
     side: Dp,
     scale: Float,
-    rate: Float,
+    isMoving: Boolean,
     clock: () -> Float,
     cycle: () -> Float,
     dynamicFrameCache: DynamicCollageFrameCache?,
@@ -210,14 +214,60 @@ private fun CollageSlotItem(
     )
 
     val sidePx = with(LocalDensity.current) { side.toPx() }
-    val scratchPath = remember { Path() }
-    val scratchMatrix = remember(spinMask) { if (spinMask != null) Matrix() else null }
-    val scratchAndroidMatrix = remember(morphMask) {
-        if (morphMask != null) android.graphics.Matrix() else null
-    }
-
     val phase = index * 0.37f
-    val degreesPerSecond = SPIN_DEGREES_PER_SECOND * rate * (0.14f / (slot.w / 2f)).coerceIn(0.6f, 1.4f)
+    val degreesPerSecond = SPIN_DEGREES_PER_SECOND * (0.14f / (slot.w / 2f)).coerceIn(0.6f, 1.4f)
+    val angle: () -> Float = remember(slot, clock, phase) {
+        { (slot.dir * clock() * degreesPerSecond + phase * 100f + kick.value) % 360f }
+    }
+    val morph: () -> Float = remember(cycle, phase) { { morphProgress(cycle(), phase) } }
+
+    val move: GraphicsLayerScope.() -> Unit = {
+        val e = entrance.value.coerceIn(0f, 1f)
+        var s = (0.6f + 0.4f * e) * press.value
+        alpha = e
+        when (slot.motion) {
+            SlotMotion.SWAY -> rotationZ = CollageLayouts.MAX_SWAY_DEGREES * 0.9f *
+                sin(2f * PI.toFloat() * (cycle() * 0.8f + phase))
+            // Shrinks to 94% and back: never past the slot.
+            SlotMotion.BREATHE -> s *= 1f - 0.06f * (0.5f + 0.5f * sin(2f * PI.toFloat() * (cycle() * 0.8f + phase)))
+            SlotMotion.SPIN, SlotMotion.MORPH, SlotMotion.NONE -> Unit
+        }
+        scaleX = s
+        scaleY = s
+    }
+    val ring = remember { OutlineRing() }
+    val corners = slot.shape.corners
+    val silhouette = when {
+        spinMask != null -> Modifier.cutOut(ring, move, degrees = angle) { size -> spinMask.addTo(this, size) }
+        morphMask != null -> Modifier.cutOut(ring, move) { size -> morphMask.addTo(this, size, morph()) }
+        dynamicFrameCache == null -> Modifier.movingPicture(move).clip(fixedShape)
+        // A picture of a resizing piece would never be finished. The GPU clips an even, upright
+        // rounded rectangle by itself, but not one with different corners.
+        corners != null && corners.distinct().size > 1 ->
+            Modifier.cutOut(ring, move) { size -> addRoundedBox(size.width, size.height, corners) }
+        else -> Modifier.graphicsLayer(move).clip(fixedShape)
+    }
+    val touchOutline = when {
+        spinMask != null -> {
+            val touchAngle = remember(angle) {
+                derivedStateOf { (angle() / TOUCH_STEP_DEGREES).roundToInt() * TOUCH_STEP_DEGREES }
+            }
+            Modifier.graphicsLayer {
+                shape = spinMask.shapeAt(touchAngle.value)
+                clip = true
+            }
+        }
+        morphMask != null -> {
+            val touchMorph = remember(morph) {
+                derivedStateOf { (morph() / TOUCH_STEP_MORPH).roundToInt() * TOUCH_STEP_MORPH }
+            }
+            Modifier.graphicsLayer {
+                shape = morphMask.shapeAt(touchMorph.value)
+                clip = true
+            }
+        }
+        else -> Modifier.clip(fixedShape)
+    }
 
     Box(
         Modifier
@@ -249,65 +299,28 @@ private fun CollageSlotItem(
                 val placeable = measurable.measure(Constraints.fixed(widthPx, heightPx))
                 layout(placeable.width, placeable.height) { placeable.place(leftPx, topPx) }
             }
-            .graphicsLayer {
-                val e = entrance.value.coerceIn(0f, 1f)
-                var s = (0.6f + 0.4f * e) * press.value
-                alpha = e
-                when (slot.motion) {
-                    SlotMotion.SPIN -> shape = spinMask!!.shapeAt(
-                        angleDegrees = (slot.dir * clock() * degreesPerSecond + phase * 100f + kick.value) % 360f,
-                        scratchPath = scratchPath,
-                        scratchMatrix = scratchMatrix,
-                    )
-                    SlotMotion.MORPH -> shape = morphMask!!.shapeAt(
-                        progress = morphProgress(cycle(), phase),
-                        scratchPath = scratchPath,
-                        scratchAndroidMatrix = scratchAndroidMatrix,
-                    )
-                    SlotMotion.SWAY -> {
-                        shape = fixedShape
-                        rotationZ = CollageLayouts.MAX_SWAY_DEGREES * 0.9f *
-                            sin(2f * PI.toFloat() * (cycle() * 0.8f + phase))
-                    }
-                    SlotMotion.BREATHE -> {
-                        shape = fixedShape
-                        // Shrinks to 94% and back: never past the slot.
-                        s *= 1f - 0.06f * (0.5f + 0.5f * sin(2f * PI.toFloat() * (cycle() * 0.8f + phase)))
-                    }
-                    SlotMotion.NONE -> shape = fixedShape
-                }
-                scaleX = s
-                scaleY = s
-                clip = true
-            }
-            .then(
-                if (onClick != null) {
-                    Modifier
-                        .semantics { if (description != null) contentDescription = description }
-                        .combinedClickable(
-                            interactionSource = interaction,
-                            indication = null,
-                            role = Role.Button,
-                            onLongClickLabel = longClickLabel,
-                            onLongClick = onLongClick,
-                        ) {
-                            if (slot.motion == SlotMotion.SPIN && degreesPerSecond > 0f) {
-                                scope.launch {
-                                    kick.animateTo(
-                                        kick.value + 140f * slot.dir,
-                                        spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessVeryLow),
-                                    )
-                                }
-                            }
-                            onClick()
-                        }
-                } else {
-                    Modifier
-                }
-            )
+            .then(silhouette)
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         content()
+        if (onClick != null && description != null) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .then(touchOutline)
+                    .pieceClickable(description, interaction, longClickLabel, onLongClick) {
+                        if (slot.motion == SlotMotion.SPIN && isMoving) {
+                            scope.launch {
+                                kick.animateTo(
+                                    kick.value + 140f * slot.dir,
+                                    spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessVeryLow),
+                                )
+                            }
+                        }
+                        onClick()
+                    }
+            )
+        }
     }
 }
 

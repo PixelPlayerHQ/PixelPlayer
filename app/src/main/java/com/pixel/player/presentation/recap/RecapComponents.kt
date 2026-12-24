@@ -4,10 +4,7 @@ package com.pixel.player.presentation.recap
 
 import com.pixel.player.ui.theme.rememberDisplayFont
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -35,8 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -78,11 +73,11 @@ import androidx.graphics.shapes.toPath
 import com.pixel.player.R
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.WholeWordAutoSize
+import com.pixel.player.presentation.utils.rememberLoopingPhase
 import java.text.NumberFormat
 import kotlin.math.roundToLong
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.isActive
 
 /** How far apart, in reveal progress, consecutive elements of a slide start appearing. */
 private const val REVEAL_STAGGER = 0.08f
@@ -164,23 +159,6 @@ internal fun Modifier.recapReveal(progress: () -> Float, order: Int, distance: D
         alpha = fraction
         translationY = (1f - fraction) * distance.toPx()
     }
-
-/**
- * A slowly growing angle in degrees while [active]; it holds still otherwise. Callers pass
- * false when motion is off, or the loop would tick every frame for nothing.
- */
-@Composable
-internal fun rememberSpin(active: Boolean, periodMillis: Int): State<Float> {
-    val angle = remember { Animatable(0f) }
-    LaunchedEffect(active, periodMillis) {
-        if (!active) return@LaunchedEffect
-        while (isActive) {
-            angle.snapTo(angle.value % 360f)
-            angle.animateTo(angle.value + 360f, tween(periodMillis, easing = LinearEasing))
-        }
-    }
-    return angle.asState()
-}
 
 /**
  * Full-page slide body: centred vertically when it fits, scrollable when it does not (landscape,
@@ -555,10 +533,11 @@ internal fun RecapMorphBlob(
     val morphs = remember(shapes) { (shapes + shapes.first()).zipWithNext { a, b -> Morph(a, b) } }
     val scratch = remember { android.graphics.Path() }
     val composeScratch = remember(scratch) { scratch.asComposePath() }
-    val spin = rememberSpin(active = active, periodMillis = periodMillis)
+    // The blob turns once while its morphs go round twice.
+    val phase = rememberLoopingPhase(running = active, periodMillis = 2 * periodMillis)
     Canvas(modifier = modifier.clearAndSetSemantics { }) {
-        // One full turn walks through every morph once and returns to the first shape.
-        val turn = (spin.value % 360f) / 360f * morphs.size
+        // One round walks through every morph once and returns to the first shape.
+        val turn = (phase.floatValue * 2f % 1f) * morphs.size
         val index = turn.toInt().coerceIn(0, morphs.lastIndex)
         val fraction = EmphasizedDecelerate.transform((turn - index).coerceIn(0f, 1f))
         scratch.rewind()
@@ -566,7 +545,7 @@ internal fun RecapMorphBlob(
         val diameter = size.minDimension
         withTransform({
             translate(center.x, center.y)
-            rotate(spin.value * 0.5f, pivot = Offset.Zero)
+            rotate(phase.floatValue * 360f, pivot = Offset.Zero)
             scale(diameter, diameter, pivot = Offset.Zero)
             translate(-0.5f, -0.5f)
         }) {
@@ -640,12 +619,12 @@ internal fun RecapBackdropShape(
     size: Dp = 340.dp,
     periodMillis: Int = 40_000
 ) {
-    val spin = rememberSpin(active = active, periodMillis = periodMillis)
+    val phase = rememberLoopingPhase(running = active, periodMillis = periodMillis)
     Box(
         modifier = modifier
             .size(size)
             .clearAndSetSemantics { }
-            .graphicsLayer { rotationZ = spin.value }
+            .graphicsLayer { rotationZ = phase.floatValue * 360f }
             .clip(shape)
             .background(color)
     )

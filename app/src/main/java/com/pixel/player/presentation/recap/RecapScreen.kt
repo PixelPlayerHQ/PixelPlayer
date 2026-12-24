@@ -66,7 +66,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -97,13 +96,16 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import androidx.navigation.NavController
 import com.pixel.player.R
+import com.pixel.player.presentation.utils.UnscaledMotion
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
+import com.pixel.player.presentation.utils.withDecorativeFrames
 import com.pixel.player.data.stats.RecapPeriod
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.RecapMixSaveResult
 import com.pixel.player.presentation.viewmodel.RecapViewModel
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.ui.theme.ShapeCache
+import com.pixel.player.ui.theme.applySystemBarIcons
 import com.pixel.player.presentation.navigation.rememberBackAction
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
@@ -125,11 +127,6 @@ private const val PREVIOUS_TAP_ZONE = 0.3f
 
 /** Space the progress bar and buttons take above the slides, below the status bar. */
 private val ChromeHeight = 72.dp
-
-/** Runs the slide timer at its real length whatever the system animator duration scale. */
-private object UnscaledMotion : MotionDurationScale {
-    override val scaleFactor: Float get() = 1f
-}
 
 /** Keeps each slide's scroll position across configuration changes, as rememberScrollState does. */
 private val SlideScrollStatesSaver = listSaver<List<ScrollState>, Int>(
@@ -295,7 +292,9 @@ private fun RecapStory(
                         // Reading time, not decoration: the system animation speed must not
                         // stretch or shorten it.
                         withContext(UnscaledMotion) {
-                            progress.animateTo(1f, tween(remaining, easing = LinearEasing))
+                            withDecorativeFrames {
+                                progress.animateTo(1f, tween(remaining, easing = LinearEasing))
+                            }
                         }
                     }
                     // Scrolling flips isScrollInProgress, which would cancel this collector.
@@ -581,6 +580,7 @@ private fun RecapSystemBarsAppearance(lightBackground: Boolean) {
         onDispose {
             controller.isAppearanceLightStatusBars = lightStatusBars
             controller.isAppearanceLightNavigationBars = lightNavigationBars
+            window.applySystemBarIcons()
         }
     }
     // The theme re-applies its own appearance after every configuration change (rotation, fold);
@@ -589,6 +589,7 @@ private fun RecapSystemBarsAppearance(lightBackground: Boolean) {
         SideEffect {
             controller.isAppearanceLightStatusBars = lightBackground
             controller.isAppearanceLightNavigationBars = lightBackground
+            window.applySystemBarIcons()
         }
     }
 }

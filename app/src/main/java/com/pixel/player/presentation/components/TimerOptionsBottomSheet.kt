@@ -47,7 +47,6 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.TimeScroll
-import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -80,7 +79,6 @@ import com.pixel.player.data.service.SleepTimerFormat
 import com.pixel.player.data.service.SleepTimerSession
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
-import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import com.pixel.player.ui.theme.SegmentedRowCorner
@@ -255,8 +253,6 @@ private fun SleepTimerCountdown(
             delay((value - 1L) % 1000L + 1L)
         }
     }
-    val animationsEnabled = rememberSystemAnimationsEnabled()
-    val waving = animationsEnabled && !timer.isPaused
     val density = LocalDensity.current
     val stroke = remember(density) {
         Stroke(width = with(density) { 10.dp.toPx() }, cap = StrokeCap.Round)
@@ -282,8 +278,8 @@ private fun SleepTimerCountdown(
                 trackStroke = stroke,
                 // The default amplitude flattens the wave near a full ring, which is where a
                 // countdown spends its first minutes.
-                amplitude = if (waving) FullAmplitude else NoAmplitude,
-                waveSpeed = if (waving) WavyProgressIndicatorDefaults.CircularWavelength / 2 else 0.dp,
+                amplitude = if (timer.isPaused) NoAmplitude else FullAmplitude,
+                waveSpeed = 0.dp,
             )
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(

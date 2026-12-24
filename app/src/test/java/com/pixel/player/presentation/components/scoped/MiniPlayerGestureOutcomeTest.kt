@@ -11,7 +11,7 @@ class MiniPlayerGestureOutcomeTest {
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = 20f,
             velocityX = 300f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Ltr
         )
@@ -24,7 +24,7 @@ class MiniPlayerGestureOutcomeTest {
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = 64f,
             velocityX = 200f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Ltr
         )
@@ -37,7 +37,7 @@ class MiniPlayerGestureOutcomeTest {
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = -64f,
             velocityX = -200f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Ltr
         )
@@ -50,7 +50,7 @@ class MiniPlayerGestureOutcomeTest {
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = -28f,
             velocityX = -1_100f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Ltr
         )
@@ -63,7 +63,7 @@ class MiniPlayerGestureOutcomeTest {
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = 450f,
             velocityX = 0f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Ltr
         )
@@ -76,7 +76,7 @@ class MiniPlayerGestureOutcomeTest {
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = 180f,
             velocityX = 0f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Ltr
         )
@@ -89,14 +89,14 @@ class MiniPlayerGestureOutcomeTest {
         val rightSwipe = resolveMiniPlayerGestureOutcome(
             displacementX = 64f,
             velocityX = 200f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Rtl
         )
         val leftSwipe = resolveMiniPlayerGestureOutcome(
             displacementX = -64f,
             velocityX = -200f,
-            screenWidthPx = 1_000f,
+            cardWidthPx = 1_000f,
             density = 1f,
             layoutDirection = LayoutDirection.Rtl
         )

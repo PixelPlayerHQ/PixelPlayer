@@ -2,7 +2,6 @@
 
 package com.pixel.player.presentation.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -59,6 +58,7 @@ import com.pixel.player.R
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.MiniPlayerProgressStyle
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.presentation.components.scoped.animatePlayerColorAsState
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.titleLabel
@@ -100,6 +100,7 @@ internal fun MiniPlayerContentInternal(
     val progressColor = LocalMaterialTheme.current.primary
     val progressFillColor = progressColor.copy(alpha = 0.16f)
     val progressTrackColor = LocalMaterialTheme.current.onPrimaryContainer.copy(alpha = 0.14f)
+    val skipButtonColor = animatePlayerColorAsState(LocalMaterialTheme.current.onPrimary)
 
     Row(
         modifier = modifier
@@ -230,7 +231,7 @@ internal fun MiniPlayerContentInternal(
                             restCorner = MiniPlayerButtonSize / 2,
                             pressedCorner = MiniPlayerButtonPressedCorner
                         )
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .drawBehind { drawRect(skipButtonColor.value) }
                         .clickable(
                             interactionSource = previousInteraction,
                             indication = miniPlayerIndication,
@@ -278,7 +279,7 @@ internal fun MiniPlayerContentInternal(
                             restCorner = MiniPlayerButtonSize / 2,
                             pressedCorner = MiniPlayerButtonPressedCorner
                         )
-                        .background(LocalMaterialTheme.current.onPrimary)
+                        .drawBehind { drawRect(skipButtonColor.value) }
                         .clickable(
                             interactionSource = nextInteraction,
                             indication = miniPlayerIndication,

@@ -19,15 +19,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -52,8 +51,6 @@ import com.pixel.player.presentation.viewmodel.StablePlayerState
 @Composable
 internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
     currentSong: Song?,
-    miniPlayerScheme: ColorScheme?,
-    overallSheetTopCornerRadiusProvider: () -> Dp,
     infrequentPlayerState: StablePlayerState,
     isOutputConnecting: Boolean,
     isPreparingPlayback: Boolean,
@@ -92,80 +89,67 @@ internal fun BoxScope.UnifiedPlayerMiniAndFullLayers(
                 modifier = Modifier
                     .fillMaxWidth()
                     .requiredHeight(containerHeight)
-                    .graphicsLayer { alpha = playerContentExpansionFraction.value.coerceIn(0f, 1f) }
+                    .graphicsLayer {
+                        alpha = playerContentExpansionFraction.value.coerceIn(0f, 1f)
+                        // A single image needs no full-screen buffer to fade.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
             )
         }
-        miniPlayerScheme?.let { readyScheme ->
-            CompositionLocalProvider(
-                LocalMaterialTheme provides readyScheme
-            ) {
-                val miniPlayerZIndex by remember {
-                    derivedStateOf {
-                        if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
-                    }
+        CompositionLocalProvider(
+            LocalMaterialTheme provides albumColorScheme
+        ) {
+            val miniPlayerZIndex by remember {
+                derivedStateOf {
+                    if (playerContentExpansionFraction.value < 0.5f) 1f else 0f
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxWidth()
-                        .height(MiniPlayerHeight)
-                        .graphicsLayer {
-                            alpha = (1f - playerContentExpansionFraction.value * 2f)
-                                .coerceIn(0f, 1f)
-                        }
-                        // The layers are measured at full sheet width while the player expands;
-                        // inset the mini player back to the card so it stays aligned with it.
-                        .layout { measurable, constraints ->
-                            val fraction = playerContentExpansionFraction.value
-                            val startPaddingPx =
-                                sheetHorizontalPaddingPx(currentHorizontalPaddingStartPxProvider())
-                            val endPaddingPx =
-                                sheetHorizontalPaddingPx(currentHorizontalPaddingEndPxProvider())
-                            val miniWidthPx = miniPlayerLayerWidthPx(
-                                playerContentWidthPx = constraints.maxWidth,
-                                startPaddingPx = startPaddingPx,
-                                endPaddingPx = endPaddingPx,
-                                expansionFraction = fraction
-                            )
-                            val placeable = measurable.measure(
-                                constraints.copy(minWidth = miniWidthPx, maxWidth = miniWidthPx)
-                            )
-                            layout(constraints.maxWidth, constraints.maxHeight) {
-                                placeable.placeRelative(
-                                    miniPlayerLayerOffsetXPx(startPaddingPx, fraction),
-                                    0
-                                )
-                            }
-                        }
-                        .zIndex(miniPlayerZIndex)
-                ) {
-                    val isMiniPlayerVisible by remember {
-                        derivedStateOf { playerContentExpansionFraction.value < 0.01f }
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(MiniPlayerHeight)
+                    .graphicsLayer {
+                        alpha = (1f - playerContentExpansionFraction.value * 2f)
+                            .coerceIn(0f, 1f)
                     }
-                    val latestMiniPlayerState = rememberUpdatedState(infrequentPlayerState)
-                    // Read only while the mini player draws its progress (ring, fill or line).
-                    val miniProgressFractionProvider = remember(currentPositionProvider) {
-                        {
-                            val duration = latestMiniPlayerState.value.totalDuration
-                            if (duration <= 0L) 0f
-                            else (currentPositionProvider().toFloat() / duration).coerceIn(0f, 1f)
+                    // The layers are measured at full sheet width while the player expands;
+                    // inset the mini player back to the card so it stays aligned with it.
+                    .layout { measurable, constraints ->
+                        val fraction = playerContentExpansionFraction.value
+                        val startPaddingPx =
+                            sheetHorizontalPaddingPx(currentHorizontalPaddingStartPxProvider())
+                        val endPaddingPx =
+                            sheetHorizontalPaddingPx(currentHorizontalPaddingEndPxProvider())
+                        val miniWidthPx = miniPlayerLayerWidthPx(
+                            playerContentWidthPx = constraints.maxWidth,
+                            startPaddingPx = startPaddingPx,
+                            endPaddingPx = endPaddingPx,
+                            expansionFraction = fraction
+                        )
+                        val placeable = measurable.measure(
+                            constraints.copy(minWidth = miniWidthPx, maxWidth = miniWidthPx)
+                        )
+                        layout(constraints.maxWidth, constraints.maxHeight) {
+                            placeable.placeRelative(
+                                miniPlayerLayerOffsetXPx(startPaddingPx, fraction),
+                                0
+                            )
                         }
                     }
-                    MiniPlayerContentInternal(
-                        song = currentSongNonNull,
-                        isPlaying = infrequentPlayerState.isPlaying,
-                        isOutputConnecting = isOutputConnecting,
-                        isPreparingPlayback = isPreparingPlayback,
-                        onPlayPause = { playerViewModel.playPause() },
-                        onPrevious = { playerViewModel.previousSong() },
-                        onNext = { playerViewModel.nextSong() },
-                        canScroll = isMiniPlayerVisible && infrequentPlayerState.isPlaying,
-                        progressStyle = nowPlayingControls.miniPlayerProgressStyle,
-                        progressFractionProvider = miniProgressFractionProvider,
-                        playPauseShapeStyle = nowPlayingControls.playPauseShapeStyle,
-                        isVisible = isMiniPlayerVisible,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                    .zIndex(miniPlayerZIndex)
+            ) {
+                val isMiniPlayerVisible by remember {
+                    derivedStateOf { playerContentExpansionFraction.value < 0.01f }
+                }
+                val latestMiniPlayerState = rememberUpdatedState(infrequentPlayerState)
+                // Read only while the mini player draws its progress (ring, fill or line).
+                val miniProgressFractionProvider = remember(currentPositionProvider) {
+                    {
+                        val duration = latestMiniPlayerState.value.totalDuration
+                        if (duration <= 0L) 0f
+                        else (currentPositionProvider().toFloat() / duration).coerceIn(0f, 1f)
+                    }
                 }
             }
         }

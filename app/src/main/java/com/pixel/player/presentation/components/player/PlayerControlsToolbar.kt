@@ -1,16 +1,11 @@
 package com.pixel.player.presentation.components.player
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -34,16 +29,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pixel.player.R
@@ -121,54 +116,71 @@ internal fun PlayerControlsToolbar(
     modifier: Modifier = Modifier
 ) {
     if (actions.isEmpty() && menuActions.isEmpty()) return
-    BoxWithConstraints(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val density = LocalDensity.current
-        val layout = remember(constraints.maxWidth, actions.size, menuActions.isEmpty(), density) {
-            with(density) {
-                computeToolbarLayout(
-                    availableWidthPx = constraints.maxWidth,
-                    buttonCount = actions.size,
-                    hasMenuItems = menuActions.isNotEmpty(),
-                    gapPx = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx(),
-                    minItemWidthPx = ToolbarMinItemWidth.roundToPx(),
-                    maxItemWidthPx = ToolbarMaxItemWidth.roundToPx()
-                )
-            }
+    SubcomposeLayout(modifier = modifier.fillMaxWidth()) { constraints ->
+        val gapPx = ButtonGroupDefaults.ConnectedSpaceBetween.roundToPx()
+        val toolbar = computeToolbarLayout(
+            availableWidthPx = constraints.maxWidth,
+            buttonCount = actions.size,
+            hasMenuItems = menuActions.isNotEmpty(),
+            gapPx = gapPx,
+            minItemWidthPx = ToolbarMinItemWidth.roundToPx(),
+            maxItemWidthPx = ToolbarMaxItemWidth.roundToPx()
+        )
+        // The buttons are told how many fit but not how wide they are, so a pane that is being
+        // resized only measures them again.
+        val buttons = subcompose(Unit) {
+            ToolbarButtons(
+                actions = actions,
+                menuActions = menuActions,
+                visibleCount = toolbar.visibleCount,
+                slotCount = toolbar.slotCount,
+                containerColor = containerColor,
+                contentColor = contentColor
+            )
         }
-        val itemWidth = with(density) { layout.itemWidthPx.toDp() }
-        val inMenu = actions.drop(layout.visibleCount) + menuActions
-        val itemModifier = Modifier.width(itemWidth).height(ToolbarHeight)
+        val height = ToolbarHeight.roundToPx()
+        val buttonConstraints = Constraints.fixed(toolbar.itemWidthPx.coerceAtLeast(0), height)
+        val placeables = buttons.map { it.measure(buttonConstraints) }
+        val step = toolbar.itemWidthPx + gapPx
+        layout(constraints.maxWidth, height) {
+            val start = (constraints.maxWidth - (placeables.size * step - gapPx)) / 2
+            placeables.forEachIndexed { index, button -> button.placeRelative(start + index * step, 0) }
+        }
+    }
+}
 
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            for (index in 0 until layout.visibleCount) {
-                val action = actions[index]
-                ToolbarButton(
-                    icon = action.icon,
-                    label = action.label,
-                    checked = action.checked,
-                    enabled = action.enabled,
-                    shapes = toolbarShapes(index, layout.slotCount),
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    checkedContainerColor = action.checkedContainerColor,
-                    checkedContentColor = action.checkedContentColor,
-                    onClick = action.onClick,
-                    modifier = itemModifier
-                )
-            }
-            if (inMenu.isNotEmpty()) {
-                ToolbarMenuButton(
-                    actions = inMenu,
-                    shapes = toolbarShapes(layout.visibleCount, layout.slotCount),
-                    containerColor = containerColor,
-                    contentColor = contentColor,
-                    modifier = itemModifier
-                )
-            }
-        }
+/** The [visibleCount] first [actions] and, if anything is left over, the menu button. */
+@Composable
+private fun ToolbarButtons(
+    actions: ImmutableList<PlayerToolbarAction>,
+    menuActions: ImmutableList<PlayerToolbarAction>,
+    visibleCount: Int,
+    slotCount: Int,
+    containerColor: Color,
+    contentColor: Color
+) {
+    for (index in 0 until visibleCount) {
+        val action = actions[index]
+        ToolbarButton(
+            icon = action.icon,
+            label = action.label,
+            checked = action.checked,
+            shapes = toolbarShapes(index, slotCount),
+            containerColor = containerColor,
+            contentColor = contentColor,
+            checkedContainerColor = action.checkedContainerColor,
+            checkedContentColor = action.checkedContentColor,
+            onClick = action.onClick
+        )
+    }
+    val inMenu = actions.drop(visibleCount) + menuActions
+    if (inMenu.isNotEmpty()) {
+        ToolbarMenuButton(
+            actions = inMenu,
+            shapes = toolbarShapes(visibleCount, slotCount),
+            containerColor = containerColor,
+            contentColor = contentColor
+        )
     }
 }
 

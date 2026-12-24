@@ -24,10 +24,10 @@ import kotlin.math.abs
 import kotlin.math.sign
 import kotlin.math.tanh
 
-/** Finger travel, as a fraction of the screen width, that commits a skip. */
+/** Finger travel, as a fraction of the card's width, that commits a skip. */
 private const val SKIP_COMMIT_DISTANCE_FRACTION = 0.22f
 
-/** Screen-width fraction the card asymptotically approaches while being dragged. */
+/** Fraction of its own width the card asymptotically approaches while being dragged. */
 private const val SKIP_DRAG_TRAVEL_FRACTION = 0.5f
 
 /** Fling speed (px/s) that commits a skip on its own, for short flicks. */
@@ -58,7 +58,7 @@ internal class MiniPlayerSkipGestureHandler(
     private val hapticFeedback: HapticFeedback,
     private val translationXAnimatable: Animatable<Float, AnimationVector1D>,
     private val contentAlphaAnimatable: Animatable<Float, AnimationVector1D>,
-    private val screenWidthPx: Float,
+    private val cardWidthPxProvider: () -> Float,
     private val onSkipToNext: () -> Unit,
     private val onSkipToPrevious: () -> Unit
 ) {
@@ -71,10 +71,10 @@ internal class MiniPlayerSkipGestureHandler(
     private var swapInFlight = false
 
     private val dragTravelPx: Float
-        get() = (screenWidthPx * SKIP_DRAG_TRAVEL_FRACTION).coerceAtLeast(1f)
+        get() = (cardWidthPxProvider() * SKIP_DRAG_TRAVEL_FRACTION).coerceAtLeast(1f)
 
     private val commitDistancePx: Float
-        get() = screenWidthPx * SKIP_COMMIT_DISTANCE_FRACTION
+        get() = cardWidthPxProvider() * SKIP_COMMIT_DISTANCE_FRACTION
 
     fun onDragStart() {
         if (swapInFlight) return
@@ -121,7 +121,7 @@ internal class MiniPlayerSkipGestureHandler(
         pastCommitThreshold = false
 
         val velocityX = velocityTracker.calculateVelocity().x
-        val flungFarEnough = abs(dragX) > screenWidthPx * SKIP_FLING_MIN_DISTANCE_FRACTION
+        val flungFarEnough = abs(dragX) > cardWidthPxProvider() * SKIP_FLING_MIN_DISTANCE_FRACTION
         val direction = when {
             abs(dragX) >= commitDistancePx -> dragX.sign
             abs(velocityX) >= SKIP_FLING_VELOCITY &&
@@ -179,7 +179,7 @@ internal class MiniPlayerSkipGestureHandler(
                 coroutineScope {
                     launch {
                         translationXAnimatable.animateTo(
-                            targetValue = direction * screenWidthPx * SKIP_EXIT_DISTANCE_FRACTION,
+                            targetValue = direction * cardWidthPxProvider() * SKIP_EXIT_DISTANCE_FRACTION,
                             animationSpec = tween(
                                 durationMillis = SKIP_EXIT_DURATION_MS,
                                 easing = FastOutLinearInEasing
@@ -235,25 +235,25 @@ internal fun rememberMiniPlayerSkipGestureHandler(
     hapticFeedback: HapticFeedback,
     translationXAnimatable: Animatable<Float, AnimationVector1D>,
     contentAlphaAnimatable: Animatable<Float, AnimationVector1D>,
-    screenWidthPx: Float,
+    cardWidthPxProvider: () -> Float,
     onSkipToNext: () -> Unit,
     onSkipToPrevious: () -> Unit
 ): MiniPlayerSkipGestureHandler {
+    val cardWidthPxProviderState = rememberUpdatedState(cardWidthPxProvider)
     val onSkipToNextState = rememberUpdatedState(onSkipToNext)
     val onSkipToPreviousState = rememberUpdatedState(onSkipToPrevious)
     return remember(
         scope,
         hapticFeedback,
         translationXAnimatable,
-        contentAlphaAnimatable,
-        screenWidthPx
+        contentAlphaAnimatable
     ) {
         MiniPlayerSkipGestureHandler(
             scope = scope,
             hapticFeedback = hapticFeedback,
             translationXAnimatable = translationXAnimatable,
             contentAlphaAnimatable = contentAlphaAnimatable,
-            screenWidthPx = screenWidthPx,
+            cardWidthPxProvider = { cardWidthPxProviderState.value() },
             onSkipToNext = { onSkipToNextState.value() },
             onSkipToPrevious = { onSkipToPreviousState.value() }
         )

@@ -25,8 +25,10 @@ import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 
 @Stable
 internal data class SheetInteractionState(
+    val playerCardShape: Shape,
+    /** For the card's shadow, see [CardShadowShape]. */
     val playerShadowShape: Shape,
-    /** Clip the card with this and [playerTopClipShape]; together they equal [playerShadowShape]. */
+    /** Clip the card with this and [playerTopClipShape]; together they equal [playerCardShape]. */
     val playerBottomClipShape: Shape,
     val playerTopClipShape: Shape,
     val sheetVerticalDragGestureHandler: SheetVerticalDragGestureHandler,
@@ -67,7 +69,7 @@ internal fun rememberSheetInteractionState(
 ): SheetInteractionState {
     val useSmoothCornersState = rememberUpdatedState(useSmoothCorners)
     val isDraggingState = rememberUpdatedState(isDragging)
-    val playerShadowShape = remember(
+    val playerCardShape = remember(
         overallSheetTopCornerRadiusProvider,
         playerContentActualBottomRadiusProvider,
         playerContentExpansionFraction
@@ -82,11 +84,17 @@ internal fun rememberSheetInteractionState(
             }
         )
     }
-    val playerBottomClipShape = remember(playerShadowShape) {
-        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Bottom)
+    val playerShadowShape = remember(
+        overallSheetTopCornerRadiusProvider,
+        playerContentActualBottomRadiusProvider
+    ) {
+        CardShadowShape(overallSheetTopCornerRadiusProvider, playerContentActualBottomRadiusProvider)
     }
-    val playerTopClipShape = remember(playerShadowShape) {
-        PlayerCardClipShape(playerShadowShape, PlayerCardCorners.Top)
+    val playerBottomClipShape = remember(playerCardShape) {
+        PlayerCardClipShape(playerCardShape, PlayerCardCorners.Bottom)
+    }
+    val playerTopClipShape = remember(playerCardShape) {
+        PlayerCardClipShape(playerCardShape, PlayerCardCorners.Top)
     }
 
     val collapsedYState = rememberUpdatedState(sheetCollapsedTargetY)
@@ -141,6 +149,7 @@ internal fun rememberSheetInteractionState(
     }
 
     return SheetInteractionState(
+        playerCardShape = playerCardShape,
         playerShadowShape = playerShadowShape,
         playerBottomClipShape = playerBottomClipShape,
         playerTopClipShape = playerTopClipShape,
@@ -154,8 +163,8 @@ private class PlayerSheetDynamicShape(
     private val bottomRadiusProvider: () -> Dp,
     private val useSmoothShapeProvider: () -> Boolean
 ) : Shape {
-    // UnifiedPlayerSheetV2 uses this Shape for the shadow layer and the background of one Box, and
-    // both PlayerCardClipShapes derive from it. Caching the last Outline builds it once per frame.
+    // UnifiedPlayerSheetV2 draws the card's background with this Shape and both
+    // PlayerCardClipShapes derive from it. Caching the last Outline builds it once per frame.
     private var cachedWidth = Float.NaN
     private var cachedHeight = Float.NaN
     private var cachedTopRadiusPx = Float.NaN

@@ -41,26 +41,26 @@ private const val MINI_PLAYER_SKIP_DISTANCE_DP = 56f
 private const val MINI_PLAYER_SKIP_MAX_DISTANCE_DP = 120f
 private const val MINI_PLAYER_FLING_MIN_DISTANCE_DP = 24f
 private const val MINI_PLAYER_FLING_VELOCITY_DP_PER_SECOND = 900f
-private const val MINI_PLAYER_DISMISS_SCREEN_FRACTION = 0.4f
+internal const val MINI_PLAYER_DISMISS_CARD_FRACTION = 0.4f
 
 /**
  * Classifies a completed mini-player gesture without depending on pointer input state.
  *
  * Previous/next use physical directions on purpose: right is previous and left is next in
  * both LTR and RTL, matching transport gestures in other music players. A deliberate drag
- * past 40% of the screen keeps the existing queue-dismiss interaction.
+ * past 40% of the card keeps the existing queue-dismiss interaction.
  */
 internal fun resolveMiniPlayerGestureOutcome(
     displacementX: Float,
     velocityX: Float,
-    screenWidthPx: Float,
+    cardWidthPx: Float,
     density: Float,
     layoutDirection: LayoutDirection
 ): MiniPlayerGestureOutcome {
     val absoluteDistance = abs(displacementX)
     if (
-        screenWidthPx > 0f &&
-        absoluteDistance > screenWidthPx * MINI_PLAYER_DISMISS_SCREEN_FRACTION
+        cardWidthPx > 0f &&
+        absoluteDistance > cardWidthPx * MINI_PLAYER_DISMISS_CARD_FRACTION
     ) {
         return if (displacementX < 0f) {
             MiniPlayerGestureOutcome.DismissLeft
@@ -101,6 +101,7 @@ internal class MiniPlayerDismissGestureHandler(
     private val hapticFeedback: HapticFeedback,
     private val offsetAnimatable: Animatable<Float, AnimationVector1D>,
     private val screenWidthPx: Float,
+    private val cardWidthPxProvider: () -> Float,
     private val layoutDirection: LayoutDirection,
     private val onDismissPlaylistAndShowUndo: () -> Unit,
     private val onDismissStarted: () -> Unit = {},
@@ -179,7 +180,7 @@ internal class MiniPlayerDismissGestureHandler(
         val outcome = resolveMiniPlayerGestureOutcome(
             displacementX = completedDragX,
             velocityX = velocityX,
-            screenWidthPx = screenWidthPx,
+            cardWidthPx = cardWidthPxProvider(),
             density = density.density,
             layoutDirection = layoutDirection
         )
@@ -258,12 +259,14 @@ internal fun rememberMiniPlayerDismissGestureHandler(
     hapticFeedback: HapticFeedback,
     offsetAnimatable: Animatable<Float, AnimationVector1D>,
     screenWidthPx: Float,
+    cardWidthPxProvider: () -> Float,
     onDismissPlaylistAndShowUndo: () -> Unit,
     onDismissStarted: () -> Unit,
     onPrevious: () -> Unit,
     onNext: () -> Unit
 ): MiniPlayerDismissGestureHandler {
     val layoutDirection = LocalLayoutDirection.current
+    val cardWidthPxProviderState = rememberUpdatedState(cardWidthPxProvider)
     val onDismissPlaylistAndShowUndoState = rememberUpdatedState(onDismissPlaylistAndShowUndo)
     val onDismissStartedState = rememberUpdatedState(onDismissStarted)
     val onPreviousState = rememberUpdatedState(onPrevious)
@@ -275,6 +278,7 @@ internal fun rememberMiniPlayerDismissGestureHandler(
             hapticFeedback = hapticFeedback,
             offsetAnimatable = offsetAnimatable,
             screenWidthPx = screenWidthPx,
+            cardWidthPxProvider = { cardWidthPxProviderState.value() },
             layoutDirection = layoutDirection,
             onDismissPlaylistAndShowUndo = { onDismissPlaylistAndShowUndoState.value() },
             onDismissStarted = { onDismissStartedState.value() },

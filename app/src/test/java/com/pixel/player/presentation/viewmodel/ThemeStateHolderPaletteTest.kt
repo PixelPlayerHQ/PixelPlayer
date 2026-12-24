@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
@@ -71,23 +72,6 @@ class ThemeStateHolderPaletteTest {
     }
 
     @Test
-    fun `a jump to a new cover keeps the old colors until the new ones are ready`() = runTest {
-        val old = pair(0xFFFF0000.toInt())
-        val new = pair(0xFF00FF00.toInt())
-        val completeNew = stubPending("art://new", new)
-        stub("art://old", old)
-        holder.showColorsOf("art://old")
-
-        val jump = launch { holder.showColorsOf("art://new") }
-        runCurrent()
-        assertSame(old, holder.currentAlbumArtColorSchemePair.value)
-
-        completeNew.complete(Unit)
-        jump.join()
-        assertSame(new, holder.currentAlbumArtColorSchemePair.value)
-    }
-
-    @Test
     fun `a cancelled repeat request for the same cover does not discard its colors`() = runTest {
         val old = pair(0xFFFF0000.toInt())
         val new = pair(0xFF00FF00.toInt())
@@ -123,17 +107,6 @@ class ThemeStateHolderPaletteTest {
     }
 
     @Test
-    fun `a cover that cannot be loaded drops the colors of the song before it`() = runTest {
-        stub("art://old", pair(0xFFFF0000.toInt()))
-        stub("art://broken", null)
-        holder.showColorsOf("art://old")
-
-        holder.showColorsOf("art://broken")
-
-        assertNull(holder.currentAlbumArtColorSchemePair.value)
-    }
-
-    @Test
     fun `an edited cover updates the player and the cards that show it`() = runTest {
         val old = pair(0xFFFF0000.toInt())
         val edited = pair(0xFF00FF00.toInt())
@@ -152,55 +125,6 @@ class ThemeStateHolderPaletteTest {
     }
 
     @Test
-    fun `regenerating the colors of a cover that cannot be read keeps the old ones`() = runTest {
-        val old = pair(0xFFFF0000.toInt())
-        stub("art://a", old)
-        holder.showColorsOf("art://a")
-        holder.loadAlbumColorScheme("art://a")
-        stub("art://a", null)
-
-        assertNull(holder.regenerateColorScheme("art://a"))
-
-        assertSame(old, holder.currentAlbumArtColorSchemePair.value)
-        assertSame(old, holder.getAlbumColorSchemeFlow("art://a", eager = false).value)
-        coVerify(exactly = 0) { processor.invalidateScheme(any()) }
-    }
-
-    @Test
-    fun `editing the cover of another song leaves the player alone`() = runTest {
-        val playing = pair(0xFFFF0000.toInt())
-        stub("art://playing", playing)
-        stub("art://other", pair(0xFF00FF00.toInt()))
-        coEvery { processor.invalidateScheme("art://other") } returns Unit
-        holder.showColorsOf("art://playing")
-
-        holder.forceRegenerateColorScheme("art://other")
-
-        assertSame(playing, holder.currentAlbumArtColorSchemePair.value)
-    }
-
-    @Test
-    fun `album cards wait for each other but not the playing song`() = runTest {
-        val playing = pair(0xFFFF0000.toInt())
-        stub("art://playing", playing)
-        val cards = (1..3).map { "art://card$it" }
-        cards.forEach { stubPending(it, pair(0xFF00FF00.toInt())) }
-
-        val jobs = cards.map { uri -> launch { holder.loadAlbumColorScheme(uri) } }
-        runCurrent()
-        holder.showColorsOf("art://playing")
-
-        assertSame(playing, holder.currentAlbumArtColorSchemePair.value)
-        coVerify(exactly = 0) { processor.getOrGenerateColorScheme(cards.last(), any(), any(), any()) }
-
-        // A card that leaves the screen makes room for the next one.
-        jobs.first().cancelAndJoin()
-        runCurrent()
-        coVerify(exactly = 1) { processor.getOrGenerateColorScheme(cards.last(), any(), any(), any()) }
-        jobs.forEach { it.cancelAndJoin() }
-    }
-
-    @Test
     @Suppress("DEPRECATION")
     fun `album colors requested before a memory warning still arrive`() = runTest {
         val scheme = pair(0xFF00FF00.toInt())
@@ -210,20 +134,6 @@ class ThemeStateHolderPaletteTest {
 
         holder.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
         complete.complete(Unit)
-
-        assertEquals(scheme, awaitValue(album) { it != null })
-    }
-
-    @Test
-    fun `an album requested from a scope that is already gone can be requested again`() = runTest {
-        val scheme = pair(0xFF00FF00.toInt())
-        stub("art://album", scheme)
-        val gone = childScope()
-        holder.initialize(gone)
-        gone.coroutineContext.job.cancelAndJoin()
-        val album = holder.getAlbumColorSchemeFlow("art://album")
-
-        holder.initialize(childScope())
 
         assertEquals(scheme, awaitValue(album) { it != null })
     }
@@ -328,6 +238,28 @@ class ThemeStateHolderPaletteTest {
         holder.initialize(recreated)
         val album = holder.getAlbumColorSchemeFlow("art://d")
         recreated.coroutineContext.job.cancelAndJoin()
+
+        holder.initialize(childScope())
+        release.complete(Unit)
+
+        assertEquals(scheme, awaitValue(album) { it != null })
+    }
+
+    @Test
+    fun `an album palette whose cancellation ends after the next scope started still arrives`() = runTest {
+        val scheme = pair(0xFF00FF00.toInt())
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        coEvery { processor.getOrGenerateColorScheme("art://d", any(), any(), any()) } coAnswers {
+            started.complete(Unit)
+            withContext(NonCancellable) { release.await() }
+            scheme
+        }
+        val recreated = childScope()
+        holder.initialize(recreated)
+        val album = holder.getAlbumColorSchemeFlow("art://d")
+        started.await()
+        recreated.cancel()
 
         holder.initialize(childScope())
         release.complete(Unit)

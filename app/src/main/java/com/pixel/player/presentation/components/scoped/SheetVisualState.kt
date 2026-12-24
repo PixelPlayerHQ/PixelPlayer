@@ -19,7 +19,6 @@ private const val PREDICTIVE_BACK_SWIPE_EDGE_LEFT = 0
 private const val PREDICTIVE_BACK_SWIPE_EDGE_RIGHT = 1
 
 internal data class SheetVisualState(
-    val currentBottomPadding: Dp,
     val baseBottomPadding: Dp,
     /** Draw-phase provider: read this inside graphicsLayer to avoid layout relayout per frame. */
     val playerContentAreaHeightPxProvider: () -> Float,
@@ -58,8 +57,6 @@ internal fun rememberSheetVisualState(
         (containerHeight - com.pixel.player.presentation.components.MiniPlayerHeight - targetYDp)
             .coerceAtLeast(0.dp)
     }
-
-    val currentBottomPadding = 0.dp
 
     val miniHeightPx = remember(density) { with(density) { com.pixel.player.presentation.components.MiniPlayerHeight.toPx() } }
     val containerHeightPx = remember(containerHeight, density) { with(density) { containerHeight.toPx() } }
@@ -100,7 +97,6 @@ internal fun rememberSheetVisualState(
         navBarStyle,
         navBarCornerRadiusDp,
         isNavBarHidden,
-        swipeDismissProgress,
         currentSheetContentState
     ) {
         {
@@ -141,7 +137,7 @@ internal fun rememberSheetVisualState(
         showPlayerContentArea,
         playerContentExpansionFraction,
         predictiveBackCollapseProgressState,
-        swipeDismissProgress,
+        swipeDismissProgressProvider,
         isNavBarHidden,
         navBarCornerRadiusDp,
         currentSheetContentState
@@ -196,12 +192,10 @@ internal fun rememberSheetVisualState(
     }
 
     val actualCollapsedStateHorizontalPaddingStart =
-        if (navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingStart
     val collapsedStateHorizontalPaddingStartPx = remember(actualCollapsedStateHorizontalPaddingStart, density) {
         with(density) { actualCollapsedStateHorizontalPaddingStart.toPx() }
     }
     val actualCollapsedStateHorizontalPaddingEnd =
-        if (navBarStyle == NavBarStyle.FULL_WIDTH) 14.dp else collapsedStateHorizontalPaddingEnd
     val collapsedStateHorizontalPaddingEndPx = remember(actualCollapsedStateHorizontalPaddingEnd, density) {
         with(density) { actualCollapsedStateHorizontalPaddingEnd.toPx() }
     }
@@ -239,7 +233,6 @@ internal fun rememberSheetVisualState(
     }
 
     return SheetVisualState(
-        currentBottomPadding = currentBottomPadding,
         baseBottomPadding = baseBottomPadding,
         playerContentAreaHeightPxProvider = playerContentAreaHeightPxProvider,
         visualSheetTranslationYProvider = visualSheetTranslationYProvider,

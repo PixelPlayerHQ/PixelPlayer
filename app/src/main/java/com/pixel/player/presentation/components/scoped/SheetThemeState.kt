@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.components.scoped
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -10,37 +11,31 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.State
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.util.lerp
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.preferences.ThemePreference
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
+import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.ui.theme.withAmoledSurfaces
 
 /**
  * Theme state for the player sheet.
  *
- * Expansion-dependent values ([miniAlpha], elevation) are **no longer** included here.
- * They are computed inline in the consuming composable's `graphicsLayer` / `derivedStateOf`,
- * reading directly from the [Animatable] expansion fraction during the draw phase.
- * This eliminates per-frame recomposition that the old [Transition]-based approach caused.
+ * [albumColorScheme] changes once per song and nothing in it is animated: everything in the player
+ * and in the queue uses it, so a scheme that changes on every frame recomposes all of them on every
+ * frame. Only large surfaces fade to their new color, see [animatePlayerColorAsState].
  */
 @Stable
 internal data class SheetThemeState(
     val albumColorScheme: ColorScheme,
-    val miniPlayerScheme: ColorScheme,
     val isPreparingPlayback: Boolean,
     val miniAppearProgress: Animatable<Float, AnimationVector1D>,
-    val playerAreaBackground: Color,
-    /** What [playerAreaBackground] is animating to. */
-    val targetPlayerAreaBackground: Color
+    /** Fades to the scheme's primaryContainer. Read it only while drawing. */
+    val playerAreaBackground: State<Color>
 )
 
 /** [albumColorSchemePair] is null while there are no cover colors to show, see ThemeStateHolder. */
@@ -88,8 +83,8 @@ internal fun rememberSheetThemeState(
         preparingSongId != null && preparingSongId == currentSong?.id
     }
 
-    // Remembered so the AMOLED copy keeps its identity and does not restart the color animation.
-    val rawAlbumColorScheme = remember(
+    // Remembered so the copies for grayscale and AMOLED keep their identity.
+    val albumColorScheme = remember(
         isAlbumArtTheme,
         albumColorSchemePair,
         systemColorScheme,
@@ -105,9 +100,6 @@ internal fun rememberSheetThemeState(
         )
     }
 
-    val albumColorScheme = rememberBatchAnimatedColorScheme(rawAlbumColorScheme)
-    val miniPlayerScheme = albumColorScheme
-
     val miniAppearProgress = remember { Animatable(0f) }
     LaunchedEffect(currentSong?.id) {
         if (currentSong == null) {
@@ -120,89 +112,27 @@ internal fun rememberSheetThemeState(
         }
     }
 
-    val playerAreaBackground = miniPlayerScheme.primaryContainer
-
     return SheetThemeState(
         albumColorScheme = albumColorScheme,
-        miniPlayerScheme = miniPlayerScheme,
         isPreparingPlayback = isPreparingPlayback,
         miniAppearProgress = miniAppearProgress,
-        playerAreaBackground = playerAreaBackground,
-        targetPlayerAreaBackground = rawAlbumColorScheme.primaryContainer
+        playerAreaBackground = animatePlayerColorAsState(albumColorScheme.primaryContainer)
     )
 }
 
 /**
- * Animates a [ColorScheme] transition using a single [Animatable]<Float> progress value
- * instead of 34 independent [animateColorAsState] calls.
+ * Fades to [target], a color of the playing song, whenever it changes. The result changes on every
+ * frame of the fade, so read it only while drawing.
  *
- * When [target] changes, a spring from 0→1 is run once, and the interpolated scheme is
- * derived from it. This reduces the number of running Springs from 34 → 1 and eliminates
- * the 34 concurrent [State] reads that were triggering recomposition on every animation frame.
+ * A switch between the light and the dark theme does not fade: the texts on top take their new
+ * color at once and could not be read on the old one.
  */
 @Composable
-private fun rememberBatchAnimatedColorScheme(target: ColorScheme): ColorScheme {
-    val progress = remember { Animatable(1f) }
-    var fromScheme by remember { mutableStateOf(target) }
-    var toScheme by remember { mutableStateOf(target) }
-
-    LaunchedEffect(target) {
-        if (toScheme == target) return@LaunchedEffect
-        fromScheme = lerpColorScheme(fromScheme, toScheme, progress.value)
-        toScheme = target
-        progress.snapTo(0f)
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = spring(stiffness = Spring.StiffnessLow)
+internal fun animatePlayerColorAsState(target: Color): State<Color> =
+    key(LocalPixelPlayerDarkTheme.current) {
+        animateColorAsState(
+            targetValue = target,
+            animationSpec = spring(stiffness = Spring.StiffnessLow),
+            label = "playerColor"
         )
     }
-
-    val interpolated by remember {
-        derivedStateOf { lerpColorScheme(fromScheme, toScheme, progress.value) }
-    }
-    return interpolated
-}
-
-/**
- * Manually interpolates every field of two [ColorScheme]s by [t] ∈ [0, 1].
- * Called once per animation frame (inside [derivedStateOf]) — O(29) lerp ops, negligible CPU.
- */
-private fun lerpColorScheme(from: ColorScheme, to: ColorScheme, t: Float): ColorScheme =
-    to.copy(
-        primary                = lerp(from.primary, to.primary, t),
-        onPrimary              = lerp(from.onPrimary, to.onPrimary, t),
-        primaryContainer       = lerp(from.primaryContainer, to.primaryContainer, t),
-        onPrimaryContainer     = lerp(from.onPrimaryContainer, to.onPrimaryContainer, t),
-        secondary              = lerp(from.secondary, to.secondary, t),
-        onSecondary            = lerp(from.onSecondary, to.onSecondary, t),
-        secondaryContainer     = lerp(from.secondaryContainer, to.secondaryContainer, t),
-        onSecondaryContainer   = lerp(from.onSecondaryContainer, to.onSecondaryContainer, t),
-        tertiary               = lerp(from.tertiary, to.tertiary, t),
-        onTertiary             = lerp(from.onTertiary, to.onTertiary, t),
-        tertiaryContainer      = lerp(from.tertiaryContainer, to.tertiaryContainer, t),
-        onTertiaryContainer    = lerp(from.onTertiaryContainer, to.onTertiaryContainer, t),
-        surface                = lerp(from.surface, to.surface, t),
-        onSurface              = lerp(from.onSurface, to.onSurface, t),
-        surfaceVariant         = lerp(from.surfaceVariant, to.surfaceVariant, t),
-        onSurfaceVariant       = lerp(from.onSurfaceVariant, to.onSurfaceVariant, t),
-        background             = lerp(from.background, to.background, t),
-        onBackground           = lerp(from.onBackground, to.onBackground, t),
-        inverseSurface         = lerp(from.inverseSurface, to.inverseSurface, t),
-        inverseOnSurface       = lerp(from.inverseOnSurface, to.inverseOnSurface, t),
-        inversePrimary         = lerp(from.inversePrimary, to.inversePrimary, t),
-        surfaceContainerLowest = lerp(from.surfaceContainerLowest, to.surfaceContainerLowest, t),
-        surfaceContainerLow    = lerp(from.surfaceContainerLow, to.surfaceContainerLow, t),
-        surfaceContainer       = lerp(from.surfaceContainer, to.surfaceContainer, t),
-        surfaceContainerHigh   = lerp(from.surfaceContainerHigh, to.surfaceContainerHigh, t),
-        surfaceContainerHighest = lerp(from.surfaceContainerHighest, to.surfaceContainerHighest, t),
-        outline                = lerp(from.outline, to.outline, t),
-        outlineVariant         = lerp(from.outlineVariant, to.outlineVariant, t),
-        surfaceTint            = lerp(from.surfaceTint, to.surfaceTint, t),
-        error                  = lerp(from.error, to.error, t),
-        onError                = lerp(from.onError, to.onError, t),
-        errorContainer         = lerp(from.errorContainer, to.errorContainer, t),
-        onErrorContainer       = lerp(from.onErrorContainer, to.onErrorContainer, t),
-        scrim                  = lerp(from.scrim, to.scrim, t),
-        surfaceBright          = lerp(from.surfaceBright, to.surfaceBright, t),
-        surfaceDim             = lerp(from.surfaceDim, to.surfaceDim, t),
-    )

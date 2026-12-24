@@ -71,7 +71,6 @@ internal fun rememberSheetOverlayState(
     hideMiniPlayer: Boolean,
     showQueueSheet: Boolean,
     queueHiddenOffsetPx: Float,
-    screenHeightPx: Float,
     queueSheetOffset: Animatable<Float, AnimationVector1D>,
     queuePredictiveBackProgress: Animatable<Float, AnimationVector1D>
 ): SheetOverlayState {
@@ -96,13 +95,7 @@ internal fun rememberSheetOverlayState(
         derivedStateOf { shouldShowSheet }
     }
 
-    val isQueueVisible by remember(showQueueSheet, queueHiddenOffsetPx, screenHeightPx) {
-        derivedStateOf {
-            showQueueSheet &&
-                queueHiddenOffsetPx > 0f &&
-                screenHeightPx > 0f
-        }
-    }
+    val isQueueVisible = showQueueSheet && queueHiddenOffsetPx > 0f
 
     // Read through updated states so the derived fraction and the providers below keep one
     // identity across queue open/close, instead of handing new lambdas to the layers each time.

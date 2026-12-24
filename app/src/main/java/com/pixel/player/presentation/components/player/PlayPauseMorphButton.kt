@@ -6,7 +6,6 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +20,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -40,6 +40,7 @@ import androidx.graphics.shapes.rectangle
 import androidx.graphics.shapes.toPath
 import androidx.graphics.shapes.transformed
 import com.pixel.player.data.preferences.PlayPauseShapeStyle
+import com.pixel.player.presentation.components.scoped.animatePlayerColorAsState
 import com.pixel.player.presentation.utils.rememberSystemAnimationsEnabled
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -79,6 +80,7 @@ internal fun PlayPauseMorphButton(
         rememberSystemAnimationsEnabled()
     val spinAngle = rememberCookieSpinAngle(spins)
     val interaction = interactionSource ?: remember { MutableInteractionSource() }
+    val animatedContainerColor = animatePlayerColorAsState(containerColor)
 
     Box(
         modifier = modifier.clickable(
@@ -101,7 +103,7 @@ internal fun PlayPauseMorphButton(
                     // hides the wrap from one lobe to the next.
                     rotationZ = spinAngle.value * fraction.coerceIn(0f, 1f)
                 }
-                .background(containerColor)
+                .drawBehind { drawRect(animatedContainerColor.value) }
                 .indication(interaction, ripple())
         )
         MorphingPlayPauseIcon(

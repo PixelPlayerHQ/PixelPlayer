@@ -3,7 +3,6 @@
     <string name="setup_gate_preparing">正在准备初始配置…</string>
     <string name="song_info_label_provider">来源</string>
     <string name="song_info_label_path">路径</string>
-    <string name="cd_playlist_artwork">歌单</string>
     <string name="home_your_mix_subtitle">为你准备的今日精选</string>
     <string name="home_your_mix_queue_name">为你推荐</string>
     <string name="queue_name_liked_songs">我喜欢的歌曲</string>

@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Seleziona immagine</string>
     <string name="presentation_batch_f_playlist_name_label">Nome playlist</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">La mia fantastica mix</string>
     <string name="presentation_batch_f_rebuild_database">Ricostruisci database</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Scansiona l\'intera libreria per file nuovi e modificati.</string>
     <string name="presentation_batch_f_refresh_library_title">Aggiorna libreria</string>

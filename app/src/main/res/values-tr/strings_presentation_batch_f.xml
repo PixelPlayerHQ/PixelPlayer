@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Görsel Seç</string>
     <string name="presentation_batch_f_playlist_name_label">Çalma Listesi Adı</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Harika miksim</string>
     <string name="presentation_batch_f_rebuild_database">Veri Tabanını Yeniden Oluştur</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Yeni ve değiştirilmiş dosyalar için kitaplığın tamamını tarayın.</string>
     <string name="presentation_batch_f_refresh_library_title">Kitaplığı Yenile</string>

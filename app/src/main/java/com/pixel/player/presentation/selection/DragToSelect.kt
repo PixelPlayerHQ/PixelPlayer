@@ -101,7 +101,8 @@ internal fun <T : Any> rememberDragToSelectState(): DragToSelectState<T> = remem
  * @param topInset Height of what overlays the top of the list's on-screen part, such as a
  *   collapsing top bar.
  * @param bottomInset Height of what overlays the bottom of the list's on-screen part, such as
- *   the navigation bar and mini player.
+ *   the navigation bar and mini player. Read during the drag, so an inset that moves every frame,
+ *   like the keyboard's, doesn't recompose the list.
  */
 internal fun <T : Any> Modifier.dragToSelect(
     state: DragToSelectState<T>,
@@ -111,7 +112,7 @@ internal fun <T : Any> Modifier.dragToSelect(
     selectedKeys: () -> Set<Any>,
     onSelectionChange: (select: List<T>, deselect: List<T>) -> Unit,
     topInset: Dp = 0.dp,
-    bottomInset: Dp = 0.dp,
+    bottomInset: () -> Dp = { 0.dp },
 ): Modifier = this then DragToSelectElement(
     state = state,
     listState = listState,
@@ -131,7 +132,7 @@ private data class DragToSelectElement<T : Any>(
     val selectedKeys: () -> Set<Any>,
     val onSelectionChange: (List<T>, List<T>) -> Unit,
     val topInset: Dp,
-    val bottomInset: Dp,
+    val bottomInset: () -> Dp,
 ) : ModifierNodeElement<DragToSelectNode<T>>() {
     override fun create() = DragToSelectNode(
         state = state,
@@ -166,7 +167,7 @@ private class DragToSelectNode<T : Any>(
     private var selectedKeys: () -> Set<Any>,
     private var onSelectionChange: (List<T>, List<T>) -> Unit,
     private var topInset: Dp,
-    private var bottomInset: Dp,
+    private var bottomInset: () -> Dp,
 ) : DelegatingNode(), CompositionLocalConsumerModifierNode {
 
     // Keyed on nothing that changes with selection: entering selection mode must not restart
@@ -214,7 +215,7 @@ private class DragToSelectNode<T : Any>(
         selectedKeys: () -> Set<Any>,
         onSelectionChange: (List<T>, List<T>) -> Unit,
         topInset: Dp,
-        bottomInset: Dp,
+        bottomInset: () -> Dp,
     ) {
         // New rows are checked against the active drag on its next step (see selectUnderPointer).
         this.itemAt = itemAt
@@ -383,7 +384,7 @@ private class DragToSelectNode<T : Any>(
             bottom = minOf(bottom, coordinates.windowToLocal(onScreen.bottomLeft).y)
         }
         bandTop = top + with(density) { topInset.toPx() }
-        bandBottom = bottom - with(density) { bottomInset.toPx() }
+        bandBottom = bottom - with(density) { bottomInset().toPx() }
     }
 
     private fun currentAutoScrollVelocity(edgeZone: Float, maxVelocity: Float): Float {

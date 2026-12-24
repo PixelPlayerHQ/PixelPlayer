@@ -34,7 +34,6 @@
     <string name="presentation_batch_f_change">Alterar</string>
     <string name="presentation_batch_f_remove">Remover</string>
     <string name="presentation_batch_f_playlist_name_label">Nome da playlist</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Meu mix incrível</string>
     <string name="presentation_batch_f_edit_cover_title">Editar capa</string>
     <string name="presentation_batch_f_adjust_cover_title">Ajuste a capa</string>
     <string name="presentation_batch_f_adjust_cover_hint">Use gestos de pinça e arraste para encontrar o enquadramento perfeito</string>

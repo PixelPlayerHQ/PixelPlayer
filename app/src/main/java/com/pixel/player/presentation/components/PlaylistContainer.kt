@@ -15,6 +15,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,10 +30,9 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.selection.toggleable
@@ -43,6 +43,7 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.SearchOff
 import androidx.compose.material.icons.rounded.Topic
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -50,7 +51,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.ContainedLoadingIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -64,7 +64,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,10 +92,12 @@ import androidx.media3.common.util.UnstableApi
 import androidx.navigation.NavController
 import com.pixel.player.R
 import com.pixel.player.data.model.Playlist
-import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.PlaylistPreview
 import com.pixel.player.data.model.SortOption
 import com.pixel.player.presentation.components.expressive.ExpressiveEmptyState
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import com.pixel.player.presentation.library.rememberTabGridState
+import com.pixel.player.presentation.library.rememberTabListState
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.utils.SegmentedItemShapeDefaults
 import com.pixel.player.presentation.utils.getSegmentedItemShape
@@ -106,12 +107,10 @@ import com.pixel.player.presentation.viewmodel.PlaylistUiState
 import com.pixel.player.presentation.viewmodel.PlaylistSelectionStateHolder
 import com.pixel.player.utils.formatSongCount
 import com.pixel.player.ui.theme.RoundedSans
-import com.pixel.player.ui.theme.LocalShowScrollbar
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.foundation.combinedClickable
-import kotlinx.coroutines.flow.map
+import androidx.compose.foundation.verticalScroll
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -132,37 +131,47 @@ fun PlaylistContainer(
     onPlaylistSelectionToggle: (Playlist) -> Unit = {},
     playlistSelectionStateHolder: PlaylistSelectionStateHolder? = null,
     isGridView: Boolean = false,
-    onCreatePlaylist: (() -> Unit)? = null
+    onCreatePlaylist: (() -> Unit)? = null,
+    /** The search [filteredPlaylists] are the results of. */
+    searchQuery: String = ""
 ) {
 
     Column(modifier = Modifier.fillMaxSize()) {
-        if (playlistUiState.isLoading && filteredPlaylists.isEmpty()) {
+        if (!playlistUiState.playlistsLoaded) {
             Box(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
-            ) { ContainedLoadingIndicator() }
-        }
-
-        if (filteredPlaylists.isEmpty() && !playlistUiState.isLoading) {
+            ) { DelayedLoadingIndicator() }
+        } else if (filteredPlaylists.isEmpty()) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(start = 28.dp, end = 28.dp, top = 16.dp, bottom = bottomBarHeight + MiniPlayerHeight),
                 contentAlignment = if (isAddingToPlaylist) Alignment.TopCenter else Alignment.Center
             ) {
-                ExpressiveEmptyState(
-                    icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistPlay),
-                    title = stringResource(R.string.lib_empty_playlists_title),
-                    body = stringResource(R.string.presentation_batch_e_new_playlist_hint),
-                    iconContainerSize = if (isAddingToPlaylist) 88.dp else 112.dp,
-                    actionLabel = stringResource(R.string.library_m3e_new_playlist),
-                    onAction = onCreatePlaylist
-                )
+                val iconContainerSize = if (isAddingToPlaylist) 88.dp else 112.dp
+                if (searchQuery.isNotBlank() && playlistUiState.playlists.isNotEmpty()) {
+                    ExpressiveEmptyState(
+                        icon = rememberVectorPainter(Icons.Rounded.SearchOff),
+                        title = stringResource(R.string.search_no_results_for_query, searchQuery.trim()),
+                        iconContainerSize = iconContainerSize
+                    )
+                } else {
+                    ExpressiveEmptyState(
+                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistPlay),
+                        title = stringResource(R.string.lib_empty_playlists_title),
+                        body = stringResource(R.string.presentation_batch_e_new_playlist_hint),
+                        iconContainerSize = iconContainerSize,
+                        actionLabel = stringResource(R.string.library_m3e_new_playlist),
+                        onAction = onCreatePlaylist
+                    )
+                }
             }
         } else {
             val playlistItems: @Composable () -> Unit = {
                 if (isGridView) {
                     PlaylistGridItems(
+                        previewOf = playlistUiState::previewOf,
                         bottomBarHeight = bottomBarHeight,
                         navController = navController,
                         playerViewModel = playerViewModel,
@@ -176,6 +185,7 @@ fun PlaylistContainer(
                     )
                 } else {
                     PlaylistItems(
+                        previewOf = playlistUiState::previewOf,
                         bottomBarHeight = bottomBarHeight,
                         navController = navController,
                         playerViewModel = playerViewModel,
@@ -227,9 +237,17 @@ fun PlaylistContainer(
     }
 }
 
+@Composable
+private fun playlistListPadding(isInSheet: Boolean, bottomBarHeight: Dp): PaddingValues {
+    val bottom = bottomBarHeight + MiniPlayerHeight + 30.dp
+    // The side margins are those of the screen behind the sheet, which is wider.
+    return if (isInSheet) PaddingValues(bottom = bottom) else screenContentPadding(bottom = bottom)
+}
+
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 fun PlaylistItems(
+    previewOf: (Playlist) -> PlaylistPreview,
     bottomBarHeight: Dp,
     navController: NavController?,
     playerViewModel: PlayerViewModel,
@@ -242,7 +260,7 @@ fun PlaylistItems(
     onPlaylistSelectionToggle: (Playlist) -> Unit = {}
 ) {
     val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
-    val listState = rememberLazyListState()
+    val listState = rememberTabListState()
     val selectionIndexById = remember(isSelectionMode, selectedPlaylistIds) {
         if (!isSelectionMode || selectedPlaylistIds.isEmpty()) {
             emptyMap()
@@ -251,9 +269,6 @@ fun PlaylistItems(
             selectedPlaylistIds.forEachIndexed { idx, id -> map[id] = idx }
             map
         }
-    }
-    val canScrollList by remember(listState) {
-        derivedStateOf { listState.canScrollForward || listState.canScrollBackward }
     }
     val playlistFastScrollLabelProvider = remember(filteredPlaylists, currentSortOption) {
         { index: Int ->
@@ -283,12 +298,13 @@ fun PlaylistItems(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier
-                .padding(start = 12.dp, end = animatedScrollbarInset(LocalShowScrollbar.current && canScrollList, 22.dp, 12.dp), bottom = 6.dp)
+                .padding(start = 12.dp, bottom = 6.dp)
+                .padding(rememberScrollbarInset(listState, rowCount = filteredPlaylists.size, shown = 22.dp, hidden = 12.dp))
                 .fillMaxSize()
                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
             state = listState,
             verticalArrangement = Arrangement.spacedBy(4.dp),
-            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+            contentPadding = playlistListPadding(isAddingToPlaylist, bottomBarHeight)
         ) {
             itemsIndexed(
                 filteredPlaylists,
@@ -298,6 +314,7 @@ fun PlaylistItems(
                 val selectionIndex = selectionIndexById[playlist.id] ?: -1
                 PlaylistItem(
                     playlist = playlist,
+                    preview = previewOf(playlist),
                     playerViewModel = playerViewModel,
                     onClick = {
                         if (isAddingToPlaylist || isSelectionMode) {
@@ -335,6 +352,7 @@ fun PlaylistItems(
 @androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun PlaylistGridItems(
+    previewOf: (Playlist) -> PlaylistPreview,
     bottomBarHeight: Dp,
     navController: NavController?,
     playerViewModel: PlayerViewModel,
@@ -347,7 +365,7 @@ private fun PlaylistGridItems(
     onPlaylistSelectionToggle: (Playlist) -> Unit
 ) {
     val hasCurrentSong by playerViewModel.hasCurrentSongState.collectAsStateWithLifecycle()
-    val gridState = rememberLazyGridState()
+    val gridState = rememberTabGridState()
     val selectionIndexById = remember(isSelectionMode, selectedPlaylistIds) {
         if (!isSelectionMode || selectedPlaylistIds.isEmpty()) {
             emptyMap()
@@ -367,20 +385,24 @@ private fun PlaylistGridItems(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val canScrollGrid by remember(gridState) {
-            derivedStateOf { gridState.canScrollForward || gridState.canScrollBackward }
-        }
-        val showScrollbar = LocalShowScrollbar.current && canScrollGrid
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = if (isAddingToPlaylist) 130.dp else 150.dp),
             state = gridState,
             modifier = Modifier
-                .padding(start = 12.dp, end = animatedScrollbarInset(showScrollbar, 22.dp, 12.dp), bottom = 6.dp)
+                .padding(start = 12.dp, bottom = 6.dp)
+                .padding(
+                    rememberScrollbarInset(
+                        gridState,
+                        rowCount = filteredPlaylists.size / AdaptiveGridMaxColumns,
+                        shown = 22.dp,
+                        hidden = 12.dp
+                    )
+                )
                 .fillMaxSize()
                 .clip(SegmentedItemShapeDefaults.LibraryContainerShape),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(bottom = bottomBarHeight + MiniPlayerHeight + 30.dp)
+            contentPadding = playlistListPadding(isAddingToPlaylist, bottomBarHeight)
         ) {
             items(
                 filteredPlaylists.size,
@@ -391,6 +413,7 @@ private fun PlaylistGridItems(
                 val selectionIndex = selectionIndexById[playlist.id] ?: -1
                 PlaylistGridItem(
                     playlist = playlist,
+                    preview = previewOf(playlist),
                     playerViewModel = playerViewModel,
                     isAddingToPlaylist = isAddingToPlaylist,
                     isSelectionMode = isSelectionMode,
@@ -426,6 +449,7 @@ private fun PlaylistGridItems(
 @Composable
 private fun PlaylistGridItem(
     playlist: Playlist,
+    preview: PlaylistPreview,
     playerViewModel: PlayerViewModel,
     isAddingToPlaylist: Boolean,
     isSelectionMode: Boolean,
@@ -434,11 +458,6 @@ private fun PlaylistGridItem(
     onClick: () -> Unit,
     onLongPress: () -> Unit
 ) {
-    val playlistPreviewSongIds = remember(playlist.songIds) { playlist.songIds.take(4) }
-    val playlistSongs by remember(playlistPreviewSongIds, playerViewModel) {
-        playerViewModel.observeSongs(playlistPreviewSongIds)
-    }.collectAsStateWithLifecycle(initialValue = emptyList())
-
     val selectionTransition = updateTransition(
         targetState = isSelected,
         label = "playlistGridSelection"
@@ -490,7 +509,7 @@ private fun PlaylistGridItem(
             Column(modifier = Modifier.padding(10.dp)) {
                 PlaylistCover(
                     playlist = playlist,
-                    playlistSongs = remember(playlistSongs) { playlistSongs.toImmutableList() },
+                    playlistSongs = playlistCoverSongs(preview, playerViewModel),
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f),
@@ -507,7 +526,7 @@ private fun PlaylistGridItem(
                     modifier = Modifier.padding(horizontal = 4.dp)
                 )
                 Text(
-                    text = formatSongCount(playlist.songIds.size),
+                    text = formatSongCount(preview.songCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -549,6 +568,7 @@ private fun PlaylistGridItem(
 @Composable
 fun PlaylistItem(
     playlist: Playlist,
+    preview: PlaylistPreview,
     playerViewModel: PlayerViewModel,
     onClick: () -> Unit,
     isAddingToPlaylist: Boolean,
@@ -558,17 +578,6 @@ fun PlaylistItem(
     customShape: androidx.compose.ui.graphics.Shape? = null,
     onLongPress: () -> Unit = {}
 ) {
-    val playlistPreviewSongIds = remember(playlist.songIds) {
-        playlist.songIds.take(4)
-    }
-    val playlistSongsInitialValue = remember(playlistPreviewSongIds) {
-        if (playlistPreviewSongIds.isEmpty()) emptyList<Song>() else null
-    }
-    val playlistSongs by remember(playlistPreviewSongIds, playerViewModel) {
-        playerViewModel.observeSongs(playlistPreviewSongIds)
-            .map<List<Song>, List<Song>?> { it }
-    }.collectAsStateWithLifecycle(initialValue = playlistSongsInitialValue)
-
     val showRowSelection = isSelected && !isAddingToPlaylist
     val selectionTransition = updateTransition(
         targetState = showRowSelection,
@@ -642,7 +651,7 @@ fun PlaylistItem(
         ) {
             PlaylistCover(
                 playlist = playlist,
-                playlistSongs = remember(playlistSongs) { (playlistSongs ?: emptyList()).toImmutableList() },
+                playlistSongs = playlistCoverSongs(preview, playerViewModel),
                 size = 48.dp
             )
 
@@ -672,7 +681,7 @@ fun PlaylistItem(
                     }
                 }
                 Text(
-                    text = formatSongCount(playlist.songIds.size),
+                    text = formatSongCount(preview.songCount),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -740,6 +749,7 @@ fun CreatePlaylistDialogRedesigned(
         ) {
             Column(
                 modifier = Modifier
+                    .verticalScroll(rememberScrollState())
                     .padding(24.dp)
                     .fillMaxWidth()
             ) {
@@ -775,10 +785,10 @@ fun CreatePlaylistDialogRedesigned(
                     )
                 )
 
-                Row(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     TextButton(
                         onClick = onDismiss,

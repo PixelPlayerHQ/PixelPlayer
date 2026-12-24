@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import com.pixel.player.BottomNavItem
@@ -62,14 +61,6 @@ internal fun calculatePlayerSheetCollapsedTargetY(
 
     return (safeContainerHeightPx - safeCollapsedContentHeightPx - safeBottomMarginPx - safeBottomSpacerPx)
         .coerceIn(0f, maxTargetY)
-}
-
-/** Bottom padding that is read while measuring, so animating [bottom] does not recompose. */
-internal class BottomPaddingValues(private val bottom: () -> Dp) : PaddingValues {
-    override fun calculateLeftPadding(layoutDirection: LayoutDirection): Dp = 0.dp
-    override fun calculateTopPadding(): Dp = 0.dp
-    override fun calculateRightPadding(layoutDirection: LayoutDirection): Dp = 0.dp
-    override fun calculateBottomPadding(): Dp = bottom()
 }
 
 internal fun resolveNavBarContentHeight(compactMode: Boolean): Dp =
@@ -119,7 +110,7 @@ private fun PlayerInternalNavigationItemsRow(
         WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     )
     val innerRowPadding = remember(navBarInsetPadding, bottomBarPadding) {
-        BottomPaddingValues {
+        DeferredPaddingValues {
             (navBarInsetPadding - bottomBarPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
         }
     }

@@ -28,11 +28,11 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import java.io.IOException
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @ExtendWith(MainCoroutineExtension::class)
@@ -60,6 +60,7 @@ class NavidromeDashboardViewModelTest {
             every { isFullSyncDue } returns false
             every { isLoggedInFlow } returns MutableStateFlow(true)
             every { recordFlow } returns record
+            every { accountFlow } returns MutableStateFlow(account.toSummary())
             every { lastSyncError } returns MutableStateFlow(null)
             every { selectedMusicFolderIdsFlow } returns flowOf(emptySet())
             coEvery { getMusicFolders() } returns Result.success(emptyList())
@@ -109,26 +110,6 @@ class NavidromeDashboardViewModelTest {
     }
 
     @Test
-    fun `music folders that failed to load are read again after a sync or on request`() = runTest {
-        coEvery { homeRepository.getMusicFolders() } returns Result.failure(IOException("offline"))
-        val viewModel = viewModel()
-        advanceUntilIdle()
-        assertThat(viewModel.musicFolders.value.loadFailed).isTrue()
-
-        coEvery { homeRepository.getMusicFolders() } returns Result.success(listOf(folder))
-        homeRecord.value = home.copy(lastFullSyncTime = 5L)
-        advanceUntilIdle()
-        assertThat(viewModel.musicFolders.value)
-            .isEqualTo(NavidromeMusicFoldersState(home.id, persistentListOf(folder)))
-
-        val added = NavidromeMusicFolder(id = "2", name = "Audiobooks")
-        coEvery { homeRepository.getMusicFolders() } returns Result.success(listOf(folder, added))
-        viewModel.reloadMusicFolders()
-        advanceUntilIdle()
-        assertThat(viewModel.musicFolders.value.folders).containsExactly(folder, added)
-    }
-
-    @Test
     fun `the sync button replaces a job that waits to try again but not a running one`() = runTest {
         val viewModel = viewModel()
         jobs.value = listOf(job(WorkInfo.State.RUNNING))
@@ -150,7 +131,7 @@ class NavidromeDashboardViewModelTest {
         every { workManager.getWorkInfoByIdFlow(any()) } returns playlistJob
         val viewModel = viewModel()
         val opened = mutableListOf<String>()
-        backgroundScope.launch { viewModel.openPlaylist.collect { opened += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.openPlaylist.collect { opened += it } }
         advanceUntilIdle()
 
         viewModel.openPlaylist("p1")

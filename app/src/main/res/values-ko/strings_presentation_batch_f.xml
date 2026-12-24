@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">이미지 선택</string>
     <string name="presentation_batch_f_playlist_name_label">플레이리스트 이름</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">나만의 멋진 믹스</string>
     <string name="presentation_batch_f_rebuild_database">데이터베이스 다시 구축</string>
     <string name="presentation_batch_f_refresh_library_subtitle">새 파일 및 수정된 파일을 찾기 위해 전체 라이브러리를 스캔합니다.</string>
     <string name="presentation_batch_f_refresh_library_title">라이브러리 새로고침</string>

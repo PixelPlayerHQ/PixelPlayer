@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Choisir une image</string>
     <string name="presentation_batch_f_playlist_name_label">Nom de la liste de lecture</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Mon super mix</string>
     <string name="presentation_batch_f_rebuild_database">Reconstruire la base de données</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Analyser toute la bibliothèque à la recherche de fichiers nouveaux et modifiés.</string>
     <string name="presentation_batch_f_refresh_library_title">Actualiser la bibliothèque</string>

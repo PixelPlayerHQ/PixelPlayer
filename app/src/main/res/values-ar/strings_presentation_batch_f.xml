@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">اختر صورة</string>
     <string name="presentation_batch_f_playlist_name_label">اسم قائمة التشغيل</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">مزيجي الرائع</string>
     <string name="presentation_batch_f_rebuild_database">إعادة بناء قاعدة البيانات</string>
     <string name="presentation_batch_f_refresh_library_subtitle">فحص المكتبة بأكملها بحثاً عن الملفات الجديدة والمعدلة.</string>
     <string name="presentation_batch_f_refresh_library_title">تحديث المكتبة</string>

@@ -13,6 +13,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -27,20 +28,37 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.pixel.player.data.model.Playlist
+import com.pixel.player.data.model.PlaylistPreview
 import com.pixel.player.data.model.PlaylistShapeType
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.utils.resolvePlaylistCoverContentColor
 import com.pixel.player.utils.shapes.RoundedStarShape
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.flow.map
 
+/** The songs whose covers make up the playlist's own, or null until they are read. */
+@Composable
+fun playlistCoverSongs(preview: PlaylistPreview, playerViewModel: PlayerViewModel): ImmutableList<Song>? {
+    val songs by remember(preview.coverSongIds, playerViewModel) {
+        playerViewModel.observeSongs(preview.coverSongIds)
+            .map<List<Song>, ImmutableList<Song>?> { it.toImmutableList() }
+    }.collectAsStateWithLifecycle(initialValue = if (preview.coverSongIds.isEmpty()) persistentListOf() else null)
+    return songs
+}
+
+/** The cover of [playlist]. [playlistSongs] make up the default one and are null while they load. */
 @Composable
 fun PlaylistCover(
     playlist: Playlist,
-    playlistSongs: ImmutableList<Song>,
+    playlistSongs: ImmutableList<Song>?,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     fillParent: Boolean = false
@@ -128,6 +146,12 @@ fun PlaylistCover(
                     modifier = Modifier.size(size / 2).then(iconMod)
                 )
             }
+        } else if (playlistSongs == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
+            )
         } else {
             PlaylistArtCollage(
                 songs = playlistSongs,

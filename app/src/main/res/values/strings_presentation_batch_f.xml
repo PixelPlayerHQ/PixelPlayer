@@ -35,7 +35,6 @@
     <string name="presentation_batch_f_change">Change</string>
     <string name="presentation_batch_f_remove">Remove</string>
     <string name="presentation_batch_f_playlist_name_label">Playlist Name</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">My awesome mix</string>
     <string name="presentation_batch_f_edit_cover_title">Edit Cover</string>
     <string name="presentation_batch_f_adjust_cover_title">Adjust your cover art</string>
     <string name="presentation_batch_f_adjust_cover_hint">Use pinch and drag gestures to find the perfect framing</string>

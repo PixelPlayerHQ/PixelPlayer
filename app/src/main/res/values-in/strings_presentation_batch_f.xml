@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Pilih Gambar</string>
     <string name="presentation_batch_f_playlist_name_label">Nama Playlist</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Mix hebat saya</string>
     <string name="presentation_batch_f_rebuild_database">Bangun Ulang Database</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Pindai seluruh pustaka untuk file baru dan yang dimodifikasi.</string>
     <string name="presentation_batch_f_refresh_library_title">Segarkan Pustaka</string>

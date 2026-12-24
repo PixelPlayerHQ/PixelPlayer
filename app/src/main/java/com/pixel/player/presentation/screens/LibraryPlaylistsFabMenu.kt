@@ -1,8 +1,6 @@
 package com.pixel.player.presentation.screens
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -75,34 +73,18 @@ internal fun LibraryPlaylistsFabMenu(
         action()
     }
 
-    val scrimAlphaState = animateFloatAsState(
-        targetValue = if (expanded) 1f else 0f,
-        animationSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-        label = "PlaylistsFabMenuScrim"
-    )
-    val showScrim by androidx.compose.runtime.remember(scrimAlphaState) {
-        androidx.compose.runtime.derivedStateOf { scrimAlphaState.value > 0f }
-    }
-    val scrimColor = colors.scrim.copy(alpha = ScrimOpacity)
     Box(modifier = modifier.fillMaxSize()) {
-        // Dims what the open menu covers and closes it on a tap outside, like other FAB menus.
-        if (showScrim) {
+        // Closes the open menu on a tap outside. Not dimmed: the top bar, mini player and
+        // navigation lie outside this layer and would stay bright.
+        if (expanded) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .graphicsLayer { alpha = scrimAlphaState.value }
-                    .background(scrimColor)
-                    .then(
-                        if (expanded) {
-                            Modifier.clickable(
-                                interactionSource = null,
-                                indication = null,
-                                onClickLabel = closeLabel,
-                                onClick = { expanded = false }
-                            )
-                        } else {
-                            Modifier
-                        }
+                    .clickable(
+                        interactionSource = null,
+                        indication = null,
+                        onClickLabel = closeLabel,
+                        onClick = { expanded = false }
                     )
             )
         }
@@ -162,5 +144,3 @@ internal fun LibraryPlaylistsFabMenu(
         }
     }
 }
-
-private const val ScrimOpacity = 0.32f

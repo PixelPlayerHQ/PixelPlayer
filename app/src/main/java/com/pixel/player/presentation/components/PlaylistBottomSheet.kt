@@ -159,7 +159,7 @@ fun PlaylistBottomSheet(
                             focusedSupportingTextColor = Color.Transparent,
                         ),
                         onValueChange = { searchQuery = it },
-                        label = { Text(stringResource(R.string.search_playlists_hint)) },
+                        placeholder = { Text(stringResource(R.string.search_playlists_hint)) },
                         modifier = Modifier.weight(1f),
                         shape = CircleShape,
                         singleLine = true,

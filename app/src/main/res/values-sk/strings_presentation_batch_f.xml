@@ -33,7 +33,6 @@
     <string name="presentation_batch_f_change">Zmeniť</string>
     <string name="presentation_batch_f_remove">Odstrániť</string>
     <string name="presentation_batch_f_playlist_name_label">Názov zoznamu skladieb</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Môj úžasný mix</string>
     <string name="presentation_batch_f_edit_cover_title">Upraviť obal</string>
     <string name="presentation_batch_f_adjust_cover_title">Upraviť výrez obalu</string>
     <string name="presentation_batch_f_adjust_cover_hint">Priblížením dvoma prstami a posúvaním upravte výrez</string>

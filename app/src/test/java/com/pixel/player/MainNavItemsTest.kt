@@ -54,7 +54,6 @@ class MainNavItemsTest {
                 R.string.home_your_mix_queue_name,
                 R.string.song_info_label_provider,
                 R.string.song_info_label_path,
-                R.string.cd_playlist_artwork,
             ).map(LocaleStringResources::nameOf)
         )
     }

@@ -3,22 +3,33 @@ package com.pixel.player.presentation.viewmodel
 import androidx.lifecycle.viewModelScope
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.MainCoroutineExtension
+import com.pixel.player.data.database.PlaylistChange
+import com.pixel.player.data.database.PlaylistEdit
+import com.pixel.player.data.database.toEntity
 import com.pixel.player.data.jellyfin.playlist.JellyfinPlaylistWriteBack
+import com.pixel.player.data.model.MusicFolder
 import com.pixel.player.data.model.Playlist
+import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.SortOption
 import com.pixel.player.data.navidrome.NavidromeAccountsLoader
 import com.pixel.player.data.navidrome.playlist.NavidromePlaylistWriteBack
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.repository.MusicRepository
 import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -29,18 +40,46 @@ import org.junit.jupiter.api.extension.ExtendWith
 class PlaylistViewModelSaveTest {
 
     private val storedPlaylists = MutableStateFlow<List<Playlist>>(emptyList())
+    private val orderModes = MutableStateFlow<Map<String, String>>(emptyMap())
     private val playlistStore = mockk<PlaylistPreferencesRepository>(relaxed = true) {
         every { userPlaylistsFlow } returns storedPlaylists
         every { playlistsSortOptionFlow } returns flowOf("")
-        every { playlistSongOrderModesFlow } returns flowOf(emptyMap())
+        every { playlistPreviewsFlow } returns flowOf(emptyMap())
+        every { playlistSongOrderModesFlow } returns orderModes
+        coEvery { setPlaylistSongOrderMode(any(), any()) } coAnswers { orderModes.value += firstArg<String>() to secondArg<String>() }
         every { playlistSearchEnabledFlow } returns flowOf(true)
         every { rekeyedPlaylistIds } returns MutableStateFlow(emptyMap())
-        every { currentPlaylistId(any()) } answers { firstArg() }
+        coEvery { currentPlaylistId(any()) } answers { firstArg() }
+        every { observePlaylist(any()) } answers {
+            val id = firstArg<String>()
+            storedPlaylists.map { playlists -> playlists.find { it.id == id } }.distinctUntilChanged()
+        }
         coEvery { getPlaylistsOnce() } coAnswers { storedPlaylists.value }
         coEvery { getPlaylistOnce(any()) } coAnswers { storedPlaylists.value.find { it.id == firstArg<String>() } }
-        coEvery { updatePlaylist(any()) } coAnswers {
-            val playlist = firstArg<Playlist>()
-            storedPlaylists.value = storedPlaylists.value.filterNot { it.id == playlist.id } + playlist
+        coEvery { getPlaylistRowsOnce() } coAnswers { storedPlaylists.value.map { it.toEntity() } }
+        coEvery { editPlaylist(any(), any(), any()) } coAnswers { editStored(firstArg(), thirdArg()) }
+        coEvery { reorderSongsInPlaylist(any(), any()) } coAnswers {
+            val songIds = secondArg<List<String>>()
+            editStored(firstArg()) { it.copy(songIds = songIds) }
+        }
+    }
+
+    private fun editStored(playlistId: String, change: PlaylistChange): PlaylistEdit? {
+        val before = storedPlaylists.value.find { it.id == playlistId } ?: return null
+        val after = change.applyTo(before) ?: return null
+        storedPlaylists.value = storedPlaylists.value.map { if (it.id == playlistId) after else it }
+        return PlaylistEdit(before, after)
+    }
+
+    private val library = MutableStateFlow(
+        listOf("1" to "Cello", "2" to "Alto", "3" to "Bass").map { (id, title) ->
+            Song.emptySong().copy(id = id, title = title)
+        }
+    )
+    private val musicRepository = mockk<MusicRepository>(relaxed = true) {
+        every { getSongsByIds(any()) } answers {
+            val ids = firstArg<List<String>>()
+            library.map { songs -> ids.mapNotNull { id -> songs.find { it.id == id } } }
         }
     }
 
@@ -68,8 +107,8 @@ class PlaylistViewModelSaveTest {
 
     private fun viewModel() = PlaylistViewModel(
         playlistPreferencesRepository = playlistStore,
-        musicRepository = mockk(relaxed = true),
-        dailyMixManager = mockk(relaxed = true),
+        musicRepository = musicRepository,
+        playlistContents = mockk(relaxed = true),
         m3uManager = mockk(relaxed = true),
         serverPlaylists = subsonicPlaylists,
         jellyfinPlaylists = jellyfinPlaylists,
@@ -142,17 +181,67 @@ class PlaylistViewModelSaveTest {
         assertThat(storedPlaylists.value).isEmpty()
     }
 
+    private suspend fun PlaylistViewModel.awaitSongs(vararg ids: String) =
+        uiState.first { state -> state.currentPlaylistSongs.map { it.id } == ids.toList() }
+
     @Test
-    fun `songs are reported as added only once they are saved`() = runTest {
+    fun `the open playlist follows edits and the library`() = runTest {
+        storedPlaylists.value = listOf(Playlist(id = "p", name = "Mix", songIds = listOf("1", "2")))
         val viewModel = viewModel()
-        var reported = false
+        viewModel.loadPlaylistDetails("p")
+        viewModel.awaitSongs("1", "2")
 
-        viewModel.addSongsToPlaylists(listOf("1"), listOf("p"), onSaved = { reported = true })
-        advanceUntilIdle()
-        assertThat(reported).isFalse()
+        editStored("p") { it.copy(songIds = listOf("1", "2", "3")) }
+        viewModel.awaitSongs("1", "2", "3")
 
+        library.value = library.value.filterNot { it.id == "2" }
+        val state = viewModel.awaitSongs("1", "3")
+        // The song stays in the playlist: its card or server may come back.
+        assertThat(state.currentPlaylistDetails?.songIds).containsExactly("1", "2", "3").inOrder()
+    }
+
+    @Test
+    fun `dragging in a sorted playlist makes the shown order its own`() = runTest {
         editMayStart.complete(Unit)
-        advanceUntilIdle()
-        assertThat(reported).isTrue()
+        storedPlaylists.value = listOf(Playlist(id = "p", name = "Mix", songIds = listOf("1", "2", "3")))
+        orderModes.value = mapOf("p" to SortOption.SongTitleAZ.storageKey)
+        val viewModel = viewModel()
+        viewModel.loadPlaylistDetails("p")
+        viewModel.awaitSongs("2", "3", "1")
+
+        assertThat(viewModel.reorderSongsInPlaylist("p", listOf("3", "2", "1")).await()).isTrue()
+
+        val state = viewModel.awaitSongs("3", "2", "1")
+        assertThat(state.playlistSongsOrderMode).isEqualTo(PlaylistSongsOrderMode.Manual)
+        assertThat(storedPlaylists.value.single().songIds).containsExactly("3", "2", "1").inOrder()
+    }
+
+    @Test
+    fun `a folder opens as a playlist whatever its name`() = runTest {
+        listOf("100% Hits", "50%25 off", "Jazz+Funk").forEach { name ->
+            val folder = MusicFolder("/storage/emulated/0/Music/$name", name, songs = persistentListOf(library.value.first()))
+            every { musicRepository.getMusicFolders(any()) } returns flowOf(listOf(folder))
+            val viewModel = viewModel()
+
+            viewModel.loadPlaylistDetails(PlaylistViewModel.FOLDER_PLAYLIST_PREFIX + folder.path)
+
+            val state = viewModel.uiState.first { it.playlistNotFound || it.currentPlaylistDetails != null }
+            assertThat(state.currentPlaylistDetails?.name).isEqualTo(name)
+            assertThat(state.currentPlaylistSongs.map { it.id }).containsExactly("1")
+        }
+    }
+
+    @Test
+    fun `a playlist deleted while it is open is reported as gone`() = runTest {
+        storedPlaylists.value = listOf(Playlist(id = "p", name = "Mix", songIds = listOf("1")))
+        val viewModel = viewModel()
+        viewModel.loadPlaylistDetails("p")
+        viewModel.awaitSongs("1")
+
+        storedPlaylists.value = emptyList()
+
+        val state = viewModel.uiState.first { it.playlistNotFound }
+        assertThat(state.currentPlaylistDetails).isNull()
+        assertThat(viewModel.reorderSongsInPlaylist("p", listOf("1")).await()).isFalse()
     }
 }

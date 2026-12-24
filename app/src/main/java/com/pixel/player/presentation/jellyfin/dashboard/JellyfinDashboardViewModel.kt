@@ -35,9 +35,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -66,19 +68,28 @@ class JellyfinDashboardViewModel @Inject constructor(
         .map { appIds -> appIds.mapTo(HashSet()) { it.removePrefix(JellyfinPlaylistWriteBack.APP_PLAYLIST_PREFIX) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    val playlists: StateFlow<ImmutableList<JellyfinPlaylistEntity>> = repository.getPlaylists()
+    /** The account's playlists, null until they are read. */
+    val playlists: StateFlow<ImmutableList<JellyfinPlaylistEntity>?> = repository.getPlaylists()
         .map { it.toImmutableList() }
-        .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
+        .stateIn(viewModelScope, SharingStarted.Lazily, null)
 
     /** Whether a full sync runs, started here or not. */
     val isSyncing: StateFlow<Boolean> = repository.syncState
         .map { it.progress != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, repository.syncState.value.progress != null)
 
-    private val syncJob: StateFlow<WorkInfo?> = workManager
-        .getWorkInfosForUniqueWorkFlow(JellyfinSyncWorker.WORK_NAME_ALL)
+    private val syncJobs = workManager.getWorkInfosForUniqueWorkFlow(JellyfinSyncWorker.WORK_NAME_ALL)
         .map { it.firstOrNull() }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private val syncJob: StateFlow<WorkInfo?> = syncJobs.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    private fun WorkInfo?.isWaitingToStart(): Boolean =
+        this?.state == WorkInfo.State.ENQUEUED && runAttemptCount == 0
+
+    /** Whether the account is known to have no playlists here and no sync looks for some, or is about to. */
+    val hasNoPlaylists: StateFlow<Boolean> = combine(playlists, isSyncing, syncJobs) { playlists, isSyncing, job ->
+        playlists?.isEmpty() == true && !isSyncing && job?.state != WorkInfo.State.RUNNING && !job.isWaitingToStart()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     private val _syncMessage = MutableStateFlow<JellyfinDashboardMessage?>(null)
     val syncMessage: StateFlow<JellyfinDashboardMessage?> = _syncMessage.asStateFlow()
@@ -121,7 +132,7 @@ class JellyfinDashboardViewModel @Inject constructor(
         viewModelScope.launch { repository.syncState.collect { showSyncState(it) } }
         viewModelScope.launch {
             syncJob
-                .map { it?.state == WorkInfo.State.ENQUEUED && it.runAttemptCount == 0 }
+                .map { it.isWaitingToStart() }
                 .distinctUntilChanged()
                 .collectLatest { waiting ->
                     if (waiting) {
@@ -238,8 +249,12 @@ class JellyfinDashboardViewModel @Inject constructor(
         viewModelScope.launch { syncPlaylist(playlistId) }
     }
 
+    /** Syncs one playlist, or waits for the sync of it that already runs. */
     private suspend fun syncPlaylist(playlistId: String) {
-        if (_playlistSyncs.value[playlistId]?.isSyncing == true) return
+        if (_playlistSyncs.value[playlistId]?.isSyncing == true) {
+            _playlistSyncs.first { it[playlistId]?.isSyncing != true }
+            return
+        }
         val running = JellyfinDashboardMessage(userText(R.string.jellyfin_sync_songs_running))
         setPlaylistSync(playlistId, JellyfinPlaylistSyncStatus(isSyncing = true, message = running))
         val message = repository.syncPlaylistSongs(playlistId).fold(

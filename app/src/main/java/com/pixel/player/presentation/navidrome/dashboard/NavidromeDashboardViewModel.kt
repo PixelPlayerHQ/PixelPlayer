@@ -59,6 +59,8 @@ import javax.inject.Inject
  */
 data class NavidromeAccountSyncStatus(
     val isSyncing: Boolean = false,
+    /** Whether a sync is queued that hasn't tried yet, e.g. because the phone is offline. */
+    val isWaitingToStart: Boolean = false,
     val progress: Float? = null,
     val message: String? = null,
     val error: String? = null,
@@ -114,9 +116,17 @@ class NavidromeDashboardViewModel @Inject constructor(
         accounts.get(id)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, accounts.get(selectedAccountId.value))
 
-    private fun <T> selected(initial: T, flow: (NavidromeRepository) -> Flow<T>): StateFlow<T> = selectedRepository
-        .flatMapLatest { repository -> repository?.let(flow) ?: flowOf(initial) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), initial)
+    /**
+     * What [flow] tells about the selected account, or [none] without one. The first screen frame
+     * shows [current], which has to be [none] where the account's value isn't known at once.
+     */
+    private fun <T> selected(
+        none: T,
+        current: (NavidromeRepository) -> T = { none },
+        flow: (NavidromeRepository) -> Flow<T>
+    ): StateFlow<T> = selectedRepository
+        .flatMapLatest { repository -> repository?.let(flow) ?: flowOf(none) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), selectedRepository.value?.let(current) ?: none)
 
     /** Sync status of every account, by account id. */
     val syncStatuses: StateFlow<ImmutableMap<String, NavidromeAccountSyncStatus>> = accounts.repositories
@@ -152,6 +162,7 @@ class NavidromeDashboardViewModel @Inject constructor(
             )
             // A failed attempt waiting to retry: show why it failed.
             WorkInfo.State.ENQUEUED -> NavidromeAccountSyncStatus(
+                isWaitingToStart = workInfo.runAttemptCount == 0,
                 error = lastError.takeIf { workInfo.runAttemptCount > 0 },
                 lastSyncTime = lastSyncTime
             )
@@ -172,8 +183,17 @@ class NavidromeDashboardViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
-    val playlists: StateFlow<ImmutableList<NavidromePlaylistEntity>> =
-        selected(persistentListOf()) { repository -> repository.getPlaylists().map { it.toImmutableList() } }
+    /** The selected account's playlists, null until they are read. */
+    val playlists: StateFlow<ImmutableList<NavidromePlaylistEntity>?> =
+        selected<ImmutableList<NavidromePlaylistEntity>?>(null) { repository ->
+            repository.getPlaylists().map { it.toImmutableList() }
+        }
+
+    /** Whether the selected account is known to have no playlists here and no sync looks for some, or is about to. */
+    val hasNoPlaylists: StateFlow<Boolean> = combine(playlists, syncStatuses, selectedAccountId) { playlists, statuses, id ->
+        val status = id?.let(statuses::get)
+        playlists?.isEmpty() == true && status != null && !status.isSyncing && !status.isWaitingToStart
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val isSyncing: StateFlow<Boolean> = selectedSyncStatus.map { it.isSyncing }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
@@ -244,7 +264,8 @@ class NavidromeDashboardViewModel @Inject constructor(
 
     private val musicFolderReloads = MutableStateFlow(0)
 
-    val selectedMusicFolderIds: StateFlow<Set<String>> = selected(emptySet()) { it.selectedMusicFolderIdsFlow }
+    val selectedMusicFolderIds: StateFlow<Set<String>> =
+        selected(emptySet(), { it.recordFlow.value.musicFolderIds }) { it.selectedMusicFolderIdsFlow }
 
     /** Whether the selected folders aren't the ones the library was last synced with. */
     val librarySelectionNeedsSync: StateFlow<Boolean> =
@@ -256,14 +277,15 @@ class NavidromeDashboardViewModel @Inject constructor(
     private var openPlaylistJob: Job? = null
 
     /** The selected account with server type and capabilities, updated when they are re-read. */
-    val account: StateFlow<NavidromeAccountSummary?> = selected(null) { it.accountFlow }
+    val account: StateFlow<NavidromeAccountSummary?> = selected(null, { it.accountFlow.value }) { it.accountFlow }
 
     /** Whether any account is saved; the dashboard closes once the last one is removed. */
     val isLoggedIn: StateFlow<Boolean> = accountSummaries.map { it.isNotEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, accountSummaries.value.isNotEmpty())
 
-    val lastSyncTime: StateFlow<Long> = selectedSyncStatus.map { it.lastSyncTime }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0L)
+    val lastSyncTime: StateFlow<Long> = selected(0L, { it.recordFlow.value.lastFullSyncTime }) { repository ->
+        repository.recordFlow.map { it.lastFullSyncTime }.distinctUntilChanged()
+    }
 
     init {
         viewModelScope.launch {

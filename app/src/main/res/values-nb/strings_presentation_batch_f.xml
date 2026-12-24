@@ -96,7 +96,6 @@
     <string name="presentation_batch_f_percent">%1$d%%</string>
     <string name="presentation_batch_f_pick_image">Velg bilde</string>
     <string name="presentation_batch_f_playlist_name_label">Navn på spilleliste</string>
-    <string name="presentation_batch_f_playlist_name_placeholder">Min kule miks</string>
     <string name="presentation_batch_f_rebuild_database">Gjenoppbygg database</string>
     <string name="presentation_batch_f_refresh_library_subtitle">Skann hele biblioteket etter nye og endrede filer.</string>
     <string name="presentation_batch_f_refresh_library_title">Oppdater bibliotek</string>

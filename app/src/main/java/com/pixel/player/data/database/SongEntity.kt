@@ -262,7 +262,8 @@ data class SongSummary(
     val title: String,
     @ColumnInfo(name = "artist_name") val artistName: String,
     @ColumnInfo(name = "album_name") val albumName: String,
-    val duration: Long
+    val duration: Long,
+    @ColumnInfo(name = "file_path") val filePath: String = ""
 )
 
 fun Song.toEntityWithoutPaths(): SongEntity {

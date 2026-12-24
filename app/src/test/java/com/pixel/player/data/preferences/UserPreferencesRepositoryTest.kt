@@ -42,7 +42,7 @@ class UserPreferencesRepositoryTest {
     }
 
     @Test
-    fun `clearPreferencesExceptKeys preserves initial setup completion`() = runTest {
+    fun `a restore replaces the settings in one step, except the ones to keep`() = runTest {
         val tempDir = Files.createTempDirectory("user-preferences-repository-test")
         try {
             val repository = UserPreferencesRepository(
@@ -53,13 +53,25 @@ class UserPreferencesRepositoryTest {
                 json = Json
             )
 
-            repository.setInitialSetupDone(true)
             repository.setNavBarStyle("compact")
+            repository.setLyricsSyncOffset("1", 250)
+            repository.saveDailyMixSongIds(listOf("1"))
 
-            repository.clearPreferencesExceptKeys(emptySet())
-
-            assertTrue(repository.initialSetupDoneFlow.first())
-            assertEquals(NavBarStyle.DEFAULT, repository.navBarStyleFlow.first())
+            repository.navBarStyleFlow.test {
+                assertEquals("compact", awaitItem())
+                repository.importPreferencesFromBackup(
+                    entries = listOf(
+                        PreferenceBackupEntry("nav_bar_style", "string", stringValue = "restored"),
+                        PreferenceBackupEntry("daily_mix_song_ids", "string", stringValue = "[\"9\"]")
+                    ),
+                    clearExisting = true,
+                    keptKeyNames = setOf("lyrics_sync_offsets_json")
+                )
+                // Never the default in between.
+                assertEquals("restored", awaitItem())
+            }
+            assertEquals(250, repository.getLyricsSyncOffset("1"))
+            assertEquals(listOf("1"), repository.dailyMixSongIdsFlow.first())
         } finally {
             tempDir.toFile().deleteRecursively()
         }

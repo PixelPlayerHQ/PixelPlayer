@@ -143,7 +143,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 import com.pixel.player.R
 import com.pixel.player.data.database.AudioBookmarkEntity
-import com.pixel.player.data.database.backupSongIdOfRestoredBookmark
+import com.pixel.player.data.database.backupSongIdOf
 import com.pixel.player.data.model.Song
 import androidx.compose.material3.ModalBottomSheet
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -558,7 +558,7 @@ fun AudioBookmarkFolderScreen(
                                     } else if (
                                         song.id.isNotBlank() && song.id != "-1" &&
                                         // A restored bookmark whose song wasn't found names none.
-                                        backupSongIdOfRestoredBookmark(song.id) == null
+                                        backupSongIdOf(song.id) == null
                                     ) {
                                         playerViewModel.playSongAtPosition(song, bookmark.timestampMs)
                                     } else {

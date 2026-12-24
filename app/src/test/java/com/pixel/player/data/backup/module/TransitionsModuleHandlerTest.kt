@@ -26,7 +26,7 @@ class TransitionsModuleHandlerTest {
     @TempDir lateinit var filesDir: File
 
     private val gson = GsonBuilder().serializeNulls().create()
-    private val sourceDao = mockk<MusicDao>()
+    private val sourceDao = mockk<MusicDao> { coEvery { getRemovedSongSummaries() } returns emptyList() }
     private val targetDao = mockk<MusicDao>()
     private val transitions = mockk<TransitionDao>(relaxed = true)
 

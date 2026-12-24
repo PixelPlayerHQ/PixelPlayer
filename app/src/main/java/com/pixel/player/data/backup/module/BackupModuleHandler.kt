@@ -34,4 +34,12 @@ interface BackupModuleHandler {
 
     /** Puts back exactly what [snapshot] wrote. */
     suspend fun rollback(snapshot: Reader)
+
+    /**
+     * Adds the records a [restore] had to keep in
+     * [com.pixel.player.data.backup.restore.PendingRestoreStore], because the library didn't have
+     * their songs or artists yet, and that it has now. Only adds: what the user changed since the
+     * restore stays. Never runs during a restore or a library sync.
+     */
+    suspend fun applyPending() {}
 }

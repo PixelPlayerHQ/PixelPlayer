@@ -235,29 +235,40 @@ class LibraryStateHolder @Inject constructor(
         owners.push(scope)
         this.scope = scope
         scope.launch {
-            val songSortKey = userPreferencesRepository.songsSortOptionFlow.first()
-            _currentSongSortOption.value = SortOption.fromStorageKey(songSortKey, SortOption.SONGS, SortOption.SongTitleAZ)
-
-            val albumSortKey = userPreferencesRepository.albumsSortOptionFlow.first()
-            _currentAlbumSortOption.value = SortOption.fromStorageKey(albumSortKey, SortOption.ALBUMS, SortOption.AlbumTitleAZ)
-
-            val artistSortKey = userPreferencesRepository.artistsSortOptionFlow.first()
-            _currentArtistSortOption.value = SortOption.fromStorageKey(artistSortKey, SortOption.ARTISTS, SortOption.ArtistNameAZ)
-
-            val folderSortKey = userPreferencesRepository.foldersSortOptionFlow.first()
-            _currentFolderSortOption.value = SortOption.fromStorageKey(folderSortKey, SortOption.FOLDERS, SortOption.FolderNameAZ)
-
-            val folderSongSortKey = userPreferencesRepository.folderSongsSortOptionFlow.first()
-            _currentFolderSongSortOption.value = SortOption.fromStorageKey(folderSongSortKey, SortOption.FOLDER_SONGS, SortOption.FolderSongTitleAZ)
-
-            val likedSortKey = userPreferencesRepository.likedSongsSortOptionFlow.first()
-            _currentFavoriteSortOption.value = SortOption.fromStorageKey(likedSortKey, SortOption.LIKED, SortOption.LikedSongDateLiked)
-
-            val genreSortKey = userPreferencesRepository.genresSortOptionFlow.first()
-            _currentGenreSortOption.value = SortOption.fromStorageKey(genreSortKey, SortOption.GENRES, SortOption.GenreNameAZ)
-
-            _currentStorageFilter.value = userPreferencesRepository.lastStorageFilterFlow.first()
+            loadSavedOptions()
+            // Following the stored options all the time would race with the code that changes them.
+            userPreferencesRepository.importedFromBackup.collect {
+                loadSavedOptions()
+                sortAlbums(_currentAlbumSortOption.value, persist = false)
+                sortArtists(_currentArtistSortOption.value, persist = false)
+                sortFolders(_currentFolderSortOption.value, persist = false)
+            }
         }
+    }
+
+    private suspend fun loadSavedOptions() {
+        val songSortKey = userPreferencesRepository.songsSortOptionFlow.first()
+        _currentSongSortOption.value = SortOption.fromStorageKey(songSortKey, SortOption.SONGS, SortOption.SongTitleAZ)
+
+        val albumSortKey = userPreferencesRepository.albumsSortOptionFlow.first()
+        _currentAlbumSortOption.value = SortOption.fromStorageKey(albumSortKey, SortOption.ALBUMS, SortOption.AlbumTitleAZ)
+
+        val artistSortKey = userPreferencesRepository.artistsSortOptionFlow.first()
+        _currentArtistSortOption.value = SortOption.fromStorageKey(artistSortKey, SortOption.ARTISTS, SortOption.ArtistNameAZ)
+
+        val folderSortKey = userPreferencesRepository.foldersSortOptionFlow.first()
+        _currentFolderSortOption.value = SortOption.fromStorageKey(folderSortKey, SortOption.FOLDERS, SortOption.FolderNameAZ)
+
+        val folderSongSortKey = userPreferencesRepository.folderSongsSortOptionFlow.first()
+        _currentFolderSongSortOption.value = SortOption.fromStorageKey(folderSongSortKey, SortOption.FOLDER_SONGS, SortOption.FolderSongTitleAZ)
+
+        val likedSortKey = userPreferencesRepository.likedSongsSortOptionFlow.first()
+        _currentFavoriteSortOption.value = SortOption.fromStorageKey(likedSortKey, SortOption.LIKED, SortOption.LikedSongDateLiked)
+
+        val genreSortKey = userPreferencesRepository.genresSortOptionFlow.first()
+        _currentGenreSortOption.value = SortOption.fromStorageKey(genreSortKey, SortOption.GENRES, SortOption.GenreNameAZ)
+
+        _currentStorageFilter.value = userPreferencesRepository.lastStorageFilterFlow.first()
     }
 
     fun onCleared(owner: CoroutineScope) {

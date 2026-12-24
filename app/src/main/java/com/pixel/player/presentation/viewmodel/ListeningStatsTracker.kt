@@ -42,6 +42,19 @@ class ListeningStatsTracker @Inject constructor(
     private val persistenceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val _playbackHistory = MutableStateFlow<List<PlaybackStatsRepository.PlaybackHistoryEntry>>(emptyList())
     val playbackHistory: StateFlow<List<PlaybackStatsRepository.PlaybackHistoryEntry>> = _playbackHistory.asStateFlow()
+    private val _historyLoads = MutableStateFlow(0)
+
+    /** Changes once [playbackHistory] shows a newly loaded stored history, but not for each new play. */
+    val historyLoads: StateFlow<Int> = _historyLoads.asStateFlow()
+
+    /** Plays that are in [playbackHistory] but may not be stored yet. */
+    private val unsavedPlays = MutableStateFlow<Set<PlaybackStatsRepository.PlaybackHistoryEntry>>(emptySet())
+
+    init {
+        persistenceScope.launch {
+            playbackStatsRepository.historyReplaced.collect { loadHistory() }
+        }
+    }
 
     /**
      * Must be called to set the coroutine scope for async operations.
@@ -51,11 +64,21 @@ class ListeningStatsTracker @Inject constructor(
         if (activeScope == null || activeScope.coroutineContext[Job]?.isActive != true) {
             scope = coroutineScope
         }
-        coroutineScope.launch(Dispatchers.IO) {
-            _playbackHistory.value = playbackStatsRepository.loadPlaybackHistory(
-                limit = MAX_INTERNAL_PLAYBACK_HISTORY_ITEMS
-            )
+        coroutineScope.launch(Dispatchers.IO) { loadHistory() }
+    }
+
+    /** Shows the stored history, together with the plays that end or are being stored meanwhile. */
+    private suspend fun loadHistory() {
+        val shownBefore = _playbackHistory.value.toHashSet()
+        val unsaved = unsavedPlays.value
+        val stored = playbackStatsRepository.loadPlaybackHistory(limit = MAX_INTERNAL_PLAYBACK_HISTORY_ITEMS)
+        _playbackHistory.update { shown ->
+            (shown.filter { it !in shownBefore } + unsaved + stored)
+                .distinct()
+                .sortedByDescending { it.timestamp }
+                .take(MAX_INTERNAL_PLAYBACK_HISTORY_ITEMS)
         }
+        _historyLoads.update { it + 1 }
     }
 
     @Synchronized
@@ -260,6 +283,7 @@ class ListeningStatsTracker @Inject constructor(
                 songId = songId,
                 timestamp = timestamp
             )
+            unsavedPlays.update { it + historyEntry }
             _playbackHistory.update { current ->
                 (listOf(historyEntry) + current).take(MAX_INTERNAL_PLAYBACK_HISTORY_ITEMS)
             }
@@ -300,6 +324,7 @@ class ListeningStatsTracker @Inject constructor(
             }.onFailure { throwable ->
                 Timber.e(throwable, "Failed to persist listening session for song=%s", songId)
             }
+            unsavedPlays.update { it - PlaybackStatsRepository.PlaybackHistoryEntry(songId, timestamp) }
         }
     }
 

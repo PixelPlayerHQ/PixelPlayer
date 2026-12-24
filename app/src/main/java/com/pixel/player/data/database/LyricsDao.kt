@@ -23,15 +23,16 @@ interface LyricsDao {
     @Query("DELETE FROM lyrics")
     suspend fun deleteAll()
 
-    @Query("SELECT * FROM lyrics")
-    suspend fun getAll(): List<LyricsEntity>
+    /** Up to [limit] rows by song id, from after [songId]: all lyrics at once can fill the memory. */
+    @Query("SELECT * FROM lyrics WHERE songId > :songId ORDER BY songId LIMIT :limit")
+    suspend fun getPageAfter(songId: Long, limit: Int): List<LyricsEntity>
+
+    @Query("SELECT songId FROM lyrics")
+    suspend fun getAllSongIds(): List<Long>
 
     @Query("SELECT songId FROM lyrics WHERE songId IN (:songIds) AND content != ''")
     suspend fun getSongIdsWithLyrics(songIds: List<Long>): List<Long>
 
     @Transaction
-    suspend fun replaceAll(lyrics: List<LyricsEntity>) {
-        deleteAll()
-        if (lyrics.isNotEmpty()) insertAll(lyrics)
     }
 }

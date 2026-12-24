@@ -8,8 +8,8 @@ import com.google.gson.reflect.TypeToken
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.database.AudioBookmarkDao
 import com.pixel.player.data.database.AudioBookmarkEntity
-import com.pixel.player.data.database.backupSongIdOfRestoredBookmark
-import com.pixel.player.data.database.restoredBookmarkSongId
+import com.pixel.player.data.database.backupSongIdOf
+import com.pixel.player.data.database.restoredSongId
 import com.pixel.player.di.BackupGson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -28,7 +28,7 @@ import javax.inject.Singleton
  * versions ignore the extra field. A backup without it is matched on the title and artist the
  * bookmark already stores. The stored artwork uri is device-specific too, so it is refreshed
  * from the matched song. A local song that can't be matched yet, because it is missing or the
- * library hasn't been scanned, gets a [restoredBookmarkSongId] rather than an id that may name
+ * library hasn't been scanned, gets a [restoredSongId] rather than an id that may name
  * another song here.
  */
 @Singleton
@@ -71,7 +71,7 @@ class AudioBookmarksModuleHandler @Inject constructor(
             // Nothing to tell its song by, so nothing to check its id against either.
             if (meta == null) return@map bookmark
             // A backup taken before a restored bookmark was matched still has its restored id.
-            val backupSongId = backupSongIdOfRestoredBookmark(bookmark.songId) ?: bookmark.songId
+            val backupSongId = backupSongIdOf(bookmark.songId) ?: bookmark.songId
             val resolvedId = library.resolve(backupSongId, meta)
             when {
                 resolvedId != null -> bookmark.copy(songId = resolvedId)
@@ -81,7 +81,7 @@ class AudioBookmarksModuleHandler @Inject constructor(
                 // matches it later. The stored artwork uri is the old device's, so it goes too.
                 isMediaStoreSongId(backupSongId) -> {
                     unmatched++
-                    bookmark.copy(songId = restoredBookmarkSongId(backupSongId), albumArtUri = null)
+                    bookmark.copy(songId = restoredSongId(backupSongId), albumArtUri = null)
                 }
                 // A cloud song's id is derived from the server's, the same on every device.
                 else -> bookmark

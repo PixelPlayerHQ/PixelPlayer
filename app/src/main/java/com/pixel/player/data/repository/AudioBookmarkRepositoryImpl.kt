@@ -4,8 +4,9 @@ import com.pixel.player.data.backup.module.BackupSongMetadata
 import com.pixel.player.data.backup.module.BackupSongResolver
 import com.pixel.player.data.database.AudioBookmarkDao
 import com.pixel.player.data.database.AudioBookmarkEntity
-import com.pixel.player.data.database.backupSongIdOfRestoredBookmark
-import com.pixel.player.data.database.restoredBookmarkSongId
+import com.pixel.player.data.database.backupSongIdOf
+import com.pixel.player.data.database.restoredSongId
+import com.pixel.player.data.model.SongSource
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -38,22 +39,28 @@ class AudioBookmarkRepositoryImpl @Inject constructor(
     /**
      * Song ids are MediaStore ids, so a bookmark loses its song when the file is re-indexed
      * under a new id. A restored bookmark whose song wasn't found is kept under a
-     * [restoredBookmarkSongId], which names no song. Points each such bookmark at its song: the
+     * [restoredSongId], which names no song. Points each such bookmark at its song: the
      * one holding its id (a restored bookmark's backup id) if that song has the stored title and
      * artist, or else the only library song that has them. Bookmarks without a confident match
-     * are left alone.
+     * are left alone, and so are those of songs that are only hidden, for example because their SD
+     * card is out: such a song comes back under its id.
      */
     override suspend fun relinkOrphanedBookmarks() {
+        // Stations and files opened from other apps never were library songs.
         val bookmarks = audioBookmarkDao.getAllBookmarksOnce()
+            .filter { SongSource.canBeStoredInPlaylist(it.songId) }
         if (bookmarks.isEmpty()) return
         val presentIds = songResolver.songsFor(bookmarks.map { it.songId }).keys
-        val orphans = bookmarks.filter { it.songId !in presentIds && it.songTitle.isNotBlank() }
+        val missing = bookmarks.filter { it.songId !in presentIds && it.songTitle.isNotBlank() }
+        if (missing.isEmpty()) return
+        val hiddenIds = audioBookmarkDao.getHiddenSongIds().toSet()
+        val orphans = missing.filter { it.songId !in hiddenIds }
         if (orphans.isEmpty()) return
 
         val library = songResolver.library()
         val relinked = orphans.groupBy { it.songId }.flatMap { (songId, group) ->
             val sample = group.first()
-            val backupSongId = backupSongIdOfRestoredBookmark(songId) ?: songId
+            val backupSongId = backupSongIdOf(songId) ?: songId
             val newId = matchSong(library, backupSongId, sample.songTitle, sample.artistName)
                 ?: return@flatMap emptyList()
             group.map { it.copy(songId = newId) }

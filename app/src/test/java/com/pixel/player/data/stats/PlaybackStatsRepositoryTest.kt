@@ -563,6 +563,7 @@ class PlaybackStatsRepositoryTest {
                 override suspend fun deleteAll() {
                     rows.clear()
                 }
+                override suspend fun moveSong(fromId: String, toId: String) = Unit
             }
 
             val repository = PlaybackStatsRepository(

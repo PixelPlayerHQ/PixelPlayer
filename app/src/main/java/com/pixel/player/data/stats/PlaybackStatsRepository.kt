@@ -31,6 +31,8 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -86,6 +88,11 @@ class PlaybackStatsRepository private constructor(
     private val eventsType = object : TypeToken<MutableList<PlaybackEvent>>() {}.type
     private val _refreshVersion = MutableStateFlow(0L)
     val refreshFlow: StateFlow<Long> = _refreshVersion.asStateFlow()
+    private val _historyReplaced =
+        MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /** Emits after recorded plays were replaced or moved, but not for each new play as [refreshFlow] does. */
+    val historyReplaced: Flow<Unit> = _historyReplaced
 
     private val sessionGapThresholdMs = TimeUnit.MINUTES.toMillis(30)
 
@@ -753,45 +760,60 @@ class PlaybackStatsRepository private constructor(
             .toList()
     }
 
-    suspend fun importEventsFromBackup(
-        events: List<PlaybackEvent>,
-        clearExisting: Boolean = true
-    ) = withContext(Dispatchers.IO) {
+    /**
+     * Replaces the whole history with [events]. Throws when they can't be stored: a restore must be
+     * rolled back then, not reported as done.
+     */
+    suspend fun importEventsFromBackup(events: List<PlaybackEvent>) = withContext(Dispatchers.IO) {
+        val imported = mergeEvents(emptyList(), events)
         val dao = playbackEventDao
         if (dao != null) {
-            val replaced = roomHistoryMutex.withLock {
-                migrateLegacyHistoryLocked(dao)
-                val base = if (clearExisting) emptyList() else dao.getAllOrdered().map { it.toEvent() }
-                val merged = mergeEvents(base, events)
-                runCatching {
-                    dao.replaceAll(merged.map { it.toEntity() })
-                    synchronized(fileLock) { cachedEvents = merged }
-                    if (clearExisting && historyFile.exists()) {
-                        // A legacy file that could not be moved must not add the replaced history back.
-                        atomicHistoryFile.delete()
-                    }
-                    true
-                }.onFailure { throwable ->
-                    Timber.e(throwable, "Failed to import playback history into Room")
-                }.getOrDefault(false)
+            roomHistoryMutex.withLock {
+                dao.replaceAll(imported.map { it.toEntity() })
+                synchronized(fileLock) { cachedEvents = imported }
+                // A legacy file that was not moved yet must not add the replaced history back.
+                if (historyFile.exists()) atomicHistoryFile.delete()
             }
-            if (replaced) {
-                notifyStatsChanged()
-            }
-            return@withContext
+        } else {
+            check(updateEventsAtomically { imported }) { "Could not store the playback history" }
         }
+        notifyHistoryReplaced()
+    }
 
-        val writeSucceeded = updateEventsAtomically { existingEvents ->
-            val base = if (clearExisting) {
-                emptyList()
-            } else {
-                existingEvents
+    /**
+     * Moves the plays of songs that got a new id. None of the new ids may be one of the old ones:
+     * those plays would be moved twice.
+     */
+    suspend fun moveSongs(newIdsByOldId: Map<String, String>) = withContext(Dispatchers.IO) {
+        if (newIdsByOldId.isEmpty()) return@withContext
+        val dao = playbackEventDao
+        if (dao != null) {
+            roomHistoryMutex.withLock {
+                migrateLegacyHistoryLocked(dao)
+                dao.moveSongs(newIdsByOldId)
             }
-            mergeEvents(base, events)
+        } else {
+            val moved = updateEventsAtomically { events ->
+                events.mapTo(ArrayList(events.size)) { event ->
+                    newIdsByOldId[event.songId]?.let { event.copy(songId = it) } ?: event
+                }
+            }
+            check(moved) { "Could not store the playback history" }
         }
-        if (writeSucceeded) {
-            notifyStatsChanged()
+        reloadHistory()
+    }
+
+    /** For after stored plays were changed by something else. */
+    suspend fun reloadHistory() {
+        roomHistoryMutex.withLock {
+            synchronized(fileLock) { cachedEvents = null }
         }
+        notifyHistoryReplaced()
+    }
+
+    private fun notifyHistoryReplaced() {
+        _historyReplaced.tryEmit(Unit)
+        notifyStatsChanged()
     }
 
     private fun mergeEvents(base: List<PlaybackEvent>, added: List<PlaybackEvent>): MutableList<PlaybackEvent> =

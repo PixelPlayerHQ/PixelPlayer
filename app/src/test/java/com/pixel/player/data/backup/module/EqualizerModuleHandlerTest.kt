@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.google.gson.GsonBuilder
+import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.equalizer.CrossfeedLevel
 import com.pixel.player.data.equalizer.EqualizerPreset
 import com.pixel.player.data.equalizer.NightModePreset
@@ -13,6 +14,7 @@ import com.pixel.player.data.preferences.EqualizerPreferencesRepository
 import com.pixel.player.data.preferences.PreferenceBackupEntry
 import com.pixel.player.data.preferences.UserPreferencesRepository
 import io.mockk.coEvery
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.flow.Flow
@@ -23,8 +25,13 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 class EqualizerModuleHandlerTest {
+
+    @TempDir
+    lateinit var tempDir: File
 
     private class MemoryStore : DataStore<Preferences> {
         val state = MutableStateFlow(emptyPreferences())
@@ -125,10 +132,13 @@ class EqualizerModuleHandlerTest {
     fun `equalizer settings in an older global settings backup reach the equalizer store`() = runTest {
         val sharedEntries = slot<List<PreferenceBackupEntry>>()
         val shared = mockk<UserPreferencesRepository>(relaxed = true) {
-            coEvery { importPreferencesFromBackup(capture(sharedEntries), any()) } returns Unit
+            coEvery { importPreferencesFromBackup(capture(sharedEntries), any(), any()) } returns Unit
             coEvery { exportPreferencesForBackup() } returns emptyList()
         }
-        val global = GlobalSettingsModuleHandler(shared, equalizerPreferences, gson)
+        val global = GlobalSettingsModuleHandler(
+            shared, equalizerPreferences, BackupSongResolver(mockk(relaxed = true)),
+            PendingRestoreStore(mockk { every { filesDir } returns tempDir }), gson
+        )
         equalizerPreferences.setNightMode(true, NightModePreset.entries.last())
         val snapshot = global.snapshot()
 

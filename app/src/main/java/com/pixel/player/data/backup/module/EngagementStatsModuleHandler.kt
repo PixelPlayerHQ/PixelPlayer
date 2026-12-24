@@ -1,52 +1,100 @@
 package com.pixel.player.data.backup.module
 
 import com.google.gson.Gson
+import com.google.gson.JsonArray
 import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
 import com.pixel.player.data.backup.model.BackupSection
+import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.database.EngagementDao
 import com.pixel.player.data.database.SongEngagementEntity
 import com.pixel.player.di.BackupGson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.Reader
+import java.io.Writer
 import javax.inject.Inject
 import javax.inject.Singleton
 
+/**
+ * Play counts, as an array of [SongEngagementEntity]. Several old field names are still read, and
+ * unusable entries are skipped.
+ */
 @Singleton
 class EngagementStatsModuleHandler @Inject constructor(
     private val engagementDao: EngagementDao,
+    private val songResolver: BackupSongResolver,
+    pendingStore: PendingRestoreStore,
     @BackupGson private val gson: Gson
 ) : BackupModuleHandler {
 
     override val section = BackupSection.ENGAGEMENT_STATS
 
-    override suspend fun export(): String = withContext(Dispatchers.IO) {
-        gson.toJson(engagementDao.getAllEngagements())
+    private val rows = SongRowRestorer(
+        section, SongEngagementEntity::class.java, pendingStore, gson, songIdOf = { it.songId }
+    )
+
+    override suspend fun export(out: Writer) = withContext(Dispatchers.IO) {
+        gson.toJson(engagementDao.getAllEngagements(), out)
     }
 
-    override suspend fun countEntries(): Int = withContext(Dispatchers.IO) {
-        engagementDao.getAllEngagements().size
+    override suspend fun songIds(): Set<String> = withContext(Dispatchers.IO) {
+        engagementDao.getAllEngagements().mapTo(HashSet()) { it.songId }
     }
 
-    override suspend fun snapshot(): String = export()
+    override suspend fun snapshot(out: Writer) = export(out)
 
-    override suspend fun restore(payload: String) = withContext(Dispatchers.IO) {
-        val parsed = JsonParser.parseString(payload)
-        require(parsed.isJsonArray) { "Engagement stats payload must be a JSON array." }
-
-        val sourceEntries = parsed.asJsonArray.size()
-        val stats = parseEntries(parsed.asJsonArray)
-        if (sourceEntries > 0 && stats.isEmpty()) {
-            throw IllegalArgumentException("Engagement stats backup does not contain any valid entries.")
+    override suspend fun restore(payload: Reader, songMetadata: Map<String, BackupSongMetadata>) =
+        withContext(Dispatchers.IO) {
+            val stats = readStats(payload)
+            val restored = LinkedHashMap<String, SongEngagementEntity>()
+            rows.restore(stats.iterator(), songResolver.matcher(songMetadata)) { matched ->
+                restored.addPlays(matched)
+            }
+            engagementDao.replaceAll(restored.values.toList())
         }
 
-        engagementDao.replaceAll(stats)
+    override suspend fun rollback(snapshot: Reader) = withContext(Dispatchers.IO) {
+        engagementDao.replaceAll(readStats(snapshot))
     }
 
-    override suspend fun rollback(snapshot: String) = restore(snapshot)
+    override suspend fun applyPending() = withContext(Dispatchers.IO) {
+        rows.applyPending(songResolver) { matched ->
+            val restored = LinkedHashMap<String, SongEngagementEntity>().apply { addPlays(matched) }
+            engagementDao.upsertEngagements(
+                restored.values.map { stats ->
+                    // Not the sum: that would count the plays again if they are applied again.
+                    engagementDao.getEngagement(stats.songId)?.let { mergeEntries(it, stats) } ?: stats
+                }
+            )
+        }
+    }
 
-    private fun parseEntries(array: com.google.gson.JsonArray): List<SongEngagementEntity> {
+    /** Two songs of the backup can be the same one here; its plays are those of both. */
+    private fun MutableMap<String, SongEngagementEntity>.addPlays(rows: List<RestoredRow<SongEngagementEntity>>) {
+        rows.forEach { (songId, stats) ->
+            merge(songId, stats.copy(songId = songId)) { existing, added ->
+                existing.copy(
+                    playCount = existing.playCount + added.playCount,
+                    totalPlayDurationMs = existing.totalPlayDurationMs + added.totalPlayDurationMs,
+                    lastPlayedTimestamp = maxOf(existing.lastPlayedTimestamp, added.lastPlayedTimestamp)
+                )
+            }
+        }
+    }
+
+    private fun readStats(payload: Reader): List<SongEngagementEntity> {
+        val parsed = JsonParser.parseReader(payload)
+        require(parsed.isJsonArray) { "Engagement stats payload must be a JSON array." }
+        val stats = parseEntries(parsed.asJsonArray)
+        require(stats.isNotEmpty() || parsed.asJsonArray.size() == 0) {
+            "Engagement stats backup does not contain any valid entries."
+        }
+        return stats
+    }
+
+    private fun parseEntries(array: JsonArray): List<SongEngagementEntity> {
         val merged = linkedMapOf<String, SongEngagementEntity>()
         array.forEach { element ->
             val entry = parseEntry(element) ?: return@forEach

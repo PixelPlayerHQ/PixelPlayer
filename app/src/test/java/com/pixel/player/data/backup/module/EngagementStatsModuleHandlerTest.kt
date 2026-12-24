@@ -1,10 +1,14 @@
 package com.pixel.player.data.backup.module
 
 import com.google.gson.GsonBuilder
+import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.database.EngagementDao
+import com.pixel.player.data.database.MusicDao
 import com.pixel.player.data.database.SongEngagementEntity
+import com.pixel.player.data.database.SongSummary
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -13,15 +17,25 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class EngagementStatsModuleHandlerTest {
 
+    @TempDir
+    lateinit var tempDir: File
+
     private val engagementDao: EngagementDao = mockk(relaxed = true)
-    private val handler = EngagementStatsModuleHandler(
-        engagementDao = engagementDao,
-        gson = GsonBuilder().serializeNulls().create()
-    )
+    private val musicDao: MusicDao = mockk(relaxed = true)
+    private val handler by lazy {
+        EngagementStatsModuleHandler(
+            engagementDao = engagementDao,
+            songResolver = BackupSongResolver(musicDao),
+            pendingStore = PendingRestoreStore(mockk { every { filesDir } returns tempDir }),
+            gson = GsonBuilder().serializeNulls().create()
+        )
+    }
 
     @Test
     fun `export uses stable canonical field names`() = runTest {
@@ -95,5 +109,26 @@ class EngagementStatsModuleHandlerTest {
             error.message
         )
         coVerify(exactly = 0) { engagementDao.replaceAll(any()) }
+    }
+
+    @Test
+    fun `two backup songs that are one here add up their plays`() = runTest {
+        coEvery { musicDao.getAllLocalSongSummaries() } returns
+            listOf(SongSummary(41, "One", "Artist", "Album", 200_000))
+        val song = BackupSongMetadata("One", "Artist", "Album", 200_000)
+
+        handler.restore(
+            """
+            [
+              {"songId":"1","playCount":3,"totalPlayDurationMs":300,"lastPlayedTimestamp":100},
+              {"songId":"2","playCount":2,"totalPlayDurationMs":200,"lastPlayedTimestamp":400}
+            ]
+            """.trimIndent(),
+            songMetadata = mapOf("1" to song, "2" to song)
+        )
+
+        coVerify(exactly = 1) {
+            engagementDao.replaceAll(listOf(SongEngagementEntity("41", 5, 500, 400)))
+        }
     }
 }

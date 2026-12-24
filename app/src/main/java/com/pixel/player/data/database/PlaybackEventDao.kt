@@ -38,6 +38,15 @@ interface PlaybackEventDao {
     @Query("DELETE FROM playback_events")
     suspend fun deleteAll()
 
+    @Query("UPDATE playback_events SET song_id = :toId WHERE song_id = :fromId")
+    suspend fun moveSong(fromId: String, toId: String)
+
+    /** One song after the other, so no new id may be one of the old ones. */
+    @Transaction
+    suspend fun moveSongs(newIdsByOldId: Map<String, String>) {
+        newIdsByOldId.forEach { (fromId, toId) -> moveSong(fromId, toId) }
+    }
+
     @Transaction
     suspend fun replaceAll(events: List<PlaybackEventEntity>) {
         deleteAll()

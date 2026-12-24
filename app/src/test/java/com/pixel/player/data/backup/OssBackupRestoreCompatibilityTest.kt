@@ -5,12 +5,12 @@ import com.google.gson.GsonBuilder
 import com.pixel.player.data.backup.format.LegacyPayloadAdapter
 import com.pixel.player.data.backup.module.BackupSongResolver
 import com.pixel.player.data.backup.module.FavoritesModuleHandler
+import com.pixel.player.data.backup.module.restore
+import com.pixel.player.data.backup.restore.PendingRestoreStore
 import com.pixel.player.data.database.FavoritesDao
 import com.pixel.player.data.database.FavoritesEntity
 import com.pixel.player.data.database.MusicDao
-import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.database.SongSummary
-import com.pixel.player.data.database.SourceType
 import com.pixel.player.data.favorites.mapBackedPrefs
 import com.pixel.player.data.image.RemoteArtworkCache
 import com.pixel.player.data.navidrome.NavidromeAccountRecord
@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.io.File
 
 /**
  * Verifies that backups exported from PixelPlayerOSS — including v1/v2 legacy JSON payloads and
@@ -39,6 +41,9 @@ import org.junit.jupiter.api.Test
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OssBackupRestoreCompatibilityTest {
+
+    @TempDir
+    lateinit var tempDir: File
 
     private val gson = GsonBuilder().serializeNulls().create()
     private val adapter = LegacyPayloadAdapter()
@@ -71,26 +76,11 @@ class OssBackupRestoreCompatibilityTest {
         coEvery { musicDao.getAllLocalSongSummaries() } returns listOf(
             SongSummary(id = 101L, title = "Local Track", artistName = "Local Artist", albumName = "Album", duration = 180_000L)
         )
-        val legacyNavidromeSong = SongEntity(
-            id = -9_000_000_000_042L,
-            title = "Cloud Track",
-            artistName = "Cloud Artist",
-            artistId = -1L,
-            albumName = "Cloud Album",
-            albumId = -2L,
-            contentUriString = "navidrome://song-legacy-42",
-            albumArtUriString = "navidrome_cover://al-42",
-            duration = 210_000L,
-            genre = "Electronic",
-            filePath = "/Cloud/Navidrome/track.flac",
-            parentDirectoryPath = "/Cloud/Navidrome",
-            sourceType = SourceType.NAVIDROME
-        )
-        coEvery { musicDao.getSongsByIdsListSimple(listOf(-9_000_000_000_042L)) } returns listOf(legacyNavidromeSong)
 
         val handler = FavoritesModuleHandler(
             favoritesDao = favoritesDao,
             songResolver = BackupSongResolver(musicDao),
+            pendingStore = PendingRestoreStore(mockk { every { filesDir } returns tempDir }),
             gson = gson
         )
         handler.restore(modules.getValue("favorites"))

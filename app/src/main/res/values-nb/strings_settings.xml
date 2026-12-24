@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Regenerer</string>
     <string name="dialog_regenerate_daily_mix_body">Dette vil forkaste gjeldende miks og generere en ny basert på nylige lyttevaner.</string>
     <string name="dialog_regenerate_daily_mix_title">Regenerer Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Dette vil tømme cachede temadata og gjenoppbygge alle palettstiler for %1$d unike albumkunst-bilder.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Gjenoppbygger cachede palettvarianter for %1$d unike albumkunst-bilder. Dette kan ta tid for store biblioteker.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Dette vil tømme cachede temadata og gjenoppbygge palettene for %1$d unike albumkunst-bilder.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Gjenoppbygger cachede paletter for %1$d unike albumkunst-bilder. Dette kan ta tid for store biblioteker.</string>
     <string name="dialog_regenerate_palettes_title">Regenerer alle album-paletter?</string>
     <string name="dialog_regenerate_stats_body">Dette vil tømme statistikk-cachen og tvinge frem en ny beregning fra databasehistorikken.</string>
     <string name="dialog_regenerate_stats_title">Regenerer statistikk?</string>
@@ -61,7 +61,7 @@
     <string name="label_enabled">Aktivert</string>
     <string name="label_off">Av</string>
     <string name="label_on">På</string>
-    <string name="palette_force_regenerate_subtitle">Velg en sang for å tømme cachede temadata og regenerere alle palettstiler fra albumkunsten.</string>
+    <string name="palette_force_regenerate_subtitle">Velg en sang for å tømme cachede temadata og regenerere paletten fra albumkunsten.</string>
     <string name="palette_force_regenerate_title">Tving regenerering av album-palett</string>
     <string name="palette_regenerating_progress">Regenererer palett…</string>
     <string name="rebuild">Gjenoppbygg</string>
@@ -134,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Gjenskaper Daily Mix-spillelisten umiddelbart.</string>
     <string name="setcat_force_daily_mix_title">Tving regenerering av Daily Mix</string>
     <string name="setcat_force_palette_empty">Ingen sanger med albumkunst ble funnet.</string>
-    <string name="setcat_force_palette_subtitle">Gjenoppbygg alle cachede palettvarianter for hver albumkunst, eller velg én enkelt for å oppdatere.</string>
+    <string name="setcat_force_palette_subtitle">Gjenoppbygg den cachede paletten for hver albumkunst, eller velg én enkelt for å oppdatere.</string>
     <string name="setcat_force_palette_title">Tving regenerering av albumpalett</string>
     <string name="setcat_force_stats_subtitle">Tømmer cache og beregner statistikk på nytt.</string>
     <string name="setcat_force_stats_title">Tving regenerering av statistikk</string>

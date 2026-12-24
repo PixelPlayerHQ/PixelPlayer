@@ -184,6 +184,39 @@ class SharedArtworkContentProviderTest {
     }
 
     @Test
+    fun toInternalArtworkUri_undoesTheSharedForms() {
+        val internalUris = listOf(
+            "pixelplayer_local_art://song/42",
+            "pixelplayer_local_art://song/42?t=1234",
+            "navidrome_cover://album-42",
+            "jellyfin_cover://item-84",
+        )
+        val sharedUris = listOf(
+            SharedArtworkContentProvider.buildSongUriString(PACKAGE, 42L),
+            SharedArtworkContentProvider.buildSongUriString(PACKAGE, 42L, cacheBustToken = "1234"),
+            SharedArtworkContentProvider.buildCloudUriString(PACKAGE, "navidrome_cover://album-42")!!,
+            SharedArtworkContentProvider.buildCloudUriString(PACKAGE, "jellyfin_cover://item-84")!!,
+        )
+
+        assertThat(sharedUris.map { SharedArtworkContentProvider.toInternalArtworkUri(it, PACKAGE) })
+            .isEqualTo(internalUris)
+        assertThat(internalUris.map { SharedArtworkContentProvider.toInternalArtworkUri(it, PACKAGE) })
+            .isEqualTo(internalUris)
+    }
+
+    @Test
+    fun toInternalArtworkUri_leavesForeignArtworkAlone() {
+        val foreignUris = listOf(
+            "https://example.com/cover.jpg",
+            "content://example.com.artwork/song/42",
+            "content://com.pixel.player.provider/cache/song_art_42.jpg",
+        )
+
+        assertThat(foreignUris.map { SharedArtworkContentProvider.toInternalArtworkUri(it, PACKAGE) })
+            .isEqualTo(foreignUris)
+    }
+
+    @Test
     fun cloudArtworkUri_rejectsUnsupportedRemoteArtwork() {
         val sharedUri = SharedArtworkContentProvider.buildCloudUriString(
             packageName = "com.pixel.player",

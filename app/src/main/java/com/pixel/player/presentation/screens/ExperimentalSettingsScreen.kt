@@ -596,14 +596,14 @@ fun ExperimentalSettingsScreen(
                                            Text(
                                                text = qualityLine.substringBefore(" - "),
                                                style = MaterialTheme.typography.bodyLarge,
-                                               color = MaterialTheme.colorScheme.onSurface,
+                                               color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                                fontWeight = if (isSelected) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal
                                            )
                                            qualityLine.substringAfter(" - ", "").takeIf { it.isNotEmpty() }?.let { desc ->
                                                 Text(
                                                    text = desc,
                                                    style = MaterialTheme.typography.bodySmall,
-                                                   color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                   color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
                                                )
                                            }
                                        }
@@ -612,7 +612,7 @@ fun ExperimentalSettingsScreen(
                                             Icon(
                                                 imageVector = Icons.Rounded.LinearScale,
                                                 contentDescription = stringResource(R.string.presentation_batch_f_cd_selected),
-                                                tint = MaterialTheme.colorScheme.primary
+                                                tint = MaterialTheme.colorScheme.onPrimaryContainer
                                             )
                                        }
                                    }

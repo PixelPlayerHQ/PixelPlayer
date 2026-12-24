@@ -59,9 +59,13 @@ import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaylistContainer
 import com.pixel.player.presentation.components.albumFastScrollLabel
 import com.pixel.player.presentation.components.artistFastScrollLabel
+import com.pixel.player.presentation.components.withLocalArtworkCacheVersion
 import com.pixel.player.presentation.viewmodel.ColorSchemePair
 import com.pixel.player.presentation.viewmodel.PlayerViewModel
 import com.pixel.player.presentation.viewmodel.PlaylistUiState
+import com.pixel.player.presentation.viewmodel.ThemeStateHolder
+import com.pixel.player.utils.AlbumArtUtils
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.debounce
@@ -77,6 +81,29 @@ private val EmptyColorSchemePairFlow: StateFlow<ColorSchemePair?> = MutableState
 
 private const val AlbumGridColumns = 2
 private val AlbumGridSpacing = 6.dp
+
+/** How long an album card has to stay on screen before its colors are made. */
+private const val AlbumCardColorDelayMillis = 100L
+
+/**
+ * The colors of an album card. They are made only for cards that stay on screen for a moment, and
+ * making them stops when the card leaves, so a fling does not queue up work for every album.
+ */
+@Composable
+private fun rememberAlbumCardColorScheme(
+    albumArtUri: String?,
+    themeStateHolder: ThemeStateHolder
+): StateFlow<ColorSchemePair?> {
+    val colorScheme = remember(albumArtUri, themeStateHolder) {
+        themeStateHolder.getAlbumColorSchemeFlow(albumArtUri.orEmpty(), eager = false)
+    }
+    LaunchedEffect(colorScheme) {
+        if (albumArtUri.isNullOrBlank() || colorScheme.value != null) return@LaunchedEffect
+        delay(AlbumCardColorDelayMillis)
+        themeStateHolder.loadAlbumColorScheme(albumArtUri)
+    }
+    return colorScheme
+}
 
 /** Radius of the album grid's four outer corners; every inner corner is 8dp. */
 private val AlbumGridOuterCornerRadius = SegmentedItemShapeDefaults.LibraryOuterCornerRadius
@@ -158,7 +185,7 @@ fun LibraryAlbumsTab(
                                 val album = albums.peek(indexToPrefetch)
                                 album?.albumArtUriString?.let { uri ->
                                     val request = ImageRequest.Builder(context)
-                                        .data(uri)
+                                        .data(withLocalArtworkCacheVersion(uri, AlbumArtUtils.artworkCacheVersion.value))
                                         .size(Size(256, 256))
                                         .build()
                                     imageLoader.enqueue(request)
@@ -187,7 +214,7 @@ fun LibraryAlbumsTab(
                                 val album = albums.peek(indexToPrefetch)
                                 album?.albumArtUriString?.let { uri ->
                                     val request = ImageRequest.Builder(context)
-                                        .data(uri)
+                                        .data(withLocalArtworkCacheVersion(uri, AlbumArtUtils.artworkCacheVersion.value))
                                         .size(Size(384, 384))
                                         .build()
                                     imageLoader.enqueue(request)
@@ -328,9 +355,10 @@ fun LibraryAlbumsTab(
                                     val album = albums[index]
                                     val itemShape = getSegmentedItemShape(index, albums.itemCount)
                                     if (album != null) {
-                                        val albumSpecificColorSchemeFlow = remember(album.albumArtUriString, playerViewModel) {
-                                            playerViewModel.themeStateHolder.getAlbumColorSchemeFlow(album.albumArtUriString ?: "")
-                                        }
+                                        val albumSpecificColorSchemeFlow = rememberAlbumCardColorScheme(
+                                            albumArtUri = album.albumArtUriString,
+                                            themeStateHolder = playerViewModel.themeStateHolder
+                                        )
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }
@@ -410,9 +438,10 @@ fun LibraryAlbumsTab(
                                         )
                                     }
                                     if (album != null) {
-                                        val albumSpecificColorSchemeFlow = remember(album.albumArtUriString, playerViewModel) {
-                                            playerViewModel.themeStateHolder.getAlbumColorSchemeFlow(album.albumArtUriString ?: "")
-                                        }
+                                        val albumSpecificColorSchemeFlow = rememberAlbumCardColorScheme(
+                                            albumArtUri = album.albumArtUriString,
+                                            themeStateHolder = playerViewModel.themeStateHolder
+                                        )
                                         val rememberedOnClick = remember(album.id, onAlbumClick) {
                                             { onAlbumClick(album.id) }
                                         }

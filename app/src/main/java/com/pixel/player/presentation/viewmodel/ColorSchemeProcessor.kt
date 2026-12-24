@@ -2,13 +2,11 @@ package com.pixel.player.presentation.viewmodel
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.createBitmap
+import androidx.core.graphics.drawable.toBitmap
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
@@ -19,61 +17,54 @@ import com.pixel.player.data.database.AlbumArtThemeDao
 import com.pixel.player.data.database.AlbumArtThemeEntity
 import com.pixel.player.data.database.StoredColorSchemeValues
 import com.pixel.player.data.database.toComposeColor
+import com.pixel.player.data.provider.SharedArtworkContentProvider
 import com.pixel.player.utils.LocalArtworkUri
+import com.pixel.player.utils.SharedWork
 import com.pixel.player.utils.traceAsyncSection
-import com.pixel.player.ui.theme.clearExtractedColorCache
+import com.pixel.player.ui.theme.ColorExtractionConfig
 import com.pixel.player.ui.theme.extractSeedColor
 import com.pixel.player.ui.theme.generateColorSchemeFromSeed
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.coroutines.withContext
+import timber.log.Timber
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Efficient color scheme processor for album art.
- * 
- * Optimizations:
- * - In-memory LRU cache to avoid disk reads for recently accessed schemes
- * - Mutex-protected processing to avoid duplicate work
- * - Batched bitmap operations on IO dispatcher
- * - Reduced bitmap size (128x128) for faster processing
- * 
- * Extracted from PlayerViewModel to improve modularity.
+ * Makes the color schemes of covers and keeps them in memory and in the database.
+ *
+ * A scheme belongs to the cover's in-app URI, whichever form of it the caller has. Requests for
+ * the same scheme share one computation.
  */
 @Singleton
 class ColorSchemeProcessor @Inject constructor(
     @ApplicationContext private val context: Context,
     private val albumArtThemeDao: AlbumArtThemeDao
 ) {
-    private val memoryCache = LruCache<String, ColorSchemePair>(20)
-    private val processingMutex = Mutex()
-    private val inProgressUris = mutableSetOf<String>()
-    private val localArtworkCacheMutex = Mutex()
-    @Volatile
-    private var localArtworkGeneration = 0L
+    private data class SchemeKey(val artworkUri: String, val style: String)
+
+    private data class SchemeRequest(
+        val key: SchemeKey,
+        val persist: Boolean,
+        val forceRefresh: Boolean
+    )
+
+    private val memoryCache = LruCache<SchemeKey, ColorSchemePair>(20)
+    private val sharedWork = SharedWork<SchemeRequest, ColorSchemePair?>(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    )
+
+    /** Keeps a scheme made from a cover that was replaced meanwhile out of the caches. */
+    private val cacheMutex = Mutex()
 
     /**
-     * Channel for queuing color scheme requests.
-     * Used by PlayerViewModel for background processing.
-     * Capacity is bounded with DROP_OLDEST to prevent unbounded growth during rapid
-     * track changes (e.g. fast seek through a large playlist).
-     */
-    val requestChannel = Channel<String>(capacity = 32, onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST)
-
-    /**
-     * Gets or generates a color scheme for the given album art URI.
-     * Checks memory cache first, then database, then generates new.
-     * All heavy operations are performed on appropriate dispatchers.
-     */
-    /**
-     * Gets or generates a color scheme for the given album art URI.
-     * Checks memory cache first, then database, then generates new.
-     * @param forceRefresh If true, bypasses caches and forces regeneration from source image.
+     * Returns the color scheme of a cover, or null when the cover cannot be loaded.
+     * @param forceRefresh Reads the cover again instead of using a cached scheme or image.
      */
     suspend fun getOrGenerateColorScheme(
         albumArtUri: String,
@@ -81,238 +72,150 @@ class ColorSchemeProcessor @Inject constructor(
         colorAccuracyLevel: Int = AlbumArtColorAccuracy.DEFAULT,
         forceRefresh: Boolean = false
     ): ColorSchemePair? = traceAsyncSection("ColorSchemeProcessor.getOrGenerate") {
-        val resolvedAccuracyLevel = AlbumArtColorAccuracy.clamp(colorAccuracyLevel)
-        val generation = localArtworkGeneration
-        if (!forceRefresh) {
-            loadCachedColorScheme(
-                albumArtUri = albumArtUri,
-                paletteStyle = paletteStyle,
-                colorAccuracyLevel = resolvedAccuracyLevel,
-                expectedLocalGeneration = generation
-            )?.let { schemePair ->
-                return@traceAsyncSection schemePair
-            }
-        }
-
-        generateAndCacheColorScheme(
-            albumArtUri = albumArtUri,
-            paletteStyle = paletteStyle,
-            colorAccuracyLevel = resolvedAccuracyLevel,
-            forceRefresh = forceRefresh,
-            expectedLocalGeneration = generation
-        )
+        schemeFor(albumArtUri, paletteStyle, colorAccuracyLevel, persist = true, forceRefresh = forceRefresh)
     }
 
-    suspend fun getPreviewColorScheme(
+    /** The color scheme of a cover if it was made before, or null. Never loads the cover. */
+    suspend fun getCachedColorScheme(
         albumArtUri: String,
         paletteStyle: AlbumArtPaletteStyle,
         colorAccuracyLevel: Int = AlbumArtColorAccuracy.DEFAULT
     ): ColorSchemePair? {
-        val resolvedAccuracyLevel = AlbumArtColorAccuracy.clamp(colorAccuracyLevel)
-        val generation = localArtworkGeneration
-        return loadCachedColorScheme(
-            albumArtUri = albumArtUri,
-            paletteStyle = paletteStyle,
-            colorAccuracyLevel = resolvedAccuracyLevel,
-            expectedLocalGeneration = generation
-        ) ?: generateAndCacheColorScheme(
-            albumArtUri = albumArtUri,
-            paletteStyle = paletteStyle,
-            colorAccuracyLevel = resolvedAccuracyLevel,
-            persistToDatabase = false,
-            expectedLocalGeneration = generation
-        )
+        val key = schemeKey(albumArtUri, paletteStyle, AlbumArtColorAccuracy.clamp(colorAccuracyLevel))
+        return memoryCache.get(key)
+            ?: albumArtThemeDao.getThemeByUriAndStyle(key.artworkUri, key.style)?.let(::mapEntityToColorSchemePair)
     }
 
-    /**
-     * Generates a color scheme from the album art bitmap.
-     * All processing done on Default dispatcher for CPU-bound work.
-     */
-    private suspend fun generateAndCacheColorScheme(
+    /** Like [getOrGenerateColorScheme], but leaves the stored scheme of the cover alone. */
+    suspend fun getPreviewColorScheme(
+        albumArtUri: String,
+        paletteStyle: AlbumArtPaletteStyle,
+        colorAccuracyLevel: Int = AlbumArtColorAccuracy.DEFAULT
+    ): ColorSchemePair? =
+        schemeFor(albumArtUri, paletteStyle, colorAccuracyLevel, persist = false, forceRefresh = false)
+
+    private suspend fun schemeFor(
         albumArtUri: String,
         paletteStyle: AlbumArtPaletteStyle,
         colorAccuracyLevel: Int,
-        persistToDatabase: Boolean = true,
-        forceRefresh: Boolean = false,
-        expectedLocalGeneration: Long
-    ): ColorSchemePair? = traceAsyncSection("ColorSchemeProcessor.generate") {
-        try {
-            val cacheKey = buildCacheKey(albumArtUri, paletteStyle, colorAccuracyLevel)
-            val loaded = withContext(Dispatchers.IO) {
-                loadBitmapForColorExtraction(albumArtUri, forceRefresh)
-            } ?: return@traceAsyncSection null
+        persist: Boolean,
+        forceRefresh: Boolean
+    ): ColorSchemePair? {
+        val accuracy = AlbumArtColorAccuracy.clamp(colorAccuracyLevel)
+        val key = schemeKey(albumArtUri, paletteStyle, accuracy)
+        if (!forceRefresh) memoryCache.get(key)?.let { return it }
 
-            val schemePair = try {
-                withContext(Dispatchers.Default) {
-                    val seed = extractSeedColor(
-                        bitmap = loaded.bitmap,
-                        config = com.pixel.player.ui.theme.ColorExtractionConfig(
-                            accuracyLevel = colorAccuracyLevel
-                        )
-                    )
-                    generateColorSchemeFromSeed(seedColor = seed, paletteStyle = paletteStyle)
+        return sharedWork.await(SchemeRequest(key, persist, forceRefresh)) { isRetired ->
+            try {
+                val stored = if (forceRefresh) {
+                    null
+                } else {
+                    albumArtThemeDao.getThemeByUriAndStyle(key.artworkUri, key.style)
                 }
-            } finally {
-                if (loaded.ownsBitmap) {
-                    loaded.bitmap.recycle()
-                }
-            }
-
-            suspend fun cacheScheme(): ColorSchemePair {
-                if (persistToDatabase) {
-                    withContext(Dispatchers.IO) {
-                        albumArtThemeDao.insertTheme(
-                            mapColorSchemePairToEntity(
-                                uri = albumArtUri,
-                                paletteStyle = paletteStyle,
-                                colorAccuracyLevel = colorAccuracyLevel,
-                                pair = schemePair
-                            )
-                        )
+                if (stored != null) {
+                    mapEntityToColorSchemePair(stored)
+                        .also { cacheScheme(key, it, persist = false, isRetired = isRetired) }
+                } else {
+                    generateScheme(key.artworkUri, paletteStyle, accuracy, forceRefresh)?.also {
+                        cacheScheme(key, it, persist = persist, isRetired = isRetired, replaceOtherStyles = forceRefresh)
                     }
                 }
-                memoryCache.put(cacheKey, schemePair)
-                return schemePair
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Timber.w(e, "No color scheme for %s", key.artworkUri)
+                null
             }
-
-            if (LocalArtworkUri.isLocalArtworkUri(albumArtUri)) {
-                localArtworkCacheMutex.withLock {
-                    if (expectedLocalGeneration != localArtworkGeneration) null else cacheScheme()
-                }
-            } else {
-                cacheScheme()
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
         }
     }
 
-    private data class LoadedExtractionBitmap(
-        val bitmap: Bitmap,
-        val ownsBitmap: Boolean
+    private fun schemeKey(albumArtUri: String, paletteStyle: AlbumArtPaletteStyle, accuracy: Int) = SchemeKey(
+        artworkUri = SharedArtworkContentProvider.toInternalArtworkUri(albumArtUri, context.packageName),
+        style = storedStyle(paletteStyle, accuracy)
     )
 
-    /**
-     * Loads a small bitmap optimized for color extraction.
-     */
-    private suspend fun loadBitmapForColorExtraction(uri: String, skipCache: Boolean): LoadedExtractionBitmap? {
-        return try {
-            val memoryCachePolicy = if (skipCache) CachePolicy.DISABLED else CachePolicy.READ_ONLY
-            val diskCachePolicy = if (skipCache || LocalArtworkUri.isLocalArtworkUri(uri)) {
-                CachePolicy.DISABLED
-            } else {
-                CachePolicy.ENABLED
-            }
-
-            val request = ImageRequest.Builder(context)
-                .data(uri)
-                .allowHardware(false)
-                .size(Size(128, 128))
-                .bitmapConfig(Bitmap.Config.ARGB_8888)
-                .memoryCachePolicy(memoryCachePolicy)
-                .diskCachePolicy(diskCachePolicy)
-                .build()
-
-            val drawable = context.imageLoader.execute(request).drawable ?: return null
-            val existingBitmap = (drawable as? BitmapDrawable)?.bitmap
-            if (existingBitmap != null && !existingBitmap.isRecycled && existingBitmap.config == Bitmap.Config.ARGB_8888) {
-                return LoadedExtractionBitmap(bitmap = existingBitmap, ownsBitmap = false)
-            }
-
-            val rendered = createBitmap(
-                drawable.intrinsicWidth.coerceAtLeast(1),
-                drawable.intrinsicHeight.coerceAtLeast(1)
-            ).also { bmp ->
-                Canvas(bmp).let { canvas ->
-                    drawable.setBounds(0, 0, canvas.width, canvas.height)
-                    drawable.draw(canvas)
-                }
-            }
-            LoadedExtractionBitmap(bitmap = rendered, ownsBitmap = true)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            null
+    private suspend fun generateScheme(
+        artworkUri: String,
+        paletteStyle: AlbumArtPaletteStyle,
+        accuracy: Int,
+        forceRefresh: Boolean
+    ): ColorSchemePair? = traceAsyncSection("ColorSchemeProcessor.generate") {
+        loadBitmapForColorExtraction(artworkUri, skipDiskCache = forceRefresh)?.let { bitmap ->
+            val seed = extractSeedColor(bitmap, ColorExtractionConfig(accuracyLevel = accuracy))
+            generateColorSchemeFromSeed(seedColor = seed, paletteStyle = paletteStyle)
         }
     }
 
-    /**
-     * Checks if a URI is currently being processed.
-     * Used to avoid duplicate work.
-     */
-    suspend fun markProcessing(uri: String): Boolean {
-        return processingMutex.withLock {
-            if (inProgressUris.contains(uri)) {
-                false
-            } else {
-                inProgressUris.add(uri)
-                true
-            }
+    private suspend fun cacheScheme(
+        key: SchemeKey,
+        scheme: ColorSchemePair,
+        persist: Boolean,
+        isRetired: () -> Boolean,
+        replaceOtherStyles: Boolean = false
+    ) = cacheMutex.withLock {
+        if (isRetired()) return@withLock
+        if (replaceOtherStyles) {
+            // The cover was read again; schemes of other styles were made from what it was before.
+            albumArtThemeDao.deleteThemesByUris(listOf(key.artworkUri))
+            memoryCache.snapshot().keys
+                .filter { it.artworkUri == key.artworkUri }
+                .forEach { memoryCache.remove(it) }
         }
+        memoryCache.put(key, scheme)
+        if (persist) albumArtThemeDao.insertTheme(mapColorSchemePairToEntity(key, scheme))
     }
 
-    /**
-     * Marks a URI as finished processing.
-     */
-    suspend fun markComplete(uri: String) {
-        processingMutex.withLock {
-            inProgressUris.remove(uri)
-        }
+    private suspend fun loadBitmapForColorExtraction(uri: String, skipDiskCache: Boolean): Bitmap? {
+        val useDiskCache = !skipDiskCache && !LocalArtworkUri.isLocalArtworkUri(uri)
+        val request = ImageRequest.Builder(context)
+            .data(uri)
+            .allowHardware(false)
+            .size(Size(128, 128))
+            .bitmapConfig(Bitmap.Config.ARGB_8888)
+            // RGB_565 turns near-black covers green. Covers in the memory cache may use it.
+            .allowRgb565(false)
+            .memoryCachePolicy(CachePolicy.DISABLED)
+            .diskCachePolicy(if (useDiskCache) CachePolicy.ENABLED else CachePolicy.DISABLED)
+            .build()
+        return context.imageLoader.execute(request).drawable?.toBitmap(config = Bitmap.Config.ARGB_8888)
     }
 
-    /**
-     * Clears the in-memory cache.
-     * Call when memory is low or on configuration changes.
-     */
     fun clearMemoryCache() {
         memoryCache.evictAll()
     }
 
-    /**
-     * Removes a specific URI from the cache.
-     */
-    fun evictFromCache(uri: String) {
-        removeUriFromMemoryCache(uri)
-    }
-
-    /**
-     * Invalidates the color scheme for a URI in both memory and database.
-     */
+    /** Forgets the schemes of a cover whose image changed. */
     suspend fun invalidateScheme(uri: String) {
-        clearExtractedColorCache()
-        removeUriFromMemoryCache(uri)
-        withContext(Dispatchers.IO) {
-            albumArtThemeDao.deleteThemesByUris(listOf(uri))
+        val artworkUri = SharedArtworkContentProvider.toInternalArtworkUri(uri, context.packageName)
+        cacheMutex.withLock {
+            albumArtThemeDao.deleteThemesByUris(listOf(artworkUri))
+            forgetSchemes { it == artworkUri }
         }
     }
 
     /** Retire only local palettes; extraction resumes lazily for visible/current artwork. */
     suspend fun invalidateLocalArtworkSchemes() {
-        localArtworkCacheMutex.withLock {
-            localArtworkGeneration += 1
-            memoryCache.snapshot().keys
-                .filter(LocalArtworkUri::isLocalArtworkUri)
-                .forEach { memoryCache.remove(it) }
-            clearExtractedColorCache()
-            withContext(Dispatchers.IO) {
-                albumArtThemeDao.deleteLocalArtworkThemes()
-            }
+        cacheMutex.withLock {
+            albumArtThemeDao.deleteLocalArtworkThemes()
+            forgetSchemes(LocalArtworkUri::isLocalArtworkUri)
         }
     }
 
-    private fun removeUriFromMemoryCache(uri: String) {
-        val prefix = "$uri$CACHE_KEY_SEPARATOR"
+    /** Deletes the stored schemes of covers that left the library and of older algorithm versions. */
+    suspend fun deleteUnusedSchemes() {
+        albumArtThemeDao.deleteUnusedThemes(CACHE_ALGORITHM_VERSION)
+    }
+
+    /** Call it after deleting the stored schemes: a run that read one of them has to be retired too. */
+    private fun forgetSchemes(matchesUri: (String) -> Boolean) {
+        sharedWork.retire { matchesUri(it.key.artworkUri) }
         memoryCache.snapshot().keys
-            .filter { key -> key == uri || key.startsWith(prefix) }
-            .forEach { key -> memoryCache.remove(key) }
+            .filter { matchesUri(it.artworkUri) }
+            .forEach { memoryCache.remove(it) }
     }
 
     private fun mapColorSchemePairToEntity(
-        uri: String,
-        paletteStyle: AlbumArtPaletteStyle,
-        colorAccuracyLevel: Int,
+        key: SchemeKey,
         pair: ColorSchemePair
     ): AlbumArtThemeEntity {
         fun mapScheme(cs: ColorScheme) = StoredColorSchemeValues(
@@ -366,8 +269,8 @@ class ColorSchemeProcessor @Inject constructor(
             onTertiaryFixedVariant = cs.onTertiaryFixedVariant.toHexString()
         )
         return AlbumArtThemeEntity(
-            albumArtUriString = uri,
-            paletteStyle = paletteStyleCacheKey(paletteStyle, colorAccuracyLevel),
+            albumArtUriString = key.artworkUri,
+            paletteStyle = key.style,
             lightThemeValues = mapScheme(pair.light),
             darkThemeValues = mapScheme(pair.dark)
         )
@@ -434,63 +337,11 @@ class ColorSchemeProcessor @Inject constructor(
         return String.format("#%08X", toArgb())
     }
 
-    private fun buildCacheKey(
-        uri: String,
-        paletteStyle: AlbumArtPaletteStyle,
-        colorAccuracyLevel: Int
-    ): String {
-        return "$uri$CACHE_KEY_SEPARATOR${paletteStyleCacheKey(paletteStyle, colorAccuracyLevel)}"
-    }
+    private fun storedStyle(paletteStyle: AlbumArtPaletteStyle, accuracy: Int): String =
+        "${paletteStyle.storageKey}|accuracy_$accuracy|$CACHE_ALGORITHM_VERSION"
 
-    private fun paletteStyleCacheKey(
-        paletteStyle: AlbumArtPaletteStyle,
-        colorAccuracyLevel: Int
-    ): String {
-        return buildString {
-            append(paletteStyle.storageKey)
-            append(CACHE_KEY_SEPARATOR)
-            append("accuracy_")
-            append(AlbumArtColorAccuracy.clamp(colorAccuracyLevel))
-            append(CACHE_KEY_SEPARATOR)
-            append(CACHE_ALGORITHM_VERSION)
-        }
-    }
-
-    private suspend fun loadCachedColorScheme(
-        albumArtUri: String,
-        paletteStyle: AlbumArtPaletteStyle,
-        colorAccuracyLevel: Int,
-        expectedLocalGeneration: Long
-    ): ColorSchemePair? {
-        val cacheKey = buildCacheKey(albumArtUri, paletteStyle, colorAccuracyLevel)
-
-        suspend fun loadScheme(): ColorSchemePair? {
-            memoryCache.get(cacheKey)?.let { return it }
-
-            val cachedEntity = withContext(Dispatchers.IO) {
-                albumArtThemeDao.getThemeByUriAndStyle(
-                    albumArtUri,
-                    paletteStyleCacheKey(paletteStyle, colorAccuracyLevel)
-                )
-            } ?: return null
-
-            return mapEntityToColorSchemePair(cachedEntity).also { schemePair ->
-                memoryCache.put(cacheKey, schemePair)
-            }
-        }
-
-        return if (LocalArtworkUri.isLocalArtworkUri(albumArtUri)) {
-            localArtworkCacheMutex.withLock {
-                if (expectedLocalGeneration != localArtworkGeneration) null else loadScheme()
-            }
-        } else {
-            loadScheme()
-        }
-    }
-
-    companion object {
-        private const val TAG = "ColorSchemeProcessor"
-        private const val CACHE_KEY_SEPARATOR = "|"
-        private const val CACHE_ALGORITHM_VERSION = "algo_v7"
+    private companion object {
+        /** Bump it when the same cover would get other colors. */
+        const val CACHE_ALGORITHM_VERSION = "algo_v8"
     }
 }

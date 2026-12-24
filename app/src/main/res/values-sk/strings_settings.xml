@@ -270,8 +270,8 @@
     <string name="dialog_palette_regenerate_failed">Paletu pre %1$s sa nepodarilo obnoviť</string>
     <string name="dialog_regenerating_palettes_title">Obnovujú sa palety albumov…</string>
     <string name="dialog_regenerate_palettes_title">Obnoviť všetky palety albumov?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Znova sa vytvárajú uložené varianty paliet pre obaly albumov (počet: %1$d). Pri veľkých knižniciach to môže chvíľu trvať.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Údaje motívov z vyrovnávacej pamäte sa vymažú a všetky štýly paliet pre obaly albumov sa znova vytvoria (počet: %1$d).</string>
+    <string name="dialog_regenerate_palettes_progress_body">Znova sa vytvárajú uložené palety pre obaly albumov (počet: %1$d). Pri veľkých knižniciach to môže chvíľu trvať.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Údaje motívov z vyrovnávacej pamäte sa vymažú a palety pre obaly albumov sa znova vytvoria (počet: %1$d).</string>
     <string name="dialog_palette_progress_format">Dokončené: %1$d z %2$d</string>
     <string name="working_ellipsis">Spracúva sa…</string>
     <string name="dialog_regenerate">Vytvoriť znova</string>
@@ -294,7 +294,7 @@
     <string name="setcat_regenerate_daily_mix_action">Vytvoriť nový denný mix</string>
     <string name="setcat_regenerate_stats_action">Prepočítať štatistiky</string>
     <string name="setcat_force_palette_empty">Nenašli sa žiadne skladby s obalom albumu.</string>
-    <string name="setcat_force_palette_subtitle">Znova vytvorte varianty paliet všetkých obalov alebo vyberte len jeden.</string>
+    <string name="setcat_force_palette_subtitle">Znova vytvorte palety všetkých obalov alebo vyberte len jeden.</string>
     <string name="setcat_regenerate_all">Vytvoriť všetky znova</string>
     <string name="setcat_regenerating">Vytvára sa znova…</string>
     <string name="setcat_choose_song">Vybrať skladbu</string>
@@ -308,7 +308,7 @@
     <string name="import_no_recent_title">Žiadne nedávne zálohy</string>
     <string name="import_no_recent_subtitle">Tu sa zobrazia zálohy, ktoré uložíte alebo obnovíte.</string>
     <string name="palette_force_regenerate_title">Vynútiť obnovu palety albumu</string>
-    <string name="palette_force_regenerate_subtitle">Vyberte skladbu, ktorej údaje motívu sa majú odstrániť z vyrovnávacej pamäte a všetky štýly paliet znova vytvoriť z obalu albumu.</string>
+    <string name="palette_force_regenerate_subtitle">Vyberte skladbu. Údaje motívu sa odstránia z vyrovnávacej pamäte a paleta sa znova vytvorí z obalu albumu.</string>
     <string name="search_songs_by_title_artist_album">Hľadať podľa názvu, interpreta alebo albumu</string>
     <string name="palette_regenerating_progress">Paleta sa vytvára znova…</string>
     <string name="search_no_songs_match">Vyhľadávaniu nezodpovedajú žiadne skladby.</string>

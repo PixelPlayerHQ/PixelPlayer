@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Régénérer</string>
     <string name="dialog_regenerate_daily_mix_body">Cela supprimera le mix actuel et en générera un nouveau basé sur vos habitudes d\'écoute récentes.</string>
     <string name="dialog_regenerate_daily_mix_title">Régénérer le Daily Mix ?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Cela effacera les données de thème en cache et reconstruira tous les styles de palettes pour %1$d pochettes d\'albums uniques.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Reconstruction des variantes de palettes pour %1$d pochettes d\'albums uniques. Cela peut prendre un certain temps sur les grandes bibliothèques.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Cela effacera les données de thème en cache et reconstruira les palettes de %1$d pochettes d\'albums uniques.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Reconstruction des palettes de %1$d pochettes d\'albums uniques. Cela peut prendre un certain temps sur les grandes bibliothèques.</string>
     <string name="dialog_regenerate_palettes_title">Régénérer toutes les palettes d\'albums ?</string>
     <string name="dialog_regenerate_stats_body">Cela effacera le cache des statistiques et forcera un recalcul à partir de l\'historique de la base de données.</string>
     <string name="dialog_regenerate_stats_title">Régénérer les statistiques ?</string>
@@ -61,7 +61,7 @@
     <string name="label_enabled">Activé</string>
     <string name="label_off">Désactivé</string>
     <string name="label_on">Activé</string>
-    <string name="palette_force_regenerate_subtitle">Sélectionnez une chanson pour effacer les données de thème en cache et régénérer tous les styles de palette à partir de la pochette.</string>
+    <string name="palette_force_regenerate_subtitle">Sélectionnez une chanson pour effacer les données de thème en cache et régénérer la palette à partir de la pochette.</string>
     <string name="palette_force_regenerate_title">Forcer la régénération de la palette d\'album</string>
     <string name="palette_regenerating_progress">Régénération de la palette…</string>
     <string name="rebuild">Reconstruire</string>
@@ -134,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Recrée immédiatement la liste de lecture Daily Mix.</string>
     <string name="setcat_force_daily_mix_title">Forcer la régénération du Daily Mix</string>
     <string name="setcat_force_palette_empty">Aucune chanson avec pochette n\'a été trouvée.</string>
-    <string name="setcat_force_palette_subtitle">Reconstruire toutes les variantes de palettes pour chaque pochette, ou en choisir une seule à actualiser.</string>
+    <string name="setcat_force_palette_subtitle">Reconstruire la palette de chaque pochette, ou en choisir une seule à actualiser.</string>
     <string name="setcat_force_palette_title">Régénérer les palettes d\'albums</string>
     <string name="setcat_force_stats_subtitle">Efface le cache et recalcule les statistiques de lecture.</string>
     <string name="setcat_force_stats_title">Forcer la régénération des stats</string>

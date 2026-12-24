@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -91,12 +92,13 @@ fun HeadphoneCorrectionScreen(
         title = stringResource(R.string.headphone_correction_title),
         onBackClick = onBack,
         lazyListState = lazyListState,
-    ) { topBarHeight ->
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().imePadding(),
             contentPadding = screenContentPadding(
-                top = topBarHeight + 8.dp,
+                topBar = topBar,
+                top = 8.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp,
             ),
             verticalArrangement = Arrangement.spacedBy(SegmentedRowGap),
@@ -180,7 +182,11 @@ private fun ActiveProfileCard(
                 Icon(
                     Icons.Rounded.Headphones,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (correction.isActive) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
                     modifier = Modifier.size(28.dp),
                 )
                 Spacer(Modifier.width(16.dp))
@@ -204,7 +210,11 @@ private fun ActiveProfileCard(
                             stringResource(R.string.headphone_correction_pick_hint)
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (correction.isActive) {
+                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                     )
                 }
             }

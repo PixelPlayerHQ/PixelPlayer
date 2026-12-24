@@ -9,10 +9,8 @@ import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -85,45 +83,6 @@ fun PixelPlayerStatusBarStyle(
     }
 }
 
-val DarkColorScheme = darkColorScheme(
-    primary = PixelPlayerPurplePrimary,
-    secondary = PixelPlayerPink,
-    tertiary = PixelPlayerOrange,
-    background = PixelPlayerPurpleDark,
-    surface = PixelPlayerSurface,
-    onPrimary = PixelPlayerWhite,
-    onSecondary = PixelPlayerWhite,
-    onTertiary = PixelPlayerWhite,
-    onBackground = PixelPlayerWhite,
-    onSurface = PixelPlayerLightPurple,
-    error = Color(0xFFFF5252),
-    onError = PixelPlayerWhite
-)
-
-val LightColorScheme = lightColorScheme(
-    primary = LightPrimary,
-    onPrimary = PixelPlayerWhite,
-    primaryContainer = LightPrimaryContainer,
-    onPrimaryContainer = LightOnPrimaryContainer,
-    secondary = PixelPlayerPink,
-    onSecondary = PixelPlayerWhite,
-    secondaryContainer = PixelPlayerPink.copy(alpha = 0.15f),
-    onSecondaryContainer = PixelPlayerPink.copy(alpha = 0.85f),
-    tertiary = PixelPlayerOrange,
-    onTertiary = PixelPlayerBlack,
-    background = LightBackground,
-    onBackground = LightOnSurface,
-    surface = LightSurface,
-    onSurface = LightOnSurface,
-    surfaceVariant = LightSurfaceVariant,
-    onSurfaceVariant = LightOnSurfaceVariant,
-    outline = LightOutline,
-    outlineVariant = LightOutline.copy(alpha = 0.6f),
-    surfaceTint = LightPrimary,
-    error = Color(0xFFD32F2F),
-    onError = PixelPlayerWhite
-)
-
 fun isAmoledThemePreset(preset: String): Boolean = preset == ThemePreset.AMOLED
 
 /** Keep the source palette's accents and content colors, replacing only its surface hierarchy. */
@@ -139,6 +98,21 @@ fun ColorScheme.withAmoledSurfaces(): ColorScheme = copy(
     surfaceContainerHighest = Color(0xFF242424),
     surfaceVariant = Color(0xFF242424),
 )
+
+/** Background of a group of song rows. The usual faint one could not be seen on AMOLED black. */
+val ColorScheme.songGroupContainer: Color
+    @Composable get() = if (LocalPixelPlayerAmoledTheme.current) {
+        surfaceContainer
+    } else {
+        surfaceContainerLow.copy(alpha = 0.5f)
+    }
+
+/** The scheme of a screen that brings its own colors, on the black surfaces the AMOLED theme asks for. */
+@Composable
+fun ColorScheme.withPresetSurfaces(): ColorScheme {
+    val isAmoled = LocalPixelPlayerAmoledTheme.current
+    return remember(this, isAmoled) { if (isAmoled) withAmoledSurfaces() else this }
+}
 
 /**
  * AMOLED always uses a dark palette, even when the app is set to light mode. The accents come

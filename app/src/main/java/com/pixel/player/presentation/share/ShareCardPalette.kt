@@ -48,6 +48,8 @@ private suspend fun loadArtworkBitmap(context: Context, uri: String): Bitmap? = 
         .size(ARTWORK_SIZE_PX)
         // Seed extraction reads pixels, which hardware bitmaps do not allow.
         .allowHardware(false)
+        // RGB_565 bands soft gradients and turns near-black covers green.
+        .allowRgb565(false)
         .build()
     (context.imageLoader.execute(request) as? SuccessResult)?.drawable?.toBitmap()
 } catch (e: CancellationException) {

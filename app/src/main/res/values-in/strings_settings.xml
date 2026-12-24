@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Regenerasi</string>
     <string name="dialog_regenerate_daily_mix_body">Ini akan membuang mix saat ini dan menghasilkan yang baru berdasarkan kebiasaan mendengarkan baru-baru ini.</string>
     <string name="dialog_regenerate_daily_mix_title">Regenerasi Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Ini akan membersihkan data tema yang dicache dan membangun kembali semua gaya palet untuk %1$d sampul album unik.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Membangun kembali varian palet yang dicache untuk %1$d sampul album unik. Ini mungkin memakan waktu lama pada pustaka besar.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Ini akan membersihkan data tema yang dicache dan membangun kembali palet untuk %1$d sampul album unik.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Membangun kembali palet yang dicache untuk %1$d sampul album unik. Ini mungkin memakan waktu lama pada pustaka besar.</string>
     <string name="dialog_regenerate_palettes_title">Regenerasi semua palet album?</string>
     <string name="dialog_regenerate_stats_body">Ini akan menghapus cache statistik dan memaksa perhitungan ulang dari riwayat database.</string>
     <string name="dialog_regenerate_stats_title">Regenerasi Statistik?</string>
@@ -61,7 +61,7 @@
     <string name="label_enabled">Diaktifkan</string>
     <string name="label_off">Mati</string>
     <string name="label_on">Nyala</string>
-    <string name="palette_force_regenerate_subtitle">Pilih lagu untuk membersihkan data tema yang dicache dan meregenerasi semua gaya palet dari sampul album.</string>
+    <string name="palette_force_regenerate_subtitle">Pilih lagu untuk membersihkan data tema yang dicache dan meregenerasi palet dari sampul album.</string>
     <string name="palette_force_regenerate_title">Paksa Regenerasi Palet Album</string>
     <string name="palette_regenerating_progress">Meregenerasi palet…</string>
     <string name="rebuild">Bangun Ulang</string>
@@ -134,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Membuat ulang playlist daily mix segera.</string>
     <string name="setcat_force_daily_mix_title">Paksa Regenerasi Daily Mix</string>
     <string name="setcat_force_palette_empty">Tidak ditemukan lagu dengan sampul album.</string>
-    <string name="setcat_force_palette_subtitle">Bangun kembali semua varian palet yang dicache untuk setiap sampul album, atau pilih satu saja untuk disegarkan.</string>
+    <string name="setcat_force_palette_subtitle">Bangun kembali palet yang dicache untuk setiap sampul album, atau pilih satu saja untuk disegarkan.</string>
     <string name="setcat_force_palette_title">Paksa Regenerasi Palet Album</string>
     <string name="setcat_force_stats_subtitle">Bersihkan cache dan hitung ulang statistik pemutaran.</string>
     <string name="setcat_force_stats_title">Paksa Regenerasi Statistik</string>

@@ -43,105 +43,62 @@ internal data class SheetThemeState(
     val targetPlayerAreaBackground: Color
 )
 
+/** [albumColorSchemePair] is null while there are no cover colors to show, see ThemeStateHolder. */
 internal fun resolvePlayerSheetTargetScheme(
     isAlbumArtTheme: Boolean,
-    hasAlbumArt: Boolean,
-    currentSongActiveScheme: ColorScheme?,
-    lastAlbumScheme: ColorScheme?,
+    albumColorSchemePair: ColorSchemePair?,
     systemColorScheme: ColorScheme,
     isDarkTheme: Boolean,
     isAmoledTheme: Boolean = false,
 ): ColorScheme {
-    val base = when {
-        !isAlbumArtTheme || !hasAlbumArt -> systemColorScheme
-        currentSongActiveScheme != null -> currentSongActiveScheme
-        lastAlbumScheme != null -> lastAlbumScheme
-        else -> systemColorScheme
-    }
-    val themed = if (isDarkTheme) base.withDarkPlayerBackground() else base
+    val albumScheme = albumColorSchemePair
+        ?.takeIf { isAlbumArtTheme }
+        ?.let { if (isDarkTheme) it.dark else it.light }
+    val themed = (albumScheme ?: systemColorScheme).withPlayerBackgroundFor(isDarkTheme)
     return if (isAmoledTheme) themed.withAmoledSurfaces() else themed
 }
 
 /**
  * The player fills the screen with primaryContainer. In a grayscale Material scheme that role is
- * light gray with black text even in the dark theme, so a neutral dark role takes its place.
+ * light in the dark theme and dark in the light theme, so a neutral role takes its place. In the
+ * light theme that is outlineVariant, because surfaceVariant would hide the player's buttons.
  */
-private fun ColorScheme.withDarkPlayerBackground(): ColorScheme =
-    if (primaryContainer.luminance() <= onPrimaryContainer.luminance()) {
-        this
-    } else {
-        copy(primaryContainer = surfaceVariant, onPrimaryContainer = onSurface)
-    }
+private fun ColorScheme.withPlayerBackgroundFor(isDarkTheme: Boolean): ColorScheme {
+    val hasDarkBackground = primaryContainer.luminance() <= onPrimaryContainer.luminance()
+    if (hasDarkBackground == isDarkTheme) return this
+    return copy(
+        primaryContainer = if (isDarkTheme) surfaceVariant else outlineVariant,
+        onPrimaryContainer = onSurface
+    )
+}
 
 @Composable
 internal fun rememberSheetThemeState(
-    activePlayerSchemePair: ColorSchemePair?,
+    albumColorSchemePair: ColorSchemePair?,
     isDarkTheme: Boolean,
     playerThemePreference: String,
     currentSong: Song?,
-    themedAlbumArtUri: String?,
     preparingSongId: String?,
     systemColorScheme: ColorScheme,
     isAmoledTheme: Boolean = false
 ): SheetThemeState {
     val isAlbumArtTheme = playerThemePreference == ThemePreference.ALBUM_ART
-    val hasAlbumArt = !currentSong?.albumArtUriString.isNullOrBlank()
-
-    val activePlayerScheme = remember(activePlayerSchemePair, isDarkTheme) {
-        activePlayerSchemePair?.let { if (isDarkTheme) it.dark else it.light }
-    }
-    val currentSongActiveScheme = remember(
-        activePlayerScheme,
-        currentSong?.albumArtUriString,
-        themedAlbumArtUri
-    ) {
-        if (
-            activePlayerScheme != null &&
-            hasAlbumArt &&
-            currentSong.albumArtUriString == themedAlbumArtUri
-        ) {
-            activePlayerScheme
-        } else {
-            null
-        }
-    }
-
-    var lastAlbumScheme by remember { mutableStateOf<ColorScheme?>(null) }
-    var lastAlbumSchemeSongId by remember { mutableStateOf<String?>(null) }
-    LaunchedEffect(currentSong?.id) {
-        if (currentSong?.id != lastAlbumSchemeSongId) {
-            lastAlbumSchemeSongId = currentSong?.id
-        }
-    }
-    LaunchedEffect(currentSongActiveScheme, currentSong?.id) {
-        val currentSongId = currentSong?.id
-        if (currentSongId != null && currentSongActiveScheme != null) {
-            lastAlbumScheme = currentSongActiveScheme
-            lastAlbumSchemeSongId = currentSongId
-        }
-    }
 
     val isPreparingPlayback = remember(preparingSongId, currentSong?.id) {
         preparingSongId != null && preparingSongId == currentSong?.id
     }
 
-    val lastAlbumSchemeSnapshot = lastAlbumScheme
-
     // Remembered so the AMOLED copy keeps its identity and does not restart the color animation.
     val rawAlbumColorScheme = remember(
         isAlbumArtTheme,
-        hasAlbumArt,
-        currentSongActiveScheme,
-        lastAlbumSchemeSnapshot,
+        albumColorSchemePair,
         systemColorScheme,
         isDarkTheme,
         isAmoledTheme
     ) {
         resolvePlayerSheetTargetScheme(
             isAlbumArtTheme = isAlbumArtTheme,
-            hasAlbumArt = hasAlbumArt,
-            currentSongActiveScheme = currentSongActiveScheme,
-            lastAlbumScheme = lastAlbumSchemeSnapshot,
+            albumColorSchemePair = albumColorSchemePair,
             systemColorScheme = systemColorScheme,
             isDarkTheme = isDarkTheme,
             isAmoledTheme = isAmoledTheme

@@ -269,8 +269,8 @@
     <string name="dialog_palette_regenerate_failed">Không thể tạo lại bảng màu cho %1$s</string>
     <string name="dialog_regenerating_palettes_title">Đang tạo lại bảng màu…</string>
     <string name="dialog_regenerate_palettes_title">Tạo lại tất cả bảng màu ảnh bìa album?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Đang xây dựng lại các biến thể bảng màu đã lưu vào bộ nhớ đệm cho %1$d ảnh bìa album duy nhất. Quá trình này có thể mất một lúc với thư viện lớn.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Thao tác này sẽ xóa dữ liệu chủ đề đã lưu trong bộ nhớ đệm và tạo lại tất cả kiểu bảng màu cho %1$d ảnh bìa album duy nhất.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Đang xây dựng lại bảng màu đã lưu vào bộ nhớ đệm cho %1$d ảnh bìa album duy nhất. Quá trình này có thể mất một lúc với thư viện lớn.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Thao tác này sẽ xóa dữ liệu chủ đề đã lưu trong bộ nhớ đệm và tạo lại bảng màu cho %1$d ảnh bìa album duy nhất.</string>
     <string name="dialog_palette_progress_format">%1$d trên %2$d ảnh</string>
     <string name="working_ellipsis">Đang xử lý…</string>
     <string name="dialog_regenerate">Tạo lại</string>
@@ -293,7 +293,7 @@
     <string name="setcat_regenerate_daily_mix_action">Tạo lại Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Tính lại thống kê</string>
     <string name="setcat_force_palette_empty">Không tìm thấy bài hát nào có ảnh bìa album.</string>
-    <string name="setcat_force_palette_subtitle">Tạo lại tất cả biến thể bảng màu đã lưu cho từng ảnh bìa album hoặc chọn một ảnh để làm mới.</string>
+    <string name="setcat_force_palette_subtitle">Tạo lại bảng màu đã lưu cho từng ảnh bìa album hoặc chọn một ảnh để làm mới.</string>
     <string name="setcat_regenerate_all">Tạo lại tất cả</string>
     <string name="setcat_regenerating">Đang tạo lại…</string>
     <string name="setcat_choose_song">Chọn bài hát</string>
@@ -307,7 +307,7 @@
     <string name="import_no_recent_title">Không có bản sao lưu gần đây</string>
     <string name="import_no_recent_subtitle">Các bản sao lưu bạn lưu hoặc khôi phục sẽ hiển thị tại đây.</string>
     <string name="palette_force_regenerate_title">Tạo lại bảng màu ảnh bìa</string>
-    <string name="palette_force_regenerate_subtitle">Chọn một bài hát để xóa dữ liệu chủ đề đã lưu và tạo lại tất cả kiểu bảng màu từ ảnh bìa album.</string>
+    <string name="palette_force_regenerate_subtitle">Chọn một bài hát để xóa dữ liệu chủ đề đã lưu và tạo lại bảng màu từ ảnh bìa album.</string>
     <string name="search_songs_by_title_artist_album">Tìm theo tiêu đề, nghệ sĩ hoặc album</string>
     <string name="palette_regenerating_progress">Đang tạo lại bảng màu…</string>
     <string name="search_no_songs_match">Không có bài hát nào khớp với tìm kiếm</string>

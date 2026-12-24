@@ -1,12 +1,11 @@
 package com.pixel.player.presentation.viewmodel
 
-import android.net.Uri
+import android.content.ComponentCallbacks2
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import com.pixel.player.data.preferences.AlbumArtColorAccuracy
 import com.pixel.player.data.preferences.AlbumArtPaletteStyle
-import com.pixel.player.data.preferences.ThemePreference
 import com.pixel.player.data.preferences.ThemePreferencesRepository
 import com.pixel.player.utils.AlbumArtUtils
 import io.mockk.coEvery
@@ -27,7 +26,6 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -37,14 +35,15 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 
 /**
- * The palette style and accuracy load asynchronously and can change while artwork is being
- * processed, and songs can change faster than artwork is processed. These pin that neither the
- * current song nor the cached per-album schemes end up with a stale palette.
+ * Songs can change faster than covers are processed, and the palette style and accuracy load
+ * asynchronously and can change meanwhile. These pin that the current song and the cached
+ * per-album schemes always end up with the colors of the cover shown.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ThemeStateHolderPaletteTest {
@@ -59,8 +58,6 @@ class ThemeStateHolderPaletteTest {
     fun setUp() {
         mockkObject(AlbumArtUtils)
         every { AlbumArtUtils.artworkCacheVersion } returns MutableStateFlow(0L)
-        every { preferences.playerThemePreferenceFlow } returns flowOf(ThemePreference.ALBUM_ART)
-        every { preferences.globalNowPlayingThemeEnabledFlow } returns flowOf(false)
         every { preferences.albumArtPaletteStyleFlow } returns style
         every { preferences.albumArtColorAccuracyFlow } returns accuracy
         holder = ThemeStateHolder(processor, preferences)
@@ -71,6 +68,149 @@ class ThemeStateHolderPaletteTest {
     fun tearDown() {
         holderScope.cancel()
         unmockkObject(AlbumArtUtils)
+    }
+
+    @Test
+    fun `a jump to a new cover keeps the old colors until the new ones are ready`() = runTest {
+        val old = pair(0xFFFF0000.toInt())
+        val new = pair(0xFF00FF00.toInt())
+        val completeNew = stubPending("art://new", new)
+        stub("art://old", old)
+        holder.showColorsOf("art://old")
+
+        val jump = launch { holder.showColorsOf("art://new") }
+        runCurrent()
+        assertSame(old, holder.currentAlbumArtColorSchemePair.value)
+
+        completeNew.complete(Unit)
+        jump.join()
+        assertSame(new, holder.currentAlbumArtColorSchemePair.value)
+    }
+
+    @Test
+    fun `a cancelled repeat request for the same cover does not discard its colors`() = runTest {
+        val old = pair(0xFFFF0000.toInt())
+        val new = pair(0xFF00FF00.toInt())
+        val completeNew = stubPending("art://new", new)
+        stub("art://old", old)
+        holder.showColorsOf("art://old")
+
+        val request = launch { holder.showColorsOf("art://new") }
+        runCurrent()
+        val repeat = launch { holder.showColorsOf("art://new") }
+        runCurrent()
+        repeat.cancelAndJoin()
+        completeNew.complete(Unit)
+        request.join()
+
+        assertSame(new, holder.currentAlbumArtColorSchemePair.value)
+    }
+
+    @Test
+    fun `a song without a cover drops the colors of the song before it`() = runTest {
+        val completePending = stubPending("art://pending", pair(0xFF0000FF.toInt()))
+        stub("art://old", pair(0xFFFF0000.toInt()))
+        holder.showColorsOf("art://old")
+        val pending = launch { holder.showColorsOf("art://pending") }
+        runCurrent()
+
+        holder.showColorsOf(null)
+        assertNull(holder.currentAlbumArtColorSchemePair.value)
+
+        completePending.complete(Unit)
+        pending.join()
+        assertNull(holder.currentAlbumArtColorSchemePair.value)
+    }
+
+    @Test
+    fun `a cover that cannot be loaded drops the colors of the song before it`() = runTest {
+        stub("art://old", pair(0xFFFF0000.toInt()))
+        stub("art://broken", null)
+        holder.showColorsOf("art://old")
+
+        holder.showColorsOf("art://broken")
+
+        assertNull(holder.currentAlbumArtColorSchemePair.value)
+    }
+
+    @Test
+    fun `an edited cover updates the player and the cards that show it`() = runTest {
+        val old = pair(0xFFFF0000.toInt())
+        val edited = pair(0xFF00FF00.toInt())
+        stub("art://a", old)
+        coEvery { processor.invalidateScheme("art://a") } returns Unit
+        holder.showColorsOf("art://a")
+        holder.loadAlbumColorScheme("art://a")
+        val card = holder.getAlbumColorSchemeFlow("art://a", eager = false)
+        assertSame(old, card.value)
+        stub("art://a", edited)
+
+        holder.forceRegenerateColorScheme("art://a")
+
+        assertSame(edited, holder.currentAlbumArtColorSchemePair.value)
+        assertSame(edited, card.value)
+    }
+
+    @Test
+    fun `editing the cover of another song leaves the player alone`() = runTest {
+        val playing = pair(0xFFFF0000.toInt())
+        stub("art://playing", playing)
+        stub("art://other", pair(0xFF00FF00.toInt()))
+        coEvery { processor.invalidateScheme("art://other") } returns Unit
+        holder.showColorsOf("art://playing")
+
+        holder.forceRegenerateColorScheme("art://other")
+
+        assertSame(playing, holder.currentAlbumArtColorSchemePair.value)
+    }
+
+    @Test
+    fun `album cards wait for each other but not the playing song`() = runTest {
+        val playing = pair(0xFFFF0000.toInt())
+        stub("art://playing", playing)
+        val cards = (1..3).map { "art://card$it" }
+        cards.forEach { stubPending(it, pair(0xFF00FF00.toInt())) }
+
+        val jobs = cards.map { uri -> launch { holder.loadAlbumColorScheme(uri) } }
+        runCurrent()
+        holder.showColorsOf("art://playing")
+
+        assertSame(playing, holder.currentAlbumArtColorSchemePair.value)
+        coVerify(exactly = 0) { processor.getOrGenerateColorScheme(cards.last(), any(), any(), any()) }
+
+        // A card that leaves the screen makes room for the next one.
+        jobs.first().cancelAndJoin()
+        runCurrent()
+        coVerify(exactly = 1) { processor.getOrGenerateColorScheme(cards.last(), any(), any(), any()) }
+        jobs.forEach { it.cancelAndJoin() }
+    }
+
+    @Test
+    @Suppress("DEPRECATION")
+    fun `album colors requested before a memory warning still arrive`() = runTest {
+        val scheme = pair(0xFF00FF00.toInt())
+        val complete = stubPending("art://album", scheme)
+        every { processor.clearMemoryCache() } returns Unit
+        val album = holder.getAlbumColorSchemeFlow("art://album")
+
+        holder.trimMemory(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL)
+        complete.complete(Unit)
+
+        assertEquals(scheme, awaitValue(album) { it != null })
+    }
+
+    @Test
+    fun `an album requested from a scope that is already gone can be requested again`() = runTest {
+        val scheme = pair(0xFF00FF00.toInt())
+        stub("art://album", scheme)
+        val gone = childScope()
+        holder.initialize(gone)
+        gone.coroutineContext.job.cancelAndJoin()
+        val album = holder.getAlbumColorSchemeFlow("art://album")
+
+        holder.initialize(childScope())
+
+        assertEquals(scheme, awaitValue(album) { it != null })
     }
 
     @Test
@@ -88,7 +228,7 @@ class ThemeStateHolderPaletteTest {
             processor.getOrGenerateColorScheme("art://a", AlbumArtPaletteStyle.VIBRANT, AlbumArtColorAccuracy.DEFAULT, any())
         } returns vibrant
 
-        holder.extractAndGenerateColorScheme(uri("art://a"), currentSongUriString = "art://a")
+        holder.showColorsOf("art://a")
 
         assertSame(vibrant, holder.currentAlbumArtColorSchemePair.value)
     }
@@ -121,7 +261,7 @@ class ThemeStateHolderPaletteTest {
         coEvery {
             processor.getOrGenerateColorScheme("art://c", AlbumArtPaletteStyle.VIBRANT, AlbumArtColorAccuracy.DEFAULT, any())
         } returns null
-        holder.extractAndGenerateColorScheme(uri("art://c"), "art://c")
+        holder.showColorsOf("art://c")
 
         style.value = AlbumArtPaletteStyle.VIBRANT
 
@@ -129,48 +269,36 @@ class ThemeStateHolderPaletteTest {
             processor.getOrGenerateColorScheme("art://c", AlbumArtPaletteStyle.VIBRANT, AlbumArtColorAccuracy.DEFAULT, any())
         }
         assertSame(tonal, holder.currentAlbumArtColorSchemePair.value)
-        assertEquals("art://c", holder.currentAlbumArtUri.value)
     }
 
     @Test
     fun `older artwork completing after the new song cannot replace its palette`() = runTest {
-        val old = pair(0xFFFF0000.toInt())
         val current = pair(0xFF00FF00.toInt())
-        val completeOld = CompletableDeferred<Unit>()
-        coEvery { processor.getOrGenerateColorScheme("art://old", any(), any(), any()) } coAnswers {
-            completeOld.await()
-            old
-        }
-        coEvery { processor.getOrGenerateColorScheme("art://current", any(), any(), any()) } returns current
+        val completeOld = stubPending("art://old", pair(0xFFFF0000.toInt()))
+        stub("art://current", current)
 
-        val oldRequest = launch { holder.extractAndGenerateColorScheme(uri("art://old"), "art://old") }
+        val oldRequest = launch { holder.showColorsOf("art://old") }
         runCurrent()
-        holder.extractAndGenerateColorScheme(uri("art://current"), "art://current")
+        holder.showColorsOf("art://current")
         completeOld.complete(Unit)
         oldRequest.join()
 
         assertSame(current, holder.currentAlbumArtColorSchemePair.value)
-        assertEquals("art://current", holder.currentAlbumArtUri.value)
     }
 
     @Test
     fun `older artwork failing after the new song cannot clear its palette`() = runTest {
         val current = pair(0xFF00FF00.toInt())
-        val failOld = CompletableDeferred<Unit>()
-        coEvery { processor.getOrGenerateColorScheme("art://old", any(), any(), any()) } coAnswers {
-            failOld.await()
-            error("unreadable artwork")
-        }
-        coEvery { processor.getOrGenerateColorScheme("art://current", any(), any(), any()) } returns current
+        val failOld = stubPending("art://old", null)
+        stub("art://current", current)
 
-        val oldRequest = launch { holder.extractAndGenerateColorScheme(uri("art://old"), "art://old") }
+        val oldRequest = launch { holder.showColorsOf("art://old") }
         runCurrent()
-        holder.extractAndGenerateColorScheme(uri("art://current"), "art://current")
+        holder.showColorsOf("art://current")
         failOld.complete(Unit)
         oldRequest.join()
 
         assertSame(current, holder.currentAlbumArtColorSchemePair.value)
-        assertEquals("art://current", holder.currentAlbumArtUri.value)
     }
 
     @Test
@@ -236,9 +364,17 @@ class ThemeStateHolderPaletteTest {
         dark = darkColorScheme(primary = Color(primary))
     )
 
-    private fun uri(value: String): Uri {
-        val uri = mockk<Uri>()
-        every { uri.toString() } returns value
-        return uri
+    private fun stub(uri: String, result: ColorSchemePair?) {
+        coEvery { processor.getOrGenerateColorScheme(uri, any(), any(), any()) } returns result
+    }
+
+    /** Like [stub], but the result comes only after the returned gate is completed. */
+    private fun stubPending(uri: String, result: ColorSchemePair?): CompletableDeferred<Unit> {
+        val gate = CompletableDeferred<Unit>()
+        coEvery { processor.getOrGenerateColorScheme(uri, any(), any(), any()) } coAnswers {
+            gate.await()
+            result
+        }
+        return gate
     }
 }

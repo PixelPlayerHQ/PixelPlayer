@@ -13,6 +13,8 @@ import com.pixel.player.data.image.withNavidromeCoverSize
 import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.albumArtMemoryCacheKey
 import com.pixel.player.presentation.components.safeAlbumArtTargetSize
+import com.pixel.player.presentation.components.withLocalArtworkCacheVersion
+import com.pixel.player.utils.AlbumArtUtils
 import com.pixel.player.utils.LocalArtworkUri
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -34,7 +36,9 @@ fun PrefetchAlbumNeighbors(
         safeAlbumArtTargetSize(targetSize)
     }
 
-    LaunchedEffect(pagerState, queue, anchorIndex, requestTargetSize, navidromeCoverSizePx) {
+    val artworkVersion = AlbumArtUtils.artworkCacheVersionState
+
+    LaunchedEffect(pagerState, queue, anchorIndex, requestTargetSize, navidromeCoverSizePx, artworkVersion) {
         snapshotFlow { 
             if (pagerState.isScrollInProgress) pagerState.currentPage 
             else anchorIndex ?: pagerState.currentPage 
@@ -46,9 +50,11 @@ fun PrefetchAlbumNeighbors(
                 indices.forEach { idx ->
                     queue[idx].albumArtUriString?.withNavidromeCoverSize(navidromeCoverSizePx)?.let { uri ->
                         val diskPolicy = if (LocalArtworkUri.isLocalArtworkUri(uri)) coil.request.CachePolicy.DISABLED else coil.request.CachePolicy.ENABLED
-                        val memoryCacheKey = albumArtMemoryCacheKey(uri, requestTargetSize)
+                        // The same model and key as OptimizedAlbumArt, or it would load the cover again.
+                        val model = withLocalArtworkCacheVersion(uri, artworkVersion)
+                        val memoryCacheKey = albumArtMemoryCacheKey(model, requestTargetSize)
                         val req = coil.request.ImageRequest.Builder(context)
-                            .data(uri)
+                            .data(model)
                             .size(requestTargetSize)
                             .memoryCachePolicy(coil.request.CachePolicy.ENABLED)
                             .apply {

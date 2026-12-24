@@ -305,8 +305,8 @@
     <string name="dialog_palette_regenerate_failed">Could not regenerate palette for %1$s</string>
     <string name="dialog_regenerating_palettes_title">Regenerating album palettes…</string>
     <string name="dialog_regenerate_palettes_title">Regenerate all album palettes?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Rebuilding cached palette variants for %1$d unique album arts. This can take a while on large libraries.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">This will clear cached theme data and rebuild all palette styles for %1$d unique album arts.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Rebuilding the cached palettes of %1$d unique album arts. This can take a while on large libraries.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">This will clear cached theme data and rebuild the palettes of %1$d unique album arts.</string>
     <string name="dialog_palette_progress_format">%1$d of %2$d completed</string>
     <string name="working_ellipsis">Working…</string>
     <string name="dialog_regenerate">Regenerate</string>
@@ -332,7 +332,7 @@
     <string name="setcat_regenerate_daily_mix_action">Regenerate Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Regenerate Stats</string>
     <string name="setcat_force_palette_empty">No songs with album art were found.</string>
-    <string name="setcat_force_palette_subtitle">Rebuild all cached palette variants for every album art, or pick a single one to refresh.</string>
+    <string name="setcat_force_palette_subtitle">Rebuild the cached palette of every album art, or pick a single one to refresh.</string>
     <string name="setcat_regenerate_all">Regenerate All</string>
     <string name="setcat_regenerating">Regenerating…</string>
     <string name="setcat_choose_song">Choose Song</string>
@@ -348,7 +348,7 @@
     <string name="import_no_recent_title">No recent backups</string>
     <string name="import_no_recent_subtitle">Backups you save or restore appear here.</string>
     <string name="palette_force_regenerate_title">Force Regenerate Album Palette</string>
-    <string name="palette_force_regenerate_subtitle">Select a song to clear cached theme data and regenerate all palette styles from the album art.</string>
+    <string name="palette_force_regenerate_subtitle">Select a song to clear cached theme data and regenerate the palette from the album art.</string>
     <string name="search_songs_by_title_artist_album">Search by title, artist, or album</string>
     <string name="palette_regenerating_progress">Regenerating palette…</string>
     <string name="search_no_songs_match">No songs match your search.</string>

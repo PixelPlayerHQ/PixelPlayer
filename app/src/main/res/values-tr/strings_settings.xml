@@ -51,8 +51,8 @@
     <string name="dialog_regenerate">Yeniden Oluştur</string>
     <string name="dialog_regenerate_daily_mix_body">Bu işlem mevcut miksi silecek ve son dinleme alışkanlıklarınıza göre yeni bir miks oluşturacaktır.</string>
     <string name="dialog_regenerate_daily_mix_title">Günlük Miks Yeniden Oluşturulsun mu?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Bu işlem, önbelleğe alınmış tema verilerini temizleyecek ve %1$d benzersiz albüm kapağı için tüm palet stillerini yeniden oluşturacaktır.</string>
-    <string name="dialog_regenerate_palettes_progress_body">%1$d benzersiz albüm kapağı için önbelleğe alınmış palet varyasyonları yeniden oluşturuluyor. Büyük kitaplıklarda bu işlem biraz zaman alabilir.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Bu işlem, önbelleğe alınmış tema verilerini temizleyecek ve %1$d benzersiz albüm kapağının paletini yeniden oluşturacaktır.</string>
+    <string name="dialog_regenerate_palettes_progress_body">%1$d benzersiz albüm kapağının önbelleğe alınmış paleti yeniden oluşturuluyor. Büyük kitaplıklarda bu işlem biraz zaman alabilir.</string>
     <string name="dialog_regenerate_palettes_title">Tüm albüm paletleri yeniden oluşturulsun mu?</string>
     <string name="dialog_regenerate_stats_body">Bu işlem istatistik önbelleğini temizleyecek ve veri tabanı geçmişinden yeniden hesaplama yapılmasını zorunlu kılacaktır.</string>
     <string name="dialog_regenerate_stats_title">İstatistikler Yeniden Oluşturulsun mu?</string>
@@ -69,7 +69,7 @@
     <string name="label_enabled">Etkin</string>
     <string name="label_off">Kapalı</string>
     <string name="label_on">Açık</string>
-    <string name="palette_force_regenerate_subtitle">Önbelleğe alınmış tema verilerini temizlemek ve albüm kapağından tüm palet stillerini yeniden oluşturmak için bir şarkı seçin.</string>
+    <string name="palette_force_regenerate_subtitle">Önbelleğe alınmış tema verilerini temizlemek ve albüm kapağından paleti yeniden oluşturmak için bir şarkı seçin.</string>
     <string name="palette_force_regenerate_title">Albüm Paletini Yeniden Oluşturmaya Zorla</string>
     <string name="palette_regenerating_progress">Palet yeniden oluşturuluyor…</string>
     <string name="rebuild">Yeniden Oluştur</string>
@@ -144,7 +144,7 @@
     <string name="setcat_force_daily_mix_subtitle">Günlük miks çalma listesini hemen yeniden oluşturur.</string>
     <string name="setcat_force_daily_mix_title">Günlük Miksi Yeniden Oluşturmaya Zorla</string>
     <string name="setcat_force_palette_empty">Albüm kapağı olan hiçbir şarkı bulunamadı.</string>
-    <string name="setcat_force_palette_subtitle">Her albüm kapağı için önbelleğe alınmış tüm palet varyasyonlarını yeniden oluşturun veya yenilemek için tek bir tane seçin.</string>
+    <string name="setcat_force_palette_subtitle">Her albüm kapağının önbelleğe alınmış paletini yeniden oluşturun veya yenilemek için tek bir tane seçin.</string>
     <string name="setcat_force_palette_title">Albüm Paletini Yeniden Oluşturmaya Zorla</string>
     <string name="setcat_force_stats_subtitle">Önbelleği temizler ve oynatma istatistiklerini yeniden hesaplar.</string>
     <string name="setcat_force_stats_title">İstatistikleri Yeniden Oluşturmaya Zorla</string>

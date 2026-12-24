@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Regenerar</string>
     <string name="dialog_regenerate_daily_mix_body">Esto descartará la mezcla actual y generará una nueva basada en los hábitos de escucha recientes.</string>
     <string name="dialog_regenerate_daily_mix_title">¿Regenerar Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Esto borrará los datos del tema en caché y reconstruirá todos los estilos de paleta para %1$d carátulas de álbum únicas.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Reconstruyendo variantes de paleta en caché para %1$d carátulas de álbum únicas. Esto puede llevar un tiempo en bibliotecas grandes.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Esto borrará los datos del tema en caché y reconstruirá las paletas de %1$d carátulas de álbum únicas.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Reconstruyendo las paletas en caché de %1$d carátulas de álbum únicas. Esto puede llevar un tiempo en bibliotecas grandes.</string>
     <string name="dialog_regenerate_palettes_title">¿Regenerar todas las paletas de álbum?</string>
     <string name="dialog_regenerate_stats_body">Esto borrará la caché de estadísticas y forzará un recálculo a partir del historial de la base de datos.</string>
     <string name="dialog_regenerate_stats_title">¿Regenerar estadísticas?</string>
@@ -61,7 +61,7 @@
     <string name="label_enabled">Habilitado</string>
     <string name="label_off">Desactivado</string>
     <string name="label_on">Activado</string>
-    <string name="palette_force_regenerate_subtitle">Selecciona una canción para borrar los datos del tema en caché y regenerar todos los estilos de paleta a partir de la carátula del álbum.</string>
+    <string name="palette_force_regenerate_subtitle">Selecciona una canción para borrar los datos del tema en caché y regenerar la paleta a partir de la carátula del álbum.</string>
     <string name="palette_force_regenerate_title">Forzar regeneración de paleta de álbum</string>
     <string name="palette_regenerating_progress">Regenerando paleta…</string>
     <string name="rebuild">Reconstruir</string>
@@ -130,7 +130,7 @@
     <string name="setcat_force_daily_mix_subtitle">Vuelve a crear la lista Daily Mix inmediatamente.</string>
     <string name="setcat_force_daily_mix_title">Forzar regeneración de Daily Mix</string>
     <string name="setcat_force_palette_empty">No se encontraron canciones con carátula de álbum.</string>
-    <string name="setcat_force_palette_subtitle">Reconstruir todas las variantes de paleta en caché para cada carátula, o elegir una sola para actualizar.</string>
+    <string name="setcat_force_palette_subtitle">Reconstruir la paleta en caché de cada carátula, o elegir una sola para actualizar.</string>
     <string name="setcat_force_palette_title">Forzar regeneración de paleta de álbum</string>
     <string name="setcat_force_stats_subtitle">Borra la caché y recalcula las estadísticas de reproducción.</string>
     <string name="setcat_force_stats_title">Forzar regeneración de estadísticas</string>

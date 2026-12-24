@@ -61,7 +61,7 @@
     <string name="label_enabled">Aktiviert</string>
     <string name="label_off">Aus</string>
     <string name="label_on">An</string>
-    <string name="palette_force_regenerate_subtitle">Wähle einen Song aus, um gecachte Theme-Daten zu löschen und alle Palettenstile aus dem Album-Cover neu zu generieren.</string>
+    <string name="palette_force_regenerate_subtitle">Wähle einen Song aus, um gecachte Theme-Daten zu löschen und die Palette aus dem Album-Cover neu zu generieren.</string>
     <string name="palette_force_regenerate_title">Album-Palette zwangsweise neu generieren</string>
     <string name="palette_regenerating_progress">Palette wird neu generiert…</string>
     <string name="rebuild">Neu aufbauen</string>
@@ -134,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Die Daily-Mix-Playlist sofort neu generieren.</string>
     <string name="setcat_force_daily_mix_title">Daily Mix neu erstellen</string>
     <string name="setcat_force_palette_empty">Keine Songs mit Album-Cover gefunden.</string>
-    <string name="setcat_force_palette_subtitle">Alle gecachten Farbpaletten für jedes Album-Cover neu erstellen oder ein einzelnes aktualisieren.</string>
+    <string name="setcat_force_palette_subtitle">Die gecachte Farbpalette jedes Album-Covers neu erstellen oder ein einzelnes aktualisieren.</string>
     <string name="setcat_force_palette_title">Album-Palette neu generieren</string>
     <string name="setcat_force_stats_subtitle">Cache leeren und Wiedergabe-Statistiken neu aufbauen.</string>
     <string name="setcat_force_stats_title">Statistiken neu berechnen</string>

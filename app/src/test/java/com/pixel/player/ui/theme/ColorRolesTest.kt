@@ -2,8 +2,8 @@ package com.pixel.player.ui.theme
 
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.graphics.ColorUtils
 import com.google.android.material.color.utilities.DynamicScheme
 import com.google.android.material.color.utilities.Hct
 import com.google.android.material.color.utilities.SchemeExpressive
@@ -28,6 +28,21 @@ class ColorRolesTest {
 
             assertThat(nonGrayscaleLight).isEmpty()
             assertThat(nonGrayscaleDark).isEmpty()
+        }
+    }
+
+    @Test
+    fun generateColorSchemeFromSeed_grayCoversKeepTheirTextReadable() {
+        val nearlyGraySeeds = listOf(0xFF7F7F7F, 0xFF0D0B0E, 0xFF8A8680, 0xFF5B6062, 0xFFE4E6EA).map { Color(it) }
+
+        nearlyGraySeeds.forEach { seed ->
+            AlbumArtPaletteStyle.entries.forEach { style ->
+                val schemes = generateColorSchemeFromSeed(seed, style)
+                listOf(schemes.light, schemes.dark).forEach { scheme ->
+                    assertThat(contrast(scheme.onPrimaryContainer, scheme.primaryContainer)).isAtLeast(4.5f)
+                    assertThat(contrast(scheme.onPrimary, scheme.primary)).isAtLeast(4.5f)
+                }
+            }
         }
     }
 
@@ -273,9 +288,14 @@ class ColorRolesTest {
     }
 
     private fun isGrayscaleArgb(argb: Int): Boolean {
-        val hsl = FloatArray(3)
-        ColorUtils.colorToHSL(argb, hsl)
-        return hsl[1] == 0f
+        val blue = argb and 0xFF
+        return (argb shr 16 and 0xFF) == blue && (argb shr 8 and 0xFF) == blue
+    }
+
+    private fun contrast(a: Color, b: Color): Float {
+        val first = a.luminance() + 0.05f
+        val second = b.luminance() + 0.05f
+        return maxOf(first, second) / minOf(first, second)
     }
 
     private fun pixelsOf(vararg entries: Pair<Int, Int>): IntArray {

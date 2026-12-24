@@ -5,17 +5,17 @@ import com.pixel.player.ui.theme.rememberDisplayFont
 
 import android.Manifest
 import android.app.Activity
-import android.content.Context
+import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.LocalActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -28,9 +28,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -40,6 +38,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -106,6 +105,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -115,6 +115,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,12 +146,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
-import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.window.core.layout.WindowSizeClass
 import com.pixel.player.presentation.components.rememberAppMultiplePermissionsState
 import com.pixel.player.R
 import com.pixel.player.data.backup.model.BackupSection
@@ -163,16 +165,25 @@ import com.pixel.player.presentation.components.BackupPasswordPromptDialog
 import com.pixel.player.presentation.components.RestoreIssueText
 import com.pixel.player.presentation.components.subcomps.MaterialYouVectorDrawable
 import com.pixel.player.presentation.components.subcomps.SineWaveLine
+import androidx.compose.foundation.BorderStroke
 import com.pixel.player.presentation.components.FileExplorerDialog
-import com.pixel.player.presentation.viewmodel.DirectoryEntry
+import com.pixel.player.presentation.viewmodel.DirectoryListing
 import com.pixel.player.presentation.viewmodel.SetupEvent
 import com.pixel.player.presentation.viewmodel.SetupUiState
 import com.pixel.player.presentation.viewmodel.SetupViewModel
+import com.pixel.player.presentation.utils.rememberPickerLauncher
 import com.pixel.player.ui.theme.ExpTitleTypography
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.presentation.components.DeferredShape
+import com.pixel.player.ui.theme.LocalUseSmoothCorners
+import com.pixel.player.ui.theme.appCornerShape
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.pixel.player.utils.AppLocaleManager
 import com.pixel.player.utils.StorageInfo
 import com.pixel.player.utils.asString
+import com.pixel.player.utils.audioReadPermission
+import com.pixel.player.utils.hasAudioReadPermission
 import com.pixel.player.utils.isIgnoringBatteryOptimizations
 import com.pixel.player.utils.openBatteryOptimizationSettings
 import kotlinx.collections.immutable.ImmutableList
@@ -181,11 +192,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.absoluteValue
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.style.TextOverflow
@@ -200,15 +211,13 @@ fun SetupScreen(
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     val uiState by setupViewModel.uiState.collectAsStateWithLifecycle()
     val currentPath by setupViewModel.currentPath.collectAsStateWithLifecycle()
-    val directoryChildren by setupViewModel.currentDirectoryChildren.collectAsStateWithLifecycle()
+    val directory by setupViewModel.directory.collectAsStateWithLifecycle()
     val availableStorages by setupViewModel.availableStorages.collectAsStateWithLifecycle()
     val selectedStorageIndex by setupViewModel.selectedStorageIndex.collectAsStateWithLifecycle()
-    val isExplorerPriming by setupViewModel.isExplorerPriming.collectAsStateWithLifecycle()
     val isExplorerReady by setupViewModel.isExplorerReady.collectAsStateWithLifecycle()
-    val isCurrentDirectoryResolved by setupViewModel.isCurrentDirectoryResolved.collectAsStateWithLifecycle()
     
     var showCornerRadiusOverlay by remember { mutableStateOf(false) }
-    val backupPickerLauncher = rememberLauncherForActivityResult(
+    val backupPickerLauncher = rememberPickerLauncher(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) {
@@ -228,17 +237,24 @@ fun SetupScreen(
         }
     }
 
-    val pages = remember {
-        buildSetupPages(Build.VERSION.SDK_INT)
+    val useNavigationRail = currentWindowAdaptiveInfoV2().windowSizeClass
+        .isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND)
+    val pages = remember(useNavigationRail) {
+        buildSetupPages(Build.VERSION.SDK_INT, useNavigationRail)
     }
 
-    val pagerState = rememberPagerState(pageCount = { pages.size })
+    // The pager asks for its page count and for keys at different moments of one recomposition; read
+    // from one state, both always describe the same list.
+    val latestPages = rememberUpdatedState(pages)
+    val pagerState = rememberPagerState(pageCount = { latestPages.value.size })
     val scope = rememberCoroutineScope()
-    val currentPage = pages[pagerState.currentPage]
+    // The pager follows a shorter page list only once it is measured again.
+    val currentPage = pages[pagerState.currentPage.coerceAtMost(pages.lastIndex)]
     val petalStage by remember(setupViewModel) {
         setupViewModel.syncProgress.map(::setupPetalStage).distinctUntilChanged()
     }.collectAsStateWithLifecycle(initialValue = 0)
-    val isNextButtonEnabled = !uiState.isBackupInProgress && isPermissionGateSatisfied(context, currentPage, uiState)
+    val isNextButtonEnabled = !uiState.isBackupInProgress &&
+        isPermissionGateSatisfied(currentPage, uiState.mediaPermissionGranted)
     var previousPageIndex by remember { mutableStateOf(0) }
     val navigateToPage: (Int) -> Unit = { targetPage ->
         scope.launch {
@@ -253,7 +269,7 @@ fun SetupScreen(
     val batteryOptimizationPageIndex = remember(pages) { pages.indexOf(SetupPage.BatteryOptimization) }
     val finishPageIndex = remember(pages) { pages.indexOf(SetupPage.Finish) }
 
-    LaunchedEffect(setupViewModel, lifecycleOwner) {
+    LaunchedEffect(setupViewModel, lifecycleOwner, pages) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             setupViewModel.events.collectLatest { event ->
                 when (event) {
@@ -286,8 +302,7 @@ fun SetupScreen(
                 pages = pages,
                 fromPageIndex = previousPageIndex,
                 toPageIndex = pagerState.currentPage,
-                context = context,
-                uiState = uiState
+                hasAudioPermission = hasAudioReadPermission(context)
             )
             if (blockedPageIndex != null) {
                 setupViewModel.checkPermissions(context)
@@ -303,10 +318,8 @@ fun SetupScreen(
             setupViewModel.loadMusicDirectories()
         }
     }
-    BackHandler {
-        if (!uiState.isBackupInProgress && pagerState.currentPage > 0) {
-            navigateToPage(pagerState.currentPage - 1)
-        }
+    BackHandler(enabled = uiState.isBackupInProgress || pagerState.currentPage > 0) {
+        if (!uiState.isBackupInProgress) navigateToPage(pagerState.currentPage - 1)
     }
     Scaffold(
         bottomBar = {
@@ -314,11 +327,11 @@ fun SetupScreen(
                 pagerState = pagerState,
                 animated = (pagerState.currentPage != 0),
                 isNextButtonEnabled = isNextButtonEnabled,
-                isFinishButtonEnabled = uiState.allPermissionsGranted,
+                isFinishButtonEnabled = uiState.mediaPermissionGranted,
                 onNextClicked = {
                     if (uiState.isBackupInProgress) return@SetupBottomBar
                     val page = pages[pagerState.currentPage]
-                    if (isPermissionGateSatisfied(context, page, uiState)) {
+                    if (isPermissionGateSatisfied(page, hasAudioReadPermission(context))) {
                         navigateToPage(pagerState.currentPage + 1)
                     } else {
                         setupViewModel.checkPermissions(context)
@@ -326,12 +339,12 @@ fun SetupScreen(
                     }
                 },
                 onFinishClicked = {
-                    if (allRequiredPermissionsGrantedNow(context)) {
+                    if (hasAudioReadPermission(context)) {
                         setupViewModel.setSetupComplete()
                         onSetupComplete()
                     } else {
                         setupViewModel.checkPermissions(context)
-                        Toast.makeText(context, context.getString(R.string.toast_grant_all_permissions), Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.toast_grant_permission_first), Toast.LENGTH_SHORT).show()
                     }
                 }
             )
@@ -348,17 +361,18 @@ fun SetupScreen(
                 userScrollEnabled = false,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(paddingValues)
+                    .padding(paddingValues),
+                // Keeps the current page in place when a resized window adds or removes one before it.
+                key = { pageIndex -> latestPages.value[pageIndex] }
             ) { pageIndex ->
                 val page = pages[pageIndex]
-                val pageOffset = pagerState.currentPageOffsetFraction
 
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            alpha = 1f - pageOffset.coerceIn(0f, 1f)
-                            translationX = size.width * pageOffset
+                            val distance = pagerState.getOffsetDistanceInPages(pageIndex).absoluteValue
+                            alpha = 1f - distance.coerceAtMost(1f)
                         },
                     contentAlignment = Alignment.Center
                 ) {
@@ -386,12 +400,10 @@ fun SetupScreen(
                         SetupPage.DirectorySelection -> DirectorySelectionPage(
                             uiState = uiState,
                             currentPath = currentPath,
-                            directoryChildren = directoryChildren,
+                            directory = directory,
                             availableStorages = availableStorages,
                             selectedStorageIndex = selectedStorageIndex,
-                            isExplorerPriming = isExplorerPriming,
                             isExplorerReady = isExplorerReady,
-                            isCurrentDirectoryResolved = isCurrentDirectoryResolved,
                             isAtRoot = setupViewModel.isAtRoot(),
                             explorerRoot = setupViewModel.explorerRoot(),
                             onOpenExplorer = setupViewModel::openExplorer,
@@ -408,7 +420,10 @@ fun SetupScreen(
                         )
                         SetupPage.NotificationsPermission -> NotificationsPermissionPage(
                             uiState = uiState,
-                            onPermissionStateUpdated = { setupViewModel.checkPermissions(context) }
+                            onPermissionStateUpdated = { setupViewModel.checkPermissions(context) },
+                            onSkip = {
+                                navigateToPage(pagerState.currentPage + 1)
+                            }
                         )
                         SetupPage.AlarmsPermission -> AlarmsPermissionPage(
                             uiState = uiState,
@@ -495,12 +510,10 @@ fun SetupScreen(
 fun DirectorySelectionPage(
     uiState: SetupUiState,
     currentPath: File,
-    directoryChildren: ImmutableList<DirectoryEntry>,
+    directory: DirectoryListing,
     availableStorages: ImmutableList<StorageInfo>,
     selectedStorageIndex: Int,
-    isExplorerPriming: Boolean,
     isExplorerReady: Boolean,
-    isCurrentDirectoryResolved: Boolean,
     isAtRoot: Boolean,
     explorerRoot: File,
     onOpenExplorer: () -> Unit,
@@ -554,13 +567,10 @@ fun DirectorySelectionPage(
     FileExplorerDialog(
         visible = showDirectoryPicker,
         currentPath = currentPath,
-        directoryChildren = directoryChildren,
+        directory = directory,
         availableStorages = availableStorages,
         selectedStorageIndex = selectedStorageIndex,
-        isLoading = uiState.isLoadingDirectories,
-        isPriming = isExplorerPriming,
         isReady = isExplorerReady,
-        isCurrentDirectoryResolved = isCurrentDirectoryResolved,
         isAtRoot = isAtRoot,
         rootDirectory = explorerRoot,
         onNavigateTo = onNavigateTo,
@@ -581,22 +591,22 @@ fun DirectorySelectionPage(
 }
 
 @androidx.compose.runtime.Immutable
-sealed class SetupPage {
-    object Welcome : SetupPage()
-    object MediaPermission : SetupPage()
-    object BackupRestore : SetupPage()
-    object DirectorySelection : SetupPage()
-    object ExternalServices : SetupPage()
-    object ThemeSelection : SetupPage()
-    object NotificationsPermission : SetupPage()
-    object AlarmsPermission : SetupPage()
-    object LibraryLayout : SetupPage()
-    object NavBarLayout : SetupPage()
-    object BatteryOptimization : SetupPage()
-    object Finish : SetupPage()
+enum class SetupPage {
+    Welcome,
+    MediaPermission,
+    BackupRestore,
+    DirectorySelection,
+    ExternalServices,
+    ThemeSelection,
+    NotificationsPermission,
+    AlarmsPermission,
+    LibraryLayout,
+    NavBarLayout,
+    BatteryOptimization,
+    Finish
 }
 
-private fun buildSetupPages(sdkInt: Int): List<SetupPage> {
+private fun buildSetupPages(sdkInt: Int, useNavigationRail: Boolean): List<SetupPage> {
     val pages = mutableListOf<SetupPage>(
         SetupPage.Welcome,
         SetupPage.MediaPermission
@@ -611,7 +621,10 @@ private fun buildSetupPages(sdkInt: Int): List<SetupPage> {
     pages += SetupPage.ExternalServices
     pages += SetupPage.ThemeSelection
     pages += SetupPage.LibraryLayout
-    pages += SetupPage.NavBarLayout
+    // The styles only change the bottom bar, which wide windows replace with a side rail.
+    if (!useNavigationRail) {
+        pages += SetupPage.NavBarLayout
+    }
 
     if (sdkInt >= Build.VERSION_CODES.S) {
         pages += SetupPage.AlarmsPermission
@@ -620,66 +633,6 @@ private fun buildSetupPages(sdkInt: Int): List<SetupPage> {
     pages += SetupPage.BatteryOptimization
     pages += SetupPage.Finish
     return pages
-}
-
-private fun firstBlockedForwardPageIndex(
-    pages: List<SetupPage>,
-    fromPageIndex: Int,
-    toPageIndex: Int,
-    context: Context,
-    uiState: SetupUiState
-): Int? {
-    if (toPageIndex <= fromPageIndex) return null
-    return (fromPageIndex until toPageIndex).firstOrNull { pageIndex ->
-        !isPermissionGateSatisfied(context, pages[pageIndex], uiState)
-    }
-}
-
-private fun isPermissionGateSatisfied(
-    context: Context,
-    page: SetupPage,
-    uiState: SetupUiState
-): Boolean {
-    return when (page) {
-        SetupPage.MediaPermission -> {
-            uiState.mediaPermissionGranted || hasMediaPermissionNow(context)
-        }
-        SetupPage.NotificationsPermission -> {
-            uiState.notificationsPermissionGranted ||
-                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                ContextCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) == PackageManager.PERMISSION_GRANTED
-        }
-        else -> true
-    }
-}
-
-private fun allRequiredPermissionsGrantedNow(context: Context): Boolean {
-    val mediaGranted = hasMediaPermissionNow(context)
-    val notificationsGranted =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(
-                context,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-    return mediaGranted && notificationsGranted
-}
-
-private fun hasMediaPermissionNow(context: Context): Boolean {
-    val mediaPermission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        Manifest.permission.READ_MEDIA_AUDIO
-    } else {
-        Manifest.permission.READ_EXTERNAL_STORAGE
-    }
-    return ContextCompat.checkSelfPermission(context, mediaPermission) == PackageManager.PERMISSION_GRANTED
-}
-
-private fun hasExactAlarmPermissionNow(context: Context): Boolean {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
-    return alarmManager.canScheduleExactAlarms()
 }
 
 @Composable
@@ -772,7 +725,7 @@ fun WelcomePage() {
                 .padding(horizontal = 8.dp)
                 .padding(bottom = 4.dp),
                 animate = true,
-                color = MaterialTheme.colorScheme.surface,
+                color = MaterialTheme.colorScheme.background,
                 alpha = 0.95f,
                 strokeWidth = 16.dp,
                 amplitude = 4.dp,
@@ -784,7 +737,7 @@ fun WelcomePage() {
                     .fillMaxWidth()
                     .align(Alignment.BottomCenter)
                     .height(22.dp)
-                    .background(color = MaterialTheme.colorScheme.surface)
+                    .background(color = MaterialTheme.colorScheme.background)
                     .padding(horizontal = 8.dp)
                     .padding(bottom = 4.dp)
             ){
@@ -814,16 +767,18 @@ fun WelcomePage() {
 /**
  * Language shortcut on the welcome page, so the rest of onboarding can be read in the chosen
  * language. It opens the same in-app picker as Settings > Appearance and stores the choice through
- * [AppLocaleManager], so both places agree. Recreating the activity applies the locale; the pager
- * state survives it, so the user stays on this page. AppLocaleManager also moves the application
- * context over, so text the retained SetupViewModel builds (restore progress, toasts) follows.
+ * [AppLocaleManager], so both places agree. Recreating the activity, which Android 13 and later do
+ * by themselves, applies the locale; the pager state survives it, so the user stays on this page.
+ * The application context moves over too, so text the retained SetupViewModel builds (restore
+ * progress, toasts) follows.
  */
 @Composable
 private fun SetupLanguagePill() {
     val context = LocalContext.current
     var showLanguageSheet by remember { mutableStateOf(false) }
-    // recreate() rebuilds this composition after a change, so reading the tag once is enough.
-    val currentLanguageTag = remember(context) { AppLocaleManager.currentLanguageTag(context) }
+    var currentLanguageTag by remember(context) {
+        mutableStateOf(AppLocaleManager.currentLanguageTag(context))
+    }
     val currentLanguage = remember(currentLanguageTag) {
         AppLanguage.entries.firstOrNull { it.tag == currentLanguageTag } ?: AppLanguage.SYSTEM
     }
@@ -871,8 +826,9 @@ private fun SetupLanguagePill() {
             onSelect = { tag ->
                 showLanguageSheet = false
                 if (tag != currentLanguageTag) {
+                    currentLanguageTag = tag
                     AppLocaleManager.applyLanguage(context, tag)
-                    (context as? Activity)?.recreate()
+                    if (!AppLocaleManager.isKeptBySystem) (context as? Activity)?.recreate()
                 }
             },
             onDismiss = { showLanguageSheet = false }
@@ -880,17 +836,66 @@ private fun SetupLanguagePill() {
     }
 }
 
+/**
+ * A setup page that asks for a runtime [permission]. Android answers a request without showing its
+ * dialog once the user has refused twice; the button then opens [settingsIntent] instead.
+ */
+@Composable
+private fun RuntimePermissionPage(
+    permission: String,
+    alreadyGranted: Boolean,
+    title: String,
+    description: String,
+    requestText: String,
+    icons: ImmutableList<Int>,
+    settingsIntent: (packageName: String) -> Intent,
+    onPermissionStateUpdated: () -> Unit,
+    content: @Composable (isGranted: Boolean) -> Unit = {}
+) {
+    val activity = LocalActivity.current
+    var needsSettings by rememberSaveable { mutableStateOf(false) }
+    val permissionState = rememberAppMultiplePermissionsState(
+        permissions = remember(permission) { listOf(permission) }
+    ) { results ->
+        needsSettings = needsSystemSettings(
+            granted = results[permission],
+            canAskAgain = activity?.shouldShowRequestPermissionRationale(permission) == true
+        )
+    }
+    val isGranted = alreadyGranted || permissionState.allPermissionsGranted
+    val showSettings = needsSettings && !isGranted
+
+    LaunchedEffect(permissionState.allPermissionsGranted) {
+        onPermissionStateUpdated()
+    }
+
+    PermissionPageLayout(
+        title = title,
+        granted = isGranted,
+        description = if (showSettings) stringResource(R.string.setup_permission_blocked_description) else description,
+        buttonText = when {
+            isGranted -> stringResource(R.string.setup_permission_granted)
+            showSettings -> stringResource(R.string.setup_open_settings)
+            else -> requestText
+        },
+        buttonEnabled = !isGranted,
+        icons = icons,
+        onGrantClicked = {
+            if (showSettings) {
+                activity?.let { it.startActivity(settingsIntent(it.packageName)) }
+            } else {
+                permissionState.launchMultiplePermissionRequest()
+            }
+        },
+        content = { content(isGranted) }
+    )
+}
+
 @Composable
 fun MediaPermissionPage(
     uiState: SetupUiState,
     onPermissionStateUpdated: () -> Unit
 ) {
-    val permissions = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        listOf(Manifest.permission.READ_MEDIA_AUDIO)
-    } else {
-        listOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-    }
-    val permissionState = rememberAppMultiplePermissionsState(permissions = permissions)
     val mediaIcons = persistentListOf(
         R.drawable.rounded_music_note_24,
         R.drawable.rounded_album_24,
@@ -899,35 +904,28 @@ fun MediaPermissionPage(
         R.drawable.rounded_playlist_play_24
     )
 
-    val isGranted = uiState.mediaPermissionGranted || permissionState.allPermissionsGranted
-
-    LaunchedEffect(permissionState.allPermissionsGranted) {
-        onPermissionStateUpdated()
-    }
-
-    PermissionPageLayout(
+    RuntimePermissionPage(
+        permission = audioReadPermission,
+        alreadyGranted = uiState.mediaPermissionGranted,
         title = stringResource(R.string.setup_permission_media_title),
-        granted = isGranted,
         description = stringResource(R.string.setup_permission_media_description),
-        buttonText = if (isGranted) stringResource(R.string.setup_permission_granted) else stringResource(R.string.setup_grant_media_permission),
-        buttonEnabled = !isGranted,
+        requestText = stringResource(R.string.setup_grant_media_permission),
         icons = mediaIcons,
-        onGrantClicked = {
-            if (!isGranted) {
-                permissionState.launchMultiplePermissionRequest()
-            }
-        }
+        settingsIntent = { packageName ->
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri())
+        },
+        onPermissionStateUpdated = onPermissionStateUpdated
     )
 }
 
 @Composable
 fun NotificationsPermissionPage(
     uiState: SetupUiState,
-    onPermissionStateUpdated: () -> Unit
+    onPermissionStateUpdated: () -> Unit,
+    onSkip: () -> Unit
 ) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
 
-    val permissionState = rememberAppMultiplePermissionsState(permissions = listOf(Manifest.permission.POST_NOTIFICATIONS))
     val notificationIcons = persistentListOf(
         R.drawable.rounded_circle_notifications_24,
         R.drawable.rounded_skip_next_24,
@@ -936,25 +934,24 @@ fun NotificationsPermissionPage(
         R.drawable.rounded_skip_previous_24
     )
 
-    val isGranted = uiState.notificationsPermissionGranted || permissionState.allPermissionsGranted
-
-    LaunchedEffect(permissionState.allPermissionsGranted) {
-        onPermissionStateUpdated()
-    }
-
-    PermissionPageLayout(
+    RuntimePermissionPage(
+        permission = Manifest.permission.POST_NOTIFICATIONS,
+        alreadyGranted = uiState.notificationsPermissionGranted,
         title = stringResource(R.string.setup_permission_notifications_title),
-        granted = isGranted,
         description = stringResource(R.string.setup_permission_notifications_description),
-        buttonText = if (isGranted) stringResource(R.string.setup_permission_granted) else stringResource(R.string.setup_enable_notifications),
-        buttonEnabled = !isGranted,
+        requestText = stringResource(R.string.setup_enable_notifications),
         icons = notificationIcons,
-        onGrantClicked = {
-            if (!isGranted) {
-                permissionState.launchMultiplePermissionRequest()
+        settingsIntent = { packageName ->
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        },
+        onPermissionStateUpdated = onPermissionStateUpdated
+    ) { isGranted ->
+        if (!isGranted) {
+            TextButton(onClick = onSkip) {
+                Text(stringResource(R.string.skip_for_now), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -984,10 +981,13 @@ fun AlarmsPermissionPage(
         icons = icons,
         onGrantClicked = {
             if (!isGranted) {
-                val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                 val uri = "package:${context.packageName}".toUri()
-                intent.data = uri
-                context.startActivity(intent)
+                try {
+                    context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, uri))
+                } catch (_: ActivityNotFoundException) {
+                    // The app's own settings page links to the same switch.
+                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri))
+                }
             }
         }
     ) {
@@ -1115,7 +1115,8 @@ fun BackupRestorePage(
                         )
                         LinearWavyProgressIndicator(
                             progress = { progress.progress },
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth(),
+                            waveSpeed = 0.dp
                         )
                     }
                 }
@@ -1234,7 +1235,7 @@ private fun ThemeModeOptionCard(
         onClick = onClick,
         colors = CardDefaults.cardColors(
             containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+                MaterialTheme.colorScheme.primaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceContainer
             }
@@ -1305,7 +1306,11 @@ private fun ThemeModeOptionCard(
                 Text(
                     text = option.description,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
                 )
             }
 
@@ -1894,16 +1899,25 @@ fun FinishPage() {
         verticalArrangement = Arrangement.Center,
         modifier = Modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        Text(text = stringResource(R.string.setup_all_set_title), style = MaterialTheme.typography.headlineLarge)
+        Text(
+            text = stringResource(R.string.setup_all_set_title),
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center
+        )
         Spacer(modifier = Modifier.height(16.dp))
         PermissionIconCollage(
             modifier = Modifier.height(230.dp),
             icons = finishIcons
         )
         Spacer(modifier = Modifier.height(16.dp))
-        Text(text = stringResource(R.string.setup_all_set_body), style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = stringResource(R.string.setup_all_set_body),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -2144,121 +2158,122 @@ private fun SetupRestoreDialog(
                     }
                 }
             ) { innerPadding ->
-                Column(
+                LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(horizontal = 18.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(innerPadding),
+                    contentPadding = PaddingValues(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        text = stringResource(R.string.setup_restore_backup_title),
-                        style = MaterialTheme.typography.displaySmall.copy(
-                            fontFamily = RoundedSans
-                        ),
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = stringResource(R.string.setup_restore_backup_subtitle),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        shape = RoundedCornerShape(24.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                    item(key = "summary", contentType = "summary") {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(
-                                text = stringResource(
-                                    R.string.setup_modules_selected_format,
-                                    plan.selectedModules.size,
-                                    plan.availableModules.size
+                                text = stringResource(R.string.setup_restore_backup_title),
+                                style = MaterialTheme.typography.displaySmall.copy(
+                                    fontFamily = RoundedSans
                                 ),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.primary
+                                fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = stringResource(R.string.setup_backup_created_format, dateText),
-                                style = MaterialTheme.typography.bodySmall,
+                                text = stringResource(R.string.setup_restore_backup_subtitle),
+                                style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                text = stringResource(
-                                    R.string.setup_backup_from_version,
-                                    plan.manifest.appVersion.ifEmpty { context.getString(R.string.unknown_version) }
-                                ),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            if (progress != null) {
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = progress.title.asString(),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                Text(
-                                    text = progress.detail.asString(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                LinearWavyProgressIndicator(
-                                    progress = { progress.progress },
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                        }
-                    }
 
-                    if (plan.warnings.isNotEmpty()) {
-                        plan.warnings.forEach { warning ->
                             Surface(
-                                color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
-                                shape = RoundedCornerShape(18.dp),
+                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = RoundedCornerShape(24.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                RestoreIssueText(
-                                    issue = warning,
-                                    color = MaterialTheme.colorScheme.onErrorContainer,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
-                                )
+                                Column(
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Text(
+                                        text = stringResource(
+                                            R.string.setup_modules_selected_format,
+                                            plan.selectedModules.size,
+                                            plan.availableModules.size
+                                        ),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = stringResource(R.string.setup_backup_created_format, dateText),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Text(
+                                        text = stringResource(
+                                            R.string.setup_backup_from_version,
+                                            plan.manifest.appVersion.ifEmpty { context.getString(R.string.unknown_version) }
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (progress != null) {
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = progress.title.asString(),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        Text(
+                                            text = progress.detail.asString(),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        LinearWavyProgressIndicator(
+                                            progress = { progress.progress },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            waveSpeed = 0.dp
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
 
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        contentPadding = PaddingValues(bottom = 12.dp)
-                    ) {
-                        items(
-                            items = availableModules,
-                            key = { it.key },
-                            contentType = { "restore_module" }
-                        ) { section ->
-                            val detail = plan.moduleDetails[section]
-                            val selected = section in plan.selectedModules
-                            SetupRestoreSectionRow(
-                                section = section,
-                                detail = detail,
-                                selected = selected,
-                                enabled = !inProgress,
-                                onClick = {
-                                    val newSelection = if (selected) {
-                                        plan.selectedModules - section
-                                    } else {
-                                        plan.selectedModules + section
-                                    }
-                                    onSelectionChanged(newSelection)
-                                }
+                    itemsIndexed(
+                        plan.warnings,
+                        key = { index, _ -> "warning_$index" },
+                        contentType = { _, _ -> "warning" }
+                    ) { _, warning ->
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f),
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            RestoreIssueText(
+                                issue = warning,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
                             )
                         }
+                    }
+
+                    items(
+                        items = availableModules,
+                        key = { it.key },
+                        contentType = { "restore_module" }
+                    ) { section ->
+                        val detail = plan.moduleDetails[section]
+                        val selected = section in plan.selectedModules
+                        SetupRestoreSectionRow(
+                            section = section,
+                            detail = detail,
+                            selected = selected,
+                            enabled = !inProgress,
+                            onClick = {
+                                val newSelection = if (selected) {
+                                    plan.selectedModules - section
+                                } else {
+                                    plan.selectedModules + section
+                                }
+                                onSelectionChanged(newSelection)
+                            }
+                        )
                     }
                 }
             }
@@ -2354,12 +2369,18 @@ fun LibraryNavigationPillSetupShow(
     val innerRadius = 4.dp
     val expandedRadius = 60.dp
 
-    val animatedArrowCorner by animateFloatAsState(
+    val arrowCorner = animateFloatAsState(
         targetValue = if (isExpanded) pillRadius.value else innerRadius.value,
         label = "ArrowCornerAnimation"
     )
+    val arrowShape = remember(arrowCorner) {
+        DeferredShape {
+            val corner = arrowCorner.value.dp
+            RoundedCornerShape(topStart = corner, bottomStart = corner, topEnd = pillRadius, bottomEnd = pillRadius)
+        }
+    }
 
-    val arrowRotation by animateFloatAsState(
+    val arrowRotation = animateFloatAsState(
         targetValue = if (isExpanded) 180f else 0f,
         label = "ArrowRotation"
     )
@@ -2399,10 +2420,12 @@ fun LibraryNavigationPillSetupShow(
                 AnimatedContent(
                     targetState = PillState(pageIndex = pageIndex, iconRes = iconRes, title = title),
                     transitionSpec = {
-                        val direction = targetState.pageIndex.compareTo(initialState.pageIndex).coerceIn(-1, 1)
-                        val slideIn = slideInHorizontally { fullWidth -> if (direction >= 0) fullWidth else -fullWidth } + fadeIn()
-                        val slideOut = slideOutHorizontally { fullWidth -> if (direction >= 0) -fullWidth else fullWidth } + fadeOut()
-                        slideIn.togetherWith(slideOut)
+                        val towards = if (targetState.pageIndex >= initialState.pageIndex) {
+                            SlideDirection.Start
+                        } else {
+                            SlideDirection.End
+                        }
+                        (slideIntoContainer(towards) + fadeIn()) togetherWith (slideOutOfContainer(towards) + fadeOut())
                     },
                     label = "LibraryPillTitle"
                 ) { targetState ->
@@ -2428,24 +2451,12 @@ fun LibraryNavigationPillSetupShow(
         }
 
         Surface(
-            shape = RoundedCornerShape(
-                topStart = animatedArrowCorner.dp,
-                bottomStart = animatedArrowCorner.dp,
-                topEnd = pillRadius,
-                bottomEnd = pillRadius
-            ),
+            shape = arrowShape,
             tonalElevation = 8.dp,
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier
                 .fillMaxHeight()
-                .clip(
-                    RoundedCornerShape(
-                        topStart = animatedArrowCorner.dp,
-                        bottomStart = animatedArrowCorner.dp,
-                        topEnd = pillRadius,
-                        bottomEnd = pillRadius
-                    )
-                )
+                .clip(arrowShape)
                 .clickable(
                     indication = ripple(),
                     interactionSource = remember { MutableInteractionSource() },
@@ -2459,7 +2470,7 @@ fun LibraryNavigationPillSetupShow(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
+                    modifier = Modifier.graphicsLayer { rotationZ = arrowRotation.value },
                     imageVector = Icons.Rounded.KeyboardArrowDown,
                     contentDescription = stringResource(R.string.cd_expand_menu),
                     tint = MaterialTheme.colorScheme.onPrimaryContainer
@@ -2498,10 +2509,24 @@ fun SetupBottomBar(
         else -> listOf(18f, 50f, 18f, 50f)
     }
 
-    val animatedTopStart by animateFloatAsState(targetShapeValues[0], morphAnimationSpec, label = "TopStart")
-    val animatedTopEnd by animateFloatAsState(targetShapeValues[1], morphAnimationSpec, label = "TopEnd")
-    val animatedBottomStart by animateFloatAsState(targetShapeValues[2], morphAnimationSpec, label = "BottomStart")
-    val animatedBottomEnd by animateFloatAsState(targetShapeValues[3], morphAnimationSpec, label = "BottomEnd")
+    val topStart = animateFloatAsState(targetShapeValues[0], morphAnimationSpec, label = "TopStart")
+    val topEnd = animateFloatAsState(targetShapeValues[1], morphAnimationSpec, label = "TopEnd")
+    val bottomStart = animateFloatAsState(targetShapeValues[2], morphAnimationSpec, label = "BottomStart")
+    val bottomEnd = animateFloatAsState(targetShapeValues[3], morphAnimationSpec, label = "BottomEnd")
+    val useSmoothCorners = LocalUseSmoothCorners.current
+    val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val buttonShape = remember(useSmoothCorners, isRtl) {
+        DeferredShape {
+            appCornerShape(
+                isSmooth = useSmoothCorners,
+                isRtl = isRtl,
+                topStart = topStart.value.dp,
+                topEnd = topEnd.value.dp,
+                bottomEnd = bottomEnd.value.dp,
+                bottomStart = bottomStart.value.dp
+            )
+        }
+    }
 
     val animatedRotationState = animateFloatAsState(
         targetValue = pagerState.currentPage * 360f,
@@ -2520,16 +2545,7 @@ fun SetupBottomBar(
         modifier = modifier
             .shadow(elevation = 8.dp, shape = shape, clip = true),
         color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTR = 36.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusTL = 36.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBR = 0.dp,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBL = 0.dp,
-            smoothnessAsPercentTR = 60
-        )
+        shape = appCornerShape(topStart = 36.dp, topEnd = 36.dp)
     ) {
         // The app draws edge-to-edge and Scaffold does not inset its bottomBar slot, so keep the
         // step text and FAB above the system navigation bar while the surface still runs under it.
@@ -2597,16 +2613,7 @@ fun SetupBottomBar(
 
                 MediumExtendedFloatingActionButton(
                     onClick = if (isLastPage) onFinishClicked else onNextClicked,
-                    shape = AbsoluteSmoothCornerShape(
-                        cornerRadiusTL = animatedTopStart.toInt().dp,
-                        smoothnessAsPercentTR = 60,
-                        cornerRadiusTR = animatedTopEnd.toInt().dp,
-                        smoothnessAsPercentTL = 60,
-                        cornerRadiusBL = animatedBottomStart.toInt().dp,
-                        smoothnessAsPercentBL = 60,
-                        cornerRadiusBR = animatedBottomEnd.toInt().dp,
-                        smoothnessAsPercentBR = 60,
-                    ),
+                    shape = buttonShape,
                     elevation = FloatingActionButtonDefaults.elevation(0.dp),
                     containerColor = containerColor,
                     contentColor = contentColor,
@@ -2794,6 +2801,8 @@ fun NavBarPreview(isDefault: Boolean, previewHeight: Dp = 200.dp) {
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceBright
         ),
+        // In the light theme the card has the color of the page.
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
             .height(previewHeight)
@@ -2837,16 +2846,7 @@ fun NavBarPreview(isDefault: Boolean, previewHeight: Dp = 200.dp) {
                                 .fillMaxWidth()
                                 .padding(16.dp)
                                 .height(80.dp),
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTL = 28.dp,
-                                cornerRadiusTR = 28.dp,
-                                cornerRadiusBL = 28.dp,
-                                cornerRadiusBR = 28.dp,
-                                smoothnessAsPercentTL = 60,
-                                smoothnessAsPercentTR = 60,
-                                smoothnessAsPercentBL = 60,
-                                smoothnessAsPercentBR = 60
-                            ),
+                            shape = appCornerShape(28.dp),
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             tonalElevation = 6.dp
                         ) {
@@ -2867,16 +2867,7 @@ fun NavBarPreview(isDefault: Boolean, previewHeight: Dp = 200.dp) {
                                 .height(80.dp),
                             color = MaterialTheme.colorScheme.surfaceContainer,
                             tonalElevation = 6.dp,
-                            shape = AbsoluteSmoothCornerShape(
-                                cornerRadiusTL = 28.dp,
-                                smoothnessAsPercentTL = 60,
-                                cornerRadiusTR = 28.dp,
-                                smoothnessAsPercentTR = 60,
-                                cornerRadiusBL = 0.dp,
-                                smoothnessAsPercentBL = 60,
-                                cornerRadiusBR = 0.dp,
-                                smoothnessAsPercentBR = 60
-                            )
+                            shape = appCornerShape(topStart = 28.dp, topEnd = 28.dp)
                         ) {
                              Row(
                                 modifier = Modifier.fillMaxSize(),

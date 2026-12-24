@@ -6,24 +6,19 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.min
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.ColorUtils as AndroidColorUtils
 
-/**
- * Calculates the luminance of a color and returns either black or white,
- * depending on which one provides better contrast.
- *
- * @param color The background color (Compose Color).
- * @return White or Black (Compose Color).
- */
-fun getContrastColor(color: Color): Color {
-    val luminance = AndroidColorUtils.calculateLuminance(color.toArgb())
-    return if (luminance > 0.5) Color.Black else Color.White
-}
+/** Luminance at which black and white have the same WCAG contrast. */
+private const val EqualContrastLuminance = 0.179f
+
+/** Black or white, whichever has the higher contrast on [color]. */
+fun getContrastColor(color: Color): Color =
+    if (color.luminance() > EqualContrastLuminance) Color.Black else Color.White
 
 /**
  * Generates a scalable (9-patch) Bitmap that mimics the behavior of Compose's CornerBasedShape/RoundedCornerShape.

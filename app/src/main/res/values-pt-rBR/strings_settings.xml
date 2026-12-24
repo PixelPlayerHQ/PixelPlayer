@@ -286,8 +286,8 @@
     <string name="dialog_palette_regenerate_failed">Não foi possível regenerar a paleta para %1$s</string>
     <string name="dialog_regenerating_palettes_title">Regenerando paletas dos álbuns…</string>
     <string name="dialog_regenerate_palettes_title">Regenerar todas as paletas dos álbuns?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Recriando variantes de paleta em cache para %1$d capas de álbum distintas. Isso pode demorar em bibliotecas grandes.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Isso limpará os dados de tema em cache e recriará todos os estilos de paleta para %1$d capas de álbum distintas.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Recriando as paletas em cache de %1$d capas de álbum distintas. Isso pode demorar em bibliotecas grandes.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Isso limpará os dados de tema em cache e recriará as paletas de %1$d capas de álbum distintas.</string>
     <string name="dialog_palette_progress_format">Concluído: %1$d de %2$d</string>
     <string name="working_ellipsis">Processando…</string>
     <string name="dialog_regenerate">Regenerar</string>
@@ -310,7 +310,7 @@
     <string name="setcat_regenerate_daily_mix_action">Regenerar Daily Mix</string>
     <string name="setcat_regenerate_stats_action">Regenerar estatísticas</string>
     <string name="setcat_force_palette_empty">Nenhuma música com capa de álbum foi encontrada.</string>
-    <string name="setcat_force_palette_subtitle">Recrie todas as variantes de paleta em cache de cada capa de álbum ou escolha uma única para atualizar.</string>
+    <string name="setcat_force_palette_subtitle">Recrie a paleta em cache de cada capa de álbum ou escolha uma única para atualizar.</string>
     <string name="setcat_regenerate_all">Regenerar tudo</string>
     <string name="setcat_regenerating">Regenerando…</string>
     <string name="setcat_choose_song">Escolher música</string>
@@ -324,7 +324,7 @@
     <string name="import_no_recent_title">Nenhum backup recente</string>
     <string name="import_no_recent_subtitle">Os backups que você salva ou restaura aparecem aqui.</string>
     <string name="palette_force_regenerate_title">Forçar regeneração da paleta do álbum</string>
-    <string name="palette_force_regenerate_subtitle">Selecione uma música para limpar os dados de tema em cache e regenerar todos os estilos de paleta a partir da capa do álbum.</string>
+    <string name="palette_force_regenerate_subtitle">Selecione uma música para limpar os dados de tema em cache e regenerar a paleta a partir da capa do álbum.</string>
     <string name="search_songs_by_title_artist_album">Pesquisar por título, artista ou álbum</string>
     <string name="palette_regenerating_progress">Regenerando paleta…</string>
     <string name="search_no_songs_match">Nenhuma música corresponde à sua pesquisa.</string>

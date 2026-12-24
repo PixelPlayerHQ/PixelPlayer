@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">إعادة التوليد</string>
     <string name="dialog_regenerate_daily_mix_body">سيؤدي هذا إلى تجاهل المزيج الحالي وإنشاء مزيج جديد بناءً على عادات الاستماع الأخيرة.</string>
     <string name="dialog_regenerate_daily_mix_title">إعادة توليد المزيج اليومي؟</string>
-    <string name="dialog_regenerate_palettes_confirm_body">سيؤدي هذا إلى مسح بيانات السمات المخزنة مؤقتاً وإعادة بناء جميع أنماط لوحات الألوان لـ %1$d من أغلفة الألبومات الفريدة.</string>
-    <string name="dialog_regenerate_palettes_progress_body">إعادة بناء متغيرات الألوان المخزنة مؤقتاً لـ %1$d من أغلفة الألبومات الفريدة. قد يستغرق هذا الإجراء بعض الوقت في المكتبات الكبيرة.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">سيؤدي هذا إلى مسح بيانات السمات المخزنة مؤقتاً وإعادة بناء لوحات الألوان لـ %1$d من أغلفة الألبومات الفريدة.</string>
+    <string name="dialog_regenerate_palettes_progress_body">إعادة بناء لوحات الألوان المخزنة مؤقتاً لـ %1$d من أغلفة الألبومات الفريدة. قد يستغرق هذا الإجراء بعض الوقت في المكتبات الكبيرة.</string>
     <string name="dialog_regenerate_palettes_title">إعادة توليد جميع لوحات ألوان الألبومات؟</string>
     <string name="dialog_regenerate_stats_body">سيؤدي هذا إلى مسح ذاكرة التخزين المؤقت للإحصاءات وفرض إعادة الحساب من سجل قاعدة البيانات.</string>
     <string name="dialog_regenerate_stats_title">إعادة توليد الإحصائيات؟</string>
@@ -61,7 +61,7 @@
     <string name="label_enabled">مُمكّن</string>
     <string name="label_off">معطل</string>
     <string name="label_on">مفعل</string>
-    <string name="palette_force_regenerate_subtitle">اختر أغنية لمسح بيانات السمات المخزنة مؤقتاً وإعادة توليد جميع أنماط لوحات الألوان من غلاف الألبوم.</string>
+    <string name="palette_force_regenerate_subtitle">اختر أغنية لمسح بيانات السمات المخزنة مؤقتاً وإعادة توليد لوحة الألوان من غلاف الألبوم.</string>
     <string name="palette_force_regenerate_title">فرض إعادة توليد لوحة ألوان الألبوم</string>
     <string name="palette_regenerating_progress">جاري إعادة توليد لوحة الألوان…</string>
     <string name="rebuild">إعادة البناء</string>
@@ -134,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">إعادة إنشاء قائمة تشغيل المزيج اليومي فوراً.</string>
     <string name="setcat_force_daily_mix_title">فرض إعادة توليد المزيج اليومي</string>
     <string name="setcat_force_palette_empty">لم يتم العثور على أي أغانٍ تحتوي على غلاف ألبوم.</string>
-    <string name="setcat_force_palette_subtitle">إعادة بناء جميع متغيرات لوحة الألوان المخزنة مؤقتاً لكل غلاف ألبوم، أو اختر غلافاً واحداً لتحديثه.</string>
+    <string name="setcat_force_palette_subtitle">إعادة بناء لوحة الألوان المخزنة مؤقتاً لكل غلاف ألبوم، أو اختر غلافاً واحداً لتحديثه.</string>
     <string name="setcat_force_palette_title">فرض إعادة توليد لوحة ألوان الألبوم</string>
     <string name="setcat_force_stats_subtitle">مسح ذاكرة التخزين المؤقت وإعادة حساب إحصاءات التشغيل بالكامل.</string>
     <string name="setcat_force_stats_title">فرض إعادة توليد الإحصائيات</string>

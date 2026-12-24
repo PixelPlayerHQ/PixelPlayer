@@ -24,6 +24,7 @@ import androidx.core.graphics.drawable.toBitmap
 import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import com.pixel.player.presentation.components.rememberArtworkModelWithCacheVersion
 import com.pixel.player.utils.LocalArtworkUri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -60,10 +61,11 @@ private const val HUE_RELIABLE_LUMINANCE = 0.03
 internal fun rememberPlayerCoverBackdrop(artworkUri: String?, containerColor: Color): ImageBitmap? {
     val context = LocalContext.current
     val containerArgb = containerColor.toArgb()
+    val coverModel = rememberArtworkModelWithCacheVersion(artworkUri?.takeIf { it.isNotBlank() }) as String?
     var backdrop by remember { mutableStateOf<ImageBitmap?>(null) }
     // The previous cover stays until the next one is ready.
-    LaunchedEffect(context, artworkUri, containerArgb) {
-        backdrop = if (artworkUri.isNullOrBlank()) null else loadBackdrop(context, artworkUri, containerArgb)
+    LaunchedEffect(context, coverModel, containerArgb) {
+        backdrop = coverModel?.let { loadBackdrop(context, it, containerArgb) }
     }
     return backdrop
 }

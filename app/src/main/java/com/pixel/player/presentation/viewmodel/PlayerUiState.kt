@@ -45,7 +45,6 @@ data class PlayerUiState(
     val folderSource: FolderSource = FolderSource.INTERNAL,
     val folderSourceRootPath: String = "",
     val isSdCardAvailable: Boolean = false,
-    val lavaLampColors: ImmutableList<androidx.compose.ui.graphics.Color> = persistentListOf(),
     val undoBarVisibleDuration: Long = 4000L,
     val isFolderFilterActive: Boolean = false,
     val isFoldersPlaylistView: Boolean = false,

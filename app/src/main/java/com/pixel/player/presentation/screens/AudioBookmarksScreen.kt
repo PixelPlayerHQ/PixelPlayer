@@ -163,6 +163,7 @@ import com.pixel.player.ui.theme.GenreThemeUtils
 import com.pixel.player.ui.theme.LocalPixelPlayerDarkTheme
 import com.pixel.player.ui.theme.PixelPlayerStatusBarStyle
 import com.pixel.player.ui.theme.RoundedSans
+import com.pixel.player.ui.theme.withPresetSurfaces
 import coil.size.Size
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -507,7 +508,7 @@ fun AudioBookmarkFolderScreen(
                 height = with(density) { 300.dp.roundToPx() }
             )
         }
-        val songScheme = rememberBookmarkCardColorScheme(song, playerViewModel)
+        val songScheme = rememberBookmarkCardColorScheme(song, playerViewModel).withPresetSurfaces()
 
         MaterialTheme(colorScheme = songScheme) {
             Box(
@@ -1857,7 +1858,6 @@ private fun BookmarkMomentCard(
                     text = bookmark.title,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -1865,10 +1865,15 @@ private fun BookmarkMomentCard(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val cueColor = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
                     Surface(
                         shape = RoundedCornerShape(50),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        contentColor = MaterialTheme.colorScheme.primary
+                        color = cueColor.copy(alpha = 0.12f),
+                        contentColor = cueColor
                     ) {
                         Text(
                             text = cueLabel,

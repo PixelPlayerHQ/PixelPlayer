@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.media3.common.MediaItem
 import com.pixel.player.R
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.provider.SharedArtworkContentProvider
 import com.pixel.player.utils.MediaItemBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
@@ -20,8 +21,8 @@ class MediaMapper @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     fun resolveSongFromMediaItem(mediaItem: MediaItem): Song? {
-        val metadata = mediaItem.mediaMetadata
-        val extras = metadata.extras
+        val metadata = MediaItemBuilder.withStoredNames(mediaItem).mediaMetadata
+        val extras = mediaItem.mediaMetadata.extras
         val contentUri = extras?.getString(MediaItemBuilder.EXTERNAL_EXTRA_CONTENT_URI)
             ?: mediaItem.localConfiguration?.uri?.toString()
             ?: return null
@@ -53,7 +54,9 @@ class MediaMapper @Inject constructor(
             albumId = albumId,
             path = filePath,
             contentUriString = contentUri,
-            albumArtUriString = metadata.artworkUri?.toString(),
+            albumArtUriString = metadata.artworkUri?.toString()?.let { artworkUri ->
+                SharedArtworkContentProvider.toInternalArtworkUri(artworkUri, context.packageName)
+            },
             duration = duration,
             dateAdded = dateAdded,
             mimeType = null, 

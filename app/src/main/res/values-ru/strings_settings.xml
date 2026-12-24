@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Пересоздать</string>
     <string name="dialog_regenerate_daily_mix_body">Текущий микс будет удалён, а новый создан на основе последних привычек прослушивания.</string>
     <string name="dialog_regenerate_daily_mix_title">Пересоздать Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Сохранённые данные тем будут очищены, а все стили палитр пересозданы для %1$d уникальных обложек альбомов.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Пересоздание сохранённых вариантов палитр для %1$d уникальных обложек альбомов. На больших медиатеках это может занять некоторое время.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Сохранённые данные тем будут очищены, а палитры пересозданы для %1$d уникальных обложек альбомов.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Пересоздание сохранённых палитр для %1$d уникальных обложек альбомов. На больших медиатеках это может занять некоторое время.</string>
     <string name="dialog_regenerate_palettes_title">Пересоздать все палитры альбомов?</string>
     <string name="dialog_regenerate_stats_body">Кэш статистики будет очищен, а данные пересчитаны на основе истории в базе данных.</string>
     <string name="dialog_regenerate_stats_title">Пересоздать статистику?</string>
@@ -61,7 +61,7 @@
     <string name="label_enabled">Включено</string>
     <string name="label_off">Выкл.</string>
     <string name="label_on">Вкл.</string>
-    <string name="palette_force_regenerate_subtitle">Выберите трек, чтобы очистить сохранённые данные темы и заново создать все стили палитры из обложки альбома.</string>
+    <string name="palette_force_regenerate_subtitle">Выберите трек, чтобы очистить сохранённые данные темы и заново создать палитру из обложки альбома.</string>
     <string name="palette_force_regenerate_title">Обновить палитру альбома</string>
     <string name="palette_regenerating_progress">Пересоздание палитры…</string>
     <string name="rebuild">Пересоздать</string>
@@ -134,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Немедленно создаёт новый плейлист Daily Mix.</string>
     <string name="setcat_force_daily_mix_title">Принудительно пересоздать Daily Mix</string>
     <string name="setcat_force_palette_empty">Не найдено треков с обложками альбомов.</string>
-    <string name="setcat_force_palette_subtitle">Пересоздать все сохранённые варианты палитр для обложек альбомов или выбрать одну для обновления.</string>
+    <string name="setcat_force_palette_subtitle">Пересоздать сохранённые палитры всех обложек альбомов или выбрать одну для обновления.</string>
     <string name="setcat_force_palette_title">Принудительно пересоздать палитры альбомов</string>
     <string name="setcat_force_stats_subtitle">Очищает кэш и пересчитывает статистику воспроизведения.</string>
     <string name="setcat_force_stats_title">Принудительно пересоздать статистику</string>

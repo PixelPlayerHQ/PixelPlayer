@@ -11,12 +11,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
@@ -37,20 +40,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixel.player.R
 import com.pixel.player.data.database.JellyfinPlaylistEntity
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
 import com.pixel.player.data.jellyfin.selectedJellyfinLibraryIds
+import com.pixel.player.presentation.components.CollapsibleTopBarState
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.CloudLibrarySelectorChoice
 import com.pixel.player.presentation.components.CloudLibraryTag
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.LocalNetworkAccessCard
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
@@ -62,10 +68,11 @@ import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SwitchSettingItem
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.SegmentedRowGap
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.utils.asString
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
@@ -79,6 +86,7 @@ fun JellyfinDashboardScreen(
 ) {
     val context = LocalContext.current
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
+    val hasNoPlaylists by viewModel.hasNoPlaylists.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val syncMessage by viewModel.syncMessage.collectAsStateWithLifecycle()
     val libraries by viewModel.libraries.collectAsStateWithLifecycle()
@@ -95,12 +103,7 @@ fun JellyfinDashboardScreen(
     LaunchedEffect(isLoggedIn) { if (!isLoggedIn) onBack() }
     LaunchedEffect(viewModel) { viewModel.openPlaylist.collect { onOpenPlaylist(it) } }
 
-    val cardShape = AbsoluteSmoothCornerShape(
-        cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
-        cornerRadiusBR = 20.dp, cornerRadiusBL = 20.dp,
-        smoothnessAsPercentTR = 60, smoothnessAsPercentTL = 60,
-        smoothnessAsPercentBR = 60, smoothnessAsPercentBL = 60
-    )
+    val cardShape = appCornerShape(20.dp)
 
     val lazyListState = rememberLazyListState()
 
@@ -108,9 +111,10 @@ fun JellyfinDashboardScreen(
         title = stringResource(R.string.auth_jellyfin_title),
         onBackClick = onBack,
         lazyListState = lazyListState
-    ) { topBarHeight ->
+    ) { topBar ->
         JellyfinDashboardContent(
             playlists = playlists,
+            hasNoPlaylists = hasNoPlaylists,
             isSyncing = isSyncing,
             syncMessage = syncMessage,
             username = viewModel.username,
@@ -133,7 +137,7 @@ fun JellyfinDashboardScreen(
             onLogout = { viewModel.logout() },
             cardShape = cardShape,
             lazyListState = lazyListState,
-            topBarHeight = topBarHeight
+            topBar = topBar
         )
     }
 }
@@ -141,7 +145,8 @@ fun JellyfinDashboardScreen(
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun JellyfinDashboardContent(
-    playlists: ImmutableList<JellyfinPlaylistEntity>,
+    playlists: ImmutableList<JellyfinPlaylistEntity>?,
+    hasNoPlaylists: Boolean,
     isSyncing: Boolean,
     syncMessage: JellyfinDashboardMessage?,
     username: String?,
@@ -162,14 +167,14 @@ private fun JellyfinDashboardContent(
     onDeletePlaylist: (String) -> Unit,
     onOpenPlaylist: (String) -> Unit,
     onLogout: () -> Unit,
-    cardShape: AbsoluteSmoothCornerShape,
+    cardShape: Shape,
     lazyListState: LazyListState,
-    topBarHeight: Dp
+    topBar: CollapsibleTopBarState
 ) {
     // Deleting removes the playlist from the Jellyfin server too, so confirm first.
     var playlistPendingDelete by remember { mutableStateOf<JellyfinPlaylistEntity?>(null) }
     playlistPendingDelete?.let { playlist ->
-        AlertDialog(
+        AppAlertDialog(
             onDismissRequest = { playlistPendingDelete = null },
             title = { Text(stringResource(R.string.presentation_batch_b_delete_playlist_confirm_title)) },
             text = { Text(stringResource(R.string.jellyfin_playlist_delete_confirm_body, playlist.name)) },
@@ -205,7 +210,8 @@ private fun JellyfinDashboardContent(
         state = lazyListState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = screenContentPadding(
-            top = topBarHeight + 8.dp,
+            topBar = topBar,
+            top = 8.dp,
             bottom = MiniPlayerHeight +
                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
         )
@@ -240,6 +246,10 @@ private fun JellyfinDashboardContent(
             }
         }
 
+        item(key = "local_network", contentType = "local_network") {
+            LocalNetworkAccessCard(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+        }
+
         item(key = "sync_message", contentType = "sync_message") {
             AnimatedVisibility(
                 visible = syncMessage != null,
@@ -268,7 +278,7 @@ private fun JellyfinDashboardContent(
                             if (isSyncing) {
                                 LoadingIndicator(
                                     modifier = Modifier.size(20.dp),
-                                    color = MaterialTheme.colorScheme.primary
+                                    color = LocalContentColor.current
                                 )
                                 Spacer(Modifier.width(12.dp))
                             }
@@ -323,7 +333,7 @@ private fun JellyfinDashboardContent(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = stringResource(R.string.dash_playlists_synced_count, playlists.size),
+                                text = playlists?.let { stringResource(R.string.synced_playlists_count, it.size) }.orEmpty(),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontFamily = RoundedSans,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -365,7 +375,7 @@ private fun JellyfinDashboardContent(
                     fontFamily = RoundedSans,
                     fontWeight = FontWeight.Bold
                 )
-                if (playlists.isEmpty()) {
+                if (playlists?.isEmpty() == true) {
                     TextButton(onClick = onSyncAll, enabled = !isSyncing, shapes = ButtonDefaults.shapes()) {
                         Icon(
                             Icons.Rounded.Sync,
@@ -379,7 +389,7 @@ private fun JellyfinDashboardContent(
             }
         }
 
-        if (playlists.isEmpty() && !isSyncing) {
+        if (hasNoPlaylists) {
             item(key = "playlists_empty", contentType = "playlists_empty") {
                 Column(
                     modifier = Modifier
@@ -411,7 +421,7 @@ private fun JellyfinDashboardContent(
             }
         } else {
             items(
-                items = playlists,
+                items = playlists.orEmpty(),
                 key = { "playlist_${it.id}" },
                 contentType = { "jellyfin_playlist" }
             ) { playlist ->
@@ -447,7 +457,7 @@ private fun JellyfinMenuCard(
     onSelectLibraries: (Set<String>) -> Unit,
     onSyncAll: () -> Unit,
     onLogout: () -> Unit,
-    cardShape: AbsoluteSmoothCornerShape
+    cardShape: Shape
 ) {
     var showLibrarySelector by remember { mutableStateOf(false) }
     val musicLibraries = remember(libraries) {
@@ -459,6 +469,8 @@ private fun JellyfinMenuCard(
     }
     val librarySummary = when {
         librariesLoadFailed -> stringResource(R.string.jellyfin_libraries_load_failed)
+        // Some are selected, but not all of them are known yet.
+        libraries.isEmpty() && selectedLibraryIds.isNotEmpty() -> ""
         musicLibraries.isEmpty() -> stringResource(R.string.dash_libraries_all)
         effectiveSelectedIds.size == musicLibraries.size -> stringResource(R.string.dash_libraries_all)
         else -> stringResource(
@@ -535,9 +547,10 @@ private fun JellyfinMenuCard(
                 )
             }
             Spacer(modifier = Modifier.height(16.dp))
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 FilledTonalButton(
                     onClick = onSyncAll,
@@ -601,7 +614,7 @@ private fun JellyfinLibrarySummaryPanel(
     onClick: () -> Unit
 ) {
     val containerColor = if (needsSync) {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+        MaterialTheme.colorScheme.secondaryContainer
     } else {
         MaterialTheme.colorScheme.surfaceContainer
     }
@@ -664,7 +677,11 @@ private fun JellyfinLibrarySummaryPanel(
                         text = librarySummary,
                         style = MaterialTheme.typography.bodyMedium,
                         fontFamily = RoundedSans,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (needsSync) {
+                            MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -744,6 +761,7 @@ private fun JellyfinLibrarySelectorSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 24.dp)
@@ -805,7 +823,7 @@ private fun JellyfinPlaylistCard(
     onSyncClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onClick: () -> Unit,
-    cardShape: AbsoluteSmoothCornerShape,
+    cardShape: Shape,
     isSyncing: Boolean,
     canDelete: Boolean
 ) {
@@ -851,7 +869,7 @@ private fun JellyfinPlaylistCard(
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    text = stringResource(R.string.dash_song_count, playlist.songCount),
+                    text = pluralStringResource(R.plurals.song_count, playlist.songCount, playlist.songCount),
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = RoundedSans,
                     color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -270,8 +270,8 @@
     <string name="dialog_palette_regenerate_failed">Paletu pro %1$s se nepodařilo vytvořit znovu</string>
     <string name="dialog_regenerating_palettes_title">Obnovování palet obalů alb…</string>
     <string name="dialog_regenerate_palettes_title">Vytvořit znovu všechny palety obalů alb?</string>
-    <string name="dialog_regenerate_palettes_progress_body">Obnovují se varianty palet v mezipaměti pro %1$d různých obalů alb. U velké knihovny to může chvíli trvat.</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Vymažou se data motivů z mezipaměti a znovu se vytvoří všechny styly palet pro %1$d různých obalů alb.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Obnovují se palety v mezipaměti pro %1$d různých obalů alb. U velké knihovny to může chvíli trvat.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Vymažou se data motivů z mezipaměti a znovu se vytvoří palety pro %1$d různých obalů alb.</string>
     <string name="dialog_palette_progress_format">Dokončeno: %1$d z %2$d</string>
     <string name="working_ellipsis">Pracuji…</string>
     <string name="dialog_regenerate">Vytvořit znovu</string>
@@ -294,7 +294,7 @@
     <string name="setcat_regenerate_daily_mix_action">Vytvořit nový denní mix</string>
     <string name="setcat_regenerate_stats_action">Přepočítat statistiky</string>
     <string name="setcat_force_palette_empty">Nenašly se žádné skladby s obalem alba.</string>
-    <string name="setcat_force_palette_subtitle">Znovu vytvořte všechny varianty palet pro každý obal alba uložené v mezipaměti, nebo vyberte jen jeden obal k obnovení.</string>
+    <string name="setcat_force_palette_subtitle">Znovu vytvořte paletu každého obalu alba uloženou v mezipaměti, nebo vyberte jen jeden obal k obnovení.</string>
     <string name="setcat_regenerate_all">Vytvořit vše znovu</string>
     <string name="setcat_regenerating">Obnovování…</string>
     <string name="setcat_choose_song">Vybrat skladbu</string>
@@ -308,7 +308,7 @@
     <string name="import_no_recent_title">Žádné nedávné zálohy</string>
     <string name="import_no_recent_subtitle">Tady se zobrazí zálohy, které uložíte nebo obnovíte.</string>
     <string name="palette_force_regenerate_title">Vynutit obnovu palety alba</string>
-    <string name="palette_force_regenerate_subtitle">Vyberte skladbu. Data motivu v mezipaměti se vymažou a podle obalu alba se znovu vytvoří všechny styly palet.</string>
+    <string name="palette_force_regenerate_subtitle">Vyberte skladbu. Data motivu v mezipaměti se vymažou a podle obalu alba se znovu vytvoří paleta.</string>
     <string name="search_songs_by_title_artist_album">Hledat podle názvu, interpreta nebo alba</string>
     <string name="palette_regenerating_progress">Obnovování palety…</string>
     <string name="search_no_songs_match">Hledání neodpovídají žádné skladby.</string>

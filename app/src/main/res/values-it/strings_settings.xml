@@ -43,8 +43,8 @@
     <string name="dialog_regenerate">Rigenera</string>
     <string name="dialog_regenerate_daily_mix_body">Questo scarterà il mix attuale e ne genererà uno nuovo basato sulle abitudini di ascolto recenti.</string>
     <string name="dialog_regenerate_daily_mix_title">Rigenerare Daily Mix?</string>
-    <string name="dialog_regenerate_palettes_confirm_body">Questo cancellerà i dati tema in cache e ricostruirà tutti gli stili palette per %1$d copertine album uniche.</string>
-    <string name="dialog_regenerate_palettes_progress_body">Ricostruzione varianti palette in cache per %1$d copertine album uniche. Questo può richiedere tempo su librerie grandi.</string>
+    <string name="dialog_regenerate_palettes_confirm_body">Questo cancellerà i dati tema in cache e ricostruirà le palette di %1$d copertine album uniche.</string>
+    <string name="dialog_regenerate_palettes_progress_body">Ricostruzione delle palette in cache di %1$d copertine album uniche. Questo può richiedere tempo su librerie grandi.</string>
     <string name="dialog_regenerate_palettes_title">Rigenerare tutte le palette album?</string>
     <string name="dialog_regenerate_stats_body">Questo cancellerà la cache statistiche e forzerà un ricalcolo dalla cronologia del database.</string>
     <string name="dialog_regenerate_stats_title">Rigenerare statistiche?</string>
@@ -61,7 +61,7 @@
     <string name="label_enabled">Abilitato</string>
     <string name="label_off">Spento</string>
     <string name="label_on">Attivo</string>
-    <string name="palette_force_regenerate_subtitle">Seleziona un brano per cancellare i dati tema in cache e rigenerare tutti gli stili palette dalla copertina album.</string>
+    <string name="palette_force_regenerate_subtitle">Seleziona un brano per cancellare i dati tema in cache e rigenerare la palette dalla copertina album.</string>
     <string name="palette_force_regenerate_title">Forza rigenerazione palette album</string>
     <string name="palette_regenerating_progress">Rigenerazione palette…</string>
     <string name="rebuild">Ricostruisci</string>
@@ -134,7 +134,7 @@
     <string name="setcat_force_daily_mix_subtitle">Ricrea immediatamente la playlist daily mix.</string>
     <string name="setcat_force_daily_mix_title">Forza rigenerazione Daily Mix</string>
     <string name="setcat_force_palette_empty">Nessun brano con copertina album trovato.</string>
-    <string name="setcat_force_palette_subtitle">Ricostruisci tutte le varianti palette in cache per ogni copertina album, oppure scegline una da aggiornare.</string>
+    <string name="setcat_force_palette_subtitle">Ricostruisci la palette in cache di ogni copertina album, oppure scegline una da aggiornare.</string>
     <string name="setcat_force_palette_title">Forza rigenerazione palette album</string>
     <string name="setcat_force_stats_subtitle">Cancella cache e ricalcola le statistiche di riproduzione.</string>
     <string name="setcat_force_stats_title">Forza rigenerazione statistiche</string>

@@ -18,6 +18,7 @@ import coil.request.ImageRequest
 import coil.size.Precision
 import com.pixel.player.data.image.RemoteArtworkCache
 import com.pixel.player.utils.AlbumArtUtils
+import com.pixel.player.utils.LocalArtworkUri
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.Base64
@@ -284,6 +285,18 @@ class SharedArtworkContentProvider : ContentProvider() {
                 String(Base64.getUrlDecoder().decode(encodedUri), Charsets.UTF_8)
             }.getOrNull() ?: return null
             return rawArtworkUri.takeIf(::isSupportedCloudArtworkUri)
+        }
+
+        /**
+         * Turns a URI made by [buildSongUri] or [buildCloudUri] back into the one the library
+         * uses, so a cover has a single identity inside the app. Other URIs are returned as is.
+         */
+        internal fun toInternalArtworkUri(uriString: String, packageName: String): String {
+            parseSongId(uriString, packageName)?.let { songId ->
+                val token = LocalArtworkUri.extractCacheBustToken(uriString)
+                return LocalArtworkUri.buildSongUri(songId) + token?.let { "?t=$it" }.orEmpty()
+            }
+            return parseCloudArtworkUri(uriString, packageName) ?: uriString
         }
 
         private fun isSupportedCloudArtworkUri(rawArtworkUri: String): Boolean {

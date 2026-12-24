@@ -20,6 +20,11 @@ class AutoMediaIdsTest {
             AutoNode.Track("102", AutoNode.Album(42L)),
             AutoNode.Track("103", AutoNode.Artist(7L)),
             AutoNode.Track("104", AutoNode.Playlist("5f0c-uuid")),
+            AutoNode.Track("104", AutoNode.Playlist("me@home#1"), copy = 2),
+            AutoNode.Part(AutoNode.Category(AutoCategory.ALBUMS), offset = 200),
+            AutoNode.Part(AutoNode.Playlist("a/b 1"), offset = 400),
+            AutoNode.Parts(AutoNode.Category(AutoCategory.SONGS)),
+            AutoNode.Parts(AutoNode.Artist(7L)),
         )
 
         nodes.forEach { node ->
@@ -71,6 +76,11 @@ class AutoMediaIdsTest {
             "auto/albums#12",
             "auto/root#12",
             "auto/album/3#",
+            "auto/album/3@x#12",
+            "auto/part/0/auto/songs",
+            "auto/part/200/auto/root",
+            "auto/part/200/auto/part/200/auto/songs",
+            "auto/parts/12",
         ).forEach { mediaId ->
             assertThat(AutoMediaIds.parse(mediaId)).isNull()
         }

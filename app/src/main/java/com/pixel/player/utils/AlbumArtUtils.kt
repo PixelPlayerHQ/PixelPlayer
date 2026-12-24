@@ -29,7 +29,6 @@ import java.io.File
 import java.io.FileInputStream
 import java.io.IOException
 import java.io.InputStream
-import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
@@ -37,6 +36,10 @@ object AlbumArtUtils {
     // Part of every cache file name. Bump it when covers cached by older versions must not be
     // served any more; AlbumArtCacheManager deletes files of other versions.
     private const val CACHE_VERSION_SUFFIX = "_v5"
+
+    /** Covers being written; they get their real name when they are complete. */
+    private const val TEMP_FILE_SUFFIX = ".tmp"
+    private const val ABANDONED_TEMP_FILE_AGE_MS = 10L * 60L * 1000L
 
     // Cached covers are display-only; the source audio file keeps its original art untouched.
     // Embedded covers can be multi-megabyte full-resolution scans, and re-decoding such a blob
@@ -90,8 +93,6 @@ object AlbumArtUtils {
     fun folderAlbumArtPreferenceOrNull(): Boolean? = folderAlbumArtPreference
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val artworkWarmupDispatcher = Dispatchers.IO.limitedParallelism(1)
-    private val artworkWarmups = ConcurrentHashMap.newKeySet<Long>()
     private val artworkCacheWriteLock = Any()
     private val artworkCacheGeneration = AtomicLong()
 
@@ -194,13 +195,12 @@ object AlbumArtUtils {
      * we only store the lazy URI, or null for a song known to have no cover; the normal
      * image-loading path extracts/caches artwork later for visible rows.
      *
-     * [modifiedSeconds] is the file's MediaStore modification time. It becomes part of the URI, so
-     * a file that changed gets a new one and a rescan of an unchanged file returns the same.
+     * A file that changed or moved gets a new URI; a rescan of an unchanged one returns the same.
      */
     fun getAlbumArtUriForLibraryScan(
         appContext: Context,
         songId: Long,
-        modifiedSeconds: Long,
+        filePath: String,
         forceRefresh: Boolean
     ): String? {
         if (forceRefresh) clearCacheForSong(appContext, songId)
@@ -211,13 +211,17 @@ object AlbumArtUtils {
         } else if (noArtMarkerFile(appContext, songId).exists()) {
             return null
         }
-        return LocalArtworkUri.buildSongUri(songId, modifiedSeconds)
+        return LocalArtworkUri.buildSongUriForFile(songId, filePath)
     }
 
+    /**
+     * The song's cached cover. Without one, [scheduleWarmup] is called to load it for the next time,
+     * unless the song is known to have none.
+     */
     internal fun getOrWarmCachedAlbumArtFile(
         appContext: Context,
         songId: Long,
-        scheduleWarmup: (Context, Long) -> Unit = ::scheduleAlbumArtCacheWarmup
+        scheduleWarmup: (Context, Long) -> Unit
     ): File? {
         val file = getCachedAlbumArtFile(appContext, songId)
         if (file.isFile && file.canRead() && file.length() > 0L) return file
@@ -225,21 +229,6 @@ object AlbumArtUtils {
             scheduleWarmup(appContext, songId)
         }
         return null
-    }
-
-    private fun scheduleAlbumArtCacheWarmup(appContext: Context, songId: Long) {
-        if (!artworkWarmups.add(songId)) return
-        appScope.launch(artworkWarmupDispatcher) {
-            try {
-                ensureAlbumArtCachedFile(appContext, songId)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Timber.tag("AlbumArtUtils").w(e, "Failed to warm local artwork cache")
-            } finally {
-                artworkWarmups.remove(songId)
-            }
-        }
     }
 
     /**
@@ -284,8 +273,6 @@ object AlbumArtUtils {
         filePath: String?,
         load: ArtworkLoad
     ): File? {
-        val resolvedPath = filePath ?: resolveSongPath(appContext, songId) ?: return null
-        if (!File(resolvedPath).exists()) return null
         val cachedFile = getCachedAlbumArtFile(appContext, songId)
         val noArtFile = noArtMarkerFile(appContext, songId)
 
@@ -294,11 +281,14 @@ object AlbumArtUtils {
                 load.stale = false
                 artworkCacheGeneration.get()
             }
+            // A cover is also cleared because its file moved, so each attempt asks where it is now.
+            val audioFile = File(filePath ?: resolveSongPath(appContext, songId) ?: return null)
+            if (!audioFile.exists()) return null
 
             // Folder covers outrank embedded pictures when the user has opted in: a cover.jpg is
             // usually the full-resolution original, while embedded art is often a downscaled copy.
-            val artwork = readExternalAlbumArtBytes(resolvedPath, isFolderAlbumArtEnabled(appContext))
-                ?: extractEmbeddedAlbumArtBytes(resolvedPath)
+            val artwork = readExternalAlbumArtBytes(audioFile.path, isFolderAlbumArtEnabled(appContext))
+                ?: extractEmbeddedAlbumArtBytes(audioFile.path)
             val tempFile = artwork?.let {
                 writeArtworkTempFile(cachedFile, boundArtworkForCache(it)) ?: return null
             }
@@ -312,7 +302,8 @@ object AlbumArtUtils {
                     // Read the edited file again.
                     load.stale -> tempFile?.delete()
                     tempFile == null -> {
-                        runCatching { noArtFile.createNewFile() }
+                        // A file that disappeared while it was being read says nothing about its cover.
+                        if (audioFile.exists()) runCatching { noArtFile.createNewFile() }
                         return null
                     }
                     else -> {
@@ -333,13 +324,13 @@ object AlbumArtUtils {
 
     /**
      * Writes [bytes] to a new file next to [target], or returns null when that fails, e.g. because
-     * the storage is full. The name keeps the cache prefix, so a file left behind by a killed
-     * process counts towards the cache size and is cleaned up with it.
+     * the storage is full. The name keeps the cache prefix, so [AlbumArtCacheManager] finds a file
+     * left behind by a killed process.
      */
     private fun writeArtworkTempFile(target: File, bytes: ByteArray): File? {
         var tempFile: File? = null
         return try {
-            File.createTempFile("${target.name}.", ".tmp", target.parentFile)
+            File.createTempFile("${target.name}.", TEMP_FILE_SUFFIX, target.parentFile)
                 .also { tempFile = it }
                 .apply { writeBytes(bytes) }
         } catch (e: IOException) {
@@ -563,8 +554,14 @@ object AlbumArtUtils {
         return File(getAlbumArtDir(appContext), "song_art_${songId}${CACHE_VERSION_SUFFIX}.jpg")
     }
 
-    /** Whether a file in the album art folder was written by this version of the cache. */
-    internal fun isCurrentCacheFileName(fileName: String): Boolean = CACHE_VERSION_SUFFIX in fileName
+    /**
+     * Whether a file in the album art folder is of no use any more: written by another version of
+     * the cache, or left half-written by a killed process. A write takes seconds at most.
+     */
+    internal fun isObsoleteCacheFile(file: File): Boolean =
+        CACHE_VERSION_SUFFIX !in file.name ||
+            (file.name.endsWith(TEMP_FILE_SUFFIX) &&
+                System.currentTimeMillis() - file.lastModified() > ABANDONED_TEMP_FILE_AGE_MS)
 
     /**
      * Returns artwork bytes bounded for the display cache: longest edge at most

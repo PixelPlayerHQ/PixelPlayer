@@ -9,10 +9,19 @@ class AutoPagingTest {
     fun `pages map to offsets and unbounded legacy requests are capped`() {
         assertThat(AutoPage.of(page = 2, pageSize = 20)).isEqualTo(AutoPage(offset = 40, limit = 20))
         assertThat(AutoPage.of(page = 0, pageSize = Int.MAX_VALUE))
-            .isEqualTo(AutoPage(offset = 0, limit = AutoPage.MAX_PAGE_SIZE))
+            .isEqualTo(AutoPage(offset = 0, limit = AutoPage.MAX_PAGE_SIZE, isCut = true))
         assertThat(AutoPage.of(page = -3, pageSize = 0))
-            .isEqualTo(AutoPage(offset = 0, limit = AutoPage.MAX_PAGE_SIZE))
+            .isEqualTo(AutoPage(offset = 0, limit = AutoPage.MAX_PAGE_SIZE, isCut = true))
         assertThat(AutoPage.of(page = Int.MAX_VALUE, pageSize = Int.MAX_VALUE).offset).isEqualTo(Int.MAX_VALUE)
+    }
+
+    @Test
+    fun `pages larger than the cap follow each other without a gap`() {
+        val items = (1..450).toList()
+
+        val pages = (0..2).map { page -> AutoPage.of(page, pageSize = 1_000).slice(items) }
+
+        assertThat(pages.flatten()).isEqualTo(items)
     }
 
     @Test

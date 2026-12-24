@@ -45,7 +45,7 @@ earlier one that has not started playing yet.
 
 | Action | Extras | What it does |
 |--------|--------|--------------|
-| `com.pixel.player.automation.PLAY_PLAYLIST` | `playlist_id` or `playlist_name`, optional `shuffle` | Plays a playlist. `playlist_id` wins when both are set. A name matches exactly first (ignoring case and accents), then a unique playlist starting with it. |
+| `com.pixel.player.automation.PLAY_PLAYLIST` | `playlist_id` or `playlist_name`, optional `shuffle` | Plays a playlist in the order its page shows. `playlist_id` wins when both are set. A name matches exactly first (ignoring case and accents), then a unique playlist starting with it. |
 | `com.pixel.player.automation.PLAY_ALBUM` | `album`, optional `artist`, optional `shuffle` | Plays the album with that name. |
 | `com.pixel.player.automation.PLAY_ARTIST` | `artist`, optional `shuffle` | Plays the artist's songs. |
 | `com.pixel.player.automation.SMART_MIX` | `prompt`, optional `length` (1–100, default 25) | Makes a Smart Mix for the prompt, offline, and plays it. |

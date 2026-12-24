@@ -184,6 +184,46 @@ class SharedArtworkContentProviderTest {
     }
 
     @Test
+    fun pictureUri_namesThePictureAndChangesWithIt() {
+        fun uriOf(kind: PictureKind, id: String, source: String) =
+            SharedArtworkContentProvider.buildPictureUriString(PACKAGE, kind, id, source)
+        fun pictureOf(uri: String) =
+            SharedArtworkContentProvider.parseArtwork(uri, PACKAGE) as SharedArtwork.Picture
+
+        val first = uriOf(PictureKind.PLAYLIST, "server/list 1#a?b", "https://example.com/1.jpg")
+        val changed = uriOf(PictureKind.PLAYLIST, "server/list 1#a?b", "https://example.com/2.jpg")
+
+        assertThat(pictureOf(first).kind).isEqualTo(PictureKind.PLAYLIST)
+        assertThat(pictureOf(first).id).isEqualTo("server/list 1#a?b")
+        assertThat(pictureOf(changed).id).isEqualTo(pictureOf(first).id)
+        assertThat(changed).isNotEqualTo(first)
+        // The address itself is not in there: callers can't have the app open one of theirs.
+        assertThat(first).doesNotContain("example.com")
+        assertThat(pictureOf(uriOf(PictureKind.ARTIST, "7", "/a.jpg")).kind).isEqualTo(PictureKind.ARTIST)
+        assertThat(pictureOf(uriOf(PictureKind.STATION, "u-1", "/a.jpg")).kind).isEqualTo(PictureKind.STATION)
+    }
+
+    @Test
+    fun pictureCacheFile_staysInTheCacheWhateverTheCallerSends() {
+        val cacheDir = java.io.File("/cache")
+        val picture = SharedArtworkContentProvider
+            .parseArtwork("content://$PACKAGE.artwork/playlist/..%2F..%2Fsecret?v=../../x", PACKAGE) as SharedArtwork.Picture
+
+        assertThat(picture.cacheFile(cacheDir).parentFile).isEqualTo(cacheDir)
+        assertThat(picture.cacheFile(cacheDir).name).doesNotContain("/")
+    }
+
+    @Test
+    fun parseArtwork_rejectsOtherAddresses() {
+        listOf(
+            "content://$PACKAGE.artwork/file/secret",
+            "content://$PACKAGE.artwork/artist/",
+            "content://$PACKAGE.provider/artist/7",
+            "https://example.com/artist/7",
+        ).forEach { assertThat(SharedArtworkContentProvider.parseArtwork(it, PACKAGE)).isNull() }
+    }
+
+    @Test
     fun toInternalArtworkUri_undoesTheSharedForms() {
         val internalUris = listOf(
             "pixelplayer_local_art://song/42",
@@ -200,20 +240,13 @@ class SharedArtworkContentProviderTest {
 
         assertThat(sharedUris.map { SharedArtworkContentProvider.toInternalArtworkUri(it, PACKAGE) })
             .isEqualTo(internalUris)
-        assertThat(internalUris.map { SharedArtworkContentProvider.toInternalArtworkUri(it, PACKAGE) })
-            .isEqualTo(internalUris)
-    }
 
-    @Test
-    fun toInternalArtworkUri_leavesForeignArtworkAlone() {
-        val foreignUris = listOf(
+        val otherUris = internalUris + listOf(
             "https://example.com/cover.jpg",
             "content://example.com.artwork/song/42",
             "content://com.pixel.player.provider/cache/song_art_42.jpg",
         )
-
-        assertThat(foreignUris.map { SharedArtworkContentProvider.toInternalArtworkUri(it, PACKAGE) })
-            .isEqualTo(foreignUris)
+        assertThat(otherUris.map { SharedArtworkContentProvider.toInternalArtworkUri(it, PACKAGE) }).isEqualTo(otherUris)
     }
 
     @Test

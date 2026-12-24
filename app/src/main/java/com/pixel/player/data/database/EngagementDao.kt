@@ -74,6 +74,10 @@ interface EngagementDao {
     """)
     suspend fun getRecentlyPlayedSongs(limit: Int): List<SongEngagementEntity>
 
+    /** When a song was last played, to notice that [getRecentlyPlayedSongs] has changed. */
+    @Query("SELECT MAX(last_played_timestamp) FROM song_engagements")
+    fun observeLastPlayedTimestamp(): Flow<Long?>
+
     @Transaction
     suspend fun replaceAll(engagements: List<SongEngagementEntity>) {
         clearAllEngagements()

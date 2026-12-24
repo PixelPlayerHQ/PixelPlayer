@@ -16,7 +16,7 @@ class AutoVoiceRequestTest {
             MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE to AutoVoiceRequest.Focus.ALBUM,
             MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE to AutoVoiceRequest.Focus.ARTIST,
             MediaStore.Audio.Playlists.ENTRY_CONTENT_TYPE to AutoVoiceRequest.Focus.PLAYLIST,
-            MediaStore.Audio.Genres.ENTRY_CONTENT_TYPE to AutoVoiceRequest.Focus.ANY,
+            MediaStore.Audio.Genres.ENTRY_CONTENT_TYPE to AutoVoiceRequest.Focus.GENRE,
             "vnd.android.cursor.item/*" to AutoVoiceRequest.Focus.ANY,
         ).forEach { (focusType, expected) ->
             val request = AutoVoiceRequest.from("query", extras(MediaStore.EXTRA_MEDIA_FOCUS to focusType))
@@ -55,6 +55,18 @@ class AutoVoiceRequestTest {
             .isEqualTo(AutoVoiceRequest(query = "", focus = AutoVoiceRequest.Focus.ANY))
         assertThat(AutoVoiceRequest.from("queen", extras()))
             .isEqualTo(AutoVoiceRequest(query = "queen", focus = AutoVoiceRequest.Focus.ANY))
+    }
+
+    @Test
+    fun `plain names drop what a catalog adds to them`() {
+        fun plain(name: String) = AutoVoiceRequest(query = "", title = name).withPlainNames().title
+
+        assertThat(plain("Hamilton (Original Broadway Cast Recording)")).isEqualTo("Hamilton")
+        assertThat(plain("Heroes - 2017 Remaster")).isEqualTo("Heroes")
+        assertThat(plain("Abbey Road [Super Deluxe]")).isEqualTo("Abbey Road")
+        // Part of the name itself.
+        assertThat(plain("(What's the Story) Morning Glory?")).isEqualTo("(What's the Story) Morning Glory?")
+        assertThat(plain("Anti-Hero")).isEqualTo("Anti-Hero")
     }
 
     private fun extras(vararg values: Pair<String, String>): Bundle {

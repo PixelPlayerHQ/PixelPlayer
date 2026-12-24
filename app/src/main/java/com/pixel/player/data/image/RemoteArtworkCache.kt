@@ -1,6 +1,7 @@
 package com.pixel.player.data.image
 
 import com.pixel.player.data.navidrome.NavidromeCoverUri
+import com.pixel.player.utils.KeyedMutex
 
 import androidx.annotation.VisibleForTesting
 import coil.decode.DataSource
@@ -8,10 +9,8 @@ import coil.decode.ImageSource
 import coil.fetch.SourceResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
@@ -22,6 +21,7 @@ import okio.FileSystem
 import okio.Path.Companion.toPath
 import java.io.File
 import java.io.IOException
+import java.io.OutputStream
 import java.net.ConnectException
 import java.net.NoRouteToHostException
 import java.net.SocketTimeoutException
@@ -52,15 +52,22 @@ internal object RemoteArtworkCache {
     private const val MAX_DISK_CACHE_BYTES = 100L * 1024L * 1024L
     private const val EVICTION_CHECK_INTERVAL = 20
     private const val SERVER_UNREACHABLE_BACKOFF_MS = 30_000L
+    private const val MISSING_COVER_RETRY_MS = 60 * 60_000L
+
+    /** Reading a cover keeps it from being evicted; more often than this isn't worth the disk write. */
+    private const val TOUCH_INTERVAL_MS = 6 * 60 * 60_000L
+
+    /** Starts the names of images the app shrank for other apps, which share this cache's limit. */
+    const val SHARED_IMAGE_PREFIX = "shared_image_"
 
     /** Cover size the fetchers request when the cover URI carries no `size` parameter. */
     const val DEFAULT_COVER_SIZE_PX = 500
 
     private const val NAVIDROME_SCHEME = NavidromeCoverUri.SCHEME
     private val COVER_SCHEMES = setOf(NAVIDROME_SCHEME, "jellyfin_cover")
-    private val COVER_FILE_PREFIXES = COVER_SCHEMES.map { "${it}_" }
+    private val CACHE_FILE_PREFIXES = COVER_SCHEMES.map { "${it}_" } + SHARED_IMAGE_PREFIX
 
-    private val downloadLocks = HashMap<String, DownloadLock>()
+    private val downloadLocks = KeyedMutex<String>()
     private val writesSinceEviction = AtomicInteger(0)
 
     /**
@@ -68,6 +75,12 @@ internal object RemoteArtworkCache {
      * covers are not requested. Without this every uncached cover waits for its own connect timeout.
      */
     private val unreachableServers = ConcurrentHashMap<String, Long>()
+
+    /** Covers the server said it doesn't have, with the [System.nanoTime] until which it isn't asked again. */
+    private val missingCovers = ConcurrentHashMap<String, Long>()
+
+    /** The server answered a cover request with [code] instead of the cover. */
+    class HttpStatusException(val code: Int) : IOException("HTTP $code")
 
     /** The cover was not requested because its server could not be reached moments ago. */
     class ServerUnreachableException(server: String) : IOException("$server was unreachable moments ago")
@@ -100,34 +113,59 @@ internal object RemoteArtworkCache {
         }
     }
 
-    /**
-     * The cache file the Navidrome/Jellyfin fetcher writes for [rawArtworkUri]
-     * (`navidrome_cover://<accountId>/<id>`, legacy `navidrome_cover://<id>` or `jellyfin_cover://<id>`,
-     * optionally with `?size=`), or null when the URI is not a cloud cover URI this cache can name.
-     */
-    fun cacheFileFor(cacheDir: File, rawArtworkUri: String): File? {
+    /** A cover named by a cloud cover URI, and the size bucket the URI asks for. */
+    private class CoverKey(val scheme: String, val coverId: String, val partition: String?, val sizePx: Int) {
+        fun fileIn(cacheDir: File, sizePx: Int): File =
+            File(cacheDir, cacheFileName(scheme, coverId, sizePx, partition))
+
+        fun smallerFilesIn(cacheDir: File): List<File> =
+            (coverSizesLargestFirst - coverSizesServing(sizePx).toSet()).map { fileIn(cacheDir, it) }
+    }
+
+    private fun parseCoverUri(rawArtworkUri: String): CoverKey? {
         val scheme = rawArtworkUri.substringBefore("://", missingDelimiterValue = "").lowercase()
         if (scheme !in COVER_SCHEMES) return null
         val afterScheme = rawArtworkUri.substring(scheme.length + "://".length)
-        val sizePx = afterScheme.substringAfter('?', missingDelimiterValue = "")
+        val explicitSize = afterScheme.substringAfter('?', missingDelimiterValue = "")
             .substringBefore('#')
             .split('&')
             .firstOrNull { it.startsWith("size=") }
             ?.removePrefix("size=")
             ?.toIntOrNull()
-            ?: DEFAULT_COVER_SIZE_PX
+        val sizePx = resolveCloudCoverSize(explicitSize, requestedSize = null)
         if (scheme == NAVIDROME_SCHEME) {
             val ref = NavidromeCoverUri.parse(rawArtworkUri) ?: return null
             // Hosts with user info or a port would not match the id the fetcher reads.
             if (ref.accountId == null && ref.coverArtId.any { it == '@' || it == ':' || it == '\\' }) return null
             val partition = ref.accountId ?: legacyNavidromePartition ?: findLegacyNavidromePartition?.invoke()
-            return File(cacheDir, cacheFileName(scheme, ref.coverArtId, sizePx, partition))
+            return CoverKey(scheme, ref.coverArtId, partition, sizePx)
         }
         val coverId = afterScheme.substringBefore('?').substringBefore('#').substringBefore('/')
         // Hosts with user info or a port would not match the id the fetcher reads from Uri.host.
         if (coverId.isBlank() || coverId.any { it == '@' || it == ':' || it == '\\' }) return null
-        return File(cacheDir, cacheFileName(scheme, coverId, sizePx))
+        return CoverKey(scheme, coverId, partition = null, sizePx)
     }
+
+    /**
+     * The cache file the Navidrome/Jellyfin fetcher writes for [rawArtworkUri]
+     * (`navidrome_cover://<accountId>/<id>`, legacy `navidrome_cover://<id>` or `jellyfin_cover://<id>`,
+     * optionally with `?size=`), or null when the URI is not a cloud cover URI this cache can name.
+     */
+    fun cacheFileFor(cacheDir: File, rawArtworkUri: String): File? =
+        parseCoverUri(rawArtworkUri)?.let { it.fileIn(cacheDir, it.sizePx) }
+
+    /**
+     * Every file that may hold the cover [rawArtworkUri], best first: the size it asks for, the
+     * larger ones, and then the smaller ones, largest first.
+     */
+    fun cacheFilesFor(cacheDir: File, rawArtworkUri: String): List<File> {
+        val key = parseCoverUri(rawArtworkUri) ?: return emptyList()
+        return coverSizesServing(key.sizePx).map { key.fileIn(cacheDir, it) } + key.smallerFilesIn(cacheDir)
+    }
+
+    /** The files of [cacheFilesFor] that hold the cover in fewer pixels than [rawArtworkUri] asks for. */
+    fun smallerCacheFilesFor(cacheDir: File, rawArtworkUri: String): List<File> =
+        parseCoverUri(rawArtworkUri)?.smallerFilesIn(cacheDir).orEmpty()
 
     /** Whether [file] holds a cached image (not an empty file or a cached server error body). */
     fun isCachedImage(file: File): Boolean =
@@ -139,11 +177,35 @@ internal object RemoteArtworkCache {
         // download renames over it, and deleting here could remove a fresh file another
         // request renamed into place after the signature was read.
         if (!hasImageSignature(readSignature(file))) return@withContext null
+        touchIfStale(file)
         SourceResult(
             source = ImageSource(file = file.absolutePath.toPath(), fileSystem = FileSystem.SYSTEM),
             mimeType = "image/jpeg",
             dataSource = DataSource.DISK
         )
+    }
+
+    /** The first of [files] that holds a cached image. */
+    suspend fun firstCachedResult(files: List<File>): SourceResult? =
+        files.firstNotNullOfOrNull { cachedResult(it) }
+
+    /** Marks [file] as used just now, so that eviction takes covers nobody looks at first. */
+    fun touchIfStale(file: File) {
+        val now = System.currentTimeMillis()
+        if (now - file.lastModified() >= TOUCH_INTERVAL_MS) file.setLastModified(now)
+    }
+
+    /** Notes that the server has no image for [coverId], so that it isn't asked for every row that shows it. */
+    fun rememberMissing(coverId: String) {
+        missingCovers[coverId] = System.nanoTime() + MISSING_COVER_RETRY_MS * 1_000_000L
+    }
+
+    /** Whether the server said within the last hour that it has no image for [coverId]. */
+    fun isKnownMissing(coverId: String): Boolean {
+        val retryAt = missingCovers[coverId] ?: return false
+        if (System.nanoTime() - retryAt < 0) return true
+        missingCovers.remove(coverId)
+        return false
     }
 
     /**
@@ -165,7 +227,7 @@ internal object RemoteArtworkCache {
         file: File,
         limiter: Semaphore? = null
     ): SourceResult =
-        withDownloadLock(file) {
+        downloadLocks.withLock(file.path) {
             cachedResult(file) ?: if (limiter == null) {
                 fetchAndCache(client, request, file)
             } else {
@@ -173,29 +235,9 @@ internal object RemoteArtworkCache {
             }
         }
 
-    private class DownloadLock {
-        val mutex = Mutex()
-        var holders = 0
-    }
-
     /** Number of fetches that hold or are waiting for [file]'s download lock. */
     @VisibleForTesting
-    internal fun fetchesQueuedFor(file: File): Int =
-        synchronized(downloadLocks) { downloadLocks[file.path]?.holders ?: 0 }
-
-    private suspend fun <T> withDownloadLock(file: File, block: suspend () -> T): T {
-        val key = file.path
-        val lock = synchronized(downloadLocks) {
-            downloadLocks.getOrPut(key, ::DownloadLock).apply { holders++ }
-        }
-        try {
-            return lock.mutex.withLock { block() }
-        } finally {
-            synchronized(downloadLocks) {
-                if (--lock.holders == 0) downloadLocks.remove(key)
-            }
-        }
-    }
+    internal fun fetchesQueuedFor(file: File): Int = downloadLocks.holdersOf(file.path)
 
     private suspend fun fetchAndCache(client: OkHttpClient, request: Request, file: File): SourceResult {
         val server = "${request.url.host}:${request.url.port}"
@@ -242,7 +284,7 @@ internal object RemoteArtworkCache {
         }
 
     private fun cacheResponse(response: Response, file: File): SourceResult {
-        if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
+        if (!response.isSuccessful) throw HttpStatusException(response.code)
         val contentLength = response.body.contentLength()
         if (contentLength > MAX_COVER_BYTES) {
             throw IOException("Artwork response exceeds max size ($contentLength bytes)")
@@ -261,30 +303,19 @@ internal object RemoteArtworkCache {
             throw IOException("Response is not an image (Content-Type: ${response.header("Content-Type")})")
         }
 
-        val tempFile = File.createTempFile(file.name, ".tmp", file.parentFile)
-        try {
-            tempFile.outputStream().use { output ->
-                output.write(signature, 0, headerRead)
-                var totalBytes = headerRead.toLong()
-                val buffer = ByteArray(STREAM_BUFFER_SIZE)
-                while (true) {
-                    val count = input.read(buffer)
-                    if (count < 0) break
-                    totalBytes += count
-                    if (totalBytes > MAX_COVER_BYTES) {
-                        throw IOException("Artwork response exceeded $MAX_COVER_BYTES bytes while streaming")
-                    }
-                    output.write(buffer, 0, count)
+        store(file) { output ->
+            output.write(signature, 0, headerRead)
+            var totalBytes = headerRead.toLong()
+            val buffer = ByteArray(STREAM_BUFFER_SIZE)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                totalBytes += count
+                if (totalBytes > MAX_COVER_BYTES) {
+                    throw IOException("Artwork response exceeded $MAX_COVER_BYTES bytes while streaming")
                 }
+                output.write(buffer, 0, count)
             }
-            if (!tempFile.renameTo(file)) throw IOException("Could not move artwork into $file")
-        } finally {
-            tempFile.delete()
-        }
-
-        if (writesSinceEviction.incrementAndGet() >= EVICTION_CHECK_INTERVAL) {
-            writesSinceEviction.set(0)
-            file.parentFile?.let { evictOldEntriesIfNeeded(it, preserve = file) }
         }
 
         return SourceResult(
@@ -294,10 +325,30 @@ internal object RemoteArtworkCache {
         )
     }
 
+    /**
+     * Puts what [write] writes into [file], which readers see either not at all or as a whole, and
+     * now and then deletes the images used longest ago when the cache is over its limit.
+     */
+    @Throws(IOException::class)
+    fun store(file: File, write: (OutputStream) -> Unit) {
+        val tempFile = File.createTempFile(file.name, ".tmp", file.parentFile)
+        try {
+            tempFile.outputStream().use(write)
+            if (!tempFile.renameTo(file)) throw IOException("Could not move artwork into $file")
+        } finally {
+            tempFile.delete()
+        }
+        if (writesSinceEviction.incrementAndGet() >= EVICTION_CHECK_INTERVAL) {
+            writesSinceEviction.set(0)
+            file.parentFile?.let { evictOldEntriesIfNeeded(it, preserve = file) }
+        }
+    }
+
     /** Deletes all cached remote cover files in [cacheDir]. */
     fun clearCache(cacheDir: File) {
+        missingCovers.clear()
         val files = cacheDir.listFiles { candidate ->
-            candidate.isFile && COVER_FILE_PREFIXES.any { candidate.name.startsWith(it) }
+            candidate.isFile && CACHE_FILE_PREFIXES.any { candidate.name.startsWith(it) }
         } ?: return
         files.forEach { it.delete() }
     }
@@ -313,7 +364,7 @@ internal object RemoteArtworkCache {
 
     private fun evictOldEntriesIfNeeded(cacheDir: File, preserve: File) {
         val files = cacheDir.listFiles { candidate ->
-            candidate.isFile && COVER_FILE_PREFIXES.any { candidate.name.startsWith(it) }
+            candidate.isFile && CACHE_FILE_PREFIXES.any { candidate.name.startsWith(it) }
         } ?: return
         var totalSize = files.sumOf { it.length() }
         if (totalSize <= MAX_DISK_CACHE_BYTES) return

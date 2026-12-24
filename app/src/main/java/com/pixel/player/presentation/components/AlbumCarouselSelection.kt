@@ -53,7 +53,7 @@ fun AlbumCarouselSection(
     modifier: Modifier = Modifier,
     carouselStyle: String = CarouselStyle.NO_PEEK,
     itemSpacing: Dp = 8.dp,
-    albumArtQuality: AlbumArtQuality = AlbumArtQuality.MEDIUM,
+    albumArtQuality: AlbumArtQuality = AlbumArtQuality.HIGH,
     carouselWidthOverride: Dp? = null,
     /** Double-tap on the start or end third of the current cover; `true` means forward. */
     onCoverDoubleTap: ((forward: Boolean) -> Unit)? = null

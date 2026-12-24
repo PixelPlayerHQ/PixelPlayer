@@ -289,19 +289,15 @@ object AppModule {
         @ApplicationContext context: Context,
         lrcLibApiService: dagger.Lazy<LrcLibApiService>,
         lyricsDao: LyricsDao,
-        okHttpClient: dagger.Lazy<OkHttpClient>,
         userPreferencesRepository: UserPreferencesRepository,
-        cloudSongLyrics: CloudSongLyricsSource,
-        gson: dagger.Lazy<com.google.gson.Gson>
+        cloudSongLyrics: CloudSongLyricsSource
     ): LyricsRepository {
         return LyricsRepositoryImpl(
             context = context,
             lrcLibApiServiceProvider = lrcLibApiService,
             lyricsDao = lyricsDao,
-            okHttpClientProvider = okHttpClient,
             userPreferencesRepository = userPreferencesRepository,
-            cloudSongLyrics = cloudSongLyrics,
-            gsonProvider = gson
+            cloudSongLyrics = cloudSongLyrics
         )
     }
 
@@ -387,9 +383,10 @@ object AppModule {
     fun provideSongMetadataEditor(
         @ApplicationContext context: Context,
         musicDao: MusicDao,
+        lyricsDao: LyricsDao,
         userPreferencesRepository: UserPreferencesRepository
     ): SongMetadataEditor {
-        return SongMetadataEditor(context, musicDao, userPreferencesRepository)
+        return SongMetadataEditor(context, musicDao, lyricsDao, userPreferencesRepository)
     }
 
     /**

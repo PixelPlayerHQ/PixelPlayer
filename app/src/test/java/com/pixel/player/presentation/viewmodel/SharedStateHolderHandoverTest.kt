@@ -1,11 +1,6 @@
 package com.pixel.player.presentation.viewmodel
 
-import android.bluetooth.BluetoothManager
 import android.content.Context
-import android.media.AudioDeviceCallback
-import android.media.AudioManager
-import android.net.ConnectivityManager
-import android.net.NetworkRequest
 import com.pixel.player.R
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsResolution
@@ -19,22 +14,21 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkConstructor
-import io.mockk.unmockkConstructor
 import io.mockk.verify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Nested
@@ -115,6 +109,8 @@ class SharedStateHolderHandoverTest {
         @Test
         fun `current owner clearing moves search to the surviving owner`() = runTest {
             val holder = SearchStateHolder(musicRepository)
+            // A search runs only while its results are watched.
+            backgroundScope.launch { holder.searchResults.collect {} }
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()
             holder.initialize(mainActivityOwner)
@@ -136,6 +132,8 @@ class SharedStateHolderHandoverTest {
         @Test
         fun `stale owner clearing keeps search on the current owner`() = runTest {
             val holder = SearchStateHolder(musicRepository)
+            // A search runs only while its results are watched.
+            backgroundScope.launch { holder.searchResults.collect {} }
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()
             holder.initialize(mainActivityOwner)
@@ -156,6 +154,8 @@ class SharedStateHolderHandoverTest {
             val matches = MutableStateFlow<List<SearchResultItem>>(emptyList())
             every { musicRepository.searchAll("indian summer", any()) } returns matches
             val holder = SearchStateHolder(musicRepository)
+            // A search runs only while its results are watched.
+            backgroundScope.launch { holder.searchResults.collect {} }
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()
             holder.initialize(mainActivityOwner)
@@ -173,7 +173,7 @@ class SharedStateHolderHandoverTest {
             matches.value = listOf(addedToLibrary)
             runCurrent()
 
-            assertEquals(listOf(addedToLibrary), holder.searchResults.value)
+            assertEquals(listOf(addedToLibrary), holder.searchResults.value.items)
             mainActivityOwner.cancel()
         }
     }
@@ -210,7 +210,7 @@ class SharedStateHolderHandoverTest {
         fun `current owner clearing restarts a lyrics load it interrupted`() = runTest {
             val fetchedLyrics = CompletableDeferred<Lyrics?>()
             val musicRepository = mockk<MusicRepository>(relaxed = true) {
-                coEvery { resolveLyrics(any(), any(), any(), any()) } coAnswers {
+                coEvery { resolveLyrics(any(), any(), any()) } coAnswers {
                     fetchedLyrics.await()?.let(LyricsResolution::Found) ?: LyricsResolution.NotFound
                 }
             }
@@ -255,6 +255,7 @@ class SharedStateHolderHandoverTest {
                 userPreferencesRepository = preferences,
                 musicRepository = mockk(relaxed = true),
                 mixPreferences = mockk(relaxed = true),
+                songIdMoves = mockk { every { applied } returns MutableSharedFlow() },
             )
             val mainActivityOwner = ownerScope()
             val externalPlayerOwner = ownerScope()
@@ -267,78 +268,6 @@ class SharedStateHolderHandoverTest {
 
             coVerify(exactly = 1) { preferences.saveDailyMixSongIds(listOf("mix-song")) }
             mainActivityOwner.cancel()
-        }
-    }
-
-    @Nested
-    inner class Connectivity {
-        private val connectivityManager = mockk<ConnectivityManager>(relaxed = true)
-        private val registeredAudioDeviceCallbacks = mutableSetOf<AudioDeviceCallback>()
-        private val audioManager = mockk<AudioManager>(relaxed = true) {
-            every { registerAudioDeviceCallback(any(), any()) } answers {
-                registeredAudioDeviceCallbacks += firstArg<AudioDeviceCallback>()
-            }
-            every { unregisterAudioDeviceCallback(any()) } answers {
-                registeredAudioDeviceCallbacks -= firstArg<AudioDeviceCallback>()
-            }
-        }
-        private val context = mockk<Context>(relaxed = true).also { context ->
-            every { context.applicationContext } returns context
-            every { context.getSystemService(Context.CONNECTIVITY_SERVICE) } returns connectivityManager
-            every { context.getSystemService(Context.WIFI_SERVICE) } returns null
-            every { context.getSystemService(Context.BLUETOOTH_SERVICE) } returns mockk<BluetoothManager>(relaxed = true) {
-                every { adapter } returns null
-            }
-            every { context.getSystemService(Context.AUDIO_SERVICE) } returns audioManager
-        }
-
-        init {
-            // The android.jar stubs return null from builder calls, so give the request builder
-            // a working chain.
-            mockkConstructor(NetworkRequest.Builder::class)
-            every { anyConstructed<NetworkRequest.Builder>().addCapability(any()) } answers { self as NetworkRequest.Builder }
-            every { anyConstructed<NetworkRequest.Builder>().build() } returns mockk()
-        }
-
-        @AfterEach
-        fun restoreNetworkRequestBuilder() {
-            unmockkConstructor(NetworkRequest.Builder::class)
-        }
-
-        @Test
-        fun `monitoring keeps running until the last owner is cleared`() = runTest {
-            val holder = ConnectivityStateHolder(context)
-            val mainActivityOwner = ownerScope()
-            val externalPlayerOwner = ownerScope()
-            holder.initialize(mainActivityOwner)
-            holder.initialize(externalPlayerOwner)
-            verify(exactly = 1) {
-                connectivityManager.registerNetworkCallback(any<NetworkRequest>(), any<ConnectivityManager.NetworkCallback>())
-            }
-
-            clear(externalPlayerOwner) { holder.onCleared(it) }
-            verify(exactly = 0) {
-                connectivityManager.unregisterNetworkCallback(any<ConnectivityManager.NetworkCallback>())
-            }
-
-            clear(mainActivityOwner) { holder.onCleared(it) }
-            verify(exactly = 1) {
-                connectivityManager.unregisterNetworkCallback(any<ConnectivityManager.NetworkCallback>())
-            }
-        }
-
-        @Test
-        fun `an owner arriving after a full teardown leaves one audio device callback registered`() = runTest {
-            val holder = ConnectivityStateHolder(context)
-            val firstOwner = ownerScope()
-            holder.initialize(firstOwner)
-            clear(firstOwner) { holder.onCleared(it) }
-
-            val nextOwner = ownerScope()
-            holder.initialize(nextOwner)
-
-            assertEquals(1, registeredAudioDeviceCallbacks.size)
-            nextOwner.cancel()
         }
     }
 

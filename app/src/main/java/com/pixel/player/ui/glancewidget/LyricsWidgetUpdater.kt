@@ -22,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -30,11 +31,11 @@ import timber.log.Timber
 /**
  * Feeds the lyrics widget from MusicService.
  *
- * Nothing runs while no lyrics widget is placed. Otherwise each song's lyrics load once (stored,
- * embedded or .lrc first, online only when the user's lyrics source allows it), and synced lines
- * are pushed as they change: only while playing, only while the screen is on, and at most once
- * per [MIN_UPDATE_INTERVAL_MS] so fast lines can't flood the launcher. Between lines it sleeps
- * until the next line is due instead of polling.
+ * Nothing runs while no lyrics widget is placed. Otherwise each song's lyrics load once, from the
+ * same sources as in the app, and again after [requestRefresh]. Synced lines are pushed as they
+ * change: only while the screen is on, and at most once per [MIN_UPDATE_INTERVAL_MS] so fast lines
+ * can't flood the launcher. Between lines it sleeps until the next line is due instead of polling,
+ * and while paused it only catches up with the current position.
  */
 internal class LyricsWidgetUpdater(
     private val context: Context,
@@ -82,7 +83,9 @@ internal class LyricsWidgetUpdater(
         screenReceiver = receiver
         widgetPresenceKnown = false
         refreshRequestJob = scope.launch {
-            refreshRequests.collect {
+            refreshRequests.collectLatest {
+                // Nudging the sync offset asks once per tap; only the last one needs a reload.
+                delay(REFRESH_DEBOUNCE_MS)
                 widgetPresenceKnown = false
                 reload()
             }
@@ -180,7 +183,7 @@ internal class LyricsWidgetUpdater(
     private fun restartTicking() {
         tickJob?.cancel()
         if (!hasWidgets || !lyricsLoaded || lyrics?.synced.isNullOrEmpty()) return
-        if (!player().isPlaying || !powerManager.isInteractive) return
+        if (!powerManager.isInteractive) return
         tickJob = scope.launch {
             while (true) {
                 val positionMs = positionMs()
@@ -193,6 +196,8 @@ internal class LyricsWidgetUpdater(
                     }
                     if (!publish(snapshot)) break
                 }
+                // While paused the line only changes when a seek or the pause itself moved it.
+                if (!player().isPlaying) break
                 val nextChangeAtMs = snapshot.nextChangeAtMs ?: break
                 val speed = player().playbackParameters.speed.coerceAtLeast(MIN_SPEED)
                 val untilNextMs = ((nextChangeAtMs - positionMs) / speed).toLong().coerceAtLeast(0L)
@@ -205,7 +210,6 @@ internal class LyricsWidgetUpdater(
 
     /** Returns false if no lyrics widgets remain placed, stopping further ticks and disk writes. */
     private suspend fun publish(snapshot: LyricsLineSnapshot): Boolean {
-        lastLineIndex = snapshot.lineIndex
         lastWriteElapsed = SystemClock.elapsedRealtime()
         val lines = LyricsWidgetLines(
             songTitle = songTitle,
@@ -227,6 +231,8 @@ internal class LyricsWidgetUpdater(
                 true
             }
         }
+        // Only now: a write cancelled by the next seek must not count as shown.
+        lastLineIndex = snapshot.lineIndex
         if (!published) {
             hasWidgets = false
             tickJob?.cancel()
@@ -239,11 +245,15 @@ internal class LyricsWidgetUpdater(
         private const val NO_LINE = Int.MIN_VALUE
         private const val MIN_UPDATE_INTERVAL_MS = 1_000L
         private const val LINE_BOUNDARY_SLACK_MS = 30L
+        private const val REFRESH_DEBOUNCE_MS = 300L
         private const val MIN_SPEED = 0.1f
 
         private val refreshRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-        /** A lyrics widget was just placed: load the current song's lyrics for it. */
+        /**
+         * Loads the current song's lyrics again: a lyrics widget was just placed, or the song's
+         * lyrics, its sync offset or the source priority changed.
+         */
         fun requestRefresh() {
             refreshRequests.tryEmit(Unit)
         }

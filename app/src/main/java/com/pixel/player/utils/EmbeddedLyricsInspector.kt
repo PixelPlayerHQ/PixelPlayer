@@ -55,7 +55,6 @@ internal object EmbeddedLyricsInspector {
         Regex("^(?:(?:UN)?SYNCED[ _-]?)?LYRICS(?:[:\\-_ ].*)?$|^TTML(?:[:\\-_ ].*)?$")
 
     private val TIMESTAMP_REGEX = Regex("""\[\d{1,2}:\d{2}|<\d{1,2}:\d{2}""")
-    private val KUGOU_LINE_REGEX = Regex("""^\[(\d+),\d+].*$""")
     // Android's ICU regex engine requires literal closing braces to be escaped.
     private val JSON_OBJECT_REGEX = Regex("""^\{\s*"[^"]*"\s*:[\s\S]*\}$""")
     private val JSON_ARRAY_REGEX = Regex("""^\[\s*\{\s*"[^"]*"\s*:[\s\S]*\}\s*\]$""")
@@ -172,12 +171,8 @@ internal object EmbeddedLyricsInspector {
     private fun isJsonPayload(text: String): Boolean =
         JSON_OBJECT_REGEX.matches(text) || JSON_ARRAY_REGEX.matches(text)
 
-    // Same threshold LyricsUtils uses to tell a Kugou line start (ms) from an LRC minute value.
     private fun isKugouShaped(text: String): Boolean =
-        text.lineSequence().any { line ->
-            val startMs = KUGOU_LINE_REGEX.matchEntire(line.trim())?.groupValues?.get(1)?.toLongOrNull()
-            startMs != null && startMs > 999L
-        }
+        text.lineSequence().any { line -> LyricsUtils.isKugouLine(line.trim()) }
 
     /**
      * True only when the text is dominated by undecodable bytes. The thresholds are deliberately

@@ -76,7 +76,7 @@ class LyricsStateHolderEmbeddedIssueTest {
     @Test
     fun undecidedUser_isAskedOnceAndSongShowsNoLyricsMeanwhile() {
         coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.ASK
-        coEvery { musicRepository.resolveLyrics(any(), any(), any(), any()) } returns
+        coEvery { musicRepository.resolveLyrics(any(), any(), any()) } returns
             LyricsResolution.EmbeddedUnusable(issue)
         start()
 
@@ -85,16 +85,16 @@ class LyricsStateHolderEmbeddedIssueTest {
 
         assertThat(holder.embeddedLyricsIssue.value).isEqualTo(issue)
         assertThat(callback.lastLoaded).isEqualTo("9" to null)
-        coVerify { musicRepository.resolveLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST, EmbeddedLyricsFallbackPolicy.ASK, any()) }
+        coVerify { musicRepository.resolveLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST, EmbeddedLyricsFallbackPolicy.ASK) }
     }
 
     @Test
     fun choosingOnline_remembersTheChoiceAndReloadsTheSong() {
         coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.ASK
         val online = Lyrics(plain = listOf("from online"), areFromRemote = true)
-        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.ASK, any()) } returns
+        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.ASK) } returns
             LyricsResolution.EmbeddedUnusable(issue)
-        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.GO_ONLINE, any()) } returns
+        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.GO_ONLINE) } returns
             LyricsResolution.Found(online)
         start()
         holder.loadLyricsForSong(song, LyricsSourcePreference.EMBEDDED_FIRST)
@@ -113,9 +113,9 @@ class LyricsStateHolderEmbeddedIssueTest {
     @Test
     fun dismissingWithoutAnswering_doesNotStoreAChoiceAndStopsNaggingThisSession() {
         coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.ASK
-        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.ASK, any()) } returns
+        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.ASK) } returns
             LyricsResolution.EmbeddedUnusable(issue)
-        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED, any()) } returns
+        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED) } returns
             LyricsResolution.NotFound
         start()
         holder.loadLyricsForSong(song, LyricsSourcePreference.EMBEDDED_FIRST)
@@ -128,7 +128,7 @@ class LyricsStateHolderEmbeddedIssueTest {
         assertThat(holder.embeddedLyricsIssue.value).isNull()
         coVerify(exactly = 0) { preferences.setEmbeddedLyricsFallbackPolicy(any()) }
         coVerify {
-            musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED, any())
+            musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED)
         }
     }
 
@@ -136,7 +136,7 @@ class LyricsStateHolderEmbeddedIssueTest {
     fun rememberedChoice_isPassedStraightThroughWithoutPrompting() {
         coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.GO_ONLINE
         val online = Lyrics(plain = listOf("from online"), areFromRemote = true)
-        coEvery { musicRepository.resolveLyrics(any(), any(), any(), any()) } returns LyricsResolution.Found(online)
+        coEvery { musicRepository.resolveLyrics(any(), any(), any()) } returns LyricsResolution.Found(online)
         start()
 
         holder.loadLyricsForSong(song, LyricsSourcePreference.EMBEDDED_FIRST)
@@ -144,14 +144,14 @@ class LyricsStateHolderEmbeddedIssueTest {
 
         assertThat(holder.embeddedLyricsIssue.value).isNull()
         coVerify {
-            musicRepository.resolveLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST, EmbeddedLyricsFallbackPolicy.GO_ONLINE, any())
+            musicRepository.resolveLyrics(song, LyricsSourcePreference.EMBEDDED_FIRST, EmbeddedLyricsFallbackPolicy.GO_ONLINE)
         }
     }
 
     @Test
     fun choosingKeepEmbedded_remembersChoiceWithoutReReadingFile() {
         coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.ASK
-        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.ASK, any()) } returns
+        coEvery { musicRepository.resolveLyrics(any(), any(), EmbeddedLyricsFallbackPolicy.ASK) } returns
             LyricsResolution.EmbeddedUnusable(issue)
         start()
         holder.loadLyricsForSong(song, LyricsSourcePreference.EMBEDDED_FIRST)
@@ -162,16 +162,16 @@ class LyricsStateHolderEmbeddedIssueTest {
 
         assertThat(holder.embeddedLyricsIssue.value).isNull()
         coVerify(exactly = 1) { preferences.setEmbeddedLyricsFallbackPolicy(EmbeddedLyricsFallbackPolicy.KEEP_EMBEDDED) }
-        coVerify(exactly = 1) { musicRepository.resolveLyrics(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { musicRepository.resolveLyrics(any(), any(), any()) }
     }
 
     @Test
     fun loadingDifferentSong_clearsStaleEmbeddedIssue() {
         coEvery { preferences.getEmbeddedLyricsFallbackPolicy() } returns EmbeddedLyricsFallbackPolicy.ASK
-        coEvery { musicRepository.resolveLyrics(song, any(), any(), any()) } returns
+        coEvery { musicRepository.resolveLyrics(song, any(), any()) } returns
             LyricsResolution.EmbeddedUnusable(issue)
         val otherSong = song.copy(id = "10", title = "Next")
-        coEvery { musicRepository.resolveLyrics(otherSong, any(), any(), any()) } returns LyricsResolution.NotFound
+        coEvery { musicRepository.resolveLyrics(otherSong, any(), any()) } returns LyricsResolution.NotFound
         start()
 
         holder.loadLyricsForSong(song, LyricsSourcePreference.EMBEDDED_FIRST)

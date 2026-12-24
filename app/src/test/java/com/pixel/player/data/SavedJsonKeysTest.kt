@@ -2,7 +2,6 @@ package com.pixel.player.data
 
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
-import com.pixel.player.data.repository.LyricsData
 import com.pixel.player.data.stats.PlaybackStatsRepository.PlaybackEvent
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
@@ -44,23 +43,12 @@ class SavedJsonKeysTest {
         }
     }
 
-    @Test
-    fun `cached lyrics load from short and full keys`() {
-        val expected = LyricsData("plain", "synced", "words")
-
-        listOf(
-            """{"a":"plain","b":"synced","c":"words"}""",
-            """{"plainLyrics":"plain","syncedLyrics":"synced","wordByWordLyrics":"words"}"""
-        ).forEach { assertEquals(expected, gson.fromJson(it, LyricsData::class.java)) }
-    }
-
     // Without an explicit name R8 renames the key again, which no test on the JVM would show.
     @Test
     fun `every saved field names its key explicitly`() {
         val classes = listOf(
             PlaybackEvent::class.java,
-            DailyMixManager.SongEngagementStats::class.java,
-            LyricsData::class.java
+            DailyMixManager.SongEngagementStats::class.java
         )
 
         val unnamed = classes.flatMap { type ->

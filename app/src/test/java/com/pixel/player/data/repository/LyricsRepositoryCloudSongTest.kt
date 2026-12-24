@@ -1,57 +1,31 @@
 package com.pixel.player.data.repository
 
-import android.content.Context
 import com.google.common.truth.Truth.assertThat
-import com.pixel.player.data.database.LyricsDao
 import com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsResolution
 import com.pixel.player.data.model.LyricsSourcePreference
 import com.pixel.player.data.model.Song
 import com.pixel.player.data.model.SyncedLine
-import com.pixel.player.data.network.lyrics.LrcLibApiService
-import com.pixel.player.data.network.lyrics.LrcLibResponse
-import com.pixel.player.data.preferences.UserPreferencesRepository
+import com.pixel.player.utils.LyricsUtils
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.nio.file.Files
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Test
 
 class LyricsRepositoryCloudSongTest {
 
-    private val lrcLib = mockk<LrcLibApiService>(relaxed = true) {
-        coEvery { getLyrics(any(), any(), any(), any()) } returns null
-        coEvery { searchLyrics(any(), any(), any(), any()) } returns arrayOf(
-            LrcLibResponse(
-                id = 1,
-                name = "Cloud Song",
-                artistName = "Cloud Artist",
-                albumName = "Album",
-                duration = 180.0,
-                plainLyrics = null,
-                syncedLyrics = "[00:01.00]From LRCLIB"
-            )
-        )
+    private val dao = FakeLyricsDao()
+    private val lrcLib = FakeLrcLib {
+        listOf(lrcLibRecord("Cloud Song", "Cloud Artist", syncedLyrics = "[00:01.00]From LRCLIB"))
     }
     private val cloudLyrics = mockk<CloudSongLyricsSource>()
-    private val filesDir = Files.createTempDirectory("pixelplayer-cloud-lyrics").toFile()
+    private val downloads = Files.createTempDirectory("pixelplayer-cloud-lyrics").toFile()
 
-    private fun repository() = LyricsRepositoryImpl(
-        context = mockk<Context>(relaxed = true) { every { filesDir } returns this@LyricsRepositoryCloudSongTest.filesDir },
-        lrcLibApiService = lrcLib,
-        lyricsDao = mockk<LyricsDao>(relaxed = true) { coEvery { getLyrics(any()) } returns null },
-        okHttpClient = mockk<OkHttpClient>(relaxed = true),
-        userPreferencesRepository = mockk<UserPreferencesRepository> {
-            every { externalLyricsEnabledFlow } returns flowOf(true)
-        },
-        cloudSongLyrics = cloudLyrics
-    ).apply {
+    private fun repository() = lyricsRepository(dao, lrcLib, cloudSongLyrics = cloudLyrics).apply {
         lyricFieldsReader = { error("A streamed song is never read through the content resolver") }
     }
 
@@ -87,8 +61,7 @@ class LyricsRepositoryCloudSongTest {
         ) as LyricsResolution.Found
 
         assertThat(result.lyrics).isEqualTo(serverLyrics)
-        coVerify(exactly = 0) { lrcLib.searchLyrics(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { lrcLib.getLyrics(any(), any(), any(), any()) }
+        assertThat(lrcLib.queries).isEmpty()
     }
 
     @Test
@@ -119,8 +92,47 @@ class LyricsRepositoryCloudSongTest {
     }
 
     @Test
+    fun savedServerLyrics_keepSingersBackingVocalsAndTranslations() = runTest {
+        coEvery { cloudLyrics.offlineCopy(song) } returns null
+        coEvery { cloudLyrics.serverLyrics(song) } returns LyricsUtils.parseLyrics(
+            """
+                [00:02.00]v1:<00:02.00>There's <00:02.60>a <00:03.00>whis<00:03.40>per<00:04.00>
+                [bg:<00:04.20>(whis<00:04.60>per)]
+                [00:07.00]v2:<00:07.00>Kee<00:07.40>ping <00:07.90>me
+                [00:10.00]v2:
+                [bg:<00:10.00>(Ooh <00:10.50>ooh)]
+                [tr:(Uh uh)]
+                [00:10.00]v2:<00:10.00>Sung <00:10.50>line
+            """.trimIndent()
+        )
+        repository().lyricsFor(song)
+
+        // A new repository only has the saved text to go by.
+        val lines = repository().lyricsFor(song)!!.synced!!
+
+        assertThat(lines.map { it.line }.drop(2)).containsExactly("", "Sung line").inOrder()
+        assertThat(lines.map { it.voice }.take(2)).containsExactly(1, 2).inOrder()
+        assertThat(lines.first().words!!.map { it.word }).containsExactly("There's", "a", "whis", "per").inOrder()
+        assertThat(lines.first().words!!.last().endTime).isEqualTo(4_000)
+        assertThat(lines[1].words!!.map { it.startsNewWord }).containsExactly(true, false, true).inOrder()
+        assertThat(lines.map { it.background?.text }).containsExactly("(whisper)", null, "(Ooh ooh)", null).inOrder()
+        assertThat(lines.map { it.translation }).containsExactly(null, null, "(Uh uh)", null).inOrder()
+        coVerify(exactly = 1) { cloudLyrics.serverLyrics(song) }
+    }
+
+    @Test
+    fun switchingToEmbeddedFirst_asksTheServerDespiteASavedOnlineCopy() = runTest {
+        coEvery { cloudLyrics.offlineCopy(song) } returns null
+        coEvery { cloudLyrics.serverLyrics(song) } returns serverLyrics
+        val repository = repository()
+
+        assertThat(repository.lyricsFor(song, LyricsSourcePreference.API_FIRST).firstLine()).isEqualTo("From LRCLIB")
+        assertThat(repository.lyricsFor(song).firstLine()).isEqualTo("From the server")
+    }
+
+    @Test
     fun offlineCopy_readsTheDownloadedFilesTags() = runTest {
-        val download = File(filesDir, "download.flac").apply { writeText("audio") }
+        val download = File(downloads, "download.flac").apply { writeText("audio") }
         coEvery { cloudLyrics.offlineCopy(song) } returns download
         val repository = repository().apply {
             offlineCopyFieldsReader = { file ->
@@ -138,7 +150,7 @@ class LyricsRepositoryCloudSongTest {
 
     @Test
     fun offlineCopyWithoutLyrics_asksTheServer() = runTest {
-        val download = File(filesDir, "download.flac").apply { writeText("audio") }
+        val download = File(downloads, "download.flac").apply { writeText("audio") }
         coEvery { cloudLyrics.offlineCopy(song) } returns download
         coEvery { cloudLyrics.serverLyrics(song) } returns serverLyrics
         val repository = repository().apply { offlineCopyFieldsReader = { mapOf("TITLE" to arrayOf("Cloud Song")) } }
@@ -152,7 +164,7 @@ class LyricsRepositoryCloudSongTest {
 
     @Test
     fun unreadableTagInTheOfflineCopy_followsTheEmbeddedLyricsPolicy() = runTest {
-        val download = File(filesDir, "download.flac").apply { writeText("audio") }
+        val download = File(downloads, "download.flac").apply { writeText("audio") }
         coEvery { cloudLyrics.offlineCopy(song) } returns download
         val repository = repository().apply {
             offlineCopyFieldsReader = { mapOf("LYRICS" to arrayOf("""{"lines": ["json, not lyrics"]}""")) }

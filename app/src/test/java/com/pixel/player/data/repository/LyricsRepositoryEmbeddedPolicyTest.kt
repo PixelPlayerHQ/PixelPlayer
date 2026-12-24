@@ -1,26 +1,15 @@
 package com.pixel.player.data.repository
 
-import android.content.Context
 import com.google.common.truth.Truth.assertThat
-import com.pixel.player.data.database.LyricsDao
 import com.pixel.player.data.database.LyricsEntity
+import com.pixel.player.data.database.LyricsOrigin
 import com.pixel.player.data.model.EmbeddedLyricsFallbackPolicy
 import com.pixel.player.data.model.LyricsResolution
 import com.pixel.player.data.model.LyricsSourcePreference
-import com.pixel.player.data.model.Song
-import com.pixel.player.data.network.lyrics.LrcLibApiService
-import com.pixel.player.data.network.lyrics.LrcLibResponse
-import com.pixel.player.data.preferences.UserPreferencesRepository
 import com.pixel.player.utils.EmbeddedLyricsIssueKind
-import io.mockk.coEvery
-import io.mockk.coVerify
-import io.mockk.every
-import io.mockk.mockk
 import java.io.File
 import java.nio.file.Files
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
-import okhttp3.OkHttpClient
 import org.junit.jupiter.api.Test
 
 class LyricsRepositoryEmbeddedPolicyTest {
@@ -30,8 +19,8 @@ class LyricsRepositoryEmbeddedPolicyTest {
 
     private class Fixture(
         val repository: LyricsRepositoryImpl,
-        val api: LrcLibApiService,
-        val dao: LyricsDao
+        val lrcLib: FakeLrcLib,
+        val dao: FakeLyricsDao
     )
 
     private fun fixture(
@@ -39,64 +28,30 @@ class LyricsRepositoryEmbeddedPolicyTest {
         remoteHit: Boolean = true,
         externalLyricsEnabled: Boolean = true
     ): Fixture {
-        val api = mockk<LrcLibApiService>(relaxed = true)
-        val dao = mockk<LyricsDao>(relaxed = true)
-        coEvery { dao.getLyrics(any()) } returns null
-        coEvery { api.getLyrics(any(), any(), any(), any()) } returns null
-        coEvery { api.searchLyrics(any(), any(), any(), any()) } returns
-            if (remoteHit) arrayOf(remoteResponse()) else emptyArray()
-
-        val context = mockk<Context>(relaxed = true) {
-            every { filesDir } returns Files.createTempDirectory("pixelplayer-lyrics-policy").toFile()
+        val lrcLib = FakeLrcLib {
+            if (remoteHit) {
+                listOf(lrcLibRecord("Policy Song", "Policy Artist", syncedLyrics = "[00:01.00]Online line"))
+            } else {
+                emptyList()
+            }
         }
-        val preferences = mockk<UserPreferencesRepository> {
-            every { externalLyricsEnabledFlow } returns flowOf(externalLyricsEnabled)
-        }
-        val repository = LyricsRepositoryImpl(
-            context = context,
-            lrcLibApiService = api,
-            lyricsDao = dao,
-            okHttpClient = mockk<OkHttpClient>(relaxed = true),
-            userPreferencesRepository = preferences,
-            cloudSongLyrics = mockk(relaxed = true)
+        val dao = FakeLyricsDao()
+        val repository = lyricsRepository(
+            dao = dao,
+            lrcLib = lrcLib,
+            preferences = lyricsPreferences(externalLyricsEnabled),
+            tagFields = embeddedFields
         )
-        repository.lyricFieldsReader = { embeddedFields }
-        return Fixture(repository, api, dao)
+        return Fixture(repository, lrcLib, dao)
     }
 
-    private fun remoteResponse() = LrcLibResponse(
-        id = 1,
-        name = "Policy Song",
-        artistName = "Policy Artist",
-        albumName = "Album",
-        duration = 180.0,
-        plainLyrics = null,
-        syncedLyrics = "[00:01.00]Online line"
-    )
-
-    private fun song(path: String = "") = Song(
-        id = "501",
-        title = "Policy Song",
-        artist = "Policy Artist",
-        artistId = 5L,
-        album = "Album",
-        albumId = 8L,
-        path = path,
-        contentUriString = "",
-        albumArtUriString = null,
-        duration = 180_000L,
-        lyrics = null,
-        mimeType = "audio/mp4",
-        bitrate = 256_000,
-        sampleRate = 44_100
-    )
+    private fun song(path: String = "") = lyricsSong("501", "Policy Song", "Policy Artist", path = path)
 
     private fun fields(vararg pairs: Pair<String, String>): Map<String, Array<String>> =
         pairs.groupBy({ it.first }, { it.second }).mapValues { it.value.toTypedArray() }
 
     private fun Fixture.assertNoNetwork() {
-        coVerify(exactly = 0) { api.searchLyrics(any(), any(), any(), any()) }
-        coVerify(exactly = 0) { api.getLyrics(any(), any(), any(), any()) }
+        assertThat(lrcLib.queries).isEmpty()
     }
 
     @Test
@@ -151,15 +106,6 @@ class LyricsRepositoryEmbeddedPolicyTest {
 
         assertThat(result).isEqualTo(LyricsResolution.NotFound)
         f.assertNoNetwork()
-    }
-
-    @Test
-    fun getLyrics_keepsItsOldBehaviourOfGoingOnlineWhenEmbeddedIsBroken() = runTest {
-        val f = fixture(fields("TTML" to brokenTtml))
-
-        val lyrics = f.repository.getLyrics(song(), LyricsSourcePreference.EMBEDDED_FIRST)
-
-        assertThat(lyrics!!.areFromRemote).isTrue()
     }
 
     @Test
@@ -251,19 +197,17 @@ class LyricsRepositoryEmbeddedPolicyTest {
 
     @Test
     fun brokenEmbeddedWithLyricsAlreadyStored_usesThemWithoutAsking() = runTest {
-        val f = fixture(fields("TTML" to brokenTtml))
-        coEvery { f.dao.getLyrics(501L) } returns LyricsEntity(
-            songId = 501L,
-            content = "[00:01.00]Fetched earlier",
-            isSynced = true,
-            source = "remote"
-        )
+        // A download can have the lyrics its server sent while it was still streamed.
+        for (origin in listOf(LyricsOrigin.REMOTE, LyricsOrigin.SERVER)) {
+            val f = fixture(fields("TTML" to brokenTtml))
+            f.dao.rows[501L] = LyricsEntity(501L, "[00:01.00]Fetched earlier", isSynced = true, source = origin)
 
-        val result = f.repository.resolveLyrics(
-            song(), LyricsSourcePreference.EMBEDDED_FIRST, EmbeddedLyricsFallbackPolicy.ASK
-        ) as LyricsResolution.Found
+            val result = f.repository.resolveLyrics(
+                song(), LyricsSourcePreference.EMBEDDED_FIRST, EmbeddedLyricsFallbackPolicy.ASK
+            ) as LyricsResolution.Found
 
-        assertThat(result.lyrics.synced!!.first().line).isEqualTo("Fetched earlier")
-        f.assertNoNetwork()
+            assertThat(result.lyrics.synced!!.first().line).isEqualTo("Fetched earlier")
+            f.assertNoNetwork()
+        }
     }
 }

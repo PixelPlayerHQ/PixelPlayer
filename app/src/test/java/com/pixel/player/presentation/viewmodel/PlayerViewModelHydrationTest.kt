@@ -29,21 +29,32 @@ class PlayerViewModelHydrationTest {
     }
 
     @Test
-    fun improvesLyricsLookupComparedTo_returnsTrueWhenHydrationAddsLyricsOrPath() {
+    fun improvesLyricsLookupComparedTo_startsOverWhenHydrationLocatesTheFile() {
         val partialSong = testSong(path = "", lyrics = null)
-        val hydratedSong = testSong(path = "/music/track.mp3", lyrics = "Stored lyrics")
+        val hydratedSong = testSong(path = "/music/track.mp3", lyrics = null)
 
-        assertThat(hydratedSong.improvesLyricsLookupComparedTo(partialSong)).isTrue()
-        assertThat(partialSong.improvesLyricsLookupComparedTo(hydratedSong)).isFalse()
+        assertThat(hydratedSong.improvesLyricsLookupComparedTo(partialSong, isLookupRunning = true)).isTrue()
+        assertThat(hydratedSong.improvesLyricsLookupComparedTo(partialSong, isLookupRunning = false)).isTrue()
+        assertThat(partialSong.improvesLyricsLookupComparedTo(hydratedSong, isLookupRunning = false)).isFalse()
     }
 
     @Test
-    fun parsePersistedLyrics_returnsParsedLyricsForNonBlankContent() {
-        val parsedLyrics = parsePersistedLyrics("[00:01.00]Line one")
+    fun improvesLyricsLookupComparedTo_leavesARunningLookupAloneWhenOnlySavedLyricsArrive() {
+        // The running lookup follows the source priority; the saved text must not cut it short.
+        val listSong = testSong(lyrics = null)
+        val hydratedSong = testSong(lyrics = "Stored lyrics")
 
-        assertThat(parsedLyrics).isNotNull()
-        assertThat(parsedLyrics!!.synced).isNotEmpty()
-        assertThat(parsedLyrics.synced!!.first().line).isEqualTo("Line one")
+        assertThat(hydratedSong.improvesLyricsLookupComparedTo(listSong, isLookupRunning = true)).isFalse()
+        assertThat(hydratedSong.improvesLyricsLookupComparedTo(listSong, isLookupRunning = false)).isTrue()
+    }
+
+    @Test
+    fun improvesLyricsLookupComparedTo_noticesTheTagLyricsLeftAfterAReset() {
+        val withImportedLyrics = testSong(lyrics = "Imported lyrics")
+        val afterReset = testSong(lyrics = "Tag lyrics")
+
+        assertThat(afterReset.improvesLyricsLookupComparedTo(withImportedLyrics, isLookupRunning = false)).isTrue()
+        assertThat(testSong(lyrics = null).improvesLyricsLookupComparedTo(withImportedLyrics, isLookupRunning = false)).isFalse()
     }
 
     private fun testSong(

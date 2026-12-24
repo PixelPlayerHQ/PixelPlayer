@@ -70,11 +70,11 @@
     <string name="setup_external_lyrics_description">本地或内嵌歌词缺失时，从 lrclib.net 搜索歌词。</string>
     <string name="setup_external_artist_images_title">来自 Deezer 的艺术家封面</string>
     <string name="setup_external_artist_images_description">从 Deezer 获取缺失的歌手图片并缓存到本地。</string>
-    <string name="setup_external_services_footer">后续可在 设置＞音乐管理＞可选在线服务 修改。</string>
+    <string name="setup_external_services_footer">后续可在 设置＞音乐库管理＞可选在线服务 修改。</string>
     <string name="setup_library_layout_title">音乐库布局</string>
     <string name="setup_library_layout_subtitle">选择你偏好的库浏览方式。</string>
     <string name="setup_compact_mode">紧凑模式</string>
-    <string name="setup_library_layout_footer">后续可在 设置＞外观＞库导航 中修改。</string>
+    <string name="setup_library_layout_footer">后续可在 设置＞外观＞曲库导航方式 中修改。</string>
     <string name="tab_library">音乐库</string>
     <string name="tab_songs">歌曲</string>
     <string name="tab_albums">专辑</string>
@@ -164,8 +164,6 @@
     <string name="detail_hero_add_to_playlist">添加到歌单</string>
     <string name="detail_hero_play_next">下一首播放</string>
     <string name="detail_hero_add_to_queue">添加到播放队列</string>
-    <string name="detail_hero_album_count_many">%1$d 张专辑</string>
-    <string name="detail_hero_album_count_one">1 张专辑</string>
     <string name="detail_hero_duration_minutes">%1$d 分钟</string>
     <string name="detail_hero_duration_hours">%1$d 小时 %2$d 分钟</string>
     <string name="album_cover_for">%1$s 的封面</string>
@@ -189,10 +187,8 @@
     <string name="cd_clear_search_query">清空搜索</string>
     <string name="recent_searches">最近搜索</string>
     <string name="clear_all">全部清空</string>
-    <string name="cd_search_history_icon">历史记录</string>
     <string name="cd_delete_search_history_item">删除该项搜索记录</string>
     <string name="search_no_results_for_query">未找到“%1$s”相关内容</string>
-    <string name="search_nothing_found">什么都没找到</string>
     <string name="search_try_different_or_filters">尝试更换关键词，或检查筛选条件。</string>
     <string name="search_filter_all">全部</string>
     <string name="search_no_results_found">没有匹配结果。</string>
@@ -246,7 +242,6 @@
     <string name="cd_contributor_icon">%1$s 的图标</string>
 
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
-    <string name="dash_playlists_synced_count">已同步 %1$d 个歌单</string>
     <string name="dash_title_playlists">歌单</string>
     <string name="dash_library_playlist_title">音乐库</string>
     <string name="dash_action_sync">同步</string>
@@ -274,10 +269,10 @@
     <string name="dash_status_updating_local">正在更新本地音乐库…</string>
     <string name="dash_status_sync_complete">同步完成</string>
     <string name="dash_status_library_sync_complete">媒体库同步完成</string>
-    <string name="dash_song_count">%1$d 首歌曲</string>
     <string name="cd_sync">同步</string>
     <string name="cd_logout">退出登录</string>
     <string name="toast_playlist_created">歌单创建成功</string>
+    <string name="playlist_create_failed">无法创建歌单，请重试。</string>
     <string name="toast_added_to_queue">已加入播放队列</string>
     <string name="toast_playing_next">将在下一首播放</string>
     <string name="error_share_song_format">歌曲分享失败：%1$s</string>

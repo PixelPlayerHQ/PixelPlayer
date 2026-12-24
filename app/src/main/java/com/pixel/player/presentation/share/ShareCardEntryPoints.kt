@@ -27,11 +27,12 @@ import com.pixel.player.utils.formatListeningDurationLong
 
 /**
  * Song options row: opens the editor with a song card for [song]. [isCurrentSong] is asked on
- * tap, so the card says "Now playing" only for the song that is playing then.
+ * tap, so the card says "Now playing" only for the song that is playing then. The editor stays
+ * open when the song's details change, as they do when its lyrics are found.
  */
 @Composable
 fun SongShareCardButton(song: Song, isCurrentSong: () -> Boolean, modifier: Modifier = Modifier) {
-    var content by remember(song) { mutableStateOf<ShareCardContent?>(null) }
+    var content by remember(song.id) { mutableStateOf<ShareCardContent?>(null) }
     SegmentedActionItem(
         label = stringResource(R.string.song_share_card_action),
         icon = rememberVectorPainter(Icons.Rounded.Image),
@@ -41,14 +42,19 @@ fun SongShareCardButton(song: Song, isCurrentSong: () -> Boolean, modifier: Modi
     content?.let { ShareCardEditorDialog(content = it, onDismiss = { content = null }) }
 }
 
-/** Stats top bar action: a listening receipt of the selected range. Hidden until there is data. */
+/**
+ * Stats top bar action: a listening receipt of the selected range. Hidden until there is data.
+ * The editor keeps the receipt it was opened with: the summary behind it changes with every song
+ * that is played.
+ */
 @Composable
 fun StatsShareCardButton(summary: PlaybackStatsSummary?, modifier: Modifier = Modifier) {
+    var content by remember { mutableStateOf<ShareCardContent?>(null) }
+    content?.let { ShareCardEditorDialog(content = it, onDismiss = { content = null }) }
     val topSongs = summary?.topSongs.orEmpty()
     if (summary == null || topSongs.isEmpty()) return
     val resources = LocalResources.current
     val rangeLabel = stringResource(summary.range.displayNameRes())
-    var content by remember(summary) { mutableStateOf<ShareCardContent?>(null) }
     FilledIconButton(
         modifier = modifier,
         onClick = { content = listeningShareContent(resources, summary, rangeLabel) },
@@ -59,7 +65,6 @@ fun StatsShareCardButton(summary: PlaybackStatsSummary?, modifier: Modifier = Mo
     ) {
         Icon(Icons.Rounded.Share, contentDescription = stringResource(R.string.stats_share_card_cd))
     }
-    content?.let { ShareCardEditorDialog(content = it, onDismiss = { content = null }) }
 }
 
 private fun listeningShareContent(

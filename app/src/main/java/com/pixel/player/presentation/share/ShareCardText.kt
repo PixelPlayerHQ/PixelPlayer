@@ -1,5 +1,8 @@
 package com.pixel.player.presentation.share
 
+/** Widths, in pixels, of the parts of a receipt row; see [ShareCardText.receiptRowWidths]. */
+internal data class ReceiptRowWidths(val label: Int, val leader: Int, val value: Int)
+
 /** Text shaping for share cards: pure, so the layout decisions are testable. */
 internal object ShareCardText {
 
@@ -47,34 +50,39 @@ internal object ShareCardText {
         return base.trimEnd(' ', ',', ';', ':', '-', '–', '—') + ELLIPSIS
     }
 
-    /** Hard cut to [maxChars] characters, ellipsis included. */
-    fun truncateChars(text: String, maxChars: Int): String {
-        require(maxChars >= 1) { "maxChars must be positive" }
-        if (text.length <= maxChars) return text
-        return safeTake(text, maxChars - ELLIPSIS.length).trimEnd() + ELLIPSIS
+    /**
+     * Splits a receipt row [width] pixels wide between a label and a value of the given natural
+     * widths. The value stays whole unless it is wider than the row, and the label gives way to
+     * it. What is left between them, less a [gap] on each side, is for dot leaders; it is 0 when
+     * it is narrower than [minLeader].
+     */
+    fun receiptRowWidths(width: Int, label: Int, value: Int, gap: Int, minLeader: Int): ReceiptRowWidths {
+        val shownValue = value.coerceAtMost(width)
+        val labelRoom = if (shownValue == 0) width else (width - shownValue - gap).coerceAtLeast(0)
+        val shownLabel = label.coerceAtMost(labelRoom)
+        val leader = width - shownLabel - shownValue - 2 * gap
+        return ReceiptRowWidths(
+            label = shownLabel,
+            leader = if (shownValue > 0 && leader >= minLeader) leader else 0,
+            value = shownValue,
+        )
     }
 
     /**
-     * A receipt row exactly [columns] characters wide: [left] on the left, [right] flush right,
-     * dot leaders between. The left side is shortened first; the right side only when it alone
-     * cannot fit.
+     * How many of the stacked rows of the given [heights], counted from the top, fit whole within
+     * [maxHeight]. A row marked in [leadsNext] (a heading, the space above one) does not count
+     * when the row below it does not fit.
      */
-    fun receiptRow(left: String, right: String, columns: Int): String {
-        require(columns >= 1) { "columns must be positive" }
-        if (right.isEmpty()) return truncateChars(left, columns).padEnd(columns)
-        if (right.length >= columns - 1) return truncateChars(right, columns).padStart(columns)
-        val leftRoom = columns - right.length - 1
-        val shownLeft = truncateChars(left, leftRoom)
-        val gap = columns - shownLeft.length - right.length
-        val filler = if (gap >= 3) " " + ".".repeat(gap - 2) + " " else " ".repeat(gap)
-        return shownLeft + filler + right
-    }
-
-    /** [text] centered in [columns] characters, cut when longer. */
-    fun receiptCentered(text: String, columns: Int): String {
-        val shown = truncateChars(text, columns)
-        val start = (columns - shown.length) / 2
-        return (" ".repeat(start) + shown).padEnd(columns)
+    fun wholeRowCount(heights: List<Int>, leadsNext: List<Boolean>, maxHeight: Int): Int {
+        var bottom = 0
+        var count = 0
+        for (height in heights) {
+            bottom += height
+            if (bottom > maxHeight) break
+            count++
+        }
+        while (count > 0 && leadsNext[count - 1]) count--
+        return count
     }
 
     /** A deterministic barcode for [seed]: bar widths in modules, alternating bar and gap. */

@@ -62,6 +62,7 @@ fun SmartImage(
     alpha: Float = 1f,
     placeholderModel: Any? = null,
     placeHolderBackgroundColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    placeholderIconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onState: ((AsyncImagePainter.State) -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -77,7 +78,7 @@ fun SmartImage(
                 drawableResId = placeholderResId,
                 contentDescription = contentDescription,
                 containerColor = placeHolderBackgroundColor,
-                iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                iconColor = placeholderIconTint,
                 alpha = alpha
             )
         } else {
@@ -154,7 +155,7 @@ fun SmartImage(
                         drawableResId = if (imageState is AsyncImagePainter.State.Error) errorResId else placeholderResId,
                         contentDescription = contentDescription,
                         containerColor = placeHolderBackgroundColor,
-                        iconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        iconColor = placeholderIconTint,
                         alpha = alpha
                     )
                 }

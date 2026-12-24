@@ -90,7 +90,6 @@
     <string name="cd_play_playlist">Çalma listesini oynat</string>
     <string name="cd_remove">Kaldır</string>
     <string name="cd_reset_defaults">Varsayılanları sıfırla</string>
-    <string name="cd_search_history_icon">Geçmiş</string>
     <string name="cd_search_icon">Ara</string>
     <string name="cd_shuffle_play">Karışık Oynat</string>
     <string name="detail_hero_shuffle">Karıştır</string>
@@ -100,8 +99,6 @@
     <string name="detail_hero_add_to_playlist">Çalma listesine ekle</string>
     <string name="detail_hero_play_next">Sıradaki olarak oynat</string>
     <string name="detail_hero_add_to_queue">Kuyruğa ekle</string>
-    <string name="detail_hero_album_count_many">%1$d Albüm</string>
-    <string name="detail_hero_album_count_one">1 Albüm</string>
     <string name="detail_hero_duration_minutes">%1$d dk</string>
     <string name="detail_hero_duration_hours">%1$d sa %2$d dk</string>
     <string name="cd_song_cover">Şarkı kapağı</string>
@@ -121,9 +118,9 @@
     <string name="dash_action_sync_library">Kitaplığı senkronize et</string>
     <string name="dash_last_synced_format">Son senkronizasyon: %1$s</string>
     <string name="dash_libraries_all">Tüm kitaplıklar</string>
-    <string name="dash_libraries_all_subtitle">Bu sunucunun sunduğu tüm kitaplıkları dahil et</string>
+    <string name="dash_libraries_all_subtitle">Bu sunucunun sunduğu tüm kitaplıkları dahil eder</string>
     <string name="dash_libraries_change">Değiştir</string>
-    <string name="dash_libraries_folder_subtitle">Bu kitaplığı sonraki kitaplık senkronizasyonuna dahil et</string>
+    <string name="dash_libraries_folder_subtitle">Bu kitaplığı sonraki kitaplık senkronizasyonuna dahil eder</string>
     <string name="dash_libraries_more_count">+%1$d daha</string>
     <string name="dash_libraries_not_music">Müzik kitaplığı değil</string>
     <string name="dash_libraries_selected_count">%2$d kitaplıktan %1$d tanesi seçildi</string>
@@ -134,11 +131,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Jellyfin çalma listelerinizi getirmek için senkronizasyona dokunun</string>
     <string name="dash_playlists_empty_hint_subsonic">Çalma listelerinizi getirmek için senkronizasyona dokunun</string>
     <string name="dash_playlists_empty_title">Henüz senkronize edilmiş çalma listesi yok</string>
-    <string name="dash_playlists_synced_count">%1$d çalma listesi senkronize edildi</string>
     <string name="dash_quick_actions">Hızlı eylemler</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Jellyfin sunucu bağlantınızı yönetin.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Navidrome, Airsonic ve diğer Subsonic uyumlu sunucuları yönetin.</string>
-    <string name="dash_song_count">%1$d şarkı</string>
     <string name="dash_status_fetching_playlists">Çalma listeleri getiriliyor…</string>
     <string name="dash_status_library_sync_complete">Kitaplık senkronizasyonu tamamlandı</string>
     <string name="dash_status_sync_complete">Senkronizasyon tamamlandı</string>
@@ -176,14 +171,13 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">\"%1$s\" için sonuç bulunamadı</string>
     <string name="search_no_results_found">Sonuç bulunamadı.</string>
-    <string name="search_nothing_found">Hiçbir şey bulunamadı</string>
     <string name="search_placeholder">Ara…</string>
     <string name="search_try_different_or_filters">Farklı bir arama terimi deneyin veya filtrelerinizi kontrol edin.</string>
     <string name="search_filter_all">Tümü</string>
     <string name="setup_all_set_body">Müziğinizin keyfini çıkarmaya hazırsınız.</string>
     <string name="setup_all_set_title">Her Şey Hazır!</string>
-    <string name="setup_app_navigation_subtitle">Alt navigasyon çubuğunun stilini seçin.</string>
-    <string name="setup_app_navigation_title">Uygulama Navigasyonu</string>
+    <string name="setup_app_navigation_subtitle">Alt gezinme çubuğunun stilini seçin.</string>
+    <string name="setup_app_navigation_title">Uygulama Gezinmesi</string>
     <string name="setup_backup_created_format">Oluşturulma tarihi: %1$s</string>
     <string name="setup_backup_from_version">Yedekleme sürümü: %1$s</string>
     <string name="setup_backup_have_title">Yedeğiniz var mı?</string>
@@ -192,7 +186,7 @@
     <string name="setup_checking_backup">Yedekleme paketi kontrol ediliyor…</string>
     <string name="setup_choose_folders_ignore">Yok sayılacak klasörleri seçin</string>
     <string name="setup_compact_mode">Kompakt Mod</string>
-    <string name="setup_compact_mode_pill_hint">Minimal hap (pill) navigasyonu kullanılıyor</string>
+    <string name="setup_compact_mode_pill_hint">Kompakt buton ile gezinme kullanılıyor</string>
     <string name="setup_compact_mode_tab_hint">Standart sekme satırı kullanılıyor</string>
     <string name="setup_enable_notifications">Bildirimleri Etkinleştir</string>
     <string name="setup_excluded_folders_description">Varsayılan olarak tüm klasörler taranır. Kitaplığınızı oluştururken yok sayılmasını istediğiniz konumları seçin.</string>
@@ -209,14 +203,14 @@
     <string name="setup_inspecting_backup">Yedek inceleniyor</string>
     <string name="setup_intro_body">Sizin için her şeyi ayarlayalım.</string>
     <string name="setup_lets_go">Hadi Başlayalım!</string>
-    <string name="setup_library_layout_footer">Bunu daha sonra Ayarlar &gt; Görünüm &gt; Kitaplık Navigasyonu bölümünden değiştirebilirsiniz.</string>
+    <string name="setup_library_layout_footer">Bunu daha sonra Ayarlar &gt; Görünüm &gt; Kitaplık Gezinmesi bölümünden değiştirebilirsiniz.</string>
     <string name="setup_library_layout_subtitle">Kitaplığınızda gezinmek için tercih ettiğiniz yolu seçin.</string>
     <string name="setup_library_layout_title">Kitaplık Düzeni</string>
     <string name="setup_modules_selected_format">%1$d/%2$d modül seçildi</string>
     <string name="setup_nav_floating_pill_description">Yuvarlatılmış köşeli duran hap (floating pill)</string>
     <string name="setup_nav_full_width_description">Standart tam genişlikte çubuk</string>
     <string name="setup_navbar_default_style">Varsayılan Stil</string>
-    <string name="setup_navbar_footer">Bunu daha sonra Ayarlar &gt; Görünüm &gt; Navigasyon Çubuğu Stili bölümünden değiştirebilirsiniz.</string>
+    <string name="setup_navbar_footer">Bunu daha sonra Ayarlar &gt; Görünüm &gt; Gezinme Çubuğu Stili bölümünden değiştirebilirsiniz.</string>
     <string name="setup_permission_alarms_title">Alarmlar ve Hatırlatıcılar</string>
     <string name="setup_battery_optimization_title">Pil Optimizasyonu</string>
     <string name="setup_battery_optimization_description">Bazı Android cihazlar arka plan uygulamalarını agresif bir şekilde kapatır. Beklenmedik oynatma kesintilerini önlemek için PixelPlayer için pil optimizasyonunu devre dışı bırakın.</string>
@@ -254,6 +248,7 @@
     <string name="toast_grant_storage_first">Önce depolama izinlerini verin</string>
     <string name="toast_playing_next">Sırada oynatılacak</string>
     <string name="toast_playlist_created">Çalma listesi başarıyla oluşturuldu</string>
+    <string name="playlist_create_failed">Çalma listesi oluşturulamadı. Tekrar dene.</string>
     <string name="unknown_version">Bilinmeyen sürüm</string>
     <string name="word_delimiter_add_title">Yeni Kelime Sınırlayıcı Ekle</string>
     <string name="word_delimiter_empty">Yapılandırılmış kelime sınırlayıcı yok</string>
@@ -277,10 +272,10 @@
     <string name="home_empty_placeholder_subtitle">PixelPlayer şarkı bulduğunda veya bir kaynağı senkronize ettiğinde miksiniz burada görünecek.</string>
     <string name="crash_report_share_subject">PixelPlayer çökme raporu</string>
     <string name="about_support_title">PixelPlayer\'e destek ol</string>
-    <string name="dash_jellyfin_sync_favorites_title">Favorileri eşitle</string>
-    <string name="dash_jellyfin_sync_favorites_subtitle">Beğenilen şarkıları Jellyfin favorileriyle çift yönlü eşitle</string>
-    <string name="dash_jellyfin_sync_favorites_synced">Favoriler Jellyfin ile eşitlendi</string>
-    <string name="dash_jellyfin_sync_favorites_failed">Favoriler Jellyfin ile eşitlenemedi</string>
+    <string name="dash_jellyfin_sync_favorites_title">Favorileri senkronize et</string>
+    <string name="dash_jellyfin_sync_favorites_subtitle">Beğenilen şarkıları Jellyfin favorileriyle çift yönlü senkronize eder</string>
+    <string name="dash_jellyfin_sync_favorites_synced">Favoriler Jellyfin ile senkronize edildi</string>
+    <string name="dash_jellyfin_sync_favorites_failed">Favoriler Jellyfin ile senkronize edilemedi</string>
     <string name="home_recently_added_title">Son eklenenler</string>
     <string name="home_recently_added_play_cd">Son eklenen şarkıları çal</string>
 </resources>

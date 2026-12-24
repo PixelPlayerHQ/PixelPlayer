@@ -166,8 +166,8 @@
     <string name="widget_album_art_placeholder">Albüm kapağı yer tutucusu</string>
     <string name="widget_preview_artist">Sanatçı</string>
     <string name="widget_preview_song_title">Şarkı adı</string>
-    <string name="widget_tap_to_open">Açmak için dokun</string>
-    <string name="widget_tap_to_play">Oynatmak için dokun</string>
+    <string name="widget_tap_to_open">Açmak için dokunun</string>
+    <string name="widget_tap_to_play">Oynatmak için dokunun</string>
     <string name="widget_wavy_progress_bar_desc">İlerleme çubuğu, yüzde %1$d</string>
     <string name="song_info_tone_picker_body">PixelPlayer\'ın bu sesi nereye yükleyeceğini seçin.</string>
     <string name="song_info_ringtone_permission_prompt">Sistem ayarlarını değiştirme iznini etkinleştirin, ardından işlemi otomatik olarak tamamlamak için PixelPlayer\'e dönün.</string>

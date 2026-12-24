@@ -137,8 +137,8 @@ fun Material3IconExportDialog(
         Surface(
             modifier = Modifier
                 .padding(20.dp)
-                .fillMaxWidth()
-                .widthIn(max = 420.dp),
+                .widthIn(max = 420.dp)
+                .fillMaxWidth(),
             shape = AbsoluteSmoothCornerShape(30.dp, 60),
             color = colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,

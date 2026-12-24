@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -60,7 +61,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DoneAll
 import androidx.compose.material.icons.rounded.RemoveDone
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.FilledTonalIconButton
@@ -90,6 +90,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.derivedStateOf
@@ -123,12 +124,15 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.activity.compose.BackHandler
@@ -143,6 +147,7 @@ import androidx.media3.common.util.UnstableApi
 import com.pixel.player.R
 import com.pixel.player.presentation.components.player.displayQueueName
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.radio.RadioStationMedia
 import com.pixel.player.presentation.components.AutoScrollingText
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.subcomps.PlayingEqIcon
@@ -155,11 +160,10 @@ import com.pixel.player.presentation.viewmodel.sharedPlayerViewModel
 import com.pixel.player.presentation.utils.LocalAppHapticsConfig
 import com.pixel.player.presentation.utils.performAppCompatHapticFeedback
 import com.pixel.player.ui.theme.RoundedSans
-import com.pixel.player.ui.theme.LocalShowScrollbar
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import com.pixel.player.ui.theme.SegmentedRowCorner
+import com.pixel.player.ui.theme.appCornerShape
 import com.pixel.player.utils.PlaybackSpeedUtils
-import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.roundToInt
@@ -196,6 +200,8 @@ import com.pixel.player.presentation.components.scoped.QueueReorderEffect
 import com.pixel.player.presentation.components.scoped.QueueRowsState
 import com.pixel.player.presentation.components.scoped.queueWindow
 import com.pixel.player.presentation.components.scoped.scrollToQueueRow
+import com.pixel.player.utils.artistLabel
+import com.pixel.player.utils.titleLabel
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.zIndex
 import coil.size.Size
@@ -205,8 +211,8 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentHashSetOf
-import kotlinx.collections.immutable.toPersistentHashSet
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -237,10 +243,10 @@ fun QueueBottomSheet(
     repeatMode: Int,
     isShuffleOn: Boolean,
     onDismiss: () -> Unit,
-    onSongInfoClick: (Song) -> Unit,
+    onSongInfoClick: (song: Song, queueIndex: Int) -> Unit,
     onPlaySong: (Song, Int) -> Unit,
-    onRemoveSong: (String) -> Unit,
-    onReorder: (from: Int, to: Int) -> Unit,
+    onRemoveSong: (songId: String, queueIndex: Int) -> Unit,
+    onReorder: suspend (from: Int, to: Int) -> Boolean,
     onToggleRepeat: () -> Unit,
     onToggleShuffle: () -> Unit,
     onClearQueue: () -> Unit,
@@ -305,6 +311,8 @@ fun QueueBottomSheet(
     val playingRow = window.playingRow
     val rowsState = remember { QueueRowsState() }
     val rows = rowsState.rows(window)
+    // Only the playing row reads it, so opening the queue or pausing recomposes no other row.
+    val showsPlaying = rememberUpdatedState(isPlaying && isVisible)
 
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = playingRow.coerceAtLeast(0))
     val queueCoroutineScope = rememberCoroutineScope()
@@ -314,7 +322,7 @@ fun QueueBottomSheet(
 
     val reorderableState = rememberReorderableLazyListState(
         lazyListState = listState,
-        onMove = { from, to -> rowsState.move(from.key, to.key) },
+        onMove = { from, to -> rowsState.move(from.index, from.key, to.index, to.key) },
     )
     val isReordering by remember(reorderableState) {
         derivedStateOf { reorderableState.isAnyItemDragging }
@@ -345,31 +353,6 @@ fun QueueBottomSheet(
     val updatedOnQueueDrag by rememberUpdatedState(onQueueDrag)
     val updatedOnQueueRelease by rememberUpdatedState(onQueueRelease)
     val updatedQueueSheetOffset by rememberUpdatedState(queueSheetOffset)
-
-    val useLightweightQueueListShape by remember(reorderableState) {
-        derivedStateOf {
-            listState.isScrollInProgress ||
-                draggingSheetFromList ||
-                isReordering ||
-                reorderHandleInUse
-        }
-    }
-    val queueListShape = remember(useLightweightQueueListShape) {
-        if (useLightweightQueueListShape) {
-            RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
-        } else {
-            AbsoluteSmoothCornerShape(
-                cornerRadiusTR = 26.dp,
-                smoothnessAsPercentTR = 60,
-                cornerRadiusTL = 26.dp,
-                smoothnessAsPercentTL = 60,
-                cornerRadiusBR = 0.dp,
-                smoothnessAsPercentBR = 60,
-                cornerRadiusBL = 0.dp,
-                smoothnessAsPercentBL = 60
-            )
-        }
-    }
 
     fun finalizeListDrag(velocity: Float = 0f) {
         if (draggingSheetFromList) {
@@ -550,11 +533,8 @@ fun QueueBottomSheet(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(shape = queueListShape)
-                                .background(
-                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    shape = queueListShape
-                                )
+                                .clip(QueueListShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                 .then(
                                     if (isReordering || reorderHandleInUse) {
                                         Modifier
@@ -567,9 +547,8 @@ fun QueueBottomSheet(
                             contentPadding = PaddingValues(
                                 start = 0.dp,
                                 top = 8.dp,
-                                end = animatedScrollbarInset(LocalShowScrollbar.current && (listState.canScrollForward || listState.canScrollBackward), 26.dp, 0.dp),
                                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 32.dp
-                            )
+                            ) + rememberScrollbarInset(listState, rowCount = rows.size, shown = 26.dp)
                         ) {
                             items(
                                 count = rows.size,
@@ -618,11 +597,11 @@ fun QueueBottomSheet(
                                         onClick = { onPlaySong(song, rows.queueIndexAt(index)) },
                                         song = song,
                                         isCurrentSong = index == playingRow,
-                                        isPlaying = isPlaying && isVisible,
+                                        isPlaying = index == playingRow && showsPlaying.value,
                                         isDragging = isDragging,
                                         isFirst = index == 0,
                                         isLast = index == rows.size - 1,
-                                        onRemoveClick = { onRemoveSong(song.id) },
+                                        onRemoveClick = { onRemoveSong(song.id, rows.queueIndexAt(index)) },
                                         isReorderModeEnabled = false,
                                         isDragHandleVisible = canReorder,
                                         isRemoveButtonVisible = false,
@@ -630,10 +609,10 @@ fun QueueBottomSheet(
                                         swipeStateIdentity = rowKey,
                                         onDismissSong = {
                                             rowsState.expectRemoval(rowKey)
-                                            onRemoveSong(song.id)
+                                            onRemoveSong(song.id, rows.queueIndexAt(index))
                                         },
                                         isFromPlaylist = true,
-                                        onMoreOptionsClick = { onSongInfoClick(song) },
+                                        onMoreOptionsClick = { onSongInfoClick(song, rows.queueIndexAt(index)) },
                                         addedByKeepPlaying = song.id in keepPlayingAddedIds,
                                         onKeepPlayingInfoClick = showKeepPlayingReasons,
                                         dragHandle = {
@@ -641,6 +620,7 @@ fun QueueBottomSheet(
                                                 onClick = {},
                                                 modifier = Modifier
                                                     .draggableHandle(
+                                                        enabled = rows.canMoveRows,
                                                         onDragStarted = {
                                                             draggingSheetFromList = false
                                                             reorderHandleInUse = true
@@ -719,6 +699,7 @@ fun QueueBottomSheet(
                         isShuffleOn = isShuffleOn,
                         repeatMode = repeatMode,
                         isTimerActive = isTimerActiveDerived,
+                        isLiveStation = RadioStationMedia.isStation(currentSongId),
                         isSpeedModified = isSpeedModifiedDerived,
                         onToggleShuffle = onToggleShuffle,
                         onToggleRepeat = onToggleRepeat,
@@ -736,16 +717,7 @@ fun QueueBottomSheet(
                             .fillMaxHeight()
                             .aspectRatio(1f),
                         onClick = { isFabExpanded = !isFabExpanded },
-                        shape = AbsoluteSmoothCornerShape(
-                            cornerRadiusTR = 50.dp,
-                            smoothnessAsPercentTR = 60,
-                            cornerRadiusTL = 8.dp,
-                            smoothnessAsPercentTL = 60,
-                            cornerRadiusBR = 50.dp,
-                            smoothnessAsPercentBR = 60,
-                            cornerRadiusBL = 8.dp,
-                            smoothnessAsPercentBL = 60
-                        ),
+                        shape = appCornerShape(topStart = 8.dp, topEnd = 50.dp, bottomEnd = 50.dp, bottomStart = 8.dp),
                         containerColor = MaterialTheme.colorScheme.tertiaryContainer,
                         contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                         elevation = FloatingActionButtonDefaults.elevation(0.dp)
@@ -839,6 +811,7 @@ fun QueueBottomSheet(
                 durationTimer = durationTimer,
                 isEndOfTrackTimerActive = isEndOfTrackTimerActive.value,
                 playCount = playCount.value,
+                isLiveStation = RadioStationMedia.isStation(currentSongId),
                 onDismiss = { showTimerOptions = false },
                 onStartTimer = onSetPredefinedTimer,
                 onPauseTimer = viewModel::pauseSleepTimer,
@@ -866,7 +839,7 @@ fun QueueBottomSheet(
         }
 
         if (showClearQueueDialog) {
-            AlertDialog(
+            AppAlertDialog(
                 onDismissRequest = { showClearQueueDialog = false },
                 title = { Text(stringResource(R.string.presentation_batch_e_clear_queue_dialog_title)) },
                 text = { Text(stringResource(R.string.presentation_batch_e_clear_queue_dialog_message)) },
@@ -1006,6 +979,7 @@ private fun QueueHeaderSection(
     }
 }
 
+private val QueueListShape = RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp)
 private val QueueBadgeMinWidth = 110.dp
 private val QueueBadgeMaxWidth = 190.dp
 private val QueueHeaderSpacing = 16.dp
@@ -1153,6 +1127,7 @@ internal fun QueueControlsToolbar(
     isShuffleOn: Boolean,
     repeatMode: Int,
     isTimerActive: androidx.compose.runtime.State<Boolean>,
+    isLiveStation: Boolean,
     isSpeedModified: androidx.compose.runtime.State<Boolean>,
     onToggleShuffle: () -> Unit,
     onToggleRepeat: () -> Unit,
@@ -1171,16 +1146,7 @@ internal fun QueueControlsToolbar(
 
     Surface(
         modifier = modifier.fillMaxHeight(),
-        shape = AbsoluteSmoothCornerShape(
-            cornerRadiusTR = 8.dp,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTL = 50.dp,
-            smoothnessAsPercentTL = 60,
-            cornerRadiusBR = 8.dp,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = 50.dp,
-            smoothnessAsPercentBL = 60
-        ),
+        shape = appCornerShape(topStart = 50.dp, topEnd = 8.dp, bottomEnd = 8.dp, bottomStart = 50.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = 0.dp
     ) {
@@ -1237,6 +1203,8 @@ internal fun QueueControlsToolbar(
                 Spacer(modifier = Modifier.width(gap))
                 FilledTonalIconButton(
                     onClick = onSpeedClick,
+                    // A live station always plays at 1x.
+                    enabled = !isLiveStation,
                     shapes = IconButtonDefaults.shapes(),
                     colors = if (isSpeedModified.value) activeColors else inactiveColors,
                     modifier = Modifier.size(QueueToolbarButtonSize)
@@ -1256,6 +1224,21 @@ private const val SEARCH_DEBOUNCE_MS = 150L
 /** The [songs] a search in [SaveQueueAsPlaylistSheet] found, by their place in the queue. */
 private class SaveQueueSearch(val query: String, val rows: List<Int>)
 
+/** The picked rows: all of them or none, and the other way round for the [exceptions]. */
+@Immutable
+private data class RowSelection(
+    val isPickedByDefault: Boolean,
+    val exceptions: PersistentSet<Int> = persistentHashSetOf()
+) {
+    operator fun contains(row: Int): Boolean = (row in exceptions) != isPickedByDefault
+
+    fun with(row: Int, isPicked: Boolean): RowSelection = copy(
+        exceptions = if (isPicked == isPickedByDefault) exceptions.removing(row) else exceptions.adding(row)
+    )
+
+    fun countOf(rowCount: Int): Int = if (isPickedByDefault) rowCount - exceptions.size else exceptions.size
+}
+
 /**
  * Lets the user pick which entries of a queue become a playlist. [songs] must not change while the
  * sheet is open, or the picks start over. Entries are picked by their place in the queue, so a
@@ -1269,31 +1252,16 @@ fun SaveQueueAsPlaylistSheet(
     onConfirm: (name: String, songIds: List<String>) -> Unit,
 ) {
     val focusRequester = remember { FocusRequester() }
-    val animatedAlbumCornerRadius = 60.dp
-    val albumShape = remember(animatedAlbumCornerRadius) {
-        AbsoluteSmoothCornerShape(
-            cornerRadiusTL = animatedAlbumCornerRadius,
-            smoothnessAsPercentTR = 60,
-            cornerRadiusTR = animatedAlbumCornerRadius,
-            smoothnessAsPercentBR = 60,
-            cornerRadiusBL = animatedAlbumCornerRadius,
-            smoothnessAsPercentBL = 60,
-            cornerRadiusBR = animatedAlbumCornerRadius,
-            smoothnessAsPercentTL = 60
-        )
-    }
+    val albumShape = appCornerShape(60.dp)
 
     var playlistName by rememberSaveable(stateSaver = TextFieldValue.Saver) {
         mutableStateOf(TextFieldValue(defaultName, selection = TextRange(defaultName.length)))
     }
     var searchQuery by rememberSaveable { mutableStateOf("") }
-    var deselectedRows by remember(songs) { mutableStateOf(persistentHashSetOf<Int>()) }
-    val selectedCount = songs.size - deselectedRows.size
+    var selection by remember(songs) { mutableStateOf(RowSelection(isPickedByDefault = true)) }
+    val selectedCount = selection.countOf(songs.size)
     val hasSelection = selectedCount > 0
-    val allSelected = hasSelection && deselectedRows.isEmpty()
-    val setRowSelected = { row: Int, selected: Boolean ->
-        deselectedRows = if (selected) deselectedRows.removing(row) else deselectedRows.adding(row)
-    }
+    val allSelected = hasSelection && selectedCount == songs.size
 
     var lastSearch by remember(songs) { mutableStateOf<SaveQueueSearch?>(null) }
     LaunchedEffect(songs, searchQuery) {
@@ -1322,6 +1290,69 @@ fun SaveQueueAsPlaylistSheet(
         focusRequester.requestFocus()
     }
 
+    // A phone on its side has no room for songs under the fields, so there they scroll with them.
+    val isShortWindow =
+        LocalWindowInfo.current.containerDpSize.height < 420.dp + 60.dp * LocalDensity.current.fontScale
+    val nameAndSearchFields: @Composable () -> Unit = {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(horizontal = if (isShortWindow) 0.dp else 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            OutlinedTextField(
+                value = playlistName,
+                onValueChange = { playlistName = it },
+                placeholder = { Text(stringResource(R.string.presentation_batch_e_playlist_name_label)) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester),
+                shape = RoundedCornerShape(16.dp),
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
+                    unfocusedIndicatorColor = Color.Transparent,
+                )
+            )
+
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text(stringResource(R.string.presentation_batch_e_search_songs_to_include_placeholder)) },
+                leadingIcon = {
+                    Icon(
+                        Icons.Rounded.Search,
+                        contentDescription = null
+                    )
+                },
+                trailingIcon = {
+                    if (searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { searchQuery = "" }) {
+                            Icon(
+                                Icons.Filled.Clear,
+                                contentDescription = stringResource(R.string.cd_clear_search)
+                            )
+                        }
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                shape = CircleShape,
+                singleLine = true,
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                )
+            )
+        }
+    }
+
     BackHandler(onBack = { onDismiss() })
 
     Dialog(
@@ -1332,6 +1363,7 @@ fun SaveQueueAsPlaylistSheet(
             decorFitsSystemWindows = false
         )
     ) {
+        DialogSystemBarsStyle(background = MaterialTheme.colorScheme.surface)
         Scaffold(
                 modifier = Modifier.fillMaxSize(),
                 containerColor = MaterialTheme.colorScheme.surface,
@@ -1382,11 +1414,7 @@ fun SaveQueueAsPlaylistSheet(
                                         .padding(end = 12.dp)
                                         .height(40.dp)
                                         .clickable {
-                                            deselectedRows = if (allSelected) {
-                                                songs.indices.toPersistentHashSet()
-                                            } else {
-                                                persistentHashSetOf()
-                                            }
+                                            selection = RowSelection(isPickedByDefault = !allSelected)
                                         },
                                     shape = RoundedCornerShape(animatedCornerPercent),
                                     color = animatedContainerColor,
@@ -1419,63 +1447,7 @@ fun SaveQueueAsPlaylistSheet(
                                 scrolledContainerColor = MaterialTheme.colorScheme.surface
                             )
                         )
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.surface)
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedTextField(
-                                value = playlistName,
-                                onValueChange = { playlistName = it },
-                                label = { Text(stringResource(R.string.presentation_batch_e_playlist_name_label)) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .focusRequester(focusRequester),
-                                shape = RoundedCornerShape(16.dp),
-                                singleLine = true,
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                    focusedIndicatorColor = MaterialTheme.colorScheme.primary,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                )
-                            )
-
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                placeholder = { Text(stringResource(R.string.presentation_batch_e_search_songs_to_include_placeholder)) },
-                                leadingIcon = {
-                                    Icon(
-                                        Icons.Rounded.Search,
-                                        contentDescription = null
-                                    )
-                                },
-                                trailingIcon = {
-                                    if (searchQuery.isNotEmpty()) {
-                                        IconButton(onClick = { searchQuery = "" }) {
-                                            Icon(
-                                                Icons.Filled.Clear,
-                                                contentDescription = stringResource(R.string.cd_clear_search)
-                                            )
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = CircleShape,
-                                singleLine = true,
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    focusedIndicatorColor = Color.Transparent,
-                                    unfocusedIndicatorColor = Color.Transparent,
-                                )
-                            )
-                        }
+                        if (!isShortWindow) nameAndSearchFields()
                         HorizontalDivider(
                             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                         )
@@ -1541,7 +1513,7 @@ fun SaveQueueAsPlaylistSheet(
                                             val finalName =
                                                 playlistName.text.ifBlank { defaultName }
                                             val songIds = songs.indices
-                                                .filterNot { it in deselectedRows }
+                                                .filter { it in selection }
                                                 .map { songs[it].id }
                                             onConfirm(finalName, songIds)
                                             onDismiss()
@@ -1569,18 +1541,25 @@ fun SaveQueueAsPlaylistSheet(
                     }
                 }
             ) { innerPadding ->
+                // The bottom bar rides on the keyboard, so its height changes every frame of it.
+                val betweenBars = remember(innerPadding) {
+                    DeferredPaddingValues(
+                        top = innerPadding::calculateTopPadding,
+                        bottom = innerPadding::calculateBottomPadding
+                    )
+                }
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(
-                            top = innerPadding.calculateTopPadding(),
-                            bottom = innerPadding.calculateBottomPadding()
-                        )
+                        .padding(betweenBars)
                         .consumeWindowInsets(innerPadding)
                         .imePadding(),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    if (isShortWindow) {
+                        item(key = "name_and_search", contentType = "name_and_search") { nameAndSearchFields() }
+                    }
                     if (search != null && search.rows.isEmpty()) {
                         item {
                             Column(
@@ -1614,12 +1593,12 @@ fun SaveQueueAsPlaylistSheet(
                         ) { index ->
                             val row = search?.rows?.get(index) ?: index
                             val song = songs[row]
-                            val isSelected = row !in deselectedRows
+                            val isSelected = row in selection
                             Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .clip(CircleShape)
-                                    .clickable { setRowSelected(row, !isSelected) }
+                                    .clickable { selection = selection.with(row, !isSelected) }
                                     .background(
                                         color = MaterialTheme.colorScheme.surfaceContainerLowest,
                                         shape = CircleShape
@@ -1629,7 +1608,7 @@ fun SaveQueueAsPlaylistSheet(
                             ) {
                                 Checkbox(
                                     checked = isSelected,
-                                    onCheckedChange = { isChecked -> setRowSelected(row, isChecked) }
+                                    onCheckedChange = { isChecked -> selection = selection.with(row, isChecked) }
                                 )
                                 Box(
                                     modifier = Modifier
@@ -1649,9 +1628,9 @@ fun SaveQueueAsPlaylistSheet(
                                 }
                                 Spacer(Modifier.width(16.dp))
                                 Column {
-                                    Text(song.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(titleLabel(song.title), maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Text(
-                                        song.displayArtist,
+                                        artistLabel(song.displayArtist),
                                         style = MaterialTheme.typography.bodySmall,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -1681,8 +1660,8 @@ private enum class QueueRowForm(
 }
 
 /**
- * The red area a swiped row uncovers. The offset is read while laying out and drawing, so
- * following the finger recomposes nothing.
+ * The red area a row uncovers at its end, because it is swiped towards the start. The offset is read
+ * while laying out and drawing, so following the finger recomposes nothing.
  */
 @Composable
 private fun QueueRowDismissBackground(
@@ -1802,10 +1781,14 @@ fun QueuePlaylistSongItem(
     val dismissEnabled = enableSwipeToDismiss && !isDragging
     val density = LocalDensity.current
 
+    // Negative towards the start edge, which is on the right in right-to-left layouts.
     val dismissOffsetAnimatable = remember(swipeStateIdentity) { Animatable(0f) }
+    val swipeDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
     // Plain holder updated in onSizeChanged so measuring the row never triggers recomposition.
     val itemWidthPxHolder = remember { floatArrayOf(0f) }
 
+    // The row keeps its handler while it moves through the queue, which changes its position.
+    val currentOnDismissSong by rememberUpdatedState(onDismissSong)
     val dismissHandler = remember(swipeStateIdentity, dismissEnabled) {
         if (dismissEnabled) {
             QueueItemDismissGestureHandler(
@@ -1815,7 +1798,7 @@ fun QueuePlaylistSongItem(
                 appHapticsConfig = appHapticsConfig,
                 offsetAnimatable = dismissOffsetAnimatable,
                 itemWidthPxProvider = { itemWidthPxHolder[0] },
-                onDismiss = onDismissSong
+                onDismiss = { currentOnDismissSong() }
             )
         } else null
     }
@@ -1842,7 +1825,7 @@ fun QueuePlaylistSongItem(
         Surface(
             modifier = Modifier
                 // A layer of its own, so a swipe does not rebuild the row's outline every frame.
-                .graphicsLayer { translationX = dismissOffsetAnimatable.value }
+                .graphicsLayer { translationX = dismissOffsetAnimatable.value * swipeDirection }
                 .padding(horizontal = 12.dp)
                 .graphicsLayer {
                     // The spring overshoots, and a negative radius throws.
@@ -1880,12 +1863,12 @@ fun QueuePlaylistSongItem(
                 }
 
                 val dismissGestureModifier = if (dismissEnabled && dismissHandler != null) {
-                    Modifier.pointerInput(swipeStateIdentity, dismissHandler) {
+                    Modifier.pointerInput(swipeStateIdentity, dismissHandler, swipeDirection) {
                         detectHorizontalDragGestures(
                             onDragStart = { dismissHandler.onDragStart() },
                             onHorizontalDrag = { change, dragAmount ->
                                 change.consume()
-                                dismissHandler.onHorizontalDrag(dragAmount)
+                                dismissHandler.onHorizontalDrag(change.uptimeMillis, dragAmount * swipeDirection)
                             },
                             onDragEnd = { dismissHandler.onDragEnd() },
                             onDragCancel = { dismissHandler.onDragCancel() }
@@ -1918,13 +1901,13 @@ fun QueuePlaylistSongItem(
 
                     Column(Modifier.weight(1f)) {
                         Text(
-                            song.title, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            titleLabel(song.title), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             color = if (isCurrentSong) colors.primary else colors.onSurface,
                             fontWeight = if (isCurrentSong) FontWeight.Bold else FontWeight.Normal,
                             style = MaterialTheme.typography.bodyLarge
                         )
                         Text(
-                            song.displayArtist, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            artistLabel(song.displayArtist), maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (isCurrentSong) colors.primary.copy(alpha = 0.8f) else colors.onSurfaceVariant
                         )

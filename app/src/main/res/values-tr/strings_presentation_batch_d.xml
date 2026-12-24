@@ -49,7 +49,7 @@
     <string name="presentation_batch_d_storage_internal">Dahili</string>
     <string name="presentation_batch_d_storage_sd_card">SD Kart</string>
     <string name="presentation_batch_d_transition_active_status">Aktif Durum</string>
-    <string name="presentation_batch_d_transition_curves_subtitle">Ses eğimini ince ayarla</string>
+    <string name="presentation_batch_d_transition_curves_subtitle">Ses eğimine ince ayar yapın</string>
     <string name="presentation_batch_d_transition_curves_title">Ses Eğrileri</string>
     <string name="presentation_batch_d_transition_custom_override_body">Bu çalma listesi için özel kurallar belirlemek üzere etkinleştirin.</string>
     <string name="presentation_batch_d_transition_custom_override_title">Özel Geçersiz Kılma</string>

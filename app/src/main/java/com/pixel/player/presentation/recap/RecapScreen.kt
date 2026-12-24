@@ -54,7 +54,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -72,6 +75,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -236,6 +240,19 @@ private fun RecapStory(
     // The timer's move to the next slide, kept so pausing or leaving the app can stop it mid-way.
     // Only read in coroutines, so setting it never recomposes the story.
     val autoMove = remember { mutableStateOf<Job?>(null) }
+    // Moves to another slide started by a tap or the timer. A pager in motion takes a touch as
+    // the start of a drag, which would swallow quick taps, so it takes no drags meanwhile.
+    // Counted because the next tap's move starts before the one it replaces has ended.
+    var runningMoves by remember { mutableIntStateOf(0) }
+    val isMoving by remember { derivedStateOf { runningMoves > 0 } }
+    suspend fun moveTo(page: Int) {
+        runningMoves++
+        try {
+            pagerState.animateScrollToPage(page)
+        } finally {
+            runningMoves--
+        }
+    }
     // Hoisted out of the pages so the timer can tell when a slide that does not fit (landscape,
     // large fonts) is being scrolled.
     val slideScrollStates = rememberSaveable(slides.size, saver = SlideScrollStatesSaver) {
@@ -264,7 +281,7 @@ private fun RecapStory(
                 .collectLatest { blocked ->
                     if (blocked) return@collectLatest
                     // A full bar while this slide is still the settled one means its move to the
-                    // next slide was undone (tapped or dragged back mid-way): give it its time
+                    // next slide was undone (tapped back or paused mid-way): give it its time
                     // again rather than moving straight on.
                     if (progress.value >= 1f && page < lastIndex) progress.snapTo(0f)
                     val remaining = ((1f - progress.value) * SLIDE_DURATION_MS).roundToInt()
@@ -277,7 +294,7 @@ private fun RecapStory(
                     }
                     // Scrolling flips isScrollInProgress, which would cancel this collector.
                     if (page < lastIndex) {
-                        autoMove.value = scope.launch { pagerState.animateScrollToPage(page + 1) }
+                        autoMove.value = scope.launch { moveTo(page + 1) }
                     }
                 }
         }
@@ -299,7 +316,7 @@ private fun RecapStory(
     fun goTo(page: Int) {
         if (page !in slides.indices) return
         haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
-        scope.launch { pagerState.animateScrollToPage(page) }
+        scope.launch { moveTo(page) }
     }
 
     val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -336,6 +353,7 @@ private fun RecapStory(
             state = pagerState,
             key = { slides[it].key },
             beyondViewportPageCount = 0,
+            userScrollEnabled = !isMoving,
             modifier = Modifier
                 .fillMaxSize()
                 .semantics {
@@ -558,10 +576,13 @@ private fun RecapSystemBarsAppearance(lightBackground: Boolean) {
             controller.isAppearanceLightNavigationBars = lightNavigationBars
         }
     }
-    // Every composition, so it also wins over the theme re-applying its own appearance.
-    SideEffect {
-        controller.isAppearanceLightStatusBars = lightBackground
-        controller.isAppearanceLightNavigationBars = lightBackground
+    // The theme re-applies its own appearance after every configuration change (rotation, fold);
+    // keying on the configuration re-asserts this one after it.
+    key(LocalConfiguration.current) {
+        SideEffect {
+            controller.isAppearanceLightStatusBars = lightBackground
+            controller.isAppearanceLightNavigationBars = lightBackground
+        }
     }
 }
 

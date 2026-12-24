@@ -30,8 +30,6 @@
     <string name="all_files_access_title">Özel İzin Gerekiyor</string>
     <string name="app_name_change_title">Uygulama Adı Değişikliği</string>
     <string name="artist_id_not_found">Sanatçı kimliği bulunamadı</string>
-    <string name="artist_picker_count_multiple">%1$d sanatçı</string>
-    <string name="artist_picker_count_single">1 sanatçı</string>
     <string name="artist_picker_primary_label">Ana sanatçı</string>
     <string name="artist_picker_shortcut_label">Sanatçı sayfası</string>
     <string name="artist_picker_title">Bir Sanatçı Seçin</string>
@@ -43,7 +41,6 @@
     <string name="backup_progress_starting_backup_task">Yedekleme görevi başlatılıyor.</string>
     <string name="backup_progress_starting_task">Geri yükleme görevi başlatılıyor.</string>
     <string name="batch_edit_cover_art_heading">Toplu Kapak Resmi</string>
-    <string name="batch_edit_cover_art_hint">Bu işlem seçilen tüm %d şarkının kapak resmini değiştirecektir</string>
     <string name="batch_edit_failed">Şarkılar güncellenemedi</string>
     <string name="batch_edit_info_message">Yalnızca değiştirilen alanlar güncellenecektir. Mevcut değerleri korumak için alanları boş bırakın.</string>
     <string name="batch_edit_mixed_values">(Karma değerler)</string>
@@ -52,8 +49,6 @@
     <string name="batch_edit_partial_success">%2$d şarkıdan %1$d tanesi güncellendi. Bazı dosyalar düzenlenemedi.</string>
     <string name="batch_edit_remove_all_art">Tüm Kapak Resimlerini Kaldır</string>
     <string name="batch_edit_set_cover_art">Tümü için Kapak Resmi Ayarla</string>
-    <string name="batch_edit_success">%d şarkı başarıyla güncellendi</string>
-    <string name="batch_edit_toolbar_title">%d Şarkıyı Düzenle</string>
     <string name="cancel">İptal</string>
     <string name="cd_switch_on">Aç</string>
     <string name="close_notification_player">Oynatıcıyı kapat</string>
@@ -80,7 +75,7 @@
     <string name="external_queue_label">Hızlı oynat</string>
     <string name="failed_to_fetch_lyrics_from_remote">Şarkı sözleri sunucudan alınamadı</string>
     <string name="failed_to_search_for_lyrics">Şarkı sözleri aranamadı</string>
-    <string name="fetch_lyrics_show_options_subtitle">İlk eşleşmeyi otomatik uygulamak yerine her zaman seçiciyi aç</string>
+    <string name="fetch_lyrics_show_options_subtitle">İlk eşleşmeyi otomatik uygulamak yerine her zaman seçiciyi açar</string>
     <string name="fetch_lyrics_show_options_title">Söz seçeneklerini göster</string>
     <string name="found_n_matches_format">%d eşleşme bulundu</string>
     <string name="glance_widget_description">Boyutuna göre uyum sağlayan duyarlı araç takımı (widget)</string>
@@ -122,10 +117,8 @@
     <string name="player_albums_queued_format">%1$d albüm kuyruğa alındı (%2$d şarkı)</string>
     <string name="player_albums_will_play_next_format">%1$d albüm sıradaki olarak çalınacak</string>
     <string name="player_all_songs_already_in_favorites">Tüm şarkılar zaten favorilerde</string>
-    <string name="player_batch_delete_files_deleted_skipped_format">%1$d dosya silindi (%2$d atlandı - çalınıyor)</string>
+    <string name="player_batch_delete_files_deleted_skipped_format">%1$d dosya silindi. Atlanan: %2$d (şu anda çalıyor veya bu cihazda dosyası yok)</string>
     <string name="player_batch_delete_partial_format">%1$d / %2$d dosya silindi</string>
-    <string name="player_batch_genre_updated_all">%1$d şarkı başarıyla güncellendi!</string>
-    <string name="player_batch_genre_updated_partial">%1$d şarkı güncellendi. Başarısız: %2$d</string>
     <string name="player_cannot_delete_currently_playing">Şu anda çalınan şarkı silinemez</string>
     <string name="player_could_not_add_albums_next">Seçilen albümler sıradaki olarak eklenemedi</string>
     <string name="player_could_not_add_albums_queue">Seçilen albümler kuyruğa eklenemedi</string>
@@ -139,10 +132,10 @@
     <string name="player_audio_output_unknown_device">Ses cihazı</string>
     <string name="player_audio_output_more_devices">Diğer cihazlar</string>
     <string name="player_audio_output_more_devices_subtitle">Sistem çıkış seçicisini kullanarak bağlanın veya geçiş yapın</string>
+    <string name="player_audio_output_bluetooth_settings_subtitle">Bluetooth ayarlarından bağlanın veya geçiş yapın</string>
     <string name="player_delete_file_not_found">Dosya silinemiyor veya dosya bulunamadı</string>
     <string name="player_delete_files_failed">Dosyalar silinemedi</string>
     <string name="player_deletion_cancelled">Silme işlemi iptal edildi</string>
-    <string name="player_error_skipping">Bu parça çalınamadı, atlanıyor</string>
     <string name="player_unsupported_format">%1$s çalınamıyor: bu cihazda %2$s için kod çözücü yok</string>
     <string name="player_unsupported_format_unknown">bu biçim</string>
     <string name="player_file_deleted">Dosya silindi</string>
@@ -163,7 +156,6 @@
     <string name="player_queue_name_selected_albums">Seçilen Albümler</string>
     <string name="player_share_zip_failed_format">Paylaşılamadı: %1$s</string>
     <string name="player_song_not_found_in_list">Şarkı mevcut listede bulunamadı</string>
-    <string name="player_updating_n_songs">%1$d şarkı güncelleniyor…</string>
     <string name="playlist_export_failed">Dışa aktarma başarısız oldu: %1$s</string>
     <string name="playlist_none_to_export">Dışa aktarılacak çalma listesi yok</string>
     <string name="playlist_none_to_share">Paylaşılacak çalma listesi yok</string>
@@ -199,7 +191,6 @@
     <string name="sleep_timer_eot_stop_at_end_toast">Oynatma parçanın sonunda duracak.</string>
     <string name="sleep_timer_label_current_track">Mevcut parça</string>
     <string name="sleep_timer_label_previous_track">Önceki parça</string>
-    <string name="sleep_timer_n_minutes_format">%1$d dakika</string>
     <string name="sleep_timer_set_for_minutes_toast">Zamanlayıcı %1$d dakikaya ayarlandı.</string>
     <string name="sleep_timer_ui_custom_time">Özel süre</string>
     <string name="sleep_timer_ui_end_of_current_track">Mevcut parçanın sonunda</string>
@@ -208,6 +199,7 @@
     <string name="sleep_timer_ui_set_custom_duration">Özel süre ayarla</string>
     <string name="sleep_timer_ui_title">Uyku zamanlayıcısı</string>
     <string name="sync_failed_toast">Kitaplık senkronizasyonu başarısız oldu. Yenilemek için aşağı çekip tekrar deneyin.</string>
+    <string name="settings_reset_toast">Ayarlarınız bozulmuştu ve sıfırlandı.</string>
     <string name="sync_in_progress">Kitaplık senkronize ediliyor…</string>
     <string name="sync_preparing_library">Kitaplığınız hazırlanıyor…</string>
     <string name="sync_processing">Dosyalar işleniyor…</string>
@@ -218,6 +210,7 @@
     <string name="tile_shuffle_all">Tümünü Karıştır</string>
     <string name="ui_format_percent_d">%%%1$d</string>
     <string name="unknown_album">Bilinmeyen albüm</string>
+    <string name="unknown_genre">Bilinmeyen tür</string>
     <string name="unknown_artist">Bilinmeyen sanatçı</string>
     <string name="unknown_song_title">Bilinmeyen parça</string>
     <string name="widget_bar_4x1_desc">Kompakt oynatıcı çubuğu</string>
@@ -233,7 +226,7 @@
     <string name="cloud_playlist_download">Çalma listesini indir</string>
     <string name="cloud_album_remove_downloads">İndirilenleri sil</string>
     <string name="cloud_downloads_title">İndirmeler</string>
-    <string name="cloud_downloads_settings_subtitle">Çevrimdışı bulut parçalarını ve depolamayı yönet</string>
+    <string name="cloud_downloads_settings_subtitle">Çevrimdışı bulut parçalarını ve depolamayı yönetin</string>
     <string name="cloud_downloads_storage_used">Kullanılan çevrimdışı depolama</string>
     <string name="cloud_downloads_storage_summary">%1$d tamamlandı · toplam %2$d</string>
     <string name="cloud_downloads_active_section">Kuyruktaki ve inenler</string>
@@ -263,7 +256,6 @@
     <string name="cloud_download_queueing">İndirmeler kuyruğa alınıyor…</string>
     <string name="cloud_download_no_synced_tracks">Senkronize bulut parçası yok. Önce bir bulut kitaplığını senkronize edin.</string>
     <string name="cloud_download_nothing_to_queue">Senkronize edilmiş tüm bulut parçaları zaten indirilmiş veya kuyrukta.</string>
-    <string name="cloud_download_batch_queued">Kuyruğa alınan indirme: %1$d</string>
     <string name="cloud_download_batch_failed">Tüm bulut indirmeleri kuyruğa alınamadı. Kuyruğa alınmış parçalar için İndirilenler bölümünü kontrol edin.</string>
     <string name="cloud_download_export_folder_title">Dışa aktarma klasörü</string>
     <string name="cloud_download_export_folder_description">Çevrimdışı kopyalar her zaman yalnızca PixelPlayer\'a özeldir. Yeni indirmelerin ayrıca bir kopyasını kaydetmek için Music gibi bir klasör seçin.</string>
@@ -275,7 +267,6 @@
     <string name="cloud_download_export_copy">Kopya dışa aktar</string>
     <string name="cloud_download_export_completed">Kopya dışa aktarma klasörüne kaydedildi.</string>
     <string name="cloud_download_export_failed">Kopya kaydedilemedi. Dışa aktarma klasörüne erişimi kontrol edin.</string>
-    <string name="cloud_download_results_channel">Bulut indirme sonuçları</string>
     <string name="cloud_download_saved_offline">Parça çevrimdışı oynatım için kaydedildi</string>
     <string name="cloud_download_saved_and_exported">Parça çevrimdışına kaydedildi ve dışa aktarıldı</string>
     <string name="cloud_download_saved_export_failed">Parça çevrimdışına kaydedildi ancak dışa aktarma başarısız oldu</string>

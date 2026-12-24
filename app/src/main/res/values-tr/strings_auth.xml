@@ -37,5 +37,5 @@
     <string name="cd_jellyfin_logo">Jellyfin</string>
     <string name="cd_navidrome_logo">Navidrome</string>
     <string name="cd_subsonic_logo">Subsonic</string>
-    <string name="toast_welcome_user">Hoş geldin, %1$s!</string>
+    <string name="toast_welcome_user">Hoş geldiniz, %1$s!</string>
 </resources>

@@ -13,11 +13,11 @@
     <string name="device_capabilities_finding_unknown_body">Tam bir kitaplık yeniden taraması, eksik MIME, bit hızı (bitrate) ve örnekleme hızı verilerini doldurabilir.</string>
     <string name="device_capabilities_finding_unknown_title">%1$d parçanın meta verisi bilinmiyor</string>
     <string name="device_capabilities_finding_unsupported_body">Gözden geçirilecek formatlar: %1$s.</string>
-    <string name="device_capabilities_finding_unsupported_title">%1$d parça yerel olarak çözülemeyebilir</string>
+    <string name="device_capabilities_finding_unsupported_title">%1$d parça çalınamayabilir</string>
     <string name="device_capabilities_findings_title">Uyumluluk Bulguları</string>
     <string name="device_capabilities_format_hardware">Donanım çözücü</string>
     <string name="device_capabilities_format_library_count">Kitaplıkta %1$d</string>
-    <string name="device_capabilities_format_offload">Boşaltma (Offload)</string>
+    <string name="device_capabilities_format_offload">Offload</string>
     <string name="device_capabilities_format_software">Yazılım çözücü</string>
     <string name="device_capabilities_format_unsupported">Çözücü bildirilmedi</string>
     <string name="device_capabilities_formats_supported_count">%1$d desteklenen parça</string>
@@ -80,12 +80,12 @@
     <string name="presentation_batch_g_artist_ex_3_out">Marshmello, Bastille</string>
     <string name="presentation_batch_g_artist_ex_4_in">A\'dan \"Şarkı (ft. B)\"</string>
     <string name="presentation_batch_g_artist_ex_4_out">A, B</string>
-    <string name="presentation_batch_g_artist_ex_5_in">\"AC\\DC\"</string>
-    <string name="presentation_batch_g_artist_ex_5_out">AC/DC (kaçışlı)</string>
-    <string name="presentation_batch_g_artist_example_arrow"> → </string>
+    <string name="presentation_batch_g_artist_ex_5_in">\"Hall\\, Oates\"</string>
+    <string name="presentation_batch_g_artist_ex_5_out">Hall, Oates (kaçışlı)</string>
+    <string name="presentation_batch_g_artist_example_arrow">" → "</string>
     <string name="presentation_batch_g_artist_examples_title">Örnekler</string>
     <string name="presentation_batch_g_artist_extract_from_title">Başlıktan Sanatçıları Çıkar</string>
-    <string name="presentation_batch_g_artist_extract_from_title_sub">Şarkı başlıklarında feat., ft., with tespit et</string>
+    <string name="presentation_batch_g_artist_extract_from_title_sub">Şarkı başlıklarındaki feat., ft. ve with ifadelerini algılar</string>
     <string name="presentation_batch_g_artist_group_by_album_artist">Albüm Sanatçısına Göre Grupla</string>
     <string name="presentation_batch_g_artist_group_by_album_artist_sub">Sanatçılar sekmesini ve albümleri albüm sanatçısına göre gruplar; böylece konuk ve derleme sanatçıları listeyi kalabalıklaştırmaz</string>
     <string name="presentation_batch_g_artist_info_title">Çoklu Sanatçı Ayrıştırma Hakkında</string>
@@ -106,7 +106,6 @@
     <string name="presentation_batch_g_backup_created">Oluşturulma</string>
     <string name="presentation_batch_g_backup_details">Yedek Ayrıntıları</string>
     <string name="presentation_batch_g_backup_device">Cihaz</string>
-    <string name="presentation_batch_g_backup_entries_will_replace">%1$d öge · Mevcut verilerin yerine geçecek</string>
     <string name="presentation_batch_g_backup_modules_selected">%2$d modülden %1$d tanesi seçildi</string>
     <string name="presentation_batch_g_backup_restore_modules">Modülleri Geri Yükle</string>
     <string name="presentation_batch_g_backup_restore_selected">Seçilenleri Geri Yükle</string>
@@ -153,7 +152,7 @@
     <string name="presentation_batch_g_beta_sheet_github_body">Önce arayın, ardından hatalar, çökmeler, istekler veya sorular için odaklanmış bir rapor açın.</string>
     <string name="presentation_batch_g_beta_sheet_github_title">GitHub sorun kısayolu</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_bug">Hata raporu: Bir şey yanlış davranıyor.</string>
-    <string name="presentation_batch_g_beta_sheet_issue_type_feature">Özellik isteği: Yeni bir özellik veya iyileştirme ekle.</string>
+    <string name="presentation_batch_g_beta_sheet_issue_type_feature">Özellik isteği: Yeni bir özellik veya iyileştirme önerin.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_question">Soru: Etkinse Tartışmalar\'ı kullanın veya soru etiketiyle bir sorun açın.</string>
     <string name="presentation_batch_g_beta_sheet_issue_type_title">Hangi sorun türü?</string>
     <string name="presentation_batch_g_beta_sheet_nightly_access">Mevcutsa deponun GitHub Actions iş akışı çıktıları bölümünden bunlara erişin.</string>
@@ -190,9 +189,9 @@
     <string name="presentation_batch_g_brick_stat_lives">CAN</string>
     <string name="presentation_batch_g_brick_stat_lvl">SEVİYE %1$d</string>
     <string name="presentation_batch_g_brick_stat_score">PUAN</string>
-    <string name="presentation_batch_g_brick_tap_relaunch">YENİDEN BAŞLATMAK İÇİN DOKUN</string>
+    <string name="presentation_batch_g_brick_tap_relaunch">YENİDEN BAŞLATMAK İÇİN DOKUNUN</string>
     <string name="presentation_batch_g_brick_title">Tuğla Kırıcı</string>
-    <string name="presentation_batch_g_brick_try_again">Tekrar Dene?</string>
+    <string name="presentation_batch_g_brick_try_again">Tekrar Denensin mi?</string>
     <string name="presentation_batch_g_cd_selected">Seçildi</string>
     <string name="presentation_batch_g_cd_switch_on">Anahtar açık</string>
     <string name="presentation_batch_g_changelog_sec_improvements">İyileştirmeler</string>
@@ -261,7 +260,7 @@
     <string name="presentation_batch_g_presets_cd_rename">Yeniden adlandır</string>
     <string name="presentation_batch_g_presets_cd_unpin">Sabitlemeyi kaldır</string>
     <string name="presentation_batch_g_presets_saved_title">Kaydedilen Ön Ayarlar</string>
-    <string name="presentation_batch_g_recently_played_title">Son Çalınanlar</string>
+    <string name="presentation_batch_g_recently_played_title">Son Oynatılanlar</string>
     <string name="presentation_batch_g_selection_all">Tümü</string>
     <string name="presentation_batch_g_selection_cd_like">Seçilenleri beğen</string>
     <string name="presentation_batch_g_selection_cd_more">Daha fazla seçenek</string>
@@ -279,7 +278,7 @@
     <string name="presentation_batch_g_stats_avatar_placeholder">\?</string>
     <string name="presentation_batch_g_stats_hero_per_day">%1$s / gün</string>
     <string name="presentation_batch_g_stats_section_heavy_rotation">Sürekli çalınanlar</string>
-    <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Bu dönemde tekrar tekrar döndüğün müzikler.</string>
+    <string name="presentation_batch_g_stats_heavy_rotation_subtitle">Bu dönemde tekrar tekrar döndüğünüz müzikler.</string>
     <string name="presentation_batch_g_stats_tab_tracks">Parçalar</string>
     <string name="presentation_batch_g_stats_tab_artists">Sanatçılar</string>
     <string name="presentation_batch_g_stats_tab_albums">Albümler</string>
@@ -366,16 +365,12 @@
     <string name="presentation_batch_g_topbar_build_stable">Kararlı</string>
     <string name="presentation_batch_g_topbar_cd_changelog">Değişiklik Günlüğü</string>
     <string name="presentation_batch_g_yes">Evet</string>
-    <string name="presentation_batch_g_artist_info_body">PixelPlayer, sanatçı etiketlerini karakter sınırlayıcılar (;, ,, &amp;) ve kelime sınırlayıcılar (feat., ft., vs., x) kullanarak böler. Kelime sınırlayıcılar büyük/küçük harf duyarsız olarak eşleştirilir.
-
-"Başlıktan Sanatçıları Çıkar" seçeneği, şarkı başlıklarındaki (feat. Artist) gibi kalıpları algılar.
-
-Karakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\) kullanılabilir.</string>
+    <string name="presentation_batch_g_artist_info_body">PixelPlayer, sanatçı etiketlerini karakter sınırlayıcılar (;, ,, &amp;) ve kelime sınırlayıcılar (feat., ft., vs., x) kullanarak böler. Kelime sınırlayıcılar büyük/küçük harf duyarsız olarak eşleştirilir.\n\n\"Başlıktan Sanatçıları Çıkar\" seçeneği, şarkı başlıklarındaki (feat. Artist) gibi kalıpları algılar.\n\nKarakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\\) kullanılabilir.</string>
     <string name="presentation_batch_g_beta_sheet_welcome_title">PixelPlayer %1$s sürümüne hoş geldiniz</string>
     <string name="presentation_batch_g_beta_sheet_before_2">En son PixelPlayer sürümüne güncelleyin ve sorunun hâlâ devam ettiğini doğrulayın.</string>
     <string name="presentation_batch_g_beta_sheet_env_version">PixelPlayer sürümü:</string>
     <string-array name="presentation_batch_g_changelog_060_whats_new">
-        <item>Son Çalınanlar ve kalıcı kuyruk geri yükleme, dinleme oturumunuzu hazır tutar.</item>
+        <item>Son Oynatılanlar ve kalıcı kuyruk geri yükleme, dinleme oturumunuzu hazır tutar.</item>
         <item>Yedekleme ve Geri Yükleme v3 ile hesap yönetimi araçları artık dahil.</item>
         <item>Şarkı sözleri; manuel arama yedeği ve depolama iyileştirmeleriyle daha akıllı hale geldi.</item>
     </string-array>
@@ -403,7 +398,7 @@ Karakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\) 
         <item>Ayarlar mimarisinin yeniden düzenlenmesi</item>
         <item>Kuyruk ve oynatıcı animasyonları</item>
         <item>Baseline Profiles ve performans</item>
-        <item>Eşitleme ofsetli daha iyi şarkı sözü sistemi</item>
+        <item>Senkronizasyon ofsetli daha iyi şarkı sözü sistemi</item>
     </string-array>
     <string-array name="presentation_batch_g_changelog_050_fixes">
         <item>Oynatıcı sayfası kararlılığı</item>
@@ -503,4 +498,5 @@ Karakter sınırlayıcıları etkisiz hale getirmek için ters eğik çizgi (\) 
         <item>Bahar temizliği: ölü kod kaldırıldı, kullanımdan kaldırılmış API\'ler taşındı ve bağımlılıklar güncellendi.</item>
     </string-array>
     <string name="selection_select_between">Seçili parçalar arasındakilerin tümünü seç</string>
+    <string name="device_capabilities_format_built_in">Uygulamaya gömülü yazılım çözücü</string>
 </resources>

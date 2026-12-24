@@ -9,7 +9,7 @@
     <string name="lyrics_highlight_style_classic">Anında</string>
     <string name="lyrics_highlight_style_classic_desc">Her hece başladığı anda parlar</string>
     <string name="lyrics_duet_layout_title">Düet düzeni</string>
-    <string name="lyrics_duet_layout_subtitle">Şarkı sözleri sesleri işaretlediğinde (v1:, v2:) her şarkıcıyı kendi tarafına yerleştir</string>
+    <string name="lyrics_duet_layout_subtitle">Şarkı sözleri sesleri işaretlediğinde (v1:, v2:) her şarkıcıyı kendi tarafına yerleştirir</string>
     <string name="lyrics_background_vocals_title">Arka vokaller</string>
-    <string name="lyrics_background_vocals_subtitle">Arka vokalleri ana satırın altında daha küçük yazıyla göster</string>
+    <string name="lyrics_background_vocals_subtitle">Arka vokalleri ana satırın altında daha küçük yazıyla gösterir</string>
 </resources>

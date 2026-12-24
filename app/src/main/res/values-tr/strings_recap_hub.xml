@@ -36,7 +36,7 @@
     <string name="recap_hub_privacy">Özetler bu cihazda dinleme geçmişinizden oluşturulur. Hiçbir şey yüklenmez.</string>
     <string name="recap_hub_section_story">Hikâye</string>
     <string name="recap_settings_auto_advance">Otomatik ilerle</string>
-    <string name="recap_settings_auto_advance_body">Birkaç saniye sonra sonraki slayta geç</string>
+    <string name="recap_settings_auto_advance_body">Birkaç saniye sonra sonraki slayta geçer</string>
     <string name="recap_settings_colors">Hikâye renkleri</string>
     <string name="recap_settings_colors_body">Uygulama temasını ya da en çok dinlediğiniz şarkının kapağındaki renkleri kullanın</string>
     <string name="recap_color_app_theme">Uygulama teması</string>

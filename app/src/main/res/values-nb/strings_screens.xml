@@ -90,7 +90,6 @@
     <string name="cd_play_playlist">Spill spilleliste</string>
     <string name="cd_remove">Fjern</string>
     <string name="cd_reset_defaults">Nullstill til standard</string>
-    <string name="cd_search_history_icon">Historikk</string>
     <string name="cd_search_icon">Søk</string>
     <string name="cd_shuffle_play">Bland og spill</string>
     <string name="detail_hero_shuffle">Bland</string>
@@ -100,8 +99,6 @@
     <string name="detail_hero_add_to_playlist">Legg til i spilleliste</string>
     <string name="detail_hero_play_next">Spill neste</string>
     <string name="detail_hero_add_to_queue">Legg til i kø</string>
-    <string name="detail_hero_album_count_many">%1$d album</string>
-    <string name="detail_hero_album_count_one">1 album</string>
     <string name="detail_hero_duration_minutes">%1$d min</string>
     <string name="detail_hero_duration_hours">%1$d t %2$d min</string>
     <string name="cd_song_cover">Sangcover</string>
@@ -134,11 +131,9 @@
     <string name="dash_playlists_empty_hint_jellyfin">Trykk på synk for å hente Jellyfin-spillelister</string>
     <string name="dash_playlists_empty_hint_subsonic">Trykk på synk for å hente spillelister</string>
     <string name="dash_playlists_empty_title">Ingen spillelister synkronisert ennå</string>
-    <string name="dash_playlists_synced_count">%1$d spillelister synkronisert</string>
     <string name="dash_quick_actions">Hurtighandlinger</string>
     <string name="dash_quick_actions_jellyfin_subtitle">Administrer din Jellyfin-tilkobling.</string>
     <string name="dash_quick_actions_subsonic_subtitle">Administrer Navidrome, Airsonic og andre Subsonic-kompatible servere.</string>
-    <string name="dash_song_count">%1$d sanger</string>
     <string name="dash_status_fetching_playlists">Henter spillelister…</string>
     <string name="dash_status_library_sync_complete">Biblioteksynkronisering fullført</string>
     <string name="dash_status_sync_complete">Synkronisering fullført</string>
@@ -176,7 +171,6 @@
     <string name="screen_subsonic_dashboard_title">Navidrome / Subsonic</string>
     <string name="search_no_results_for_query">Ingen resultater for \"%1$s\"</string>
     <string name="search_no_results_found">Ingen resultater funnet.</string>
-    <string name="search_nothing_found">Fant ingenting</string>
     <string name="search_placeholder">Søk…</string>
     <string name="search_try_different_or_filters">Prøv et annet søkeord eller sjekk filtrene dine.</string>
     <string name="search_filter_all">Alle</string>
@@ -201,7 +195,7 @@
     <string name="setup_external_artist_images_title">Artistbilder fra Deezer</string>
     <string name="setup_external_lyrics_description">Søk på lrclib.net når lokale eller innebygde sangtekster mangler.</string>
     <string name="setup_external_lyrics_title">Sangtekster fra nett via LRCLIB</string>
-    <string name="setup_external_services_footer">Du kan endre dette senere i Innstillinger &gt; Musikkbehandling &gt; Valgfrie nettjenester.</string>
+    <string name="setup_external_services_footer">Du kan endre dette senere i Innstillinger &gt; Musikkadministrasjon &gt; Valgfrie nettjenester.</string>
     <string name="setup_external_services_title">Valgfrie nettjenester</string>
     <string name="setup_grant_media_permission">Gi medietilgang</string>
     <string name="setup_grant_permission_generic">Gi tillatelse</string>
@@ -254,6 +248,7 @@
     <string name="toast_grant_storage_first">Gi lagringstilgang først</string>
     <string name="toast_playing_next">Spilles neste</string>
     <string name="toast_playlist_created">Spilleliste opprettet</string>
+    <string name="playlist_create_failed">Kunne ikke opprette spillelisten. Prøv igjen.</string>
     <string name="unknown_version">Ukjent versjon</string>
     <string name="word_delimiter_add_title">Legg til ny orddelimiter</string>
     <string name="word_delimiter_empty">Ingen orddelimitere konfigurert</string>

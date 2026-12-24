@@ -33,44 +33,38 @@ class ShareCardTextTest {
     @Test
     fun `truncation never splits a surrogate pair`() {
         // The emoji takes two chars; a naive cut at 3 would keep only its high surrogate.
-        val cut = ShareCardText.truncateChars("ab\uD83C\uDFB5cdef", 4)
+        val cut = ShareCardText.truncateAtWord("ab\uD83C\uDFB5cdef", 4)
 
         assertThat(cut).isEqualTo("ab…")
     }
 
     @Test
-    fun `receiptRow is exactly as wide as the receipt`() {
-        val rows = listOf(
-            ShareCardText.receiptRow("01 Song", "12 plays", 28),
-            ShareCardText.receiptRow("01 A very long song title that overflows", "12 plays", 28),
-            ShareCardText.receiptRow("TOTAL", "", 28),
-            ShareCardText.receiptRow("X", "a value far wider than the receipt", 28),
-        )
+    fun `receipt value stays whole and the label gives way to it`() {
+        // Korean and Chinese text is wider per character than the receipt's own font; only the
+        // measured widths say what fits.
+        val widths = receiptRowWidths(label = 900, value = 200)
 
-        rows.forEach { assertThat(it).hasLength(28) }
+        assertThat(widths.value).isEqualTo(200)
+        assertThat(widths.label).isEqualTo(800 - 200 - GAP)
+        assertThat(widths.leader).isEqualTo(0)
     }
 
     @Test
-    fun `receiptRow keeps the value whole and shortens the label`() {
-        val row = ShareCardText.receiptRow("01 A very long song title that overflows", "12 plays", 28)
+    fun `rows stop before the first one that would be cut`() {
+        val heights = listOf(10, 10, 10, 10)
 
-        assertThat(row).endsWith(" 12 plays")
-        assertThat(row).startsWith("01 A very long so")
-        assertThat(row).contains("…")
+        assertThat(wholeRowCount(heights, maxHeight = 40)).isEqualTo(4)
+        assertThat(wholeRowCount(heights, maxHeight = 39)).isEqualTo(3)
+        assertThat(wholeRowCount(heights, maxHeight = 9)).isEqualTo(0)
     }
 
     @Test
-    fun `receiptRow fills the gap with dot leaders`() {
-        assertThat(ShareCardText.receiptRow("DATE", "21/12", 16)).isEqualTo("DATE ..... 21/12")
-        // Too narrow a gap for leaders stays plain spaces.
-        assertThat(ShareCardText.receiptRow("DATE", "21/12", 11)).isEqualTo("DATE  21/12")
-    }
+    fun `heading is left out when no row under it fits`() {
+        // Heading, two songs, a space, the next heading, one artist.
+        val heights = listOf(10, 10, 10, 4, 10, 10)
 
-    @Test
-    fun `receiptCentered pads both sides`() {
-        val row = ShareCardText.receiptCentered("HI", 6)
-
-        assertThat(row).isEqualTo("  HI  ")
+        assertThat(wholeRowCount(heights, headings = setOf(0, 3, 4), maxHeight = 54)).isEqualTo(6)
+        assertThat(wholeRowCount(heights, headings = setOf(0, 3, 4), maxHeight = 53)).isEqualTo(3)
     }
 
     @Test
@@ -80,5 +74,15 @@ class ShareCardTextTest {
         assertThat(ShareCardText.barcodeWidths("Song", 20)).isEqualTo(first)
         assertThat(ShareCardText.barcodeWidths("Other", 20)).isNotEqualTo(first)
         assertThat(first.all { it in 1..3 }).isTrue()
+    }
+
+    private fun receiptRowWidths(label: Int, value: Int) =
+        ShareCardText.receiptRowWidths(width = 800, label = label, value = value, gap = GAP, minLeader = 25)
+
+    private fun wholeRowCount(heights: List<Int>, headings: Set<Int> = emptySet(), maxHeight: Int) =
+        ShareCardText.wholeRowCount(heights, heights.indices.map { it in headings }, maxHeight)
+
+    private companion object {
+        const val GAP = 18
     }
 }

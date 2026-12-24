@@ -1,7 +1,11 @@
 package com.pixel.player.presentation.screens
 
+import com.pixel.player.presentation.components.CollapsibleTopBarScreen
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.navigation.navigateSafely
-import com.pixel.player.presentation.components.BackupModuleSelectionDialog
+import com.pixel.player.presentation.components.BackupModuleSelectionPage
+import com.pixel.player.presentation.components.RestoreWindow
+import com.pixel.player.presentation.components.rememberLastShown
 import com.pixel.player.presentation.components.BackupPasswordPromptDialog
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -17,7 +21,6 @@ import android.os.SystemClock
 import android.text.format.Formatter
 import android.widget.Toast
 import com.pixel.player.presentation.components.rememberAppMultiplePermissionsState
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -42,26 +45,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.outlined.ClearAll
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Info
@@ -76,7 +77,6 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.SettingsRemote
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
@@ -85,10 +85,8 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Science
-import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.UnfoldMore
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -102,14 +100,12 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -119,9 +115,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -130,14 +126,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -162,7 +157,6 @@ import com.pixel.player.data.backup.model.BackupOperationType
 import com.pixel.player.data.backup.model.BackupSection
 import com.pixel.player.data.backup.model.BackupTransferProgressUpdate
 import com.pixel.player.data.backup.model.ModuleRestoreDetail
-import com.pixel.player.data.backup.model.RestorePlan
 import com.pixel.player.data.model.AudioOutputMode
 import com.pixel.player.data.preferences.AppLanguage
 import com.pixel.player.data.preferences.AppThemeMode
@@ -173,17 +167,17 @@ import com.pixel.player.data.preferences.SongTapAction
 import com.pixel.player.data.preferences.SwipeToQueueAction
 import com.pixel.player.data.preferences.ThemePreset
 import com.pixel.player.data.preferences.InterfaceAppearance
+import com.pixel.player.utils.AppLocaleManager
 import com.pixel.player.utils.isIgnoringBatteryOptimizations
 import com.pixel.player.utils.openBatteryOptimizationSettings
-import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.BackupDialogActionButton
-import com.pixel.player.presentation.components.CollapsibleCommonTopBar
-import com.pixel.player.presentation.components.ExpressiveTopBarContent
+import com.pixel.player.presentation.components.DialogSystemBarsStyle
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.PlaybackSpeedControls
 import com.pixel.player.presentation.model.SettingsCategory
 import com.pixel.player.presentation.navigation.Screen
 import com.pixel.player.presentation.settings.icons.AppIconSelectorItem
+import com.pixel.player.presentation.settings.search.highlightItemKey
 import com.pixel.player.presentation.settings.search.settingHighlight
 import com.pixel.player.presentation.viewmodel.LyricsRefreshProgress
 import com.pixel.player.presentation.viewmodel.M3uSyncViewModel
@@ -192,11 +186,9 @@ import com.pixel.player.presentation.viewmodel.SettingsViewModel
 import com.pixel.player.presentation.viewmodel.SmartMixViewModel
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.asString
-import com.pixel.player.presentation.components.rememberModalSheetState
 import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.toImmutableList
-import com.pixel.player.presentation.components.rememberCollapsibleTopBarState
 import com.pixel.player.presentation.components.screenContentPadding
+import com.pixel.player.presentation.utils.rememberPickerLauncher
 
 @androidx.annotation.OptIn(UnstableApi::class)
 @OptIn(
@@ -231,20 +223,22 @@ fun SettingsCategoryScreen(
         smartMixViewModel
     }
     
+    val resources = LocalResources.current
+    val secondsText = { millis: Float ->
+        resources.getString(R.string.duration_seconds_medium, (millis / 1000f).roundToInt())
+    }
     val uiState by settingsViewModel.uiState.collectAsStateWithLifecycle()
     val playbackSpeed by settingsViewModel.playbackSpeed.collectAsStateWithLifecycle()
     val isSyncing by settingsViewModel.isSyncing.collectAsStateWithLifecycle()
     val syncProgress by settingsViewModel.syncProgress.collectAsStateWithLifecycle()
     val dataTransferProgress by settingsViewModel.dataTransferProgress.collectAsStateWithLifecycle()
     val m3uSyncState = resolvedM3uSyncViewModel?.state?.collectAsStateWithLifecycle()?.value
-    val paletteRegenerateTargets by playerViewModel.paletteRegenerationTargets.collectAsStateWithLifecycle()
     var refreshRequested by remember { mutableStateOf(false) }
     var syncRequestObservedRunning by remember { mutableStateOf(false) }
     var syncIndicatorLabel by remember { mutableStateOf<String?>(null) }
     var showRebuildDatabaseWarning by remember { mutableStateOf(false) }
     var showRegenerateDailyMixDialog by remember { mutableStateOf(false) }
     var showRegenerateStatsDialog by remember { mutableStateOf(false) }
-    var showRegenerateAllPalettesDialog by remember { mutableStateOf(false) }
     var showExportDataDialog by rememberSaveable { mutableStateOf(false) }
     var showImportFlow by rememberSaveable { mutableStateOf(false) }
     var exportSections by rememberSaveable(stateSaver = BackupSectionsSaver) {
@@ -303,19 +297,19 @@ fun SettingsCategoryScreen(
         }
     }
 
-    val exportLauncher = rememberLauncherForActivityResult(
+    val exportLauncher = rememberPickerLauncher(
         contract = ActivityResultContracts.CreateDocument("application/octet-stream"),
         onResult = settingsViewModel::onExportFileChosen
     )
 
     // Unlike GetContent, this can grant access that outlasts the app, for the recent backups.
-    val importFilePicker = rememberLauncherForActivityResult(
+    val importFilePicker = rememberPickerLauncher(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) settingsViewModel.inspectBackupFile(uri)
     }
 
-    val m3uFolderPicker = rememberLauncherForActivityResult(
+    val m3uFolderPicker = rememberPickerLauncher(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri ->
         if (uri != null) resolvedM3uSyncViewModel?.selectFolder(uri)
@@ -353,58 +347,24 @@ fun SettingsCategoryScreen(
         }
     }
 
-    var showPaletteRegenerateSheet by remember { mutableStateOf(false) }
-    var isPaletteRegenerateRunning by remember { mutableStateOf(false) }
-    var isPaletteBulkRegenerateRunning by remember { mutableStateOf(false) }
-    var paletteBulkCompletedCount by remember { mutableStateOf(0) }
-    var paletteBulkTotalCount by remember { mutableStateOf(0) }
-    var paletteSongSearchQuery by remember { mutableStateOf("") }
-    val paletteRegenerateSheetState = rememberModalSheetState(skipPartiallyExpanded = true)
-    val isAnyPaletteRegenerateRunning = isPaletteRegenerateRunning || isPaletteBulkRegenerateRunning
-    val filteredPaletteSongs = remember(paletteRegenerateTargets, paletteSongSearchQuery) {
-        val query = paletteSongSearchQuery.trim()
-        if (query.isBlank()) {
-            paletteRegenerateTargets
-        } else {
-            paletteRegenerateTargets.filter { song ->
-                song.title.contains(query, ignoreCase = true) ||
-                    song.displayArtist.contains(query, ignoreCase = true) ||
-                    song.album.contains(query, ignoreCase = true)
-            }
-        }.toImmutableList()
-    }
-
-    val density = LocalDensity.current
-    val coroutineScope = rememberCoroutineScope()
     val lazyListState = rememberLazyListState()
-    
+
     val categoryTitle = stringResource(category.titleRes)
     val isLongTitle = categoryTitle.length > 13
-    
-    val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val minTopBarHeight = 64.dp + statusBarHeight
-    val maxTopBarHeight = if (isLongTitle) 200.dp else 180.dp
 
-    val topBarState = rememberCollapsibleTopBarState(
+    CollapsibleTopBarScreen(
+        title = categoryTitle,
+        onBackClick = onBackClick,
         lazyListState = lazyListState,
-        minHeight = minTopBarHeight,
-        maxHeight = maxTopBarHeight
-    )
-    val collapseFraction = topBarState.collapseFraction
-    val nestedScrollConnection = topBarState.nestedScrollConnection
-    val titleMaxLines = if (isLongTitle) 2 else 1
-
-    Box(
-        modifier =
-            Modifier.nestedScroll(nestedScrollConnection).fillMaxSize()
-    ) {
-        val currentTopBarHeightDp = with(density) { topBarState.heightPx.toDp() }
-        
+        expandedHeight = if (isLongTitle) 200.dp else 180.dp,
+        titleMaxLines = if (isLongTitle) 2 else 1
+    ) { topBar ->
         LazyColumn(
             state = lazyListState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = screenContentPadding(
-                top = currentTopBarHeightDp + 8.dp,
+                topBar = topBar,
+                top = 8.dp,
                 start = 16.dp,
                 end = 16.dp,
                 bottom = MiniPlayerHeight + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
@@ -421,7 +381,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.setcat_excluded_directories_title),
                                     subtitle = stringResource(R.string.setcat_excluded_directories_subtitle),
                                     leadingIcon = { Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_library_excluded_directories", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.ExcludedDirectories.route) }
                                 )
@@ -429,7 +389,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.setcat_artists_title),
                                     subtitle = stringResource(R.string.setcat_artists_subtitle),
                                     leadingIcon = { Icon(Icons.Outlined.Person, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_library_artists", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.ArtistSettings.createRoute()) }
                                 )
@@ -456,7 +416,7 @@ fun SettingsCategoryScreen(
                                             settingsViewModel.setMinSongDuration(selectedDuration)
                                         }
                                     },
-                                    valueText = { value -> "${(value / 1000f).roundToInt()}s" },
+                                    valueText = secondsText,
                                     modifier = Modifier.settingHighlight("item_library_min_duration", highlightKey)
                                 )
                                 SliderSettingsItem(
@@ -501,7 +461,9 @@ fun SettingsCategoryScreen(
                                             settingsViewModel.setAlbumArtCacheLimitMb(selectedLimit)
                                         }
                                     },
-                                    valueText = { value -> "${value.roundToInt()} MB" },
+                                    valueText = { value ->
+                                        Formatter.formatShortFileSize(context, value.roundToInt() * 1_000_000L)
+                                    },
                                     modifier = Modifier.settingHighlight("item_library_album_art_cache", highlightKey)
                                 )
                             }
@@ -546,7 +508,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.setcat_find_duplicates_title),
                                     subtitle = stringResource(R.string.setcat_find_duplicates_subtitle),
                                     leadingIcon = { Icon(Icons.Outlined.Folder, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_library_find_duplicates", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.Duplicates.createRoute()) }
                                 )
@@ -582,7 +544,15 @@ fun SettingsCategoryScreen(
                                                 tint = MaterialTheme.colorScheme.secondary,
                                             )
                                         },
-                                        modifier = Modifier.settingHighlight("item_library_m3u_sync", highlightKey),
+                                        modifier = Modifier.settingHighlight(
+                                            highlightItemKey(
+                                                itemKey = "item_library_m3u_sync",
+                                                dependentKey = "item_library_m3u_sync_now",
+                                                isDependentHidden = !m3uSyncState.enabled,
+                                                highlightKey = highlightKey
+                                            ),
+                                            highlightKey
+                                        ),
                                     )
                                     if (m3uSyncState.enabled) {
                                         SettingsItem(
@@ -619,6 +589,11 @@ fun SettingsCategoryScreen(
                                             onClick = {
                                                 if (!m3uSyncState.isSyncing) resolvedM3uSyncViewModel.syncNow()
                                             },
+                                        )
+                                        M3uConflictsSetting(
+                                            conflicts = m3uSyncState.lastReport?.conflicts.orEmpty(),
+                                            isSyncing = m3uSyncState.isSyncing,
+                                            onResolve = resolvedM3uSyncViewModel::resolve,
                                         )
                                     }
                                 }
@@ -664,17 +639,20 @@ fun SettingsCategoryScreen(
 
                         }
                         SettingsCategory.APPEARANCE -> {
-                            val useSmoothCorners by settingsViewModel.useSmoothCorners.collectAsStateWithLifecycle()
+                            var languageTag by remember(context) {
+                                mutableStateOf(AppLocaleManager.currentLanguageTag(context))
+                            }
 
                             SettingsSubsection(title = stringResource(R.string.setcat_global_theme)) {
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_app_language_label),
                                     description = stringResource(R.string.setcat_app_language_desc),
                                     options = AppLanguage.getLanguageOptions(context),
-                                    selectedKey = uiState.appLanguageTag,
+                                    selectedKey = languageTag,
                                     onSelectionChanged = {
-                                        settingsViewModel.setAppLanguage(it)
-                                        (context as? Activity)?.recreate()
+                                        languageTag = it
+                                        AppLocaleManager.applyLanguage(context, it)
+                                        if (!AppLocaleManager.isKeptBySystem) (context as? Activity)?.recreate()
                                     },
                                     leadingIcon = { Icon(Icons.Outlined.Language, null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_app_language", highlightKey)
@@ -694,7 +672,7 @@ fun SettingsCategoryScreen(
                                 )
                                 ThemeSelectorItem(
                                     label = stringResource(R.string.setcat_theme_preset_label),
-                                    description = stringResource(R.string.setcat_theme_preset_desc),
+                                    description = stringResource(themePresetDescriptionRes),
                                     options = mapOf(
                                         ThemePreset.DEFAULT to stringResource(R.string.setcat_theme_preset_default),
                                         ThemePreset.AMOLED to stringResource(R.string.setcat_theme_preset_amoled)
@@ -734,7 +712,7 @@ fun SettingsCategoryScreen(
                                 SwitchSettingItem(
                                     title = stringResource(R.string.setcat_smooth_corners_title),
                                     subtitle = stringResource(R.string.setcat_smooth_corners_subtitle),
-                                    checked = useSmoothCorners,
+                                    checked = uiState.useSmoothCorners,
                                     onCheckedChange = settingsViewModel::setUseSmoothCorners,
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_rounded_corner_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_appearance_smooth_corners", highlightKey)
@@ -743,7 +721,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.blur_settings_title),
                                     subtitle = stringResource(R.string.blur_settings_subtitle),
                                     leadingIcon = { Icon(Icons.Rounded.BlurOn, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.BlurSettings.createRoute()) },
                                     modifier = Modifier.settingHighlight("item_appearance_blur_settings", highlightKey)
                                 )
@@ -768,7 +746,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.setcat_now_playing),
                                     subtitle = stringResource(R.string.now_playing_settings_entry_subtitle),
                                     leadingIcon = { Icon(Icons.Outlined.PlayCircle, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.NowPlayingSettings.createRoute()) },
                                     modifier = Modifier.settingHighlight("item_appearance_now_playing", highlightKey)
                                 )
@@ -969,16 +947,21 @@ fun SettingsCategoryScreen(
                                     modifier = Modifier.settingHighlight("item_playback_crossfade", highlightKey)
                                 )
                                 if (uiState.isCrossfadeEnabled) {
+                                    var crossfadeDurationDraft by remember(uiState.crossfadeDuration) {
+                                        mutableIntStateOf(uiState.crossfadeDuration)
+                                    }
                                     SliderSettingsItem(
                                         label = stringResource(R.string.setcat_crossfade_duration),
-                                        value = uiState.crossfadeDuration.toFloat(),
+                                        value = crossfadeDurationDraft.toFloat(),
                                         valueRange = 1000f..12000f,
                                         steps = 10,
                                         onValueChange = {
-                                            val snappedMs = ((it / 1000f).roundToInt() * 1000).coerceIn(1000, 12000)
-                                            settingsViewModel.setCrossfadeDuration(snappedMs)
+                                            crossfadeDurationDraft = ((it / 1000f).roundToInt() * 1000).coerceIn(1000, 12000)
                                         },
-                                        valueText = { value -> "${(value / 1000f).roundToInt()}s" },
+                                        onValueChangeFinished = {
+                                            settingsViewModel.setCrossfadeDuration(crossfadeDurationDraft)
+                                        },
+                                        valueText = secondsText,
                                         modifier = Modifier.settingHighlight("item_playback_crossfade_duration", highlightKey)
                                     )
                                     SwitchSettingItem(
@@ -993,14 +976,19 @@ fun SettingsCategoryScreen(
                                 val playPauseFadeDisabledLabel =
                                     stringResource(R.string.label_disabled)
                                 val playPauseFadeResources = LocalResources.current
+                                var playPauseFadeDraft by remember(uiState.playPauseFadeDurationMs) {
+                                    mutableIntStateOf(uiState.playPauseFadeDurationMs)
+                                }
                                 SliderSettingsItem(
                                     label = stringResource(R.string.setcat_play_pause_fade_duration),
-                                    value = uiState.playPauseFadeDurationMs.toFloat(),
+                                    value = playPauseFadeDraft.toFloat(),
                                     valueRange = 0f..2000f,
                                     steps = 19,
                                     onValueChange = {
-                                        val snappedMs = ((it / 100f).roundToInt() * 100).coerceIn(0, 2000)
-                                        settingsViewModel.setPlayPauseFadeDurationMs(snappedMs)
+                                        playPauseFadeDraft = ((it / 100f).roundToInt() * 100).coerceIn(0, 2000)
+                                    },
+                                    onValueChangeFinished = {
+                                        settingsViewModel.setPlayPauseFadeDurationMs(playPauseFadeDraft)
                                     },
                                     valueText = { value ->
                                         val roundedMs = value.roundToInt()
@@ -1087,7 +1075,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.shuffle_mode_title),
                                     subtitle = shuffleModeName(uiState.shuffleMode),
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_shuffle_24), null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_playback_shuffle_mode", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.ShuffleModeSettings.route) }
                                 )
@@ -1133,9 +1121,17 @@ fun SettingsCategoryScreen(
                                 )
                                 SwitchSettingItem(
                                     title = stringResource(R.string.settings_keep_playing_title),
-                                    subtitle = stringResource(R.string.settings_keep_playing_subtitle),
+                                    subtitle = if (uiState.circularQueuePlayback) {
+                                        stringResource(
+                                            R.string.keep_playing_circular_queue_note,
+                                            stringResource(R.string.settings_circular_queue_title)
+                                        )
+                                    } else {
+                                        stringResource(R.string.settings_keep_playing_subtitle)
+                                    },
                                     checked = uiState.keepPlayingSimilarSongs,
                                     onCheckedChange = { settingsViewModel.setKeepPlayingSimilarSongs(it) },
+                                    enabled = !uiState.circularQueuePlayback,
                                     leadingIcon = { Icon(painterResource(R.drawable.rounded_queue_music_24), null, tint = MaterialTheme.colorScheme.secondary) },
                                     modifier = Modifier.settingHighlight("item_playback_keep_playing_similar", highlightKey)
                                 )
@@ -1351,7 +1347,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.setcat_experimental_title),
                                     subtitle = stringResource(R.string.setcat_experimental_subtitle),
                                     leadingIcon = { Icon(Icons.Rounded.Science, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, stringResource(R.string.cd_open), tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     onClick = { navController.navigateSafely(Screen.Experimental.createRoute()) }
                                 )
                                 SettingsItem(
@@ -1382,19 +1378,8 @@ fun SettingsCategoryScreen(
                                     onPrimaryAction = { showRegenerateStatsDialog = true },
                                     modifier = Modifier.settingHighlight("item_developer_stats_regen", highlightKey)
                                 )
-                                ActionSettingsItem(
-                                    title = stringResource(R.string.setcat_force_palette_title),
-                                    subtitle = if (paletteRegenerateTargets.isEmpty()) {
-                                        stringResource(R.string.setcat_force_palette_empty)
-                                    } else {
-                                        stringResource(R.string.setcat_force_palette_subtitle)
-                                    },
-                                    icon = { Icon(Icons.Outlined.Style, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    primaryActionLabel = if (isPaletteBulkRegenerateRunning) stringResource(R.string.setcat_regenerating) else stringResource(R.string.setcat_regenerate_all),
-                                    onPrimaryAction = { showRegenerateAllPalettesDialog = true },
-                                    secondaryActionLabel = stringResource(R.string.setcat_choose_song),
-                                    onSecondaryAction = { showPaletteRegenerateSheet = true },
-                                    enabled = paletteRegenerateTargets.isNotEmpty() && !isAnyPaletteRegenerateRunning,
+                                PaletteRegenerationSetting(
+                                    playerViewModel = playerViewModel,
                                     modifier = Modifier.settingHighlight("item_developer_palette_regen", highlightKey)
                                 )
                             }
@@ -1421,7 +1406,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.setcat_about_pixelplayer_title),
                                     subtitle = stringResource(R.string.setcat_about_pixelplayer_subtitle),
                                     leadingIcon = { Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_about_app", highlightKey),
                                     onClick = { navController.navigateSafely("about") }
                                 )
@@ -1429,7 +1414,7 @@ fun SettingsCategoryScreen(
                                     title = stringResource(R.string.updates_check_row_title),
                                     subtitle = stringResource(R.string.updates_settings_subtitle),
                                     leadingIcon = { Icon(Icons.Rounded.SystemUpdate, null, tint = MaterialTheme.colorScheme.secondary) },
-                                    trailingIcon = { Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                                    trailingIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                                     modifier = Modifier.settingHighlight("item_updates", highlightKey),
                                     onClick = { navController.navigateSafely(Screen.Updates.route) }
                                 )
@@ -1448,14 +1433,6 @@ fun SettingsCategoryScreen(
                 Spacer(Modifier.height(1.dp))
             }
         }
-
-        CollapsibleCommonTopBar(
-            collapseFraction = collapseFraction,
-            headerHeight = currentTopBarHeightDp,
-            onBackClick = onBackClick,
-            title = categoryTitle,
-            maxLines = titleMaxLines
-        )
 
         var isTransitioning by remember { mutableStateOf(true) }
         LaunchedEffect(Unit) {
@@ -1479,172 +1456,8 @@ fun SettingsCategoryScreen(
 
     BackupTransferProgressDialogHost(progress = dataTransferProgress)
 
-    if (showPaletteRegenerateSheet) {
-        ModalBottomSheet(
-            onDismissRequest = {
-                if (!isAnyPaletteRegenerateRunning) {
-                    showPaletteRegenerateSheet = false
-                    paletteSongSearchQuery = ""
-                }
-            },
-            sheetState = paletteRegenerateSheetState
-        ) {
-            PaletteRegenerateSongSheetContent(
-                songs = filteredPaletteSongs,
-                isRunning = isPaletteRegenerateRunning,
-                searchQuery = paletteSongSearchQuery,
-                onSearchQueryChange = { paletteSongSearchQuery = it },
-                onClearSearch = { paletteSongSearchQuery = "" },
-                onSongClick = { song ->
-                    if (isAnyPaletteRegenerateRunning) return@PaletteRegenerateSongSheetContent
-                    isPaletteRegenerateRunning = true
-                    coroutineScope.launch {
-                        val success = playerViewModel.forceRegenerateAlbumPaletteForSong(song)
-                        isPaletteRegenerateRunning = false
-                        if (success) {
-                            showPaletteRegenerateSheet = false
-                            paletteSongSearchQuery = ""
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.dialog_palette_regenerated, song.title),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        } else {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.dialog_palette_regenerate_failed, song.title),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                }
-            )
-        }
-    }
-
-    if (showRegenerateAllPalettesDialog) {
-        AlertDialog(
-            icon = {
-                Icon(
-                    Icons.Outlined.Style,
-                    null,
-                    tint = if (isPaletteBulkRegenerateRunning) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.secondary
-                    }
-                )
-            },
-            title = {
-                Text(
-                    if (isPaletteBulkRegenerateRunning) {
-                        stringResource(R.string.dialog_regenerating_palettes_title)
-                    } else {
-                        stringResource(R.string.dialog_regenerate_palettes_title)
-                    }
-                )
-            },
-            text = {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = if (isPaletteBulkRegenerateRunning) {
-                            stringResource(R.string.dialog_regenerate_palettes_progress_body, paletteBulkTotalCount)
-                        } else {
-                            stringResource(R.string.dialog_regenerate_palettes_confirm_body, paletteRegenerateTargets.size)
-                        }
-                    )
-
-                    if (isPaletteBulkRegenerateRunning) {
-                        val progress = if (paletteBulkTotalCount > 0) {
-                            paletteBulkCompletedCount.toFloat() / paletteBulkTotalCount.toFloat()
-                        } else {
-                            0f
-                        }
-
-                        LinearWavyProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(50)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
-                        )
-
-                        Text(
-                            text = stringResource(R.string.dialog_palette_progress_format, paletteBulkCompletedCount, paletteBulkTotalCount),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            },
-            onDismissRequest = {
-                if (!isPaletteBulkRegenerateRunning) {
-                    showRegenerateAllPalettesDialog = false
-                }
-            },
-            confirmButton = {
-                if (isPaletteBulkRegenerateRunning) {
-                    TextButton(
-                        onClick = {},
-                        enabled = false
-                    ) {
-                        Text(stringResource(R.string.working_ellipsis), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                } else {
-                    TextButton(
-                        onClick = {
-                            isPaletteBulkRegenerateRunning = true
-                            paletteBulkCompletedCount = 0
-                            paletteBulkTotalCount = paletteRegenerateTargets.size
-
-                            coroutineScope.launch {
-                                var successCount = 0
-                                paletteRegenerateTargets.forEachIndexed { index, song ->
-                                    if (playerViewModel.forceRegenerateAlbumPaletteForSong(song)) {
-                                        successCount++
-                                    }
-                                    paletteBulkCompletedCount = index + 1
-                                }
-
-                                isPaletteBulkRegenerateRunning = false
-                                showRegenerateAllPalettesDialog = false
-
-                                val totalCount = paletteRegenerateTargets.size
-                                Toast.makeText(
-                                    context,
-                                    if (successCount == totalCount) {
-                                        context.getString(R.string.toast_regenerated_palettes_all, successCount)
-                                    } else {
-                                        context.getString(R.string.toast_regenerated_palettes_partial, successCount, totalCount)
-                                    },
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
-                    ) {
-                        Text(stringResource(R.string.dialog_regenerate))
-                    }
-                }
-            },
-            dismissButton = {
-                if (!isPaletteBulkRegenerateRunning) {
-                    TextButton(
-                        onClick = { showRegenerateAllPalettesDialog = false }
-                    ) {
-                        Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        )
-    }
-
-    
     if (showRebuildDatabaseWarning) {
-        AlertDialog(
+        AppAlertDialog(
             icon = { Icon(Icons.Outlined.Warning, null, tint = MaterialTheme.colorScheme.error) },
             title = { Text(stringResource(R.string.dialog_rebuild_database_title)) },
             text = { Text(stringResource(R.string.dialog_rebuild_database_message)) },
@@ -1669,7 +1482,7 @@ fun SettingsCategoryScreen(
     }
 
     if (showRegenerateDailyMixDialog) {
-        AlertDialog(
+        AppAlertDialog(
             icon = { Icon(painterResource(R.drawable.rounded_instant_mix_24), null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.dialog_regenerate_daily_mix_title)) },
             text = { Text(stringResource(R.string.dialog_regenerate_daily_mix_body)) },
@@ -1692,7 +1505,7 @@ fun SettingsCategoryScreen(
     if (showRegenerateStatsDialog) {
         val resolvedStatsViewModel = statsViewModel
             ?: hiltViewModel<com.pixel.player.presentation.viewmodel.StatsViewModel>()
-        AlertDialog(
+        AppAlertDialog(
             icon = { Icon(painterResource(R.drawable.rounded_monitoring_24), null, tint = MaterialTheme.colorScheme.primary) },
             title = { Text(stringResource(R.string.dialog_regenerate_stats_title)) },
             text = { Text(stringResource(R.string.dialog_regenerate_stats_body)) },
@@ -1763,33 +1576,38 @@ fun SettingsCategoryScreen(
 
     if (showImportFlow) {
         val restorePlan = uiState.restorePlan
-        if (restorePlan != null) {
-            ImportModuleSelectionDialog(
-                plan = restorePlan,
-                inProgress = uiState.isDataTransferInProgress,
-                onDismiss = {
-                    showImportFlow = false
-                    settingsViewModel.clearRestorePlan()
-                },
-                onBack = settingsViewModel::clearRestorePlan,
-                onSelectionChanged = { settingsViewModel.updateRestorePlanSelection(it) },
-                onConfirm = {
-                    settingsViewModel.restoreFromPlan()
-                    showImportFlow = false
+        // Going back clears the plan while its page is still on its way out.
+        val shownPlan = rememberLastShown(restorePlan)
+        val dismissImport = {
+            showImportFlow = false
+            settingsViewModel.clearRestorePlan()
+        }
+        RestoreWindow(onDismiss = dismissImport) { close ->
+            AnimatedContent(targetState = restorePlan != null, label = "restore_step") { hasPlan ->
+                if (hasPlan && shownPlan != null) {
+                    BackupModuleSelectionPage(
+                        plan = shownPlan,
+                        inProgress = uiState.isDataTransferInProgress,
+                        onBack = settingsViewModel::clearRestorePlan,
+                        onSelectionChanged = { settingsViewModel.updateRestorePlanSelection(it) },
+                        onConfirm = {
+                            close {
+                                settingsViewModel.restoreFromPlan()
+                                showImportFlow = false
+                            }
+                        }
+                    )
+                } else {
+                    ImportFileSelectionPage(
+                        backupHistory = uiState.backupHistory,
+                        isInspecting = uiState.isInspectingBackup,
+                        onClose = { close(dismissImport) },
+                        onBrowseFile = { importFilePicker.launch(arrayOf("*/*")) },
+                        onHistoryItemSelected = { entry -> settingsViewModel.inspectBackupFile(entry.uri.toUri()) },
+                        onRemoveHistoryEntry = { settingsViewModel.removeBackupHistoryEntry(it) }
+                    )
                 }
-            )
-        } else {
-            ImportFileSelectionDialog(
-                backupHistory = uiState.backupHistory,
-                isInspecting = uiState.isInspectingBackup,
-                onDismiss = {
-                    showImportFlow = false
-                    settingsViewModel.clearRestorePlan()
-                },
-                onBrowseFile = { importFilePicker.launch(arrayOf("*/*")) },
-                onHistoryItemSelected = { entry -> settingsViewModel.inspectBackupFile(entry.uri.toUri()) },
-                onRemoveHistoryEntry = { settingsViewModel.removeBackupHistoryEntry(it) }
-            )
+            }
         }
     }
 }
@@ -1916,6 +1734,7 @@ private fun BackupSectionSelectionDialog(
                 decorFitsSystemWindows = false
             )
         ) {
+            DialogSystemBarsStyle(background = MaterialTheme.colorScheme.surfaceContainerLowest)
             AnimatedVisibility(
                 visibleState = transitionState,
                 enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
@@ -1971,7 +1790,7 @@ private fun BackupSectionSelectionDialog(
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.Absolute.SpaceBetween,
+                                    horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Row(
@@ -2061,70 +1880,64 @@ private fun BackupSectionSelectionDialog(
                             }
                         }
                     ) { innerPadding ->
-                        Column(
+                        LazyColumn(
+                            state = listState,
                             modifier = Modifier
                                 .padding(innerPadding)
-                                .fillMaxSize()
-                                .padding(horizontal = 18.dp),
+                                .fillMaxSize(),
+                            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
-                                shape = RoundedCornerShape(18.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(top = 12.dp)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                            item(key = "summary", contentType = "summary") {
+                                Surface(
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
+                                    shape = RoundedCornerShape(18.dp),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text(
-                                        text = supportingText,
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = stringResource(R.string.backup_sections_selected_format, selectedCount, totalCount),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                    if (inProgress) {
-                                        Row(
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            LoadingIndicator(modifier = Modifier.height(24.dp))
-                                            Text(
-                                                text = stringResource(R.string.backup_transfer_in_progress),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
+                                    Column(
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = supportingText,
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.backup_sections_selected_format, selectedCount, totalCount),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                        if (inProgress) {
+                                            Row(
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                LoadingIndicator(modifier = Modifier.height(24.dp))
+                                                Text(
+                                                    text = stringResource(R.string.backup_transfer_in_progress),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
 
-                            LazyColumn(
-                                state = listState,
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 18.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                items(BackupSection.entries, key = { it.key }, contentType = { "backup_section" }) { section ->
-                                    val isSelected = section in selectedSections
-                                    BackupSectionSelectableCard(
-                                        section = section,
-                                        selected = isSelected,
-                                        enabled = !inProgress,
-                                        onToggle = {
-                                            onSelectionChanged(
-                                                if (isSelected) selectedSections - section else selectedSections + section
-                                            )
-                                        }
-                                    )
-                                }
+                            items(BackupSection.entries, key = { it.key }, contentType = { "backup_section" }) { section ->
+                                val isSelected = section in selectedSections
+                                BackupSectionSelectableCard(
+                                    section = section,
+                                    selected = isSelected,
+                                    enabled = !inProgress,
+                                    onToggle = {
+                                        onSelectionChanged(
+                                            if (isSelected) selectedSections - section else selectedSections + section
+                                        )
+                                    }
+                                )
                             }
                         }
                     }
@@ -2333,6 +2146,7 @@ private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp, vertical = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -2377,7 +2191,8 @@ private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate)
                         .height(8.dp)
                         .clip(RoundedCornerShape(50)),
                     color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    waveSpeed = 0.dp
                 )
 
                 Text(
@@ -2423,218 +2238,177 @@ private fun BackupTransferProgressDialog(progress: BackupTransferProgressUpdate)
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun ImportFileSelectionDialog(
+private fun ImportFileSelectionPage(
     backupHistory: ImmutableList<BackupHistoryEntry>,
     isInspecting: Boolean,
-    onDismiss: () -> Unit,
+    onClose: () -> Unit,
     onBrowseFile: () -> Unit,
     onHistoryItemSelected: (BackupHistoryEntry) -> Unit,
     onRemoveHistoryEntry: (BackupHistoryEntry) -> Unit
 ) {
     val context = LocalContext.current
-    val transitionState = remember { MutableTransitionState(false) }
-    var shouldShowDialog by remember { mutableStateOf(true) }
-    var onDialogHiddenAction by remember { mutableStateOf<(() -> Unit)?>(null) }
 
-    transitionState.targetState = shouldShowDialog
-
-    fun closeDialog(afterClose: () -> Unit) {
-        if (!shouldShowDialog) return
-        onDialogHiddenAction = afterClose
-        shouldShowDialog = false
-    }
-
-    LaunchedEffect(transitionState.currentState, transitionState.targetState) {
-        if (!transitionState.currentState && !transitionState.targetState) {
-            onDialogHiddenAction?.let { action ->
-                onDialogHiddenAction = null
-                action()
-            }
-        }
-    }
-
-    if (transitionState.currentState || transitionState.targetState) {
-        Dialog(
-            onDismissRequest = { closeDialog(onDismiss) },
-            properties = DialogProperties(
-                usePlatformDefaultWidth = false,
-                decorFitsSystemWindows = false
-            )
-        ) {
-            AnimatedVisibility(
-                visibleState = transitionState,
-                enter = slideInVertically(initialOffsetY = { it / 6 }) + fadeIn(animationSpec = tween(220)),
-                exit = slideOutVertically(targetOffsetY = { it / 6 }) + fadeOut(animationSpec = tween(200)),
-                label = "import_file_selection_dialog"
-            ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.surfaceContainerLowest
-                ) {
-                    Scaffold(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                        contentWindowInsets = WindowInsets.systemBars,
-                        topBar = {
-                            CenterAlignedTopAppBar(
-                                title = {
-                                    Text(
-                                        text = stringResource(R.string.import_backup_toolbar_title),
-                                        style = MaterialTheme.typography.titleMedium.copy(
-                                            fontSize = 24.sp,
-                                            textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
-                                        ),
-                                        fontFamily = RoundedSans,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                },
-                                navigationIcon = {
-                                    FilledIconButton(
-                                        modifier = Modifier.padding(start = 6.dp),
-                                        onClick = { closeDialog(onDismiss) },
-                                        colors = IconButtonDefaults.filledIconButtonColors(
-                                            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-                                            contentColor = MaterialTheme.colorScheme.onSurface
-                                        )
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.cd_close)
-                                        )
-                                    }
-                                },
-                                colors = TopAppBarDefaults.topAppBarColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                                )
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.surfaceContainerLowest
+    ) {
+        Scaffold(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            contentWindowInsets = WindowInsets.systemBars,
+            topBar = {
+                CenterAlignedTopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(R.string.import_backup_toolbar_title),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontSize = 24.sp,
+                                textGeometricTransform = TextGeometricTransform(scaleX = 1.2f),
+                            ),
+                            fontFamily = RoundedSans,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    navigationIcon = {
+                        FilledIconButton(
+                            modifier = Modifier.padding(start = 6.dp),
+                            onClick = onClose,
+                            colors = IconButtonDefaults.filledIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                                contentColor = MaterialTheme.colorScheme.onSurface
                             )
-                        },
-                        bottomBar = {
-                            BottomAppBar(
-                                windowInsets = WindowInsets.navigationBars,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    BackupDialogActionButton(
-                                        onClick = onBrowseFile,
-                                        enabled = true,
-                                        isWorking = isInspecting
-                                    ) {
-                                        if (isInspecting) {
-                                            LoadingIndicator(modifier = Modifier.height(20.dp))
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(R.string.import_inspecting),
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        } else {
-                                            Icon(
-                                                painter = painterResource(R.drawable.rounded_upload_file_24),
-                                                contentDescription = null
-                                            )
-                                            Spacer(modifier = Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(R.string.import_browse_file),
-                                                style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                    }
-                                }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = stringResource(R.string.cd_close)
+                            )
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    )
+                )
+            },
+            bottomBar = {
+                BottomAppBar(
+                    windowInsets = WindowInsets.navigationBars,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        BackupDialogActionButton(
+                            onClick = onBrowseFile,
+                            enabled = true,
+                            isWorking = isInspecting
+                        ) {
+                            if (isInspecting) {
+                                LoadingIndicator(modifier = Modifier.height(20.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.import_inspecting),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(R.drawable.rounded_upload_file_24),
+                                    contentDescription = null
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = stringResource(R.string.import_browse_file),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                             }
                         }
-                    ) { innerPadding ->
+                    }
+                }
+            }
+        ) { innerPadding ->
+            LazyColumn(
+                modifier = Modifier
+                    .padding(innerPadding)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                item(key = "hint", contentType = "hint") {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
+                        shape = RoundedCornerShape(18.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
                         Column(
-                            modifier = Modifier
-                                .padding(innerPadding)
-                                .fillMaxSize()
-                                .padding(horizontal = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
-                                shape = RoundedCornerShape(18.dp),
+                            Text(
+                                text = stringResource(R.string.import_backup_hint),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+
+                if (backupHistory.isNotEmpty()) {
+                    item(key = "recent_title", contentType = "title") {
+                        Text(
+                            text = stringResource(R.string.import_recent_backups),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                        )
+                    }
+                }
+
+                if (backupHistory.isEmpty()) {
+                    item {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                            shape = RoundedCornerShape(18.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 12.dp)
+                                    .padding(24.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Column(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = stringResource(R.string.import_backup_hint),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            if (backupHistory.isNotEmpty()) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Restore,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(36.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
+                                )
                                 Text(
-                                    text = stringResource(R.string.import_recent_backups),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+                                    text = stringResource(R.string.import_no_recent_title),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = stringResource(R.string.import_no_recent_subtitle),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                                 )
                             }
-
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(bottom = 18.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                if (backupHistory.isEmpty()) {
-                                    item {
-                                        Surface(
-                                            color = MaterialTheme.colorScheme.surfaceContainerLow,
-                                            shape = RoundedCornerShape(18.dp),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
-                                            Column(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(24.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally,
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Restore,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(36.dp),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.import_no_recent_title),
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                )
-                                                Text(
-                                                    text = stringResource(R.string.import_no_recent_subtitle),
-                                                    style = MaterialTheme.typography.bodySmall,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                                                )
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    items(backupHistory, key = { it.uri }, contentType = { "backup_history_card" }) { entry ->
-                                        BackupHistoryCard(
-                                            entry = entry,
-                                            context = context,
-                                            enabled = !isInspecting,
-                                            onSelect = { onHistoryItemSelected(entry) },
-                                            onRemove = { onRemoveHistoryEntry(entry) }
-                                        )
-                                    }
-                                }
-                            }
                         }
+                    }
+                } else {
+                    items(backupHistory, key = { it.uri }, contentType = { "backup_history_card" }) { entry ->
+                        BackupHistoryCard(
+                            entry = entry,
+                            context = context,
+                            enabled = !isInspecting,
+                            onSelect = { onHistoryItemSelected(entry) },
+                            onRemove = { onRemoveHistoryEntry(entry) }
+                        )
                     }
                 }
             }
@@ -2763,161 +2537,6 @@ private fun BackupHistoryCard(
     }
 }
 
-
-@Composable
-private fun ImportModuleSelectionDialog(
-    plan: RestorePlan,
-    inProgress: Boolean,
-    onDismiss: () -> Unit,
-    onBack: () -> Unit,
-    onSelectionChanged: (Set<BackupSection>) -> Unit,
-    onConfirm: () -> Unit
-) {
-    BackupModuleSelectionDialog(
-        plan = plan,
-        inProgress = inProgress,
-        onDismiss = onDismiss,
-        onBack = onBack,
-        onSelectionChanged = onSelectionChanged,
-        onConfirm = onConfirm
-    )
-}
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
-@Composable
-private fun PaletteRegenerateSongSheetContent(
-    songs: ImmutableList<Song>,
-    isRunning: Boolean,
-    searchQuery: String,
-    onSearchQueryChange: (String) -> Unit,
-    onClearSearch: () -> Unit,
-    onSongClick: (Song) -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.palette_force_regenerate_title),
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            text = stringResource(R.string.palette_force_regenerate_subtitle),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        OutlinedTextField(
-            value = searchQuery,
-            onValueChange = onSearchQueryChange,
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            enabled = !isRunning,
-            placeholder = { Text(stringResource(R.string.search_songs_by_title_artist_album)) },
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-            trailingIcon = {
-                if (searchQuery.isNotBlank()) {
-                    IconButton(
-                        onClick = onClearSearch,
-                        enabled = !isRunning
-                    ) {
-                        Icon(Icons.Outlined.ClearAll, contentDescription = stringResource(R.string.cd_clear_search))
-                    }
-                }
-            },
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer
-            )
-        )
-
-        if (isRunning) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LoadingIndicator(
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    text = stringResource(R.string.palette_regenerating_progress),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 120.dp, max = 460.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (songs.isEmpty()) {
-                item {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = stringResource(R.string.search_no_songs_match),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                }
-            } else {
-                items(songs, key = { it.id }, contentType = { "song_item" }) { song ->
-                    Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable(enabled = !isRunning) { onSongClick(song) }
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = song.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = song.displayArtist,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (song.album.isNotBlank()) {
-                                Text(
-                                    text = song.album,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /**
  * Optional-encryption step shown between section selection and the actual
  * export. Confirms with `null` for a plain backup or the passphrase when the
@@ -2940,13 +2559,14 @@ private fun BackupEncryptionDialog(
     val passwordsMismatch = encryptEnabled && confirmPassword.isNotEmpty() && password != confirmPassword
     val canConfirm = !encryptEnabled || (password.length >= 4 && password == confirmPassword)
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.backup_encrypt_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(

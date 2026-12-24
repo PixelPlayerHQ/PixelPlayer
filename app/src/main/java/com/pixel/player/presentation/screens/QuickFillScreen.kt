@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.components.DialogSystemBarsStyle
 import com.pixel.player.presentation.components.ExpressiveBackButton
 import com.pixel.player.presentation.components.SongPickerList
 import com.pixel.player.presentation.components.SmartImage
@@ -61,6 +62,7 @@ fun QuickFillDialog(
             onDismissRequest = onDismiss,
             properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
         ) {
+            DialogSystemBarsStyle(background = MaterialTheme.colorScheme.surface)
             QuickFillContent(
                 songs = songs,
                 customGenres = customGenres,

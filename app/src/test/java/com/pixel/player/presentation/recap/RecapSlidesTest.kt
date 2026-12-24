@@ -238,7 +238,7 @@ class RecapSlidesTest {
         totalDurationMs = totalMs,
         totalPlayCount = 500,
         uniqueSongs = 42,
-        songsDurationMs = totalMs,
+        songDurationsMs = songs.map { it.totalDurationMs },
         averageDailyDurationMs = averageDailyMs,
         songs = songs,
         topSongs = songs,
@@ -252,7 +252,7 @@ class RecapSlidesTest {
         averageSessionDurationMs = hour / 2,
         longestSessionDurationMs = 3 * hour,
         averageSessionsPerDay = 1.0,
-        peakDayLabel = null,
+        peakDay = null,
         peakDayDurationMs = 0L
     )
 

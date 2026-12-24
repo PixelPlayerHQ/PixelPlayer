@@ -40,9 +40,8 @@ class LyricsShareSelectionTest {
         state.toggle(3, selectable = true)
         state.toggle(0, selectable = true)
 
-        state.openEditor(song = song(), lyrics = lyrics, synced = false)
+        val content = state.cardContent(song = song(), lyrics = lyrics, synced = false) as ShareCardContent.Lyrics
 
-        val content = state.editorContent as ShareCardContent.Lyrics
         assertThat(content.lines).containsExactly("one", "four").inOrder()
     }
 

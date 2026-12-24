@@ -2,6 +2,7 @@ package com.pixel.player.data.network.jellyfin
 
 import com.pixel.player.data.jellyfin.model.JellyfinCredentials
 import com.pixel.player.data.jellyfin.model.JellyfinLyrics
+import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -25,7 +26,8 @@ import javax.inject.Singleton
  */
 @Singleton
 class JellyfinApiService @Inject constructor(
-    baseOkHttpClient: OkHttpClient
+    baseOkHttpClient: Lazy<OkHttpClient>,
+    private val deviceId: JellyfinDeviceId
 ) {
 
     companion object {
@@ -33,23 +35,38 @@ class JellyfinApiService @Inject constructor(
         private const val CLIENT_NAME = "PixelPlayer"
         private const val CLIENT_VERSION = "1.0"
         private const val DEVICE_NAME = "Android"
-        private const val DEVICE_ID = "PixelPlayer-Android"
 
         /** Ids per request, keeping query strings well inside server URL limits. */
         private const val ID_CHUNK = 100
 
         /** What a server answers for an endpoint it doesn't have. */
         private val LEGACY_ENDPOINT_STATUSES = setOf(404, 405)
+
+        private const val FIRST_VERSION_ADDING_REPEATED_SONGS = 12
+
+        private const val HTTP_UNAUTHORIZED = 401
+        private const val HTTP_FORBIDDEN = 403
     }
 
     @Volatile
     private var credentials: JellyfinCredentials? = null
 
-    private val okHttpClient: OkHttpClient = baseOkHttpClient.newBuilder()
-        .connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS)
-        .writeTimeout(15, TimeUnit.SECONDS)
-        .build()
+    /**
+     * Told whether the server took the current access token (true) or refused it (false), after
+     * every read. Writes don't count: a server also answers 401 to a change the user has no
+     * right to make.
+     */
+    @Volatile
+    var onSessionChecked: ((accepted: Boolean) -> Unit)? = null
+
+    // Built with the first request: this class is part of every start, also without a server.
+    private val okHttpClient: OkHttpClient by lazy {
+        baseOkHttpClient.get().newBuilder()
+            .connectTimeout(15, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .writeTimeout(15, TimeUnit.SECONDS)
+            .build()
+    }
 
     fun setCredentials(credentials: JellyfinCredentials) {
         this.credentials = credentials
@@ -65,12 +82,11 @@ class JellyfinApiService @Inject constructor(
 
     fun getServerUrl(): String? = credentials?.normalizedServerUrl
 
-    fun getAuthorizationHeader(): String? = credentials?.let { buildAuthorizationHeader() }
+    fun getAuthorizationHeader(): String? = credentials?.let(::buildAuthorizationHeader)
 
-    private fun buildAuthorizationHeader(): String {
-        val cred = credentials
-        val tokenPart = if (cred?.accessToken != null) ", Token=\"${cred.accessToken}\"" else ""
-        return "MediaBrowser Client=\"$CLIENT_NAME\", Device=\"$DEVICE_NAME\", DeviceId=\"$DEVICE_ID\", Version=\"$CLIENT_VERSION\"$tokenPart"
+    private fun buildAuthorizationHeader(cred: JellyfinCredentials): String {
+        val tokenPart = if (cred.accessToken != null) ", Token=\"${cred.accessToken}\"" else ""
+        return "MediaBrowser Client=\"$CLIENT_NAME\", Device=\"$DEVICE_NAME\", DeviceId=\"${deviceId.value}\", Version=\"$CLIENT_VERSION\"$tokenPart"
     }
 
     /**
@@ -86,7 +102,7 @@ class JellyfinApiService @Inject constructor(
                     put("Pw", password)
                 }.toString().toRequestBody("application/json".toMediaType())
 
-                val authHeader = "MediaBrowser Client=\"$CLIENT_NAME\", Device=\"$DEVICE_NAME\", DeviceId=\"$DEVICE_ID\", Version=\"$CLIENT_VERSION\""
+                val authHeader = "MediaBrowser Client=\"$CLIENT_NAME\", Device=\"$DEVICE_NAME\", DeviceId=\"${deviceId.value}\", Version=\"$CLIENT_VERSION\""
 
                 val request = Request.Builder()
                     .url(url)
@@ -132,7 +148,7 @@ class JellyfinApiService @Inject constructor(
 
                 val request = Request.Builder()
                     .url(urlBuilder.build())
-                    .header("Authorization", buildAuthorizationHeader())
+                    .header("Authorization", buildAuthorizationHeader(cred))
                     .header("Accept", "application/json")
                     .get()
                     .build()
@@ -145,6 +161,7 @@ class JellyfinApiService @Inject constructor(
 
                     if (!response.isSuccessful) {
                         Timber.w("$TAG: <<< HTTP $code for $path")
+                        if (code == HTTP_UNAUTHORIZED) reportSession(cred, accepted = false)
                         return@withContext Result.failure(JellyfinHttpException(code, response.message))
                     }
 
@@ -158,8 +175,23 @@ class JellyfinApiService @Inject constructor(
         }
     }
 
+    /** Fails with a [JSONException] when something other than Jellyfin answers, e.g. a web page with status 200. */
     private suspend fun requestJson(path: String, params: Map<String, String> = emptyMap()): Result<JSONObject> {
-        return request(path, params).map { JSONObject(it) }
+        val cred = credentials
+        return request(path, params)
+            .mapCatching { JSONObject(it) }
+            .onSuccess { reportSession(cred, accepted = true) }
+    }
+
+    /** Reports the outcome of a request sent with [usedCredentials], unless they were replaced meanwhile. */
+    private fun reportSession(usedCredentials: JellyfinCredentials?, accepted: Boolean) {
+        if (usedCredentials?.hasToken == true && usedCredentials === credentials) onSessionChecked?.invoke(accepted)
+    }
+
+    /** The items of a list response. A body without them is no Jellyfin list and must not read as an empty one. */
+    private fun JSONObject.items(): List<JSONObject> {
+        val items = getJSONArray("Items")
+        return (0 until items.length()).mapNotNull { index -> items.optJSONObject(index) }
     }
 
     private suspend fun sendMethod(
@@ -175,7 +207,7 @@ class JellyfinApiService @Inject constructor(
                 params.forEach { (key, value) -> urlBuilder.addQueryParameter(key, value) }
                 val requestBuilder = Request.Builder()
                     .url(urlBuilder.build())
-                    .header("Authorization", buildAuthorizationHeader())
+                    .header("Authorization", buildAuthorizationHeader(cred))
                     .header("Accept", "application/json")
 
                 when (method) {
@@ -220,13 +252,9 @@ class JellyfinApiService @Inject constructor(
             "StartIndex" to startIndex.toString(),
             "Limit" to limit.toString()
         )
-        return requestJson("/Users/${cred.userId}/Items", params).map { response ->
-            val totalCount = response.optInt("TotalRecordCount", 0)
-            val items = response.optJSONArray("Items")
-            val ids = (0 until (items?.length() ?: 0)).mapNotNull { idx ->
-                items?.optJSONObject(idx)?.optString("Id")?.takeIf { it.isNotBlank() }
-            }
-            Pair(totalCount, ids)
+        return requestJson("/Users/${cred.userId}/Items", params).mapCatching { response ->
+            val ids = response.items().mapNotNull { item -> item.optString("Id").takeIf { it.isNotBlank() } }
+            Pair(response.optInt("TotalRecordCount", 0), ids)
         }
     }
 
@@ -240,19 +268,12 @@ class JellyfinApiService @Inject constructor(
         return sendMethod("DELETE", "/Users/${cred.userId}/FavoriteItems/$itemId").map { }
     }
 
-    suspend fun ping(): Result<Boolean> {
-        return request("/System/Ping").map { true }
-    }
-
     /**
      * Get the user's media libraries (views), e.g. Music, Movies, Shows.
      */
     suspend fun getUserViews(): Result<List<JSONObject>> {
         val cred = credentials ?: return Result.failure(Exception("No credentials"))
-        return requestJson("/Users/${cred.userId}/Views").map { response ->
-            val items = response.optJSONArray("Items")
-            (0 until (items?.length() ?: 0)).mapNotNull { items?.optJSONObject(it) }
-        }
+        return requestJson("/Users/${cred.userId}/Views").mapCatching { it.items() }
     }
 
     /**
@@ -275,11 +296,8 @@ class JellyfinApiService @Inject constructor(
         )
         parentId?.let { params["ParentId"] = it }
 
-        return requestJson("/Users/${cred.userId}/Items", params).map { response ->
-            val totalCount = response.optInt("TotalRecordCount", 0)
-            val items = response.optJSONArray("Items")
-            val list = (0 until (items?.length() ?: 0)).mapNotNull { items?.optJSONObject(it) }
-            Pair(totalCount, list)
+        return requestJson("/Users/${cred.userId}/Items", params).mapCatching { response ->
+            Pair(response.optInt("TotalRecordCount", 0), response.items())
         }
     }
 
@@ -301,11 +319,8 @@ class JellyfinApiService @Inject constructor(
             "SortOrder" to "Ascending"
         )
 
-        return requestJson("/Users/${cred.userId}/Items", params).map { response ->
-            val totalCount = response.optInt("TotalRecordCount", 0)
-            val items = response.optJSONArray("Items")
-            val list = (0 until (items?.length() ?: 0)).mapNotNull { items?.optJSONObject(it) }
-            Pair(totalCount, list)
+        return requestJson("/Users/${cred.userId}/Items", params).mapCatching { response ->
+            Pair(response.optInt("TotalRecordCount", 0), response.items())
         }
     }
 
@@ -322,10 +337,7 @@ class JellyfinApiService @Inject constructor(
             "SortOrder" to "Ascending"
         )
 
-        return requestJson("/Users/${cred.userId}/Items", params).map { response ->
-            val items = response.optJSONArray("Items")
-            (0 until (items?.length() ?: 0)).mapNotNull { items?.optJSONObject(it) }
-        }
+        return requestJson("/Users/${cred.userId}/Items", params).mapCatching { it.items() }
     }
 
     /**
@@ -338,10 +350,7 @@ class JellyfinApiService @Inject constructor(
             "UserId" to cred.userId!!
         )
 
-        return requestJson("/Artists", params).map { response ->
-            val items = response.optJSONArray("Items")
-            (0 until (items?.length() ?: 0)).mapNotNull { items?.optJSONObject(it) }
-        }
+        return requestJson("/Artists", params).mapCatching { it.items() }
     }
 
     /**
@@ -360,11 +369,12 @@ class JellyfinApiService @Inject constructor(
             "Fields" to "ChildCount"
         )
 
-        return requestJson("/Users/${cred.userId}/Items", params).map { response ->
-            val items = response.optJSONArray("Items")
-            (0 until (items?.length() ?: 0))
-                .mapNotNull { items?.optJSONObject(it) }
-                .filter { JellyfinResponseParser.isAudioPlaylist(it) }
+        return requestJson("/Users/${cred.userId}/Items", params).mapCatching { response ->
+            val items = response.items()
+            if (items.isEmpty() && response.optInt("TotalRecordCount", 0) > 0) {
+                throw JSONException("The server counts playlists but lists none")
+            }
+            items.filter { JellyfinResponseParser.isAudioPlaylist(it) }
         }
     }
 
@@ -374,28 +384,24 @@ class JellyfinApiService @Inject constructor(
     suspend fun getPlaylistItems(playlistId: String): Result<List<JSONObject>> {
         val cred = credentials ?: return Result.failure(Exception("No credentials"))
         val params = mapOf(
-            "Fields" to "MediaSources,Genres,Path",
+            "Fields" to "MediaSources,Genres,Path,DateCreated",
             "UserId" to cred.userId!!
         )
 
-        return requestJson("/Playlists/$playlistId/Items", params).map { response ->
-            val items = response.optJSONArray("Items")
-            (0 until (items?.length() ?: 0))
-                .mapNotNull { items?.optJSONObject(it) }
-                .filter { JellyfinResponseParser.isAudioItem(it) }
+        return requestJson("/Playlists/$playlistId/Items", params).mapCatching { response ->
+            response.items().filter { JellyfinResponseParser.isAudioItem(it) }
         }
     }
 
     /**
      * Every entry of a playlist in server order, whatever its media type, since entry positions
-     * count them all. Each entry has its own id, so a song listed twice has two.
+     * count them all. Up to Jellyfin 10.9 each entry has its own id; since 10.10 that is the song's
+     * id, which the copies of a repeated song share.
      */
     suspend fun getPlaylistEntries(playlistId: String): Result<List<JellyfinPlaylistEntry>> {
         val userId = requireUserId().getOrElse { return Result.failure(it) }
-        return requestJson("/Playlists/$playlistId/Items", mapOf("UserId" to userId)).map { response ->
-            val items = response.optJSONArray("Items")
-            (0 until (items?.length() ?: 0)).mapNotNull { index ->
-                val item = items?.optJSONObject(index) ?: return@mapNotNull null
+        return requestJson("/Playlists/$playlistId/Items", mapOf("UserId" to userId)).mapCatching { response ->
+            response.items().mapNotNull { item ->
                 val entryId = item.optString("PlaylistItemId").takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 JellyfinPlaylistEntry(entryId = entryId, itemId = item.optString("Id"))
             }
@@ -465,6 +471,32 @@ class JellyfinApiService @Inject constructor(
         return Result.success(Unit)
     }
 
+    /**
+     * Makes [itemIds] the whole list of a playlist whose entries are [currentIds], for a change to
+     * one copy of a repeated song, which entry ids can't name since Jellyfin 10.10.
+     *
+     * Fails with a [JellyfinPlaylistNotReplaceableException], without changing anything, when the
+     * server would drop entries: it leaves out those this user can't see, and before Jellyfin 12
+     * every further copy of a song.
+     */
+    suspend fun replacePlaylistItems(playlistId: String, currentIds: List<String>, itemIds: List<String>): Result<Unit> {
+        val storedIds = requestJson("/Playlists/$playlistId").mapCatching { playlist ->
+            val ids = playlist.getJSONArray("ItemIds")
+            (0 until ids.length()).map { index -> ids.getString(index) }
+        }.getOrElse { return Result.failure(it) }
+        if (storedIds != currentIds) {
+            return Result.failure(JellyfinPlaylistNotReplaceableException("The playlist has entries this user can't see"))
+        }
+        if (itemIds.distinct().size < itemIds.size) {
+            val version = requestJson("/System/Info/Public").mapCatching { it.getString("Version") }
+                .getOrElse { return Result.failure(it) }
+            if ((version.substringBefore('.').toIntOrNull() ?: 0) < FIRST_VERSION_ADDING_REPEATED_SONGS) {
+                return Result.failure(JellyfinPlaylistNotReplaceableException("Jellyfin $version adds each song only once"))
+            }
+        }
+        return sendMethod("POST", "/Playlists/$playlistId", jsonBody = JSONObject().put("Ids", JSONArray(itemIds))).map { }
+    }
+
     /** Moves playlist entry [entryId] so it ends up at position [newIndex]. */
     suspend fun movePlaylistItem(playlistId: String, entryId: String, newIndex: Int): Result<Unit> {
         if (credentials == null) return Result.failure(Exception("No credentials"))
@@ -474,7 +506,15 @@ class JellyfinApiService @Inject constructor(
     /** Deletes an item, such as a playlist, from the server. */
     suspend fun deleteItem(itemId: String): Result<Unit> {
         if (credentials == null) return Result.failure(Exception("No credentials"))
-        return sendMethod("DELETE", "/Items/$itemId").map { }
+        val result = sendMethod("DELETE", "/Items/$itemId").map { }
+        val error = result.exceptionOrNull() as? JellyfinHttpException ?: return result
+        // Jellyfin refuses a user without delete rights with 401 too; while the token still
+        // works, that is a refusal rather than an expired session.
+        return if (error.statusCode == HTTP_UNAUTHORIZED && getUserViews().isSuccess) {
+            Result.failure(JellyfinHttpException(HTTP_FORBIDDEN, "No right to delete this item"))
+        } else {
+            result
+        }
     }
 
     suspend fun searchSongs(query: String, limit: Int = 30): Result<List<JSONObject>> {
@@ -487,10 +527,7 @@ class JellyfinApiService @Inject constructor(
             "Limit" to limit.toString()
         )
 
-        return requestJson("/Users/${cred.userId}/Items", params).map { response ->
-            val items = response.optJSONArray("Items")
-            (0 until (items?.length() ?: 0)).mapNotNull { items?.optJSONObject(it) }
-        }
+        return requestJson("/Users/${cred.userId}/Items", params).mapCatching { it.items() }
     }
 
     /**
@@ -501,7 +538,7 @@ class JellyfinApiService @Inject constructor(
 
         val urlBuilder = "${cred.normalizedServerUrl}/Audio/$itemId/universal".toHttpUrl().newBuilder()
             .addQueryParameter("UserId", cred.userId)
-            .addQueryParameter("DeviceId", DEVICE_ID)
+            .addQueryParameter("DeviceId", deviceId.value)
             .addQueryParameter("Container", "mp3,flac,m4a,ogg,wav,aac,opus,webm")
             .addQueryParameter("AudioCodec", "mp3,flac,aac,opus")
 
@@ -535,8 +572,11 @@ class JellyfinApiService @Inject constructor(
     }
 }
 
-/** One entry of a playlist: [entryId] is the entry's own id (`PlaylistItemId`), [itemId] the song's. */
+/** One entry of a playlist: [entryId] is its `PlaylistItemId` (see [JellyfinApiService.getPlaylistEntries]), [itemId] the song's id. */
 data class JellyfinPlaylistEntry(val entryId: String, val itemId: String)
+
+/** The server can't take the new list of a playlist without losing some of its entries. */
+class JellyfinPlaylistNotReplaceableException(message: String) : Exception(message)
 
 /** A non-2xx Jellyfin response; the message keeps the `HTTP <code>: <reason>` form. */
 class JellyfinHttpException(val statusCode: Int, reason: String) : Exception("HTTP $statusCode: $reason")

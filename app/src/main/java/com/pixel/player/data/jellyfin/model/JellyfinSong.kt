@@ -3,9 +3,11 @@ package com.pixel.player.data.jellyfin.model
 import android.os.Parcelable
 import androidx.compose.runtime.Immutable
 import kotlinx.parcelize.Parcelize
+import kotlinx.serialization.Serializable
 
 @Immutable
 @Parcelize
+@Serializable
 data class JellyfinSong(
     val id: String,
     val title: String,

@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">Введите правильный URL сервера.</string>
     <string name="server_url_error_credentials">URL сервера не должен содержать имя пользователя или пароль.</string>
     <string name="server_url_error_https_required">Используйте https:// для серверов вне вашей локальной сети.</string>
-    <string name="jellyfin_sync_all_running">Синхронизация всех плейлистов и треков…</string>
-    <string name="jellyfin_sync_playlists_running">Синхронизация плейлистов…</string>
     <string name="jellyfin_sync_songs_running">Синхронизация треков…</string>
     <string name="jellyfin_sync_all_done">Синхронизировано. Плейлисты: %1$d, треки: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Синхронизировано. Плейлисты: %1$d, треки: %2$d, плейлисты с ошибкой: %3$d</string>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Синхронизация Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Синхронизация медиатеки Jellyfin</string>
+    <string name="jellyfin_sync_waiting">Синхронизация начнётся, когда появится подключение к сети.</string>
+    <string name="jellyfin_sync_library_failed">Плейлисты синхронизированы, но обновить медиатеку не удалось. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Треки синхронизированы, но обновить плейлисты не удалось. %1$s</string>
+    <string name="jellyfin_session_expired_body">Срок входа в Jellyfin истёк, поэтому его треки нельзя воспроизвести или синхронизировать. Чтобы продолжить, войдите снова. Отметки «Нравится», тексты песен и неотправленные изменения плейлистов сохранятся.</string>
+    <string name="jellyfin_sign_in_again">Войти снова</string>
+    <string name="jellyfin_sign_in_again_info">Войдите как %1$s, чтобы сохранить отметки «Нравится», тексты песен и неотправленные изменения плейлистов. Вход в другую учётную запись заменит эту и удалит их вместе со скачанными треками Jellyfin.</string>
+    <string name="jellyfin_libraries_load_failed">Не удалось загрузить медиатеки. Нажмите, чтобы повторить.</string>
+    <string name="jellyfin_disconnect_title">Отключить Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">Его треки, плейлисты, отметки «Нравится» и тексты песен будут удалены из приложения, а скачанные с него треки — с этого устройства. Изменения плейлистов, которые ещё не дошли до сервера, будут потеряны. На сервере ничего не изменится.</string>
+    <string name="accounts_navidrome_disconnect_title">Отключить Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Будут удалены все добавленные серверы. Их треки, плейлисты, отметки «Нравится» и тексты песен исчезнут из приложения, а скачанные с них треки будут удалены с этого устройства. Изменения плейлистов, которые ещё не дошли до сервера, будут потеряны. На серверах ничего не изменится.</string>
+</resources>

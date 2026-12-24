@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.jellyfin.dashboard
 
+import android.content.Intent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -17,6 +18,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Login
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.CloudSync
@@ -46,27 +48,34 @@ import com.pixel.player.R
 import com.pixel.player.data.database.JellyfinPlaylistEntity
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
 import com.pixel.player.data.jellyfin.selectedJellyfinLibraryIds
-import com.pixel.player.data.model.Song
 import com.pixel.player.presentation.components.CloudLibrarySelectorChoice
+import com.pixel.player.presentation.components.CloudLibraryTag
 import com.pixel.player.presentation.components.CollapsibleTopBarScreen
 import com.pixel.player.presentation.components.MiniPlayerHeight
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.pressMorphClip
+import com.pixel.player.presentation.jellyfin.JellyfinDisconnectDialog
+import com.pixel.player.presentation.jellyfin.auth.JellyfinLoginActivity
 import com.pixel.player.presentation.screens.ExpressiveSettingsGroup
 import com.pixel.player.presentation.screens.SwitchSettingItem
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.ui.theme.SegmentedRowGap
+import com.pixel.player.utils.asString
 import racra.compose.smooth_corner_rect_library.AbsoluteSmoothCornerShape
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.toImmutableList
 
 @Composable
 fun JellyfinDashboardScreen(
     viewModel: JellyfinDashboardViewModel = hiltViewModel(),
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenPlaylist: (appPlaylistId: String) -> Unit
 ) {
+    val context = LocalContext.current
     val playlists by viewModel.playlists.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val syncMessage by viewModel.syncMessage.collectAsStateWithLifecycle()
@@ -76,6 +85,13 @@ fun JellyfinDashboardScreen(
     val librarySelectionNeedsSync by viewModel.librarySelectionNeedsSync.collectAsStateWithLifecycle()
     val syncFavorites by viewModel.syncFavorites.collectAsStateWithLifecycle()
     val readOnlyPlaylistIds by viewModel.readOnlyPlaylistIds.collectAsStateWithLifecycle()
+    val playlistSyncs by viewModel.playlistSyncs.collectAsStateWithLifecycle()
+    val sessionExpired by viewModel.sessionExpired.collectAsStateWithLifecycle()
+    val isLoggedIn by viewModel.isLoggedIn.collectAsStateWithLifecycle()
+
+    // The account was disconnected: nothing is left to show.
+    LaunchedEffect(isLoggedIn) { if (!isLoggedIn) onBack() }
+    LaunchedEffect(viewModel) { viewModel.openPlaylist.collect { onOpenPlaylist(it) } }
 
     val cardShape = AbsoluteSmoothCornerShape(
         cornerRadiusTR = 20.dp, cornerRadiusTL = 20.dp,
@@ -102,16 +118,17 @@ fun JellyfinDashboardScreen(
             librarySelectionNeedsSync = librarySelectionNeedsSync,
             syncFavorites = syncFavorites,
             readOnlyPlaylistIds = readOnlyPlaylistIds,
+            playlistSyncs = playlistSyncs,
+            sessionExpired = sessionExpired,
+            onSignInAgain = { context.startActivity(Intent(context, JellyfinLoginActivity::class.java)) },
             onToggleSyncFavorites = { viewModel.setSyncFavorites(it) },
+            onRetryLibraries = { viewModel.loadLibraries() },
             onSelectLibraries = { viewModel.setSelectedLibraryIds(it) },
             onSyncAll = { viewModel.syncAllPlaylistsAndSongs() },
             onSyncPlaylist = { viewModel.syncPlaylistSongs(it) },
             onDeletePlaylist = { viewModel.deletePlaylist(it) },
-            onLoadPlaylistSongs = { viewModel.loadPlaylistSongs(it) },
-            onLogout = {
-                viewModel.logout()
-                onBack()
-            },
+            onOpenPlaylist = { viewModel.openPlaylist(it) },
+            onLogout = { viewModel.logout() },
             cardShape = cardShape,
             lazyListState = lazyListState,
             topBarHeight = topBarHeight
@@ -124,7 +141,7 @@ fun JellyfinDashboardScreen(
 private fun JellyfinDashboardContent(
     playlists: ImmutableList<JellyfinPlaylistEntity>,
     isSyncing: Boolean,
-    syncMessage: String?,
+    syncMessage: JellyfinDashboardMessage?,
     username: String?,
     libraries: ImmutableList<JellyfinLibrary>,
     librariesLoadFailed: Boolean,
@@ -132,12 +149,16 @@ private fun JellyfinDashboardContent(
     librarySelectionNeedsSync: Boolean,
     syncFavorites: Boolean,
     readOnlyPlaylistIds: Set<String>,
+    playlistSyncs: ImmutableMap<String, JellyfinPlaylistSyncStatus>,
+    sessionExpired: Boolean,
+    onSignInAgain: () -> Unit,
     onToggleSyncFavorites: (Boolean) -> Unit,
+    onRetryLibraries: () -> Unit,
     onSelectLibraries: (Set<String>) -> Unit,
     onSyncAll: () -> Unit,
     onSyncPlaylist: (String) -> Unit,
     onDeletePlaylist: (String) -> Unit,
-    onLoadPlaylistSongs: (String) -> Unit,
+    onOpenPlaylist: (String) -> Unit,
     onLogout: () -> Unit,
     cardShape: AbsoluteSmoothCornerShape,
     lazyListState: LazyListState,
@@ -166,6 +187,17 @@ private fun JellyfinDashboardContent(
         )
     }
 
+    var confirmLogout by remember { mutableStateOf(false) }
+    if (confirmLogout) {
+        JellyfinDisconnectDialog(
+            onDisconnect = {
+                confirmLogout = false
+                onLogout()
+            },
+            onDismiss = { confirmLogout = false }
+        )
+    }
+
     // One scrolling list, so the account, settings and playlists all fit on small screens.
     LazyColumn(
         state = lazyListState,
@@ -176,6 +208,36 @@ private fun JellyfinDashboardContent(
                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 16.dp
         )
     ) {
+        if (sessionExpired) {
+            item(key = "session_expired", contentType = "session_expired") {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = cardShape,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text(
+                            text = stringResource(R.string.jellyfin_session_expired_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontFamily = RoundedSans
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = onSignInAgain, shapes = ButtonDefaults.shapes()) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.Login,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(stringResource(R.string.jellyfin_sign_in_again), fontFamily = RoundedSans)
+                        }
+                    }
+                }
+            }
+        }
+
         item(key = "sync_message", contentType = "sync_message") {
             AnimatedVisibility(
                 visible = syncMessage != null,
@@ -191,7 +253,7 @@ private fun JellyfinDashboardContent(
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         shape = cardShape,
                         colors = CardDefaults.cardColors(
-                            containerColor = if (message.contains("failed"))
+                            containerColor = if (message.isError)
                                 MaterialTheme.colorScheme.errorContainer
                             else
                                 MaterialTheme.colorScheme.primaryContainer
@@ -209,7 +271,7 @@ private fun JellyfinDashboardContent(
                                 Spacer(Modifier.width(12.dp))
                             }
                             Text(
-                                text = message,
+                                text = message.text.asString(),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontFamily = RoundedSans
                             )
@@ -279,9 +341,10 @@ private fun JellyfinDashboardContent(
                 librarySelectionNeedsSync = librarySelectionNeedsSync,
                 syncFavorites = syncFavorites,
                 onToggleSyncFavorites = onToggleSyncFavorites,
+                onRetryLibraries = onRetryLibraries,
                 onSelectLibraries = onSelectLibraries,
                 onSyncAll = onSyncAll,
-                onLogout = onLogout,
+                onLogout = { confirmLogout = true },
                 cardShape = cardShape
             )
         }
@@ -301,7 +364,7 @@ private fun JellyfinDashboardContent(
                     fontWeight = FontWeight.Bold
                 )
                 if (playlists.isEmpty()) {
-                    TextButton(onClick = onSyncAll, shapes = ButtonDefaults.shapes()) {
+                    TextButton(onClick = onSyncAll, enabled = !isSyncing, shapes = ButtonDefaults.shapes()) {
                         Icon(
                             Icons.Rounded.Sync,
                             contentDescription = null,
@@ -354,9 +417,10 @@ private fun JellyfinDashboardContent(
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                     JellyfinPlaylistCard(
                         playlist = playlist,
+                        syncStatus = playlistSyncs[playlist.id],
                         onSyncClick = { onSyncPlaylist(playlist.id) },
                         onDeleteClick = { if (canDelete) playlistPendingDelete = playlist },
-                        onClick = { onLoadPlaylistSongs(playlist.id) },
+                        onClick = { onOpenPlaylist(playlist.id) },
                         cardShape = cardShape,
                         isSyncing = isSyncing,
                         canDelete = canDelete
@@ -377,6 +441,7 @@ private fun JellyfinMenuCard(
     librarySelectionNeedsSync: Boolean,
     syncFavorites: Boolean,
     onToggleSyncFavorites: (Boolean) -> Unit,
+    onRetryLibraries: () -> Unit,
     onSelectLibraries: (Set<String>) -> Unit,
     onSyncAll: () -> Unit,
     onLogout: () -> Unit,
@@ -391,7 +456,7 @@ private fun JellyfinMenuCard(
         musicLibraries.filter { it.id in effectiveSelectedIds }.map { it.name }.toImmutableList()
     }
     val librarySummary = when {
-        librariesLoadFailed -> stringResource(R.string.dash_libraries_load_failed)
+        librariesLoadFailed -> stringResource(R.string.jellyfin_libraries_load_failed)
         musicLibraries.isEmpty() -> stringResource(R.string.dash_libraries_all)
         effectiveSelectedIds.size == musicLibraries.size -> stringResource(R.string.dash_libraries_all)
         else -> stringResource(
@@ -405,9 +470,12 @@ private fun JellyfinMenuCard(
         JellyfinLibrarySelectorSheet(
             libraries = libraries,
             musicLibraries = musicLibraries,
-            selectedLibraryIds = selectedLibraryIds,
-            onDismiss = { showLibrarySelector = false },
-            onSelectionChange = onSelectLibraries
+            selectedLibraryIds = effectiveSelectedIds,
+            onDismiss = { selection ->
+                showLibrarySelector = false
+                // Nothing selected would mean "all"; leave the choice as it was.
+                if (selection.isNotEmpty() && selection != effectiveSelectedIds) onSelectLibraries(selection)
+            }
         )
     }
 
@@ -445,8 +513,8 @@ private fun JellyfinMenuCard(
                     totalCount = musicLibraries.size,
                     loadFailed = librariesLoadFailed,
                     needsSync = librarySelectionNeedsSync,
-                    enabled = !isSyncing && musicLibraries.size > 1,
-                    onClick = { showLibrarySelector = true }
+                    enabled = !isSyncing && (musicLibraries.size > 1 || librariesLoadFailed),
+                    onClick = { if (librariesLoadFailed) onRetryLibraries() else showLibrarySelector = true }
                 )
                 Spacer(modifier = Modifier.height(SegmentedRowGap))
                 SwitchSettingItem(
@@ -599,7 +667,7 @@ private fun JellyfinLibrarySummaryPanel(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
-                if (enabled) {
+                if (enabled && !loadFailed) {
                     AssistChip(
                         onClick = onClick,
                         label = {
@@ -625,76 +693,32 @@ private fun JellyfinLibrarySummaryPanel(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     if (needsSync) {
-                        SuggestionChip(
-                            onClick = {},
-                            enabled = false,
-                            label = {
-                                Text(
-                                    stringResource(R.string.dash_libraries_sync_needed),
-                                    fontFamily = RoundedSans
-                                )
-                            },
-                            icon = {
-                                Icon(
-                                    Icons.Rounded.Sync,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(SuggestionChipDefaults.IconSize)
-                                )
-                            }
+                        CloudLibraryTag(
+                            text = stringResource(R.string.dash_libraries_sync_needed),
+                            icon = Icons.Rounded.Sync,
+                            containerColor = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary
                         )
                     }
 
                     if (totalCount > 0) {
-                        AssistChip(
-                            onClick = {},
-                            enabled = false,
-                            label = {
-                                Text(
-                                    stringResource(
-                                        R.string.dash_libraries_selected_count,
-                                        selectedCount,
-                                        totalCount
-                                    ),
-                                    fontFamily = RoundedSans
-                                )
-                            }
+                        CloudLibraryTag(
+                            text = stringResource(R.string.dash_libraries_selected_count, selectedCount, totalCount)
                         )
                     }
 
                     selectedLibraryNames.take(3).forEach { libraryName ->
-                        FilterChip(
-                            selected = true,
-                            onClick = {},
-                            label = {
-                                Text(
-                                    libraryName,
-                                    fontFamily = RoundedSans,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    Icons.Rounded.CheckCircle,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(FilterChipDefaults.IconSize)
-                                )
-                            }
+                        CloudLibraryTag(
+                            text = libraryName,
+                            icon = Icons.Rounded.CheckCircle,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                     }
 
                     val hiddenCount = (selectedLibraryNames.size - 3).coerceAtLeast(0)
                     if (hiddenCount > 0) {
-                        AssistChip(
-                            onClick = {},
-                            enabled = false,
-                            label = {
-                                Text(
-                                    stringResource(R.string.dash_libraries_more_count, hiddenCount),
-                                    fontFamily = RoundedSans
-                                )
-                            }
-                        )
+                        CloudLibraryTag(text = stringResource(R.string.dash_libraries_more_count, hiddenCount))
                     }
                 }
             }
@@ -702,19 +726,19 @@ private fun JellyfinLibrarySummaryPanel(
     }
 }
 
+/** Starts from [selectedLibraryIds] and hands the edited selection, which may be empty, to [onDismiss]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun JellyfinLibrarySelectorSheet(
     libraries: ImmutableList<JellyfinLibrary>,
     musicLibraries: ImmutableList<JellyfinLibrary>,
     selectedLibraryIds: Set<String>,
-    onDismiss: () -> Unit,
-    onSelectionChange: (Set<String>) -> Unit
+    onDismiss: (Set<String>) -> Unit
 ) {
     val availableMusicIds = remember(musicLibraries) { musicLibraries.map { it.id }.toSet() }
-    val effectiveSelectedIds = selectedJellyfinLibraryIds(musicLibraries, selectedLibraryIds)
+    var selection by remember { mutableStateOf(selectedLibraryIds) }
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    ModalBottomSheet(onDismissRequest = { onDismiss(selection) }) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -738,9 +762,9 @@ private fun JellyfinLibrarySelectorSheet(
                 icon = Icons.Rounded.SelectAll,
                 title = stringResource(R.string.dash_libraries_all),
                 subtitle = stringResource(R.string.dash_libraries_all_subtitle),
-                checked = effectiveSelectedIds.size == musicLibraries.size,
+                checked = selection.size == availableMusicIds.size,
                 enabled = true,
-                onClick = { onSelectionChange(availableMusicIds) }
+                onClick = { selection = availableMusicIds }
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -751,15 +775,10 @@ private fun JellyfinLibrarySelectorSheet(
                         icon = Icons.Rounded.LibraryMusic,
                         title = library.name,
                         subtitle = stringResource(R.string.dash_libraries_folder_subtitle),
-                        checked = library.id in effectiveSelectedIds,
+                        checked = library.id in selection,
                         enabled = true,
                         onClick = {
-                            val nextIds = if (library.id in effectiveSelectedIds) {
-                                effectiveSelectedIds - library.id
-                            } else {
-                                effectiveSelectedIds + library.id
-                            }
-                            onSelectionChange(nextIds)
+                            selection = if (library.id in selection) selection - library.id else selection + library.id
                         }
                     )
                 } else {
@@ -780,6 +799,7 @@ private fun JellyfinLibrarySelectorSheet(
 @Composable
 private fun JellyfinPlaylistCard(
     playlist: JellyfinPlaylistEntity,
+    syncStatus: JellyfinPlaylistSyncStatus?,
     onSyncClick: () -> Unit,
     onDeleteClick: () -> Unit,
     onClick: () -> Unit,
@@ -834,12 +854,24 @@ private fun JellyfinPlaylistCard(
                     fontFamily = RoundedSans,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                syncStatus?.message?.let { message ->
+                    Text(
+                        text = message.text.asString(),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontFamily = RoundedSans,
+                        color = if (message.isError) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
             }
 
             FilledTonalIconButton(
                 onClick = onSyncClick,
                 shapes = IconButtonDefaults.shapes(),
-                enabled = !isSyncing,
+                enabled = !isSyncing && syncStatus?.isSyncing != true,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer

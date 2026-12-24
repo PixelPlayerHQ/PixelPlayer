@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">올바른 서버 URL을 입력하세요.</string>
     <string name="server_url_error_credentials">서버 URL에 사용자 이름이나 비밀번호를 넣을 수 없습니다.</string>
     <string name="server_url_error_https_required">로컬 네트워크 밖의 서버에는 https://를 사용하세요.</string>
-    <string name="jellyfin_sync_all_running">모든 재생목록과 곡 동기화 중…</string>
-    <string name="jellyfin_sync_playlists_running">재생목록 동기화 중…</string>
     <string name="jellyfin_sync_songs_running">곡 동기화 중…</string>
     <string name="jellyfin_sync_all_done">동기화됨. 재생목록: %1$d, 곡: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">동기화됨. 재생목록: %1$d, 곡: %2$d, 실패한 재생목록: %3$d</string>

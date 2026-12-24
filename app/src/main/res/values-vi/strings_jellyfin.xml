@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Đồng bộ Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Đang đồng bộ thư viện Jellyfin của bạn</string>
+    <string name="jellyfin_sync_waiting">Quá trình đồng bộ sẽ bắt đầu khi bạn có mạng.</string>
+    <string name="jellyfin_sync_library_failed">Đã đồng bộ danh sách phát nhưng không thể cập nhật thư viện. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Đã đồng bộ bài hát nhưng không thể cập nhật danh sách phát. %1$s</string>
+    <string name="jellyfin_session_expired_body">Phiên đăng nhập Jellyfin đã hết hạn nên không thể phát hay đồng bộ các bài hát trên đó. Hãy đăng nhập lại để tiếp tục. Mục yêu thích, lời bài hát và các thay đổi danh sách phát chưa gửi vẫn được giữ lại.</string>
+    <string name="jellyfin_sign_in_again">Đăng nhập lại</string>
+    <string name="jellyfin_sign_in_again_info">Hãy đăng nhập bằng %1$s để giữ lại mục yêu thích, lời bài hát và các thay đổi danh sách phát chưa gửi. Đăng nhập bằng tài khoản khác sẽ thay thế tài khoản này và xóa tất cả, kể cả các bài hát Jellyfin đã tải xuống.</string>
+    <string name="jellyfin_libraries_load_failed">Không thể tải các thư viện. Nhấn để thử lại.</string>
+    <string name="jellyfin_disconnect_title">Ngắt kết nối Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">Các bài hát, danh sách phát, mục yêu thích và lời bài hát của máy chủ này sẽ bị xóa khỏi ứng dụng, và những bài hát bạn đã tải xuống từ đó sẽ bị xóa khỏi thiết bị. Các thay đổi danh sách phát chưa gửi đến máy chủ sẽ bị mất. Không có gì thay đổi trên máy chủ.</string>
+    <string name="accounts_navidrome_disconnect_title">Ngắt kết nối Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Thao tác này sẽ xóa mọi máy chủ bạn đã thêm. Các bài hát, danh sách phát, mục yêu thích và lời bài hát của chúng sẽ bị xóa khỏi ứng dụng, và những bài hát bạn đã tải xuống từ đó sẽ bị xóa khỏi thiết bị. Các thay đổi danh sách phát chưa gửi đến máy chủ sẽ bị mất. Không có gì thay đổi trên các máy chủ.</string>
+</resources>

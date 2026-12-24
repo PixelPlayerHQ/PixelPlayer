@@ -12,6 +12,7 @@ import com.pixel.player.utils.UserText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -44,43 +45,49 @@ class JellyfinLoginViewModel @Inject constructor(
     private val _state = MutableStateFlow<JellyfinLoginState>(JellyfinLoginState.Idle)
     val state: StateFlow<JellyfinLoginState> = _state.asStateFlow()
 
+    /** The signed-in account's server and user name when its session is renewed, else null. */
+    val savedServerUrl: String? = repository.serverUrl.takeIf { repository.isLoggedIn }
+    val savedUsername: String? = repository.username.takeIf { repository.isLoggedIn }
+
     fun login(serverUrl: String, username: String, password: String) {
         if (_state.value is JellyfinLoginState.Loading) return
+        _state.value = JellyfinLoginState.Loading
 
         viewModelScope.launch {
-            _state.value = JellyfinLoginState.Loading
-
-            val result = repository.login(serverUrl, username, password)
-
-            _state.value = result.fold(
-                onSuccess = { loggedInUser -> stateAfterLogin(loggedInUser) },
-                onFailure = { JellyfinLoginState.Error(jellyfinErrorText(it, signingIn = true)) }
-            )
+            try {
+                _state.value = repository.login(serverUrl, username, password).fold(
+                    onSuccess = { loggedInUser -> stateAfterLogin(loggedInUser) },
+                    onFailure = { JellyfinLoginState.Error(jellyfinErrorText(it, signingIn = true)) }
+                )
+            } catch (e: CancellationException) {
+                // The screen closed once the account was saved: sync all its libraries.
+                if (repository.needsFirstSync) enqueueSync()
+                throw e
+            }
         }
     }
 
     /**
-     * Fetch the server's libraries right after login. With more than one music
+     * Fetch the server's libraries right after the first login. With more than one music
      * library the user picks what to sync; otherwise the first sync starts
-     * immediately with everything included.
+     * immediately with everything included. An account that only signed in again keeps its choice.
      */
     private suspend fun stateAfterLogin(username: String): JellyfinLoginState {
-        val libraries = repository.getLibraries().getOrElse { emptyList() }
-        val musicLibraryCount = libraries.count { it.isMusic }
-
-        return if (musicLibraryCount > 1) {
-            JellyfinLoginState.SelectLibraries(username, libraries.toImmutableList())
-        } else {
-            enqueueInitialSync()
-            JellyfinLoginState.Success(username)
+        if (repository.needsFirstSync) {
+            val libraries = repository.getLibraries().getOrElse { emptyList() }
+            if (libraries.count { it.isMusic } > 1) {
+                return JellyfinLoginState.SelectLibraries(username, libraries.toImmutableList())
+            }
         }
+        enqueueSync()
+        return JellyfinLoginState.Success(username)
     }
 
     fun confirmLibrarySelection(libraryIds: Set<String>) {
         val current = _state.value as? JellyfinLoginState.SelectLibraries ?: return
         viewModelScope.launch {
-            repository.setSelectedLibraryIds(libraryIds)
-            enqueueInitialSync()
+            repository.setSelectedLibraryIds(libraryIds, current.libraries)
+            enqueueSync()
             _state.value = JellyfinLoginState.Success(current.username)
         }
     }
@@ -88,16 +95,18 @@ class JellyfinLoginViewModel @Inject constructor(
     /** Dismissing the picker keeps the default: sync every music library. */
     fun skipLibrarySelection() {
         val current = _state.value as? JellyfinLoginState.SelectLibraries ?: return
-        enqueueInitialSync()
+        enqueueSync()
         _state.value = JellyfinLoginState.Success(current.username)
     }
 
-    private fun enqueueInitialSync() {
-        workManager.enqueueUniqueWork(
-            JellyfinSyncWorker.WORK_NAME_ALL,
-            ExistingWorkPolicy.KEEP,
-            JellyfinSyncWorker.startAllSync()
-        )
+    override fun onCleared() {
+        // Closed with the picker still open, which counts as dismissing it.
+        if (_state.value is JellyfinLoginState.SelectLibraries) enqueueSync()
+    }
+
+    /** Replaces a sync of the previous sign-in, which would end with the session it started with. */
+    private fun enqueueSync() {
+        JellyfinSyncWorker.enqueue(workManager, ExistingWorkPolicy.REPLACE)
     }
 
     fun clearError() {

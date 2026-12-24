@@ -42,7 +42,9 @@ data class FavoriteSyncDiff(
  * outside [knownIds] (songs not in the app's library) are never touched. [protectedPendingIds]
  * (queued or in-flight local toggles) keep their local state.
  *
- * Without a baseline the [firstLinkMode] decides how the two sides are combined.
+ * Without a baseline the [firstLinkMode] decides how the two sides are combined. [serverDecidesIds]
+ * are songs the baseline couldn't cover yet although [FavoriteFirstLinkMode.SERVER] applies to
+ * them: their app likes are removed when the server lacks them, not pushed.
  */
 fun computeFavoriteSyncDiff(
     knownIds: Set<String>,
@@ -50,7 +52,8 @@ fun computeFavoriteSyncDiff(
     remoteFavorites: Set<String>,
     baseline: Set<String>?,
     protectedPendingIds: Set<String> = emptySet(),
-    firstLinkMode: FavoriteFirstLinkMode = FavoriteFirstLinkMode.MERGE
+    firstLinkMode: FavoriteFirstLinkMode = FavoriteFirstLinkMode.MERGE,
+    serverDecidesIds: Set<String> = emptySet()
 ): FavoriteSyncDiff {
     val scopedLocal = localFavorites.intersect(knownIds)
     val scopedRemote = remoteFavorites.intersect(knownIds)
@@ -90,8 +93,9 @@ fun computeFavoriteSyncDiff(
     val removedLocally = (scopedBaseline - scopedLocal) - protectedPendingIds
 
     val addLocally = addedRemotely - scopedLocal
-    val removeLocally = (removedRemotely.intersect(scopedLocal)) - addedLocally
-    val addRemotely = addedLocally - scopedRemote
+    val appOnly = addedLocally - scopedRemote
+    val removeLocally = removedRemotely.intersect(scopedLocal) + appOnly.intersect(serverDecidesIds)
+    val addRemotely = appOnly - serverDecidesIds
     val removeRemotely = (removedLocally.intersect(scopedRemote)) - addedRemotely
 
     return FavoriteSyncDiff(
@@ -168,7 +172,12 @@ class CloudFavoriteSync(
     private class StoredState(
         val pendingAdds: MutableSet<String>,
         val pendingRemoves: MutableSet<String>,
-        val baseline: MutableSet<String>?
+        val baseline: MutableSet<String>?,
+        /**
+         * Unified ids of likes whose songs weren't in the library when the app took the server's
+         * favourites, as after restoring a backup. That choice applies to them once they arrive.
+         */
+        val serverDecidesSongIds: Set<String>
     )
 
     /** Serializes a local favourite write with [sync]'s read-diff-apply step. */
@@ -198,8 +207,18 @@ class CloudFavoriteSync(
             .remove(prefix + KEY_ACCOUNT)
             .remove(prefix + KEY_HAS_BASELINE)
             .remove(prefix + KEY_BASELINE)
+            .remove(prefix + KEY_SERVER_DECIDES)
             .remove(prefix + KEY_PENDING_ADDS)
             .remove(prefix + KEY_PENDING_REMOVES)
+    }
+
+    /**
+     * Hands the queued changes and the baseline of [accountKey] on to the same account under
+     * [newAccountKey], e.g. when its server moved to another address. Both share a [keyPrefix].
+     */
+    fun renameStoredAccount(editor: SharedPreferences.Editor, accountKey: String, newAccountKey: String) {
+        val key = keyPrefix(newAccountKey) + KEY_ACCOUNT
+        if (prefs.getString(key, null) == accountKey) editor.putString(key, newAccountKey)
     }
 
     /**
@@ -320,6 +339,9 @@ class CloudFavoriteSync(
                         return@withContext Result.success(Unit)
                     }
 
+                    val knownSongIds = remoteIdToSongId.values.mapTo(HashSet()) { it.toString() }
+                    var undecidedSongIds = state.serverDecidesSongIds - knownSongIds
+
                     // 4. Snapshot local favourites and in-flight toggles, diff, and apply Room updates
                     // under the local lock so concurrent toggles cannot interleave between read and write.
                     val (diff, agreedFavorites) = localMutex.withLock {
@@ -327,6 +349,11 @@ class CloudFavoriteSync(
 
                         val allLocalFavIds = favoritesDao.getFavoriteSongIdsOnce().toHashSet()
                         val localFavorites = remoteIdToSongId.filterValues { it in allLocalFavIds }.keys
+                        if (baseline == null && mode == FavoriteFirstLinkMode.SERVER) {
+                            // Server songs have negative ids. Those of other accounts never match.
+                            undecidedSongIds = allLocalFavIds.filter { it < 0L }
+                                .mapTo(HashSet()) { it.toString() } - knownSongIds
+                        }
 
                         // Protect failed retries and toggles made while the requests were in flight,
                         // so the merge never resurrects an unlike.
@@ -336,7 +363,10 @@ class CloudFavoriteSync(
                             remoteFavorites = remoteFavorites.keys,
                             baseline = baseline,
                             protectedPendingIds = stillPending + inFlight.keys,
-                            firstLinkMode = mode
+                            firstLinkMode = mode,
+                            serverDecidesIds = localFavorites.filterTo(HashSet()) {
+                                remoteIdToSongId[it].toString() in state.serverDecidesSongIds
+                            }
                         )
 
                         val agreed = computed.resultingFavorites.toMutableSet()
@@ -387,6 +417,7 @@ class CloudFavoriteSync(
                     pendingEditor(accountKey, state)
                         .putBoolean(keyPrefix(accountKey) + KEY_HAS_BASELINE, true)
                         .putStringSet(keyPrefix(accountKey) + KEY_BASELINE, agreedFavorites)
+                        .putStringSet(keyPrefix(accountKey) + KEY_SERVER_DECIDES, undecidedSongIds)
                         .apply()
 
                     Timber.d(
@@ -423,7 +454,8 @@ class CloudFavoriteSync(
                 prefs.getStringSet(prefix + KEY_BASELINE, null).orEmpty().toMutableSet()
             } else {
                 null
-            }
+            },
+            serverDecidesSongIds = prefs.getStringSet(prefix + KEY_SERVER_DECIDES, null).orEmpty()
         )
     }
 
@@ -459,6 +491,7 @@ class CloudFavoriteSync(
     private companion object {
         const val KEY_BASELINE = "last_synced_favorite_ids"
         const val KEY_HAS_BASELINE = "has_favorite_sync_baseline"
+        const val KEY_SERVER_DECIDES = "server_decides_favorite_song_ids"
         const val KEY_ACCOUNT = "favorite_sync_account"
         const val KEY_PENDING_ADDS = "pending_favorite_adds"
         const val KEY_PENDING_REMOVES = "pending_favorite_removes"

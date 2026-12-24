@@ -9,7 +9,7 @@
     <string name="auth_jellyfin_connection_subtitle">Introduce la URL del servidor Jellyfin y tus credenciales.</string>
     <string name="auth_jellyfin_footer">Conecta a servidores Jellyfin para transmitir tu biblioteca</string>
     <string name="auth_jellyfin_info_card">Se conecta a servidores Jellyfin. Se admiten HTTP y HTTPS para el acceso a la red local.</string>
-    <string name="auth_jellyfin_password_hint">Tu contraseña de Jellyfin.</string>
+    <string name="auth_jellyfin_password_hint">Tu contraseña de Jellyfin. Déjala vacía si la cuenta no tiene.</string>
     <string name="auth_jellyfin_server_url_hint">URL completa incluyendo el puerto. Las direcciones locales, de Tailscale, .local y .lan pueden usar HTTP.</string>
     <string name="auth_jellyfin_subtitle">Conéctate a tu servidor multimedia Jellyfin</string>
     <string name="auth_jellyfin_title">Jellyfin</string>

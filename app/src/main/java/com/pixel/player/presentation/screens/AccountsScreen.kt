@@ -92,6 +92,7 @@ import com.pixel.player.R
 import com.pixel.player.data.listenbrainz.ListenBrainzProfileStats
 import com.pixel.player.presentation.components.CollapsibleCommonTopBar
 import com.pixel.player.presentation.components.MiniPlayerHeight
+import com.pixel.player.presentation.jellyfin.JellyfinDisconnectDialog
 import com.pixel.player.presentation.jellyfin.auth.JellyfinLoginActivity
 import com.pixel.player.presentation.navidrome.NavidromeServerSummary
 import com.pixel.player.presentation.navidrome.auth.NavidromeLoginActivity
@@ -118,6 +119,7 @@ fun AccountsScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val listenBrainzConnectState by viewModel.listenBrainzConnectState.collectAsStateWithLifecycle()
     var showListenBrainzDialog by remember { mutableStateOf(false) }
+    var serviceToDisconnect by remember { mutableStateOf<ExternalServiceAccount?>(null) }
 
     LaunchedEffect(listenBrainzConnectState) {
         if (listenBrainzConnectState == ListenBrainzConnectState.Success) {
@@ -196,7 +198,14 @@ fun AccountsScreen(
                                 preferDashboard = true
                             )
                         },
-                        onLogout = { viewModel.logout(account.service) },
+                        onLogout = {
+                            // Nothing of the library hangs on ListenBrainz.
+                            if (account.service == ExternalServiceAccount.LISTENBRAINZ) {
+                                viewModel.logout(account.service)
+                            } else {
+                                serviceToDisconnect = account.service
+                            }
+                        },
                         painter = if (account.service == ExternalServiceAccount.JELLYFIN) {
                             painterResource(R.drawable.ic_jellyfin)
                         } else if (account.service == ExternalServiceAccount.NAVIDROME) {
@@ -224,7 +233,11 @@ fun AccountsScreen(
                                     )
                                 }
                             }
-                            else -> null
+                            ExternalServiceAccount.JELLYFIN -> if (account.needsSignIn) {
+                                { SignInAgainNotice(onSignInAgain = { onConnectService(account.service) }) }
+                            } else {
+                                null
+                            }
                         }
                     )
                 }
@@ -265,6 +278,24 @@ fun AccountsScreen(
             collapsedTitleStartPadding = 68.dp
         )
 
+        when (val service = serviceToDisconnect) {
+            ExternalServiceAccount.JELLYFIN -> JellyfinDisconnectDialog(
+                onDisconnect = {
+                    serviceToDisconnect = null
+                    viewModel.logout(service)
+                },
+                onDismiss = { serviceToDisconnect = null }
+            )
+            ExternalServiceAccount.NAVIDROME -> NavidromeDisconnectAllDialog(
+                onDisconnect = {
+                    serviceToDisconnect = null
+                    viewModel.logout(service)
+                },
+                onDismiss = { serviceToDisconnect = null }
+            )
+            ExternalServiceAccount.LISTENBRAINZ, null -> Unit
+        }
+
         if (showListenBrainzDialog) {
             ListenBrainzTokenDialog(
                 connectState = listenBrainzConnectState,
@@ -275,6 +306,48 @@ fun AccountsScreen(
                     viewModel.resetListenBrainzConnectState()
                 }
             )
+        }
+    }
+}
+
+/** Disconnecting the service removes every server the user added. */
+@Composable
+private fun NavidromeDisconnectAllDialog(onDisconnect: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.accounts_navidrome_disconnect_title)) },
+        text = { Text(stringResource(R.string.accounts_navidrome_disconnect_body)) },
+        confirmButton = {
+            TextButton(onClick = onDisconnect) {
+                Text(stringResource(R.string.dash_action_disconnect), color = MaterialTheme.colorScheme.error)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        }
+    )
+}
+
+@Composable
+private fun SignInAgainNotice(onSignInAgain: () -> Unit) {
+    Surface(
+        shape = AbsoluteSmoothCornerShape(14.dp, 60),
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
+            Text(
+                text = stringResource(R.string.jellyfin_session_expired_body),
+                style = MaterialTheme.typography.bodySmall
+            )
+            TextButton(onClick = onSignInAgain) {
+                Text(
+                    text = stringResource(R.string.jellyfin_sign_in_again),
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
         }
     }
 }
@@ -392,17 +465,19 @@ private fun ConnectedAccountCard(
         )
     }
 
-    Surface(
-        shape = AbsoluteSmoothCornerShape(12.dp, 60),
-        color = palette.statusContainer
-    ) {
-        Text(
-            text = statusConnected,
-            style = MaterialTheme.typography.labelMedium,
-            color = palette.statusTint,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
-        )
+    if (!account.needsSignIn) {
+        Surface(
+            shape = AbsoluteSmoothCornerShape(12.dp, 60),
+            color = palette.statusContainer
+        ) {
+            Text(
+                text = statusConnected,
+                style = MaterialTheme.typography.labelMedium,
+                color = palette.statusTint,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+        }
     }
 }
 

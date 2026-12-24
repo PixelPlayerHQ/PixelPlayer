@@ -167,6 +167,7 @@ class NavidromeLoginViewModel @Inject constructor(
      * immediately with everything included.
      */
     private suspend fun stateAfterLogin(account: NavidromeAccountSummary): NavidromeLoginState {
+        accountAwaitingSync = account.id
         val musicFolders = accounts.get(account.id)?.getMusicFolders()?.getOrNull().orEmpty()
 
         return if (musicFolders.size > 1) {
@@ -191,7 +192,16 @@ class NavidromeLoginViewModel @Inject constructor(
         _state.value = NavidromeLoginState.Success(current.account)
     }
 
+    /** The saved account whose first sync still waits for its folder list or the user's choice. */
+    private var accountAwaitingSync: String? = null
+
+    /** Closing the screen meanwhile keeps the default, like dismissing the picker. */
+    override fun onCleared() {
+        accountAwaitingSync?.let(::enqueueInitialSync)
+    }
+
     private fun enqueueInitialSync(accountId: String) {
+        accountAwaitingSync = null
         workManager.enqueueUniqueWork(
             NavidromeSyncWorker.allSyncWorkName(accountId),
             ExistingWorkPolicy.REPLACE,

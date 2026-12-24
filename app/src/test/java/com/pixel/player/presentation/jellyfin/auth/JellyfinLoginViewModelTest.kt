@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.jellyfin.auth
 
+import androidx.lifecycle.ViewModelStore
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import com.google.common.truth.Truth.assertThat
@@ -8,8 +9,10 @@ import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -20,8 +23,24 @@ import org.junit.jupiter.api.extension.ExtendWith
 @ExtendWith(MainCoroutineExtension::class)
 class JellyfinLoginViewModelTest {
 
-    private val repository = mockk<JellyfinRepository>(relaxed = true)
+    private val repository = mockk<JellyfinRepository>(relaxed = true) {
+        every { isLoggedIn } returns false
+        every { needsFirstSync } returns true
+    }
     private val workManager = mockk<WorkManager>(relaxed = true)
+
+    private val twoLibraries = listOf(
+        JellyfinLibrary(id = "a", name = "Lossless", collectionType = "music"),
+        JellyfinLibrary(id = "b", name = "Lossy", collectionType = "music")
+    )
+
+    private fun verifySyncsStarted(count: Int) = verify(exactly = count) {
+        workManager.enqueueUniqueWork(any(), any(), any<OneTimeWorkRequest>())
+    }
+
+    private fun JellyfinLoginViewModel.closeScreen() {
+        ViewModelStore().also { it.put("login", this) }.clear()
+    }
 
     private fun loginWithLibraries(libraries: List<JellyfinLibrary>): JellyfinLoginViewModel {
         coEvery { repository.login(any(), any(), any()) } returns Result.success("wolf")
@@ -101,7 +120,7 @@ class JellyfinLoginViewModelTest {
 
         assertThat(viewModel.state.value)
             .isEqualTo(JellyfinLoginState.Success("wolf"))
-        coVerify(exactly = 1) { repository.setSelectedLibraryIds(setOf("a")) }
+        coVerify(exactly = 1) { repository.setSelectedLibraryIds(setOf("a"), twoLibraries) }
         verify(exactly = 1) {
             workManager.enqueueUniqueWork(any(), any(), any<OneTimeWorkRequest>())
         }
@@ -123,9 +142,63 @@ class JellyfinLoginViewModelTest {
 
         assertThat(viewModel.state.value)
             .isEqualTo(JellyfinLoginState.Success("wolf"))
-        coVerify(exactly = 0) { repository.setSelectedLibraryIds(any()) }
+        coVerify(exactly = 0) { repository.setSelectedLibraryIds(any(), any()) }
         verify(exactly = 1) {
             workManager.enqueueUniqueWork(any(), any(), any<OneTimeWorkRequest>())
         }
+    }
+
+    @Test
+    fun `closing the screen while the libraries load still starts the first sync`() = runTest {
+        coEvery { repository.login(any(), any(), any()) } returns Result.success("wolf")
+        coEvery { repository.getLibraries() } coAnswers { CompletableDeferred<Nothing>().await() }
+        val viewModel = JellyfinLoginViewModel(repository, workManager)
+        viewModel.login("http://server", "wolf", "pw")
+        advanceUntilIdle()
+        verifySyncsStarted(0)
+
+        viewModel.closeScreen()
+        advanceUntilIdle()
+
+        verifySyncsStarted(1)
+    }
+
+    @Test
+    fun `closing the screen with the library choice open starts the first sync`() = runTest {
+        val viewModel = loginWithLibraries(twoLibraries)
+        viewModel.login("http://server", "wolf", "pw")
+        advanceUntilIdle()
+
+        viewModel.closeScreen()
+        advanceUntilIdle()
+
+        verifySyncsStarted(1)
+    }
+
+    @Test
+    fun `closing the screen before the account is saved starts nothing`() = runTest {
+        every { repository.needsFirstSync } returns false
+        coEvery { repository.login(any(), any(), any()) } coAnswers { CompletableDeferred<Nothing>().await() }
+        val viewModel = JellyfinLoginViewModel(repository, workManager)
+        viewModel.login("http://server", "wolf", "pw")
+        advanceUntilIdle()
+
+        viewModel.closeScreen()
+        advanceUntilIdle()
+
+        verifySyncsStarted(0)
+    }
+
+    @Test
+    fun `signing in again keeps the library choice instead of asking`() = runTest {
+        every { repository.needsFirstSync } returns false
+        val viewModel = loginWithLibraries(twoLibraries)
+
+        viewModel.login("http://server", "wolf", "pw")
+        advanceUntilIdle()
+
+        assertThat(viewModel.state.value).isEqualTo(JellyfinLoginState.Success("wolf"))
+        coVerify(exactly = 0) { repository.setSelectedLibraryIds(any(), any()) }
+        verifySyncsStarted(1)
     }
 }

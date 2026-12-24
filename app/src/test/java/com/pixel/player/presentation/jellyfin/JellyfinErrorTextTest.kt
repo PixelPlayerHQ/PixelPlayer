@@ -32,6 +32,12 @@ class JellyfinErrorTextTest {
     }
 
     @Test
+    fun `an address that stopped being Jellyfin is recognised while syncing`() {
+        assertThat(jellyfinErrorText(JSONException("<html>"), signingIn = false))
+            .isEqualTo(userText(R.string.jellyfin_error_not_jellyfin))
+    }
+
+    @Test
     fun `connection and address problems say what to check`() {
         listOf(UnknownHostException("jellyfin.lan"), SocketTimeoutException()).forEach { error ->
             assertThat(jellyfinErrorText(error, signingIn = false))

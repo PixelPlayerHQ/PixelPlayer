@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Synchronizácia Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Synchronizuje sa knižnica Jellyfin</string>
+    <string name="jellyfin_sync_waiting">Synchronizácia sa začne, keď budete online.</string>
+    <string name="jellyfin_sync_library_failed">Zoznamy skladieb sú synchronizované, ale knižnicu sa nepodarilo aktualizovať. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Skladby sú synchronizované, ale zoznamy skladieb sa nepodarilo aktualizovať. %1$s</string>
+    <string name="jellyfin_session_expired_body">Platnosť prihlásenia do Jellyfinu vypršala, takže jeho skladby nemožno prehrávať ani synchronizovať. Ak chcete pokračovať, prihláste sa znova. Obľúbené, texty skladieb a neodoslané zmeny zoznamov skladieb zostanú zachované.</string>
+    <string name="jellyfin_sign_in_again">Prihlásiť sa znova</string>
+    <string name="jellyfin_sign_in_again_info">Prihláste sa ako %1$s, aby ste si ponechali obľúbené, texty skladieb a neodoslané zmeny zoznamov skladieb. Prihlásenie iným účtom tento účet nahradí a vymaže ich aj so skladbami stiahnutými z Jellyfinu.</string>
+    <string name="jellyfin_libraries_load_failed">Knižnice sa nepodarilo načítať. Ťuknutím to skúsite znova.</string>
+    <string name="jellyfin_disconnect_title">Odpojiť Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">Jeho skladby, zoznamy skladieb, obľúbené a texty skladieb zmiznú z aplikácie a skladby, ktoré ste z neho stiahli, sa z tohto zariadenia vymažú. Zmeny zoznamov skladieb, ktoré sa ešte nedostali na server, sa stratia. Na serveri sa nič nezmení.</string>
+    <string name="accounts_navidrome_disconnect_title">Odpojiť Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Týmto odstránite všetky pridané servery. Ich skladby, zoznamy skladieb, obľúbené a texty skladieb zmiznú z aplikácie a skladby, ktoré ste z nich stiahli, sa z tohto zariadenia vymažú. Zmeny zoznamov skladieb, ktoré sa ešte nedostali na server, sa stratia. Na serveroch sa nič nezmení.</string>
+</resources>

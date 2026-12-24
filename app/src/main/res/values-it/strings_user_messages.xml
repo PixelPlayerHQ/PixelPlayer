@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">Inserisci un URL del server valido.</string>
     <string name="server_url_error_credentials">L\'URL del server non deve contenere nome utente o password.</string>
     <string name="server_url_error_https_required">Usa https:// per i server fuori dalla tua rete locale.</string>
-    <string name="jellyfin_sync_all_running">Sincronizzazione di tutte le playlist e i brani…</string>
-    <string name="jellyfin_sync_playlists_running">Sincronizzazione delle playlist…</string>
     <string name="jellyfin_sync_songs_running">Sincronizzazione dei brani…</string>
     <string name="jellyfin_sync_all_done">Sincronizzato. Playlist: %1$d, brani: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Sincronizzato. Playlist: %1$d, brani: %2$d, playlist non riuscite: %3$d</string>

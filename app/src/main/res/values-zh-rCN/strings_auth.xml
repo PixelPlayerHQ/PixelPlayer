@@ -36,7 +36,7 @@
     <string name="auth_jellyfin_connection_subtitle">输入 Jellyfin 服务器地址和账号信息。</string>
     <string name="auth_jellyfin_server_url_hint">填写包含端口的完整地址。局域网、Tailscale、.local、.lan 地址可使用 HTTP。</string>
     <string name="auth_jellyfin_username_hint">你的 Jellyfin 账号用户名。</string>
-    <string name="auth_jellyfin_password_hint">你的 Jellyfin 账号密码。</string>
+    <string name="auth_jellyfin_password_hint">你的 Jellyfin 账号密码。如果账号没有密码，请留空。</string>
     <string name="auth_jellyfin_footer">连接 Jellyfin 服务器，流式播放你的音乐库</string>
     <string name="cd_jellyfin_logo">Jellyfin</string>
 

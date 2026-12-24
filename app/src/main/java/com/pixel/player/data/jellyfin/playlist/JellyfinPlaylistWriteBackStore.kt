@@ -10,19 +10,23 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
  * Pending playlist ops and read-only playlist ids, kept per Jellyfin account. `account` is the
- * opaque storage id [JellyfinPlaylistWriteBack] derives from the server URL and user id.
+ * opaque storage id [JellyfinPlaylistWriteBack] derives from the user id.
  *
  * The ops are the Subsonic write-back's [NavidromePlaylistOp]s: both servers take the same
  * changes, keyed by server song ids.
  */
 interface JellyfinPlaylistWriteBackStore {
     fun ops(account: String): List<NavidromePlaylistOp>
-    fun setOps(account: String, ops: List<NavidromePlaylistOp>)
+
+    /** Returns once [ops] are on disk: what follows (a request, a changed playlist id) relies on them. */
+    suspend fun setOps(account: String, ops: List<NavidromePlaylistOp>)
 
     /** Server ids of the playlists the server refused to let this account change. */
     fun readOnlyPlaylistIds(account: String): Set<String>
@@ -46,8 +50,10 @@ class SharedPreferencesJellyfinPlaylistWriteBackStore @Inject constructor(
     override fun ops(account: String): List<NavidromePlaylistOp> =
         NavidromePlaylistOpCodec.decode(prefs.getString(opsKey(account), null))
 
-    override fun setOps(account: String, ops: List<NavidromePlaylistOp>) = prefs.edit {
-        if (ops.isEmpty()) remove(opsKey(account)) else putString(opsKey(account), NavidromePlaylistOpCodec.encode(ops))
+    override suspend fun setOps(account: String, ops: List<NavidromePlaylistOp>) = withContext(Dispatchers.IO) {
+        prefs.edit(commit = true) {
+            if (ops.isEmpty()) remove(opsKey(account)) else putString(opsKey(account), NavidromePlaylistOpCodec.encode(ops))
+        }
     }
 
     override fun readOnlyPlaylistIds(account: String): Set<String> =

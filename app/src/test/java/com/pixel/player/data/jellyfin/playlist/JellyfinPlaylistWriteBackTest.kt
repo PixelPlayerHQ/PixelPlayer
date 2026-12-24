@@ -2,8 +2,8 @@ package com.pixel.player.data.jellyfin.playlist
 
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.JellyfinDao
-import com.pixel.player.data.database.JellyfinPlaylistEntity
 import com.pixel.player.data.database.MusicDao
+import com.pixel.player.data.database.PlaylistEntity
 import com.pixel.player.data.database.SongEntity
 import com.pixel.player.data.jellyfin.JellyfinRepository
 import com.pixel.player.data.jellyfin.model.JellyfinCredentials
@@ -13,11 +13,14 @@ import com.pixel.player.data.network.jellyfin.JellyfinApiService
 import com.pixel.player.data.network.jellyfin.JellyfinDeviceId
 import com.pixel.player.data.network.jellyfin.JellyfinHttpException
 import com.pixel.player.data.network.jellyfin.JellyfinPlaylistEntry
+import com.pixel.player.data.network.jellyfin.JellyfinPlaylistNotReplaceableException
 import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.preferences.editPlaylistsIn
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
@@ -31,26 +34,24 @@ class JellyfinPlaylistWriteBackTest {
     private val store = InMemoryStore()
     private val retryScheduler: JellyfinPlaylistRetryScheduler = mockk(relaxed = true)
     private val repository: JellyfinRepository = mockk(relaxed = true)
-    private val jellyfinDao: JellyfinDao = mockk(relaxed = true) {
-        coEvery { getAllPlaylistsList() } returns emptyList()
-    }
+    private val jellyfinDao: JellyfinDao = mockk(relaxed = true)
     private val musicDao: MusicDao = mockk()
 
     /** App playlists by id, standing in for the playlist store. */
     private val appPlaylists = linkedMapOf<String, Playlist>()
     private val playlistPreferences: PlaylistPreferencesRepository = mockk {
         coEvery { getPlaylistsOnce() } answers { appPlaylists.values.toList() }
-        coEvery { updatePlaylist(any()) } answers { firstArg<Playlist>().let { appPlaylists[it.id] = it } }
+        coEvery { getPlaylistsOnce(any()) } answers { firstArg<List<String>>().mapNotNull { appPlaylists[it] } }
+        coEvery { getPlaylistRowsOnce() } answers {
+            appPlaylists.values.map { PlaylistEntity(id = it.id, name = it.name, source = it.source) }
+        }
+        editPlaylistsIn(appPlaylists)
         coEvery { deletePlaylist(any()) } answers { appPlaylists.remove(firstArg<String>()) }
-        every { currentPlaylistId(any()) } answers { firstArg() }
+        coEvery { currentPlaylistId(any()) } answers { firstArg() }
         coEvery { rekeyPlaylist(any(), any(), any()) } answers {
             val moved = appPlaylists.remove(firstArg<String>())
             if (moved != null) appPlaylists[secondArg()] = moved.copy(id = secondArg(), source = thirdArg())
             moved != null
-        }
-        coEvery { replacePlaylistSongs(any(), any()) } answers {
-            val id = firstArg<String>()
-            appPlaylists[id]?.let { appPlaylists[id] = it.copy(songIds = secondArg()) } != null
         }
     }
 
@@ -64,7 +65,7 @@ class JellyfinPlaylistWriteBackTest {
         store = store,
         retryScheduler = retryScheduler,
         appScope = TestScope()
-    ).apply { onLoggedIn("https://jellyfin.example|user-1") }
+    ).apply { onLoggedIn("user-1") }
 
     private fun jellyfinPlaylist(id: String, vararg songIds: String, name: String = "Mix") {
         appPlaylists["jellyfin_playlist:$id"] = Playlist(
@@ -74,6 +75,14 @@ class JellyfinPlaylistWriteBackTest {
             source = "JELLYFIN"
         )
         server.playlists[id] = songIds.toMutableList()
+    }
+
+    /** A playlist made here that the server doesn't have yet. */
+    private suspend fun pendingPlaylist(name: String, vararg songIds: String) {
+        val id = writeBack.newPendingPlaylistId()
+        appPlaylists[id] =
+            Playlist(id = id, name = name, songIds = songIds.map { "jellyfin_search_$it" }, source = "JELLYFIN")
+        writeBack.enqueueCreate(id)
     }
 
     private suspend fun edit(playlistId: String, change: (List<String>) -> List<String>): Int =
@@ -115,6 +124,57 @@ class JellyfinPlaylistWriteBackTest {
         writeBack.flush()
 
         assertThat(server.playlists.getValue("p1")).containsExactly("a", "c").inOrder()
+    }
+
+    @Test
+    fun `removing one copy of a repeated song leaves the others on the server`() = runTest {
+        jellyfinPlaylist("p1", "a", "b", "a", "c", "a")
+
+        edit("p1") { listOf("a", "b", "c", "a") }
+        writeBack.flush()
+
+        assertThat(server.playlists.getValue("p1")).containsExactly("a", "b", "c", "a").inOrder()
+    }
+
+    @Test
+    fun `one copy is removed or moved on a server whose copies share an entry id`() = runTest {
+        server.entryIdsAreSongIds = true
+        jellyfinPlaylist("p1", "a", "x", "b", "x")
+
+        edit("p1") { listOf("x", "a", "x", "b") }
+        writeBack.flush()
+        assertThat(server.playlists.getValue("p1")).containsExactly("x", "a", "x", "b").inOrder()
+
+        edit("p1") { listOf("x", "a", "b") }
+        writeBack.flush()
+        assertThat(server.playlists.getValue("p1")).containsExactly("x", "a", "b").inOrder()
+    }
+
+    @Test
+    fun `a change the server could only make by losing songs is given up`() = runTest {
+        server.entryIdsAreSongIds = true
+        jellyfinPlaylist("p1", "a", "x", "b", "x")
+        server.failure = JellyfinPlaylistNotReplaceableException("adds each song only once")
+
+        edit("p1") { listOf("x", "a", "x", "b") }
+
+        assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.DONE)
+        assertThat(store.ops.values.flatten()).isEmpty()
+        assertThat(writeBack.canEdit("jellyfin_playlist:p1")).isTrue()
+        coVerify { repository.syncPlaylistSongs("p1") }
+    }
+
+    @Test
+    fun `the server's songs don't replace an edit that still waits to be sent`() = runTest {
+        jellyfinPlaylist("p1", "a")
+        edit("p1") { it + "b" }
+
+        writeBack.saveFromServer("p1") { error("Must not run") }
+
+        writeBack.flush()
+        var isSaved = false
+        writeBack.saveFromServer("p1") { isSaved = true }
+        assertThat(isSaved).isTrue()
     }
 
     @Test
@@ -184,6 +244,8 @@ class JellyfinPlaylistWriteBackTest {
         assertThat(writeBack.pendingDeletes()).isEmpty()
         coVerify { repository.syncPlaylists() }
         coVerify { repository.syncPlaylistSongs("p1") }
+        // Someone it is shared with may edit a playlist without being allowed to delete it.
+        assertThat(writeBack.canEdit("jellyfin_playlist:p1")).isTrue()
     }
 
     @Test
@@ -220,12 +282,7 @@ class JellyfinPlaylistWriteBackTest {
         // A playlist of the same name with the same songs that was there before.
         jellyfinPlaylist("old", "a", name = "Road trip")
         server.names["old"] = "Road trip"
-        coEvery { jellyfinDao.getAllPlaylistsList() } returns
-            listOf(JellyfinPlaylistEntity(id = "old", name = "Road trip", songCount = 1, duration = 0L, lastSyncTime = 0L))
-        val pendingId = writeBack.newPendingPlaylistId()
-        appPlaylists[pendingId] =
-            Playlist(id = pendingId, name = "Road trip", songIds = listOf("jellyfin_search_a"), source = "JELLYFIN")
-        writeBack.enqueueCreate(pendingId)
+        pendingPlaylist("Road trip", "a")
 
         server.losesCreateAnswers = true
         assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.RETRY)
@@ -234,6 +291,51 @@ class JellyfinPlaylistWriteBackTest {
 
         val createdId = server.createdIds.single()
         assertThat(appPlaylists.keys).containsExactly("jellyfin_playlist:old", "jellyfin_playlist:$createdId")
+    }
+
+    @Test
+    fun `a creation that never arrived doesn't take over a playlist made on another device`() = runTest {
+        // Not synced yet, so only the server knows it.
+        server.playlists["theirs"] = mutableListOf()
+        pendingPlaylist("Mix")
+
+        server.failure = IOException("offline")
+        assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.RETRY)
+        server.failure = null
+        writeBack.flush()
+
+        assertThat(appPlaylists.keys).containsExactly("jellyfin_playlist:${server.createdIds.single()}")
+    }
+
+    @Test
+    fun `a song added while the server creates the playlist gets there after an interruption`() = runTest {
+        pendingPlaylist("Mix", "a")
+        coEvery { playlistPreferences.rekeyPlaylist(any(), any(), any()) } answers {
+            val moved = appPlaylists.remove(firstArg<String>())
+            if (moved != null) {
+                // "b" was added after the request went out.
+                appPlaylists[secondArg()] = moved.copy(id = secondArg(), songIds = moved.songIds + "jellyfin_search_b")
+            }
+            moved != null
+        }
+        // The process ends once the playlist has its server id.
+        var interrupted = false
+        coEvery { jellyfinDao.insertPlaylist(any()) } answers {
+            if (!interrupted) {
+                interrupted = true
+                throw CancellationException("process ends")
+            }
+        }
+
+        assertThat(runCatching { writeBack.flush() }.exceptionOrNull()).isInstanceOf(CancellationException::class.java)
+        val createdId = server.createdIds.single()
+        assertThat(writeBack.hasPendingChanges(createdId)).isTrue()
+
+        assertThat(writeBack.flush()).isEqualTo(JellyfinPlaylistWriteBack.FlushResult.DONE)
+
+        assertThat(server.createdIds).containsExactly(createdId)
+        assertThat(server.playlists.getValue(createdId)).containsExactly("a", "b").inOrder()
+        assertThat(store.ops.values.flatten()).isEmpty()
     }
 
     @Test
@@ -272,7 +374,7 @@ class JellyfinPlaylistWriteBackTest {
 
     @Test
     fun `playlist api endpoints fail cleanly without NPE when credentials lack userId`() = runTest {
-        val api = JellyfinApiService(OkHttpClient(), JellyfinDeviceId { "test-device" }).apply {
+        val api = JellyfinApiService({ OkHttpClient() }, JellyfinDeviceId { "test-device" }).apply {
             setCredentials(
                 JellyfinCredentials(
                     serverUrl = "https://jellyfin.example",
@@ -341,6 +443,9 @@ class JellyfinPlaylistWriteBackTest {
         /** Creates playlists as asked, but the connection breaks before the answer. */
         var losesCreateAnswers = false
 
+        /** As since Jellyfin 10.10: a change to an entry hits every copy of its song. */
+        var entryIdsAreSongIds = false
+
         /** When set, every write fails with it. */
         var failure: Throwable? = null
 
@@ -350,6 +455,7 @@ class JellyfinPlaylistWriteBackTest {
 
         private fun entries(playlistId: String): MutableList<String> {
             val items = playlists[playlistId] ?: throw JellyfinHttpException(404, "Not Found")
+            if (entryIdsAreSongIds) return items.toMutableList()
             val ids = entryIds.getOrPut(playlistId) { mutableListOf() }
             while (ids.size < items.size) ids += "e${nextEntry++}"
             return ids
@@ -404,6 +510,9 @@ class JellyfinPlaylistWriteBackTest {
                     Unit
                 }
             }
+            coEvery { replacePlaylistItems(any(), any(), any()) } answers {
+                write { playlists[firstArg()] = thirdArg<List<String>>().toMutableList() }
+            }
             coEvery { renamePlaylist(any(), any()) } answers { write { } }
             coEvery { deleteItem(any()) } answers {
                 write {
@@ -431,7 +540,7 @@ class JellyfinPlaylistWriteBackTest {
         private val readOnly = mutableMapOf<String, Set<String>>()
 
         override fun ops(account: String): List<NavidromePlaylistOp> = ops[account].orEmpty()
-        override fun setOps(account: String, ops: List<NavidromePlaylistOp>) {
+        override suspend fun setOps(account: String, ops: List<NavidromePlaylistOp>) {
             this.ops[account] = ops
         }
 

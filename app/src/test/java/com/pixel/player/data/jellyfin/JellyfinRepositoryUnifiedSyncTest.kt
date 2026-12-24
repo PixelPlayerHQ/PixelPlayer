@@ -85,7 +85,7 @@ class JellyfinRepositoryUnifiedSyncTest {
             musicDao = musicDao,
             favoritesDao = favoritesDao,
             playlistPreferencesRepository = mockk(relaxed = true) {
-                every { userPlaylistsFlow } returns flowOf(emptyList())
+                coEvery { getPlaylistOnce(any()) } returns null
             },
             userPreferencesRepository = userPreferencesRepository,
             artistCreditsStore = artistCredits,

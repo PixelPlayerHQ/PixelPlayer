@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">أدخل عنوان URL صالحاً للخادم.</string>
     <string name="server_url_error_credentials">يجب ألا يحتوي عنوان URL للخادم على اسم مستخدم أو كلمة مرور.</string>
     <string name="server_url_error_https_required">استخدم https://‎ للخوادم خارج شبكتك المحلية.</string>
-    <string name="jellyfin_sync_all_running">جارٍ مزامنة كل قوائم التشغيل والأغاني…</string>
-    <string name="jellyfin_sync_playlists_running">جارٍ مزامنة قوائم التشغيل…</string>
     <string name="jellyfin_sync_songs_running">جارٍ مزامنة الأغاني…</string>
     <string name="jellyfin_sync_all_done">تمت المزامنة. قوائم التشغيل: %1$d، الأغاني: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">تمت المزامنة. قوائم التشغيل: %1$d، الأغاني: %2$d، قوائم التشغيل الفاشلة: %3$d</string>

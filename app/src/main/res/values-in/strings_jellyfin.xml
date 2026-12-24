@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Sinkronisasi Jellyfin</string>
+    <string name="jellyfin_sync_notification_title">Menyinkronkan pustaka Jellyfin Anda</string>
+    <string name="jellyfin_sync_waiting">Sinkronisasi dimulai setelah Anda online.</string>
+    <string name="jellyfin_sync_library_failed">Playlist disinkronkan, tetapi pustaka tidak dapat diperbarui. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Lagu disinkronkan, tetapi playlist tidak dapat diperbarui. %1$s</string>
+    <string name="jellyfin_session_expired_body">Sesi masuk Jellyfin Anda telah berakhir, sehingga lagunya tidak dapat diputar atau disinkronkan. Masuk lagi untuk melanjutkan. Lagu yang disukai, lirik, dan perubahan playlist yang belum terkirim tetap tersimpan.</string>
+    <string name="jellyfin_sign_in_again">Masuk lagi</string>
+    <string name="jellyfin_sign_in_again_info">Masuk sebagai %1$s agar lagu yang disukai, lirik, dan perubahan playlist yang belum terkirim tetap tersimpan. Masuk dengan akun lain akan menggantikan akun ini dan menghapus semuanya, termasuk lagu Jellyfin yang diunduh.</string>
+    <string name="jellyfin_libraries_load_failed">Tidak dapat memuat pustaka. Ketuk untuk mencoba lagi.</string>
+    <string name="jellyfin_disconnect_title">Putuskan sambungan Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">Lagu, playlist, lagu yang disukai, dan liriknya akan hilang dari aplikasi, dan lagu yang Anda unduh dari server ini dihapus dari perangkat. Perubahan playlist yang belum sampai ke server akan hilang. Tidak ada yang berubah di server.</string>
+    <string name="accounts_navidrome_disconnect_title">Putuskan sambungan Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">Semua server yang Anda tambahkan akan dihapus. Lagu, playlist, lagu yang disukai, dan liriknya akan hilang dari aplikasi, dan lagu yang Anda unduh dari server tersebut dihapus dari perangkat. Perubahan playlist yang belum sampai ke server akan hilang. Tidak ada yang berubah di server.</string>
+</resources>

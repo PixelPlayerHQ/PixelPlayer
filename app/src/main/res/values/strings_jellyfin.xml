@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Jellyfin sync</string>
+    <string name="jellyfin_sync_notification_title">Syncing your Jellyfin library</string>
+    <string name="jellyfin_sync_waiting">The sync starts once you\'re online.</string>
+    <string name="jellyfin_sync_library_failed">Playlists synced, but the library couldn\'t be updated. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Songs synced, but the playlists couldn\'t be updated. %1$s</string>
+    <string name="jellyfin_session_expired_body">Your Jellyfin sign-in has expired, so its songs can\'t play or sync. Sign in again to continue. Your likes, lyrics and unsent playlist changes are kept.</string>
+    <string name="jellyfin_sign_in_again">Sign in again</string>
+    <string name="jellyfin_sign_in_again_info">Sign in as %1$s to keep your likes, lyrics and unsent playlist changes. Signing in with another account replaces this one and deletes them, along with downloaded Jellyfin songs.</string>
+    <string name="jellyfin_libraries_load_failed">Could not load libraries. Tap to try again.</string>
+    <string name="jellyfin_disconnect_title">Disconnect Jellyfin?</string>
+    <string name="jellyfin_disconnect_body">Its songs, playlists, likes and lyrics leave the app, and songs you downloaded from it are deleted from this device. Playlist changes that haven\'t reached the server are lost. Nothing changes on the server.</string>
+    <string name="accounts_navidrome_disconnect_title">Disconnect Navidrome / Subsonic?</string>
+    <string name="accounts_navidrome_disconnect_body">This removes every server you added. Their songs, playlists, likes and lyrics leave the app, and songs you downloaded from them are deleted from this device. Playlist changes that haven\'t reached a server are lost. Nothing changes on the servers.</string>
+</resources>

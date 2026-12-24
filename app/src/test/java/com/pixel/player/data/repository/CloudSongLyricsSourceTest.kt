@@ -8,6 +8,7 @@ import com.pixel.player.data.navidrome.NavidromeAccounts
 import com.pixel.player.data.navidrome.NavidromeRepository
 import com.pixel.player.data.navidrome.model.NavidromeCredentials
 import com.pixel.player.data.network.jellyfin.JellyfinApiService
+import com.pixel.player.data.network.jellyfin.JellyfinDeviceId
 import com.pixel.player.data.network.navidrome.FakeSubsonicServer
 import com.pixel.player.data.network.navidrome.FakeSubsonicServer.Companion.http
 import com.pixel.player.data.network.navidrome.FakeSubsonicServer.Companion.ok
@@ -50,7 +51,7 @@ class CloudSongLyricsSourceTest {
         val navidromeApi = NavidromeApiService(subsonic.client).apply {
             setCredentials(NavidromeCredentials("https://music.example", "alice", "sesame"))
         }
-        val jellyfinApi = JellyfinApiService(jellyfinClient).apply {
+        val jellyfinApi = JellyfinApiService(jellyfinClient, JellyfinDeviceId { "test-device" }).apply {
             setCredentials(
                 JellyfinCredentials("https://jf.example", "alice", "", accessToken = "token", userId = "user")
             )
@@ -193,7 +194,7 @@ class CloudSongLyricsSourceTest {
             offlineRepository = mockk(relaxed = true),
             navidromeAccounts = { signedOut },
             jellyfinRepository = { mockk() },
-            jellyfinApi = JellyfinApiService(jellyfinClient)
+            jellyfinApi = JellyfinApiService(jellyfinClient, JellyfinDeviceId { "test-device" })
         )
 
         assertThat(source.serverLyrics(song(navidromeId = "s1"))).isNull()

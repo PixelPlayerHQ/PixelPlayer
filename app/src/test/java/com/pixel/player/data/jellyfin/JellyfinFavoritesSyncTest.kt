@@ -82,6 +82,9 @@ class JellyfinFavoritesSyncTest {
             userPreferencesRepository = userPrefs,
             artistCreditsStore = emptyJellyfinArtistCredits(),
             playlistWriteBack = idleJellyfinPlaylistWriteBack(),
+            libraryStaging = mockk(relaxed = true),
+            accountCleanup = { mockk(relaxed = true) },
+            workManager = { mockk(relaxed = true) },
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -157,6 +160,9 @@ class JellyfinFavoritesSyncTest {
             userPreferencesRepository = userPrefs,
             artistCreditsStore = emptyJellyfinArtistCredits(),
             playlistWriteBack = idleJellyfinPlaylistWriteBack(),
+            libraryStaging = mockk(relaxed = true),
+            accountCleanup = { mockk(relaxed = true) },
+            workManager = { mockk(relaxed = true) },
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -227,6 +233,9 @@ class JellyfinFavoritesSyncTest {
             userPreferencesRepository = userPrefs,
             artistCreditsStore = emptyJellyfinArtistCredits(),
             playlistWriteBack = idleJellyfinPlaylistWriteBack(),
+            libraryStaging = mockk(relaxed = true),
+            accountCleanup = { mockk(relaxed = true) },
+            workManager = { mockk(relaxed = true) },
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -282,6 +291,9 @@ class JellyfinFavoritesSyncTest {
             userPreferencesRepository = userPrefs,
             artistCreditsStore = emptyJellyfinArtistCredits(),
             playlistWriteBack = idleJellyfinPlaylistWriteBack(),
+            libraryStaging = mockk(relaxed = true),
+            accountCleanup = { mockk(relaxed = true) },
+            workManager = { mockk(relaxed = true) },
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }
@@ -344,6 +356,9 @@ class JellyfinFavoritesSyncTest {
             userPreferencesRepository = userPrefs,
             artistCreditsStore = emptyJellyfinArtistCredits(),
             playlistWriteBack = idleJellyfinPlaylistWriteBack(),
+            libraryStaging = mockk(relaxed = true),
+            accountCleanup = { mockk(relaxed = true) },
+            workManager = { mockk(relaxed = true) },
             context = mockk<Context>(relaxed = true) {
                 every { getSharedPreferences(any(), any()) } returns prefs
             }

@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">Masukkan URL server yang valid.</string>
     <string name="server_url_error_credentials">URL server tidak boleh berisi nama pengguna atau sandi.</string>
     <string name="server_url_error_https_required">Gunakan https:// untuk server di luar jaringan lokal Anda.</string>
-    <string name="jellyfin_sync_all_running">Menyinkronkan semua playlist dan lagu…</string>
-    <string name="jellyfin_sync_playlists_running">Menyinkronkan playlist…</string>
     <string name="jellyfin_sync_songs_running">Menyinkronkan lagu…</string>
     <string name="jellyfin_sync_all_done">Tersinkron. Playlist: %1$d, lagu: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Tersinkron. Playlist: %1$d, lagu: %2$d, playlist gagal: %3$d</string>

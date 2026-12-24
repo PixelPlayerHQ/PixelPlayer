@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">Geçerli bir sunucu URL\'si girin.</string>
     <string name="server_url_error_credentials">Sunucu URL\'si kullanıcı adı veya parola içermemelidir.</string>
     <string name="server_url_error_https_required">Yerel ağınızın dışındaki sunucular için https:// kullanın.</string>
-    <string name="jellyfin_sync_all_running">Tüm çalma listeleri ve şarkılar eşitleniyor…</string>
-    <string name="jellyfin_sync_playlists_running">Çalma listeleri eşitleniyor…</string>
     <string name="jellyfin_sync_songs_running">Şarkılar eşitleniyor…</string>
     <string name="jellyfin_sync_all_done">Eşitlendi. Çalma listesi: %1$d, şarkı: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Eşitlendi. Çalma listesi: %1$d, şarkı: %2$d, başarısız çalma listesi: %3$d</string>

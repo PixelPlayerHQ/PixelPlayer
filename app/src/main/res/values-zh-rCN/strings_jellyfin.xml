@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Jellyfin 同步</string>
+    <string name="jellyfin_sync_notification_title">正在同步你的 Jellyfin 曲库</string>
+    <string name="jellyfin_sync_waiting">联网后将开始同步。</string>
+    <string name="jellyfin_sync_library_failed">播放列表已同步，但无法更新曲库。%1$s</string>
+    <string name="jellyfin_sync_playlists_failed">歌曲已同步，但无法更新播放列表。%1$s</string>
+    <string name="jellyfin_session_expired_body">你的 Jellyfin 登录已过期，因此无法播放或同步其中的歌曲。请重新登录以继续。你的喜欢、歌词和尚未发送的播放列表更改都会保留。</string>
+    <string name="jellyfin_sign_in_again">重新登录</string>
+    <string name="jellyfin_sign_in_again_info">以 %1$s 的身份登录，即可保留你的喜欢、歌词和尚未发送的播放列表更改。使用其他账号登录会替换此账号，并删除这些内容以及已下载的 Jellyfin 歌曲。</string>
+    <string name="jellyfin_libraries_load_failed">无法加载媒体库。点按重试。</string>
+    <string name="jellyfin_disconnect_title">断开 Jellyfin 连接？</string>
+    <string name="jellyfin_disconnect_body">其歌曲、播放列表、喜欢和歌词将从应用中移除，从该服务器下载的歌曲也会从此设备上删除。尚未发送到服务器的播放列表更改将会丢失。服务器上的内容不会改变。</string>
+    <string name="accounts_navidrome_disconnect_title">断开 Navidrome / Subsonic 连接？</string>
+    <string name="accounts_navidrome_disconnect_body">这将移除你添加的所有服务器。它们的歌曲、播放列表、喜欢和歌词将从应用中移除，从中下载的歌曲也会从此设备上删除。尚未发送到服务器的播放列表更改将会丢失。服务器上的内容不会改变。</string>
+</resources>

@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">Zadajte platnú adresu URL servera.</string>
     <string name="server_url_error_credentials">Adresa URL servera nesmie obsahovať používateľské meno ani heslo.</string>
     <string name="server_url_error_https_required">Pre servery mimo miestnej siete použite https://.</string>
-    <string name="jellyfin_sync_all_running">Synchronizujú sa všetky playlisty a skladby…</string>
-    <string name="jellyfin_sync_playlists_running">Synchronizujú sa playlisty…</string>
     <string name="jellyfin_sync_songs_running">Synchronizujú sa skladby…</string>
     <string name="jellyfin_sync_all_done">Synchronizované. Playlisty: %1$d, skladby: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synchronizované. Playlisty: %1$d, skladby: %2$d, neúspešné playlisty: %3$d</string>

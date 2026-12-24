@@ -55,8 +55,6 @@
     <string name="server_url_error_invalid">Skriv inn en gyldig server-URL.</string>
     <string name="server_url_error_credentials">Server-URL-en kan ikke inneholde brukernavn eller passord.</string>
     <string name="server_url_error_https_required">Bruk https:// for servere utenfor det lokale nettverket ditt.</string>
-    <string name="jellyfin_sync_all_running">Synkroniserer alle spillelister og låter…</string>
-    <string name="jellyfin_sync_playlists_running">Synkroniserer spillelister…</string>
     <string name="jellyfin_sync_songs_running">Synkroniserer låter…</string>
     <string name="jellyfin_sync_all_done">Synkronisert. Spillelister: %1$d, låter: %2$d</string>
     <string name="jellyfin_sync_all_partly_done">Synkronisert. Spillelister: %1$d, låter: %2$d, mislykkede spillelister: %3$d</string>

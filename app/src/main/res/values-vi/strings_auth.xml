@@ -38,7 +38,7 @@
     <string name="auth_jellyfin_server_placeholder" translatable="false">http://192.168.1.100:8096</string>
     <string name="auth_jellyfin_server_url_hint">URL đầy đủ bao gồm cả cổng. Các địa chỉ cục bộ, Tailscale, .local và .lan có thể dùng HTTP.</string>
     <string name="auth_jellyfin_username_hint">Tên người dùng tài khoản Jellyfin của bạn.</string>
-    <string name="auth_jellyfin_password_hint">Mật khẩu tài khoản Jellyfin của bạn.</string>
+    <string name="auth_jellyfin_password_hint">Mật khẩu tài khoản Jellyfin của bạn. Để trống nếu tài khoản không có mật khẩu.</string>
     <string name="auth_jellyfin_footer">Kết nối tới máy chủ Jellyfin để phát trực tuyến thư viện nhạc của bạn</string>
     <string name="cd_jellyfin_logo">Jellyfin</string>
 

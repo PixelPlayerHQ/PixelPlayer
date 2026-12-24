@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="jellyfin_sync_notification_channel">Jellyfin-Sync</string>
+    <string name="jellyfin_sync_notification_title">Deine Jellyfin-Bibliothek wird synchronisiert</string>
+    <string name="jellyfin_sync_waiting">Die Synchronisierung startet, sobald du online bist.</string>
+    <string name="jellyfin_sync_library_failed">Playlists synchronisiert, aber die Bibliothek konnte nicht aktualisiert werden. %1$s</string>
+    <string name="jellyfin_sync_playlists_failed">Songs synchronisiert, aber die Playlists konnten nicht aktualisiert werden. %1$s</string>
+    <string name="jellyfin_session_expired_body">Deine Jellyfin-Anmeldung ist abgelaufen, deshalb lassen sich die Songs weder abspielen noch synchronisieren. Melde dich erneut an, um fortzufahren. Deine Likes, Lyrics und noch nicht gesendeten Playlist-Änderungen bleiben erhalten.</string>
+    <string name="jellyfin_sign_in_again">Erneut anmelden</string>
+    <string name="jellyfin_sign_in_again_info">Melde dich als %1$s an, um deine Likes, Lyrics und noch nicht gesendeten Playlist-Änderungen zu behalten. Ein anderes Konto ersetzt dieses und löscht sie, ebenso die heruntergeladenen Jellyfin-Songs.</string>
+    <string name="jellyfin_libraries_load_failed">Bibliotheken konnten nicht geladen werden. Tippe, um es erneut zu versuchen.</string>
+    <string name="jellyfin_disconnect_title">Jellyfin trennen?</string>
+    <string name="jellyfin_disconnect_body">Die Songs, Playlists, Likes und Lyrics werden aus der App entfernt, und die von diesem Server heruntergeladenen Songs werden von diesem Gerät gelöscht. Playlist-Änderungen, die den Server noch nicht erreicht haben, gehen verloren. Auf dem Server ändert sich nichts.</string>
+    <string name="accounts_navidrome_disconnect_title">Navidrome / Subsonic trennen?</string>
+    <string name="accounts_navidrome_disconnect_body">Damit werden alle hinzugefügten Server entfernt. Ihre Songs, Playlists, Likes und Lyrics verschwinden aus der App, und die von ihnen heruntergeladenen Songs werden von diesem Gerät gelöscht. Playlist-Änderungen, die einen Server noch nicht erreicht haben, gehen verloren. Auf den Servern ändert sich nichts.</string>
+</resources>

@@ -49,6 +49,8 @@ data class ExternalAccountUiModel(
     val accountLabel: String?,
     val syncedContentLabel: UserText,
     val isLoggingOut: Boolean,
+    /** The server refuses the saved sign-in; signing in again repairs it. */
+    val needsSignIn: Boolean = false,
     /** Navidrome / Subsonic only: server type, version and extensions; null until known. */
     val serverCapabilities: ServerCapabilities? = null
 )
@@ -109,12 +111,13 @@ class AccountsViewModel @Inject constructor(
         }
     }
 
+    private data class JellyfinState(val connected: Boolean, val sessionExpired: Boolean, val playlistCount: Int)
+
     private val jellyfinStateFlow = combine(
         jellyfinRepository.isLoggedInFlow,
+        jellyfinRepository.sessionExpiredFlow,
         jellyfinRepository.getPlaylists().map { it.size }
-    ) { connected, playlistCount ->
-        connected to playlistCount
-    }
+    ) { connected, sessionExpired, playlistCount -> JellyfinState(connected, sessionExpired, playlistCount) }
 
     /**
      * Re-fetched on a fixed cadence, but only while something downstream collects [uiState],
@@ -186,7 +189,6 @@ class AccountsViewModel @Inject constructor(
     ) { navidromeState, jellyfinState, listenBrainz, activeLogouts ->
         val (navidromeSummaries, navidromePlaylistCount) = navidromeState
         val navidromeConnected = navidromeSummaries.isNotEmpty()
-        val (jellyfinConnected, jellyfinPlaylistCount) = jellyfinState
 
         val connectedAccounts = buildList {
             if (navidromeConnected) {
@@ -202,14 +204,15 @@ class AccountsViewModel @Inject constructor(
                     )
                 )
             }
-            if (jellyfinConnected) {
+            if (jellyfinState.connected) {
                 add(
                     ExternalAccountUiModel(
                         service = ExternalServiceAccount.JELLYFIN,
                         title = "Jellyfin",
                         accountLabel = jellyfinRepository.username?.takeIf { it.isNotBlank() },
-                        syncedContentLabel = userText(R.string.synced_playlists_count, jellyfinPlaylistCount),
-                        isLoggingOut = ExternalServiceAccount.JELLYFIN in activeLogouts
+                        syncedContentLabel = userText(R.string.synced_playlists_count, jellyfinState.playlistCount),
+                        isLoggingOut = ExternalServiceAccount.JELLYFIN in activeLogouts,
+                        needsSignIn = jellyfinState.sessionExpired
                     )
                 )
             }
@@ -232,7 +235,7 @@ class AccountsViewModel @Inject constructor(
 
         val disconnectedServices = buildList {
             if (!navidromeConnected) add(ExternalServiceAccount.NAVIDROME)
-            if (!jellyfinConnected) add(ExternalServiceAccount.JELLYFIN)
+            if (!jellyfinState.connected) add(ExternalServiceAccount.JELLYFIN)
             if (listenBrainz == null) add(ExternalServiceAccount.LISTENBRAINZ)
         }
 
@@ -242,6 +245,11 @@ class AccountsViewModel @Inject constructor(
             listenBrainz = listenBrainz
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AccountsUiState())
+
+    init {
+        // An expired sign-in otherwise only shows once something of the server is played or synced.
+        viewModelScope.launch { jellyfinRepository.checkSession() }
+    }
 
     fun logout(service: ExternalServiceAccount) {
         if (service in loggingOutServices.value) return

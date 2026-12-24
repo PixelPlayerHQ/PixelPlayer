@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -238,6 +239,7 @@ fun JellyfinLoginScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .consumeWindowInsets(paddingValues)
                 .imePadding()
                 .verticalScroll(scrollState)
                 .padding(horizontal = 20.dp),
@@ -294,7 +296,9 @@ fun JellyfinLoginScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(
-                    text = stringResource(R.string.auth_jellyfin_info_card),
+                    text = viewModel.savedUsername
+                        ?.let { stringResource(R.string.jellyfin_sign_in_again_info, it) }
+                        ?: stringResource(R.string.auth_jellyfin_info_card),
                     modifier = Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -391,7 +395,7 @@ fun JellyfinLoginScreen(
                         ),
                         keyboardActions = KeyboardActions(
                             onDone = {
-                                if (serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank()) {
+                                if (serverUrl.isNotBlank() && username.isNotBlank()) {
                                     connect()
                                 }
                             }
@@ -442,7 +446,7 @@ fun JellyfinLoginScreen(
 
             Button(
                 onClick = connect,
-                enabled = !isLoading && serverUrl.isNotBlank() && username.isNotBlank() && password.isNotBlank(),
+                enabled = !isLoading && serverUrl.isNotBlank() && username.isNotBlank(),
                 shape = AbsoluteSmoothCornerShape(18.dp, 60),
                 modifier = Modifier
                     .fillMaxWidth()

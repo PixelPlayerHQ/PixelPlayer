@@ -32,9 +32,6 @@ interface JellyfinDao {
     """)
     suspend fun getDistinctJellyfinSongs(libraryPlaylistId: String): List<JellyfinSongEntity>
 
-    @Query("SELECT * FROM jellyfin_songs WHERE playlist_id = :playlistId ORDER BY date_added DESC")
-    fun getSongsByPlaylist(playlistId: String): Flow<List<JellyfinSongEntity>>
-
     @Query("SELECT * FROM jellyfin_songs WHERE title LIKE '%' || :query || '%' OR artist LIKE '%' || :query || '%'")
     fun searchSongs(query: String): Flow<List<JellyfinSongEntity>>
 

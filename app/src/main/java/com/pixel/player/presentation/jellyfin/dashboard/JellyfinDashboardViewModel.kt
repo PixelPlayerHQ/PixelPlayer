@@ -1,35 +1,64 @@
 package com.pixel.player.presentation.jellyfin.dashboard
 
-import android.content.Context
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.pixel.player.R
 import com.pixel.player.data.database.JellyfinPlaylistEntity
-import com.pixel.player.data.model.Song
-import com.pixel.player.presentation.jellyfin.jellyfinErrorText
 import com.pixel.player.data.jellyfin.JellyfinRepository
+import com.pixel.player.data.jellyfin.JellyfinSyncOutcome
+import com.pixel.player.data.jellyfin.JellyfinSyncState
 import com.pixel.player.data.jellyfin.model.JellyfinLibrary
 import com.pixel.player.data.jellyfin.playlist.JellyfinPlaylistWriteBack
+import com.pixel.player.data.preferences.PlaylistPreferencesRepository
+import com.pixel.player.data.worker.JellyfinSyncWorker
+import com.pixel.player.presentation.jellyfin.jellyfinErrorText
+import com.pixel.player.utils.UserText
+import com.pixel.player.utils.userText
 import dagger.hilt.android.lifecycle.HiltViewModel
-import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentMapOf
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableMap
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import javax.inject.Inject
-import kotlinx.collections.immutable.ImmutableList
-import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
-import kotlinx.coroutines.flow.map
+
+/** What a sync is doing or how it ended. */
+@Immutable
+data class JellyfinDashboardMessage(val text: UserText, val isError: Boolean = false)
+
+/** The sync of one playlist, for its card. */
+@Immutable
+data class JellyfinPlaylistSyncStatus(val isSyncing: Boolean, val message: JellyfinDashboardMessage)
 
 @HiltViewModel
 class JellyfinDashboardViewModel @Inject constructor(
     private val repository: JellyfinRepository,
     private val playlistWriteBack: JellyfinPlaylistWriteBack,
-    @ApplicationContext private val context: Context
+    private val playlistPreferencesRepository: PlaylistPreferencesRepository,
+    private val workManager: WorkManager
 ) : ViewModel() {
 
     /** Server ids of the playlists this account can't edit or delete. */
@@ -41,14 +70,28 @@ class JellyfinDashboardViewModel @Inject constructor(
         .map { it.toImmutableList() }
         .stateIn(viewModelScope, SharingStarted.Lazily, persistentListOf())
 
-    private val _isSyncing = MutableStateFlow(false)
-    val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
+    /** Whether a full sync runs, started here or not. */
+    val isSyncing: StateFlow<Boolean> = repository.syncState
+        .map { it.progress != null }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, repository.syncState.value.progress != null)
 
-    private val _syncMessage = MutableStateFlow<String?>(null)
-    val syncMessage: StateFlow<String?> = _syncMessage.asStateFlow()
+    private val syncJob: StateFlow<WorkInfo?> = workManager
+        .getWorkInfosForUniqueWorkFlow(JellyfinSyncWorker.WORK_NAME_ALL)
+        .map { it.firstOrNull() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    private val _selectedPlaylistSongs = MutableStateFlow<ImmutableList<Song>>(persistentListOf())
-    val selectedPlaylistSongs: StateFlow<ImmutableList<Song>> = _selectedPlaylistSongs.asStateFlow()
+    private val _syncMessage = MutableStateFlow<JellyfinDashboardMessage?>(null)
+    val syncMessage: StateFlow<JellyfinDashboardMessage?> = _syncMessage.asStateFlow()
+
+    private val _playlistSyncs = MutableStateFlow<ImmutableMap<String, JellyfinPlaylistSyncStatus>>(persistentMapOf())
+
+    /** The single-playlist syncs started here, by server playlist id. */
+    val playlistSyncs: StateFlow<ImmutableMap<String, JellyfinPlaylistSyncStatus>> = _playlistSyncs.asStateFlow()
+
+    private val _openPlaylist = MutableSharedFlow<String>()
+
+    /** App ids of playlists to show. */
+    val openPlaylist: SharedFlow<String> = _openPlaylist.asSharedFlow()
 
     private val _libraries = MutableStateFlow<ImmutableList<JellyfinLibrary>>(persistentListOf())
     val libraries: StateFlow<ImmutableList<JellyfinLibrary>> = _libraries.asStateFlow()
@@ -62,19 +105,89 @@ class JellyfinDashboardViewModel @Inject constructor(
     val syncFavorites: StateFlow<Boolean> = repository.syncFavoritesFlow
         .stateIn(viewModelScope, SharingStarted.Lazily, false)
 
-    private val _librarySelectionNeedsSync = MutableStateFlow(false)
-    val librarySelectionNeedsSync: StateFlow<Boolean> = _librarySelectionNeedsSync.asStateFlow()
+    val librarySelectionNeedsSync: StateFlow<Boolean> = repository.librarySelectionNeedsSyncFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     val username: String? get() = repository.username
-    val serverUrl: String? get() = repository.serverUrl
     val isLoggedIn: StateFlow<Boolean> = repository.isLoggedInFlow
 
+    /** Whether the server refuses the saved sign-in, which signing in again repairs. */
+    val sessionExpired: StateFlow<Boolean> = repository.sessionExpiredFlow
+
+    /** How the last sync ended before this screen opened: old news, unless it failed. */
+    private val outcomeBeforeOpening: JellyfinSyncOutcome? = repository.syncState.value.lastOutcome
+
     init {
+        viewModelScope.launch { repository.syncState.collect { showSyncState(it) } }
+        viewModelScope.launch {
+            syncJob
+                .map { it?.state == WorkInfo.State.ENQUEUED && it.runAttemptCount == 0 }
+                .distinctUntilChanged()
+                .collectLatest { waiting ->
+                    if (waiting) {
+                        // Online, a queued sync starts before this.
+                        delay(WAITING_MESSAGE_DELAY_MS)
+                        _syncMessage.value = waitingMessage
+                    } else {
+                        _syncMessage.compareAndSet(waitingMessage, null)
+                    }
+                }
+        }
+        viewModelScope.launch {
+            // Signed in again: what failed before can load now.
+            repository.sessionExpiredFlow.drop(1).filter { expired -> !expired }.collect { loadLibraries() }
+        }
         loadLibraries()
-        if (repository.isFullSyncDue) {
-            syncAllPlaylistsAndSongs()
+        if (repository.isFullSyncDue) JellyfinSyncWorker.enqueue(workManager)
+    }
+
+    private fun showSyncState(state: JellyfinSyncState) {
+        val outcome = state.lastOutcome
+        when {
+            state.progress != null -> _syncMessage.value = JellyfinDashboardMessage(state.progress.message)
+            outcome != null -> {
+                val message = outcome.toMessage()
+                if (message.isError || outcome !== outcomeBeforeOpening) _syncMessage.value = message
+                if (!message.isError && _librariesLoadFailed.value) loadLibraries()
+            }
+            else -> _syncMessage.value = null
         }
     }
+
+    private fun JellyfinSyncOutcome.toMessage(): JellyfinDashboardMessage = result.fold(
+        onSuccess = { summary ->
+            val libraryError = summary.libraryError
+            val playlistsError = summary.playlistsError
+            when {
+                libraryError != null -> JellyfinDashboardMessage(
+                    userText(R.string.jellyfin_sync_library_failed, jellyfinErrorText(libraryError, signingIn = false)),
+                    isError = true
+                )
+                playlistsError != null -> JellyfinDashboardMessage(
+                    userText(R.string.jellyfin_sync_playlists_failed, jellyfinErrorText(playlistsError, signingIn = false)),
+                    isError = true
+                )
+                summary.failedPlaylistCount > 0 -> JellyfinDashboardMessage(
+                    userText(
+                        R.string.jellyfin_sync_all_partly_done,
+                        summary.playlistCount,
+                        summary.syncedSongCount,
+                        summary.failedPlaylistCount
+                    ),
+                    isError = true
+                )
+                else -> JellyfinDashboardMessage(
+                    userText(R.string.jellyfin_sync_all_done, summary.playlistCount, summary.syncedSongCount)
+                )
+            }
+        },
+        onFailure = ::syncFailedMessage
+    )
+
+    private fun syncFailedMessage(error: Throwable) = JellyfinDashboardMessage(
+        userText(R.string.jellyfin_sync_failed, jellyfinErrorText(error, signingIn = false)),
+        isError = true
+    )
 
     fun loadLibraries() {
         viewModelScope.launch {
@@ -82,6 +195,7 @@ class JellyfinDashboardViewModel @Inject constructor(
                 .onSuccess { libraries ->
                     _libraries.value = libraries.toImmutableList()
                     _librariesLoadFailed.value = false
+                    repository.normalizeLibrarySelection(libraries)
                 }
                 .onFailure {
                     _libraries.value = persistentListOf()
@@ -91,110 +205,94 @@ class JellyfinDashboardViewModel @Inject constructor(
     }
 
     fun setSelectedLibraryIds(libraryIds: Set<String>) {
-        viewModelScope.launch {
-            repository.setSelectedLibraryIds(libraryIds)
-            _librarySelectionNeedsSync.value = true
-        }
+        viewModelScope.launch { repository.setSelectedLibraryIds(libraryIds, _libraries.value) }
     }
 
     fun setSyncFavorites(enabled: Boolean) {
         viewModelScope.launch {
             repository.setSyncFavoritesEnabled(enabled)
             if (enabled) {
-                val result = repository.syncFavorites()
-                _syncMessage.value = if (result.isSuccess) {
-                    context.getString(R.string.dash_jellyfin_sync_favorites_synced)
-                } else {
-                    context.getString(R.string.dash_jellyfin_sync_favorites_failed)
-                }
+                val synced = repository.syncFavorites().isSuccess
+                _syncMessage.value = JellyfinDashboardMessage(
+                    userText(
+                        if (synced) {
+                            R.string.dash_jellyfin_sync_favorites_synced
+                        } else {
+                            R.string.dash_jellyfin_sync_favorites_failed
+                        }
+                    ),
+                    isError = !synced
+                )
             }
         }
     }
 
+    /** The sync button. */
     fun syncAllPlaylistsAndSongs() {
-        viewModelScope.launch {
-            _isSyncing.value = true
-            _syncMessage.value = context.getString(R.string.jellyfin_sync_all_running)
-            val result = repository.syncAllPlaylistsAndSongs()
-            result.fold(
-                onSuccess = { summary ->
-                    _librarySelectionNeedsSync.value = false
-                    _syncMessage.value = if (summary.failedPlaylistCount == 0) {
-                        context.getString(R.string.jellyfin_sync_all_done, summary.playlistCount, summary.syncedSongCount)
-                    } else {
-                        context.getString(
-                            R.string.jellyfin_sync_all_partly_done,
-                            summary.playlistCount,
-                            summary.syncedSongCount,
-                            summary.failedPlaylistCount
-                        )
-                    }
-                },
-                onFailure = { _syncMessage.value = syncFailedMessage(it) }
-            )
-            _isSyncing.value = false
-        }
-    }
-
-    fun syncPlaylists() {
-        viewModelScope.launch {
-            _isSyncing.value = true
-            _syncMessage.value = context.getString(R.string.jellyfin_sync_playlists_running)
-            val result = repository.syncPlaylists()
-            result.fold(
-                onSuccess = { _syncMessage.value = context.getString(R.string.synced_playlists_count, it.size) },
-                onFailure = { _syncMessage.value = syncFailedMessage(it) }
-            )
-            _isSyncing.value = false
-        }
+        // A job that waits to try again would swallow the tap; a running one already does the work.
+        val policy = if (syncJob.value?.state == WorkInfo.State.ENQUEUED) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+        JellyfinSyncWorker.enqueue(workManager, policy, expedited = true)
     }
 
     fun syncPlaylistSongs(playlistId: String) {
-        viewModelScope.launch {
-            _isSyncing.value = true
-            _syncMessage.value = context.getString(R.string.jellyfin_sync_songs_running)
-            val result = repository.syncPlaylistSongs(playlistId)
-            result.fold(
-                onSuccess = { count ->
-                    try {
-                        repository.syncUnifiedLibrarySongsFromJellyfin()
-                    } catch (e: Exception) {
-                        Timber.e(e, "Failed to sync unified library after playlist sync")
+        viewModelScope.launch { syncPlaylist(playlistId) }
+    }
+
+    private suspend fun syncPlaylist(playlistId: String) {
+        if (_playlistSyncs.value[playlistId]?.isSyncing == true) return
+        val running = JellyfinDashboardMessage(userText(R.string.jellyfin_sync_songs_running))
+        setPlaylistSync(playlistId, JellyfinPlaylistSyncStatus(isSyncing = true, message = running))
+        val message = repository.syncPlaylistSongs(playlistId).fold(
+            onSuccess = { count ->
+                try {
+                    repository.syncUnifiedLibrarySongsFromJellyfinIfChanged()
+                    // Changes that still wait to be sent keep the playlist from being read.
+                    if (playlistWriteBack.hasPendingChanges(playlistId)) {
+                        null
+                    } else {
+                        JellyfinDashboardMessage(userText(R.string.synced_songs_count, count))
                     }
-                    _syncMessage.value = context.getString(R.string.synced_songs_count, count)
-                },
-                onFailure = { _syncMessage.value = syncFailedMessage(it) }
-            )
-            _isSyncing.value = false
+                } catch (e: Exception) {
+                    if (e is CancellationException) throw e
+                    Timber.e(e, "Failed to sync unified library after playlist sync")
+                    syncFailedMessage(e)
+                }
+            },
+            onFailure = ::syncFailedMessage
+        )
+        setPlaylistSync(playlistId, message?.let { JellyfinPlaylistSyncStatus(isSyncing = false, message = it) })
+    }
+
+    private fun setPlaylistSync(playlistId: String, status: JellyfinPlaylistSyncStatus?) {
+        _playlistSyncs.update { syncs ->
+            (if (status == null) syncs - playlistId else syncs + (playlistId to status)).toImmutableMap()
         }
     }
 
-    private fun syncFailedMessage(error: Throwable): String = context.getString(
-        R.string.jellyfin_sync_failed,
-        jellyfinErrorText(error, signingIn = false).resolve(context)
-    )
-
-    fun loadPlaylistSongs(playlistId: String) {
+    /** Opens the app's copy of a playlist, syncing it first when there is none yet. */
+    fun openPlaylist(playlistId: String) {
         viewModelScope.launch {
-            repository.getPlaylistSongs(playlistId).collect { songs ->
-                _selectedPlaylistSongs.value = songs.toImmutableList()
-            }
+            val appPlaylistId = JellyfinPlaylistWriteBack.appPlaylistId(playlistId)
+            if (!hasAppPlaylist(appPlaylistId)) syncPlaylist(playlistId)
+            if (hasAppPlaylist(appPlaylistId)) _openPlaylist.emit(appPlaylistId)
         }
     }
+
+    private suspend fun hasAppPlaylist(appPlaylistId: String): Boolean =
+        playlistPreferencesRepository.getPlaylistOnce(appPlaylistId) != null
 
     fun deletePlaylist(playlistId: String) {
         viewModelScope.launch {
-            repository.deletePlaylist(playlistId)
+            repository.deletePlaylists(listOf(playlistId))
         }
-    }
-
-    fun clearSyncMessage() {
-        _syncMessage.value = null
     }
 
     fun logout() {
-        viewModelScope.launch {
-            repository.logout()
-        }
+        viewModelScope.launch { repository.logout() }
+    }
+
+    private companion object {
+        const val WAITING_MESSAGE_DELAY_MS = 1_000L
+        val waitingMessage = JellyfinDashboardMessage(userText(R.string.jellyfin_sync_waiting))
     }
 }

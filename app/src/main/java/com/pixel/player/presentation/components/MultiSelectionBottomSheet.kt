@@ -43,6 +43,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil.size.Size
 import com.pixel.player.data.model.Song
+import com.pixel.player.data.model.SongAction
+import com.pixel.player.data.model.actionsIn
 import com.pixel.player.data.offline.CloudOfflineRepository
 
 /**
@@ -59,7 +61,7 @@ import com.pixel.player.data.offline.CloudOfflineRepository
  * @param onToggleLikeAll Toggle like status - if all are liked, unlike all; otherwise like all
  * @param onShareAll Share all as ZIP file
  * @param onDownloadAll Download selected cloud songs for offline playback
- * @param onDeleteAll Delete all from device (with confirmation)
+ * @param onDeleteAll Delete all from device, after a confirmation that opens once the sheet is gone
  */
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -82,14 +84,22 @@ fun MultiSelectionBottomSheet(
     onToggleLikeAll: (shouldLike: Boolean) -> Unit,
     onShareAll: () -> Unit,
     onDownloadAll: () -> Unit,
-    onDeleteAll: (activity: Activity, onResult: (Boolean) -> Unit) -> Unit,
+    onDeleteAll: (activity: Activity) -> Unit,
     onBatchEdit: () -> Unit,
     onSelectBetween: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    // Most actions clear the selection this sheet shows, so they wait until it is closed.
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
     val cloudSongCount = remember(selectedSongs) {
         CloudOfflineRepository.downloadCandidates(selectedSongs).size
+    }
+    val canEdit = remember(selectedSongs) {
+        selectedSongs.any { SongAction.EDIT_TAGS in it.actionsIn(context.dataDir) }
+    }
+    val canDelete = remember(selectedSongs) {
+        selectedSongs.any { SongAction.DELETE_FILE in it.actionsIn(context.dataDir) }
     }
     
     val allAreLiked by remember(selectedSongs, favoriteSongIds) {
@@ -120,13 +130,13 @@ fun MultiSelectionBottomSheet(
                 ) {
                     val stackedImageSize = 66.dp
                     val stackedOverlap = 33.dp
-                    val stackedCount = selectedSongs.take(4).size
+                    val stackedCount = selectedSongs.take(3).size
                     val stackedWidth = if (stackedCount > 0) {
                         (stackedImageSize - stackedOverlap) * (stackedCount - 1) + stackedImageSize
                     } else 0.dp
                     
                     StackedAlbumArts(
-                        songs = remember(selectedSongs) { selectedSongs.take(4).toImmutableList() },
+                        songs = remember(selectedSongs) { selectedSongs.take(3).toImmutableList() },
                         modifier = Modifier
                             .height(74.dp)
                             .width(stackedWidth)
@@ -134,26 +144,27 @@ fun MultiSelectionBottomSheet(
                     
                     Spacer(modifier = Modifier.width(10.dp))
                     
-                    SheetTitle(
+                    SelectionSheetTitle(
                         text = pluralStringResource(
                             R.plurals.presentation_batch_e_n_songs_selected,
                             selectedSongs.size,
                             selectedSongs.size
                         ),
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues()
+                        modifier = Modifier.weight(1f)
                     )
 
-                    Spacer(modifier = Modifier.width(10.dp))
+                    if (canEdit) {
+                        Spacer(modifier = Modifier.width(10.dp))
 
-                    FilledTonalIconButton(
-                        onClick = onBatchEdit,
-                        shapes = IconButtonDefaults.shapes()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Edit,
-                            contentDescription = stringResource(R.string.cd_edit_song_metadata)
-                        )
+                        FilledTonalIconButton(
+                            onClick = { sheetCloser.close(onBatchEdit) },
+                            shapes = IconButtonDefaults.shapes()
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Edit,
+                                contentDescription = stringResource(R.string.cd_edit_song_metadata)
+                            )
+                        }
                     }
                 }
                 
@@ -166,10 +177,7 @@ fun MultiSelectionBottomSheet(
                 ) {
                     item(key = "hero", contentType = "hero") {
                         SongSheetHeroRow(
-                            onPlay = {
-                                onPlayAll()
-                                onDismiss()
-                            },
+                            onPlay = { sheetCloser.close(onPlayAll) },
                             playDescription = null,
                             playLabel = stringResource(R.string.action_play_all),
                             isFavorite = allAreLiked,
@@ -177,28 +185,16 @@ fun MultiSelectionBottomSheet(
                             favoriteDescription = stringResource(
                                 if (allAreLiked) R.string.cd_unlike_all else R.string.cd_like_all
                             ),
-                            onToggleFavorite = {
-                                onToggleLikeAll(!allAreLiked)
-                                onDismiss()
-                            },
-                            onShare = {
-                                onShareAll()
-                                onDismiss()
-                            },
+                            onToggleFavorite = { sheetCloser.close { onToggleLikeAll(!allAreLiked) } },
+                            onShare = { sheetCloser.close(onShareAll) },
                             shareDescription = stringResource(R.string.cd_share_all_as_zip)
                         )
                     }
 
                     item(key = "queue", contentType = "queue") {
                         QueueActionPair(
-                            onPlayNext = {
-                                onPlayNext()
-                                onDismiss()
-                            },
-                            onAddToQueue = {
-                                onAddToQueue()
-                                onDismiss()
-                            },
+                            onPlayNext = { sheetCloser.close(onPlayNext) },
+                            onAddToQueue = { sheetCloser.close(onAddToQueue) },
                             playNextDescription = stringResource(R.string.cd_play_next_in_queue),
                             addToQueueDescription = stringResource(R.string.cd_add_all_to_queue)
                         )
@@ -210,49 +206,39 @@ fun MultiSelectionBottomSheet(
                                 SegmentedActionItem(
                                     label = stringResource(R.string.selection_select_between),
                                     icon = painterResource(R.drawable.round_select_all_24),
-                                    onClick = {
-                                        onSelectBetween()
-                                        onDismiss()
-                                    }
+                                    onClick = { sheetCloser.close(onSelectBetween) }
                                 )
                             }
                             SegmentedActionItem(
                                 label = stringResource(R.string.cd_add_to_playlist),
                                 icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistAdd),
-                                onClick = {
-                                    onAddToPlaylist()
-                                    onDismiss()
-                                }
+                                onClick = { sheetCloser.close(onAddToPlaylist) }
                             )
                             if (cloudSongCount > 0) {
                                 SegmentedActionItem(
                                     label = stringResource(R.string.cloud_download_selected_count, cloudSongCount),
                                     icon = rememberVectorPainter(Icons.Rounded.CloudDownload),
-                                    onClick = {
-                                        onDownloadAll()
-                                        onDismiss()
-                                    }
+                                    onClick = { sheetCloser.close(onDownloadAll) }
                                 )
                             }
                         }
                     }
 
-                    item(key = "delete", contentType = "actions") {
-                        SegmentedActionGroup {
-                            SegmentedActionItem(
-                                label = stringResource(R.string.action_delete_all),
-                                icon = rememberVectorPainter(Icons.Rounded.DeleteForever),
-                                onClick = {
-                                    val activity = (context as? Activity)
-                                    if (activity != null) {
-                                        onDeleteAll(activity) { success ->
-                                            if (success) onDismiss()
+                    if (canDelete) {
+                        item(key = "delete", contentType = "actions") {
+                            SegmentedActionGroup {
+                                SegmentedActionItem(
+                                    label = stringResource(R.string.action_delete_all),
+                                    icon = rememberVectorPainter(Icons.Rounded.DeleteForever),
+                                    onClick = {
+                                        (context as? Activity)?.let { activity ->
+                                            sheetCloser.close { onDeleteAll(activity) }
                                         }
-                                    }
-                                },
-                                contentColor = MaterialTheme.colorScheme.error,
-                                iconTint = MaterialTheme.colorScheme.error
-                            )
+                                    },
+                                    contentColor = MaterialTheme.colorScheme.error,
+                                    iconTint = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
                 }

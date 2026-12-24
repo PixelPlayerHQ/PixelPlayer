@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">İstasyonu paylaş</string>
+    <string name="song_share_needs_download">Bu şarkıyı paylaşabilmek için önce indirin.</string>
+    <string name="song_cancel_download">İndirmeyi iptal et</string>
+    <string name="song_remove_from_queue">Kuyruktan kaldır</string>
+    <string name="song_like_needs_library">Yalnızca kitaplığınızdaki şarkılar beğenilebilir.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d şarkı dışarıda kalacak. Yalnızca bu cihazda kayıtlı şarkılar düzenlenebilir.</item>
+        <item quantity="other">%d şarkı dışarıda kalacak. Yalnızca bu cihazda kayıtlı şarkılar düzenlenebilir.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">%d şarkı eklenemedi. Sunucudaki şarkıların önce indirilmesi gerekir.</item>
+        <item quantity="other">%d şarkı eklenemedi. Sunucudaki şarkıların önce indirilmesi gerekir.</item>
+    </plurals>
+</resources>

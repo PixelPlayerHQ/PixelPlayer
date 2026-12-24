@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Compartilhar estação</string>
+    <string name="song_share_needs_download">Baixe esta música primeiro para poder compartilhá-la.</string>
+    <string name="song_cancel_download">Cancelar download</string>
+    <string name="song_remove_from_queue">Remover da fila</string>
+    <string name="song_like_needs_library">Só é possível curtir músicas da sua biblioteca.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d música ficará de fora. Só é possível editar músicas salvas neste dispositivo.</item>
+        <item quantity="many">%d músicas ficarão de fora. Só é possível editar músicas salvas neste dispositivo.</item>
+        <item quantity="other">%d músicas ficarão de fora. Só é possível editar músicas salvas neste dispositivo.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">Não foi possível adicionar %d música. Músicas de um servidor precisam ser baixadas primeiro.</item>
+        <item quantity="many">Não foi possível adicionar %d músicas. Músicas de um servidor precisam ser baixadas primeiro.</item>
+        <item quantity="other">Não foi possível adicionar %d músicas. Músicas de um servidor precisam ser baixadas primeiro.</item>
+    </plurals>
+</resources>

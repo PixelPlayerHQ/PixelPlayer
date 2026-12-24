@@ -10,12 +10,35 @@ class MusicBrainzApiServiceTest {
         val query = MusicBrainzApiService.buildRecordingQuery(
             title = "Love (Live): Part II",
             artist = "AC/DC",
-            album = "Hits + More"
+            album = "Hits + More",
+            durationMs = null
         )
 
         assertThat(query).contains("recording:\"Love \\(Live\\)\\: Part II\"")
         assertThat(query).contains("artist:\"AC\\/DC\"")
         assertThat(query).contains("release:\"Hits \\+ More\"")
+    }
+
+    @Test
+    fun `the album ranks results but is not required`() {
+        val query = MusicBrainzApiService.buildRecordingQuery("Numb", "Linkin Park", "Download", 187_000L)
+
+        // MediaStore reports the folder as the album of a file without an album tag.
+        assertThat(query).isEqualTo("+recording:\"Numb\" +artist:\"Linkin Park\" release:\"Download\"")
+    }
+
+    @Test
+    fun `a file without an artist tag is searched by both readings of its name and by length`() {
+        val query = MusicBrainzApiService.buildRecordingQuery("Linkin Park - Numb", null, "Download", 187_000L)
+
+        assertThat(query).isEqualTo(
+            "+(recording:\"Linkin Park \\- Numb\"" +
+                " (+recording:\"Numb\" +artist:\"Linkin Park\")" +
+                " (+recording:\"Linkin Park\" +artist:\"Numb\"))" +
+                " +dur:[177000 TO 197000]"
+        )
+        assertThat(MusicBrainzApiService.buildRecordingQuery("Numb", null, null, null))
+            .isEqualTo("+(recording:\"Numb\")")
     }
 
     @Test

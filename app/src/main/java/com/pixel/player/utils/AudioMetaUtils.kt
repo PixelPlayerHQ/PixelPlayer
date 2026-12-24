@@ -19,11 +19,12 @@ object AudioMetaUtils {
 
     /**
      * Returns audio metadata for a given file path.
-     * Tries MediaMetadataRetriever first, then falls back to MediaExtractor.
+     * Tries MediaMetadataRetriever first, then falls back to MediaExtractor. What neither can tell,
+     * for example because the song is on a server, comes from the library.
      */
     suspend fun getAudioMetadata(musicDao: MusicDao, id: Long, filePath: String, deepScan: Boolean): AudioMeta {
-        val cached = musicDao.getAudioMetadataById(id)
-        if (!deepScan && cached != null &&
+        val cached = if (deepScan) null else musicDao.getAudioMetadataById(id)
+        if (cached != null &&
             cached.mimeType != null &&
             cached.bitrate != null &&
             cached.sampleRate != null
@@ -31,7 +32,7 @@ object AudioMetaUtils {
             return cached
 
         val file = File(filePath)
-        if (!file.exists() || !file.canRead()) return AudioMeta(null, null, null)
+        if (!file.exists() || !file.canRead()) return cached ?: AudioMeta(null, null, null)
 
         var mimeType: String? = null
         var bitrate: Int? = null
@@ -77,8 +78,11 @@ object AudioMetaUtils {
             }
         }
 
-        return AudioMeta(mimeType, bitrate, sampleRate)
-
+        return AudioMeta(
+            mimeType = mimeType ?: cached?.mimeType,
+            bitrate = bitrate ?: cached?.bitrate,
+            sampleRate = sampleRate ?: cached?.sampleRate
+        )
     }
 
     /**

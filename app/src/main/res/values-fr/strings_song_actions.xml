@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Partager la station</string>
+    <string name="song_share_needs_download">Téléchargez d’abord cette chanson pour pouvoir la partager.</string>
+    <string name="song_cancel_download">Annuler le téléchargement</string>
+    <string name="song_remove_from_queue">Retirer de la file d’attente</string>
+    <string name="song_like_needs_library">Seules les chansons de votre bibliothèque peuvent être ajoutées aux favoris.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d chanson sera ignorée. Seules les chansons enregistrées sur cet appareil peuvent être modifiées.</item>
+        <item quantity="many">%d chansons seront ignorées. Seules les chansons enregistrées sur cet appareil peuvent être modifiées.</item>
+        <item quantity="other">%d chansons seront ignorées. Seules les chansons enregistrées sur cet appareil peuvent être modifiées.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">%d chanson n’a pas pu être ajoutée. Les chansons d’un serveur doivent d’abord être téléchargées.</item>
+        <item quantity="many">%d chansons n’ont pas pu être ajoutées. Les chansons d’un serveur doivent d’abord être téléchargées.</item>
+        <item quantity="other">%d chansons n’ont pas pu être ajoutées. Les chansons d’un serveur doivent d’abord être téléchargées.</item>
+    </plurals>
+</resources>

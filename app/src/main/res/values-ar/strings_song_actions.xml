@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">مشاركة المحطة</string>
+    <string name="song_share_needs_download">نزّل هذه الأغنية أولًا لتتمكن من مشاركتها.</string>
+    <string name="song_cancel_download">إلغاء التنزيل</string>
+    <string name="song_remove_from_queue">إزالة من قائمة الانتظار</string>
+    <string name="song_like_needs_library">يمكن الإعجاب بأغاني مكتبتك فقط.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="zero">لن تُستثنى أي أغنية (%d). يمكن تعديل الأغاني المخزنة على هذا الجهاز فقط.</item>
+        <item quantity="one">ستُستثنى أغنية واحدة (%d). يمكن تعديل الأغاني المخزنة على هذا الجهاز فقط.</item>
+        <item quantity="two">ستُستثنى أغنيتان (%d). يمكن تعديل الأغاني المخزنة على هذا الجهاز فقط.</item>
+        <item quantity="few">ستُستثنى %d أغانٍ. يمكن تعديل الأغاني المخزنة على هذا الجهاز فقط.</item>
+        <item quantity="many">ستُستثنى %d أغنية. يمكن تعديل الأغاني المخزنة على هذا الجهاز فقط.</item>
+        <item quantity="other">ستُستثنى %d أغنية. يمكن تعديل الأغاني المخزنة على هذا الجهاز فقط.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="zero">أُضيفت كل الأغاني (%d لم تُضف). يجب تنزيل أغاني الخادم أولًا.</item>
+        <item quantity="one">تعذّرت إضافة أغنية واحدة (%d). يجب تنزيل أغاني الخادم أولًا.</item>
+        <item quantity="two">تعذّرت إضافة أغنيتين (%d). يجب تنزيل أغاني الخادم أولًا.</item>
+        <item quantity="few">تعذّرت إضافة %d أغانٍ. يجب تنزيل أغاني الخادم أولًا.</item>
+        <item quantity="many">تعذّرت إضافة %d أغنية. يجب تنزيل أغاني الخادم أولًا.</item>
+        <item quantity="other">تعذّرت إضافة %d أغنية. يجب تنزيل أغاني الخادم أولًا.</item>
+    </plurals>
+</resources>

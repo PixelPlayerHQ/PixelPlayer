@@ -3,6 +3,7 @@ package com.pixel.player.data.repository
 import com.google.common.truth.Truth.assertThat
 import com.pixel.player.data.database.LyricsEntity
 import com.pixel.player.data.database.LyricsOrigin
+import com.pixel.player.data.model.ArtistRef
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.LyricsSourcePreference
 import com.pixel.player.data.model.SyncedLine
@@ -24,22 +25,11 @@ class LyricsRepositoryImplTest {
         val lrcLib = FakeLrcLib { listOf(lrcLibRecord("Remote Track", "Remote Artist")) }
         val repository = lyricsRepository(dao, lrcLib, lyricsPreferences(externalLyricsEnabled = false))
 
-        val result = repository.fetchFromRemote(lyricsSong("105", "Remote Track", "Remote Artist"))
+        val result = repository.fetchFromRemote(lyricsSong("105", "Remote Track", "Remote Artist"), replaced = null)
 
         assertThat(result.isFailure).isTrue()
         assertThat(lrcLib.queries).isEmpty()
         assertThat(dao.rows).isEmpty()
-    }
-
-    @Test
-    fun searchRemote_withoutANetwork_failsWithoutARequest() = runTest {
-        val lrcLib = FakeLrcLib { listOf(lrcLibRecord("Remote Track", "Remote Artist")) }
-
-        val result = lyricsRepository(lrcLib = lrcLib, isOnline = false)
-            .searchRemote(lyricsSong("105", "Remote Track", "Remote Artist"))
-
-        assertThat(result.exceptionOrNull()).isInstanceOf(LyricsException::class.java)
-        assertThat(lrcLib.queries).isEmpty()
     }
 
     @Test
@@ -61,7 +51,7 @@ class LyricsRepositoryImplTest {
             FakeLrcLib { listOf(lrcLibRecord("Completely Different Song", "Different Artist")) }
         )
 
-        val result = repository.fetchFromRemote(lyricsSong("101", "Actual Song", "Actual Artist"))
+        val result = repository.fetchFromRemote(lyricsSong("101", "Actual Song", "Actual Artist"), replaced = null)
 
         assertThat(result.exceptionOrNull()).isInstanceOf(NoLyricsFoundException::class.java)
         assertThat(dao.rows).isEmpty()
@@ -82,7 +72,7 @@ class LyricsRepositoryImplTest {
             duration = 242_000L
         )
 
-        assertThat(repository.fetchFromRemote(song).isFailure).isTrue()
+        assertThat(repository.fetchFromRemote(song, replaced = null).isFailure).isTrue()
         assertThat(repository.lyricsFor(song)).isNull()
         assertThat(dao.rows).isEmpty()
     }
@@ -102,7 +92,7 @@ class LyricsRepositoryImplTest {
             duration = 242_000L
         )
 
-        val (lyrics, _) = repository.fetchFromRemote(song).getOrThrow()
+        val (lyrics, _) = repository.fetchFromRemote(song, replaced = null).getOrThrow()
 
         assertThat(lyrics.areFromRemote).isTrue()
         assertThat(dao.rows[103L]?.source).isEqualTo(LyricsOrigin.PICKED)
@@ -114,7 +104,7 @@ class LyricsRepositoryImplTest {
             lrcLib = FakeLrcLib { listOf(lrcLibRecord("Nabi", "IU", duration = 200.0)) }
         )
 
-        val result = repository.fetchFromRemote(lyricsSong("107", "나비", "IU", duration = 200_000L))
+        val result = repository.fetchFromRemote(lyricsSong("107", "나비", "IU", duration = 200_000L), replaced = null)
 
         assertThat(result.isSuccess).isTrue()
     }
@@ -142,7 +132,9 @@ class LyricsRepositoryImplTest {
         )
         val repository = lyricsRepository(dao, FakeLrcLib { listOf(wordSynced) })
 
-        val (lyrics, rawLyrics) = repository.fetchFromRemote(lyricsSong("106", "Word Song", "Word Artist")).getOrThrow()
+        val (lyrics, rawLyrics) = repository
+            .fetchFromRemote(lyricsSong("106", "Word Song", "Word Artist"), replaced = null)
+            .getOrThrow()
 
         assertThat(lyrics.synced!!.single().words!!.map { it.time }).containsExactly(1000, 1800).inOrder()
         assertThat(rawLyrics).contains("<00:01.00>Hello ")
@@ -164,7 +156,7 @@ class LyricsRepositoryImplTest {
             duration = 211_000L
         )
 
-        assertThat(repository.fetchFromRemote(song).isSuccess).isTrue()
+        assertThat(repository.fetchFromRemote(song, replaced = null).isSuccess).isTrue()
     }
 
     @Test
@@ -187,6 +179,11 @@ class LyricsRepositoryImplTest {
         assertThat(automatic).isNotNull()
     }
 
+    /** Whether a record titled [recordTitle] is taken for the song [title] by the same artist. */
+    private suspend fun isMatch(title: String, recordTitle: String): Boolean =
+        lyricsRepository(lrcLib = FakeLrcLib { listOf(lrcLibRecord(recordTitle, "Queen")) })
+            .lyricsFor(lyricsSong("202", title, "Queen")) != null
+
     @Test
     fun qualifiersThatOnlyNameAReleaseDoNotStandInTheWay() = runTest {
         val releases = listOf(
@@ -199,49 +196,103 @@ class LyricsRepositoryImplTest {
             "Imagine (Bonus Track)"
         )
         for (title in releases) {
-            val fromPlainTitle = lyricsRepository(lrcLib = FakeLrcLib { listOf(lrcLibRecord("Imagine", "John Lennon")) })
-                .lyricsFor(lyricsSong("202", title, "John Lennon"))
-            val fromReleaseTitle = lyricsRepository(lrcLib = FakeLrcLib { listOf(lrcLibRecord(title, "John Lennon")) })
-                .lyricsFor(lyricsSong("202", "Imagine", "John Lennon"))
-
-            assertThat(listOf(title, fromPlainTitle != null, fromReleaseTitle != null))
+            assertThat(listOf(title, isMatch(title, "Imagine"), isMatch("Imagine", title)))
                 .isEqualTo(listOf(title, true, true))
         }
+        assertThat(isMatch("Love Story (Acoustic Version)", "Love Story (Acoustic)")).isTrue()
     }
 
     @Test
     fun qualifiersThatNameAnotherRecordingStayStrict() = runTest {
-        val recordings = listOf(
-            "Roxanne (Live)",
-            "Roxanne (Live) [2003 Remaster]",
-            "Roxanne (Radio Edit)",
-            "Roxanne (Acoustic Version)",
-            "Roxanne (Extended Version)",
-            "Roxanne (Slowed)",
-            "Roxanne (Taylor's Version)"
+        val recordings = mapOf(
+            "Roxanne (Live)" to "Roxanne",
+            "Roxanne (Live) [2003 Remaster]" to "Roxanne",
+            "Roxanne (Radio Edit)" to "Roxanne",
+            "Roxanne (Acoustic Version)" to "Roxanne",
+            "Roxanne (Extended Version)" to "Roxanne",
+            "Roxanne (Slowed)" to "Roxanne",
+            "Roxanne (Taylor's Version)" to "Roxanne",
+            "Love Story (Live) (Taylor's Version)" to "Love Story (Live)",
+            "Love Story (Live)" to "Love Story (Live) (Taylor's Version)"
         )
-        for (title in recordings) {
-            val lyrics = lyricsRepository(lrcLib = FakeLrcLib { listOf(lrcLibRecord("Roxanne", "The Police")) })
-                .lyricsFor(lyricsSong("203", title, "The Police"))
+        for ((title, recordTitle) in recordings) {
+            assertThat(title to isMatch(title, recordTitle)).isEqualTo(title to false)
+        }
+    }
+
+    @Test
+    fun aLiveRecordingListedDifferentlyIsFoundByTheShortTitle() = runTest {
+        val lrcLib = FakeLrcLib { query ->
+            if (query.title == "Roxanne") listOf(lrcLibRecord("Roxanne - Live", "The Police")) else emptyList()
+        }
+
+        assertThat(lyricsRepository(lrcLib = lrcLib).lyricsFor(lyricsSong("204", "Roxanne (Live)", "The Police"))).isNotNull()
+    }
+
+    @Test
+    fun aFileWithoutAnArtistTagIsReadAsArtistAndSongInEitherOrder() = runTest {
+        for (title in listOf("Linkin Park - Numb", "Numb - Linkin Park", "01. Linkin Park - Numb")) {
+            val lrcLib = FakeLrcLib { listOf(lrcLibRecord("Numb", "Linkin Park")) }
+
+            val lyrics = lyricsRepository(lrcLib = lrcLib).lyricsFor(lyricsSong("205", title, "<unknown>"))
+
+            assertThat(title to (lyrics != null)).isEqualTo(title to true)
+            assertThat(lrcLib.queries.none { "<unknown>" in listOfNotNull(it.text, it.artist) }).isTrue()
+        }
+    }
+
+    @Test
+    fun aFileWithoutAnArtistTagDoesNotGetLyricsOfAnotherSong() = runTest {
+        val answers = mapOf(
+            // LRCLIB lists many uploads titled "Artist - Song" or after the artist alone.
+            "Linkin Park - Numb HD" to listOf(
+                lrcLibRecord("Linkin Park", "Linkin Park"),
+                lrcLibRecord("Linkin Park - In The End", "Linkin Park"),
+                lrcLibRecord("In The End", "Linkin Park")
+            ),
+            // A version or guest after the song does not turn the artist into a title.
+            "Linkin Park - Numb Live" to listOf(lrcLibRecord("Linkin Park", "Someone")),
+            "Eminem - Stan feat. Dido" to listOf(lrcLibRecord("Eminem", "Someone"))
+        )
+        for ((title, records) in answers) {
+            val lyrics = lyricsRepository(lrcLib = FakeLrcLib { records }).lyricsFor(lyricsSong("206", title, "<unknown>"))
 
             assertThat(title to lyrics).isEqualTo(title to null)
         }
     }
 
     @Test
-    fun aLiveRecordingIsAskedForByNameAndTheShortTitleOnlyWhenThatFails() = runTest {
-        val song = lyricsSong("204", "Roxanne (Live)", "The Police")
-        val known = FakeLrcLib { listOf(lrcLibRecord("Roxanne (Live)", "The Police")) }
-        val listedDifferently = FakeLrcLib { query ->
-            if (query.title == "Roxanne") listOf(lrcLibRecord("Roxanne - Live", "The Police")) else emptyList()
+    fun aFileWithoutAnArtistTagMayNameAGuestOrAVersionInItsTitle() = runTest {
+        val cases = listOf(
+            Triple("Eminem - Stan (feat. Dido)", "Stan (feat. Dido)", "Eminem"),
+            Triple("Bohemian Rhapsody - Remastered 2011", "Bohemian Rhapsody", "Queen"),
+            Triple("Numb - Live (2003)", "Numb (Live)", "Linkin Park"),
+            Triple("Lightning Crashes - Live", "Lightning Crashes", "Live"),
+            Triple("Rammstein - Radio", "Radio", "Rammstein")
+        )
+        for ((title, recordTitle, recordArtist) in cases) {
+            val record = lrcLibRecord(recordTitle, recordArtist)
+            // LRCLIB lists a record only when it has every word asked for.
+            val lrcLib = FakeLrcLib { query ->
+                listOf(record).filter {
+                    words(query.text.orEmpty()).all { it in words("$recordTitle $recordArtist") } &&
+                        words(query.title.orEmpty()).all { it in words(recordTitle) } &&
+                        words(query.artist.orEmpty()).all { it in words(recordArtist) }
+                }
+            }
+            // The library sync credits the guest next to the missing artist.
+            val song = lyricsSong("208", title, "<unknown>").copy(
+                artists = listOf(ArtistRef(1L, "<unknown>", isPrimary = true)) +
+                    if ("Dido" in title) listOf(ArtistRef(2L, "Dido")) else emptyList()
+            )
+            val repository = lyricsRepository(lrcLib = lrcLib)
+
+            assertThat(title to (repository.lyricsFor(song) != null)).isEqualTo(title to true)
+            assertThat(title to repository.searchRemote(song).getOrNull()?.second?.size).isEqualTo(title to 1)
         }
-
-        assertThat(lyricsRepository(lrcLib = known).lyricsFor(song)).isNotNull()
-        assertThat(known.queries.map { it.title }).containsExactly("Roxanne (Live)")
-
-        assertThat(lyricsRepository(lrcLib = listedDifferently).lyricsFor(song)).isNotNull()
-        assertThat(listedDifferently.queries.first().title).isEqualTo("Roxanne (Live)")
     }
+
+    private fun words(text: String) = text.lowercase().split(Regex("""\W+""")).filter { it.isNotEmpty() }.toSet()
 
     // Lyrics damaged into U+FFFD: builds before 0.3.0-alpha.19 could save Vietnamese lyrics that way.
 

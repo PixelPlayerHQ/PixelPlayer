@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">分享电台</string>
+    <string name="song_share_needs_download">请先下载这首歌曲，然后再分享。</string>
+    <string name="song_cancel_download">取消下载</string>
+    <string name="song_remove_from_queue">从队列中移除</string>
+    <string name="song_like_needs_library">只能收藏媒体库中的歌曲。</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="other">将跳过 %d 首歌曲。只能编辑存储在此设备上的歌曲。</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="other">有 %d 首歌曲无法添加。服务器上的歌曲需要先下载。</item>
+    </plurals>
+</resources>

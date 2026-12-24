@@ -24,11 +24,14 @@ class StaleCacheFilesTest {
         file("metadata_edit/copy.flac", processStart - hour)
         file("backup_restore/unpacked/songs.json", processStart - hour)
         file("pending-cover-export-old", processStart - 25 * hour)
+        file("shared_zips/old.zip", processStart - 2 * hour)
         val kept = listOf(
             file("metadata_edit/copy.mp3", processStart + hour),
             file("backup_export/backup.pxpl", processStart + hour),
             // Its file picker may still be open.
             file("pending-cover-export-new", processStart - hour),
+            // The app it was shared with may still be reading it.
+            file("shared_zips/new.zip", processStart - hour / 2),
             file("image_cache/1", processStart - 100 * hour),
             file("navidrome_cover_1.jpg", processStart - 100 * hour)
         )

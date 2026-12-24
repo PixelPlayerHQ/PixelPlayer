@@ -2,6 +2,7 @@ package com.pixel.player.data.radio
 
 import androidx.media3.common.MimeTypes
 import com.pixel.player.data.model.Song
+import java.util.Locale
 
 /**
  * How a live station travels through the player: as a [Song] whose id starts with [ID_PREFIX]
@@ -48,12 +49,26 @@ object RadioStationMedia {
     )
 
     /**
-     * Short description of a station: country and the first genres, e.g. `Germany · jazz, swing`.
-     * [country] replaces the directory's English name of it.
+     * The station behind [song], as far as the song tells. For one that is no longer among the
+     * saved stations, which know more about it.
      */
-    fun describe(station: RadioStation, country: String? = station.country): String {
+    fun toStation(uuid: String, song: Song): RadioStation = RadioStation(
+        uuid = uuid,
+        name = song.album,
+        streamUrl = song.contentUriString,
+        favicon = song.albumArtUriString,
+        tags = listOfNotNull(song.genre),
+        bitrateKbps = (song.bitrate ?: 0) / 1000,
+        isHls = song.mimeType == MimeTypes.APPLICATION_M3U8,
+    )
+
+    /**
+     * Short description of a station: country and the first genres, e.g. `Germany · jazz, swing`.
+     * The country is named in the language of [locale], by default the app language.
+     */
+    fun describe(station: RadioStation, locale: Locale = Locale.getDefault()): String {
         val genres = station.tags.take(2).joinToString(", ")
-        return listOfNotNull(country, genres.takeIf { it.isNotEmpty() })
+        return listOfNotNull(station.countryName(locale), genres.takeIf { it.isNotEmpty() })
             .joinToString(" · ")
             .ifEmpty { station.name }
     }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Sender teilen</string>
+    <string name="song_share_needs_download">Lade diesen Song zuerst herunter, dann kannst du ihn teilen.</string>
+    <string name="song_cancel_download">Download abbrechen</string>
+    <string name="song_remove_from_queue">Aus der Warteschlange entfernen</string>
+    <string name="song_like_needs_library">Nur Songs aus deiner Bibliothek können zu den Favoriten hinzugefügt werden.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d Song wird ausgelassen. Nur auf diesem Gerät gespeicherte Songs können bearbeitet werden.</item>
+        <item quantity="other">%d Songs werden ausgelassen. Nur auf diesem Gerät gespeicherte Songs können bearbeitet werden.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">%d Song konnte nicht hinzugefügt werden. Songs von einem Server müssen zuerst heruntergeladen werden.</item>
+        <item quantity="other">%d Songs konnten nicht hinzugefügt werden. Songs von einem Server müssen zuerst heruntergeladen werden.</item>
+    </plurals>
+</resources>

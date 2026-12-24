@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Bagikan stasiun</string>
+    <string name="song_share_needs_download">Unduh lagu ini dulu agar bisa dibagikan.</string>
+    <string name="song_cancel_download">Batalkan unduhan</string>
+    <string name="song_remove_from_queue">Hapus dari antrean</string>
+    <string name="song_like_needs_library">Hanya lagu di pustaka Anda yang bisa disukai.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="other">%d lagu akan dilewati. Hanya lagu yang tersimpan di perangkat ini yang bisa diedit.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="other">%d lagu tidak dapat ditambahkan. Lagu dari server harus diunduh dulu.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Share station</string>
+    <string name="song_share_needs_download">Download this song first, then you can share it.</string>
+    <string name="song_cancel_download">Cancel download</string>
+    <string name="song_remove_from_queue">Remove from queue</string>
+    <string name="song_like_needs_library">Only songs in your library can be liked.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d song will be left out. Only songs stored on this device can be edited.</item>
+        <item quantity="other">%d songs will be left out. Only songs stored on this device can be edited.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">%d song could not be added. Songs from a server have to be downloaded first.</item>
+        <item quantity="other">%d songs could not be added. Songs from a server have to be downloaded first.</item>
+    </plurals>
+</resources>

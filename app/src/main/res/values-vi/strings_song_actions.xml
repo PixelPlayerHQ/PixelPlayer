@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Chia sẻ đài</string>
+    <string name="song_share_needs_download">Hãy tải bài hát này xuống trước rồi mới chia sẻ được.</string>
+    <string name="song_cancel_download">Hủy tải xuống</string>
+    <string name="song_remove_from_queue">Xóa khỏi hàng đợi</string>
+    <string name="song_like_needs_library">Chỉ có thể thích các bài hát trong thư viện của bạn.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="other">%d bài hát sẽ bị bỏ qua. Chỉ có thể chỉnh sửa bài hát lưu trên thiết bị này.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="other">Không thể thêm %d bài hát. Bài hát từ máy chủ phải được tải xuống trước.</item>
+    </plurals>
+</resources>

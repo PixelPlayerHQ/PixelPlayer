@@ -1,5 +1,6 @@
 package com.pixel.player.presentation.components.player
 
+import android.os.Parcelable
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
@@ -7,9 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Edit
@@ -28,42 +32,71 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.pixel.player.data.model.Lyrics
-import java.util.Locale
+import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.screens.formatBookmarkTime
+import kotlinx.parcelize.Parcelize
 
 private val BookmarkTitleWhitespaceRegex = Regex("\\s+")
 
+/**
+ * The moment the user asked to bookmark. The next song can start while the dialog is open, so
+ * everything the bookmark needs is taken when it opens.
+ */
+@Parcelize
+data class BookmarkDraft(
+    val songId: String,
+    val songTitle: String,
+    val artistName: String,
+    val albumArtUri: String?,
+    val timestampMs: Long,
+    val lyricLine: String?
+) : Parcelable {
+    companion object {
+        fun of(song: Song, timestampMs: Long, lyricLine: String?) = BookmarkDraft(
+            songId = song.id,
+            songTitle = song.title,
+            artistName = song.displayArtist,
+            albumArtUri = song.albumArtUriString,
+            timestampMs = timestampMs,
+            lyricLine = lyricLine
+        )
+    }
+}
+
 @Composable
 fun AddBookmarkDialog(
-    currentProgressMs: Long,
-    lyricTitle: String? = null,
+    draft: BookmarkDraft,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val formattedTime = remember(currentProgressMs) {
-        val totalSeconds = currentProgressMs / 1000
-        val minutes = totalSeconds / 60
-        val seconds = totalSeconds % 60
-        String.format(Locale.US, "%02d:%02d", minutes, seconds)
-    }
-
+    val formattedTime = remember(draft) { formatBookmarkTime(draft.timestampMs) }
     val defaultTitle = stringResource(R.string.add_bookmark_default_name, formattedTime)
-    val availableLyricTitle = remember(lyricTitle) { lyricTitle?.trim()?.takeIf { it.isNotBlank() } }
-    var customTitle by remember(defaultTitle) { mutableStateOf(defaultTitle) }
-    var useLyricTitle by remember(availableLyricTitle) { mutableStateOf(false) }
+    val availableLyricTitle = draft.lyricLine
+    // Selected, so that typing replaces the suggested name.
+    var customTitle by rememberSaveable(draft, stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(defaultTitle, TextRange(0, defaultTitle.length)))
+    }
+    var useLyricTitle by rememberSaveable(draft) { mutableStateOf(false) }
     val resolvedTitle = if (useLyricTitle && availableLyricTitle != null) {
         availableLyricTitle
     } else {
-        customTitle.trim()
+        customTitle.text.trim()
     }
+    val save = { if (resolvedTitle.isNotBlank()) onSave(resolvedTitle) }
     val focusRequester = remember { FocusRequester() }
 
     LaunchedEffect(useLyricTitle) {
@@ -74,6 +107,9 @@ fun AddBookmarkDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = Modifier.imePadding(),
+        // Lets the dialog see the keyboard and shrink to the space above it.
+        properties = DialogProperties(decorFitsSystemWindows = false),
         icon = {
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -121,6 +157,13 @@ fun AddBookmarkDialog(
                             Text(
                                 text = formattedTime,
                                 style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Text(
+                                text = draft.songTitle,
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                             Text(
@@ -185,13 +228,15 @@ fun AddBookmarkDialog(
 
                 OutlinedTextField(
                     value = if (useLyricTitle && availableLyricTitle != null) {
-                        availableLyricTitle
+                        TextFieldValue(availableLyricTitle)
                     } else {
                         customTitle
                     },
                     onValueChange = { customTitle = it },
                     enabled = !useLyricTitle,
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Rounded.Edit,
@@ -216,11 +261,7 @@ fun AddBookmarkDialog(
         },
         confirmButton = {
             Button(
-                onClick = {
-                    if (resolvedTitle.isNotBlank()) {
-                        onSave(resolvedTitle)
-                    }
-                },
+                onClick = save,
                 enabled = resolvedTitle.isNotBlank(),
                 shape = RoundedCornerShape(16.dp)
             ) {

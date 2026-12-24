@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="song_share_station">Condividi stazione</string>
+    <string name="song_share_needs_download">Scarica prima questo brano per poterlo condividere.</string>
+    <string name="song_cancel_download">Annulla download</string>
+    <string name="song_remove_from_queue">Rimuovi dalla coda</string>
+    <string name="song_like_needs_library">Puoi aggiungere ai preferiti solo i brani della tua libreria.</string>
+    <plurals name="songs_left_out_of_edit">
+        <item quantity="one">%d brano verrà escluso. Si possono modificare solo i brani salvati su questo dispositivo.</item>
+        <item quantity="many">%d brani verranno esclusi. Si possono modificare solo i brani salvati su questo dispositivo.</item>
+        <item quantity="other">%d brani verranno esclusi. Si possono modificare solo i brani salvati su questo dispositivo.</item>
+    </plurals>
+    <plurals name="songs_left_out_of_zip">
+        <item quantity="one">Impossibile aggiungere %d brano. I brani di un server vanno prima scaricati.</item>
+        <item quantity="many">Impossibile aggiungere %d brani. I brani di un server vanno prima scaricati.</item>
+        <item quantity="other">Impossibile aggiungere %d brani. I brani di un server vanno prima scaricati.</item>
+    </plurals>
+</resources>

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Kata demi kata (LRC yang disempurnakan)</string>
+    <string name="save_word_synced_lyrics_note">Beberapa pemutar lain menampilkan waktu tiap kata sebagai teks.</string>
+    <string name="save_lyrics_replace_title">Ganti file lirik?</string>
+    <string name="save_lyrics_replace_message">“%1$s” sudah ada di samping lagu. Menyimpan akan mengganti seluruh isinya.</string>
+    <string name="save_lyrics_replace_confirm">Ganti</string>
+</resources>

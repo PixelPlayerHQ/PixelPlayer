@@ -67,7 +67,7 @@ class TtmlWhitespaceRegressionTest {
     @Test
     fun oversizedAndDeeplyNestedTtml_areSafelyBounded() {
         val oversized = "<tt xmlns=\"http://www.w3.org/ns/ttml\"><body><div><p begin=\"1s\">" +
-            "a".repeat(600_000) + "</p></div></body></tt>"
+            "a".repeat(LyricsImportSecurity.MAX_TTML_FILE_BYTES) + "</p></div></body></tt>"
         assertEquals(null, TtmlLyricsParser.parseToEnhancedLrc(oversized))
 
         val depth = 100

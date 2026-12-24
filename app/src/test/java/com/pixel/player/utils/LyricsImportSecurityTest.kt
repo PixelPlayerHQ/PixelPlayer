@@ -71,6 +71,19 @@ class LyricsImportSecurityTest {
     }
 
     @Test
+    fun validateImportedLyricsFile_acceptsLongFilesWithinTheByteLimits() {
+        val lrc = (0 until 2_000).joinToString("\n") { "[%02d:%02d.00]A line of a very long mix".format(it / 60, it % 60) }
+        val words = (0 until 2_000).joinToString("") { "<span begin=\"${it}s\" end=\"${it + 1}s\">word$it</span> " }
+        val ttml = """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="0s">$words</p></div></body></tt>"""
+
+        for ((name, content) in listOf("mix.lrc" to lrc, "mix.ttml" to ttml)) {
+            assertThat(content.length).isGreaterThan(50_000)
+            val result = LyricsImportSecurity.validateImportedLyricsFile(name, null, content.byteInputStream())
+            assertThat(result).isInstanceOf(LyricsImportValidationResult.Valid::class.java)
+        }
+    }
+
+    @Test
     fun validateLocalLyricsFile_rejectsBinaryPayload() {
         val tempFile = File.createTempFile("lyrics-security", ".lrc")
         tempFile.writeBytes(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47))

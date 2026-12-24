@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class LyricSearchTextTest {
+    private fun lyricsContainPhrase(raw: String, normalizedQuery: String) = lyricsContainPhrase(1L, raw, normalizedQuery)
+
     @Test
     fun `matching ignores case punctuation and canonical Unicode spelling`() {
         val lyrics = "DON’T stop—cafe\u0301, oh! Here+I_go."
@@ -38,5 +40,21 @@ class LyricSearchTextTest {
 
         assertTrue(lyricsContainPhrase(lyrics, normalizeLyricSearchQuery("stay here")))
         assertFalse(lyricsContainPhrase(lyrics, normalizeLyricSearchQuery("xmlns")))
+    }
+
+    @Test
+    fun `replaced TTML lyrics are searched instead of the ones read before`() {
+        fun ttml(text: String) =
+            """<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s">$text</p></div></body></tt>"""
+
+        assertTrue(lyricsContainPhrase(7L, ttml("First words"), normalizeLyricSearchQuery("first")))
+        assertFalse(lyricsContainPhrase(7L, ttml("Later words"), normalizeLyricSearchQuery("first")))
+        assertTrue(lyricsContainPhrase(7L, ttml("Later words"), normalizeLyricSearchQuery("later words")))
+        assertTrue(lyricsContainPhrase(8L, ttml("First words"), normalizeLyricSearchQuery("first")))
+    }
+
+    @Test
+    fun `section names in brackets can be searched`() {
+        assertTrue(lyricsContainPhrase("[Chorus: Rihanna]\nUmbrella", normalizeLyricSearchQuery("chorus rihanna")))
     }
 }

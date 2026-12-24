@@ -14,8 +14,8 @@ import com.pixel.player.utils.LyricsUtils
 /*
  * Lyrics a media server sends, in the app's form. Synced lines are written as enhanced LRC and
  * read back through LyricsUtils.parseLyrics, and unsynced text is parsed directly, so server
- * lyrics get the same romanization, translation pairing and backing-vocal handling as an
- * embedded tag holding the same text.
+ * lyrics get the same translation pairing and backing-vocal handling as an embedded tag holding
+ * the same text.
  */
 
 private const val AGENT_ROLE_BACKGROUND = "bg"

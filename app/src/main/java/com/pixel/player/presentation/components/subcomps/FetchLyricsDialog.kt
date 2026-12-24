@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,12 +12,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -57,7 +62,9 @@ import com.pixel.player.data.model.Song
 import com.pixel.player.data.repository.LyricsSearchResult
 import com.pixel.player.presentation.viewmodel.LyricsSearchUiState
 import com.pixel.player.utils.ProviderText
+import com.pixel.player.utils.artistLabel
 import com.pixel.player.utils.shapes.RoundedStarShape
+import com.pixel.player.utils.titleLabel
 import kotlinx.collections.immutable.ImmutableList
 
 @Composable
@@ -73,21 +80,33 @@ fun FetchLyricsDialog(
     if (uiState is LyricsSearchUiState.Success) return
 
     var forcePickResults by rememberSaveable { mutableStateOf(false) }
+    // Kept here because the form leaves the dialog while its search runs.
+    var manualTitle by rememberSaveable(currentSong?.id) { mutableStateOf(currentSong?.title.orEmpty()) }
+    var manualArtist by rememberSaveable(currentSong?.id) {
+        mutableStateOf(
+            currentSong?.displayArtist?.takeUnless { it.equals("<unknown>", ignoreCase = true) }.orEmpty()
+        )
+    }
 
     Dialog(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        // Lets the dialog see the keyboard and shrink to the space above it.
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
     ) {
         Surface(
             modifier = Modifier
+                .safeDrawingPadding()
                 .padding(24.dp)
+                .widthIn(max = 560.dp)
                 .fillMaxWidth(),
             shape = RoundedCornerShape(32.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp
         ) {
             Column(
-                modifier = Modifier.padding(24.dp),
+                modifier = Modifier
+                    .then(if (scrollsAsOne(uiState)) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 when (uiState) {
@@ -113,12 +132,11 @@ fun FetchLyricsDialog(
                     }
                     is LyricsSearchUiState.NotFound -> {
                         NotFoundContent(
-                            message = uiState.message,
-                            initialTitle = currentSong?.title.orEmpty(),
-                            initialArtist = currentSong?.displayArtist,
-                            onManualSearch = { title, artist ->
-                                onManualSearch(title, artist)
-                            },
+                            title = manualTitle,
+                            onTitleChange = { manualTitle = it },
+                            artist = manualArtist,
+                            onArtistChange = { manualArtist = it },
+                            onManualSearch = { onManualSearch(manualTitle, manualArtist.ifBlank { null }) },
                             onCancel = onDismiss
                         )
                     }
@@ -133,6 +151,9 @@ fun FetchLyricsDialog(
         }
     }
 }
+
+/** The results have a list of their own that scrolls. */
+private fun scrollsAsOne(uiState: LyricsSearchUiState): Boolean = uiState !is LyricsSearchUiState.PickResult
 
 @Composable
 private fun IdleContent(
@@ -166,7 +187,7 @@ private fun IdleContent(
 
     if (currentSong != null) {
         Text(
-            text = currentSong.title,
+            text = titleLabel(currentSong.title),
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center,
@@ -174,10 +195,12 @@ private fun IdleContent(
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            text = currentSong.displayArtist,
+            text = artistLabel(currentSong.displayArtist),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
         )
     } else {
         Text(
@@ -294,7 +317,7 @@ private fun LoadingContent() {
 }
 
 @Composable
-private fun PickResultContent(
+private fun ColumnScope.PickResultContent(
     results: ImmutableList<LyricsSearchResult>,
     onPickResult: (LyricsSearchResult) -> Unit,
     onCancel: () -> Unit
@@ -309,7 +332,7 @@ private fun PickResultContent(
     Spacer(modifier = Modifier.height(24.dp))
 
     LazyColumn(
-        modifier = Modifier.heightIn(max = 350.dp),
+        modifier = Modifier.weight(1f, fill = false).heightIn(max = 350.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = PaddingValues(bottom = 8.dp)
     ) {
@@ -343,7 +366,7 @@ private fun ResultItemCard(
     result: LyricsSearchResult,
     onClick: () -> Unit
 ) {
-    val hasSyncedLyrics = result.record.hasSyncedContent
+    val hasSyncedLyrics = !result.lyrics.synced.isNullOrEmpty()
     
     Surface(
         onClick = onClick,
@@ -422,23 +445,14 @@ private fun ResultItemCard(
 }
 
 @Composable
-fun NotFoundContent(
-    initialTitle: String,
-    initialArtist: String?,
-    message: String,
-    onManualSearch: (String, String?) -> Unit,
+private fun NotFoundContent(
+    title: String,
+    onTitleChange: (String) -> Unit,
+    artist: String,
+    onArtistChange: (String) -> Unit,
+    onManualSearch: () -> Unit,
     onCancel: () -> Unit
 ) {
-    val normalizedArtist = rememberSaveable(initialArtist) {
-        initialArtist
-            ?.takeIf { it.isNotBlank() }
-            ?.takeUnless { it.equals("<unknown>", ignoreCase = true) }
-            .orEmpty()
-    }
-
-    var title by rememberSaveable { mutableStateOf(initialTitle) }
-    var artist by rememberSaveable { mutableStateOf(normalizedArtist) }
-
     Box(
         modifier = Modifier
             .size(72.dp)
@@ -482,7 +496,7 @@ fun NotFoundContent(
         )
         OutlinedTextField(
             value = title,
-            onValueChange = { title = it },
+            onValueChange = onTitleChange,
             placeholder = { Text(stringResource(R.string.song_field_title)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
@@ -501,7 +515,7 @@ fun NotFoundContent(
         )
         OutlinedTextField(
             value = artist,
-            onValueChange = { artist = it },
+            onValueChange = onArtistChange,
             placeholder = { Text(stringResource(R.string.song_field_artist_optional)) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
@@ -515,12 +529,7 @@ fun NotFoundContent(
         modifier = Modifier.fillMaxWidth()
     ) {
         Button(
-            onClick = {
-                onManualSearch(
-                    title,
-                    artist.takeIf { it.isNotBlank() }
-                )
-            },
+            onClick = onManualSearch,
             enabled = title.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()

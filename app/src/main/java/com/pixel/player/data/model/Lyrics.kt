@@ -25,6 +25,7 @@ data class SyncedLine(
     val line: String,
     val words: List<SyncedWord>? = null,
     val translation: String? = null,
+    /** Reading of [line] in Latin letters. Parsed lyrics leave it null; the lyrics screen fills it in. */
     val romanization: String? = null,
     /** Singer number from an enhanced-LRC `vN:` prefix or a TTML `ttm:agent`; null when unmarked. */
     val voice: Int? = null,

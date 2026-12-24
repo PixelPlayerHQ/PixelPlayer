@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">По словам (расширенный LRC)</string>
+    <string name="save_word_synced_lyrics_note">Некоторые другие плееры показывают метки слов как текст.</string>
+    <string name="save_lyrics_replace_title">Заменить файл с текстом песни?</string>
+    <string name="save_lyrics_replace_message">Рядом с песней уже есть файл «%1$s». При сохранении всё его содержимое будет заменено.</string>
+    <string name="save_lyrics_replace_confirm">Заменить</string>
+</resources>

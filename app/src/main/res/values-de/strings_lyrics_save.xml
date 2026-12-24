@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Wort für Wort (erweitertes LRC)</string>
+    <string name="save_word_synced_lyrics_note">Manche anderen Player zeigen die Wortzeiten als Text an.</string>
+    <string name="save_lyrics_replace_title">Lyrics-Datei ersetzen?</string>
+    <string name="save_lyrics_replace_message">„%1$s“ liegt schon neben dem Song. Beim Speichern wird der gesamte Inhalt ersetzt.</string>
+    <string name="save_lyrics_replace_confirm">Ersetzen</string>
+</resources>

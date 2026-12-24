@@ -37,14 +37,15 @@ internal class IpadicToken(
     position: Int,
     dictionary: Dictionary
 ) : TokenBase(wordId, surface, type, position, dictionary) {
+    // The surface, two context ids and the cost come before the features of an IPADIC entry.
     val partOfSpeechLevel1: String?
-        get() = getFeature(0)
+        get() = getFeature(4)
 
     val partOfSpeechLevel2: String?
-        get() = getFeature(1)
+        get() = getFeature(5)
 
     val reading: String?
-        get() = getFeature(7)
+        get() = getFeature(11)
 }
 
 internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : TokenizerBase() {
@@ -77,10 +78,7 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
         }
 
         @Suppress("UNCHECKED_CAST")
-        override fun <T : TokenizerBase> build(): T {
-            loadDictionaries()
-            return OnDemandIpadicTokenizer(this) as T
-        }
+        override fun <T : TokenizerBase> build(): T = OnDemandIpadicTokenizer(this) as T
     }
 
     companion object {
@@ -91,15 +89,16 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
         private const val EXPECTED_SHA256 =
             "24909fd751c0b439f7af5131b080eb65bc85062f0c4977ca4a71c76abe74e0b6"
 
-        private val REQUIRED_DICT_FILES = setOf(
-            "characterDefinitions.bin",
-            "connectionCosts.bin",
-            "doubleArrayTrie.bin",
-            "tokenInfoDictionary.bin",
-            "tokenInfoFeaturesMap.bin",
-            "tokenInfoPartOfSpeechMap.bin",
-            "tokenInfoTargetMap.bin",
-            "unknownDictionary.bin"
+        /** The dictionary files with their sizes in the archive of [EXPECTED_SHA256]. */
+        internal val DICTIONARY_FILE_SIZES = mapOf(
+            "characterDefinitions.bin" to 398_718L,
+            "connectionCosts.bin" to 3_463_720L,
+            "doubleArrayTrie.bin" to 5_649_577L,
+            "tokenInfoDictionary.bin" to 9_411_048L,
+            "tokenInfoFeaturesMap.bin" to 8_987_055L,
+            "tokenInfoPartOfSpeechMap.bin" to 2_734L,
+            "tokenInfoTargetMap.bin" to 5_511_352L,
+            "unknownDictionary.bin" to 2_586L
         )
 
         private val lock = Any()
@@ -110,6 +109,9 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
         internal const val RETRY_AFTER_FAILURE_MS = 15 * 60_000L
         internal const val RECHECK_NETWORK_MS = 60_000L
         private val nextAttemptAtMs = AtomicLong(0L)
+
+        // Loading takes about 33 MB of heap: when it fails, every other line would fail the same way.
+        private var nextLoadAtMs = 0L
 
         private val _installedNow = MutableStateFlow(false)
 
@@ -135,10 +137,10 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
             return File(base, IPADIC_DIR_NAME)
         }
 
-        internal fun isDictionaryReady(dir: File): Boolean {
-            if (!File(dir, READY_MARKER).isFile) return false
-            return REQUIRED_DICT_FILES.all { File(dir, it).let { f -> f.isFile && f.length() > 0L } }
-        }
+        /** A cut-off file still loads, but gives wrong readings, so the sizes must match. */
+        internal fun isDictionaryReady(dir: File): Boolean =
+            File(dir, READY_MARKER).isFile &&
+                DICTIONARY_FILE_SIZES.all { (name, size) -> File(dir, name).length() == size }
 
         /**
          * Returns the cached full IPADIC tokenizer if its dictionary files have already been
@@ -157,13 +159,25 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
                 if (mayDownload) triggerBackgroundDownload(dir)
                 return null
             }
+            return load(dir)
+        }
+
+        /** Like [getOrStartDownload], but only uses a dictionary that is already there. */
+        fun getIfInstalled(): OnDemandIpadicTokenizer? =
+            tokenizerRef?.get() ?: dictionaryDirOrNull()?.takeIf(::isDictionaryReady)?.let(::load)
+
+        private fun load(dir: File): OnDemandIpadicTokenizer? {
             return synchronized(lock) {
-                tokenizerRef?.get() ?: runCatching {
+                tokenizerRef?.get()?.let { return it }
+                if (SystemClock.elapsedRealtime() < nextLoadAtMs) return null
+                runCatching {
                     Builder(dir).build<OnDemandIpadicTokenizer>().also {
                         tokenizerRef = SoftReference(it)
                     }
-                }.onFailure { Timber.w(it, "Failed to load cached Kuromoji IPADIC dictionary") }
-                    .getOrNull()
+                }.onFailure {
+                    nextLoadAtMs = SystemClock.elapsedRealtime() + RETRY_AFTER_FAILURE_MS
+                    Timber.w(it, "Failed to load cached Kuromoji IPADIC dictionary")
+                }.getOrNull()
             }
         }
 
@@ -242,7 +256,7 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
                         val entry = zis.nextEntry ?: break
                         if (!entry.isDirectory) {
                             val baseName = entry.name.substringAfterLast('/')
-                            if (baseName in REQUIRED_DICT_FILES && entry.name.startsWith("com/atilika/kuromoji/ipadic/")) {
+                            if (baseName in DICTIONARY_FILE_SIZES && entry.name.startsWith("com/atilika/kuromoji/ipadic/")) {
                                 val outFile = File(stagingDir, baseName)
                                 FileOutputStream(outFile).use { fos ->
                                     while (true) {
@@ -257,8 +271,8 @@ internal class OnDemandIpadicTokenizer private constructor(builder: Builder) : T
                         zis.closeEntry()
                     }
                 }
-                if (extractedCount != REQUIRED_DICT_FILES.size) {
-                    Timber.e("IPADIC archive missing dictionary files ($extractedCount/${REQUIRED_DICT_FILES.size})")
+                if (extractedCount != DICTIONARY_FILE_SIZES.size) {
+                    Timber.e("IPADIC archive missing dictionary files ($extractedCount/${DICTIONARY_FILE_SIZES.size})")
                     return
                 }
                 File(stagingDir, READY_MARKER).writeText("1")

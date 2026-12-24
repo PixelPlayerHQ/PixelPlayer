@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">단어별(확장 LRC)</string>
+    <string name="save_word_synced_lyrics_note">일부 다른 플레이어에서는 단어별 시간이 글자로 표시됩니다.</string>
+    <string name="save_lyrics_replace_title">가사 파일을 바꿀까요?</string>
+    <string name="save_lyrics_replace_message">노래 옆에 “%1$s” 파일이 이미 있습니다. 저장하면 파일 내용이 모두 바뀝니다.</string>
+    <string name="save_lyrics_replace_confirm">바꾸기</string>
+</resources>

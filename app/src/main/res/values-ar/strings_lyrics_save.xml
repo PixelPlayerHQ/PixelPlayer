@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">كلمة بكلمة (LRC محسّن)</string>
+    <string name="save_word_synced_lyrics_note">بعض المشغلات الأخرى تعرض توقيت الكلمات كنص.</string>
+    <string name="save_lyrics_replace_title">استبدال ملف كلمات الأغنية؟</string>
+    <string name="save_lyrics_replace_message">الملف «%1$s» موجود بالفعل بجانب الأغنية. سيؤدي الحفظ إلى استبدال كل محتواه.</string>
+    <string name="save_lyrics_replace_confirm">استبدال</string>
+</resources>

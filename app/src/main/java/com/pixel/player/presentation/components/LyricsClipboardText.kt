@@ -27,7 +27,7 @@ internal object LyricsClipboardText {
         return (shownRows(line.words, line.line) + background).joinToString("\n")
     }
 
-    /** One plain lyrics entry. Rows after the first hold its romanization or translation. */
+    /** One plain lyrics entry. Rows after the first hold its translation. */
     fun plainLine(entry: String): String =
         sanitizeLyricLineText(entry.substringBefore('\n')).trim()
 

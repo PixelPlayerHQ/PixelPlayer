@@ -72,7 +72,7 @@ internal fun Lyrics.shareLineText(index: Int, synced: Boolean): String? {
     val raw = if (synced) {
         synced(index)
     } else {
-        // Plain lines carry their translation or romanization after a line break.
+        // Plain lines carry their translation after a line break.
         plain?.getOrNull(index)?.substringBefore('\n')
     }
     return raw?.let(::sanitizeLyricLineText)?.let(ShareCardText::normalize)?.takeIf { it.isNotEmpty() }

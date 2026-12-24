@@ -41,7 +41,6 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.OpenInFull
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -52,7 +51,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.ui.semantics.Role
@@ -63,7 +61,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -76,8 +73,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -89,7 +84,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -124,13 +118,15 @@ import com.pixel.player.presentation.components.lyricsSheetColors
 import com.pixel.player.presentation.components.rememberModalSheetState
 import com.pixel.player.presentation.components.resolveCurrentLineIndex
 import com.pixel.player.presentation.components.resolveSeekPositionMs
-import com.pixel.player.presentation.components.romanizePlainLyrics
+import com.pixel.player.presentation.components.SaveLyricsDialog
+import com.pixel.player.presentation.components.canBeRomanized
+import com.pixel.player.presentation.components.rememberLyricReadings
+import com.pixel.player.presentation.components.withReadings
 import com.pixel.player.presentation.components.toLyricsDisplayPrefs
 import com.pixel.player.presentation.components.subcomps.LyricsMoreBottomSheet
 import com.pixel.player.presentation.components.withLyricsFontSize
 import com.pixel.player.presentation.viewmodel.StablePlayerState
-import com.pixel.player.utils.MultiLangRomanizer
-import com.pixel.player.utils.OnDemandIpadicTokenizer
+import com.pixel.player.utils.LyricsFileFormat
 import com.pixel.player.utils.ProviderText
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -162,7 +158,7 @@ fun EmbeddedLyricsPane(
     onSearchLyrics: (() -> Unit)? = null,
     onImportLyrics: (() -> Unit)? = null,
     onResetLyrics: (() -> Unit)? = null,
-    onSaveLyricsToFile: ((Song, Lyrics, Boolean) -> Unit)? = null,
+    onSaveLyricsToFile: ((Song, Lyrics, LyricsFileFormat) -> Unit)? = null,
     isShuffleEnabled: Boolean = false,
     repeatMode: Int = 0,
     isFavoriteProvider: () -> Boolean = { false },
@@ -214,13 +210,7 @@ fun EmbeddedLyricsPane(
         lyrics?.synced?.any { !it.translation.isNullOrBlank() } == true
     }
 
-    val hasRomanizedLyrics = remember(lyrics) {
-        val hasSynced = lyrics?.synced?.any { !it.romanization.isNullOrBlank() } == true
-        val hasPlain = lyrics?.plain?.any { line ->
-            MultiLangRomanizer.isScriptThatNeedsRomanization(line)
-        } == true
-        hasSynced || hasPlain
-    }
+    val hasRomanizedLyrics = remember(lyrics) { lyrics?.canBeRomanized() == true }
 
     var showSyncedLyrics by remember(hasSyncedLyrics, hasPlainLyrics) {
         mutableStateOf(hasSyncedLyrics)
@@ -309,22 +299,7 @@ fun EmbeddedLyricsPane(
         lyricsTextStyle.withLyricsFontSize(lyricsFontSizeSp)
     }
 
-    val shouldRomanizePlainLyrics = showLyricsRomanization && hasRomanizedLyrics
-    val kanjiDictionaryInstalledNow by OnDemandIpadicTokenizer.installedNow.collectAsStateWithLifecycle()
-    val plainLyricsRomanization by produceState<List<String?>?>(
-        initialValue = null,
-        lyrics?.plain,
-        shouldRomanizePlainLyrics,
-        kanjiDictionaryInstalledNow
-    ) {
-        value = if (shouldRomanizePlainLyrics && lyrics?.plain != null) {
-            withContext(Dispatchers.Default) {
-                romanizePlainLyrics(lyrics.plain)
-            }
-        } else {
-            null
-        }
-    }
+    val lyricReadings = rememberLyricReadings(lyrics, enabled = showLyricsRomanization && hasRomanizedLyrics)
 
     val currentLineIndex = remember(lyrics, playbackPositionFlow, lyricsSyncOffset) {
         resolveCurrentLineIndex(
@@ -604,7 +579,9 @@ fun EmbeddedLyricsPane(
                         ) { isSyncedMode ->
                             if (isSyncedMode) {
                                 lyrics?.synced?.let { synced: List<SyncedLine> ->
-                                    val syncedLines: ImmutableList<SyncedLine> = remember(synced) { synced.toImmutableList() }
+                                    val syncedLines: ImmutableList<SyncedLine> = remember(synced, lyricReadings) {
+                                        synced.withReadings(lyricReadings).toImmutableList()
+                                    }
                                     SyncedLyricsList(
                                         modifier = Modifier
                                             .fillMaxSize()
@@ -681,10 +658,9 @@ fun EmbeddedLyricsPane(
                                             PlainLyricsLine(
                                                 line = line,
                                                 style = sizedLyricsTextStyle,
-                                                romanization = plainLyricsRomanization?.getOrNull(index),
+                                                romanization = lyricReadings?.getOrNull(index),
                                                 lyricsAlignment = lyricsAlignment,
                                                 showTranslation = if (hasTranslatedLyrics) showLyricsTranslation else true,
-                                                showRomanization = if (hasRomanizedLyrics) showLyricsRomanization else true,
                                                 modifier = Modifier.fillMaxWidth(),
                                                 onLongClick = {
                                                     copyLyricsToClipboard(
@@ -815,46 +791,14 @@ fun EmbeddedLyricsPane(
 
     val songToSave = playerSlice.currentSong
     if (showSaveLyricsDialog && lyrics != null && songToSave != null) {
-        val hasSynced = !lyrics.synced.isNullOrEmpty()
-        val hasPlain = !lyrics.plain.isNullOrEmpty()
-        AlertDialog(
-            onDismissRequest = { showSaveLyricsDialog = false },
-            title = { Text(stringResource(R.string.save_lyrics_dialog_title)) },
-            text = {
-                Column {
-                    Text(stringResource(R.string.save_lyrics_dialog_message))
-                    Spacer(modifier = Modifier.height(16.dp))
-                    if (hasSynced) {
-                        FilledTonalButton(
-                            onClick = {
-                                showSaveLyricsDialog = false
-                                onSaveLyricsToFile?.invoke(songToSave, lyrics, true)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.save_synced_lyrics))
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
-                    if (hasPlain) {
-                        OutlinedButton(
-                            onClick = {
-                                showSaveLyricsDialog = false
-                                onSaveLyricsToFile?.invoke(songToSave, lyrics, false)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(stringResource(R.string.save_plain_lyrics))
-                        }
-                    }
-                }
+        SaveLyricsDialog(
+            song = songToSave,
+            lyrics = lyrics,
+            onSave = { format ->
+                showSaveLyricsDialog = false
+                onSaveLyricsToFile?.invoke(songToSave, lyrics, format)
             },
-            confirmButton = {},
-            dismissButton = {
-                TextButton(onClick = { showSaveLyricsDialog = false }) {
-                    Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
+            onDismiss = { showSaveLyricsDialog = false }
         )
     }
 }

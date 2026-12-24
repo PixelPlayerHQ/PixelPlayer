@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="save_word_synced_lyrics">Kelime kelime (gelişmiş LRC)</string>
+    <string name="save_word_synced_lyrics_note">Bazı başka oynatıcılar kelime zamanlarını yazı olarak gösterir.</string>
+    <string name="save_lyrics_replace_title">Şarkı sözü dosyası değiştirilsin mi?</string>
+    <string name="save_lyrics_replace_message">“%1$s” zaten şarkının yanında duruyor. Kaydedersen dosyanın tüm içeriği değişir.</string>
+    <string name="save_lyrics_replace_confirm">Değiştir</string>
+</resources>

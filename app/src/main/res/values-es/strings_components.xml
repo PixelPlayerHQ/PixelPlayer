@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">Seleccionar listas</string>
     <string name="playlist_saved_toast">Guardada</string>
     <string name="playlist_songs_added_toast">Canciones añadidas a las listas</string>
-    <string name="reorder_tabs_reordering">Reordenando pestañas…</string>
     <string name="reorder_tabs_reset_dialog_body">¿Restablecer el orden de las pestañas al predeterminado?</string>
     <string name="reorder_tabs_reset_dialog_title">Restablecer orden</string>
     <string name="reorder_tabs_sheet_title">Reordenar pestañas de la biblioteca</string>

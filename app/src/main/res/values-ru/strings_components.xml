@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">Выберите плейлисты</string>
     <string name="playlist_saved_toast">Сохранено</string>
     <string name="playlist_songs_added_toast">Треки добавлены в плейлисты</string>
-    <string name="reorder_tabs_reordering">Изменение порядка вкладок…</string>
     <string name="reorder_tabs_reset_dialog_body">Сбросить порядок вкладок к значениям по умолчанию?</string>
     <string name="reorder_tabs_reset_dialog_title">Сбросить порядок</string>
     <string name="reorder_tabs_sheet_title">Изменить порядок вкладок библиотеки</string>

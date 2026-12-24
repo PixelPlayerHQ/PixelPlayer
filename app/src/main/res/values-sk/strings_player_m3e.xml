@@ -44,7 +44,6 @@
     <string name="player_buttons_hide_action">Presunúť do ponuky ⋯</string>
     <string name="player_buttons_reset_dialog_title">Obnoviť tlačidlá</string>
     <string name="player_buttons_reset_dialog_body">Vrátiť sa k predvoleným tlačidlám a poradiu?</string>
-    <string name="player_buttons_saving">Ukladajú sa tlačidlá…</string>
     <string name="setting_mini_player_progress_title">Priebeh v mini prehrávači</string>
     <string name="setting_mini_player_progress_desc">Ako mini prehrávač zobrazuje priebeh skladby.</string>
     <string name="setting_mini_player_progress_ring">Kruh</string>

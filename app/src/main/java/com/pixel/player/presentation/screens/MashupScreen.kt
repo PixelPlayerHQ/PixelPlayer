@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.presentation.components.rememberSyncedSliderState
 import com.pixel.player.presentation.components.sliderSemantics
 import com.pixel.player.utils.artistLabel
@@ -78,8 +79,6 @@ fun MashupScreen(
     mashupViewModel: MashupViewModel = hiltViewModel()
 ) {
     val mashupUiState by mashupViewModel.uiState.collectAsStateWithLifecycle()
-    val sheetState = rememberModalSheetState()
-    val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior(scrollState)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
@@ -160,19 +159,16 @@ fun MashupScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            if (mashupUiState.showSongPickerForDeck != null) {
+            mashupUiState.showSongPickerForDeck?.let { deck ->
+                val sheetState = rememberModalSheetState()
+                val sheetCloser = rememberSheetCloser(sheetState, mashupViewModel::closeSongPicker)
                 ModalBottomSheet(
                     onDismissRequest = { mashupViewModel.closeSongPicker() },
                     sheetState = sheetState
                 ) {
                     SongPickerSheet(
                         songs = mashupUiState.allSongs,
-                        onSongSelected = { song ->
-                            scope.launch {
-                                val deck = mashupUiState.showSongPickerForDeck ?: return@launch
-                                mashupViewModel.loadSong(deck, song)
-                            }
-                        }
+                        onSongSelected = { song -> sheetCloser.close { mashupViewModel.loadSong(deck, song) } }
                     )
                 }
             }

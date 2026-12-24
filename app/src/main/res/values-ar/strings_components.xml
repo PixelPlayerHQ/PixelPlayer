@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">اختر قوائم التشغيل</string>
     <string name="playlist_saved_toast">تم الحفظ</string>
     <string name="playlist_songs_added_toast">تمت إضافة الأغاني إلى قوائم التشغيل</string>
-    <string name="reorder_tabs_reordering">جاري إعادة ترتيب علامات التبويب…</string>
     <string name="reorder_tabs_reset_dialog_body">هل تريد إعادة تعيين ترتيب علامات التبويب إلى الوضع الافتراضي؟</string>
     <string name="reorder_tabs_reset_dialog_title">إعادة تعيين الترتيب</string>
     <string name="reorder_tabs_sheet_title">إعادة ترتيب علامات تبويب المكتبة</string>

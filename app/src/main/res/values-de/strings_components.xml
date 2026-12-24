@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">Playlists auswählen</string>
     <string name="playlist_saved_toast">Gespeichert</string>
     <string name="playlist_songs_added_toast">Songs zu Playlists hinzugefügt</string>
-    <string name="reorder_tabs_reordering">Tabs werden neu sortiert…</string>
     <string name="reorder_tabs_reset_dialog_body">Tab-Reihenfolge auf Standard zurücksetzen?</string>
     <string name="reorder_tabs_reset_dialog_title">Reihenfolge zurücksetzen</string>
     <string name="reorder_tabs_sheet_title">Bibliotheks-Tabs neu sortieren</string>

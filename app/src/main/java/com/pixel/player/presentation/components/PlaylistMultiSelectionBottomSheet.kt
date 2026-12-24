@@ -80,6 +80,7 @@ fun PlaylistMultiSelectionBottomSheet(
     onShareAll: () -> Unit
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -136,28 +137,19 @@ fun PlaylistMultiSelectionBottomSheet(
                                 label = stringResource(R.string.action_share),
                                 description = stringResource(R.string.cd_share_all),
                                 icon = Icons.Rounded.Share,
-                                onClick = {
-                                    onShareAll()
-                                    onDismiss()
-                                }
+                                onClick = { sheetCloser.close(onShareAll) }
                             )
                             PlaylistSelectionAction(
                                 label = stringResource(R.string.action_export),
                                 description = stringResource(R.string.cd_export_all),
                                 icon = Icons.Rounded.FileDownload,
-                                onClick = {
-                                    onExportAll()
-                                    onDismiss()
-                                }
+                                onClick = { sheetCloser.close(onExportAll) }
                             )
                             PlaylistSelectionAction(
                                 label = stringResource(R.string.action_merge),
                                 description = stringResource(R.string.cd_merge_all),
                                 icon = Icons.Rounded.Merge,
-                                onClick = {
-                                    onMergeAll()
-                                    onDismiss()
-                                }
+                                onClick = { sheetCloser.close(onMergeAll) }
                             )
                         }
                     }
@@ -168,10 +160,7 @@ fun PlaylistMultiSelectionBottomSheet(
                                 label = stringResource(R.string.delete_action),
                                 description = stringResource(R.string.cd_delete_all_songs),
                                 icon = Icons.Rounded.DeleteForever,
-                                onClick = {
-                                    onDeleteAll()
-                                    onDismiss()
-                                },
+                                onClick = { sheetCloser.close(onDeleteAll) },
                                 contentColor = MaterialTheme.colorScheme.error,
                                 iconTint = MaterialTheme.colorScheme.error
                             )

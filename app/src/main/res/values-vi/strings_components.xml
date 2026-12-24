@@ -163,7 +163,6 @@
     <string name="reorder_tabs_sheet_title">Sắp xếp lại các thẻ thư viện</string>
     <string name="reorder_tabs_reset_dialog_title">Đặt lại thứ tự</string>
     <string name="reorder_tabs_reset_dialog_body">Đặt lại thứ tự thẻ về mặc định?</string>
-    <string name="reorder_tabs_reordering">Đang sắp xếp lại các thẻ…</string>
     <string name="reorder_tabs_visible_title">Thẻ hiển thị</string>
     <string name="reorder_tabs_hidden_title">Thẻ đã ẩn</string>
     <string name="reorder_tabs_hide_action">Ẩn thẻ</string>

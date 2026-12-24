@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">Pilih playlist</string>
     <string name="playlist_saved_toast">Tersimpan</string>
     <string name="playlist_songs_added_toast">Lagu ditambahkan ke playlist</string>
-    <string name="reorder_tabs_reordering">Mengurutkan ulang tab…</string>
     <string name="reorder_tabs_reset_dialog_body">Reset urutan tab ke default?</string>
     <string name="reorder_tabs_reset_dialog_title">Reset urutan</string>
     <string name="reorder_tabs_sheet_title">Urutkan ulang tab pustaka</string>

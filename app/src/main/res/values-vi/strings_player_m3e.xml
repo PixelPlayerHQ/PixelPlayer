@@ -41,7 +41,6 @@
     <string name="player_buttons_hide_action">Chuyển vào menu ⋯</string>
     <string name="player_buttons_reset_dialog_title">Đặt lại các nút</string>
     <string name="player_buttons_reset_dialog_body">Quay lại các nút và thứ tự mặc định?</string>
-    <string name="player_buttons_saving">Đang lưu nút…</string>
     <string name="setting_mini_player_progress_title">Tiến độ trình phát thu nhỏ</string>
     <string name="setting_mini_player_progress_desc">Cách trình phát thu nhỏ hiển thị phần bài hát đã phát.</string>
     <string name="setting_mini_player_progress_ring">Vòng</string>

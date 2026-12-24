@@ -70,7 +70,7 @@ fun SmartMixHost(
             onEditRequest = smartMixViewModel::editMixRequest,
             onClearError = smartMixViewModel::clearError,
             onPlay = {
-                smartMixViewModel.takeMixPreviewForPlayback()?.let { mix ->
+                smartMixViewModel.mixPreviewForPlayback()?.let { mix ->
                     playerViewModel.playSongs(mix.songs, mix.songs.first(), mix.savedName ?: mix.suggestedName)
                 }
             },

@@ -1,17 +1,17 @@
 package com.pixel.player.presentation.jellyfin
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.pixel.player.R
+import com.pixel.player.presentation.components.AppAlertDialog
 
 /** Says what disconnecting the Jellyfin account deletes from the phone before it does. */
 @Composable
 fun JellyfinDisconnectDialog(onDisconnect: () -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.jellyfin_disconnect_title)) },
         text = { Text(stringResource(R.string.jellyfin_disconnect_body)) },

@@ -153,7 +153,6 @@
     <string name="reorder_tabs_sheet_title">调整库标签顺序</string>
     <string name="reorder_tabs_reset_dialog_title">恢复默认顺序</string>
     <string name="reorder_tabs_reset_dialog_body">确定将标签顺序重置为默认吗？</string>
-    <string name="reorder_tabs_reordering">正在调整标签顺序…</string>
     <string name="reorder_tabs_visible_title">已显示的标签</string>
     <string name="reorder_tabs_hidden_title">已隐藏的标签</string>
     <string name="reorder_tabs_hide_action">隐藏标签</string>

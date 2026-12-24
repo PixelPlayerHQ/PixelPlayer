@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import androidx.graphics.shapes.toPath
+import com.pixel.player.presentation.components.verticalScrollIfNeeded
 import com.pixel.player.ui.theme.RoundedSans
 import kotlinx.coroutines.launch
 
@@ -46,6 +48,9 @@ import kotlinx.coroutines.launch
  *
  * The morph is precomputed once and its progress is read only in the draw phase, so pressing
  * redraws the shape without recomposing anything.
+ *
+ * It scrolls where its space is too short, so inside a list, which gives it an unlimited height,
+ * [scrollable] has to be false.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -59,6 +64,7 @@ fun ExpressiveEmptyState(
     iconContainerSize: Dp = 112.dp,
     containerColor: Color = MaterialTheme.colorScheme.secondaryContainer,
     iconTint: Color = MaterialTheme.colorScheme.onSecondaryContainer,
+    scrollable: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -70,7 +76,9 @@ fun ExpressiveEmptyState(
     val shapePath = remember(androidPath) { androidPath.asComposePath() }
 
     Column(
-        modifier = modifier.widthIn(max = 420.dp),
+        modifier = modifier
+            .widthIn(max = 420.dp)
+            .then(if (scrollable) Modifier.verticalScrollIfNeeded(rememberScrollState()) else Modifier),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {

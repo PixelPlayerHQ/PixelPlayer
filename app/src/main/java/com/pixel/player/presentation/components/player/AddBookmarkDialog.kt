@@ -17,7 +17,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -47,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import com.pixel.player.data.model.Lyrics
 import com.pixel.player.data.model.Song
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.screens.formatBookmarkTime
 import kotlinx.parcelize.Parcelize
 
@@ -105,7 +105,7 @@ fun AddBookmarkDialog(
         }
     }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         modifier = Modifier.imePadding(),
         // Lets the dialog see the keyboard and shrink to the space above it.

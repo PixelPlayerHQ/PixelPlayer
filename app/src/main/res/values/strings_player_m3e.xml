@@ -49,7 +49,6 @@
     <string name="player_buttons_hide_action">Move to the ⋯ menu</string>
     <string name="player_buttons_reset_dialog_title">Reset buttons</string>
     <string name="player_buttons_reset_dialog_body">Go back to the default buttons and order?</string>
-    <string name="player_buttons_saving">Saving buttons…</string>
     <string name="setting_mini_player_progress_title">Mini player progress</string>
     <string name="setting_mini_player_progress_desc">How the mini player shows how far the song has played.</string>
     <string name="setting_mini_player_progress_ring">Ring</string>

@@ -163,7 +163,6 @@
     <string name="reorder_tabs_sheet_title">Reorder library tabs</string>
     <string name="reorder_tabs_reset_dialog_title">Reset order</string>
     <string name="reorder_tabs_reset_dialog_body">Reset tab order to the default?</string>
-    <string name="reorder_tabs_reordering">Reordering tabs…</string>
     <string name="reorder_tabs_visible_title">Visible tabs</string>
     <string name="reorder_tabs_hidden_title">Hidden tabs</string>
     <string name="reorder_tabs_hide_action">Hide tab</string>

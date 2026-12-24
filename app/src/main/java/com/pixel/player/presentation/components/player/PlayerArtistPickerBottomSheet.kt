@@ -19,7 +19,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +42,8 @@ import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.SmartImage
 import com.pixel.player.presentation.components.pressMorphClip
+import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.ui.theme.RoundedSans
 import com.pixel.player.utils.artistLabel
 import kotlinx.collections.immutable.ImmutableList
@@ -57,7 +58,6 @@ private data class PlayerArtistShortcutItem(
 internal fun PlayerArtistPickerBottomSheet(
     song: Song,
     artists: ImmutableList<Artist>,
-    sheetState: SheetState,
     onDismiss: () -> Unit,
     onArtistClick: (Artist) -> Unit
 ) {
@@ -88,6 +88,9 @@ internal fun PlayerArtistPickerBottomSheet(
 
     val countLabel = pluralStringResource(R.plurals.stats_artists_count, shortcutItems.size, shortcutItems.size)
 
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
@@ -102,7 +105,7 @@ internal fun PlayerArtistPickerBottomSheet(
                 PlayerArtistShortcutCard(
                     artist = item.artist,
                     isPrimary = item.isPrimary,
-                    onClick = { onArtistClick(item.artist) }
+                    onClick = { sheetCloser.close { onArtistClick(item.artist) } }
                 )
             }
         }

@@ -30,7 +30,6 @@ import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.SheetState
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,12 +49,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.pixel.player.R
 import com.pixel.player.data.model.Lyrics
+import com.pixel.player.presentation.components.AppAlertDialog
 import com.pixel.player.presentation.components.SegmentedActionGroup
 import com.pixel.player.presentation.components.SegmentedActionItem
 import com.pixel.player.presentation.components.SegmentedSwitchItem
 import com.pixel.player.presentation.components.SheetTitle
 import com.pixel.player.presentation.components.ToggleSegmentButton
 import com.pixel.player.presentation.components.player.BottomToggleRow
+import com.pixel.player.presentation.components.rememberModalSheetState
+import com.pixel.player.presentation.components.rememberSheetCloser
 import com.pixel.player.ui.theme.SegmentedGroupCorner
 import androidx.compose.ui.text.style.TextOverflow
 
@@ -63,7 +65,6 @@ import androidx.compose.ui.text.style.TextOverflow
 @Composable
 fun LyricsMoreBottomSheet(
     onDismissRequest: () -> Unit,
-    sheetState: SheetState,
     lyrics: Lyrics?,
     showSyncedLyrics: Boolean,
     isSyncControlsVisible: Boolean,
@@ -102,6 +103,8 @@ fun LyricsMoreBottomSheet(
 ) {
     val navigationBarsPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     var showResetDialog by remember { mutableStateOf(false) }
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismissRequest)
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -129,10 +132,7 @@ fun LyricsMoreBottomSheet(
                     SegmentedActionItem(
                         label = stringResource(R.string.save_lyrics_dialog_title).substringBefore("?"),
                         icon = painterResource(R.drawable.outline_save_24),
-                        onClick = {
-                            onDismissRequest()
-                            onSaveLyricsAsLrc()
-                        },
+                        onClick = { sheetCloser.close(onSaveLyricsAsLrc) },
                         containerColor = itemBackgroundColor,
                         contentColor = contentColor,
                         iconTint = contentColor
@@ -142,10 +142,7 @@ fun LyricsMoreBottomSheet(
                     SegmentedActionItem(
                         label = stringResource(R.string.lyrics_more_copy_lyrics),
                         icon = rememberVectorPainter(Icons.Rounded.ContentCopy),
-                        onClick = {
-                            onDismissRequest()
-                            onCopyLyrics()
-                        },
+                        onClick = { sheetCloser.close(onCopyLyrics) },
                         containerColor = itemBackgroundColor,
                         contentColor = contentColor,
                         iconTint = contentColor
@@ -155,10 +152,7 @@ fun LyricsMoreBottomSheet(
                     SegmentedActionItem(
                         label = stringResource(R.string.lyrics_share_as_image),
                         icon = rememberVectorPainter(Icons.Rounded.Share),
-                        onClick = {
-                            onDismissRequest()
-                            onShareLyrics()
-                        },
+                        onClick = { sheetCloser.close(onShareLyrics) },
                         containerColor = itemBackgroundColor,
                         contentColor = contentColor,
                         iconTint = contentColor
@@ -175,7 +169,7 @@ fun LyricsMoreBottomSheet(
             }
 
             if (showResetDialog) {
-                androidx.compose.material3.AlertDialog(
+                AppAlertDialog(
                     onDismissRequest = { showResetDialog = false },
                     title = { Text(stringResource(R.string.lyrics_more_dialog_reset_title)) },
                     text = { Text(stringResource(R.string.lyrics_more_dialog_reset_message)) },
@@ -183,8 +177,7 @@ fun LyricsMoreBottomSheet(
                         androidx.compose.material3.TextButton(
                             onClick = {
                                 showResetDialog = false
-                                onDismissRequest()
-                                onResetImportedLyrics()
+                                sheetCloser.close(onResetImportedLyrics)
                             }
                         ) {
                             Text(stringResource(R.string.action_reset), color = MaterialTheme.colorScheme.error, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -197,9 +190,7 @@ fun LyricsMoreBottomSheet(
                             Text(stringResource(R.string.cancel), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     },
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    textContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 )
             }
 
@@ -293,10 +284,7 @@ fun LyricsMoreBottomSheet(
                                 }
                             ),
                             icon = rememberVectorPainter(Icons.Rounded.Tune),
-                            onClick = {
-                                onDismissRequest()
-                                onToggleSyncControls()
-                            },
+                            onClick = { sheetCloser.close(onToggleSyncControls) },
                             containerColor = itemBackgroundColor,
                             contentColor = contentColor,
                             iconTint = contentColor

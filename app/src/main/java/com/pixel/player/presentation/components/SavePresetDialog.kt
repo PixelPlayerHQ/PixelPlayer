@@ -3,7 +3,6 @@ package com.pixel.player.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -31,7 +30,7 @@ fun SavePresetDialog(
     var isError by remember { mutableStateOf(false) }
     val isTaken = name.isNotBlank() && isNameTaken(name)
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(text = stringResource(R.string.equalizer_save_custom_preset_title), fontFamily = RoundedSans)
@@ -91,7 +90,7 @@ fun RenamePresetDialog(
     var isError by remember { mutableStateOf(false) }
     val isTaken = name.isNotBlank() && isNameTaken(name)
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(text = stringResource(R.string.equalizer_rename_preset_title), fontFamily = RoundedSans)
@@ -142,7 +141,7 @@ fun DeletePresetDialog(
     onDismiss: () -> Unit,
     onDelete: () -> Unit
 ) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(text = stringResource(R.string.eq_preset_delete_title, name), fontFamily = RoundedSans)

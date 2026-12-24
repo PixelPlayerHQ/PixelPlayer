@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -43,8 +44,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import com.pixel.player.ui.theme.LocalShowScrollbar
@@ -552,7 +555,9 @@ fun ExpressiveScrollBar(
             val handleHeightPx = with(density) { minHeight.toPx() }
             val scrollableHeightPx = (availableHeightPx - handleHeightPx).coerceAtLeast(1f)
 
-            Canvas(modifier = Modifier.fillMaxSize()) {
+            // The canvas draws the bar at the right edge; the icon and label below mirror themselves.
+            val canvasScaleX = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
+            Canvas(modifier = Modifier.fillMaxSize().scale(scaleX = canvasScaleX, scaleY = 1f)) {
                 val visualProgress = displayedProgress.value
                 val displayProgress = if (isDragging && dragProgress >= 0f) dragProgress else visualProgress
                 val handleY = displayProgress * scrollableHeightPx

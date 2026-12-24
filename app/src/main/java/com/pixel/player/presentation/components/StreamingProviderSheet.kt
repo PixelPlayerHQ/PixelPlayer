@@ -4,8 +4,10 @@ import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
@@ -42,11 +44,10 @@ fun StreamingProviderSheet(
     isNavidromeLoggedIn: Boolean = false,
     onNavigateToNavidromeDashboard: () -> Unit = {},
     isJellyfinLoggedIn: Boolean = false,
-    onNavigateToJellyfinDashboard: () -> Unit = {},
-    sheetState: SheetState = rememberModalSheetState(
-        skipPartiallyExpanded = true
-    )
+    onNavigateToJellyfinDashboard: () -> Unit = {}
 ) {
+    val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismissRequest)
     val context = LocalContext.current
     val connectedLabel = stringResource(R.string.presentation_batch_b_accounts_status_connected)
 
@@ -60,6 +61,7 @@ fun StreamingProviderSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 28.dp)
         ) {
@@ -89,12 +91,13 @@ fun StreamingProviderSheet(
                     },
                     isConnected = isNavidromeLoggedIn,
                     onClick = {
-                        if (isNavidromeLoggedIn) {
-                            onNavigateToNavidromeDashboard()
-                        } else {
-                            context.startActivity(Intent(context, NavidromeLoginActivity::class.java))
+                        sheetCloser.close {
+                            if (isNavidromeLoggedIn) {
+                                onNavigateToNavidromeDashboard()
+                            } else {
+                                context.startActivity(Intent(context, NavidromeLoginActivity::class.java))
+                            }
                         }
-                        onDismissRequest()
                     }
                 )
 
@@ -109,12 +112,13 @@ fun StreamingProviderSheet(
                     },
                     isConnected = isJellyfinLoggedIn,
                     onClick = {
-                        if (isJellyfinLoggedIn) {
-                            onNavigateToJellyfinDashboard()
-                        } else {
-                            context.startActivity(Intent(context, JellyfinLoginActivity::class.java))
+                        sheetCloser.close {
+                            if (isJellyfinLoggedIn) {
+                                onNavigateToJellyfinDashboard()
+                            } else {
+                                context.startActivity(Intent(context, JellyfinLoginActivity::class.java))
+                            }
                         }
-                        onDismissRequest()
                     }
                 )
             }

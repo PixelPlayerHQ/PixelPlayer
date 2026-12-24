@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">플레이리스트 선택</string>
     <string name="playlist_saved_toast">저장됨</string>
     <string name="playlist_songs_added_toast">플레이리스트에 곡이 추가되었습니다</string>
-    <string name="reorder_tabs_reordering">탭 순서 변경 중…</string>
     <string name="reorder_tabs_reset_dialog_body">탭 순서를 기본값으로 재설정하시겠습니까?</string>
     <string name="reorder_tabs_reset_dialog_title">순서 초기화</string>
     <string name="reorder_tabs_sheet_title">라이브러리 탭 순서 변경</string>

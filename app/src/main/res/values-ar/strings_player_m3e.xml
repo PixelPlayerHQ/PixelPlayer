@@ -46,7 +46,6 @@
     <string name="player_buttons_hide_action">نقل إلى قائمة ⋯</string>
     <string name="player_buttons_reset_dialog_title">إعادة تعيين الأزرار</string>
     <string name="player_buttons_reset_dialog_body">العودة إلى الأزرار والترتيب الافتراضيين؟</string>
-    <string name="player_buttons_saving">جاري حفظ الأزرار…</string>
     <string name="setting_mini_player_progress_title">تقدم المشغل المصغر</string>
     <string name="setting_mini_player_progress_desc">كيف يعرض المشغل المصغر مدى تقدم الأغنية.</string>
     <string name="setting_mini_player_progress_ring">حلقة</string>

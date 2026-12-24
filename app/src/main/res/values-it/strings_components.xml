@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">Seleziona playlist</string>
     <string name="playlist_saved_toast">Salvata</string>
     <string name="playlist_songs_added_toast">Brani aggiunti alle playlist</string>
-    <string name="reorder_tabs_reordering">Riordinamento schede…</string>
     <string name="reorder_tabs_reset_dialog_body">Reimpostare l\'ordine delle schede a quello predefinito?</string>
     <string name="reorder_tabs_reset_dialog_title">Reimposta ordine</string>
     <string name="reorder_tabs_sheet_title">Riordina schede libreria</string>

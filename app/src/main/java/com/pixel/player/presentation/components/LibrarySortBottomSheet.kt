@@ -103,6 +103,7 @@ fun LibrarySortBottomSheet(
     extraContent: (@Composable () -> Unit)? = null
 ) {
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     val unselectedColor = MaterialTheme.colorScheme.surfaceContainerHigh
 
@@ -169,14 +170,14 @@ fun LibrarySortBottomSheet(
                     LibrarySheetSortSection(
                         options = secondaryOptions,
                         selectedOption = secondarySelectedOption,
-                        onOptionSelected = onSecondaryOptionSelected,
+                        onOptionSelected = { sheetCloser.close { onSecondaryOptionSelected(it) } },
                         onDirectionToggle = onSecondaryDirectionToggle
                     )
                 } else {
                     LibrarySheetSortSection(
                         options = options,
                         selectedOption = selectedOption,
-                        onOptionSelected = onOptionSelected,
+                        onOptionSelected = { sheetCloser.close { onOptionSelected(it) } },
                         onDirectionToggle = onDirectionToggle
                     )
                 }

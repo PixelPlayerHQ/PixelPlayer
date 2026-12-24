@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Check
@@ -41,18 +43,20 @@ fun GenreSortBottomSheet(
     currentSort: SortOption,
     onSortSelected: (SortOption) -> Unit,
     onShuffle: () -> Unit,
-    headerContent: @Composable (() -> Unit)? = null
+    headerContent: (@Composable (SheetCloser) -> Unit)? = null
 ) {
     val sheetState = rememberModalSheetState(
         skipPartiallyExpanded = true
     )
-    
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
+
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState
     ) {
         Column(
             modifier = Modifier
+                .verticalScroll(rememberScrollState())
                 .padding(horizontal = 24.dp)
                 .padding(bottom = 48.dp)
         ) {
@@ -62,7 +66,7 @@ fun GenreSortBottomSheet(
             )
 
             Button(
-                onClick = onShuffle,
+                onClick = { sheetCloser.close(onShuffle) },
                 shapes = ButtonDefaults.shapesFor(ShuffleButtonHeight),
                 modifier = Modifier.fillMaxWidth().heightIn(min = ShuffleButtonHeight)
             ) {
@@ -80,7 +84,7 @@ fun GenreSortBottomSheet(
             
             if (headerContent != null) {
                 Spacer(modifier = Modifier.height(16.dp))
-                headerContent()
+                headerContent(sheetCloser)
             }
             
             Spacer(modifier = Modifier.height(16.dp))
@@ -92,19 +96,19 @@ fun GenreSortBottomSheet(
                     text = stringResource(R.string.presentation_batch_g_genre_sort_artist),
                     icon = Icons.Rounded.Person,
                     isSelected = currentSort == SortOption.ARTIST,
-                    onClick = { onSortSelected(SortOption.ARTIST) }
+                    onClick = { sheetCloser.close { onSortSelected(SortOption.ARTIST) } }
                 )
                 GenreSortRow(
                     text = stringResource(R.string.presentation_batch_g_genre_sort_album),
                     icon = Icons.Rounded.Album,
                     isSelected = currentSort == SortOption.ALBUM,
-                    onClick = { onSortSelected(SortOption.ALBUM) }
+                    onClick = { sheetCloser.close { onSortSelected(SortOption.ALBUM) } }
                 )
                 GenreSortRow(
                     text = stringResource(R.string.presentation_batch_g_genre_sort_title_opt),
                     icon = Icons.Rounded.SortByAlpha,
                     isSelected = currentSort == SortOption.TITLE,
-                    onClick = { onSortSelected(SortOption.TITLE) }
+                    onClick = { sheetCloser.close { onSortSelected(SortOption.TITLE) } }
                 )
             }
         }

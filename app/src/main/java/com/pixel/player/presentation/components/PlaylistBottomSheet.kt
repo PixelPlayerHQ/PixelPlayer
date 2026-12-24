@@ -72,12 +72,12 @@ fun PlaylistBottomSheet(
     onDismiss: () -> Unit,
     bottomBarHeight: Dp,
     playerViewModel: PlayerViewModel,
-    playlistViewModel: PlaylistViewModel = hiltViewModel(),
-    currentPlaylistId: String? = null
+    playlistViewModel: PlaylistViewModel = hiltViewModel()
 ) {
     var showCreatePlaylistDialog by remember { mutableStateOf(false) }
 
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss)
 
     var searchQuery by remember { mutableStateOf("") }
     var isGridView by rememberSaveable { mutableStateOf(false) }
@@ -135,7 +135,7 @@ fun PlaylistBottomSheet(
                         modifier = Modifier.weight(1f),
                         contentPadding = PaddingValues()
                     )
-                    IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
+                    IconButton(onClick = { sheetCloser.close() }, shapes = IconButtonDefaults.shapes()) {
                         Icon(Icons.Rounded.Close, stringResource(R.string.cd_close))
                     }
                 }
@@ -201,7 +201,7 @@ fun PlaylistBottomSheet(
                     onMainActionClick = {
                         showCreatePlaylistDialog = true
                     },
-                    iconRotation = 0f,
+                    iconRotation = { 0f },
                     showSortButton = false,
                     onSortClick = { },
                     isPlaylistTab = true,
@@ -234,7 +234,8 @@ fun PlaylistBottomSheet(
                             selectionEdits[playlist.id] = selected
                         }
                     },
-                    isGridView = isGridView
+                    isGridView = isGridView,
+                    searchQuery = searchQuery
                 )
 
                 if (showCreatePlaylistDialog) {
@@ -244,11 +245,11 @@ fun PlaylistBottomSheet(
                             playlistViewModel.createPlaylist(
                                 name,
                                 songIds = songs.map { it.id },
+                                notifyCreated = false,
                                 onCreated = { playerViewModel.sendToast(playlistCreatedToast) }
                             )
                             showCreatePlaylistDialog = false
-                            onDismiss()
-                            playerViewModel.multiSelectionStateHolder.clearSelection()
+                            sheetCloser.close(playerViewModel.multiSelectionStateHolder::clearSelection)
                         }
                     )
                 }
@@ -262,23 +263,21 @@ fun PlaylistBottomSheet(
                 shapes = ButtonDefaults.shapesFor(SaveButtonHeight),
                 enabled = selection.canSave,
                 onClick = {
-                    val selectedPlaylistIds = selection.selectedPlaylistIds.toList()
                     if (singleSong != null) {
-                        playlistViewModel.addOrRemoveSongFromPlaylists(
+                        playlistViewModel.updatePlaylistsOfSong(
                             singleSong.id,
-                            selectedPlaylistIds,
-                            currentPlaylistId,
+                            addTo = selection.selectedPlaylistIds - initialPlaylistIds,
+                            removeFrom = initialPlaylistIds - selection.selectedPlaylistIds,
                             onSaved = { playerViewModel.sendToast(savedToast) }
                         )
                     } else {
                         playlistViewModel.addSongsToPlaylists(
                             songs.map { it.id },
-                            selectedPlaylistIds,
+                            selection.selectedPlaylistIds.toList(),
                             onSaved = { playerViewModel.sendToast(songsAddedToast) }
                         )
                     }
-                    onDismiss()
-                    playerViewModel.multiSelectionStateHolder.clearSelection()
+                    sheetCloser.close(playerViewModel.multiSelectionStateHolder::clearSelection)
                 }
             ) {
                 Icon(Icons.Rounded.Save, contentDescription = null)

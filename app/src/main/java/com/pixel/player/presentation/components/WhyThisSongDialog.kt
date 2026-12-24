@@ -17,7 +17,6 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Today
 import androidx.compose.material.icons.rounded.Mood
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
@@ -64,7 +63,7 @@ fun rememberWhyThisSong(reasonsFor: (String) -> List<MixReason>?): (Song) -> Uni
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun WhyThisSongDialog(song: Song, reasons: List<MixReason>?, onDismiss: () -> Unit) {
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Rounded.AutoAwesome, contentDescription = null) },
         title = { Text(stringResource(R.string.why_this_song_title)) },

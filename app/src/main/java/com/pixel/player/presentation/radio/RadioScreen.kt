@@ -263,13 +263,9 @@ fun RadioScreen(
         RadioStationSheet(
             station = station,
             isFavorite = station.uuid in favoriteIds,
-            onPlay = {
-                actions.play(it)
-                detailStation = null
-            },
+            onPlay = actions.play,
             onToggleFavorite = actions.toggleFavorite,
             onTagClick = { tag ->
-                detailStation = null
                 viewModel.onQueryChange("")
                 if (tag != selectedTag) viewModel.selectTag(tag)
                 tagToReveal = tag
@@ -284,10 +280,7 @@ fun RadioScreen(
             countries = countries,
             selectedCode = countryCode,
             onLoad = viewModel::loadCountries,
-            onSelect = { country ->
-                viewModel.selectCountry(country.code)
-                showCountryPicker = false
-            },
+            onSelect = { country -> viewModel.selectCountry(country.code) },
             onDismiss = { showCountryPicker = false },
         )
     }

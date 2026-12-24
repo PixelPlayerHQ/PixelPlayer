@@ -151,7 +151,6 @@
     <string name="reorder_tabs_sheet_title">Změnit pořadí karet knihovny</string>
     <string name="reorder_tabs_reset_dialog_title">Obnovit pořadí</string>
     <string name="reorder_tabs_reset_dialog_body">Obnovit výchozí pořadí karet?</string>
-    <string name="reorder_tabs_reordering">Změna pořadí karet…</string>
     <string name="reorder_tabs_visible_title">Viditelné karty</string>
     <string name="reorder_tabs_hidden_title">Skryté karty</string>
     <string name="reorder_tabs_hide_action">Skrýt kartu</string>

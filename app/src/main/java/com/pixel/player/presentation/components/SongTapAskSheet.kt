@@ -3,6 +3,8 @@ package com.pixel.player.presentation.components
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -31,28 +33,34 @@ fun SongTapAskSheet(playerViewModel: PlayerViewModel) {
     val pending by playerViewModel.pendingSongTap.collectAsStateWithLifecycle()
     val tap = pending ?: return
     val sheetState = rememberModalSheetState(skipPartiallyExpanded = true)
+    val sheetCloser = rememberSheetCloser(sheetState, onDismiss = playerViewModel::dismissPendingSongTap)
 
     ModalBottomSheet(
-        onDismissRequest = { playerViewModel.dismissPendingSongTap() },
+        onDismissRequest = playerViewModel::dismissPendingSongTap,
         sheetState = sheetState
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
             SheetTitle(text = tap.song.title, maxLines = 2)
             SegmentedActionGroup(modifier = Modifier.padding(horizontal = 16.dp)) {
                 SegmentedActionItem(
                     label = stringResource(R.string.setcat_song_tap_action_play_now),
                     icon = rememberVectorPainter(Icons.Rounded.PlayArrow),
-                    onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NOW) }
+                    onClick = { sheetCloser.close { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NOW) } }
                 )
                 SegmentedActionItem(
                     label = stringResource(R.string.setcat_swipe_to_queue_next),
                     icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.PlaylistPlay),
-                    onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NEXT) }
+                    onClick = { sheetCloser.close { playerViewModel.resolvePendingSongTap(SongTapAction.PLAY_NEXT) } }
                 )
                 SegmentedActionItem(
                     label = stringResource(R.string.setcat_swipe_to_queue_add),
                     icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.QueueMusic),
-                    onClick = { playerViewModel.resolvePendingSongTap(SongTapAction.ADD_TO_QUEUE) }
+                    onClick = { sheetCloser.close { playerViewModel.resolvePendingSongTap(SongTapAction.ADD_TO_QUEUE) } }
                 )
             }
         }

@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">Velg spillelister</string>
     <string name="playlist_saved_toast">Lagret</string>
     <string name="playlist_songs_added_toast">Sanger lagt til i spillelister</string>
-    <string name="reorder_tabs_reordering">Endrer fanerekkefølge…</string>
     <string name="reorder_tabs_reset_dialog_body">Tilbakestill fanerekkefølgen til standard?</string>
     <string name="reorder_tabs_reset_dialog_title">Tilbakestill rekkefølge</string>
     <string name="reorder_tabs_sheet_title">Endre rekkefølge på bibliotekfaner</string>

@@ -17,8 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bookmark
@@ -26,7 +28,6 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Radio
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
@@ -43,12 +44,14 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,6 +62,7 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -68,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import com.pixel.player.R
 import com.pixel.player.data.preferences.SidebarShortcutKeys
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** How far the sheet slides toward its screen edge at full predictive-back progress. */
@@ -97,6 +102,14 @@ fun AppSidebarDrawer(
     // The sheet sits on the right edge in RTL, so it has to slide right to close there.
     val closingDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) 1f else -1f
 
+    // The closed sheet stays composed off screen, so focus must not stay in it.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(drawerState) {
+        snapshotFlow { drawerState.targetValue }.drop(1).collect { target ->
+            if (target == DrawerValue.Closed) focusManager.clearFocus(force = true)
+        }
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         // Only while open, so the scrim and a swipe can close it. Edge-swipe opening stays
@@ -106,6 +119,7 @@ fun AppSidebarDrawer(
             val drawerContainerColor = MaterialTheme.colorScheme.surfaceContainerLow
             ModalDrawerSheet(
                 modifier = Modifier
+                    .focusReachableWhile { drawerState.targetValue == DrawerValue.Open }
                     .width(300.dp)
                     .fillMaxHeight()
                     .graphicsLayer {
@@ -274,96 +288,100 @@ private fun DrawerContent(
             .statusBarsPadding()
             .padding(horizontal = 16.dp)
     ) {
-        Row(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 24.dp, horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_app_name),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = stringResource(R.string.presentation_batch_g_app_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            IconButton(
-                onClick = onEditShortcutsClick,
+            Row(
                 modifier = Modifier
-                    .size(36.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f))
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp, horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = stringResource(R.string.sidebar_edit_shortcuts),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.presentation_batch_g_app_name),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.presentation_batch_g_app_tagline),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                IconButton(
+                    onClick = onEditShortcutsClick,
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f))
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Edit,
+                        contentDescription = stringResource(R.string.sidebar_edit_shortcuts),
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (SidebarShortcutKeys.HOME in enabledShortcuts) {
+                DrawerItem(
+                    icon = rememberVectorPainter(Icons.Rounded.Home),
+                    label = shortcutLabel(SidebarShortcutKeys.HOME),
+                    selected = selectedRoute == DrawerDestination.Home.route,
+                    onClick = { onDestinationSelected(DrawerDestination.Home) }
+                )
+            }
+
+            if (SidebarShortcutKeys.RADIO in enabledShortcuts) {
+                DrawerItem(
+                    icon = rememberVectorPainter(Icons.Rounded.Radio),
+                    label = shortcutLabel(SidebarShortcutKeys.RADIO),
+                    selected = selectedRoute == DrawerDestination.Radio.route,
+                    onClick = { onDestinationSelected(DrawerDestination.Radio) }
+                )
+            }
+
+            if (SidebarShortcutKeys.STATS in enabledShortcuts) {
+                DrawerItem(
+                    icon = rememberVectorPainter(Icons.Rounded.BarChart),
+                    label = shortcutLabel(SidebarShortcutKeys.STATS),
+                    selected = selectedRoute == DrawerDestination.Stats.route,
+                    onClick = { onDestinationSelected(DrawerDestination.Stats) }
+                )
+            }
+
+            if (SidebarShortcutKeys.EQUALIZER in enabledShortcuts) {
+                DrawerItem(
+                    icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
+                    label = shortcutLabel(SidebarShortcutKeys.EQUALIZER),
+                    selected = selectedRoute == DrawerDestination.Equalizer.route,
+                    onClick = { onDestinationSelected(DrawerDestination.Equalizer) }
+                )
+            }
+
+            if (SidebarShortcutKeys.AUDIO_BOOKMARKS in enabledShortcuts) {
+                DrawerItem(
+                    icon = rememberVectorPainter(Icons.Rounded.Bookmark),
+                    label = shortcutLabel(SidebarShortcutKeys.AUDIO_BOOKMARKS),
+                    selected = selectedRoute == DrawerDestination.Bookmarks.route,
+                    onClick = { onDestinationSelected(DrawerDestination.Bookmarks) }
                 )
             }
         }
-
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 8.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        if (SidebarShortcutKeys.HOME in enabledShortcuts) {
-            DrawerItem(
-                icon = rememberVectorPainter(Icons.Rounded.Home),
-                label = shortcutLabel(SidebarShortcutKeys.HOME),
-                selected = selectedRoute == DrawerDestination.Home.route,
-                onClick = { onDestinationSelected(DrawerDestination.Home) }
-            )
-        }
-
-        if (SidebarShortcutKeys.RADIO in enabledShortcuts) {
-            DrawerItem(
-                icon = rememberVectorPainter(Icons.Rounded.Radio),
-                label = shortcutLabel(SidebarShortcutKeys.RADIO),
-                selected = selectedRoute == DrawerDestination.Radio.route,
-                onClick = { onDestinationSelected(DrawerDestination.Radio) }
-            )
-        }
-
-        if (SidebarShortcutKeys.STATS in enabledShortcuts) {
-            DrawerItem(
-                icon = rememberVectorPainter(Icons.Rounded.BarChart),
-                label = shortcutLabel(SidebarShortcutKeys.STATS),
-                selected = selectedRoute == DrawerDestination.Stats.route,
-                onClick = { onDestinationSelected(DrawerDestination.Stats) }
-            )
-        }
-
-        if (SidebarShortcutKeys.EQUALIZER in enabledShortcuts) {
-            DrawerItem(
-                icon = rememberVectorPainter(Icons.Rounded.GraphicEq),
-                label = shortcutLabel(SidebarShortcutKeys.EQUALIZER),
-                selected = selectedRoute == DrawerDestination.Equalizer.route,
-                onClick = { onDestinationSelected(DrawerDestination.Equalizer) }
-            )
-        }
-
-        if (SidebarShortcutKeys.AUDIO_BOOKMARKS in enabledShortcuts) {
-            DrawerItem(
-                icon = rememberVectorPainter(Icons.Rounded.Bookmark),
-                label = shortcutLabel(SidebarShortcutKeys.AUDIO_BOOKMARKS),
-                selected = selectedRoute == DrawerDestination.Bookmarks.route,
-                onClick = { onDestinationSelected(DrawerDestination.Bookmarks) }
-            )
-        }
-
-        Spacer(modifier = Modifier.weight(1f))
 
         HorizontalDivider(
             modifier = Modifier.padding(vertical = 8.dp),
@@ -389,7 +407,7 @@ private fun ShortcutsConfigDialog(
 ) {
     var tempShortcuts by remember { mutableStateOf(enabledShortcuts) }
 
-    AlertDialog(
+    AppAlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(

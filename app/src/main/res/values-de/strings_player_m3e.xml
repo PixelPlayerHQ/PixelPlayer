@@ -42,7 +42,6 @@
     <string name="player_buttons_hide_action">Ins ⋯-Menü verschieben</string>
     <string name="player_buttons_reset_dialog_title">Buttons zurücksetzen</string>
     <string name="player_buttons_reset_dialog_body">Zu den Standard-Buttons und ihrer Reihenfolge zurückkehren?</string>
-    <string name="player_buttons_saving">Buttons werden gespeichert…</string>
     <string name="setting_mini_player_progress_title">Fortschritt im Mini-Player</string>
     <string name="setting_mini_player_progress_desc">Wie der Mini-Player den Wiedergabefortschritt des Songs anzeigt.</string>
     <string name="setting_mini_player_progress_ring">Ring</string>

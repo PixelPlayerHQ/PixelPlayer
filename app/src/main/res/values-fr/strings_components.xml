@@ -107,7 +107,6 @@
     <string name="playlist_picker_select_playlists">Sélectionner des playlists</string>
     <string name="playlist_saved_toast">Enregistrée</string>
     <string name="playlist_songs_added_toast">Chansons ajoutées aux playlists</string>
-    <string name="reorder_tabs_reordering">Réorganisation des onglets…</string>
     <string name="reorder_tabs_reset_dialog_body">Réinitialiser l\'ordre des onglets par défaut ?</string>
     <string name="reorder_tabs_reset_dialog_title">Réinitialiser l\'ordre</string>
     <string name="reorder_tabs_sheet_title">Réorganiser les onglets de la bibliothèque</string>

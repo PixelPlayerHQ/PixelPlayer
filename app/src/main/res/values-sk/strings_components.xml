@@ -151,7 +151,6 @@
     <string name="reorder_tabs_sheet_title">Zmeniť poradie kariet knižnice</string>
     <string name="reorder_tabs_reset_dialog_title">Obnoviť poradie</string>
     <string name="reorder_tabs_reset_dialog_body">Obnoviť predvolené poradie kariet?</string>
-    <string name="reorder_tabs_reordering">Upravuje sa poradie kariet…</string>
     <string name="reorder_tabs_visible_title">Viditeľné karty</string>
     <string name="reorder_tabs_hidden_title">Skryté karty</string>
     <string name="reorder_tabs_hide_action">Skryť kartu</string>

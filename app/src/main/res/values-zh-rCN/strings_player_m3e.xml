@@ -41,7 +41,6 @@
     <string name="player_buttons_hide_action">移至 ⋯ 菜单</string>
     <string name="player_buttons_reset_dialog_title">重置按钮</string>
     <string name="player_buttons_reset_dialog_body">恢复默认按钮及顺序？</string>
-    <string name="player_buttons_saving">正在保存按钮…</string>
     <string name="setting_mini_player_progress_title">迷你播放器进度</string>
     <string name="setting_mini_player_progress_desc">迷你播放器显示歌曲播放进度的方式。</string>
     <string name="setting_mini_player_progress_ring">圆环</string>

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">“%1$s” created with %2$d of %3$d song. The rest couldn\'t be matched to your library.</item>
+        <item quantity="other">“%1$s” created with %2$d of %3$d songs. The rest couldn\'t be matched to your library.</item>
+    </plurals>
+    <string name="m3u_import_none_found">None of the songs in this file are in your library</string>
+    <string name="m3u_export_done">“%1$s” exported</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">“%1$s” exported with %2$d of %3$d song. The rest isn\'t in your library.</item>
+        <item quantity="other">“%1$s” exported with %2$d of %3$d songs. The rest isn\'t in your library.</item>
+    </plurals>
+    <string name="m3u_export_failed">“%1$s” couldn\'t be exported</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">The list is longer. Only its first %1$d song was read.</item>
+        <item quantity="other">The list is longer. Only its first %1$d songs were read.</item>
+    </plurals>
+    <string name="import_list_discard_title">Discard your corrections?</string>
+    <string name="import_list_discard_body">The matches you checked or changed will be lost.</string>
+    <string name="import_list_discard_confirm">Discard</string>
+    <string name="m3u_conflicts_title">Resolve conflicts</string>
+    <string name="m3u_conflicts_subtitle">Some playlists and their files differ. Choose what to keep.</string>
+    <string name="m3u_conflict_both_changed">Changed both in the app and in the file</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">%1$d song of this playlist isn\'t in your library</item>
+        <item quantity="other">%1$d songs of this playlist aren\'t in your library</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">If they\'re on a memory card or server that isn\'t connected, connect it and sync again instead.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">%1$d song in the file couldn\'t be matched to your library</item>
+        <item quantity="other">%1$d songs in the file couldn\'t be matched to your library</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">The file is no longer in the folder</string>
+    <string name="m3u_conflict_playlist_deleted">You deleted this playlist, but its file may hold newer changes</string>
+    <string name="m3u_conflict_duplicate_files">The folder has several files for this playlist. Delete the ones you don\'t need.</string>
+    <string name="m3u_conflict_id_in_use">The file names a playlist that isn\'t synced, such as a server or smart playlist. Move the file out of the folder.</string>
+    <string name="m3u_conflict_unreadable_file">The file is empty or can\'t be read. Replace or delete it.</string>
+    <string name="m3u_choice_write">Keep the app\'s version</string>
+    <string name="m3u_choice_write_body">The file is written again with the playlist from the app.</string>
+    <string name="m3u_choice_write_without">Write the file without them</string>
+    <string name="m3u_choice_write_without_body">The file leaves out the missing songs. They stay in the playlist and return to the file once your library has them again.</string>
+    <string name="m3u_choice_read">Keep the file\'s version</string>
+    <string name="m3u_choice_read_body">The playlist in the app gets the songs from the file.</string>
+    <string name="m3u_choice_read_matched_body">The playlist in the app gets the songs from the file that are in your library. The others also leave the file once you change the playlist.</string>
+    <string name="m3u_choice_remove_songs">Remove them from the playlist</string>
+    <string name="m3u_choice_remove_songs_body">They leave both the playlist and the file.</string>
+    <string name="m3u_choice_delete_playlist">Delete the playlist</string>
+    <string name="m3u_choice_delete_playlist_body">It\'s deleted in the app as well. This can\'t be undone.</string>
+    <string name="m3u_choice_remove_file">Remove the file</string>
+    <string name="m3u_choice_remove_file_body">It\'s renamed to .bak, so it no longer counts as a playlist.</string>
+</resources>

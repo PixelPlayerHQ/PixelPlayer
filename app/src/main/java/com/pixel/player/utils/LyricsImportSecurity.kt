@@ -147,8 +147,11 @@ object LyricsImportSecurity {
             return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.FILE_TOO_LARGE)
         }
 
-        val decoded = decodeText(payload)
-            ?: return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_ENCODING)
+        val decoded = payload.decodeTextFile()
+        if (decoded == null) {
+            Timber.w("Skipping a lyrics file in an unknown encoding (%d bytes)", payload.size)
+            return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_ENCODING)
+        }
         if (format == LyricsDocumentFormat.TTML && decoded.contains("<!DOCTYPE", ignoreCase = true)) {
             return LyricsImportValidationResult.Invalid(LyricsImportFailureReason.INVALID_LYRICS_CONTENT)
         }
@@ -211,13 +214,6 @@ object LyricsImportSecurity {
         return output.toByteArray()
     }
 
-    private fun decodeText(payload: ByteArray): String? = when {
-        payload.startsWithUtf8Bom() -> payload.decodeOrNull(Charsets.UTF_8, offset = 3)
-        payload.startsWithUtf16LeBom() -> payload.decodeOrNull(Charsets.UTF_16LE, offset = 2)
-        payload.startsWithUtf16BeBom() -> payload.decodeOrNull(Charsets.UTF_16BE, offset = 2)
-        else -> payload.decodeOrNull(Charsets.UTF_8) ?: LegacyTextDecoder.decode(payload)
-    }.also { if (it == null) Timber.w("Skipping a lyrics file in an unknown encoding (%d bytes)", payload.size) }
-
     private fun sanitizeImportedLyrics(rawText: String): String {
         return rawText
             .replace("\r\n", "\n")
@@ -225,20 +221,4 @@ object LyricsImportSecurity {
             .let(::stripInvisibleCharacters)
             .trim()
     }
-
-    private fun ByteArray.startsWithUtf8Bom(): Boolean =
-        size >= 3 &&
-            this[0] == 0xEF.toByte() &&
-            this[1] == 0xBB.toByte() &&
-            this[2] == 0xBF.toByte()
-
-    private fun ByteArray.startsWithUtf16LeBom(): Boolean =
-        size >= 2 &&
-            this[0] == 0xFF.toByte() &&
-            this[1] == 0xFE.toByte()
-
-    private fun ByteArray.startsWithUtf16BeBom(): Boolean =
-        size >= 2 &&
-            this[0] == 0xFE.toByte() &&
-            this[1] == 0xFF.toByte()
 }

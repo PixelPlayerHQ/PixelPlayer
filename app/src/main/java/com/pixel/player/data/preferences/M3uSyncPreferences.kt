@@ -19,6 +19,8 @@ internal data class M3uSyncLink(
     val documentUri: String,
     val fileName: String,
     val checkpoint: M3uSyncCheckpoint? = null,
+    /** Songs of the playlist the library doesn't have and that were left out of the file knowingly. */
+    val leftOutSongIds: Set<String> = emptySet(),
 )
 
 @Serializable
@@ -26,14 +28,20 @@ internal data class M3uSyncConfig(
     val treeUri: String? = null,
     val links: Map<String, M3uSyncLink> = emptyMap(),
     val revision: Long = 0,
+    /**
+     * Playlists the user deleted since the last sync, whose files have to go as well. A playlist
+     * that is just missing doesn't count: restoring a backup removes playlists too.
+     */
+    val deletedPlaylistIds: Set<String> = emptySet(),
 )
 
 internal fun M3uSyncConfig.withLinksIfSelectionMatches(
     expectedTreeUri: String,
     expectedRevision: Long,
     replacementLinks: Map<String, M3uSyncLink>,
+    settledDeletions: Set<String> = emptySet(),
 ): M3uSyncConfig? = if (treeUri == expectedTreeUri && revision == expectedRevision) {
-    copy(links = replacementLinks)
+    copy(links = replacementLinks, deletedPlaylistIds = deletedPlaylistIds - settledDeletions)
 } else {
     null
 }
@@ -68,10 +76,27 @@ class M3uSyncPreferences @Inject constructor(
         }
     }
 
+    /** Records that the user deleted [playlistId]. Call it first: a sync can start at any moment. */
+    suspend fun markPlaylistDeleted(playlistId: String) {
+        if (snapshot().treeUri == null) return
+        update { current ->
+            if (current.treeUri == null) current
+            else current.copy(deletedPlaylistIds = current.deletedPlaylistIds + playlistId)
+        }
+    }
+
+    /** Takes [markPlaylistDeleted] back for playlists that were stored again under their old ids. */
+    suspend fun unmarkPlaylistsDeleted(playlistIds: Set<String>) {
+        if (snapshot().deletedPlaylistIds.none(playlistIds::contains)) return
+        update { current -> current.copy(deletedPlaylistIds = current.deletedPlaylistIds - playlistIds) }
+    }
+
+    /** Saves the outcome of a sync, unless another folder was chosen meanwhile. */
     internal suspend fun replaceLinksIfSelection(
         expectedTreeUri: String,
         expectedRevision: Long,
         links: Map<String, M3uSyncLink>,
+        settledDeletions: Set<String>,
     ): Boolean {
         var committed = false
         dataStore.orThrow.edit { preferences ->
@@ -84,6 +109,7 @@ class M3uSyncPreferences @Inject constructor(
                 expectedTreeUri = expectedTreeUri,
                 expectedRevision = expectedRevision,
                 replacementLinks = links,
+                settledDeletions = settledDeletions,
             )?.let { updated ->
                 preferences[CONFIG_KEY] = json.encodeToString(updated)
                 committed = true

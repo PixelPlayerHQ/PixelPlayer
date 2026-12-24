@@ -4,6 +4,8 @@ import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import com.pixel.player.R
+import com.pixel.player.data.playlist.M3uConflictChoice
+import com.pixel.player.data.playlist.M3uSyncConflict
 import com.pixel.player.data.playlist.M3uSyncRepository
 import com.pixel.player.data.playlist.M3uSyncState
 import com.pixel.player.di.AppScope
@@ -45,6 +47,15 @@ class M3uSyncViewModel @Inject constructor(
     fun syncNow() {
         appScope.launch {
             runCatching { repository.syncNow() }
+                .onFailure { error ->
+                    report(error, R.string.m3u_sync_error)
+                }
+        }
+    }
+
+    fun resolve(conflict: M3uSyncConflict, choice: M3uConflictChoice) {
+        appScope.launch {
+            runCatching { repository.resolve(conflict, choice) }
                 .onFailure { error ->
                     report(error, R.string.m3u_sync_error)
                 }

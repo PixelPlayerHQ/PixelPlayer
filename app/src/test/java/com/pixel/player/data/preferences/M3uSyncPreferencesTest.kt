@@ -52,10 +52,28 @@ class M3uSyncPreferencesTest {
         assertThat(updated).isNull()
     }
 
+    @Test
+    fun `a deletion made while a sync runs waits for the next sync`() {
+        val config = M3uSyncConfig(
+            treeUri = "content://tree",
+            revision = 7,
+            deletedPlaylistIds = setOf("seen", "deleted-meanwhile"),
+        )
+
+        val updated = config.withLinksIfSelectionMatches(
+            expectedTreeUri = "content://tree",
+            expectedRevision = 7,
+            replacementLinks = emptyMap(),
+            settledDeletions = setOf("seen"),
+        )
+
+        assertThat(updated?.deletedPlaylistIds).containsExactly("deleted-meanwhile")
+    }
+
     private fun link(playlistId: String, documentUri: String) = M3uSyncLink(
         playlistId = playlistId,
         documentUri = documentUri,
         fileName = "$playlistId.m3u8",
-        checkpoint = M3uSyncCheckpoint("app", "file"),
+        checkpoint = M3uSyncCheckpoint("app", "file", "playlist"),
     )
 }

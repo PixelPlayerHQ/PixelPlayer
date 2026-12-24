@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">Se creó «%1$s» con %2$d de %3$d canción. El resto no se encontró en tu biblioteca.</item>
+        <item quantity="many">Se creó «%1$s» con %2$d de %3$d de canciones. El resto no se encontró en tu biblioteca.</item>
+        <item quantity="other">Se creó «%1$s» con %2$d de %3$d canciones. El resto no se encontró en tu biblioteca.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Ninguna de las canciones de este archivo está en tu biblioteca</string>
+    <string name="m3u_export_done">Se exportó «%1$s»</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">Se exportó «%1$s» con %2$d de %3$d canción. El resto no está en tu biblioteca.</item>
+        <item quantity="many">Se exportó «%1$s» con %2$d de %3$d de canciones. El resto no está en tu biblioteca.</item>
+        <item quantity="other">Se exportó «%1$s» con %2$d de %3$d canciones. El resto no está en tu biblioteca.</item>
+    </plurals>
+    <string name="m3u_export_failed">No se pudo exportar «%1$s»</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">La lista es más larga. Solo se leyó la primera canción (%1$d).</item>
+        <item quantity="many">La lista es más larga. Solo se leyeron las primeras %1$d de canciones.</item>
+        <item quantity="other">La lista es más larga. Solo se leyeron las primeras %1$d canciones.</item>
+    </plurals>
+    <string name="import_list_discard_title">¿Descartar tus correcciones?</string>
+    <string name="import_list_discard_body">Se perderán las coincidencias que revisaste o cambiaste.</string>
+    <string name="import_list_discard_confirm">Descartar</string>
+    <string name="m3u_conflicts_title">Resolver conflictos</string>
+    <string name="m3u_conflicts_subtitle">Algunas listas y sus archivos son distintos. Elige qué quieres conservar.</string>
+    <string name="m3u_conflict_both_changed">Cambió en la app y en el archivo</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">%1$d canción de esta lista no está en tu biblioteca</item>
+        <item quantity="many">%1$d de canciones de esta lista no están en tu biblioteca</item>
+        <item quantity="other">%1$d canciones de esta lista no están en tu biblioteca</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Si están en una tarjeta de memoria o un servidor sin conexión, conéctalo y vuelve a sincronizar.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">%1$d canción del archivo no se encontró en tu biblioteca</item>
+        <item quantity="many">%1$d de canciones del archivo no se encontraron en tu biblioteca</item>
+        <item quantity="other">%1$d canciones del archivo no se encontraron en tu biblioteca</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">El archivo ya no está en la carpeta</string>
+    <string name="m3u_conflict_playlist_deleted">Eliminaste esta lista, pero su archivo puede tener cambios más recientes</string>
+    <string name="m3u_conflict_duplicate_files">La carpeta tiene varios archivos para esta lista. Elimina los que no necesites.</string>
+    <string name="m3u_conflict_id_in_use">El archivo corresponde a una lista que no se sincroniza, como una de un servidor o una inteligente. Mueve el archivo fuera de la carpeta.</string>
+    <string name="m3u_conflict_unreadable_file">El archivo está vacío o no se puede leer. Sustitúyelo o elimínalo.</string>
+    <string name="m3u_choice_write">Conservar la versión de la app</string>
+    <string name="m3u_choice_write_body">El archivo se vuelve a escribir con la lista de la app.</string>
+    <string name="m3u_choice_write_without">Escribir el archivo sin ellas</string>
+    <string name="m3u_choice_write_without_body">El archivo se escribe sin las canciones que faltan. Siguen en la lista y volverán al archivo cuando estén de nuevo en tu biblioteca.</string>
+    <string name="m3u_choice_read">Conservar la versión del archivo</string>
+    <string name="m3u_choice_read_body">La lista de la app pasa a tener las canciones del archivo.</string>
+    <string name="m3u_choice_read_matched_body">La lista de la app pasa a tener las canciones del archivo que están en tu biblioteca. Las demás también desaparecerán del archivo cuando cambies la lista.</string>
+    <string name="m3u_choice_remove_songs">Quitarlas de la lista</string>
+    <string name="m3u_choice_remove_songs_body">Desaparecen de la lista y del archivo.</string>
+    <string name="m3u_choice_delete_playlist">Eliminar la lista</string>
+    <string name="m3u_choice_delete_playlist_body">También se elimina en la app. Esta acción no se puede deshacer.</string>
+    <string name="m3u_choice_remove_file">Quitar el archivo</string>
+    <string name="m3u_choice_remove_file_body">Se le cambia la extensión a .bak para que deje de contar como lista.</string>
+</resources>

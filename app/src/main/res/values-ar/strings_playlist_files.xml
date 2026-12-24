@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="zero">تم إنشاء “%1$s” بعدد %2$d من أصل %3$d أغنية. تعذّرت مطابقة البقية مع مكتبتك.</item>
+        <item quantity="one">تم إنشاء “%1$s” بعدد %2$d من أصل %3$d أغنية. تعذّرت مطابقة البقية مع مكتبتك.</item>
+        <item quantity="two">تم إنشاء “%1$s” بعدد %2$d من أصل %3$d أغنية. تعذّرت مطابقة البقية مع مكتبتك.</item>
+        <item quantity="few">تم إنشاء “%1$s” بعدد %2$d من أصل %3$d أغانٍ. تعذّرت مطابقة البقية مع مكتبتك.</item>
+        <item quantity="many">تم إنشاء “%1$s” بعدد %2$d من أصل %3$d أغنية. تعذّرت مطابقة البقية مع مكتبتك.</item>
+        <item quantity="other">تم إنشاء “%1$s” بعدد %2$d من أصل %3$d أغنية. تعذّرت مطابقة البقية مع مكتبتك.</item>
+    </plurals>
+    <string name="m3u_import_none_found">لا توجد أي أغنية من هذا الملف في مكتبتك</string>
+    <string name="m3u_export_done">تم تصدير “%1$s”</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="zero">تم تصدير “%1$s” بعدد %2$d من أصل %3$d أغنية. البقية غير موجودة في مكتبتك.</item>
+        <item quantity="one">تم تصدير “%1$s” بعدد %2$d من أصل %3$d أغنية. البقية غير موجودة في مكتبتك.</item>
+        <item quantity="two">تم تصدير “%1$s” بعدد %2$d من أصل %3$d أغنية. البقية غير موجودة في مكتبتك.</item>
+        <item quantity="few">تم تصدير “%1$s” بعدد %2$d من أصل %3$d أغانٍ. البقية غير موجودة في مكتبتك.</item>
+        <item quantity="many">تم تصدير “%1$s” بعدد %2$d من أصل %3$d أغنية. البقية غير موجودة في مكتبتك.</item>
+        <item quantity="other">تم تصدير “%1$s” بعدد %2$d من أصل %3$d أغنية. البقية غير موجودة في مكتبتك.</item>
+    </plurals>
+    <string name="m3u_export_failed">تعذّر تصدير “%1$s”</string>
+    <plurals name="import_list_truncated">
+        <item quantity="zero">القائمة أطول من ذلك. لم تُقرأ أي أغنية.</item>
+        <item quantity="one">القائمة أطول من ذلك. قُرئت الأغنية الأولى فقط.</item>
+        <item quantity="two">القائمة أطول من ذلك. قُرئت أول أغنيتين فقط.</item>
+        <item quantity="few">القائمة أطول من ذلك. قُرئت أول %1$d أغانٍ فقط.</item>
+        <item quantity="many">القائمة أطول من ذلك. قُرئت أول %1$d أغنية فقط.</item>
+        <item quantity="other">القائمة أطول من ذلك. قُرئت أول %1$d أغنية فقط.</item>
+    </plurals>
+    <string name="import_list_discard_title">هل تريد تجاهل تصحيحاتك؟</string>
+    <string name="import_list_discard_body">ستفقد التطابقات التي راجعتها أو غيّرتها.</string>
+    <string name="import_list_discard_confirm">تجاهل</string>
+    <string name="m3u_conflicts_title">حل التعارضات</string>
+    <string name="m3u_conflicts_subtitle">تختلف بعض قوائم التشغيل عن ملفاتها. اختر ما تريد الاحتفاظ به.</string>
+    <string name="m3u_conflict_both_changed">تغيّرت في التطبيق وفي الملف معًا</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="zero">جميع أغاني قائمة التشغيل هذه موجودة في مكتبتك</item>
+        <item quantity="one">أغنية واحدة من قائمة التشغيل هذه غير موجودة في مكتبتك</item>
+        <item quantity="two">أغنيتان من قائمة التشغيل هذه غير موجودتين في مكتبتك</item>
+        <item quantity="few">%1$d أغانٍ من قائمة التشغيل هذه غير موجودة في مكتبتك</item>
+        <item quantity="many">%1$d أغنية من قائمة التشغيل هذه غير موجودة في مكتبتك</item>
+        <item quantity="other">%1$d أغنية من قائمة التشغيل هذه غير موجودة في مكتبتك</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">إذا كانت على بطاقة ذاكرة أو خادم غير متصل، فوصّله ثم أعد المزامنة بدلًا من ذلك.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="zero">تمت مطابقة جميع أغاني الملف مع مكتبتك</item>
+        <item quantity="one">تعذّرت مطابقة أغنية واحدة في الملف مع مكتبتك</item>
+        <item quantity="two">تعذّرت مطابقة أغنيتين في الملف مع مكتبتك</item>
+        <item quantity="few">تعذّرت مطابقة %1$d أغانٍ في الملف مع مكتبتك</item>
+        <item quantity="many">تعذّرت مطابقة %1$d أغنية في الملف مع مكتبتك</item>
+        <item quantity="other">تعذّرت مطابقة %1$d أغنية في الملف مع مكتبتك</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">لم يعد الملف موجودًا في المجلد</string>
+    <string name="m3u_conflict_playlist_deleted">لقد حذفت قائمة التشغيل هذه، لكن ملفها قد يتضمن تغييرات أحدث</string>
+    <string name="m3u_conflict_duplicate_files">يحتوي المجلد على عدة ملفات لقائمة التشغيل هذه. احذف ما لا تحتاج إليه منها.</string>
+    <string name="m3u_conflict_id_in_use">يشير الملف إلى قائمة تشغيل لا تتم مزامنتها، مثل قائمة على خادم أو قائمة ذكية. انقل الملف خارج المجلد.</string>
+    <string name="m3u_conflict_unreadable_file">الملف فارغ أو لا يمكن قراءته. استبدله أو احذفه.</string>
+    <string name="m3u_choice_write">الاحتفاظ بنسخة التطبيق</string>
+    <string name="m3u_choice_write_body">يُكتب الملف من جديد بقائمة التشغيل الموجودة في التطبيق.</string>
+    <string name="m3u_choice_write_without">كتابة الملف من دونها</string>
+    <string name="m3u_choice_write_without_body">يُكتب الملف من دون الأغاني المفقودة. تبقى في قائمة التشغيل وتعود إلى الملف عندما تتوفر في مكتبتك مجددًا.</string>
+    <string name="m3u_choice_read">الاحتفاظ بنسخة الملف</string>
+    <string name="m3u_choice_read_body">تأخذ قائمة التشغيل في التطبيق أغاني الملف.</string>
+    <string name="m3u_choice_read_matched_body">تأخذ قائمة التشغيل في التطبيق أغاني الملف الموجودة في مكتبتك. أما البقية فتُزال من الملف أيضًا عندما تغيّر قائمة التشغيل.</string>
+    <string name="m3u_choice_remove_songs">إزالتها من قائمة التشغيل</string>
+    <string name="m3u_choice_remove_songs_body">تُزال من قائمة التشغيل ومن الملف.</string>
+    <string name="m3u_choice_delete_playlist">حذف قائمة التشغيل</string>
+    <string name="m3u_choice_delete_playlist_body">تُحذف من التطبيق أيضًا. لا يمكن التراجع عن ذلك.</string>
+    <string name="m3u_choice_remove_file">إزالة الملف</string>
+    <string name="m3u_choice_remove_file_body">يُعاد تسميته بامتداد ‎.bak، فلا يُعامَل بعدها كقائمة تشغيل.</string>
+</resources>

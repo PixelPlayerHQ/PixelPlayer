@@ -1,6 +1,6 @@
 package com.pixel.player.data.playlist.importer
 
-import java.net.URLDecoder
+import com.pixel.player.data.playlist.decodeFilePath
 
 /** One song of an imported list, as the file describes it. */
 data class ImportEntry(
@@ -21,6 +21,8 @@ data class ParsedImport(
     val entries: List<ImportEntry>,
     /** A playlist name from the file (#PLAYLIST) or its file name. */
     val suggestedName: String?,
+    /** The list goes on after [entries], which stop at [PlaylistTextParser.MAX_ENTRIES]. */
+    val isTruncated: Boolean,
 )
 
 /**
@@ -43,8 +45,8 @@ object PlaylistTextParser {
     private val AUDIO_EXTENSION = Regex("\\.[A-Za-z0-9]{2,5}$")
 
     fun parse(text: String, fileName: String? = null): ParsedImport {
-        val content = text.removePrefix("\uFEFF")
-        val lines = content.lineSequence().map { it.trimEnd('\r') }.toList()
+        val content = text.removePrefix("\uFEFF").replace("\r\n", "\n").replace('\r', '\n')
+        val lines = content.lines()
         val firstLine = lines.firstOrNull { it.isNotBlank() }?.trim().orEmpty()
         val extension = fileName?.substringAfterLast('.', "")?.lowercase()
         val nameFromFile = fileName?.substringBeforeLast('.')?.takeIf { it.isNotBlank() }
@@ -60,7 +62,12 @@ object PlaylistTextParser {
             val titleColumn = columnOf(header, TITLE_COLUMNS)
             if (titleColumn != null) return parseCsv(content, delimiter, header, titleColumn, nameFromFile)
         }
-        return ParsedImport(ImportFormat.TEXT, lines.mapNotNull(::parseTextLine).take(MAX_ENTRIES), nameFromFile)
+        return parsedImport(ImportFormat.TEXT, lines.asSequence().mapNotNull(::parseTextLine), nameFromFile)
+    }
+
+    private fun parsedImport(format: ImportFormat, entries: Sequence<ImportEntry>, name: String?): ParsedImport {
+        val read = entries.take(MAX_ENTRIES + 1).toList()
+        return ParsedImport(format, read.take(MAX_ENTRIES), name, isTruncated = read.size > MAX_ENTRIES)
     }
 
     private fun parseTextLine(line: String): ImportEntry? {
@@ -85,7 +92,7 @@ object PlaylistTextParser {
         var name = nameFromFile
         var pendingInfo: Pair<String, Long?>? = null
         for (raw in lines) {
-            if (entries.size >= MAX_ENTRIES) break
+            if (entries.size > MAX_ENTRIES) break
             val line = raw.trim()
             when {
                 line.isEmpty() -> Unit
@@ -104,7 +111,7 @@ object PlaylistTextParser {
                     val entry = if (info != null && info.first.isNotEmpty()) {
                         entryFromName(info.first, source = info.first, durationMs = info.second)
                     } else {
-                        val fileName = decodePath(line).substringAfterLast('/').substringAfterLast('\\')
+                        val fileName = decodeFilePath(line).substringAfterLast('/').substringAfterLast('\\')
                             .replace(AUDIO_EXTENSION, "")
                             .replace(FILE_TRACK_NUMBER, "")
                             .take(MAX_FIELD_LENGTH)
@@ -115,14 +122,11 @@ object PlaylistTextParser {
             }
         }
         // A trailing #EXTINF with no path still names a song.
-        pendingInfo?.takeIf { it.first.isNotEmpty() && entries.size < MAX_ENTRIES }?.let { (display, duration) ->
+        pendingInfo?.takeIf { it.first.isNotEmpty() }?.let { (display, duration) ->
             entryFromName(display, display, duration)?.let(entries::add)
         }
-        return ParsedImport(ImportFormat.M3U, entries, name)
+        return parsedImport(ImportFormat.M3U, entries.asSequence(), name)
     }
-
-    private fun decodePath(path: String): String =
-        if ('%' in path) runCatching { URLDecoder.decode(path.replace("+", "%2B"), "UTF-8") }.getOrDefault(path) else path
 
     private fun parseCsv(
         content: String,
@@ -145,8 +149,8 @@ object PlaylistTextParser {
                 album = albumColumn?.let { fields.getOrNull(it) }?.trim()?.take(MAX_FIELD_LENGTH)?.takeIf { it.isNotEmpty() },
                 durationMs = durationColumn?.let { fields.getOrNull(it) }?.trim()?.toLongOrNull()?.takeIf { it > 0 },
             )
-        }.take(MAX_ENTRIES).toList()
-        return ParsedImport(ImportFormat.CSV, entries, nameFromFile)
+        }
+        return parsedImport(ImportFormat.CSV, entries, nameFromFile)
     }
 
     private fun columnOf(header: List<String>, names: List<String>): Int? =
@@ -186,7 +190,6 @@ object PlaylistTextParser {
                 when (char) {
                     '"' -> { inQuotes = true; recordHasContent = true }
                     delimiter -> { fields += field.toString(); field.clear(); recordHasContent = true }
-                    '\r' -> Unit
                     '\n' -> {
                         if (recordHasContent || field.isNotEmpty()) {
                             fields += field.toString()

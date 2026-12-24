@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">«%1$s» ble opprettet med %2$d av %3$d sang. Resten ble ikke funnet i biblioteket ditt.</item>
+        <item quantity="other">«%1$s» ble opprettet med %2$d av %3$d sanger. Resten ble ikke funnet i biblioteket ditt.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Ingen av sangene i denne filen er i biblioteket ditt</string>
+    <string name="m3u_export_done">«%1$s» ble eksportert</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">«%1$s» ble eksportert med %2$d av %3$d sang. Resten er ikke i biblioteket ditt.</item>
+        <item quantity="other">«%1$s» ble eksportert med %2$d av %3$d sanger. Resten er ikke i biblioteket ditt.</item>
+    </plurals>
+    <string name="m3u_export_failed">«%1$s» kunne ikke eksporteres</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">Listen er lengre. Bare den første sangen (%1$d) ble lest.</item>
+        <item quantity="other">Listen er lengre. Bare de første %1$d sangene ble lest.</item>
+    </plurals>
+    <string name="import_list_discard_title">Forkaste rettelsene dine?</string>
+    <string name="import_list_discard_body">Treffene du har kontrollert eller endret, går tapt.</string>
+    <string name="import_list_discard_confirm">Forkast</string>
+    <string name="m3u_conflicts_title">Løs konflikter</string>
+    <string name="m3u_conflicts_subtitle">Noen spillelister er forskjellige fra filene sine. Velg hva du vil beholde.</string>
+    <string name="m3u_conflict_both_changed">Endret både i appen og i filen</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">%1$d sang i denne spillelisten er ikke i biblioteket ditt</item>
+        <item quantity="other">%1$d sanger i denne spillelisten er ikke i biblioteket ditt</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Hvis de ligger på et minnekort eller en server som ikke er tilkoblet, bør du heller koble til og synkronisere på nytt.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">%1$d sang i filen ble ikke funnet i biblioteket ditt</item>
+        <item quantity="other">%1$d sanger i filen ble ikke funnet i biblioteket ditt</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">Filen er ikke lenger i mappen</string>
+    <string name="m3u_conflict_playlist_deleted">Du slettet denne spillelisten, men filen kan inneholde nyere endringer</string>
+    <string name="m3u_conflict_duplicate_files">Mappen har flere filer for denne spillelisten. Slett dem du ikke trenger.</string>
+    <string name="m3u_conflict_id_in_use">Filen hører til en spilleliste som ikke synkroniseres, for eksempel en serverliste eller smart spilleliste. Flytt filen ut av mappen.</string>
+    <string name="m3u_conflict_unreadable_file">Filen er tom eller kan ikke leses. Erstatt eller slett den.</string>
+    <string name="m3u_choice_write">Behold versjonen i appen</string>
+    <string name="m3u_choice_write_body">Filen skrives på nytt med spillelisten fra appen.</string>
+    <string name="m3u_choice_write_without">Skriv filen uten dem</string>
+    <string name="m3u_choice_write_without_body">Filen skrives uten sangene som mangler. De blir værende i spillelisten og kommer tilbake i filen når de er i biblioteket ditt igjen.</string>
+    <string name="m3u_choice_read">Behold versjonen i filen</string>
+    <string name="m3u_choice_read_body">Spillelisten i appen får sangene fra filen.</string>
+    <string name="m3u_choice_read_matched_body">Spillelisten i appen får sangene fra filen som er i biblioteket ditt. De andre forsvinner også fra filen når du endrer spillelisten.</string>
+    <string name="m3u_choice_remove_songs">Fjern dem fra spillelisten</string>
+    <string name="m3u_choice_remove_songs_body">De forsvinner både fra spillelisten og fra filen.</string>
+    <string name="m3u_choice_delete_playlist">Slett spillelisten</string>
+    <string name="m3u_choice_delete_playlist_body">Den slettes også i appen. Dette kan ikke angres.</string>
+    <string name="m3u_choice_remove_file">Fjern filen</string>
+    <string name="m3u_choice_remove_file_body">Den får filendelsen .bak og regnes ikke lenger som en spilleliste.</string>
+</resources>

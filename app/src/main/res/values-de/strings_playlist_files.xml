@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="one">„%1$s“ mit %2$d von %3$d Song erstellt. Der Rest ließ sich deiner Bibliothek nicht zuordnen.</item>
+        <item quantity="other">„%1$s“ mit %2$d von %3$d Songs erstellt. Der Rest ließ sich deiner Bibliothek nicht zuordnen.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Keiner der Songs in dieser Datei ist in deiner Bibliothek</string>
+    <string name="m3u_export_done">„%1$s“ exportiert</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="one">„%1$s“ mit %2$d von %3$d Song exportiert. Der Rest ist nicht in deiner Bibliothek.</item>
+        <item quantity="other">„%1$s“ mit %2$d von %3$d Songs exportiert. Der Rest ist nicht in deiner Bibliothek.</item>
+    </plurals>
+    <string name="m3u_export_failed">„%1$s“ konnte nicht exportiert werden</string>
+    <plurals name="import_list_truncated">
+        <item quantity="one">Die Liste ist länger. Nur der erste %1$d Song wurde gelesen.</item>
+        <item quantity="other">Die Liste ist länger. Nur die ersten %1$d Songs wurden gelesen.</item>
+    </plurals>
+    <string name="import_list_discard_title">Korrekturen verwerfen?</string>
+    <string name="import_list_discard_body">Die Treffer, die du geprüft oder geändert hast, gehen verloren.</string>
+    <string name="import_list_discard_confirm">Verwerfen</string>
+    <string name="m3u_conflicts_title">Konflikte lösen</string>
+    <string name="m3u_conflicts_subtitle">Einige Playlists und ihre Dateien unterscheiden sich. Wähle, was du behalten möchtest.</string>
+    <string name="m3u_conflict_both_changed">In der App und in der Datei geändert</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="one">%1$d Song dieser Playlist ist nicht in deiner Bibliothek</item>
+        <item quantity="other">%1$d Songs dieser Playlist sind nicht in deiner Bibliothek</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Falls sie auf einer Speicherkarte oder einem Server liegen, der gerade nicht verbunden ist, verbinde ihn und synchronisiere stattdessen noch einmal.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="one">%1$d Song in der Datei ließ sich deiner Bibliothek nicht zuordnen</item>
+        <item quantity="other">%1$d Songs in der Datei ließen sich deiner Bibliothek nicht zuordnen</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">Die Datei ist nicht mehr im Ordner</string>
+    <string name="m3u_conflict_playlist_deleted">Du hast diese Playlist gelöscht, aber ihre Datei enthält vielleicht neuere Änderungen</string>
+    <string name="m3u_conflict_duplicate_files">Der Ordner enthält mehrere Dateien für diese Playlist. Lösche die, die du nicht brauchst.</string>
+    <string name="m3u_conflict_id_in_use">Die Datei gehört zu einer Playlist, die nicht synchronisiert wird, zum Beispiel einer Server- oder intelligenten Playlist. Verschiebe die Datei aus dem Ordner.</string>
+    <string name="m3u_conflict_unreadable_file">Die Datei ist leer oder kann nicht gelesen werden. Ersetze oder lösche sie.</string>
+    <string name="m3u_choice_write">Version der App behalten</string>
+    <string name="m3u_choice_write_body">Die Datei wird mit der Playlist aus der App neu geschrieben.</string>
+    <string name="m3u_choice_write_without">Datei ohne sie schreiben</string>
+    <string name="m3u_choice_write_without_body">Die Datei lässt die fehlenden Songs aus. Sie bleiben in der Playlist und kommen in die Datei zurück, sobald sie wieder in deiner Bibliothek sind.</string>
+    <string name="m3u_choice_read">Version der Datei behalten</string>
+    <string name="m3u_choice_read_body">Die Playlist in der App übernimmt die Songs aus der Datei.</string>
+    <string name="m3u_choice_read_matched_body">Die Playlist in der App übernimmt die Songs aus der Datei, die in deiner Bibliothek sind. Die übrigen verschwinden auch aus der Datei, sobald du die Playlist änderst.</string>
+    <string name="m3u_choice_remove_songs">Aus der Playlist entfernen</string>
+    <string name="m3u_choice_remove_songs_body">Sie verschwinden aus der Playlist und aus der Datei.</string>
+    <string name="m3u_choice_delete_playlist">Playlist löschen</string>
+    <string name="m3u_choice_delete_playlist_body">Sie wird auch in der App gelöscht. Das lässt sich nicht rückgängig machen.</string>
+    <string name="m3u_choice_remove_file">Datei entfernen</string>
+    <string name="m3u_choice_remove_file_body">Sie wird in .bak umbenannt und zählt dann nicht mehr als Playlist.</string>
+</resources>

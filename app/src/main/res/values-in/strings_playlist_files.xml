@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="other">“%1$s” dibuat dengan %2$d dari %3$d lagu. Sisanya tidak cocok dengan lagu di pustaka Anda.</item>
+    </plurals>
+    <string name="m3u_import_none_found">Tidak ada lagu dari file ini di pustaka Anda</string>
+    <string name="m3u_export_done">“%1$s” diekspor</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="other">“%1$s” diekspor dengan %2$d dari %3$d lagu. Sisanya tidak ada di pustaka Anda.</item>
+    </plurals>
+    <string name="m3u_export_failed">“%1$s” tidak dapat diekspor</string>
+    <plurals name="import_list_truncated">
+        <item quantity="other">Daftar ini lebih panjang. Hanya %1$d lagu pertama yang dibaca.</item>
+    </plurals>
+    <string name="import_list_discard_title">Buang koreksi Anda?</string>
+    <string name="import_list_discard_body">Kecocokan yang sudah Anda periksa atau ubah akan hilang.</string>
+    <string name="import_list_discard_confirm">Buang</string>
+    <string name="m3u_conflicts_title">Selesaikan konflik</string>
+    <string name="m3u_conflicts_subtitle">Beberapa playlist berbeda dengan filenya. Pilih mana yang akan dipertahankan.</string>
+    <string name="m3u_conflict_both_changed">Diubah di aplikasi dan di file</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="other">%1$d lagu di playlist ini tidak ada di pustaka Anda</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">Jika lagu-lagu itu ada di kartu memori atau server yang tidak terhubung, sebaiknya hubungkan lalu sinkronkan lagi.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="other">%1$d lagu dalam file tidak cocok dengan lagu di pustaka Anda</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">File sudah tidak ada di folder</string>
+    <string name="m3u_conflict_playlist_deleted">Anda menghapus playlist ini, tetapi filenya mungkin berisi perubahan yang lebih baru</string>
+    <string name="m3u_conflict_duplicate_files">Folder berisi beberapa file untuk playlist ini. Hapus yang tidak Anda perlukan.</string>
+    <string name="m3u_conflict_id_in_use">File ini milik playlist yang tidak disinkronkan, seperti playlist server atau playlist pintar. Pindahkan file ke luar folder.</string>
+    <string name="m3u_conflict_unreadable_file">File kosong atau tidak dapat dibaca. Ganti atau hapus file tersebut.</string>
+    <string name="m3u_choice_write">Pertahankan versi aplikasi</string>
+    <string name="m3u_choice_write_body">File ditulis ulang dengan playlist dari aplikasi.</string>
+    <string name="m3u_choice_write_without">Tulis file tanpa lagu tersebut</string>
+    <string name="m3u_choice_write_without_body">File ditulis tanpa lagu yang hilang. Lagu tersebut tetap ada di playlist dan kembali ke file setelah tersedia lagi di pustaka Anda.</string>
+    <string name="m3u_choice_read">Pertahankan versi file</string>
+    <string name="m3u_choice_read_body">Playlist di aplikasi akan berisi lagu dari file.</string>
+    <string name="m3u_choice_read_matched_body">Playlist di aplikasi akan berisi lagu dari file yang ada di pustaka Anda. Lagu lainnya juga hilang dari file begitu Anda mengubah playlist.</string>
+    <string name="m3u_choice_remove_songs">Hapus dari playlist</string>
+    <string name="m3u_choice_remove_songs_body">Lagu tersebut hilang dari playlist dan dari file.</string>
+    <string name="m3u_choice_delete_playlist">Hapus playlist</string>
+    <string name="m3u_choice_delete_playlist_body">Playlist juga dihapus di aplikasi. Tindakan ini tidak dapat diurungkan.</string>
+    <string name="m3u_choice_remove_file">Singkirkan file</string>
+    <string name="m3u_choice_remove_file_body">File diganti namanya menjadi .bak sehingga tidak lagi dianggap sebagai playlist.</string>
+</resources>

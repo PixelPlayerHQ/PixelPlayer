@@ -3,9 +3,8 @@ package com.pixel.player.data.playlist
 import com.pixel.player.data.model.Playlist
 import com.pixel.player.data.model.Song
 import com.google.common.truth.Truth.assertThat
-import java.io.IOException
-import java.io.StringReader
-import org.junit.jupiter.api.Assertions.assertThrows
+import java.io.ByteArrayInputStream
+import java.nio.charset.Charset
 import org.junit.jupiter.api.Test
 
 class M3uManagerTest {
@@ -89,17 +88,77 @@ class M3uManagerTest {
     }
 
     @Test
-    fun `bounded reader accepts content exactly at the limit`() {
-        val content = readM3uTextBounded(StringReader("1234"), maxCharacters = 4)
+    fun `percent-encoded entries and file addresses find their songs`() {
+        val songs = listOf(
+            song("1", "/storage/emulated/0/Music/My Song.mp3"),
+            song("2", "/storage/emulated/0/Music/Canción + más.mp3"),
+        )
+        val content = """
+            file:///storage/emulated/0/Music/My%20Song.mp3
+            file://localhost/storage/emulated/0/Music/My%20Song.mp3
+            Music/Canci%C3%B3n%20+%20m%C3%A1s.mp3
+        """.trimIndent()
 
-        assertThat(content).isEqualTo("1234")
+        val result = M3uManager.parseContent(content, M3uSongIndex(songs))
+
+        assertThat(result.songIds).containsExactly("1", "1", "2").inOrder()
+        assertThat(result.unmatchedEntries).isEmpty()
     }
 
     @Test
-    fun `bounded reader rejects content beyond the limit`() {
-        assertThrows(IOException::class.java) {
-            readM3uTextBounded(StringReader("12345"), maxCharacters = 4)
+    fun `a file name that really contains a percent code is matched as written`() {
+        val songs = listOf(
+            song("decoded", "/Music/My Song.mp3"),
+            song("literal", "/Music/My%20Song.mp3"),
+            song("plain", "/Music/100% Hits.mp3"),
+        )
+
+        val result = M3uManager.parseContent("Music/My%20Song.mp3\nMusic/100% Hits.mp3", M3uSongIndex(songs))
+
+        assertThat(result.songIds).containsExactly("literal", "plain").inOrder()
+    }
+
+    @Test
+    fun `the folders of a relative path pick between songs with the same file name`() {
+        val songs = listOf(
+            song("a", "/storage/emulated/0/Music/Artist A/Album/01 Intro.mp3"),
+            song("b", "/storage/emulated/0/Music/Artist B/Album/01 Intro.mp3"),
+            song("c", "/storage/emulated/0/Music/Artist B/Live/01 Intro.mp3"),
+        )
+        val content = """
+            Artist A/Album/01 Intro.mp3
+            ..\Live\01 Intro.mp3
+            D:\music\artist b\album\01 Intro.mp3
+            Album/01 Intro.mp3
+        """.trimIndent()
+
+        val result = M3uManager.parseContent(content, M3uSongIndex(songs))
+
+        assertThat(result.songIds).containsExactly("a", "c", "b").inOrder()
+        assertThat(result.ambiguousEntries).containsExactly("Album/01 Intro.mp3")
+    }
+
+    @Test
+    fun `files in another encoding than UTF-8 keep their accents`() {
+        val songs = listOf(song("1", "/Music/Señorita.mp3"), song("2", "/Music/Déjà vu.mp3"))
+        val content = "#EXTM3U\r\nMusic/Señorita.mp3\r\nMusic/Déjà vu.mp3\r\n"
+        val encoded = listOf(
+            content.toByteArray(Charsets.UTF_8),
+            content.toByteArray(Charset.forName("windows-1252")),
+            byteArrayOf(0xFF.toByte(), 0xFE.toByte()) + content.toByteArray(Charsets.UTF_16LE),
+            byteArrayOf(0xFE.toByte(), 0xFF.toByte()) + content.toByteArray(Charsets.UTF_16BE),
+        )
+
+        for (bytes in encoded) {
+            val text = checkNotNull(ByteArrayInputStream(bytes).readPlaylistText(maxBytes = 1_000))
+            assertThat(M3uManager.parseContent(text, M3uSongIndex(songs)).songIds).containsExactly("1", "2").inOrder()
         }
+    }
+
+    @Test
+    fun `a file is read up to the size limit and refused beyond it`() {
+        assertThat(ByteArrayInputStream("1234".toByteArray()).readPlaylistText(maxBytes = 4)).isEqualTo("1234")
+        assertThat(ByteArrayInputStream("12345".toByteArray()).readPlaylistText(maxBytes = 4)).isNull()
     }
 
     private fun song(id: String, path: String, contentUri: String = "content://media/$id") = Song(

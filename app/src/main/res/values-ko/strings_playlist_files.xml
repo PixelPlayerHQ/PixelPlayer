@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="m3u_import_partial">
+        <item quantity="other">“%1$s”을(를) %3$d곡 중 %2$d곡으로 만들었습니다. 나머지는 라이브러리에서 찾지 못했습니다.</item>
+    </plurals>
+    <string name="m3u_import_none_found">이 파일의 곡이 라이브러리에 하나도 없습니다</string>
+    <string name="m3u_export_done">“%1$s” 내보냄</string>
+    <plurals name="m3u_export_partial">
+        <item quantity="other">“%1$s”의 %3$d곡 중 %2$d곡을 내보냈습니다. 나머지는 라이브러리에 없습니다.</item>
+    </plurals>
+    <string name="m3u_export_failed">“%1$s”을(를) 내보낼 수 없습니다</string>
+    <plurals name="import_list_truncated">
+        <item quantity="other">목록이 더 깁니다. 처음 %1$d곡만 읽었습니다.</item>
+    </plurals>
+    <string name="import_list_discard_title">수정 내용을 버릴까요?</string>
+    <string name="import_list_discard_body">확인하거나 바꾼 항목이 사라집니다.</string>
+    <string name="import_list_discard_confirm">버리기</string>
+    <string name="m3u_conflicts_title">충돌 해결</string>
+    <string name="m3u_conflicts_subtitle">일부 플레이리스트가 파일과 다릅니다. 유지할 쪽을 선택하세요.</string>
+    <string name="m3u_conflict_both_changed">앱과 파일에서 모두 변경됨</string>
+    <plurals name="m3u_conflict_missing_songs">
+        <item quantity="other">이 플레이리스트의 %1$d곡이 라이브러리에 없습니다</item>
+    </plurals>
+    <string name="m3u_conflict_missing_hint">연결되지 않은 메모리 카드나 서버에 있는 곡이라면 먼저 연결한 뒤 다시 동기화하세요.</string>
+    <plurals name="m3u_conflict_unmatched_entries">
+        <item quantity="other">파일의 %1$d곡을 라이브러리에서 찾지 못했습니다</item>
+    </plurals>
+    <string name="m3u_conflict_file_deleted">파일이 더 이상 폴더에 없습니다</string>
+    <string name="m3u_conflict_playlist_deleted">이 플레이리스트를 삭제했지만 파일에 더 최근의 변경 사항이 있을 수 있습니다</string>
+    <string name="m3u_conflict_duplicate_files">폴더에 이 플레이리스트의 파일이 여러 개 있습니다. 필요 없는 파일을 삭제하세요.</string>
+    <string name="m3u_conflict_id_in_use">서버 또는 스마트 플레이리스트처럼 동기화하지 않는 플레이리스트의 파일입니다. 파일을 폴더 밖으로 옮기세요.</string>
+    <string name="m3u_conflict_unreadable_file">파일이 비어 있거나 읽을 수 없습니다. 파일을 바꾸거나 삭제하세요.</string>
+    <string name="m3u_choice_write">앱 버전 유지</string>
+    <string name="m3u_choice_write_body">앱의 플레이리스트로 파일을 다시 씁니다.</string>
+    <string name="m3u_choice_write_without">해당 곡을 빼고 파일 쓰기</string>
+    <string name="m3u_choice_write_without_body">없는 곡을 빼고 파일을 씁니다. 곡은 플레이리스트에 남아 있으며, 라이브러리에 다시 생기면 파일에도 돌아옵니다.</string>
+    <string name="m3u_choice_read">파일 버전 유지</string>
+    <string name="m3u_choice_read_body">앱의 플레이리스트가 파일의 곡으로 바뀝니다.</string>
+    <string name="m3u_choice_read_matched_body">앱의 플레이리스트가 파일의 곡 중 라이브러리에 있는 곡으로 바뀝니다. 나머지는 플레이리스트를 변경하면 파일에서도 사라집니다.</string>
+    <string name="m3u_choice_remove_songs">플레이리스트에서 제거</string>
+    <string name="m3u_choice_remove_songs_body">플레이리스트와 파일에서 모두 사라집니다.</string>
+    <string name="m3u_choice_delete_playlist">플레이리스트 삭제</string>
+    <string name="m3u_choice_delete_playlist_body">앱에서도 삭제됩니다. 되돌릴 수 없습니다.</string>
+    <string name="m3u_choice_remove_file">파일 제거</string>
+    <string name="m3u_choice_remove_file_body">파일 이름이 .bak으로 바뀌어 더 이상 플레이리스트로 취급되지 않습니다.</string>
+</resources>
